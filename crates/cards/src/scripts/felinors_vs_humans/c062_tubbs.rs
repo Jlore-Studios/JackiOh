@@ -1,5 +1,5 @@
 //! SPEC §8.14 FvH #62 Tubbs (R5235000, R1839000, R1839001, R2259000, R386, §6.1).
-//! Dormant (`StaticFlags.slumber`, S+ #63's shape): it fills its zone, nothing reaches it until it awakens
+//! Dormant (`StaticFlags.slumber`, S+ #62's shape): it fills its zone, nothing reaches it until it awakens
 //! at the start of its controller's 3rd turn from now (Radiant 2nd, R1839001), summoning sick that turn
 //! (R2259000). The countdown is what its declared `dormant` tunes (R386).
 
@@ -33,13 +33,9 @@ pub fn script() -> CardScripts {
 // FvH #62 Tubbs — SPEC §8.14 row 62 (R1839000, R1839001, R2259000).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, next_turn_of, scenario, upgrade_number};
-
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
 
     fn holding(radiant: bool) -> Scenario {
         scenario(json!({

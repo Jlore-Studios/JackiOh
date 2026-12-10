@@ -68,14 +68,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const BODY: &str = "stand-in (1) 1/1"; // a Tribute
-    const CARD: &str = "stand-in (9) 1/1"; // a hand card priced above every reduction
-    const FILLER: &str = "core-005"; // Stockpile: kept in p2's hand
+    const CARD: &str = "stand-in (9) 1/1";
+    const CHEAP: &str = "stand-in (1) 2/2";
+    const DIVIDEND: &str = "core-024"; // Efficiency Dividend: an X cost
 
     /// M.O.T.H.E.R first in p1's hand, `others` copies of `CARD` after it, two Units to tribute.
     fn board(radiant: bool, others: usize) -> Scenario {
@@ -125,6 +123,47 @@ mod tests {
         }
     }
 
+    /// M.O.T.H.E.R, a (1) card and Efficiency Dividend (an X cost) in hand; the (1) card chosen.
+    fn floors_and_x(radiant: bool) {
+        let mut s = scenario(json!({
+            "seed": "mother-floor",
+            "p1": {
+                "hand": [{ "def": ID, "radiant": radiant }, CHEAP, DIVIDEND],
+                "field": [BODY, BODY],
+                "library": crate::filler(3),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "library": crate::filler(3) },
+        }));
+        play(&mut s);
+        let cheap = s.card(CHEAP).clone();
+        s.answer(json!(cheap.id));
+        let cheap = s.card(CHEAP).clone();
+        assert!(
+            cheap.cost_mod < -1,
+            "radiant {radiant}: more than its (1) taken off"
+        );
+        assert_eq!(
+            effective_cost(s.state(), &cheap, Default::default()),
+            0,
+            "radiant {radiant}: floored at (0)"
+        );
+        assert!(
+            s.card(DIVIDEND).cost_mod < 0,
+            "radiant {radiant}: the next card out is marked too"
+        );
+        let mana = s.state().players.p1.mana.current;
+        s.play(DIVIDEND, json!({ "x": 3, "modes": ["mana"] }));
+        s.expect_mana(P1, mana - 3);
+    }
+
+    #[test]
+    fn r65_no_price_falls_below_0_and_an_x_cost_is_left_alone_on_both_faces() {
+        for radiant in [false, true] {
+            floors_and_x(radiant);
+        }
+    }
+
     mod base {
         use super::*;
 
@@ -164,6 +203,15 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r101_it_asks_a_tribute_of_two() {
+            let mut s = board(true, 1);
+            let one = s.unit_at(P1, 1).id;
+            s.expect_refused(|s| s.play(ID, json!({ "tributes": [one] })));
+            play(&mut s);
+            s.expect_in_zone(ID, "field");
+        }
 
         #[test]
         fn the_chosen_card_costs_5_less_and_the_cards_outward_4_3_2_1() {

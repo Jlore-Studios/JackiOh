@@ -34,19 +34,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::def_ids;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const ZEALOTISM: &str = "classicplus-027";
-    const STOCKPILE: &str = "core-005";
-    const MENACE: &str = "core-019";
     const TIMMY: &str = "core-011";
-    const RUSH_TOKEN: &str = "core-t-rush";
     const COST: i32 = 4;
     const HIDDEN: &str = "hidden";
 
@@ -125,14 +116,7 @@ mod tests {
                     s.expect_in_zone(old, "graveyard");
                 }
                 assert!(!s.events().iter().any(|event| matches!(event, GameEvent::Discarded { .. })));
-                let entered: Vec<String> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::EnteredGraveyard { def_id, .. } => Some(def_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let entered: Vec<String> = collect_events!(s.events(), GameEvent::EnteredGraveyard { def_id, .. } => def_id.clone());
                 assert!(contains_all(&entered, &[STOCKPILE, MENACE, TIMMY]));
                 s.expect_in_zone(ZEALOTISM, "graveyard");
             }

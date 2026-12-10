@@ -609,7 +609,10 @@ struct TierEntry {
 
 pub async fn leaderboard(app: &App, viewer_id: &str, ladder: Ladder) -> Result<LeaderboardBody, ApiError> {
     let season_id = build_season_id(&SeasonDeps::current());
-    let mut tx = app.db.begin(Some(viewer_id)).await?;
+    // #6128: every read here is the public ladder's, as nobody (`ranked_standings`, `profiles_get_many`),
+    // so the transaction begins as nobody: begun as the viewer, the first read stamped the subject again,
+    // one more round trip. The viewer only marks its own rows below.
+    let mut tx = app.db.begin(None).await?;
     let standings = tx.ranked_standings(&season_id, ladder).await?;
     let usernames = usernames_of(
         &mut tx,
@@ -733,7 +736,8 @@ pub async fn dev_leaderboard(
     ladder: Ladder,
 ) -> Result<DevLeaderboardBody, ApiError> {
     let season_id = build_season_id(&SeasonDeps::current());
-    let mut tx = app.db.begin(Some(viewer_id)).await?;
+    // #6128: as `leaderboard`, every read here is as nobody, so the transaction begins as nobody.
+    let mut tx = app.db.begin(None).await?;
     let standings = tx.ranked_standings(&season_id, ladder).await?;
     let usernames = usernames_of(
         &mut tx,

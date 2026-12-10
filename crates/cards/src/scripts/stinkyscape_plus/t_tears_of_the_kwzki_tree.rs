@@ -1,9 +1,11 @@
-//! SPEC §8.12 S+ #T-tears-of-the-kwzki-tree Tears of the Kwzki Tree (§10.6; R1420, R3535000, R3569000, R3569001).
+//! SPEC §8.12 S+ #T-tears-of-the-kwzki-tree Tears of the Kwzki Tree (§10.6; R1420, R3535000, R3569000,
+//! R3569001, R3888000).
 //! `make_all_radiant` sets the game's Radiant flag, which the settled state check keeps true of every card in
 //! every zone, a card made later at the next check (R3569000); a Radiant card turns back only by De-Radiant.
 //! The Buff is `forRestOfGame` per player at the end of their turn (R458, R1861002), so it runs at every turn's
-//! end: `upgrade` over every card of both sides, once each, hidden piles cued whole (R440, R3569001). The
-//! Radiant face adds `mana` temporary mana. The badge says so on both sides (R169).
+//! end: `upgrade` over every card of both sides, once each, hidden piles cued whole (R440, R3569001); a card
+//! draws only a change live in its zone, so an exiled one is never Buffed (R3888000). The Radiant face adds
+//! `mana` temporary mana. The badge says so on both sides (R169).
 
 use jackioh_engine::prelude::*;
 
@@ -50,13 +52,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, run_as, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005"; // Stockpile: a Spell (§2.5).
     const UNIT: &str = "stand-in (1) 2/3";
     const JORO: &str = "classic-033"; // Joro: Indestructible on its Radiant face alone.
 
@@ -98,13 +95,7 @@ mod tests {
     }
 
     fn buffed(s: &Scenario, from: usize) -> Vec<String> {
-        s.events()[from..]
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Upgraded { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events()[from..], GameEvent::Upgraded { instance_id, .. } => instance_id.clone())
     }
 
     mod base {
@@ -183,7 +174,7 @@ mod tests {
         }
 
         #[test]
-        fn r3569001_every_card_is_buffed_at_the_end_of_each_turn() {
+        fn r3569001_every_card_but_an_exiled_one_is_buffed_at_the_end_of_each_turn() {
             let mut s = game("tears-buff", false);
             s.play(ID, json!({}));
             let from = s.events().len();

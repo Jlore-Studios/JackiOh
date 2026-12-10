@@ -54,12 +54,7 @@ pub fn script_v0_6_12c() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::subsystems::ai_policy::policy_actions;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, run_as, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TOUGH: &str = "stand-in (1) 2/30";
     const FODDER: &str = "stand-in (1) 1/1";
@@ -122,6 +117,68 @@ mod tests {
                 assert_eq!(s.card(id).damage, 2, "{id} took its share");
             }
             assert_eq!(s.card(&churnwalker).damage, 0, "its Armor absorbs its own share");
+        }
+    }
+
+    #[test]
+    fn the_enemy_choice_leaves_its_controllers_units_unchained() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = board(
+                "s007-enemy-only",
+                radiant,
+                json!({ "mana": 10, "field": [TOUGH, TOUGH, FODDER], "library": filler(4) }),
+                json!({ "field": [TOUGH, TOUGH], "library": filler(4) }),
+            );
+            let fodder = s.unit_at(P1, 3).id;
+            s.play(ID, json!({ "zone": 4, "modes": [ENEMY], "tributes": [fodder] }));
+            let own = [s.unit_at(P1, 1).id, s.unit_at(P1, 2).id, s.unit_at(P1, 4).id];
+            for id in &own {
+                assert_eq!(s.card(id).shared_chain, None, "radiant {radiant}: {id} is in no shared chain");
+                assert_eq!(s.card(id).split_chain, None, "radiant {radiant}: {id} is in no split chain");
+            }
+            for lane in [1, 2] {
+                assert!(
+                    s.unit_at(P2, lane).shared_chain.is_some(),
+                    "radiant {radiant}: the enemy is chained"
+                );
+            }
+            hit(&mut s, &own[0], 5);
+            assert_eq!(s.card(&own[0]).damage, 5);
+            assert_eq!(s.card(&own[1]).damage, 0, "radiant {radiant}: the friendly Tough takes none of it");
+            assert_eq!(s.unit_at(P2, 1).damage, 0, "radiant {radiant}: nor does the enemy");
+        }
+    }
+
+    #[test]
+    fn the_friendly_choice_leaves_the_enemy_units_unchained() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = board(
+                "s007-friendly-only",
+                radiant,
+                json!({ "mana": 10, "field": [TOUGH, TOUGH, FODDER], "library": filler(4) }),
+                json!({ "field": [TOUGH, TOUGH], "library": filler(4) }),
+            );
+            let fodder = s.unit_at(P1, 3).id;
+            s.play(ID, json!({ "zone": 4, "modes": [FRIENDLY], "tributes": [fodder] }));
+            let enemy = [s.unit_at(P2, 1).id, s.unit_at(P2, 2).id];
+            for id in &enemy {
+                assert_eq!(s.card(id).shared_chain, None, "radiant {radiant}: {id} is in no shared chain");
+                assert_eq!(s.card(id).split_chain, None, "radiant {radiant}: {id} is in no split chain");
+            }
+            for lane in [1, 2, 4] {
+                assert!(
+                    s.unit_at(P1, lane).split_chain.is_some(),
+                    "radiant {radiant}: the friendly is chained"
+                );
+            }
+            hit(&mut s, &enemy[0], 5);
+            assert_eq!(s.card(&enemy[0]).damage, 5, "radiant {radiant}: the whole hit stays on the enemy");
+            assert_eq!(s.card(&enemy[1]).damage, 0, "radiant {radiant}: the other enemy takes none of it");
+            for lane in [1, 2] {
+                assert_eq!(s.unit_at(P1, lane).damage, 0, "radiant {radiant}: nor does a friendly");
+            }
         }
     }
 

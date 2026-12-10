@@ -14,6 +14,7 @@ use jackioh_engine::effects::{
     place_plague, place_plague_each, place_plague_random, place_plague_tokens, recruit_all,
     transform_beneath,
 };
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::harness::{both, new_game, next_action};
@@ -316,7 +317,7 @@ fn fuser_script() -> Script {
 /// Classic #42's aura: `per` × each Unit's Plague Counters, up on its side, down on the other.
 fn toxins_aura<'a>(state: &'a GameState, me: &'a CardInstance, per: i32) -> Vec<AuraEntry<'a>> {
     let mut entries: Vec<AuraEntry<'a>> = Vec::new();
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         for card in active_units_of(state, player) {
             let tokens = tokens_on(card);
             if tokens == 0 {
@@ -628,7 +629,7 @@ pub struct Run {
 /// Past the mulligans: p1's main phase, 4 mana, fixtures registered.
 pub fn playing(seed: &str) -> Run {
     let mut state = begin_game(&new_game(seed, None)).state;
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         let keep: Vec<String> = state.players[player]
             .hand
             .iter()

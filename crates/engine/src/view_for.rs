@@ -1621,6 +1621,7 @@ fn bare_option(key: String, label: String) -> PendingOption {
         recipe: None,
         created: None,
         code: None,
+        at: None,
     }
 }
 
@@ -1789,6 +1790,7 @@ fn shown_option_count(state: &GameState, viewer: PlayerId, pending: &PendingChoi
 /// owner, R465's problem key) leaves, save a readable asker (R2646000).
 fn prompt_view(state: &GameState, viewer: PlayerId, pending: &PendingChoice) -> PendingView {
     let source = prompt_source(state, viewer, pending);
+    let places = crate::prompts::prompt_places(pending);
     PendingView::ForYou(PendingPromptView {
         for_you: true,
         choice_id: pending.id.clone(),
@@ -1796,7 +1798,14 @@ fn prompt_view(state: &GameState, viewer: PlayerId, pending: &PendingChoice) -> 
         options: pending
             .options
             .iter()
-            .map(|option| option_view(state, viewer, option))
+            .map(|option| {
+                let mut view = option_view(state, viewer, option);
+                view.at = places
+                    .as_ref()
+                    .and_then(|places| places.get(&option.key))
+                    .cloned();
+                view
+            })
             .collect(),
         min: pending.min,
         max: pending.max,

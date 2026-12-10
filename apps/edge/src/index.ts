@@ -1,14 +1,17 @@
 // The Worker in front of the site and its game server (wrangler.jsonc, apps/edge/README.md).
-// `run_worker_first` sends only `/api/*`, `/ws/*` and the engine's brotli module here. The first two go to
-// one container (crates/server) via the `Server` Durable Object, which sleeps it after `SLEEP_AFTER` idle;
-// an open WebSocket counts as in flight. #3183: the module is served with its stored `Content-Encoding`.
+// `run_worker_first` sends only `/api/*`, `/ws/*` and the engine's brotli module here. A routed request
+// (R6003000) goes to one container via the `Server` Durable Object, which sleeps it after `SLEEP_AFTER`
+// idle. #3183: the module is served with its stored `Content-Encoding`.
 // #3618: a server that cannot start, or that `/readyz` cannot reach, cannot tell people itself, so the
 // Worker alerts (alerts.ts), at most hourly, from `ctx.waitUntil`.
 
 import { Container } from "@cloudflare/containers";
+import { WorkerEntrypoint } from "cloudflare:workers";
 
 import { ALERT_WINDOW_MS, canTell, tell } from "./alerts.ts";
+import { Activity, CLOUDFLARE_SOCKETS, activityCause, track, type SocketRuntime } from "./activity.ts";
 import {
+  AWAKE_PATH,
   DAILY_NEXT_PATH,
   DAILY_SWEEP_CRON,
   DAILY_SWEEP_PATH,
@@ -17,15 +20,26 @@ import {
   SERVER_PORT,
   containerEnv,
   edgeCachedRead,
+  flushRefused,
   forServer,
   isEdgeCachedRead,
+  isLoadingCheck,
   isModulePath,
+  isRoutedRequest,
   isServerPath,
+  loadingCheck,
+  newRefusedTally,
   nextDueOf,
+  notFound,
+  noteRefused,
   precompressedModule,
   settingsFingerprint,
+  wakesOf,
   withSecurityHeaders,
+  withWake,
+  type AwakeReport,
   type ServerSettings,
+  type Wake,
 } from "./routing.ts";
 
 /** Idle time before the server is stopped; the next request restarts it. */
@@ -51,6 +65,19 @@ export const DAILY_NEXT_DUE_KEY = "jackioh:daily.sweep:nextDueAt";
 
 /** R4691000: timeout for the `/daily-next` ask at sleep; past it, nothing is kept. */
 export const DAILY_NEXT_TIMEOUT_MS = 5_000;
+
+/** #6022: the kept wakes. */
+export const WAKES_KEY = "jackioh:server.wakes";
+
+/** #6022: the library's private idle deadline and in-flight count (0.3.7); null if renamed. */
+interface LibraryClock {
+  sleepAfterMs?: unknown;
+  inflightRequests?: unknown;
+}
+
+function finiteOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
 
 /** The one instance every request reaches: the server holds every live match in memory. */
 const INSTANCE = "main";
@@ -83,9 +110,15 @@ export class Server extends Container<Env> {
   private imageCheck: Promise<void> | undefined;
   /** When the last check began; -Infinity before the first. */
   private imageCheckedAt = Number.NEGATIVE_INFINITY;
+  /** #6022: memory only. */
+  private lastRequestAt: number | null = null;
   /** #3618: `TOLD_AT_KEY`'s value once loaded. */
   private toldAt = Number.NEGATIVE_INFINITY;
   private toldAtLoad: Promise<void> | undefined;
+  /** #6002: what is open with the container, by cause. */
+  private readonly activity = new Activity();
+  /** #6002: a test hands in a fake pair. */
+  protected sockets: SocketRuntime = CLOUDFLARE_SOCKETS;
 
   /**
    * R4691000: a start forgets the next due time; only the server says it, going to sleep. A server stopped
@@ -97,10 +130,50 @@ export class Server extends Container<Env> {
     } catch (error) {
       console.warn("server.daily_next_unforgotten", error);
     }
+    await this.rememberWake("start");
+  }
+
+  /** #6022: every stop joins the wakes. */
+  override async onStop(): Promise<void> {
+    await this.rememberWake("stop");
+  }
+
+  /** #6022: never rejects. */
+  private async rememberWake(kind: Wake["kind"]): Promise<void> {
+    try {
+      const wakes = await this.ctx.storage.get(WAKES_KEY);
+      await this.ctx.storage.put(WAKES_KEY, withWake(wakes, { kind, at: Date.now() }));
+    } catch (error) {
+      console.warn("server.wake_unwritten", error);
+    }
+  }
+
+  /** #6022: from this object alone, never the container (the `Admin` entrypoint's RPC). */
+  async awake(): Promise<AwakeReport> {
+    const running = this.ctx.container?.running ?? false;
+    let wakes: Wake[] = [];
+    try {
+      wakes = wakesOf(await this.ctx.storage.get(WAKES_KEY));
+    } catch (error) {
+      console.warn("server.wakes_unreadable", error);
+    }
+    const clock = this as unknown as LibraryClock;
+    const inFlight = running ? finiteOrNull(clock.inflightRequests) : null;
+    const lastStart = wakes.find((wake) => wake.kind === "start");
+    return {
+      running,
+      startedAt: running ? (lastStart?.at ?? null) : null,
+      lastRequestAt: this.lastRequestAt,
+      sleepsAt: running && inFlight === 0 ? finiteOrNull(clock.sleepAfterMs) : null,
+      inFlight,
+      deployedCommit: this.env.DEPLOYED_COMMIT ?? null,
+      wakes,
+    };
   }
 
   /** R4691000: going to sleep, asks the server when a sweep is next due and keeps a readable answer. */
   override async onActivityExpired(): Promise<void> {
+    this.activity.expired();
     if (this.ctx.container?.running) await this.rememberNextDue();
     await super.onActivityExpired();
   }
@@ -125,6 +198,36 @@ export class Server extends Container<Env> {
     } catch (error) {
       console.warn("server.daily_next_failed", error);
     }
+  }
+
+  /** #6002: counts every container request open by cause until it ends (activity.ts `track`). */
+  override async containerFetch(
+    requestOrUrl: Request | string | URL,
+    portOrInit?: number | RequestInit,
+    portParam?: number,
+  ): Promise<Response> {
+    const url = requestOrUrl instanceof Request ? requestOrUrl.url : String(requestOrUrl);
+    const signal =
+      requestOrUrl instanceof Request
+        ? requestOrUrl.signal
+        : typeof portOrInit === "object"
+          ? (portOrInit.signal ?? null)
+          : null;
+    const id = this.activity.begin(activityCause(new URL(url).pathname));
+    let answer: Response;
+    try {
+      answer = await super.containerFetch(requestOrUrl, portOrInit, portParam);
+    } catch (error) {
+      this.activity.end(id);
+      throw error;
+    }
+    return track(this.activity, id, signal, answer, this.sockets);
+  }
+
+  /** #6002: each renewal names its cause. */
+  override renewActivityTimeout(): void {
+    super.renewActivityTimeout();
+    this.activity.renewed();
   }
 
   /**
@@ -154,7 +257,14 @@ export class Server extends Container<Env> {
     }
   }
 
+  /** #6005, R5365000: the answer only if the container runs; never wakes it. */
+  async fetchIfAwake(request: Request): Promise<Response | undefined> {
+    if (!this.ctx.container?.running) return undefined;
+    return this.fetch(request);
+  }
+
   override async fetch(request: Request): Promise<Response> {
+    this.lastRequestAt = Date.now();
     await this.ensureImageChecked();
     await this.awaitStart(request.signal);
     return super.fetch(request);
@@ -300,32 +410,67 @@ export class Server extends Container<Env> {
   }
 }
 
+/** R6003000: this isolate's refusals. */
+const refused = newRefusedTally();
+
 function server(env: Env): DurableObjectStub<Server> {
   return env.SERVER.get(env.SERVER.idFromName(INSTANCE), { locationHint: "enam" });
 }
 
+/** #4297: with the static headers. */
+function ownAnswer(body: string, status: number): Response {
+  const headers = new Headers();
+  withSecurityHeaders(headers);
+  return new Response(body, { status, headers });
+}
+
+/** #6022: `AWAKE_PATH` only `viaAdmin`. */
+async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmin: boolean): Promise<Response> {
+  const { pathname } = new URL(request.url);
+  const now = Date.now();
+  flushRefused(refused, now);
+  if (isModulePath(pathname)) return precompressedModule(await env.ASSETS.fetch(request));
+  // #6022: no server route, so before the gate.
+  if (pathname === AWAKE_PATH) {
+    if (!viaAdmin) return notFound();
+    if (request.method !== "GET") return ownAnswer("Method not allowed", 405);
+    const answer = Response.json(await server(env).awake());
+    answer.headers.set("Cache-Control", "no-store");
+    return answer;
+  }
+  if (!isServerPath(pathname)) return notFound();
+  // #6003, R6003000: an unrouted path starts no container.
+  if (!isRoutedRequest(request.method, pathname)) {
+    noteRefused(refused, now);
+    return notFound();
+  }
+  // R6165000: wakes nothing.
+  if (isLoadingCheck(request)) return loadingCheck(() => server(env).fetchIfAwake(forServer(request)));
+  // R4691002 (catalog) and R5365000 (statistics) from this data centre's cache.
+  if (isEdgeCachedRead(request)) {
+    return edgeCachedRead(
+      request,
+      caches.default,
+      () => server(env).fetch(forServer(request)),
+      (promise) => {
+        ctx.waitUntil(promise);
+      },
+      { commit: env.DEPLOYED_COMMIT, loadIfAwake: () => server(env).fetchIfAwake(forServer(request)) },
+    );
+  }
+  return server(env).fetch(forServer(request));
+}
+
+/** #6022: only the dashboard's binding reaches a named entrypoint; it adds `AWAKE_PATH`. */
+export class Admin extends WorkerEntrypoint<Env> {
+  override fetch(request: Request): Promise<Response> {
+    return handle(request, this.env, this.ctx, true);
+  }
+}
+
 export default {
-  async fetch(request, env, ctx): Promise<Response> {
-    const { pathname } = new URL(request.url);
-    if (isModulePath(pathname)) return precompressedModule(await env.ASSETS.fetch(request));
-    if (!isServerPath(pathname)) {
-      // #4297: the Worker's own 404 carries the static headers itself.
-      const headers = new Headers();
-      withSecurityHeaders(headers);
-      return new Response("Not found", { status: 404, headers });
-    }
-    // #4713, R4691002: a shipped patch's catalog comes from this data centre's cache.
-    if (isEdgeCachedRead(request)) {
-      return edgeCachedRead(
-        request,
-        caches.default,
-        () => server(env).fetch(forServer(request)),
-        (promise) => {
-          ctx.waitUntil(promise);
-        },
-      );
-    }
-    return server(env).fetch(forServer(request));
+  fetch(request, env, ctx): Promise<Response> {
+    return handle(request, env, ctx, false);
   },
 
   /**
@@ -333,6 +478,7 @@ export default {
    * `/readyz` is told to people before the run fails.
    */
   async scheduled(controller, env, ctx): Promise<void> {
+    flushRefused(refused, Date.now());
     // #3727: the hourly cron runs the daily games' sweep. R4691000: may leave a sleeping server asleep.
     if (controller.cron === DAILY_SWEEP_CRON) {
       const status = await server(env).sweepDaily();

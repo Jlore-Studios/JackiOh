@@ -31,12 +31,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{built_starship, hits, launch_starship, upgrade_number, weapon_board};
     use jackioh_engine::query::{hero_toxic_of, toxic_on};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TARGET: &str = "stand-in (1) 0/30";
     const DOOMED: &str = "stand-in (1) 0/1";

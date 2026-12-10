@@ -56,14 +56,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const UNDERCLASSMAN: &str = "meditative-058";
-    const FILLER: &str = "core-005";
     const VANILLA: &str = "core-008";
     const DOUBLE_COUNTING: &str = "meditative-010";
 
@@ -236,20 +231,38 @@ mod tests {
 
         #[test]
         fn a_cast_underclassman_runs_its_cry_too() {
-            let mut s = scenario(json!({
-                "seed": "underclassman-cast",
-                "p1": { "hand": [FILLER], "library": filler(4) },
-                "p2": { "hand": [FILLER], "library": filler(4) },
-            }));
-            run_as(
-                &mut s,
-                &[cast_new(CastNewArgs {
-                    def: UNDERCLASSMAN.into(),
-                    radiant: None,
-                    how: CastHow::default(),
-                })],
-                PlayerId::P1,
-            );
+            // The first seed whose summoned (1) prints no line of its own that could keep it from dying or its Book
+            // from landing (Death, Dormant, Immune, Immutable), so a change to the (1) pool moves no assertion.
+            let cast = |n: usize| {
+                let mut s = scenario(json!({
+                    "seed": format!("underclassman-cast:{n}"),
+                    "p1": { "hand": [FILLER], "library": filler(4) },
+                    "p2": { "hand": [FILLER], "library": filler(4) },
+                }));
+                run_as(
+                    &mut s,
+                    &[cast_new(CastNewArgs {
+                        def: UNDERCLASSMAN.into(),
+                        radiant: None,
+                        how: CastHow::default(),
+                    })],
+                    PlayerId::P1,
+                );
+                s
+            };
+            let plain = |s: &Scenario| {
+                s.unit("p1", 2).is_some_and(|unit| {
+                    let text = &crate::card_def(&unit.def_id).base.text;
+                    !["Death", "Dormant", "Immune", "Immutable"]
+                        .iter()
+                        .any(|word| text.contains(word))
+                })
+            };
+            const SEEDS: usize = 64;
+            let mut s = (0..SEEDS)
+                .map(cast)
+                .find(plain)
+                .expect("a seed whose summoned (1) is plain");
             assert_eq!(
                 s.unit("p1", 1).map(|unit| unit.def_id),
                 Some(UNDERCLASSMAN.to_string())

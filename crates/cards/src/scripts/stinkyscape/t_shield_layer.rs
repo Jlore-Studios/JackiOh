@@ -33,12 +33,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SHIELD: &str = "stinkyscape-t-shield-layer";
     const PROPAGATION: &str = "stinkyscape-t-propagation-layer";
@@ -46,8 +41,6 @@ mod tests {
     const ALLY: &str = "stand-in (1) 4/4 R12/12";
     const BURN: &str = "classic-036"; // Burn: deal {damage} damage
     const STRIKER: &str = "classic-049"; // Anti-Greed Machine: Rush
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
-    const FILLER: &str = "core-005";
 
     const HIT: i32 = 9;
     /// Past its 12 Health through Armor 4.

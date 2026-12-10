@@ -54,9 +54,7 @@ pub fn script_v0_6_13h() -> CardScripts {
 // the seed; a fixed seed's numbers are asserted only as determinism.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     /// The Cry's buff as `(attack, health)`, off the live instance.
     fn gains(s: &Scenario, card: &str) -> (i32, i32) {
@@ -223,26 +221,12 @@ mod tests {
 
         /// The last step's `rolled`, `buffed` and `keywordGranted` events, as `(type, coins in the batch)`.
         fn reported(s: &Scenario) -> Vec<(GameEventType, usize)> {
-            s.last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Rolled { rolls, .. } => Some((GameEventType::Rolled, rolls.len())),
-                    GameEvent::Buffed { .. } => Some((GameEventType::Buffed, 0)),
-                    GameEvent::KeywordGranted { .. } => Some((GameEventType::KeywordGranted, 0)),
-                    _ => None,
-                })
-                .collect()
+            collect_events!(s.last_events(), GameEvent::Rolled { rolls, .. } => (GameEventType::Rolled, rolls.len()), GameEvent::Buffed { .. } => (GameEventType::Buffed, 0), GameEvent::KeywordGranted { .. } => (GameEventType::KeywordGranted, 0))
         }
 
         /// The coins of the last step's `rolled` batches.
         fn batches(s: &Scenario) -> Vec<Vec<RollResult>> {
-            s.last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Rolled { rolls, .. } => Some(rolls.clone()),
-                    _ => None,
-                })
-                .collect()
+            collect_events!(s.last_events(), GameEvent::Rolled { rolls, .. } => rolls.clone())
         }
 
         /// R2652001: the heads it kept are the attack gained.

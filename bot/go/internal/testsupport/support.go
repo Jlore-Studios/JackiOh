@@ -126,74 +126,40 @@ func WithMachineMuse(raw *pyjson.Object) *pyjson.Object {
 		}
 	}
 	raw.Set("priority", priority)
-	return WithModelAliases(raw)
-}
-
-// PinnedModels are the Claude models the committed file pins (#5841), and the aliases the tests name
-// them by: the tests are about which seat and tier a call takes, not which release of a family it is.
-var PinnedModels = map[string]string{"claude-opus-5-5": "opus", "claude-sonnet-5-5": "sonnet"}
-
-// WithModelAliases is `raw` (providers.json's JSON) with each pinned Claude model (`PinnedModels`) named
-// by its alias, in the subscriptions, their extra seats and the tiers.
-func WithModelAliases(raw *pyjson.Object) *pyjson.Object {
-	alias := func(entry any) {
-		if obj, ok := entry.(*pyjson.Object); ok {
-			if to, pinned := PinnedModels[py.Str(obj.Get("model"))]; pinned {
-				obj.Set("model", to)
-			}
-		}
-	}
-	pyjson.Obj(item(raw, "providers")).Items(func(_ string, p any) bool {
-		alias(p)
-		if obj, ok := p.(*pyjson.Object); ok {
-			for _, extra := range pyjson.List(obj.Get("extra_models")) {
-				alias(extra)
-			}
-		}
-		return true
-	})
-	if tiers, ok := raw.Get("tiers").(*pyjson.Object); ok {
-		tiers.Items(func(_ string, list any) bool {
-			for _, entry := range pyjson.List(list) {
-				alias(entry)
-			}
-			return true
-		})
-	}
 	return raw
 }
 
-// A weak subscription for the tests alone (#2129): no committed one is weak any more, and a weak
-// seat takes no work since `difficulty:easy` went (#2748). On the machine, any hour, no caps, six
-// lanes, last in the usage order, its builds checking themselves (`self_check`).
-var Weak = "lite"
+// Lite is a subscription for the tests alone: on the machine, any hour, no caps, six lanes, last in the
+// usage order and in the medium tier's order.
+var Lite = "lite"
 
-var WeakModel = "lite-1"
+var LiteModel = "lite-1"
 
-var WeakProvider = pyjson.New(
-	"note", "The tests' weak subscription (tests/support.py).", "enabled", true, "cli", "codex",
-	"family", "lite", "model", WeakModel, "effort", "", "tier", "weak", "self_check", true,
-	"login", "machine", "runs_on", "night-vm-"+Weak, "lanes", 6,
+var LiteProvider = pyjson.New(
+	"note", "The tests' own subscription.", "enabled", true, "cli", "codex",
+	"family", "lite", "model", LiteModel, "effort", "", "tier", "medium",
+	"login", "machine", "runs_on", "night-vm-"+Lite, "lanes", 6,
 	"schedule", pyjson.New("mode", "always"), "limits", pyjson.New("mode", "none"), "quiet_check", false)
 
-// WithWeak is `raw` (providers.json's JSON) with the tests' weak subscription, last in the usage
-// order, its model the weak tier's.
-func WithWeak(raw *pyjson.Object) *pyjson.Object {
-	pyjson.Obj(item(raw, "providers")).Set(Weak, pyjson.DeepCopy(WeakProvider))
-	raw.Set("priority", append(slices.Clone(pyjson.List(item(raw, "priority"))), Weak))
-	pyjson.Obj(raw.SetDefault("tiers", pyjson.New())).Set("weak", []any{pyjson.New("model", WeakModel)})
+// WithLite is `raw` (providers.json's JSON) with the tests' own subscription, last in the usage order and
+// in the medium tier's.
+func WithLite(raw *pyjson.Object) *pyjson.Object {
+	pyjson.Obj(item(raw, "providers")).Set(Lite, pyjson.DeepCopy(LiteProvider))
+	raw.Set("priority", append(slices.Clone(pyjson.List(item(raw, "priority"))), Lite))
+	tiers := pyjson.Obj(raw.SetDefault("tiers", pyjson.New()))
+	tiers.Set("medium", append(slices.Clone(pyjson.List(tiers.Get("medium"))), pyjson.New("model", LiteModel)))
 	return raw
 }
 
 // The machine subscriptions the tests switch on by default: no secret switches them on or off. The
-// weak one is named by the tests about it.
+// tests' own (`Lite`) is named by the tests about it.
 var Machine = []string{"gpt", "agy", "muse"}
 
 var AllMachine = allMachine()
 
 func allMachine() []string {
 	names := []string{}
-	pyjson.Obj(item(WithWeak(RawProviders()), "providers")).Items(func(name string, p any) bool {
+	pyjson.Obj(item(WithLite(RawProviders()), "providers")).Items(func(name string, p any) bool {
 		if pyjson.Equal(pyjson.Obj(p).Get("login"), "machine") {
 			names = append(names, name)
 		}
@@ -224,7 +190,7 @@ func (o Config) planLanes() *int {
 	return &o.PlanLanes
 }
 
-// TestPool is the committed subscriptions and the tests' weak one (`WEAK`), with the machine's
+// TestPool is the committed subscriptions and the tests' own one (`Lite`), with the machine's
 // switched off unless named in `machine`. A machine login has no secret to be missing, so it counts
 // as set up in every run; tests start with only the subscriptions whose secrets
 // `HARNESS_SECRETS_SET` names.
@@ -242,7 +208,7 @@ func TestPool(opts ...Config) *providers.Pool {
 }
 
 func testPool(machine []string, committedHours bool, planLanes *int) *providers.Pool {
-	raw := WithWeak(RawProviders())
+	raw := WithLite(RawProviders())
 	if planLanes != nil {
 		raw.Set("plan_lanes", *planLanes)
 	}

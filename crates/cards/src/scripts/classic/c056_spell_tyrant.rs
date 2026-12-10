@@ -61,28 +61,16 @@ pub fn script() -> CardScripts {
 // C #56: the Cry casts up to 3 Spells (`spells`, R386); Radiant casts every one, no choice.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::def_ids;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TYRANT: &str = "classic-056";
-    const STOCKPILE: &str = "core-005"; // Stockpile: draw 2, heal your hero 2
-    const FRIENDS: &str = "core-062"; // Friend of Felinors
-    const SPEK: &str = "core-048"; // 5pek Controller
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: deal 3 damage to a target
-    const ZAO_GAO: &str = "core-080"; // Zao Gao
-    const PILE_ON: &str = "classic-060"; // Pile On
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FILLER: &str = "core-016"; // Hit Job
+    const FRIENDS: &str = "core-062";
+    const SPEK: &str = "core-048";
+    const ZAO_GAO: &str = "core-080";
+    const PILE_ON: &str = "classic-060";
+    const VANILLA: &str = "core-008";
+    const FILLER: &str = "core-016";
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
-
-    use crate::js;
 
     fn round_trip(state: &GameState) -> GameState {
         let text = serde_json::to_string(state).expect("the state serializes");

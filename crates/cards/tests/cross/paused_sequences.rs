@@ -3,6 +3,7 @@
 //! R831009, #94). In play an off-turn question is drawn in its action (R5710000); these hold it open.
 
 use jackioh_cards::register_all;
+use jackioh_engine::collect_events;
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
@@ -66,12 +67,7 @@ fn register_fixture_scripts(id: &str, scripts: CardScripts) {
 fn place_fixture(s: &mut Scenario, def_id: &str, player: PlayerId, row: Row, lane: i32) -> CardInstance {
     let card = new_instance(s.state_mut(), def_id, player, Zone::Hand { player });
     assert!(
-        place_on_field(
-            s.state_mut(),
-            &mut card.clone(),
-            ZoneSlot { player, row, lane },
-            Default::default()
-        ),
+        place_on_field(s.state_mut(), &mut card.clone(), ZoneSlot { player, row, lane }, Default::default()),
         "could not place {def_id}"
     );
     s.card(&card.id).clone()
@@ -87,17 +83,7 @@ fn delay_armed(s: &mut Scenario, card: &CardInstance) {
         data: IndexMap::new(),
     };
     with_sink(s, |sink| {
-        schedule_delayed(
-            sink,
-            P1,
-            DelayedAt {
-                phase: Phase::Start,
-                player: P1,
-            },
-            resume,
-            None,
-            None,
-        );
+        schedule_delayed(sink, P1, DelayedAt { phase: Phase::Start, player: P1 }, resume, None, None);
     });
 }
 
@@ -134,10 +120,7 @@ fn find_index(events: &[GameEvent], matches: impl Fn(&GameEvent) -> bool) -> i64
 }
 
 fn type_index(types: &[&str], ty: &str) -> i64 {
-    types
-        .iter()
-        .position(|seen| *seen == ty)
-        .map_or(-1, |at| at as i64)
+    types.iter().position(|seen| *seen == ty).map_or(-1, |at| at as i64)
 }
 
 fn types_of(events: &[GameEvent]) -> Vec<&'static str> {
@@ -201,9 +184,7 @@ mod r174_r59_a_delayed_effect_that_asks_is_still_followed_by_the_check_before_th
                     (
                         "picked",
                         hook(|_ctx| {
-                            vec![effects::damage(json_as(
-                                json!({ "to": { "of": "chosen" }, "amount": 3 }),
-                            ))]
+                            vec![effects::damage(json_as(json!({ "to": { "of": "chosen" }, "amount": 3 })))]
                         }),
                     ),
                 ]),
@@ -215,10 +196,7 @@ mod r174_r59_a_delayed_effect_that_asks_is_still_followed_by_the_check_before_th
         delay_armed(&mut s, &pinger);
 
         let timmy = must(s.unit(P2, 1), "p2's Tempo Timmy");
-        s.play(
-            KPOP_FANATIC,
-            json!({ "targets": [{ "pick": "instance", "instanceId": timmy.id }] }),
-        );
+        s.play(KPOP_FANATIC, json!({ "targets": [{ "pick": "instance", "instanceId": timmy.id }] }));
         s.start_turn();
         assert_eq!(pending_kind(&s), Some(PromptKind::Target));
 
@@ -321,9 +299,7 @@ mod r59_no_state_check_between_the_halves_of_one_delayed_effect_or_one_cast {
                 resume: IndexMap::from([(
                     "save",
                     hook(|_ctx| {
-                        vec![effects::buff(json_as(
-                            json!({ "target": { "of": "chosen" }, "health": 10 }),
-                        ))]
+                        vec![effects::buff(json_as(json!({ "target": { "of": "chosen" }, "health": 10 })))]
                     }),
                 )]),
                 ..Script::default()
@@ -370,9 +346,7 @@ mod r127_a_continuation_with_no_instance_keeps_its_script_across_its_own_prompt 
                     (
                         "picked",
                         hook(|_ctx| {
-                            vec![effects::damage(json_as(
-                                json!({ "to": { "of": "chosen" }, "amount": 3 }),
-                            ))]
+                            vec![effects::damage(json_as(json!({ "to": { "of": "chosen" }, "amount": 3 })))]
                         }),
                     ),
                 ]),
@@ -395,10 +369,7 @@ mod r127_a_continuation_with_no_instance_keeps_its_script_across_its_own_prompt 
 
         let timmy = must(s.unit(P2, 1), "p2's Tempo Timmy");
         s.start_turn();
-        must(
-            s.state().pending.clone(),
-            "the orphaned delayed effect's target prompt",
-        );
+        must(s.state().pending.clone(), "the orphaned delayed effect's target prompt");
         s.answer(json!(timmy.id));
 
         s.expect_in_zone(&timmy.id, "graveyard");
@@ -459,10 +430,7 @@ mod s10_3_r113_a_trap_s_list_is_resumable_like_any_other {
             s.answer(json!("second"));
             assert_eq!(def_ids(&s.pile(P2, "graveyard")), vec!["edge-r5-asking-trap"]);
             assert!(s.state().pending.is_none());
-            assert_eq!(
-                s.unit(P1, 1).map(|card| card.def_id.clone()),
-                Some(RENO.to_string())
-            );
+            assert_eq!(s.unit(P1, 1).map(|card| card.def_id.clone()), Some(RENO.to_string()));
         });
     }
 }
@@ -485,9 +453,7 @@ mod r53_r113_a_forced_run_waits_for_a_death_hook_s_question_before_its_next_comb
             CardType::Unit,
             Script {
                 death: Some(hook(|_ctx| {
-                    vec![effects::choose_target(json_as(
-                        json!({ "step": "said", "scope": any_unit() }),
-                    ))]
+                    vec![effects::choose_target(json_as(json!({ "step": "said", "scope": any_unit() })))]
                 })),
                 resume: IndexMap::from([("said", hook(|_ctx| vec![]))]),
                 ..Script::default()
@@ -500,10 +466,7 @@ mod r53_r113_a_forced_run_waits_for_a_death_hook_s_question_before_its_next_comb
 
         s.start_turn();
         s.expect_in_zone(&last_word.id, "graveyard");
-        assert_eq!(
-            must(s.state().pending.clone(), "the Death hook's question").player_id,
-            P1
-        );
+        assert_eq!(must(s.state().pending.clone(), "the Death hook's question").player_id, P1);
         assert_eq!(s.card(&moths.id).damage, 1);
         assert_eq!(s.card(&timmy.id).damage, 0);
 
@@ -550,12 +513,7 @@ mod r89_a_death_hook_s_answered_step_reads_the_unit_as_it_died {
                 Some(AttackHealth { attack: 2, health: 2 }),
             );
             let grudge = place_fixture(&mut s, "edge-r5-grudge", P2, Row::Units, 1);
-            must(
-                find_instance_mut(s.state_mut(), &grudge.id),
-                "the grudge on the field",
-            )
-            .buffs
-            .attack += 3;
+            must(find_instance_mut(s.state_mut(), &grudge.id), "the grudge on the field").buffs.attack += 3;
             assert_eq!(unit_view(s.state(), s.card(&grudge.id)).attack, 5);
 
             s.attack(TEMPO_TIMMY, &grudge.id);
@@ -577,15 +535,11 @@ fn asking_trap_on_play(s: &mut Scenario, id: &str) {
         CardType::Trap,
         Script {
             triggers: vec![
-                TriggerDef::new(
-                    format!("{id}:asks"),
-                    &[GameEventType::CardPlayed],
-                    move |_ctx, _event| {
-                        vec![effects::choose_mode(json_as(
-                            json!({ "options": ["ok"], "step": "answered", "prompt": prompt }),
-                        ))]
-                    },
-                )
+                TriggerDef::new(format!("{id}:asks"), &[GameEventType::CardPlayed], move |_ctx, _event| {
+                    vec![effects::choose_mode(json_as(
+                        json!({ "options": ["ok"], "step": "answered", "prompt": prompt }),
+                    ))]
+                })
                 .with_when(played_by_opponent),
             ],
             resume: IndexMap::from([("answered", hook(|_ctx| vec![]))]),
@@ -611,10 +565,7 @@ mod r17_r118_r427_the_traps_an_event_is_still_owed_answer_it_before_the_interrup
             place_fixture(&mut s, "edge-r6-l7-asks-on-play", P2, Row::Backrow, 1);
 
             s.play(ME_AND_MR_TOKEN, json!({}));
-            assert_eq!(
-                must(s.state().pending.clone(), "the first trap's question").player_id,
-                P2
-            );
+            assert_eq!(must(s.state().pending.clone(), "the first trap's question").player_id, P2);
             let rush_tokens = |s: &Scenario| {
                 [1, 2, 3, 4, 5]
                     .into_iter()
@@ -625,10 +576,7 @@ mod r17_r118_r427_the_traps_an_event_is_still_owed_answer_it_before_the_interrup
             s.answer(json!("ok"));
 
             assert!(s.state().pending.is_none());
-            assert_eq!(
-                s.unit(P1, 1).map(|card| card.def_id.clone()),
-                Some(SHEEP_TOKEN.to_string())
-            );
+            assert_eq!(s.unit(P1, 1).map(|card| card.def_id.clone()), Some(SHEEP_TOKEN.to_string()));
             assert_eq!(
                 rush_tokens(&s),
                 1,
@@ -672,9 +620,7 @@ mod r59_activating_a_power_whose_draw_s_cast_is_still_asking_runs_no_state_check
                 resume: IndexMap::from([(
                     "save",
                     hook(|_ctx| {
-                        vec![effects::buff(json_as(
-                            json!({ "target": { "of": "chosen" }, "health": 10 }),
-                        ))]
+                        vec![effects::buff(json_as(json!({ "target": { "of": "chosen" }, "health": 10 })))]
                     }),
                 )]),
                 ..Script::default()
@@ -718,10 +664,7 @@ mod r44_r113_my_pawn_s_ai_turn_is_a_sequence_and_the_other_player_s_prompt_only_
             s.answer(json!("ok"));
             // R44: the AI plays out the turn while p1 is locked out, so once p2 answers it goes on until the turn ends.
             assert!(s.state().pending.is_none());
-            assert!(
-                s.state().turn > turn,
-                "the AI turn should have played on to its end"
-            );
+            assert!(s.state().turn > turn, "the AI turn should have played on to its end");
             assert!(!s.state().players.p1.ai_turn);
         });
     }
@@ -749,9 +692,7 @@ mod r70_r81_a_cast_asks_for_the_choices_its_card_declares {
                 static_flags: flags(json!({ "castOnDraw": true })),
                 targets: declared,
                 cry: Some(hook(|_ctx| {
-                    vec![effects::damage(json_as(
-                        json!({ "to": { "of": "chosen" }, "amount": 5 }),
-                    ))]
+                    vec![effects::damage(json_as(json!({ "to": { "of": "chosen" }, "amount": 5 })))]
                 })),
                 ..Script::default()
             },
@@ -802,10 +743,7 @@ mod r87_r113_r423_call_to_chaos_s_play_waits_for_the_cast_its_recursion_is_still
         let played = s.card(CALL_TO_CHAOS).clone();
 
         s.play(CALL_TO_CHAOS, json!({}));
-        must(
-            s.state().pending.clone(),
-            "the hook's question for the play of Call to Chaos",
-        );
+        must(s.state().pending.clone(), "the hook's question for the play of Call to Chaos");
         // R423: pin the roll the answer's Cry makes to three that include the recursion (the first rng draw).
         let seed = s.state().seed.clone();
         let mut cursor: Option<u32> = None;
@@ -825,27 +763,15 @@ mod r87_r113_r423_call_to_chaos_s_play_waits_for_the_cast_its_recursion_is_still
             at += 1;
         }
         assert!(cursor.is_some());
-        s.state_mut().rng_cursor = must(
-            cursor,
-            "a cursor whose radiant roll includes the recursion and not the draw",
-        );
+        s.state_mut().rng_cursor =
+            must(cursor, "a cursor whose radiant roll includes the recursion and not the draw");
         s.answer(json!("ok"));
 
-        must(
-            s.state().pending.clone(),
-            "the hook's question for the cast Call to Chaos",
-        );
+        must(s.state().pending.clone(), "the hook's question for the cast Call to Chaos");
         let events: Vec<GameEvent> = s.last_events().to_vec();
-        let opened = events
-            .iter()
-            .rposition(|event| matches!(event, GameEvent::PromptOpened { .. }));
+        let opened = events.iter().rposition(|event| matches!(event, GameEvent::PromptOpened { .. }));
         let after = types_of(&events[opened.map_or(0, |at| at + 1)..]);
-        assert_eq!(
-            after,
-            Vec::<&str>::new(),
-            "events after the cast's prompt opened: {}",
-            after.join(", ")
-        );
+        assert_eq!(after, Vec::<&str>::new(), "events after the cast's prompt opened: {}", after.join(", "));
         assert!(!events.iter().any(
             |event| matches!(event, GameEvent::CardResolved { instance_id, .. } if *instance_id == played.id)
         ));
@@ -911,10 +837,7 @@ mod r174_a_trap_owed_an_event_behind_another_trap_s_question_meets_the_event_as_
             // The played Timmy died before #85 was offered the event: not in play, so #85 is not set off
             // (R61, R99) and Timmy stays in p1's graveyard.
             let timmy = must(
-                s.pile(P1, "graveyard")
-                    .iter()
-                    .find(|card| card.def_id == TEMPO_TIMMY)
-                    .cloned(),
+                s.pile(P1, "graveyard").iter().find(|card| card.def_id == TEMPO_TIMMY).cloned(),
                 "Timmy in p1's graveyard",
             );
             s.expect_in_zone(&timmy.id, "graveyard");
@@ -961,18 +884,10 @@ mod r174_r113_a_list_s_tail_after_a_prompt_still_meets_the_stay_the_play_chose {
             },
             None,
         );
-        let spell = new_instance(
-            s.state_mut(),
-            "edge-r6-l7-sac-ask-hit",
-            P1,
-            Zone::Hand { player: P1 },
-        );
+        let spell = new_instance(s.state_mut(), "edge-r6-l7-sac-ask-hit", P1, Zone::Hand { player: P1 });
         s.state_mut().players.p1.hand.push(spell.clone());
 
-        s.play(
-            &spell.id,
-            json!({ "targets": [{ "pick": "instance", "instanceId": saintess.id }] }),
-        );
+        s.play(&spell.id, json!({ "targets": [{ "pick": "instance", "instanceId": saintess.id }] }));
         must(s.state().pending.clone(), "the Spell's question");
         assert_eq!(s.card(&saintess.id).reborn_spent, Some(true));
         s.answer(json!("ok"));
@@ -1029,10 +944,7 @@ mod r156_r113_a_death_pass_whose_hook_ends_in_a_nested_death_that_asks_still_owe
         let sacrificer = place_fixture(&mut s, "edge-r6-l7-sacrificing-death", P1, Row::Units, 1);
         let defender = must(s.unit(P1, 2), "p1's Right-house defender");
 
-        s.play(
-            HIT_JOB,
-            json!({ "targets": [{ "pick": "instance", "instanceId": defender.id }] }),
-        );
+        s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": defender.id }] }));
         s.expect_in_zone(&sacrificer.id, "graveyard");
         s.expect_in_zone(&asker.id, "graveyard");
         must(s.state().pending.clone(), "the sacrificed unit's Death question");
@@ -1100,17 +1012,7 @@ mod r68_r62_a_delayed_effect_made_while_its_point_is_resolving_waits_for_the_nex
             data: IndexMap::new(),
         };
         with_sink(&mut s, |sink| {
-            schedule_delayed(
-                sink,
-                P1,
-                DelayedAt {
-                    phase: Phase::Start,
-                    player: P1,
-                },
-                resume,
-                None,
-                None,
-            );
+            schedule_delayed(sink, P1, DelayedAt { phase: Phase::Start, player: P1 }, resume, None, None);
         });
 
         s.start_turn();
@@ -1167,9 +1069,7 @@ mod s10_5_step_3_r113_step_3_s_hooks_resume_where_they_stopped_whatever_the_answ
             CardType::FieldSpell,
             Script {
                 on_play_hook: Some(hook(|_ctx| {
-                    vec![effects::damage(json_as(
-                        json!({ "to": { "of": "enemyHero" }, "amount": 1 }),
-                    ))]
+                    vec![effects::damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 1 })))]
                 })),
                 ..Script::default()
             },
@@ -1186,15 +1086,10 @@ mod s10_5_step_3_r113_step_3_s_hooks_resume_where_they_stopped_whatever_the_answ
 }
 
 fn fixture_faces(state: &mut GameState, id: &str, ty: &str, scripts: CardScripts, options: Value) {
-    let stats = options
-        .get("stats")
-        .cloned()
-        .unwrap_or_else(|| json!({ "attack": 2, "health": 2 }));
+    let stats = options.get("stats").cloned().unwrap_or_else(|| json!({ "attack": 2, "health": 2 }));
     let keywords = options.get("keywords").cloned().unwrap_or_else(|| json!([]));
     let face = fixture_face(id, ty, &stats, &keywords);
-    state
-        .transient_defs
-        .insert(id.to_string(), fixture_def(id, ty, 0, &face));
+    state.transient_defs.insert(id.to_string(), fixture_def(id, ty, 0, &face));
     register_fixture_scripts(id, scripts);
 }
 
@@ -1234,10 +1129,7 @@ mod s5_2_r113_a_queued_trigger_s_parked_tail_runs_the_face_its_head_ran {
             s.state_mut(),
             "edge-r7-l7-face",
             "Unit",
-            CardScripts {
-                base: asking(1, 10),
-                radiant: asking(2, 20),
-            },
+            CardScripts { base: asking(1, 10), radiant: asking(2, 20) },
             json!({}),
         );
         let faced = place_fixture(&mut s, "edge-r7-l7-face", P1, Row::Units, 2);
@@ -1255,10 +1147,7 @@ mod s5_2_r113_a_queued_trigger_s_parked_tail_runs_the_face_its_head_ran {
             s.state_mut(),
             "edge-r7-l7-radiates",
             "Unit",
-            CardScripts {
-                base: radiates.clone(),
-                radiant: radiates,
-            },
+            CardScripts { base: radiates.clone(), radiant: radiates },
             json!({}),
         );
         place_fixture(&mut s, "edge-r7-l7-radiates", P1, Row::Units, 1);
@@ -1286,9 +1175,7 @@ mod r174_10_5_step_3_step_3_s_hooks_are_the_stays_the_step_began_with {
         }));
         let pings = Script {
             on_play_hook: Some(hook(|_ctx| {
-                vec![effects::damage(json_as(
-                    json!({ "to": { "of": "enemyHero" }, "amount": 5 }),
-                ))]
+                vec![effects::damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 5 })))]
             })),
             ..Script::default()
         };
@@ -1296,10 +1183,7 @@ mod r174_10_5_step_3_step_3_s_hooks_are_the_stays_the_step_began_with {
             s.state_mut(),
             "edge-r7-l7-pinger",
             "Unit",
-            CardScripts {
-                base: pings.clone(),
-                radiant: pings,
-            },
+            CardScripts { base: pings.clone(), radiant: pings },
             json!({ "keywords": [{ "kind": "Reborn" }] }),
         );
         let pinger = place_fixture(&mut s, "edge-r7-l7-pinger", P1, Row::Units, 2);
@@ -1325,10 +1209,7 @@ mod r174_10_5_step_3_step_3_s_hooks_are_the_stays_the_step_began_with {
             s.state_mut(),
             "edge-r7-l7-asker",
             "Unit",
-            CardScripts {
-                base: asks.clone(),
-                radiant: asks,
-            },
+            CardScripts { base: asks.clone(), radiant: asks },
             json!({}),
         );
         place_fixture(&mut s, "edge-r7-l7-asker", P1, Row::Units, 1);
@@ -1359,9 +1240,7 @@ mod r1_r118_r174_a_played_unit_a_trap_killed_at_step_4_does_not_cry_with_its_reb
             }));
             let cries = Script {
                 cry: Some(hook(|_ctx| {
-                    vec![effects::damage(json_as(
-                        json!({ "to": { "of": "enemyHero" }, "amount": 5 }),
-                    ))]
+                    vec![effects::damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 5 })))]
                 })),
                 ..Script::default()
             };
@@ -1369,10 +1248,7 @@ mod r1_r118_r174_a_played_unit_a_trap_killed_at_step_4_does_not_cry_with_its_reb
                 s.state_mut(),
                 "edge-r7-l7-crier",
                 "Unit",
-                CardScripts {
-                    base: cries.clone(),
-                    radiant: cries,
-                },
+                CardScripts { base: cries.clone(), radiant: cries },
                 json!({ "keywords": [{ "kind": "Reborn" }] }),
             );
             let crier = new_instance(s.state_mut(), "edge-r7-l7-crier", P1, Zone::Hand { player: P1 });
@@ -1408,19 +1284,13 @@ mod r1_r118_r174_a_played_unit_a_trap_killed_at_step_4_does_not_cry_with_its_reb
                 s.state_mut(),
                 "edge-r7-l7-kill-on-play",
                 "Trap",
-                CardScripts {
-                    base: trap.clone(),
-                    radiant: trap,
-                },
+                CardScripts { base: trap.clone(), radiant: trap },
                 json!({}),
             );
             place_fixture(&mut s, "edge-r7-l7-kill-on-play", P2, Row::Backrow, 1);
 
             s.play(&crier.id, json!({ "zone": 1 }));
-            assert_eq!(
-                must(s.state().pending.clone(), "the trap's question").player_id,
-                P2
-            );
+            assert_eq!(must(s.state().pending.clone(), "the trap's question").player_id, P2);
             s.answer(json!("ok"));
 
             assert_eq!(s.card(&crier.id).reborn_spent, Some(true));
@@ -1448,16 +1318,7 @@ fn ask_then_on_played(s: &mut Scenario, id: &str, after: impl Fn(String) -> Effe
         resume: IndexMap::from([("ok", hook(move |ctx| vec![after(data_string(ctx, "played"))]))]),
         ..Script::default()
     };
-    fixture_faces(
-        s.state_mut(),
-        id,
-        "Trap",
-        CardScripts {
-            base: trap.clone(),
-            radiant: trap,
-        },
-        json!({}),
-    );
+    fixture_faces(s.state_mut(), id, "Trap", CardScripts { base: trap.clone(), radiant: trap }, json!({}));
     place_fixture(s, id, P2, Row::Backrow, 1);
 }
 
@@ -1474,17 +1335,12 @@ mod r174_r17_sheepish_owed_the_play_behind_a_trap_that_took_the_unit_off_the_fie
                 "p2": { "backrow": [{ "def": SHEEPISH, "lane": 2 }], "hand": [RENO] },
             }));
             ask_then_on_played(&mut s, "edge-r7-l7-bounce-on-play", |played| {
-                effects::bounce(json_as(
-                    json!({ "target": { "of": "instance", "instanceId": played } }),
-                ))
+                effects::bounce(json_as(json!({ "target": { "of": "instance", "instanceId": played } })))
             });
             let timmy = s.card(TEMPO_TIMMY).clone();
 
             s.play(TEMPO_TIMMY, json!({ "zone": 1 }));
-            assert_eq!(
-                must(s.state().pending.clone(), "the first trap's question").player_id,
-                P2
-            );
+            assert_eq!(must(s.state().pending.clone(), "the first trap's question").player_id, P2);
             s.answer(json!("ok"));
 
             assert!(s.state().pending.is_none());
@@ -1512,23 +1368,13 @@ mod r174_r17_sheepish_owed_the_play_behind_a_trap_that_took_the_unit_off_the_fie
                 s.state_mut(),
                 "edge-r7-l7-reborn-unit",
                 "Unit",
-                CardScripts {
-                    base: plain.clone(),
-                    radiant: plain,
-                },
+                CardScripts { base: plain.clone(), radiant: plain },
                 json!({ "keywords": [{ "kind": "Reborn" }] }),
             );
-            let unit = new_instance(
-                s.state_mut(),
-                "edge-r7-l7-reborn-unit",
-                P1,
-                Zone::Hand { player: P1 },
-            );
+            let unit = new_instance(s.state_mut(), "edge-r7-l7-reborn-unit", P1, Zone::Hand { player: P1 });
             s.state_mut().players.p1.hand.push(unit.clone());
             ask_then_on_played(&mut s, "edge-r7-l7-destroy-on-play", |played| {
-                effects::destroy(json_as(
-                    json!({ "target": { "of": "instance", "instanceId": played } }),
-                ))
+                effects::destroy(json_as(json!({ "target": { "of": "instance", "instanceId": played } })))
             });
 
             s.play(&unit.id, json!({ "zone": 1 }));
@@ -1569,9 +1415,7 @@ mod r122_2_4_the_answer_to_a_cast_s_own_choice_goes_on_with_the_draw_chain_not_t
                 json!({ "kind": "target", "min": 1, "max": 1, "filter": { "side": "enemy", "of": ["unit", "hero"] } }),
             )],
             cry: Some(hook(|_ctx| {
-                vec![effects::damage(json_as(
-                    json!({ "to": { "of": "chosen" }, "amount": 1 }),
-                ))]
+                vec![effects::damage(json_as(json!({ "to": { "of": "chosen" }, "amount": 1 })))]
             })),
             ..Script::default()
         };
@@ -1579,18 +1423,13 @@ mod r122_2_4_the_answer_to_a_cast_s_own_choice_goes_on_with_the_draw_chain_not_t
             s.state_mut(),
             "edge-r7-l7-cod-targeted",
             "Spell",
-            CardScripts {
-                base: targeted.clone(),
-                radiant: targeted,
-            },
+            CardScripts { base: targeted.clone(), radiant: targeted },
             json!({}),
         );
         let sweep = Script {
             static_flags: flags(json!({ "castOnDraw": true })),
             cry: Some(hook(|_ctx| {
-                vec![effects::damage_all(json_as(
-                    json!({ "amount": 1, "side": "enemy" }),
-                ))]
+                vec![effects::damage_all(json_as(json!({ "amount": 1, "side": "enemy" })))]
             })),
             ..Script::default()
         };
@@ -1598,33 +1437,17 @@ mod r122_2_4_the_answer_to_a_cast_s_own_choice_goes_on_with_the_draw_chain_not_t
             s.state_mut(),
             "edge-r7-l7-cod-sweep",
             "Spell",
-            CardScripts {
-                base: sweep.clone(),
-                radiant: sweep,
-            },
+            CardScripts { base: sweep.clone(), radiant: sweep },
             json!({}),
         );
-        let first = new_instance(
-            s.state_mut(),
-            "edge-r7-l7-cod-targeted",
-            P1,
-            Zone::Library { player: P1 },
-        );
-        let second = new_instance(
-            s.state_mut(),
-            "edge-r7-l7-cod-sweep",
-            P1,
-            Zone::Library { player: P1 },
-        );
+        let first = new_instance(s.state_mut(), "edge-r7-l7-cod-targeted", P1, Zone::Library { player: P1 });
+        let second = new_instance(s.state_mut(), "edge-r7-l7-cod-sweep", P1, Zone::Library { player: P1 });
         for (at, card) in [first.clone(), second.clone()].into_iter().enumerate() {
             s.state_mut().players.p1.library.insert(at, card);
         }
 
         s.start_turn();
-        assert_eq!(
-            must(s.state().pending.clone(), "the cast's target prompt").player_id,
-            P1
-        );
+        assert_eq!(must(s.state().pending.clone(), "the cast's target prompt").player_id, P1);
         s.answer(json!([{ "pick": "hero", "player": "p2" }]));
 
         // §2.4: the draw repeats once the cast resolves, so the sweep is drawn and cast in the same
@@ -1647,12 +1470,7 @@ mod r122_2_4_the_answer_to_a_cast_s_own_choice_goes_on_with_the_draw_chain_not_t
         assert!(sweep_drawn >= 0, "events: {}", types.join(", "));
         assert!(sweep_announced > sweep_drawn, "events: {}", types.join(", "));
         assert!(sweep_cast > sweep_announced, "events: {}", types.join(", "));
-        assert_eq!(
-            type_index(&types, "trapFired"),
-            -1,
-            "events: {}",
-            types.join(", ")
-        );
+        assert_eq!(type_index(&types, "trapFired"), -1, "events: {}", types.join(", "));
         let tokens: Vec<CardInstance> = [1, 2, 3, 4, 5]
             .into_iter()
             .filter_map(|lane| s.unit(P2, lane))
@@ -1695,10 +1513,7 @@ mod r136_r113_a_list_a_prompt_split_still_reads_the_events_its_own_head_emitted 
                 s.state_mut(),
                 "edge-r7-l7-honeypot-asks",
                 "Trap",
-                CardScripts {
-                    base: trap.clone(),
-                    radiant: trap,
-                },
+                CardScripts { base: trap.clone(), radiant: trap },
                 json!({}),
             );
             place_fixture(&mut s, "edge-r7-l7-honeypot-asks", P2, Row::Backrow, 1);
@@ -1736,9 +1551,7 @@ mod r174_r113_this_unit_later_in_a_list_a_prompt_split_is_the_stay_the_list_bega
                     effects::choose_mode(json_as(
                         json!({ "options": ["ok"], "step": "ok", "prompt": "a question" }),
                     )),
-                    effects::buff(json_as(
-                        json!({ "target": { "of": "self" }, "attack": 5, "health": 5 }),
-                    )),
+                    effects::buff(json_as(json!({ "target": { "of": "self" }, "attack": 5, "health": 5 }))),
                 ]
             })),
             resume: IndexMap::from([("ok", hook(|_ctx| vec![]))]),
@@ -1748,18 +1561,10 @@ mod r174_r113_this_unit_later_in_a_list_a_prompt_split_is_the_stay_the_list_bega
             s.state_mut(),
             "edge-r7-l7-self-sac",
             "Unit",
-            CardScripts {
-                base: cry.clone(),
-                radiant: cry,
-            },
+            CardScripts { base: cry.clone(), radiant: cry },
             json!({ "keywords": [{ "kind": "Reborn" }] }),
         );
-        let unit = new_instance(
-            s.state_mut(),
-            "edge-r7-l7-self-sac",
-            P1,
-            Zone::Hand { player: P1 },
-        );
+        let unit = new_instance(s.state_mut(), "edge-r7-l7-self-sac", P1, Zone::Hand { player: P1 });
         s.state_mut().players.p1.hand.push(unit.clone());
 
         s.play(&unit.id, json!({ "zone": 1 }));
@@ -1790,10 +1595,7 @@ mod r174_r113_the_step_a_prompt_s_answer_re_enters_reads_the_stays_the_resolutio
             s.state_mut(),
             "edge-r7-l7-enemy-reborn",
             "Unit",
-            CardScripts {
-                base: plain.clone(),
-                radiant: plain,
-            },
+            CardScripts { base: plain.clone(), radiant: plain },
             json!({ "keywords": [{ "kind": "Reborn" }] }),
         );
         let victim = place_fixture(&mut s, "edge-r7-l7-enemy-reborn", P2, Row::Units, 1);
@@ -1810,9 +1612,7 @@ mod r174_r113_the_step_a_prompt_s_answer_re_enters_reads_the_stays_the_resolutio
                     _ => String::new(),
                 };
                 vec![
-                    effects::sacrifice(json_as(
-                        json!({ "target": { "of": "chosen" }, "allowEnemy": true }),
-                    )),
+                    effects::sacrifice(json_as(json!({ "target": { "of": "chosen" }, "allowEnemy": true }))),
                     effects::choose_mode(json_as(
                         json!({ "options": ["ok"], "step": "ok", "prompt": "a question", "data": { "victim": id } }),
                     )),
@@ -1834,9 +1634,7 @@ mod r174_r113_the_step_a_prompt_s_answer_re_enters_reads_the_stays_the_resolutio
                 (
                     "steal",
                     hook(|ctx| {
-                        vec![effects::steal(json_as(
-                            json!({ "instanceId": data_string(ctx, "victim") }),
-                        ))]
+                        vec![effects::steal(json_as(json!({ "instanceId": data_string(ctx, "victim") })))]
                     }),
                 ),
             ]),
@@ -1846,24 +1644,13 @@ mod r174_r113_the_step_a_prompt_s_answer_re_enters_reads_the_stays_the_resolutio
             s.state_mut(),
             "edge-r7-l7-sac-then-steal",
             "Spell",
-            CardScripts {
-                base: spell.clone(),
-                radiant: spell,
-            },
+            CardScripts { base: spell.clone(), radiant: spell },
             json!({}),
         );
-        let card = new_instance(
-            s.state_mut(),
-            "edge-r7-l7-sac-then-steal",
-            P1,
-            Zone::Hand { player: P1 },
-        );
+        let card = new_instance(s.state_mut(), "edge-r7-l7-sac-then-steal", P1, Zone::Hand { player: P1 });
         s.state_mut().players.p1.hand.push(card.clone());
 
-        s.play(
-            &card.id,
-            json!({ "targets": [{ "pick": "instance", "instanceId": victim.id }] }),
-        );
+        s.play(&card.id, json!({ "targets": [{ "pick": "instance", "instanceId": victim.id }] }));
         must(s.state().pending.clone(), "the Spell's question");
         assert_eq!(s.card(&victim.id).reborn_spent, Some(true));
         s.answer(json!("ok"));
@@ -1884,10 +1671,7 @@ mod r174_r113_the_step_a_prompt_s_answer_re_enters_reads_the_stays_the_resolutio
 const FULLSEND: &str = "core-078";
 
 fn same(script: Script) -> CardScripts {
-    CardScripts {
-        base: script.clone(),
-        radiant: script,
-    }
+    CardScripts { base: script.clone(), radiant: script }
 }
 
 fn on_library_top(s: &mut Scenario, def_ids: &[&str], player: PlayerId) -> Vec<CardInstance> {
@@ -1930,9 +1714,7 @@ mod r174_10_5_step_6_an_echo_repeat_s_fresh_target_is_aimed_at_the_stay_it_was_c
                     json!({ "kind": "target", "min": 1, "max": 1, "filter": { "side": "enemy", "of": ["unit"] } }),
                 )],
                 cry: Some(hook(|_ctx| {
-                    vec![effects::damage(json_as(
-                        json!({ "to": { "of": "chosen" }, "amount": 1 }),
-                    ))]
+                    vec![effects::damage(json_as(json!({ "to": { "of": "chosen" }, "amount": 1 })))]
                 })),
                 ..Script::default()
             }),
@@ -1976,10 +1758,7 @@ mod r174_10_5_step_6_an_echo_repeat_s_fresh_target_is_aimed_at_the_stay_it_was_c
         let (mut s, victim, spell) = board(1);
         on_library_top(&mut s, &[RENO, "edge-r8-cod-destroyer"], P1);
         s.play(FULLSEND, json!({}));
-        s.play(
-            &spell.id,
-            json!({ "targets": [{ "pick": "instance", "instanceId": victim.id }] }),
-        );
+        s.play(&spell.id, json!({ "targets": [{ "pick": "instance", "instanceId": victim.id }] }));
         assert_eq!(s.card(&victim.id).damage, 1);
         let pending = must(s.state().pending.clone(), "the Echo repeat's target prompt");
         assert!(pending.prompt.contains("Echo"));
@@ -1990,10 +1769,7 @@ mod r174_10_5_step_6_an_echo_repeat_s_fresh_target_is_aimed_at_the_stay_it_was_c
             &events,
             |event| matches!(event, GameEvent::Summoned { instance_id, .. } if *instance_id == victim.id),
         );
-        assert!(
-            reborn >= 0,
-            "the victim's Reborn body came back during the repeat"
-        );
+        assert!(reborn >= 0, "the victim's Reborn body came back during the repeat");
         s.expect_in_zone(&victim.id, "field");
         s.expect_stats(&victim.id, json!({ "health": 1 }));
     }
@@ -2008,15 +1784,9 @@ fn conditional_trap(s: &mut Scenario, id: &str, lane: i32) -> CardInstance {
         "Trap",
         same(Script {
             triggers: vec![
-                TriggerDef::new(
-                    format!("{id}:hits"),
-                    &[GameEventType::CardPlayed],
-                    |_ctx, _event| {
-                        vec![effects::damage(json_as(
-                            json!({ "to": { "of": "enemyHero" }, "amount": 5 }),
-                        ))]
-                    },
-                )
+                TriggerDef::new(format!("{id}:hits"), &[GameEventType::CardPlayed], |_ctx, _event| {
+                    vec![effects::damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 5 })))]
+                })
                 .with_when(|ctx, event| {
                     played_by_opponent(ctx, event) && ctx.state.players.p1.hero.health < 30
                 }),
@@ -2099,10 +1869,7 @@ mod s10_3_r99_a_trap_that_declined_an_event_is_not_offered_it_again_because_a_la
             );
             place_fixture(&mut s, "edge-r8-pinger-asks", P2, Row::Backrow, 2);
             s.play(TEMPO_TIMMY, json!({ "zone": 1 }));
-            assert_eq!(
-                must(s.state().pending.clone(), "the lane-2 trap's question").player_id,
-                P2
-            );
+            assert_eq!(must(s.state().pending.clone(), "the lane-2 trap's question").player_id, P2);
             s.answer(json!("ok"));
 
             // §10.3: traps check the event as dispatched, each once. The lane-1 trap declined the play
@@ -2138,22 +1905,14 @@ mod s10_3_r113_the_traps_still_owed_an_event_after_a_question_meet_it_in_the_ord
     fn rotating_trap(s: &mut Scenario, asks: bool) {
         let turn = effects::rotate(json_as(json!({ "direction": "left" })));
         let at_once = turn.clone();
-        let id = if asks {
-            "edge-r8-rotor-asks"
-        } else {
-            "edge-r8-rotor-now"
-        };
+        let id = if asks { "edge-r8-rotor-asks" } else { "edge-r8-rotor-now" };
         fixture_faces(
             s.state_mut(),
             id,
             "Trap",
             same(Script {
                 triggers: vec![TriggerDef::new(
-                    if asks {
-                        "edge-r8-rotor-asks:fires"
-                    } else {
-                        "edge-r8-rotor-now:fires"
-                    },
+                    if asks { "edge-r8-rotor-asks:fires" } else { "edge-r8-rotor-now:fires" },
                     &[GameEventType::CardPlayed],
                     move |_ctx, _event| {
                         if asks {
@@ -2202,10 +1961,7 @@ mod s10_3_r113_the_traps_still_owed_an_event_after_a_question_meet_it_in_the_ord
         let a0 = silent_trap(&mut control, "edge-r8-silent-a0", P2, 4);
         let b0 = silent_trap(&mut control, "edge-r8-silent-b0", P2, 5);
         control.play(TEMPO_TIMMY, json!({ "zone": 2 }));
-        assert!(
-            crossed_to_p1(&control, &b0.id),
-            "the rotation carried the lane-5 trap across to p1"
-        );
+        assert!(crossed_to_p1(&control, &b0.id), "the rotation carried the lane-5 trap across to p1");
         assert_eq!(
             fired_order(&control, &[a0.id.as_str(), b0.id.as_str()]),
             vec![a0.id.clone(), b0.id.clone()]
@@ -2220,10 +1976,7 @@ mod s10_3_r113_the_traps_still_owed_an_event_after_a_question_meet_it_in_the_ord
         s.answer(json!("ok"));
         assert!(crossed_to_p1(&s, &b.id));
 
-        assert_eq!(
-            fired_order(&s, &[a.id.as_str(), b.id.as_str()]),
-            vec![a.id.clone(), b.id.clone()]
-        );
+        assert_eq!(fired_order(&s, &[a.id.as_str(), b.id.as_str()]), vec![a.id.clone(), b.id.clone()]);
     }
 }
 
@@ -2365,10 +2118,7 @@ mod r174_r113_an_effect_naming_a_card_by_id_after_a_prompt_meets_the_stay_the_ru
         );
         let spell = in_hand(&mut s, "edge-r8-sac-ask-hit-by-id", P1);
 
-        s.play(
-            &spell.id,
-            json!({ "targets": [{ "pick": "instance", "instanceId": victim.id }] }),
-        );
+        s.play(&spell.id, json!({ "targets": [{ "pick": "instance", "instanceId": victim.id }] }));
         must(s.state().pending.clone(), "the Spell's question");
         assert_eq!(s.card(&victim.id).reborn_spent, Some(true));
         s.answer(json!("ok"));
@@ -2421,9 +2171,7 @@ mod r174_10_6_a_card_picked_at_a_prompt_is_aimed_at_the_stay_the_prompt_offered 
                 resume: IndexMap::from([(
                     "hit",
                     hook(|_ctx| {
-                        vec![effects::damage(json_as(
-                            json!({ "to": { "of": "chosen" }, "amount": 5 }),
-                        ))]
+                        vec![effects::damage(json_as(json!({ "to": { "of": "chosen" }, "amount": 5 })))]
                     }),
                 )]),
                 ..Script::default()
@@ -2448,10 +2196,7 @@ mod r174_10_6_a_card_picked_at_a_prompt_is_aimed_at_the_stay_the_prompt_offered 
         control.expect_in_zone(&timmy.id, "graveyard");
 
         let (mut s, victim, spell) = board();
-        s.play(
-            &spell.id,
-            json!({ "targets": [{ "pick": "instance", "instanceId": victim.id }] }),
-        );
+        s.play(&spell.id, json!({ "targets": [{ "pick": "instance", "instanceId": victim.id }] }));
         assert_eq!(s.card(&victim.id).reborn_spent, Some(true));
         let pending = must(s.state().pending.clone(), "the Spell's target prompt");
         let offered = pending
@@ -2486,10 +2231,7 @@ fn piles_holding(state: &GameState, id: &str) -> Vec<String> {
             ("exile", side.exile.iter().collect()),
             ("resolving", side.resolving.iter().collect()),
             ("backrow", side.backrow.iter().flatten().collect()),
-            (
-                "units",
-                side.units.iter().flat_map(|pile| pile.iter().flatten()).collect(),
-            ),
+            ("units", side.units.iter().flat_map(|pile| pile.iter().flatten()).collect()),
         ];
         for (name, cards) in piles {
             if cards.iter().any(|card| card.id == id) {
@@ -2534,10 +2276,7 @@ mod r226_10_1_a_card_being_played_is_never_left_in_two_zones_by_a_question_its_t
             s.state_mut(),
             "edge-r8-tribute-one",
             "Unit",
-            same(Script {
-                static_flags: flags(json!({ "tribute": 1 })),
-                ..Script::default()
-            }),
+            same(Script { static_flags: flags(json!({ "tribute": 1 })), ..Script::default() }),
             json!({ "stats": { "attack": 3, "health": 3 } }),
         );
         let played = in_hand(&mut s, "edge-r8-tribute-one", P1);
@@ -2551,9 +2290,7 @@ mod r226_10_1_a_card_being_played_is_never_left_in_two_zones_by_a_question_its_t
         if offers_played {
             s.answer(json!(played.id));
         } else {
-            let key = must(pending.options.first(), "a hand card to discard")
-                .key
-                .clone();
+            let key = must(pending.options.first(), "a hand card to discard").key.clone();
             s.answer(json!(key));
         }
 
@@ -2581,9 +2318,7 @@ mod r59_10_5_step_4_a_trigger_that_answered_the_play_and_asked_is_followed_by_th
             same(Script {
                 cry: Some(hook(|ctx| {
                     let enemies = active_units_of(ctx.state, P2).len();
-                    vec![effects::damage(json_as(
-                        json!({ "to": { "of": "enemyHero" }, "amount": enemies }),
-                    ))]
+                    vec![effects::damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": enemies })))]
                 })),
                 ..Script::default()
             }),
@@ -2593,11 +2328,7 @@ mod r59_10_5_step_4_a_trigger_that_answered_the_play_and_asked_is_followed_by_th
     }
 
     fn striker(s: &mut Scenario, victim_id: &str, asks: bool) {
-        let id = if asks {
-            "edge-r8-striker-asks"
-        } else {
-            "edge-r8-striker-now"
-        };
+        let id = if asks { "edge-r8-striker-asks" } else { "edge-r8-striker-now" };
         let hit = effects::damage(json_as(
             json!({ "to": { "of": "instance", "instanceId": victim_id }, "amount": 5 }),
         ));
@@ -2612,9 +2343,7 @@ mod r59_10_5_step_4_a_trigger_that_answered_the_play_and_asked_is_followed_by_th
                     &[GameEventType::CardPlayed],
                     move |ctx, event| {
                         let another_of_mine = match event {
-                            GameEvent::CardPlayed {
-                                player, instance_id, ..
-                            } => {
+                            GameEvent::CardPlayed { player, instance_id, .. } => {
                                 *player == ctx.controller
                                     && Some(instance_id.as_str())
                                         != ctx.self_.as_ref().map(|card| card.id.as_str())
@@ -2677,20 +2406,12 @@ const EXPERIMENTATION: &str = "core-085";
 
 const GENNS_GREED: &str = "core-094";
 const SPECIESIST: &str = "stand-in (2) 4/1 R8/2";
-const SEVEN_SEVEN: &str = "core-025"; // 4-mana 7/7
+const SEVEN_SEVEN: &str = "core-025";
 
 fn fixture_card(s: &mut Scenario, id: &str, ty: &str, script: Script, cost: i32) {
     let face = fixture_face(id, ty, &json!({ "attack": 2, "health": 2 }), &json!([]));
-    s.state_mut()
-        .transient_defs
-        .insert(id.to_string(), fixture_def(id, ty, cost, &face));
-    register_fixture_scripts(
-        id,
-        CardScripts {
-            base: script.clone(),
-            radiant: script,
-        },
-    );
+    s.state_mut().transient_defs.insert(id.to_string(), fixture_def(id, ty, cost, &face));
+    register_fixture_scripts(id, CardScripts { base: script.clone(), radiant: script });
 }
 
 fn into_library(s: &mut Scenario, def_id: &str, at: usize) -> CardInstance {
@@ -2718,13 +2439,7 @@ mod r102_r43_a_fused_heroic_power_s_prompted_power {
             },
         }));
         let played = must(
-            g.state()
-                .players
-                .p1
-                .hand
-                .iter()
-                .find(|card| card.def_id == HEROIC_POWER)
-                .cloned(),
+            g.state().players.p1.hand.iter().find(|card| card.def_id == HEROIC_POWER).cloned(),
             "p1's Heroic Power",
         );
         must(find_instance_mut(g.state_mut(), &played.id), "p1's Heroic Power")
@@ -2739,26 +2454,18 @@ mod r102_r43_a_fused_heroic_power_s_prompted_power {
         // p2's #85 fuses it onto p2's own.
         g.play(&played.id, json!({ "zone": 1 }));
         let first_power = must(
-            g.state()
-                .pending
-                .as_ref()
-                .and_then(|pending| pending.options.first())
-                .cloned(),
+            g.state().pending.as_ref().and_then(|pending| pending.options.first()).cloned(),
             "an offered power",
         );
         g.answer(json!(first_power.key));
         let fused = g.card(&kept.id).clone();
         assert!(fused.def_id.starts_with("t-"));
         assert_eq!(
-            subsystems::power_of(&fused)
-                .map(|power| power.name.to_string())
-                .as_deref(),
+            subsystems::power_of(&fused).map(|power| power.name.to_string()).as_deref(),
             Some("discover")
         );
         assert_eq!(
-            subsystems::power_ability_of(g.state(), &fused)
-                .map(|decl| decl.id.clone())
-                .as_deref(),
+            subsystems::power_ability_of(g.state(), &fused).map(|decl| decl.id.clone()).as_deref(),
             Some("discover")
         );
 
@@ -2774,11 +2481,7 @@ mod r102_r43_a_fused_heroic_power_s_prompted_power {
         g.activate(&fused.id, json!({}));
         assert_eq!(pending_kind(&g), Some(PromptKind::Discover));
         let picked = must(
-            g.state()
-                .pending
-                .as_ref()
-                .and_then(|pending| pending.options.first())
-                .cloned(),
+            g.state().pending.as_ref().and_then(|pending| pending.options.first()).cloned(),
             "an offered Unit",
         );
         g.answer(json!(picked.key));
@@ -2814,25 +2517,11 @@ mod r66_r113_a_card_s_list_resumed_after_a_prompt_keeps_the_effects_it_built {
             2,
         );
         let cod = into_library(&mut g, "edge-r9-cod-asks", 1);
-        let others: Vec<CardInstance> = g
-            .state()
-            .players
-            .p1
-            .library
-            .iter()
-            .filter(|card| card.id != cod.id)
-            .cloned()
-            .collect();
+        let others: Vec<CardInstance> =
+            g.state().players.p1.library.iter().filter(|card| card.id != cod.id).cloned().collect();
         let (top, first, second) = (others.first(), others.get(1), others.get(2));
-        let speciesists: Vec<CardInstance> = g
-            .state()
-            .players
-            .p1
-            .library
-            .iter()
-            .filter(|card| card.def_id == SPECIESIST)
-            .cloned()
-            .collect();
+        let speciesists: Vec<CardInstance> =
+            g.state().players.p1.library.iter().filter(|card| card.def_id == SPECIESIST).cloned().collect();
         assert_eq!(speciesists.len(), 2);
         assert_eq!(first.map(|card| card.def_id.as_str()), Some(SPECIESIST));
         assert_eq!(second.map(|card| card.def_id.as_str()), Some(SPECIESIST));
@@ -2867,9 +2556,7 @@ mod r70_r17_r427_a_cast_unit_and_sheepish {
             Script {
                 static_flags: flags(json!({ "castOnDraw": true })),
                 cry: Some(hook(|_ctx| {
-                    vec![effects::damage(json_as(
-                        json!({ "to": { "of": "enemyHero" }, "amount": 5 }),
-                    ))]
+                    vec![effects::damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 5 })))]
                 })),
                 ..Script::default()
             },
@@ -2878,15 +2565,8 @@ mod r70_r17_r427_a_cast_unit_and_sheepish {
         let cod = into_library(&mut g, "edge-r9-cod-unit", 0);
 
         g.start_turn();
-        assert!(
-            g.events()
-                .iter()
-                .any(|event| matches!(event, GameEvent::TrapFired { .. }))
-        );
-        assert_eq!(
-            g.unit(P1, 1).map(|card| card.def_id.clone()),
-            Some("core-t-sheep".to_string())
-        );
+        assert!(g.events().iter().any(|event| matches!(event, GameEvent::TrapFired { .. })));
+        assert_eq!(g.unit(P1, 1).map(|card| card.def_id.clone()), Some("core-t-sheep".to_string()));
         assert!(g.events().iter().any(
             |event| matches!(event, GameEvent::Transformed { instance_id, .. } if *instance_id == cod.id)
         ));
@@ -2930,9 +2610,7 @@ mod r70_r90_a_cast_unit_s_own_choices {
                     json!({ "kind": "target", "min": 1, "max": 1, "filter": { "side": "any", "of": ["unit"] } }),
                 )],
                 cry: Some(hook(|_ctx| {
-                    vec![effects::damage(json_as(
-                        json!({ "to": { "of": "chosen" }, "amount": 1 }),
-                    ))]
+                    vec![effects::damage(json_as(json!({ "to": { "of": "chosen" }, "amount": 1 })))]
                 })),
                 ..Script::default()
             },
@@ -2989,10 +2667,7 @@ mod r70_10_3_a_cast_s_step_4_window_inside_an_effect_offers_each_event_once {
             &mut g,
             "edge-r9-cod-plain",
             "Unit",
-            Script {
-                static_flags: flags(json!({ "castOnDraw": true })),
-                ..Script::default()
-            },
+            Script { static_flags: flags(json!({ "castOnDraw": true })), ..Script::default() },
             1,
         );
         let cod = into_library(&mut g, "edge-r9-cod-plain", 0);
@@ -3000,14 +2675,8 @@ mod r70_10_3_a_cast_s_step_4_window_inside_an_effect_offers_each_event_once {
         g.play("core-005", json!({}));
 
         // One play, Stockpile: the cast Unit is logged but is no play and wakes no trigger (R2179002): one hit.
-        let played: Vec<String> = g
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CardPlayed { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let played: Vec<String> =
+            collect_events!(g.events(), GameEvent::CardPlayed { instance_id, .. } => instance_id.clone());
         assert!(played.contains(&cod.id));
         g.expect_health(P2, 29);
     }
@@ -3172,9 +2841,7 @@ mod r151_r113_a_start_of_game_clause_that_asks_run_as_its_card_arrives_in_a_hand
             CardType::Spell,
             Script {
                 cry: Some(hook(|_ctx| {
-                    vec![effects::add_to_hand(json_as(
-                        json!({ "defId": "edge-r10-asks-at-start" }),
-                    ))]
+                    vec![effects::add_to_hand(json_as(json!({ "defId": "edge-r10-asks-at-start" })))]
                 })),
                 ..Script::default()
             },
@@ -3204,10 +2871,7 @@ mod r226_r70_a_cast_card_an_onplayhook_s_answer_moved_before_step_4 {
             &mut s,
             "edge-r10-cod",
             CardType::Unit,
-            Script {
-                static_flags: flags(json!({ "castOnDraw": true })),
-                ..Script::default()
-            },
+            Script { static_flags: flags(json!({ "castOnDraw": true })), ..Script::default() },
             Some(AttackHealth { attack: 3, health: 3 }),
         );
         let cod = on_top_of_library(&mut s, "edge-r10-cod", P1);
@@ -3229,10 +2893,7 @@ mod r226_r70_a_cast_card_an_onplayhook_s_answer_moved_before_step_4 {
                 resume: IndexMap::from([(
                     "picked",
                     hook(move |ctx| {
-                        if effects::chosen_options(ctx)
-                            .first()
-                            .is_some_and(|option| option == "exile it")
-                        {
+                        if effects::chosen_options(ctx).first().is_some_and(|option| option == "exile it") {
                             vec![effects::exile(json_as(
                                 json!({ "target": { "of": "instance", "instanceId": exiled } }),
                             ))]
@@ -3376,9 +3037,7 @@ mod r122_r113_the_engine_s_answer_called_directly_on_the_prompt_an_echo_repeat_o
                 )],
                 static_flags: flags(json!({ "echo": 1 })),
                 cry: Some(hook(|_ctx| {
-                    vec![effects::damage(json_as(
-                        json!({ "to": { "of": "chosen" }, "amount": 1 }),
-                    ))]
+                    vec![effects::damage(json_as(json!({ "to": { "of": "chosen" }, "amount": 1 })))]
                 })),
                 ..Script::default()
             },
@@ -3387,10 +3046,7 @@ mod r122_r113_the_engine_s_answer_called_directly_on_the_prompt_an_echo_repeat_o
         let spell = in_hand(&mut s, "edge-r10-echo-ping", P1);
         let before = s.state().players.p2.hero.health;
 
-        s.play(
-            &spell.id,
-            json!({ "targets": [{ "pick": "hero", "player": "p2" }] }),
-        );
+        s.play(&spell.id, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
         let pending = must(s.state().pending.clone(), "the repeat's fresh pick");
         assert_eq!(pending.kind, PromptKind::Target);
         assert_eq!(s.state().players.p2.hero.health, before - 1);
@@ -3446,11 +3102,8 @@ mod paused_action_states_3678 {
     }
 
     fn refuses_everything_after(s: &Scenario) {
-        for (body, seat) in [
-            (ActionBody::EndTurn, P1),
-            (ActionBody::EndTurn, P2),
-            (ActionBody::Concede, P1),
-        ] {
+        for (body, seat) in [(ActionBody::EndTurn, P1), (ActionBody::EndTurn, P2), (ActionBody::Concede, P1)]
+        {
             let after = reduce(s.state(), &Action::new(body, seat, "after-over".to_string()));
             assert!(after.error.is_some(), "{seat} acted after the game was over");
         }
@@ -3549,10 +3202,7 @@ mod paused_action_states_3678 {
     fn e6_e7_a_game_won_inside_a_cry_closes_every_prompt() {
         register_all();
         let mut s = scenario(json!({ "p1": { "hand": ["core-068"] }, "p2": { "health": 4 } }));
-        s.play(
-            "core-068",
-            json!({ "targets": [{ "pick": "hero", "player": "p2" }] }),
-        );
+        s.play("core-068", json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
         assert!(s.state().result.is_some());
         assert!(s.state().mulligan.is_none());
         assert_eq!(paused_action(&s), (false, 0, 0));

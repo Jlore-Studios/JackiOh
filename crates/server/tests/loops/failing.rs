@@ -28,6 +28,7 @@ use jackioh_server::duos::store::{DuosActionRow, DuosMatch};
 use jackioh_server::economy::store::IdempotencyRow;
 use jackioh_server::loops::FailingStreak;
 
+use crate::support::common::app_with_accounts;
 use crate::support::deps::{RecordingLogger, call, empty_test_app, record_logs};
 use crate::support::engine::{fake_deck, install_test_cards, playable};
 use crate::support::store::{
@@ -418,127 +419,84 @@ async fn the_co_op_sweeper_alerts_once_for_one_wedged_match_among_healthy_ones()
     sweeper.abort();
 }
 
-#[tokio::test(start_paused = true)]
-async fn the_hourly_purge_alerts_once_its_failed_passes_reach_the_threshold() {
+/// The retention loop with `method` failing as `failure` (and, given `stale_key`, an expired idempotency key
+/// under it to sweep): `event` alerts once its streak reaches the threshold, alone. Answers the log and the
+/// passes run.
+async fn purge_streak(
+    method: &'static str,
+    failure: &'static str,
+    event: &str,
+    stale_key: Option<&str>,
+) -> (RecordingLogger, i64) {
     let logs = record_logs();
     let app = empty_test_app().await;
     let interval = ms(RETENTION_PURGE_INTERVAL_SECONDS);
     let alerting = alerting_pass(interval);
-    fail_on(&app, "purgeExpired", "the purge cannot run").await;
+    fail_on(&app, method, failure).await;
+    if let Some(key) = stale_key {
+        let key: IdempotencyRow = from(json!({
+            "profileId": "p1",
+            "key": key,
+            "route": "/api/packs/buy",
+            "bodyHash": "ab".repeat(32),
+            "status": 200,
+            "body": {},
+            "createdAt": now_ms() - (IDEMPOTENCY_KEY_TTL_HOURS + 1) * 60 * MINUTE_MS,
+        }));
+        let mut tx = app.db.begin(None).await.expect("begin");
+        tx.economy_idempotency_put(&key).await.expect("economy.idempotencyKeys.put");
+        tx.commit().await.expect("commit");
+    }
     let purge = tokio::spawn(retention::run_purge(app.clone()));
 
     let passes = alerting + 2;
     assert_eq!(
-        alerts_after_each_pass(&logs, "retention.purge.failing", interval / 2, interval, passes).await,
+        alerts_after_each_pass(&logs, event, interval / 2, interval, passes).await,
         expected_alerts(alerting, passes)
     );
-    assert_eq!(failing_alerts(&logs), ["retention.purge.failing"]);
+    assert_eq!(failing_alerts(&logs), [event]);
     purge.abort();
+    (logs, passes)
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_hourly_purge_alerts_once_its_failed_passes_reach_the_threshold() {
+    purge_streak("purgeExpired", "the purge cannot run", "retention.purge.failing", None).await;
 }
 
 #[tokio::test(start_paused = true)]
 async fn r4317001_a_practice_prune_that_keeps_failing_alerts_on_its_own_streak() {
-    let logs = record_logs();
-    let app = empty_test_app().await;
-    let interval = ms(RETENTION_PURGE_INTERVAL_SECONDS);
-    let alerting = alerting_pass(interval);
-    fail_on(&app, "economy.practiceSeeds.purge", "the prune cannot run").await;
-    let purge = tokio::spawn(retention::run_purge(app.clone()));
-
-    let passes = alerting + 2;
-    assert_eq!(
-        alerts_after_each_pass(&logs, "practice.prune.failing", interval / 2, interval, passes).await,
-        expected_alerts(alerting, passes)
-    );
-    assert_eq!(failing_alerts(&logs), ["practice.prune.failing"]);
-    purge.abort();
+    purge_streak("economy.practiceSeeds.purge", "the prune cannot run", "practice.prune.failing", None).await;
 }
 
 /// R5368000: the card totals' roll-up is a step of the retention loop with a streak of its own: one that
 /// keeps failing alerts as itself, and the purge's other steps still run.
 #[tokio::test(start_paused = true)]
 async fn r5368000_a_roll_up_that_keeps_failing_alerts_on_its_own_streak() {
-    let logs = record_logs();
-    let app = empty_test_app().await;
-    let interval = ms(RETENTION_PURGE_INTERVAL_SECONDS);
-    let alerting = alerting_pass(interval);
-    fail_on(&app, "statsTotals.patchesHeld", "the roll-up cannot list its versions").await;
-    let purge = tokio::spawn(retention::run_purge(app.clone()));
-
-    let passes = alerting + 2;
-    assert_eq!(
-        alerts_after_each_pass(&logs, "stats.roll_up.failing", interval / 2, interval, passes).await,
-        expected_alerts(alerting, passes)
-    );
-    assert_eq!(failing_alerts(&logs), ["stats.roll_up.failing"]);
-    purge.abort();
+    purge_streak(
+        "statsTotals.patchesHeld",
+        "the roll-up cannot list its versions",
+        "stats.roll_up.failing",
+        None,
+    )
+    .await;
 }
 
 #[tokio::test(start_paused = true)]
 async fn r4390001_a_share_purge_that_keeps_failing_alerts_on_its_own_streak_and_holds_no_later_step() {
-    let logs = record_logs();
-    let app = empty_test_app().await;
-    let interval = ms(RETENTION_PURGE_INTERVAL_SECONDS);
-    let alerting = alerting_pass(interval);
-    fail_on(&app, "shares.purgeOrphaned", "the share purge cannot run").await;
-    {
-        let key: IdempotencyRow = from(json!({
-            "profileId": "p1",
-            "key": "00000000-0000-4000-8000-000000439001",
-            "route": "/api/packs/buy",
-            "bodyHash": "ab".repeat(32),
-            "status": 200,
-            "body": {},
-            "createdAt": now_ms() - (IDEMPOTENCY_KEY_TTL_HOURS + 1) * 60 * MINUTE_MS,
-        }));
-        let mut tx = app.db.begin(None).await.expect("begin");
-        tx.economy_idempotency_put(&key).await.expect("economy.idempotencyKeys.put");
-        tx.commit().await.expect("commit");
-    }
-    let purge = tokio::spawn(retention::run_purge(app.clone()));
-
-    let passes = alerting + 2;
-    assert_eq!(
-        alerts_after_each_pass(&logs, "shares.purge.failing", interval / 2, interval, passes).await,
-        expected_alerts(alerting, passes)
-    );
-    assert_eq!(failing_alerts(&logs), ["shares.purge.failing"]);
+    let key = Some("00000000-0000-4000-8000-000000439001");
+    let (logs, _) =
+        purge_streak("shares.purgeOrphaned", "the share purge cannot run", "shares.purge.failing", key).await;
     assert_eq!(logs.named("idempotency.swept").len(), 1, "the steps after the failing one still ran");
-    purge.abort();
 }
 
 #[tokio::test(start_paused = true)]
 async fn r4446000_a_ticket_purge_that_keeps_failing_alerts_on_its_own_streak_and_holds_no_later_step() {
-    let logs = record_logs();
-    let app = empty_test_app().await;
-    let interval = ms(RETENTION_PURGE_INTERVAL_SECONDS);
-    let alerting = alerting_pass(interval);
-    fail_on(&app, "tickets.purge", "the ticket purge cannot run").await;
-    {
-        let key: IdempotencyRow = from(json!({
-            "profileId": "p1",
-            "key": "00000000-0000-4000-8000-000000444601",
-            "route": "/api/packs/buy",
-            "bodyHash": "ab".repeat(32),
-            "status": 200,
-            "body": {},
-            "createdAt": now_ms() - (IDEMPOTENCY_KEY_TTL_HOURS + 1) * 60 * MINUTE_MS,
-        }));
-        let mut tx = app.db.begin(None).await.expect("begin");
-        tx.economy_idempotency_put(&key).await.expect("economy.idempotencyKeys.put");
-        tx.commit().await.expect("commit");
-    }
-    let purge = tokio::spawn(retention::run_purge(app.clone()));
-
-    let passes = alerting + 2;
-    assert_eq!(
-        alerts_after_each_pass(&logs, "tickets.purge.failing", interval / 2, interval, passes).await,
-        expected_alerts(alerting, passes)
-    );
-    assert_eq!(failing_alerts(&logs), ["tickets.purge.failing"]);
+    let key = Some("00000000-0000-4000-8000-000000444601");
+    let (logs, passes) =
+        purge_streak("tickets.purge", "the ticket purge cannot run", "tickets.purge.failing", key).await;
     assert_eq!(logs.named("tickets.purge_failed").len(), usize::try_from(passes).expect("a count"));
     assert_eq!(logs.named("idempotency.swept").len(), 1, "the steps after the failing one still ran");
-    purge.abort();
 }
 
 /// One sweep loop: the alert its store failure raises, the store method to fail, when its first pass falls,
@@ -625,8 +583,7 @@ fn route_alerts(logs: &RecordingLogger) -> usize {
 #[tokio::test(start_paused = true)]
 async fn a_route_that_throws_on_every_request_alerts_once_past_the_count_and_the_span() {
     let logs = record_logs();
-    let app = empty_test_app().await;
-    let ana = account(&app, 1, "Ana").await;
+    let (app, [ana]) = app_with_accounts(["Ana"]).await;
     fail_on(&app, "tutorial.get", "the tutorial cannot be read").await;
     let count = usize::try_from(ROUTE_FAILING_ALERT_COUNT).expect("a count");
     let mut failures = 0;
@@ -692,8 +649,7 @@ async fn a_route_that_throws_on_every_request_alerts_once_past_the_count_and_the
 #[tokio::test(start_paused = true)]
 async fn a_route_that_succeeds_between_failures_raises_no_alert() {
     let logs = record_logs();
-    let app = empty_test_app().await;
-    let ana = account(&app, 1, "Ana").await;
+    let (app, [ana]) = app_with_accounts(["Ana"]).await;
     for _ in 0..3 {
         fail_on(&app, "tutorial.get", "the tutorial cannot be read").await;
         for _ in 0..ROUTE_FAILING_ALERT_COUNT - 1 {
@@ -711,8 +667,7 @@ async fn a_route_that_succeeds_between_failures_raises_no_alert() {
 #[tokio::test(start_paused = true)]
 async fn a_refusal_never_counts_and_ends_a_run() {
     let logs = record_logs();
-    let app = empty_test_app().await;
-    let ana = account(&app, 1, "Ana").await;
+    let (app, [ana]) = app_with_accounts(["Ana"]).await;
 
     for _ in 0..ROUTE_FAILING_ALERT_COUNT + 3 {
         let (status, _, _) = call(&app, "GET", "/api/tutorial", None, json!({})).await;

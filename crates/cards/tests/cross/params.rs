@@ -33,18 +33,8 @@ fn is_word(byte: u8) -> bool {
 }
 
 /// Modifiers between a count and its noun; named so Stratos never matches.
-const COUNT_MODIFIERS: &[&str] = &[
-    "random",
-    "other",
-    "Radiant",
-    "Rare",
-    "Epic",
-    "Legendary",
-    "Common",
-    "CN",
-    "Metal",
-    "most expensive",
-];
+const COUNT_MODIFIERS: &[&str] =
+    &["random", "other", "Radiant", "Rare", "Epic", "Legendary", "Common", "CN", "Metal", "most expensive"];
 
 /// `\b<number> <noun>\b` for a number `accept` takes and a noun of `nouns` (the hand-written form of
 /// R482's last check's two regexes; no regex crate; modifiers in `COUNT_MODIFIERS`). A number after
@@ -107,17 +97,7 @@ fn many_with_a_singular(text: &str) -> bool {
     number_then_noun(
         text,
         |n| (n.len() == 1 && ('2'..='9').contains(&n.chars().next().unwrap_or('0'))) || n.len() >= 2,
-        &[
-            "card",
-            "time",
-            "Plague Counter",
-            "Unit",
-            "Spell",
-            "Weapon",
-            "Crawler",
-            "Scrap",
-            "permanent",
-        ],
+        &["card", "time", "Plague Counter", "Unit", "Spell", "Weapon", "Crawler", "Scrap", "permanent"],
     )
 }
 
@@ -135,15 +115,9 @@ mod b3_4_params_the_numbers_a_card_declares {
     #[test]
     fn fills_an_instance_s_current_values_when_given_and_leaves_a_text_without_params_alone() {
         let flame = card_def("classic-016");
-        assert_eq!(
-            filled_with(&flame, FaceKind::Base, "damage", 5),
-            "Trample\nDeal 5 damage."
-        );
+        assert_eq!(filled_with(&flame, FaceKind::Base, "damage", 5), "Trample\nDeal 5 damage.");
         let none: IndexMap<String, i32> = IndexMap::new();
-        assert_eq!(
-            fill_params(&flame, FaceKind::Radiant, Some(&none)),
-            "Trample\nDeal 8 damage."
-        );
+        assert_eq!(fill_params(&flame, FaceKind::Radiant, Some(&none)), "Trample\nDeal 8 damage.");
         let vanilla = card_def("core-008");
         assert!(vanilla.params.is_none());
         assert_eq!(fill_params(&vanilla, FaceKind::Base, None), vanilla.base.text);
@@ -157,11 +131,7 @@ mod b3_4_params_the_numbers_a_card_declares {
             let keys: IndexSet<String> = declared.iter().map(|param| param.key.clone()).collect();
             let written: IndexSet<String> = [&card.base.text, &card.radiant.text]
                 .into_iter()
-                .flat_map(|text| {
-                    param_placeholders(text)
-                        .into_iter()
-                        .map(|placeholder| placeholder.key)
-                })
+                .flat_map(|text| param_placeholders(text).into_iter().map(|placeholder| placeholder.key))
                 .collect();
             for key in &written {
                 if !keys.contains(key) {
@@ -250,12 +220,7 @@ mod b3_4_params_the_numbers_a_card_declares {
     #[test]
     fn r482_never_makes_a_numbered_keyword_an_echo_or_an_activate_count_a_param_the_x_change_tunes_those() {
         let keys = |id: &str| -> Vec<String> {
-            card_def(id)
-                .params
-                .unwrap_or_default()
-                .into_iter()
-                .map(|param| param.key)
-                .collect()
+            card_def(id).params.unwrap_or_default().into_iter().map(|param| param.key).collect()
         };
         assert_eq!(
             serde_json::to_value(&card_def("classicplus-038").base.keywords).expect("keywords serialize"),
@@ -263,10 +228,7 @@ mod b3_4_params_the_numbers_a_card_declares {
         );
         assert_eq!(keys("classicplus-038"), Vec::<String>::new());
         assert_eq!(keys("classicplus-019-1"), Vec::<String>::new());
-        assert_eq!(
-            keys("classicplus-074"),
-            vec!["plays".to_string(), "brittleGain".to_string()]
-        );
+        assert_eq!(keys("classicplus-074"), vec!["plays".to_string(), "brittleGain".to_string()]);
         assert_eq!(keys("classicplus-076-1"), vec!["damage".to_string()]);
         assert!(card_def("classic-057").params.is_none());
         for card in entries() {
@@ -372,9 +334,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
     use jackioh_engine::{ParamTunedOn, PlayerId};
 
     fn writes(text: &str, key: &str) -> bool {
-        param_placeholders(text)
-            .iter()
-            .any(|placeholder| placeholder.key == key)
+        param_placeholders(text).iter().any(|placeholder| placeholder.key == key)
     }
 
     #[test]
@@ -414,16 +374,8 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                     );
                 }
                 let id = format!("param:{}", param.key);
-                assert!(
-                    !numbers_on(s.state(), s.card(shining.as_str()))
-                        .iter()
-                        .any(|entry| entry.id == id)
-                );
-                assert!(
-                    numbers_on(s.state(), s.card(plain.as_str()))
-                        .iter()
-                        .any(|entry| entry.id == id)
-                );
+                assert!(!numbers_on(s.state(), s.card(shining.as_str())).iter().any(|entry| entry.id == id));
+                assert!(numbers_on(s.state(), s.card(plain.as_str())).iter().any(|entry| entry.id == id));
                 for card_id in [&shining, &plain] {
                     step_param(s.card_mut(card_id.as_str()), &param.key, 1);
                 }
@@ -448,9 +400,8 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                 && !entry.starts_with("felinorsvshumans-")
                 && !entry.starts_with("stinkyscapeplusplus-")
         });
-        let (meditative, shipped): (Vec<String>, Vec<String>) = base_only
-            .into_iter()
-            .partition(|entry| entry.starts_with("meditative-"));
+        let (meditative, shipped): (Vec<String>, Vec<String>) =
+            base_only.into_iter().partition(|entry| entry.starts_with("meditative-"));
         // #2657's Bear Honeypot `tokens`, #3140's C+ #16 `tails`, and C #6's `discount`.
         assert_eq!(shipped.len(), 19, "{shipped:#?}");
         assert_eq!(
@@ -497,16 +448,8 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                     );
                 }
                 let id = format!("param:{}", param.key);
-                assert!(
-                    !numbers_on(s.state(), s.card(plain.as_str()))
-                        .iter()
-                        .any(|entry| entry.id == id)
-                );
-                assert!(
-                    numbers_on(s.state(), s.card(shining.as_str()))
-                        .iter()
-                        .any(|entry| entry.id == id)
-                );
+                assert!(!numbers_on(s.state(), s.card(plain.as_str())).iter().any(|entry| entry.id == id));
+                assert!(numbers_on(s.state(), s.card(shining.as_str())).iter().any(|entry| entry.id == id));
                 for card_id in [&shining, &plain] {
                     step_param(s.card_mut(card_id.as_str()), &param.key, 1);
                 }
@@ -521,10 +464,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
         // C #54's among them, R749), less those both faces print (C #59's tokens, C #75's draw, C+ #68's
         // `setCost`); C #37's `flashback` is the base face's (R4154201); and the Meditative set's
         // nineteen (R4154207), less M #1's draw (both faces), with M #37's and M #38's `setCost` (R1748003).
-        let meditative = radiant_only
-            .iter()
-            .filter(|entry| entry.starts_with("meditative-"))
-            .count();
+        let meditative = radiant_only.iter().filter(|entry| entry.starts_with("meditative-")).count();
         // The held sets (Meditative+, R1178000; Stinkyscape, R1857000; Training Grounds, R2194000;
         // Infinite Assault, R4577000) join the count batch by batch; the pinned counts are the shipped.
         let held = radiant_only
@@ -542,11 +482,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
         // #2657's Anti-oneshot Armor `armor`; less M #49.1's `radiants` and C #6's `mana`; M #48's
         // `refresh` joins the Meditative set's (R4665007); less Core #24's `damage` (R5691009) and
         // M #49.1's `viruses` (R5700014).
-        assert_eq!(
-            (radiant_only.len() - meditative - held, meditative),
-            (40, 19),
-            "{radiant_only:#?}"
-        );
+        assert_eq!((radiant_only.len() - meditative - held, meditative), (40, 19), "{radiant_only:#?}");
     }
 
     #[test]
@@ -561,9 +497,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                     continue;
                 };
                 owned.push(format!("{} {}", card.id, param.key));
-                let script = scripts
-                    .get(&card.id)
-                    .unwrap_or_else(|| panic!("{} has a script", card.id));
+                let script = scripts.get(&card.id).unwrap_or_else(|| panic!("{} has a script", card.id));
                 for face in [&script.base, &script.radiant] {
                     assert!(
                         face.activations.iter().any(|decl| decl.id == power),
@@ -576,10 +510,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
         }
         // Only #98 Heroic Power's numbers belong to a power, all eleven (R3551002).
         assert_eq!(owned.len(), 11, "{owned:#?}");
-        assert!(
-            owned.iter().all(|entry| entry.starts_with("core-098 ")),
-            "{owned:#?}"
-        );
+        assert!(owned.iter().all(|entry| entry.starts_with("core-098 ")), "{owned:#?}");
     }
 }
 
@@ -864,21 +795,9 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
                 unexplained.push(format!("{} {}", card.id, card.name));
             }
         }
-        assert_eq!(
-            unexplained,
-            Vec::<String>::new(),
-            "declare it as a param, or name why it is fixed"
-        );
-        let stale: Vec<&str> = fixed
-            .iter()
-            .copied()
-            .filter(|id| !printing.contains(*id))
-            .collect();
-        assert_eq!(
-            stale,
-            Vec::<&str>::new(),
-            "a card here that prints no number any more"
-        );
+        assert_eq!(unexplained, Vec::<String>::new(), "declare it as a param, or name why it is fixed");
+        let stale: Vec<&str> = fixed.iter().copied().filter(|id| !printing.contains(*id)).collect();
+        assert_eq!(stale, Vec::<&str>::new(), "a card here that prints no number any more");
         assert!(FIXED.iter().all(|(_, reason)| !reason.is_empty()));
         let reasons = [
             KEYWORD, PRICE, ENGINE, FORMULA, STRUCTURE, TARGETS, EITHER_WAY, AI_PRINTED, IMMUTABLE, CARD_NAME,
@@ -892,10 +811,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
     #[test]
     fn r3535001_the_stinkyscape_plus_numbers_are_listed() {
         jackioh_cards::register_all();
-        let listed: Vec<&(&str, &str)> = FIXED
-            .iter()
-            .filter(|(id, _)| id.starts_with("stinkyscapeplus-"))
-            .collect();
+        let listed: Vec<&(&str, &str)> =
+            FIXED.iter().filter(|(id, _)| id.starts_with("stinkyscapeplus-")).collect();
         assert!(listed.len() > 20, "{} entries", listed.len());
         for (id, reason) in listed {
             let card = card_def(id);

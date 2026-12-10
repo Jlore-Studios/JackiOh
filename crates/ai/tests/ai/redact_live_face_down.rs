@@ -1,12 +1,11 @@
-//! R602, R403, R185, R33: live face-down trap stats kept shown on units; card stays placeholder.
-//! R1149000, C #88: dormant until revealed.
+//! R602, R403, R185, R33: live face-down trap stats stay shown on units; the card stays a placeholder.
+//! R1149000, C #88: dormant until revealed. The redaction's proofs: observe.rs.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
 use super::support::{AI, HUMAN, ai_options, card_by_id, det, is_legal, trap_pool};
 
-/// The card at the bottom of every unit pile of `player`'s (TS `pile[pile.length - 1]`).
 fn pile_bottoms(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
     state.players[player]
         .units
@@ -16,7 +15,7 @@ fn pile_bottoms(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
         .collect()
 }
 
-/// p1 (the AI) swings into p2, whose face-down Siphon Squad, set and unrevealed, sleeps (R1149000).
+/// p1 (the AI) swings into p2, whose set, unrevealed face-down Siphon Squad sleeps (R1149000).
 fn siphoned(radiant: bool) -> GameState {
     jackioh_cards::register_all();
     scenario(json!({
@@ -33,7 +32,7 @@ fn siphoned(radiant: bool) -> GameState {
 mod r602_the_ais_view_keeps_what_a_live_face_down_card_visibly_does {
     use super::*;
 
-    /// R602 R403 redact keeps each unit's shown Attack and Health and still hides the card
+    /// R602 R403: redact keeps each unit's shown Attack and Health and still hides the card
     #[test]
     fn r602_r403_r1149000_redact_keeps_each_units_shown_attack_and_health_and_still_hides_the_card() {
         for radiant in [false, true] {
@@ -61,7 +60,7 @@ mod r602_the_ais_view_keeps_what_a_live_face_down_card_visibly_does {
                     unit.def_id,
                     radiant
                 );
-                // R4803000: the sleeping card changes nothing a unit shows, so its raw Attack passes through.
+                // R4803000: the sleeping card changes nothing a unit shows, so raw Attack passes.
                 assert_eq!(
                     unclamped_attack(&seen, &seen_unit),
                     unclamped_attack(&state, &unit),
@@ -71,8 +70,8 @@ mod r602_the_ais_view_keeps_what_a_live_face_down_card_visibly_does {
                 );
             }
         }
-        // R1149000: unrevealed, the Radiant face's "0 Attack" sleeps and the AI's units keep their
-        // printed Attack; revealed, it leaves them nothing to swing with, and the AI's view says so.
+        // R1149000: unrevealed, the Radiant face's "0 Attack" sleeps and the AI's units keep their printed
+        // Attack; revealed, it leaves them nothing to swing with, as the AI's view says.
         let mut zero = siphoned(true);
         let printed: Vec<i32> = pile_bottoms(&zero, AI)
             .iter()
@@ -97,8 +96,8 @@ mod r602_the_ais_view_keeps_what_a_live_face_down_card_visibly_does {
         }
     }
 
-    /// R602 R767000: on v0.3.7, whose kept Siphon Squad is live while set and unrevealed, its "0
-    /// Attack" leaves the AI's units nothing to swing with, and the redaction keeps that and hides the card
+    /// R602 R767000: on v0.3.7, whose kept Siphon Squad is live while set and unrevealed, its "0 Attack"
+    /// leaves the AI's units nothing to swing with: the redaction keeps that and hides the card
     #[test]
     fn r602_r767000_on_v0_3_7_the_live_face_down_0_attack_survives_the_redaction() {
         let shipped = jackioh_cards::shipped_catalog("v0.3.0c").expect("v0.3.0c is carried");
@@ -121,7 +120,7 @@ mod r602_the_ais_view_keeps_what_a_live_face_down_card_visibly_does {
                 assert_eq!(unit_view(&state, &unit).attack, 0, "{}", unit.def_id);
                 let seen_unit = card_by_id(&seen, &unit.id).cloned().expect("the unit is public");
                 assert_eq!(unit_view(&seen, &seen_unit).attack, 0, "{}", unit.def_id);
-                // R4803000: the hidden "0 Attack" changed what the unit shows, so it reads exactly 0.
+                // R4803000: the hidden "0 Attack" changed what the unit shows: exactly 0.
                 assert_eq!(unclamped_attack(&seen, &seen_unit), 0, "{}", unit.def_id);
             }
             let legal: IndexSet<String> = legal_actions(&state, AI).iter().map(action_key).collect();
@@ -129,7 +128,7 @@ mod r602_the_ais_view_keeps_what_a_live_face_down_card_visibly_does {
         });
     }
 
-    /// R602 every move the AI's determinizations offer is legal on the true board, and so is its decision
+    /// R602: every move the AI's determinizations offer is legal on the true board, and so is its decision
     #[test]
     fn r602_every_move_the_ais_determinizations_offer_is_legal_on_the_true_board_and_so_is_its_decision() {
         let state = siphoned(true);
@@ -161,7 +160,8 @@ mod r602_the_ais_view_keeps_what_a_live_face_down_card_visibly_does {
 mod r602_a_determinization_agrees_with_the_board_it_was_dealt_from {
     use super::*;
 
-    /// The same board as `siphoned`, but p2's face-down trap is a plain (2) one, Counterspell: no unit is shrunk. It shows (2); Siphon Squad shows (3) since patch v0.3.12, so R762 keeps it out of a (2) sample, and R602 keeps out any other live-aura trap.
+    /// `siphoned`'s board with p2's face-down trap a plain (2) Counterspell, shrinking no unit. It shows
+    /// (2); Siphon Squad shows (3), so R762 keeps it out of a (2) sample, R602 any other live-aura trap.
     fn plain() -> GameState {
         jackioh_cards::register_all();
         scenario(json!({
@@ -185,7 +185,7 @@ mod r602_a_determinization_agrees_with_the_board_it_was_dealt_from {
             .collect()
     }
 
-    /// R602 never puts a hidden trap with a live aura where the board shows none
+    /// R602: never puts a hidden trap with a live aura where the board shows none
     #[test]
     fn r602_never_puts_a_hidden_trap_with_a_live_aura_where_the_board_shows_none() {
         let state = plain();
@@ -226,8 +226,7 @@ mod r602_a_determinization_agrees_with_the_board_it_was_dealt_from {
             assert!(!picked.contains(id), "{id}");
         }
         // R762 keeps every sample at the shown (2); of those, only the ones R602 rules out are gone. A
-        // card that prints Cloaked may be the hidden card too (R783009): Cloaked Toe Cracker, whose
-        // cost aura is dormant while it is set.
+        // card that prints Cloaked may be the hidden card too (R783009): Cloaked Toe Cracker.
         let mut sorted: Vec<String> = picked.into_iter().collect();
         sorted.sort();
         let mut candidates = trap_pool();

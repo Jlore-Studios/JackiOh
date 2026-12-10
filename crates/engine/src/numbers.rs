@@ -28,6 +28,8 @@ pub enum NumberedKey {
     Durability,
     /// R5236021: Unlucky X, less is better, tuned from 0.
     Unlucky,
+    /// R5865000: Crit X, more is better.
+    Crit,
 }
 
 impl NumberedKey {
@@ -43,6 +45,7 @@ impl NumberedKey {
             NumberedKey::Tribute => "Tribute",
             NumberedKey::Durability => "Durability",
             NumberedKey::Unlucky => "Unlucky",
+            NumberedKey::Crit => "Crit",
         }
     }
 }
@@ -97,6 +100,7 @@ const PRINTED_NUMBERED: &[(NumberedKey, KeywordKind)] = &[
     (NumberedKey::Lucky, KeywordKind::Lucky),
     (NumberedKey::SpellDamage, KeywordKind::SpellDamage),
     (NumberedKey::Durability, KeywordKind::Durability),
+    (NumberedKey::Crit, KeywordKind::Crit),
 ];
 
 /// Stats read through all five layers (§10.4) here: the unit row, or a Unit's backrow zone (R1081000).
@@ -276,6 +280,7 @@ const NUMBERED_KEYS: &[NumberedKey] = &[
     NumberedKey::Tribute,
     NumberedKey::Durability,
     NumberedKey::Unlucky,
+    NumberedKey::Crit,
 ];
 
 /// The inverse of `number_ref_id`.

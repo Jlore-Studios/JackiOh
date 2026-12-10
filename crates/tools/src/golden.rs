@@ -2,20 +2,20 @@
 //! [--force ids] --out <path>` (SURFACE §12, §13; part 23).
 //!
 //! `check` with no `--file` folds the hotseat fixture, which must fold to `golden::HOTSEAT_HASH`.
-//! `check --file <path>` replays a traces file against this build (`replay_game`, §13.3, #1641), checking
-//! each step's legal actions, hash, both seats' views and events, then the ending and the length. A
-//! game's first mismatch names the seed, the step, which hash and the action, and writes this build's
-//! canonical text to `target/golden-diff/<seed>-<step>-<which>.json`. The fixture is folded too unless
-//! `--seed` picks seeds. The report lists every divergent game, earliest seed first; exit 1 on any.
+//! `check --file <path>` replays a traces file against this build (`replay_game`, §13.3), checking each
+//! step's legal actions, hash, both seats' views and events, then the ending and length. A game's first
+//! mismatch names the seed, step, hash and action, and writes this build's canonical text to
+//! `target/golden-diff/<seed>-<step>-<which>.json`. The fixture is folded too unless `--seed` picks
+//! seeds. The report lists every divergent game, earliest seed first; exit 1 on any.
 //!
-//! `record` plays the golden seeds A..=B (each within 1–240, so the decks, game seeds and policy
-//! streams are §13.1's) into a file of its own. Each `--force` id goes into both decks' first slots,
-//! each deck keeping its size; a token cannot be in a deck (§2.6 L3), so it is forced through the card
-//! whose `refs` name it (R279), and a token no deck card names, a card of an unshipped set (R1420) and
-//! an id the catalog lacks are refused. A Core card and its Legacy card are two cards, forced together
-//! (R2511001). The file replays with `check --file` on any build: `classify` records with it and has a
-//! parent build replay it. `golden bless` fails, pointing to `record` (#2578).
+//! `record` plays golden seeds A..=B (within 1–240; §13.1's decks, seeds and policy streams) into a file.
+//! Each `--force` id goes into both decks' first slots, each deck keeping its size; a token is forced
+//! through the card whose `refs` name it (§2.6 L3, R279); a token no deck card names, a card only a rule
+//! makes (R1857001), a card of an unshipped set (R1420) and an unknown id are refused; a Core card and its
+//! Legacy card are forced together (R2511001). The file replays with `check --file` on any build:
+//! `classify` records with it and has a parent build replay it. `golden bless` fails, pointing to `record`.
 
+use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -35,7 +35,7 @@ use jackioh_engine::testkit::golden::{
 };
 use jackioh_engine::{
     Action, CardDef, CreateGameArgs, DeckMark, GameEvent, GameOverReason, GameState, Handicap, PLAYER_IDS,
-    PerPlayerOpt, Winner, begin_game, create_game, deckable, hash_state, reduce,
+    PerPlayerOpt, SetName, Winner, begin_game, create_game, deckable, hash_state, made_by_a_rule, reduce,
 };
 
 use crate::fuzz::{
@@ -44,23 +44,17 @@ use crate::fuzz::{
 };
 use crate::steer::steered_action;
 
-// The recording's shape (§13.1, §13.3)
-
-/// §13.3: where a divergence leaves the Rust side's canonical text (the workspace's `target/`).
 const DIFF_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/golden-diff");
 
-/// §13.1: seeds PLAIN_FIRST..=PLAIN_LAST are the plain fuzz's games.
+/// §13.1: PLAIN_FIRST..=PLAIN_LAST are the plain fuzz's seeds, HANDICAP_* the handicapped fuzz's.
 const PLAIN_FIRST: u32 = 1;
 const PLAIN_LAST: u32 = 200;
 
-/// §13.1: seeds HANDICAP_FIRST..=HANDICAP_LAST are the handicapped fuzz's games.
 const HANDICAP_FIRST: u32 = 201;
 const HANDICAP_LAST: u32 = 240;
 
-/// §13.1: a game is recorded to its end or to this many actions, whichever comes first.
+/// §13.1: a game is recorded to its end or this many actions.
 pub(crate) const STEP_CAP: usize = 3000;
-
-// The command line (SURFACE §12)
 
 /// `golden check [--file <path> [--seed K]…]`, `golden record --seeds A..B [--force ids] --out <path>`.
 #[derive(clap::Args)]
@@ -97,7 +91,6 @@ struct RetiredArgs {
     given: Vec<String>,
 }
 
-/// #2578: what `golden bless` answers since the 240 committed games it rewrote were retired.
 const BLESS_RETIRED: &str = "golden bless is retired with the 240 committed golden games (#2578): \
      record games with `cargo jackioh golden record --seeds A..B [--force ids] --out <path>` and \
      replay them on any build with `cargo jackioh golden check --file <path>`";
@@ -127,12 +120,9 @@ pub fn run(args: Args) -> Result<()> {
     }
 }
 
-// The texts `check` compares (§13.2, `golden`'s)
-
-/// R1365000: this build's canonical text for one comparison `check` makes in a recorded game, with
-/// the state the text was read from: `s`, `v-p1`, `v-p2` and `e` after `step` (a step number, or
-/// `begin`), `l` before it. `None` for a comparison with no text (`refused`, `line`, `end`).
-/// `classify` holds it against the parent's side of a divergence to name the cards it touches.
+/// R1365000, §13.2: this build's canonical text for one comparison of a recorded game, with its state: `s`,
+/// `v-p1`, `v-p2`, `e` after `step` (a number or `begin`), `l` before it; `None` for `refused`, `line`,
+/// `end`. `classify` holds it against the parent's side to name the cards a divergence touches.
 pub(crate) fn text_at(game: &Value, step: &str, which: &str) -> Result<Option<(String, GameState)>> {
     let args: CreateGameArgs =
         serde_json::from_value(game["args"].clone()).context("a recorded game's createGame options")?;
@@ -172,9 +162,6 @@ pub(crate) fn text_at(game: &Value, step: &str, which: &str) -> Result<Option<(S
     Ok(Some((text, state)))
 }
 
-// check
-
-/// §13.3: write the Rust side's canonical text and record its path.
 fn write_diff(mismatch: &mut Mismatch) {
     let Some(text) = &mismatch.text else {
         return;
@@ -188,7 +175,6 @@ fn write_diff(mismatch: &mut Mismatch) {
     mismatch.diff = Some(written);
 }
 
-/// One game's replay: the number of steps replayed, or where it diverged.
 type Replayed = Result<usize, Box<Mismatch>>;
 
 fn run_check(args: &CheckArgs) -> Result<()> {
@@ -211,7 +197,6 @@ fn run_check(args: &CheckArgs) -> Result<()> {
         .filter(|(_, line)| !line.trim().is_empty())
         .collect();
 
-    // `None` for a game the --seed filter leaves out.
     let outcomes: Vec<Option<(String, Replayed)>> = lines
         .par_iter()
         .map(|&(index, line)| {
@@ -296,24 +281,19 @@ fn run_check(args: &CheckArgs) -> Result<()> {
     Ok(())
 }
 
-// The decks and policy streams, dealt by `fuzz.rs`
-
-/// One seed's game: its setup and its two policy streams.
 pub(crate) struct GameSpec {
     pub(crate) seed: String,
     pub(crate) decks: (Vec<String>, Vec<String>),
-    /// R180, R187: the handicapped seat's handicap, or `None` for a game on this spec's resources.
+    /// R180, R187: the handicapped seat's handicap.
     pub(crate) handicaps: Option<PerPlayerOpt<Handicap>>,
-    /// R4850000: deck marks pinning deck indices Radiant, or `None` for a plain game.
     pub(crate) deck_marks: Option<PerPlayerOpt<Vec<DeckMark>>>,
-    /// The policy's stream (§10.7), separate from the game rng, as the fuzz has it.
+    /// The policy's stream (§10.7), apart from the game rng.
     pub(crate) policy: String,
-    /// R265: the stream that picks which seat answers first while both mulligans are open.
+    /// R265: picks which seat answers first while both mulligans are open.
     pub(crate) order: String,
 }
 
-/// §13.1: seed k's game, dealt and seeded as the fuzz file that owns k deals it, from the shipped
-/// sets alone (R1420), so a set still being built never moves a recorded game.
+/// §13.1: seed k's game, dealt as the fuzz file that owns k deals it, from the shipped sets alone (R1420).
 pub(crate) fn spec_for_seed(k: u32) -> Result<GameSpec> {
     if (HANDICAP_FIRST..=HANDICAP_LAST).contains(&k) {
         let SeedHandicap { seat, handicap, .. } = handicap_for_seed(k);
@@ -344,7 +324,6 @@ pub(crate) fn spec_for_seed(k: u32) -> Result<GameSpec> {
     )
 }
 
-/// §13.3's line, fields in the file's key order.
 #[derive(Serialize)]
 struct GameLine {
     v: u32,
@@ -359,9 +338,8 @@ struct GameLine {
 struct LineArgs {
     seed: String,
     decks: (Vec<String>, Vec<String>),
-    /// `null` for a game without one.
     handicaps: Option<PerPlayerOpt<Handicap>>,
-    /// R4850000: `deckMarks` pinning deck indices Radiant; absent for a plain game.
+    /// R4850000: `deckMarks`; absent for a plain game.
     #[serde(rename = "deckMarks", skip_serializing_if = "Option::is_none")]
     deck_marks: Option<PerPlayerOpt<Vec<DeckMark>>>,
 }
@@ -398,8 +376,6 @@ fn hashes_of(state: &GameState, events: &[GameEvent]) -> Hashes {
     }
 }
 
-/// Plays `spec`'s game (the fuzz's loop, nonce `golden-<n>`, stopped at the game's end or STEP_CAP)
-/// and records it: the one recorder `record` and the bench share.
 fn record_game(spec: GameSpec, steer: &[String]) -> Result<GameLine> {
     let args = CreateGameArgs {
         seed: spec.seed.clone(),
@@ -416,8 +392,6 @@ fn record_game(spec: GameSpec, steer: &[String]) -> Result<GameLine> {
     let begin = hashes_of(&state, &begun.events);
 
     let mut policy = Rng::new(&spec.policy, 0);
-    // R265: while both mulligans are open either seat may answer first; a stream of its own picks
-    // which, so both orders are played (the game is the same either way).
     let mut order = Rng::new(&spec.order, 0);
     let mut steps: Vec<StepLine> = Vec::new();
 
@@ -474,9 +448,6 @@ fn record_game(spec: GameSpec, steer: &[String]) -> Result<GameLine> {
     })
 }
 
-// record: the same games with cards forced into both decks
-
-/// `--seeds A..B` as the seeds A through B.
 fn parse_seed_range(text: &str) -> Result<Vec<u32>> {
     let bad = || anyhow!("--seeds takes first..last, two numbers with \"..\" between them, not {text:?}");
     let (first, last) = text.split_once("..").ok_or_else(bad)?;
@@ -488,9 +459,45 @@ fn parse_seed_range(text: &str) -> Result<Vec<u32>> {
     Ok((first..=last).collect())
 }
 
-/// What forcing a card into a deck puts there for the catalog entry `def` of `id`: the card itself, or for
-/// a token the card whose `refs` name it (R279); a card of a set that has not shipped is refused (R1420).
-pub(crate) fn carrier_of(id: &str, def: &CardDef) -> Result<String> {
+/// Why `carrier_or_refusal` puts no card in a deck.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Refusal {
+    /// A token no deckable card's `refs` name (R279).
+    NoCarrier,
+    /// A card only a rule makes (R674, R1857001): the Dormant Starship.
+    RuleMade,
+    /// A card of a set that has not shipped (R1420).
+    NotShipped(SetName),
+}
+
+impl Refusal {
+    /// The refusal's text on a summary line.
+    pub(crate) fn reason(self) -> &'static str {
+        match self {
+            Refusal::NoCarrier => "token no deckable card names, R279",
+            Refusal::RuleMade => "rule-made, R1857001",
+            Refusal::NotShipped(_) => "set not shipped, R1420",
+        }
+    }
+}
+
+impl fmt::Display for Refusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Refusal::NoCarrier => write!(
+                f,
+                "no deckable card's refs name this token (R279: it comes from a pool \
+                 or a rule); force the card that makes it"
+            ),
+            Refusal::RuleMade => write!(f, "a card only a rule makes, in no deck (R674, R1857001)"),
+            Refusal::NotShipped(set) => write!(f, "{set:?} has not shipped (R1420)"),
+        }
+    }
+}
+
+/// What forcing a card into a deck puts there: the card, or for a token its carrier (R279); a card only a
+/// rule makes (R674, R1857001) and an unshipped set's card (R1420) are refused.
+pub(crate) fn carrier_or_refusal(id: &str, def: &CardDef) -> Result<String, Refusal> {
     if def.is_token() {
         CATALOG
             .iter()
@@ -504,21 +511,21 @@ pub(crate) fn carrier_of(id: &str, def: &CardDef) -> Result<String> {
             .map(|(carrier_id, _)| carrier_id)
             .min()
             .cloned()
-            .ok_or_else(|| {
-                anyhow!(
-                    "{id}: no deckable card's refs name this token (R279: it comes from a pool \
-                     or a rule); force the card that makes it"
-                )
-            })
+            .ok_or(Refusal::NoCarrier)
+    } else if made_by_a_rule(def) {
+        Err(Refusal::RuleMade)
     } else if deckable(def) {
         Ok(id.to_string())
     } else {
-        bail!("{id}: {:?} has not shipped (R1420)", def.set);
+        Err(Refusal::NotShipped(def.set))
     }
 }
 
-/// What `--force id` puts in a deck: the id as it is, or for a token the card whose `refs` name it
-/// (R279); an id the catalog lacks is refused.
+/// `carrier_or_refusal` with the refusal as an error naming the id.
+pub(crate) fn carrier_of(id: &str, def: &CardDef) -> Result<String> {
+    carrier_or_refusal(id, def).map_err(|refusal| anyhow!("{id}: {refusal}"))
+}
+
 pub(crate) fn resolve_forced(id: &str) -> Result<String> {
     let def = CATALOG
         .get(id)
@@ -526,8 +533,6 @@ pub(crate) fn resolve_forced(id: &str) -> Result<String> {
     carrier_of(id, def)
 }
 
-/// What `--force` puts in a deck: each id as `resolve_forced` reads it; no id twice, in the order
-/// given (a Core card and its Legacy card are two, R2511001).
 pub(crate) fn resolve_force(ids: &[String]) -> Result<Vec<String>> {
     let mut forced: Vec<String> = Vec::new();
     for id in ids {
@@ -540,15 +545,13 @@ pub(crate) fn resolve_force(ids: &[String]) -> Result<Vec<String>> {
     Ok(forced)
 }
 
-/// `deck` with `forced` in its first slots and as many of its own cards after them as fit: the same
-/// size and no card twice (`fuzz::deal_deck`);
-/// `fuzz --cards` forces with it too (#2387). No rng (`begin_game` shuffles the library).
+/// `deck` with `forced` in its first slots and its own cards after: same size, no card twice
+/// (`fuzz::deal_deck`, #2387). No rng.
 pub(crate) fn force_into(deck: &[String], forced: &[String]) -> Vec<String> {
     deal_deck(&mut forced.iter().chain(deck).cloned(), deck.len())
 }
 
-/// R4850000: both seats' marks pinning the first `count` deck indices Radiant — the forced
-/// cards' slots, since `force_into` puts them first. `None` when there is nothing to pin.
+/// R4850000: both seats' marks pinning the first `count` deck indices Radiant (the forced slots).
 fn radiant_marks(count: usize) -> Option<PerPlayerOpt<Vec<DeckMark>>> {
     if count == 0 {
         return None;
@@ -568,7 +571,6 @@ fn radiant_marks(count: usize) -> Option<PerPlayerOpt<Vec<DeckMark>>> {
     Some(marks)
 }
 
-/// Seed k's game with `forced` in both decks.
 fn record_forced(k: u32, forced: &[String], steer: &[String], radiant: bool) -> Result<GameLine> {
     let mut spec = spec_for_seed(k)?;
     for deck in [&mut spec.decks.0, &mut spec.decks.1] {
@@ -588,17 +590,14 @@ fn record_forced(k: u32, forced: &[String], steer: &[String], radiant: bool) -> 
     record_game(spec, steer)
 }
 
-/// What `record_seeds` wrote.
 pub(crate) struct Recorded {
     pub games: usize,
     pub steps: usize,
-    /// The cards that went into both decks, tokens resolved to their carriers.
     pub forced: Vec<String>,
 }
 
 /// Plays each of `seeds` with `force` in both decks and writes the lines, in seed order, to `out`. A
-/// non-empty `steer` (the subject first, R3935001) plays those cards the way `steer.rs` says; the cards
-/// are forced too (`classify` names them in `force`).
+/// non-empty `steer` (subject first, R3935001) plays those cards as `steer.rs` says; they are forced too.
 pub(crate) fn record_seeds(
     seeds: &[u32],
     force: &[String],
@@ -690,8 +689,6 @@ mod tests {
 
     #[test]
     fn a_token_is_forced_through_the_first_card_by_id_whose_refs_name_it() {
-        // classic-032, core-062 and core-098 all name the Felinor token; the smallest id carries it,
-        // and a card named twice is forced once.
         assert_eq!(
             resolve_force(&ids(&["core-t-felinor", "core-090"])).unwrap(),
             ids(&["classic-032", "core-090"])
@@ -763,16 +760,47 @@ mod tests {
 
     #[test]
     fn a_card_nothing_can_carry_into_a_deck_is_refused() {
-        // No deckable card's refs name the Glitch token.
         for id in ["classic-t-glitch", "no-such-card"] {
             assert!(resolve_force(&ids(&[id])).is_err(), "{id}");
         }
-        // The Coin was such a token until the Meditative set shipped in v0.3.5, when Meditative #27
-        // Clip-Farming Lawyer named it. Classic #57 Echo names it too since #3048 (its text while no
-        // Spell has been played, R3048000), and the first card by id carries it.
+        // The Coin is named by Classic #57 Echo (R3048000).
         assert_eq!(
             resolve_force(&ids(&["core-t-coin"])).unwrap(),
             ids(&["classic-057"])
+        );
+    }
+
+    #[test]
+    fn a_rule_made_card_is_refused_for_the_rule_not_its_set() {
+        register_all();
+        let starship = "stinkyscape-t-dormant-starship";
+        let refused = resolve_force(&ids(&[starship])).unwrap_err().to_string();
+        assert!(refused.contains("R1857001"), "{refused}");
+        assert!(!refused.contains("R1420"), "{refused}");
+        assert!(
+            refused.starts_with("stinkyscape-t-dormant-starship: "),
+            "{refused}"
+        );
+        assert_eq!(
+            carrier_or_refusal(starship, &CATALOG[starship]),
+            Err(Refusal::RuleMade)
+        );
+        assert_eq!(
+            carrier_or_refusal("classic-t-glitch", &CATALOG["classic-t-glitch"]),
+            Err(Refusal::NoCarrier)
+        );
+        // R1420: no catalog set is unshipped today, so a card of the reserved Boss set is made from one.
+        let mut unshipped = CATALOG["core-090"].clone();
+        unshipped.set = SetName::Boss;
+        assert_eq!(
+            carrier_or_refusal("core-090", &unshipped),
+            Err(Refusal::NotShipped(SetName::Boss))
+        );
+        let refused = carrier_of("core-090", &unshipped).unwrap_err().to_string();
+        assert!(refused.contains("has not shipped (R1420)"), "{refused}");
+        assert_eq!(
+            carrier_or_refusal("core-090", &CATALOG["core-090"]),
+            Ok("core-090".to_string())
         );
     }
 }

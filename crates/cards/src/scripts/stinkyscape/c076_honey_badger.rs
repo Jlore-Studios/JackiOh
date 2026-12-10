@@ -31,18 +31,14 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
     const VANILLA: &str = "core-008";
-    const HIT_JOB: &str = "core-016"; // Hit Job
+    const HIT_JOB: &str = "core-016";
     const MOTHS: &str = "core-009"; // Moths to the Flame: every enemy unit attacks this.
-    const PAWN: &str = "core-096"; // My Pawn
+    const PAWN: &str = "core-096";
 
     fn landing(radiant: bool) -> Scenario {
         scenario(json!({

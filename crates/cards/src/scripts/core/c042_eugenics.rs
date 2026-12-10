@@ -78,15 +78,10 @@ pub fn script_v0_4_4b() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script, script_v0_4_4b, script_v0_5_13g};
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const PLAIN: &str = "core-025"; // 4-mana 7/7
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const STOCKPILE: &str = "core-005"; // Stockpile
+    const PLAIN: &str = "core-025";
+    const VANILLA: &str = "core-008";
 
     fn copies(n: usize, card: &'static str) -> Vec<Value> {
         vec![json!(card); n]

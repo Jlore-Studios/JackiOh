@@ -209,6 +209,9 @@ pub(crate) fn stats_as_it_died(
 pub(crate) mod stinkyscape_family;
 
 #[cfg(test)]
+pub(crate) mod testing;
+
+#[cfg(test)]
 pub(crate) fn scenario(opts: serde_json::Value) -> jackioh_engine::testkit::Scenario {
     register_all();
     jackioh_engine::testkit::scenario(opts)
@@ -366,7 +369,7 @@ pub(crate) fn stand_in_backrow(s: &mut jackioh_engine::testkit::Scenario, id: &s
 }
 
 #[cfg(test)]
-pub(crate) const CLOAKED_UNIT: &str = "classic-006"; // Cloaked Toe Cracker
+pub(crate) const CLOAKED_UNIT: &str = "classic-006";
 
 /// R783004, R783005: sets `card` from `player`'s hand face-down by Cloaked into backrow `lane`, a
 /// Trap play; returns the fresh id (R227).
@@ -799,6 +802,19 @@ pub(crate) fn weapon_board(
         s.state_mut().players[player].auto_end_turn = Some(false);
     }
     s
+}
+
+/// R5700060: puts FvH #100's lasting GIGA on `player`, as Call to Chaos's entry 7 does; what already stands
+/// keeps its size, so push it once the board is laid (R5966000's tests).
+#[cfg(test)]
+pub(crate) fn hold_lasting_giga(s: &mut jackioh_engine::testkit::Scenario, player: jackioh_engine::PlayerId) {
+    s.state_mut().players[player]
+        .mods
+        .push(jackioh_engine::state::PlayerModifier {
+            id: "lasting-giga".to_string(),
+            expiry: jackioh_engine::state::ModifierExpiry::Never,
+            kind: jackioh_engine::state::ModifierKind::GigaUnitsAndFieldSpells,
+        });
 }
 
 /// #3951: C+ #33 Ivory Tower is Indestructible and Tradable since v0.6.4c; this runs `run` on its

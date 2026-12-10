@@ -1,6 +1,5 @@
 //! The economy's decisions over plain records (`src/economy/open.rs`, README.md's host contract): the
-//! opening a store writes and a host answers, held to the rolls it is made of, and the JSON boundary a
-//! browser or a host that is not Rust calls (`src/economy/boundary.rs`).
+//! opening a store writes, held to its rolls, and the JSON boundary (`src/economy/boundary.rs`).
 
 use indexmap::IndexMap;
 use jackioh_engine::config::MAX_COPIES;
@@ -24,7 +23,6 @@ use serde_json::{Value, json};
 const NOW: i64 = 1_700_000_000_000;
 const SEED: &str = "economy-test-seed";
 
-/// A pool of `count` cards, one rarity after another from Common.
 fn pool_of(count: usize) -> Vec<PoolCard> {
     (0..count)
         .map(|at| PoolCard {
@@ -54,8 +52,7 @@ fn refusal(result: Result<impl std::fmt::Debug, EconomyRefusal>) -> EconomyRefus
     result.expect_err("a refusal")
 }
 
-/// R1301003, R1339002: an opening is `roll_opening` over the holdings in the records and the seed, and the
-/// log it carries replays it.
+/// R1301003, R1339002: an opening is `roll_opening` over the records' holdings and seed; its log replays it.
 #[test]
 fn r1301003_r1339002_an_opening_is_the_roll_over_the_records_and_its_log_replays_it() {
     let pool = pool_of(40);
@@ -77,10 +74,8 @@ fn r1301003_r1339002_an_opening_is_the_roll_over_the_records_and_its_log_replays
     assert_eq!(opening.pity, rolled.pity);
     assert_eq!(opening.log.draws, rolled.draws);
     assert_eq!((opening.at, opening.pack.as_str()), (NOW, "global"));
-    // The log replays the opening however the registry has moved: its droppable entries, whole.
     let replay = roll_opening(&pool, &holdings, &opening.log.cosmetics, &opening.log.seed).expect("a replay");
     assert_eq!(replay.slots, opening.log.slots);
-    // The same records, inputs and seed grant the same, with another clock only `at` moves.
     let again = open_card_pack(&records, &inputs, SEED, NOW + 5).expect("an opening");
     assert_eq!(
         (again.grants.clone(), again.slots.clone()),
@@ -89,8 +84,8 @@ fn r1301003_r1339002_an_opening_is_the_roll_over_the_records_and_its_log_replays
     assert_eq!(again.at, NOW + 5);
 }
 
-/// R1305000: the writes come in the order a store makes them: the pack spent, the cards, the cosmetics, the
-/// pity counters, then both bars; the cards carry the quantity held after.
+/// R1305000, R1999000: writes come in a store's order: pack spent, cards, cosmetics, pity, both bars;
+/// cards carry the quantity held after.
 #[test]
 fn r1305000_the_grants_come_in_the_order_the_store_writes_them() {
     let opening = open_card_pack(&records(1), &inputs(pool_of(60)), SEED, NOW).expect("an opening");
@@ -120,7 +115,6 @@ fn r1305000_the_grants_come_in_the_order_the_store_writes_them() {
             reference: None,
         }
     );
-    // A fresh account's five slots are five new cards, one copy each at most, none a zero delta.
     let new_cards = opening
         .slots
         .iter()
@@ -137,12 +131,10 @@ fn r1305000_the_grants_come_in_the_order_the_store_writes_them() {
             .iter()
             .all(|grant| !matches!(grant, LedgerGrant::Counter { delta: 0, .. }))
     );
-    // Every slot adds its points to both bars (R1999000).
     assert_eq!(opening.bars.slot_points.len(), PACK_SLOTS);
 }
 
-/// R1298000, R1339001: pity moves by the counter's change, a counter that does not move writes nothing, and
-/// the one that fires resets.
+/// R1298000, R1339001: pity moves by the counter's change; a counter that does not move writes nothing.
 #[test]
 fn r1298000_r1339001_a_pity_counter_writes_its_change_and_a_still_one_writes_nothing() {
     let mut records = records(1);
@@ -152,7 +144,6 @@ fn r1298000_r1339001_a_pity_counter_writes_its_change_and_a_still_one_writes_not
         mythic: PITY_MYTHIC_PACKS - 1,
     };
     let opening = open_card_pack(&records, &inputs(pool_of(60)), SEED, NOW).expect("an opening");
-    // The threshold pack holds a Mythic (forced if not rolled): the Mythic counter resets.
     assert!(
         opening
             .slots
@@ -192,8 +183,8 @@ fn r1301003_an_empty_hand_and_an_empty_pool_are_refusals() {
     assert_eq!(none.message, "no unopened cosmetic pack");
 }
 
-/// R1306000, R1306002, R1306003: a cosmetic pack is `roll_cosmetic_pack` over the records; its Chase Shard bar
-/// gains one and a full bar holds; both token bars settle.
+/// R1306000, R1306002, R1306003: a cosmetic pack is `roll_cosmetic_pack`; its Chase Shard bar gains one and a
+/// full bar holds; both token bars settle.
 #[test]
 fn r1306002_a_cosmetic_pack_gains_one_shard_and_a_full_bar_holds() {
     let inputs = CosmeticPackInputs {
@@ -227,7 +218,6 @@ fn r1306002_a_cosmetic_pack_gains_one_shard_and_a_full_bar_holds() {
             reference: None,
         }
     );
-    // A full bar holds: nothing is written to it.
     let mut full = records(1);
     full.counters.chase_shard = CHASE_SHARD_PACKS;
     let opening = open_cosmetic_pack(&full, &inputs, SEED, NOW).expect("an opening");
@@ -241,8 +231,7 @@ fn r1306002_a_cosmetic_pack_gains_one_shard_and_a_full_bar_holds() {
     )));
 }
 
-/// R1339000: an opening's floored slot draws a card of PACK_FLOOR_RARITY or rarer, and only that slot: the
-/// others draw a Common in some opening.
+/// R1339000: the floored slot draws PACK_FLOOR_RARITY or rarer, and only that slot.
 #[test]
 fn r1339000_only_the_floored_slot_draws_at_least_the_floor() {
     let pool = pool_of(60);
@@ -269,8 +258,8 @@ fn r1339000_only_the_floored_slot_draws_at_least_the_floor() {
 }
 
 /// R1661001, R3015003: a card pack's duplicate is owned as its cosmetic on the card its slot drew, the levels
-/// below an out-of-order pull first, and the global roll's account cosmetic on no card. Every card here is
-/// owned at MAX_COPIES, so every slot is a duplicate.
+/// below an out-of-order pull first; the global roll's account cosmetic goes on no card. All cards are at
+/// MAX_COPIES.
 #[test]
 fn r1661001_a_duplicates_cosmetic_is_owned_on_its_card_and_an_account_one_on_none() {
     let inputs = inputs(pool_of(60));
@@ -328,8 +317,7 @@ fn r1661001_a_duplicates_cosmetic_is_owned_on_its_card_and_an_account_one_on_non
     );
 }
 
-/// R1306000: a cosmetic pack's cosmetic for a card the account does not own grants the card with it, one
-/// copy each, in the opening's card row.
+/// R1306000: a cosmetic for an unowned card grants the card too, one copy, in the opening's card row.
 #[test]
 fn r1306000_a_cosmetic_packs_cosmetic_on_an_unowned_card_grants_the_card() {
     let inputs = CosmeticPackInputs {
@@ -391,9 +379,6 @@ fn r1305000_a_full_card_bar_pays_a_token_inside_the_opening() {
     );
 }
 
-// The boundary: JSON in, JSON out, as a browser and a host that is not Rust make a call.
-
-/// A call as a host sends it and the answer as it reads it.
 fn call(request: Value) -> Value {
     let request: EconomyCall = serde_json::from_value(request).expect("an EconomyCall");
     serde_json::to_value(apply(&request)).expect("an EconomyAnswer")
@@ -409,8 +394,8 @@ fn zero_records(held: i64) -> Value {
     })
 }
 
-/// `openCardPack` is `open_card_pack` over JSON: a pool, registry and catalog the call leaves out are the
-/// compiled-in ones, and a refusal is an answer.
+/// `openCardPack` is `open_card_pack` over JSON: a left-out pool, registry or catalog is the compiled-in one;
+/// a refusal is an answer.
 #[test]
 fn the_boundary_opens_a_pack_over_the_compiled_in_pool_and_registry() {
     let answer = call(json!({
@@ -420,7 +405,6 @@ fn the_boundary_opens_a_pack_over_the_compiled_in_pool_and_registry() {
     assert_eq!(opening["slots"].as_array().map(Vec::len), Some(PACK_SLOTS));
     assert_eq!(opening["log"]["catalog"], jackioh_cards::catalog_version());
     assert_eq!(opening["at"], NOW);
-    // Natively: the same inputs, built as the call builds them.
     let native = open_card_pack(
         &records(1),
         &PackInputs {
@@ -457,7 +441,6 @@ fn the_boundary_opens_a_cosmetic_pack_fills_a_bar_and_reads_a_reward() {
         "call": "fillBar", "bar": "card", "counters": zero_records(0)["counters"],
     }));
     assert_eq!(filled["filled"]["pays"], 1);
-    // An empty bar has no points to replace, so the fill writes the token alone.
     assert_eq!(filled["filled"]["grants"][0]["kind"], "inventory");
     assert_eq!(filled["filled"]["grants"][0]["item"], "card_token");
     assert_eq!(filled["filled"]["grants"][0]["cause"], "dev");
@@ -480,7 +463,6 @@ fn the_boundary_refuses_a_call_that_does_not_parse() {
             "{bad}"
         );
     }
-    // A pack nobody ships is no pack.
     let bad = json!({
         "call": "openCardPack", "records": zero_records(1), "pack": "no-such-set", "seed": "s", "now": 1,
     });
@@ -490,8 +472,7 @@ fn the_boundary_refuses_a_call_that_does_not_parse() {
     assert!(matches!(answer, EconomyAnswer::Reward(_)));
 }
 
-/// `payGame` is `pay_game` over JSON: a finished game's summary and the records the store read in, the
-/// game's pay and the writes out, in order; a bot's side pays nothing.
+/// `payGame` is `pay_game` over JSON: the game's pay and the writes out, in order; a bot's side pays nothing.
 #[test]
 fn the_boundary_pays_a_game_over_the_records() {
     let summary = json!({
@@ -512,7 +493,6 @@ fn the_boundary_pays_a_game_over_the_records() {
         json!({ "kind": "jlore", "delta": 20, "cause": "game", "reference": "match-1" })
     );
     assert_eq!(paid["grants"][1]["kind"], "track");
-    // The same call pays the same.
     assert_eq!(
         call(json!({ "call": "payGame", "records": records, "summary": summary, "seed": SEED }))["paid"],
         *paid
@@ -524,8 +504,7 @@ fn the_boundary_pays_a_game_over_the_records() {
     assert_eq!(unpaid["paid"]["economy"]["jlore"], 0);
 }
 
-/// The quest calls: a top-up brings the quests due and moves the schedule, a replace removes and draws, a dev
-/// give draws one, a dev completion pays a held quest; the refusals are data.
+/// The quest calls: top-up, replace, dev give and dev completion; the refusals are data.
 #[test]
 fn the_boundary_moves_the_quests() {
     let topped = call(json!({

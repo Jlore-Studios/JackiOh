@@ -49,12 +49,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile
+    use crate::testing::*;
 
     fn board(radiant: bool, hand: Value) -> Scenario {
         scenario(json!({
@@ -75,13 +70,7 @@ mod tests {
     }
 
     fn degraded(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Degraded { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Degraded { instance_id, .. } => instance_id.clone())
     }
 
     mod base {

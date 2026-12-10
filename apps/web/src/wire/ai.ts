@@ -155,6 +155,9 @@ export let SHADOW_BAN_IDS: readonly string[];
 /** Issue #1113: the frozen fixture pool the seeded fixtures deal from, sorted. Never updated. */
 export let FIXTURE_BANNED_IDS: readonly string[];
 
+/** R5678004: the sets the frozen fixture pool never deals from, whatever the live gate. */
+export let FIXTURE_GATED_SETS: readonly SetName[];
+
 /** SPEC §9.9, R1370: the deck builder's numbers, `leanMinShare` among them (CLAUDE.md rule 9). */
 export let AI_DECK: AiDeckConstants;
 
@@ -164,6 +167,7 @@ whenWasmLoaded(() => {
   AI_GATE_BUDGET = constants.AI_GATE_BUDGET;
   SHADOW_BAN_IDS = constants.SHADOW_BAN_IDS;
   FIXTURE_BANNED_IDS = constants.FIXTURE_BANNED_IDS;
+  FIXTURE_GATED_SETS = constants.FIXTURE_GATED_SETS;
   AI_DECK = constants.AI_DECK;
 });
 

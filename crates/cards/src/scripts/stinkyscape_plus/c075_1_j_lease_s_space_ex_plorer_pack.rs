@@ -43,16 +43,10 @@ pub fn script() -> CardScripts {
 // S+ #75.1 J-lease S-Space EX-plorer Pack — SPEC §8.12 row 75.1 (R58, R70, R380, R1420).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{js, scenario};
+    use crate::testing::*;
 
     const PACK: &str = "stinkyscapeplus-075-1";
-    const STOCKPILE: &str = "core-005"; // Stockpile: "Draw 2. Heal your hero 2."
     const FILLER: &str = "core-011"; // Tempo Timmy: deck filler
-    const MENACE: &str = "core-019";
-
-    const P1: PlayerId = PlayerId::P1;
 
     fn generated(s: &Scenario) -> Vec<GameEvent> {
         s.last_events()
@@ -81,6 +75,32 @@ mod tests {
 
     fn menaces(n: usize) -> Vec<Value> {
         (0..n).map(|_| json!(MENACE)).collect()
+    }
+
+    /// "your hand": the five go to the caster's hand on both faces, and the opponent's is left as it was.
+    #[test]
+    fn its_five_cards_reach_p1_s_hand_and_none_p2_s() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": PACK, "radiant": radiant }, MENACE] },
+                "p2": { "hand": [MENACE] },
+            }));
+            let theirs: Vec<String> = s.hand(P2).into_iter().map(|card| card.id).collect();
+            s.play(PACK, json!({}));
+            let added = of_type(generated(&s), GameEventType::AddedToHand);
+            assert_eq!(added.len(), 5, "radiant {radiant}");
+            let mine: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
+            for event in &added {
+                assert!(
+                    matches!(event, GameEvent::AddedToHand { player: P1, .. }),
+                    "radiant {radiant}: {event:?}"
+                );
+                assert!(mine.contains(&instance_id_of(event)), "radiant {radiant}: {event:?}");
+            }
+            let now: Vec<String> = s.hand(P2).into_iter().map(|card| card.id).collect();
+            assert_eq!(now, theirs, "radiant {radiant}: p2's hand is untouched");
+        }
     }
 
     mod base {

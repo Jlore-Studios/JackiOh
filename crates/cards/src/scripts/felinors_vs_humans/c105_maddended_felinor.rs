@@ -1,5 +1,5 @@
 //! SPEC §8.14 FvH #105 Maddened Felinor (R5235000, R1, R5257000, R60, R53, R5238012, R174).
-//! The name keeps the designer's spelling. Cry (R1), R5257000 (FV2 #105): the other Units on the field,
+//! Cry (R1), R5257000 (FV2 #105): the other Units on the field,
 //! both sides (Radiant: the enemy's), are read once as the Cry resolves and put in a random order by the
 //! match rng (R60), drawn inside the effect. Each is a forced attack (`forced_attack`, R53), with `allies`
 //! on the base face so its own side is attacked too (R5238012): each its own combat and state check, the
@@ -61,14 +61,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const SMALL: &str = "stand-in (1) 1/1";
     const DEADLY: &str = "stand-in (1) 1/1 Poisonous";
-    const FILLER: &str = "core-005"; // Stockpile
 
     fn board(radiant: bool, seed: &str, mine: &[&str], theirs: &[&str]) -> Scenario {
         scenario(json!({
@@ -177,6 +173,54 @@ mod tests {
                 assert_eq!(s.card(id.as_str()).damage, 0);
             }
             assert!(active_units_of(s.state(), P2).is_empty());
+        }
+
+        #[test]
+        fn r5257000_the_order_is_random() {
+            let mut firsts: Vec<i32> = Vec::new();
+            for seed in 0..12 {
+                let mut s = board(
+                    true,
+                    &format!("maddended-radiant-order-{seed}"),
+                    &[],
+                    &[SMALL, SMALL, SMALL],
+                );
+                let lanes: Vec<(String, i32)> = (1..=3).map(|lane| (s.unit_at(P2, lane).id, lane)).collect();
+                s.play(ID, json!({ "zone": 3 }));
+                let me = felinor(&s);
+                let first = must(attacked(&s, &me.id).into_iter().next(), "a first attack");
+                let lane = must(
+                    lanes.iter().find(|(id, _)| *id == first),
+                    "the first target's lane",
+                )
+                .1;
+                if !firsts.contains(&lane) {
+                    firsts.push(lane);
+                }
+            }
+            assert!(
+                firsts.len() > 1,
+                "the first target changes with the seed: {firsts:?}"
+            );
+        }
+
+        #[test]
+        fn r5257000_the_run_stops_once_it_dies() {
+            let mut s = board(true, "maddended-radiant-stop", &[], &[DEADLY, DEADLY, DEADLY]);
+            let theirs = ids_on(&s, P2);
+            s.play(ID, json!({ "zone": 3 }));
+            let me = felinor(&s);
+            assert_eq!(
+                attacked(&s, &me.id).len(),
+                1,
+                "a Poisonous strike back ends the run"
+            );
+            s.expect_in_zone(&me, "graveyard");
+            let standing = theirs
+                .iter()
+                .filter(|id| s.card(id.as_str()).zone.z() == ZoneName::Field)
+                .count();
+            assert_eq!(standing, 2, "the two it never reached still stand");
         }
     }
 }

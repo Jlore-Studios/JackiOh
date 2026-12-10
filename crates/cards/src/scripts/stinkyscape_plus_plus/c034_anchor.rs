@@ -12,13 +12,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const FILLER: &str = "core-005";
     const HIT_JOB: &str = "core-016";
     const BODY: &str = "stand-in (1) 1/1";
     const STRIKER: &str = "stand-in (1) 12/12";
@@ -54,7 +51,7 @@ mod tests {
     }
 
     #[test]
-    fn b46_its_faces_are_10_10_armor_5_and_20_20_armor_10() {
+    fn its_faces_are_10_10_armor_5_and_20_20_armor_10() {
         for (radiant, size, armor) in [(false, 10, 5), (true, 20, 10)] {
             let mut s = fielded(radiant);
             let anchor = s.unit_at(P1, 1).id;
@@ -70,7 +67,7 @@ mod tests {
     }
 
     #[test]
-    fn b46_it_cannot_attack_the_hero() {
+    fn it_cannot_attack_the_hero() {
         for radiant in [false, true] {
             let mut s = fielded(radiant);
             let anchor = s.unit_at(P1, 1).id;
@@ -79,7 +76,7 @@ mod tests {
     }
 
     #[test]
-    fn b46_it_cannot_attack_a_unit() {
+    fn it_cannot_attack_a_unit() {
         for radiant in [false, true] {
             let mut s = fielded(radiant);
             let anchor = s.unit_at(P1, 1).id;
@@ -90,7 +87,7 @@ mod tests {
     }
 
     #[test]
-    fn b46_its_armor_takes_5_or_10_off_each_hit() {
+    fn its_armor_takes_5_or_10_off_each_hit() {
         for (radiant, left) in [(false, 10 - (12 - 5)), (true, 20 - (12 - 10))] {
             let mut s = scenario(json!({
                 "seed": "anchor-armor",
@@ -111,7 +108,7 @@ mod tests {
     }
 
     #[test]
-    fn b46_crater_played_it_locks_its_zone_which_refuses_a_play_once_it_is_gone() {
+    fn r783010_crater_played_it_locks_its_zone_which_refuses_a_play_once_it_is_gone() {
         let mut s = scenario(json!({
             "seed": "anchor-crater",
             "p1": { "hand": [ID, HIT_JOB, BODY, FILLER], "library": filler(4), "mana": 10 },
@@ -130,7 +127,7 @@ mod tests {
     }
 
     #[test]
-    fn b46_dying_it_fuses_into_its_owners_dormant_starship() {
+    fn r1852000_dying_it_fuses_into_its_owners_dormant_starship() {
         let mut s = fielded(false);
         let anchor = s.unit_at(P1, 1).id;
         s.play(HIT_JOB, pick::targets(pick::id(&anchor)));

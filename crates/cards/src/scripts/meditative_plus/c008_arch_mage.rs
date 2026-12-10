@@ -1,4 +1,4 @@
-//! M+ #8 Arch Mage (SPEC §8.9 row 8, BUILD M11 row M+ 8).
+//! Meditative+ #8 Arch Mage (SPEC §8.9 row 8, §6.1, §4.4, R482).
 //! `Keyword::SpellDamage` (§6.1; C+ #38's shape): its Spells deal 3 more per hit (§4.4 step 0). Keywords
 //! are catalog data, so both faces run nothing.
 
@@ -15,38 +15,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::damage::spell_damage_of;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MAGE: &str = "meditativeplus-008";
-    const LUNAR_ECLIPSE: &str = "core-035"; // Lunar Eclipse
-    const TRUE_STRIKE: &str = "core-044"; // True Strike
-    const ECHOES: &str = "core-040"; // Echoes of the Forgotten
-    const FILLER: &str = "core-005";
-    const TRAP: &str = "classic-052"; // Final Gambit
-
-    use crate::scenario;
-
-    #[test]
-    fn s4_4_step_0_your_spell_deals_3_more_per_hit() {
-        let mut s = scenario(json!({ "p1": { "hand": [LUNAR_ECLIPSE, FILLER], "field": [MAGE] }, "p2": { "hand": [FILLER] } }));
-        s.play(LUNAR_ECLIPSE, pick::targets(pick::hero("p2")));
-        s.expect_health(P2, HERO_HEALTH - 6);
-    }
-
-    #[test]
-    fn never_a_field_spells_hit() {
-        let mut s = scenario(json!({
-            "p1": { "hand": [FILLER], "field": [MAGE], "backrow": [ECHOES], "exile": [FILLER, FILLER], "library": [FILLER, FILLER] },
-            "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
-        }));
-        assert_eq!(spell_damage_of(s.state(), P1), 3, "the Mage's Spell Damage +3 is there");
-        s.end_turn();
-        s.end_turn(); // p1's start of turn: Echoes deals 2.
-        s.expect_health(P2, HERO_HEALTH - 2);
-    }
+    const LUNAR_ECLIPSE: &str = "core-035";
+    const ECHOES: &str = "core-040";
+    const TRAP: &str = "classic-052";
 
     fn trap_hits_enemy_hero(s: &mut Scenario, amount: i32) {
         let trap = s.backrow(P1, 1).expect("the trap");
@@ -73,6 +47,28 @@ mod tests {
         s.state_mut().rng_cursor = rng.cursor();
     }
 
+    mod base {
+        use super::*;
+
+    #[test]
+    fn s4_4_step_0_your_spell_deals_3_more_per_hit() {
+        let mut s = scenario(json!({ "p1": { "hand": [LUNAR_ECLIPSE, FILLER], "field": [MAGE] }, "p2": { "hand": [FILLER] } }));
+        s.play(LUNAR_ECLIPSE, pick::targets(pick::hero("p2")));
+        s.expect_health(P2, HERO_HEALTH - 6);
+    }
+
+    #[test]
+    fn never_a_field_spells_hit() {
+        let mut s = scenario(json!({
+            "p1": { "hand": [FILLER], "field": [MAGE], "backrow": [ECHOES], "exile": [FILLER, FILLER], "library": [FILLER, FILLER] },
+            "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
+        }));
+        assert_eq!(spell_damage_of(s.state(), P1), 3, "the Mage's Spell Damage +3 is there");
+        s.end_turn();
+        s.end_turn(); // p1's start of turn: Echoes deals 2.
+        s.expect_health(P2, HERO_HEALTH - 2);
+    }
+
     #[test]
     fn r1180000_never_a_traps_hit() {
         let mut s = scenario(json!({
@@ -80,21 +76,6 @@ mod tests {
             "p2": { "hand": [FILLER] },
         }));
         assert_eq!(spell_damage_of(s.state(), P1), 3, "the Mage's Spell Damage +3 is there");
-        trap_hits_enemy_hero(&mut s, 2);
-        s.expect_health(P2, HERO_HEALTH - 2);
-    }
-
-    #[test]
-    fn r1180000_radiant_never_a_traps_hit() {
-        let mut s = scenario(json!({
-            "p1": {
-                "hand": [FILLER],
-                "field": [{ "def": MAGE, "radiant": true }],
-                "backrow": [{ "def": TRAP, "faceUp": true }],
-            },
-            "p2": { "hand": [FILLER] },
-        }));
-        assert_eq!(spell_damage_of(s.state(), P1), 6, "the Radiant Mage's Spell Damage +6 is there");
         trap_hits_enemy_hero(&mut s, 2);
         s.expect_health(P2, HERO_HEALTH - 2);
     }
@@ -138,14 +119,34 @@ mod tests {
         s.play(LUNAR_ECLIPSE, pick::targets(pick::hero("p2")));
         s.expect_health(P2, HERO_HEALTH - 5);
     }
+    }
+
+    mod radiant {
+        use super::*;
 
     #[test]
-    fn radiant_spell_damage_6() {
+    fn r1180000_radiant_never_a_traps_hit() {
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [FILLER],
+                "field": [{ "def": MAGE, "radiant": true }],
+                "backrow": [{ "def": TRAP, "faceUp": true }],
+            },
+            "p2": { "hand": [FILLER] },
+        }));
+        assert_eq!(spell_damage_of(s.state(), P1), 6, "the Radiant Mage's Spell Damage +6 is there");
+        trap_hits_enemy_hero(&mut s, 2);
+        s.expect_health(P2, HERO_HEALTH - 2);
+    }
+
+    #[test]
+    fn radiant_your_spell_deals_6_more_per_hit() {
         let mut s = scenario(json!({
             "p1": { "hand": [LUNAR_ECLIPSE, FILLER], "field": [{ "def": MAGE, "radiant": true }] },
             "p2": { "hand": [FILLER] },
         }));
         s.play(LUNAR_ECLIPSE, pick::targets(pick::hero("p2")));
         s.expect_health(P2, HERO_HEALTH - 9);
+    }
     }
 }

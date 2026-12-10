@@ -66,14 +66,9 @@ pub fn script_before_5560() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const UPPERCLASSMAN: &str = "meditative-059";
-    const FILLER: &str = "core-005";
 
     /// p1 holds the Upperclassman; both sides keep cards in hand, p1 the mana for a spare card, so no turn auto-ends.
     fn casting(seed: &str, radiant_face: bool) -> Scenario {
@@ -378,13 +373,7 @@ mod tests {
             let events = kill(&mut s, &unit);
             assert!(fused(&s).is_empty(), "nothing fused reaches the full hand");
             assert_eq!(s.hand("p1").len(), HAND_CAP as usize);
-            let burned: Vec<&String> = events
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Burned { def_id, .. } => Some(def_id),
-                    _ => None,
-                })
-                .collect();
+            let burned: Vec<&String> = collect_events!(events, GameEvent::Burned { def_id, .. } => def_id);
             assert_eq!(burned.len(), 1, "{events:?}");
             assert!(burned[0].starts_with("t-"), "the fused card burned: {burned:?}");
         }

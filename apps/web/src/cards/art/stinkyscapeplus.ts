@@ -49,7 +49,7 @@ export type Beacon = "sun" | "moon" | "hole" | "rings";
 /** One Terminus Starship's picture: its hull design, the livery it wears, the pieces it holds (its class) and its far light. */
 export type ShipLook = { hull: StarshipDesignId; livery: Livery; pieces: number; beacon: Beacon };
 
-/** The ten Terminus Starships of #80 and #155, by id; their pieces are SP3's. No livery is in Radiant's gold window. */
+/** The twenty Terminus Starships of #80 and #155, by id (ten of them since #6216, R6216004); their pieces are SP3's. No livery is in Radiant's gold window. */
 export const TERMINUS_SHIPS: Readonly<Record<string, ShipLook>> = {
   "stinkyscapeplus-t-terminus-starship-ark-of-ashes": {
     hull: "ark", pieces: 3, beacon: "sun",
@@ -90,6 +90,46 @@ export const TERMINUS_SHIPS: Readonly<Record<string, ShipLook>> = {
   "stinkyscapeplus-t-terminus-starship-vacuum-psalm": {
     hull: "celestial-archive", pieces: 3, beacon: "rings",
     livery: { hull: "#1a2a6a", trim: "#b8c8e8", stripe: "#5a7ad8", window: "#c8e4ff", glow: "#6a9aff" },
+  },
+  "stinkyscapeplus-t-terminus-starship-last-light": {
+    hull: "courier", pieces: 2, beacon: "sun",
+    livery: { hull: "#c8d4e0", trim: "#2a3a5a", stripe: "#3a8ad8", window: "#d8f0ff", glow: "#8ac8ff" },
+  },
+  "stinkyscapeplus-t-terminus-starship-ashen-skiff": {
+    hull: "corsair", pieces: 2, beacon: "hole",
+    livery: { hull: "#5a5a62", trim: "#c8c8d0", stripe: "#8a2a3a", window: "#ffb0c0", glow: "#ff5a7a" },
+  },
+  "stinkyscapeplus-t-terminus-starship-final-ferry": {
+    hull: "ninth-life", pieces: 2, beacon: "moon",
+    livery: { hull: "#6a5a8a", trim: "#e0d8f0", stripe: "#3a2a6a", window: "#f0d8ff", glow: "#d0a8ff" },
+  },
+  "stinkyscapeplus-t-terminus-starship-dusk-tender": {
+    hull: "jlockeed-skylark", pieces: 2, beacon: "rings",
+    livery: { hull: "#3a5a4a", trim: "#c8e0d0", stripe: "#2a8a6a", window: "#b8ffe0", glow: "#5affc0" },
+  },
+  "stinkyscapeplus-t-terminus-starship-cinder-barge": {
+    hull: "ember-of-departure", pieces: 2, beacon: "sun",
+    livery: { hull: "#6a2a2a", trim: "#d0a0a0", stripe: "#c82a2a", window: "#ffb8b8", glow: "#ff5a5a" },
+  },
+  "stinkyscapeplus-t-terminus-starship-grave-horizon": {
+    hull: "jlorious", pieces: 2, beacon: "hole",
+    livery: { hull: "#1a1a3a", trim: "#8a8ac8", stripe: "#5a2ad8", window: "#c0b0ff", glow: "#7a5aff" },
+  },
+  "stinkyscapeplus-t-terminus-starship-long-goodbye": {
+    hull: "ark", pieces: 2, beacon: "rings",
+    livery: { hull: "#2a4a6a", trim: "#a8c8e8", stripe: "#1a6aa8", window: "#c0e8ff", glow: "#4ab8ff" },
+  },
+  "stinkyscapeplus-t-terminus-starship-cold-sun": {
+    hull: "scout", pieces: 2, beacon: "moon",
+    livery: { hull: "#b8c0d0", trim: "#4a5a7a", stripe: "#6a7ab8", window: "#e8f0ff", glow: "#a8c0ff" },
+  },
+  "stinkyscapeplus-t-terminus-starship-final-harvest": {
+    hull: "freighter", pieces: 2, beacon: "rings",
+    livery: { hull: "#4a6a8a", trim: "#e0e8f0", stripe: "#2a4a6a", window: "#c8e8ff", glow: "#6ac8e8" },
+  },
+  "stinkyscapeplus-t-terminus-starship-starless-hymn": {
+    hull: "leviathan", pieces: 2, beacon: "moon",
+    livery: { hull: "#2a2a4a", trim: "#7a7ab0", stripe: "#4a1a6a", window: "#d0c0ff", glow: "#9a7aff" },
   },
 };
 

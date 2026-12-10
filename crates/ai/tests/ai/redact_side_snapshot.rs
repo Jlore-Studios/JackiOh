@@ -47,7 +47,6 @@ mod r3550007_redact_drops_the_opponents_side_snapshot {
         let seen = redact(&state, AI);
         assert!(snapshot_of(&seen, &trap.id).is_none());
 
-        // What the snapshot holds changes nothing the seat reads.
         let mut other = clone(&state);
         if let Some(card) = find_instance_mut(&mut other, &trap.id) {
             card.memory

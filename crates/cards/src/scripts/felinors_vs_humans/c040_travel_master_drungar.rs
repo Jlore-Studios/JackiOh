@@ -53,12 +53,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const FILLER: &str = "core-005"; // Stockpile: kept in hand and the deck's filler
     const BODY: &str = "stand-in (1) 1/1"; // the Tribute
     const CORE_UNIT: &str = "core-008"; // Mr. Vanilla: a Core Unit with no text
     const CORE_OTHER: &str = "stand-in (1) 2/2"; // a second Core Unit
@@ -120,6 +116,46 @@ mod tests {
         assert_eq!(in_library(&s, CORE_UNIT), 1, "no Recruit");
     }
 
+    /// Training Grounds' Unit on top of the deck, Core's under it: Core recruits first, as `SHIPPED_SETS`
+    /// lists it, so its Unit takes the lower lane.
+    fn recruits_in_shipped_sets_order(radiant: bool) {
+        let mut s = board(radiant, json!([TG_UNIT, CORE_UNIT, FILLER]));
+        play(&mut s);
+        let lane_of = |def_id: &str| {
+            must(
+                (1..=UNIT_ZONES).find(|lane| s.unit(P1, *lane).is_some_and(|unit| unit.def_id == def_id)),
+                def_id,
+            )
+        };
+        assert!(
+            lane_of(CORE_UNIT) < lane_of(TG_UNIT),
+            "radiant {radiant}: Core before Training Grounds"
+        );
+        let order: Vec<String> = s
+            .events_of("summoned")
+            .into_iter()
+            .filter_map(|event| match event {
+                GameEvent::Summoned { def_id, .. } if def_id == CORE_UNIT || def_id == TG_UNIT => {
+                    Some(def_id)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(order, [CORE_UNIT, TG_UNIT], "radiant {radiant}");
+    }
+
+    #[test]
+    fn r5238005_it_recruits_in_shipped_sets_order_on_both_faces() {
+        let core = SHIPPED_SETS.iter().position(|set| *set == SetName::Core);
+        let tg = SHIPPED_SETS
+            .iter()
+            .position(|set| *set == SetName::TrainingGrounds);
+        assert!(core < tg, "Core is listed before Training Grounds");
+        for radiant in [false, true] {
+            recruits_in_shipped_sets_order(radiant);
+        }
+    }
+
     mod base {
         use super::*;
 
@@ -175,6 +211,14 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r101_it_asks_a_tribute_of_one() {
+            let mut s = board(true, json!([CORE_UNIT, FILLER]));
+            s.expect_refused(|s| s.play(ID, json!({})));
+            play(&mut s);
+            s.expect_in_zone(ID, "field");
+        }
 
         #[test]
         fn r5238005_recruits_one_unit_of_each_set_and_makes_them_radiant() {

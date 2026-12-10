@@ -63,14 +63,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{FIGMENT, ID};
-    use crate::scenario;
 
-    const ATTACKER: &str = "core-008"; // Mr. Vanilla
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const ATTACKER: &str = "core-008";
     const BLOCKER: &str = "stand-in (3) 5/5"; // Kills the attacker in combat.
 
     fn standing(radiant: bool, seed: &str) -> Scenario {

@@ -55,12 +55,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     /// Always playable, so no turn ends by itself (§2.5).
     const SPELL: &str = "stand-in (1) Spell";
@@ -137,6 +132,23 @@ mod tests {
         fn r1840006_its_death_deals_3_to_the_enemy_units_and_the_enemy_hero_only() {
             let mut s = primed(true);
             s.activate(ID, json!({}));
+            s.expect_stats(ENEMY, json!({ "health": 5 - DAMAGE }));
+            s.expect_health(P2, HERO - DAMAGE);
+            s.expect_stats(ALLY, json!({ "health": 4 }));
+            s.expect_health(P1, HERO);
+        }
+
+        #[test]
+        fn r385_its_brittle_3_crumbles_it_and_its_death_runs_on_the_enemies_only() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": ID, "radiant": true }, SPELL], "field": [{ "def": ALLY, "lane": 2 }], "library": filler(8) },
+                "p2": { "hand": [SPELL], "field": [ENEMY], "library": filler(8) },
+            }));
+            s.play(ID, json!({ "zone": 1 }));
+            for _ in 0..6 {
+                s.end_turn();
+            }
+            assert_eq!(s.count("crumbled"), 1);
             s.expect_stats(ENEMY, json!({ "health": 5 - DAMAGE }));
             s.expect_health(P2, HERO - DAMAGE);
             s.expect_stats(ALLY, json!({ "health": 4 }));

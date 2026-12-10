@@ -81,11 +81,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, TACKLE};
-    use jackioh_engine::testkit::*;
-
-    use crate::{def_ids, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const TOP_A: &str = "stand-in (1) 1/1";
     const TOP_B: &str = "stand-in (2) 2/2";
@@ -120,6 +116,35 @@ mod tests {
 
     fn kept(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1).into_iter().filter(|card| card.def_id != FILLER).collect()
+    }
+
+    /// R4586005: the pick is the caster's, and the other seat's view shows a prompt open elsewhere, none
+    /// of the cards looked at.
+    fn offered_to_the_caster_alone(radiant: bool) {
+        let s = tackled(radiant, json!([TOP_A, TOP_B, TOP_C, REST_D]));
+        let looked = nonempty(looked_at(&s), "the cards looked at");
+        assert_eq!(must(s.state().pending.as_ref(), "the pick").player_id, P1);
+        assert!(
+            matches!(s.view(P1).pending, Some(PendingView::ForYou(_))),
+            "radiant {radiant}"
+        );
+        assert!(
+            matches!(s.view(P2).pending, Some(PendingView::Elsewhere(_))),
+            "radiant {radiant}"
+        );
+        let theirs = js(&s.view(P2).pending).to_string();
+        for id in &looked {
+            assert!(
+                !theirs.contains(id.as_str()),
+                "radiant {radiant}: {id} in {theirs}"
+            );
+        }
+    }
+
+    #[test]
+    fn r4586005_the_pick_is_offered_to_the_caster_alone() {
+        offered_to_the_caster_alone(false);
+        offered_to_the_caster_alone(true);
     }
 
     mod base {

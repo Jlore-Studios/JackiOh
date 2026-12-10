@@ -43,14 +43,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{DRONE, ID};
-    use crate::scenario;
 
     const ESCORT: &str = "infiniteassault-010-1"; // Drone Escort: no Drone
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     fn stats(s: &Scenario, player: PlayerId, lane: i32) -> (i32, i32) {
         let view = unit_view(s.state(), &s.unit_at(player, lane));

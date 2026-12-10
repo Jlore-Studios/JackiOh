@@ -137,10 +137,8 @@ mod r275_the_radiant_power_standard_spec_5_2 {
             if card.type_ != CardType::Unit || is_exception(&card.id) {
                 continue;
             }
-            let mut base = AttackHealth {
-                attack: card.base.attack.unwrap_or(0),
-                health: card.base.health.unwrap_or(0),
-            };
+            let mut base =
+                AttackHealth { attack: card.base.attack.unwrap_or(0), health: card.base.health.unwrap_or(0) };
             let mut radiant = AttackHealth {
                 attack: card.radiant.attack.unwrap_or(0),
                 health: card.radiant.health.unwrap_or(0),
@@ -152,10 +150,9 @@ mod r275_the_radiant_power_standard_spec_5_2 {
                 base = base_x.unwrap_or_default();
                 radiant = radiant_x.unwrap_or_default();
             }
-            for (stat, base_value, radiant_value) in [
-                ("attack", base.attack, radiant.attack),
-                ("health", base.health, radiant.health),
-            ] {
+            for (stat, base_value, radiant_value) in
+                [("attack", base.attack, radiant.attack), ("health", base.health, radiant.health)]
+            {
                 if radiant_value < STAT_FACTOR * base_value {
                     short.push(format!(
                         "{} {}: radiant {stat} {radiant_value} < {STAT_FACTOR} × {base_value}",
@@ -171,11 +168,7 @@ mod r275_the_radiant_power_standard_spec_5_2 {
     fn r275_names_its_exceptions_and_each_one_is_a_unit_that_really_is_below_the_stat_half() {
         for (id, reason) in STAT_EXCEPTIONS {
             let card = CATALOG.get(*id);
-            assert_eq!(
-                card.map(|card| card.type_),
-                Some(CardType::Unit),
-                "{id}: {reason}"
-            );
+            assert_eq!(card.map(|card| card.type_), Some(CardType::Unit), "{id}: {reason}");
             let below = card.is_some_and(|card| {
                 card.radiant.attack.unwrap_or(0) < STAT_FACTOR * card.base.attack.unwrap_or(0)
                     || card.radiant.health.unwrap_or(0) < STAT_FACTOR * card.base.health.unwrap_or(0)
@@ -204,12 +197,7 @@ mod r275_the_radiant_power_standard_spec_5_2 {
                     fill_params(card, FaceKind::Base, None),
                     "{id}: its Radiant face's text carries the rest"
                 );
-                let stats = [
-                    card.base.attack,
-                    card.base.health,
-                    card.radiant.attack,
-                    card.radiant.health,
-                ];
+                let stats = [card.base.attack, card.base.health, card.radiant.attack, card.radiant.health];
                 (*id, stats)
             })
             .collect();
@@ -231,12 +219,7 @@ mod r275_the_radiant_power_standard_spec_5_2 {
     fn r4440005_noxious_rounds_is_no_exception_its_radiant_6_2_doubles_its_3_1() {
         let card = CATALOG.get("stinkyscapeplus-153").expect("Noxious Rounds");
         assert_eq!(
-            (
-                card.base.attack,
-                card.base.health,
-                card.radiant.attack,
-                card.radiant.health
-            ),
+            (card.base.attack, card.base.health, card.radiant.attack, card.radiant.health),
             (Some(3), Some(1), Some(6), Some(2))
         );
         assert!(!is_exception(&card.id));
@@ -247,12 +230,7 @@ mod r275_the_radiant_power_standard_spec_5_2 {
     fn r4285006_halo_is_the_named_exception_a_6_1_on_a_3_1() {
         let card = CATALOG.get("stinkyscape-083").expect("Halo");
         assert_eq!(
-            (
-                card.base.attack,
-                card.base.health,
-                card.radiant.attack,
-                card.radiant.health
-            ),
+            (card.base.attack, card.base.health, card.radiant.attack, card.radiant.health),
             (Some(3), Some(1), Some(6), Some(1))
         );
         assert!(is_exception(&card.id));
@@ -301,22 +279,13 @@ mod r275_the_radiant_power_standard_spec_5_2 {
         assert_eq!(gaps_of(&[covered.as_str()]), Vec::<String>::new());
 
         let no_verdict = format!("| core-001 | {name} |  | A reason. |");
-        assert_eq!(
-            gaps_of(&[no_verdict.as_str()]),
-            vec!["core-001: no verdict".to_string()]
-        );
+        assert_eq!(gaps_of(&[no_verdict.as_str()]), vec!["core-001: no verdict".to_string()]);
 
         let no_reasoning = format!("| core-001 | {name} | Meets |  |");
-        assert_eq!(
-            gaps_of(&[no_reasoning.as_str()]),
-            vec!["core-001: no reasoning".to_string()]
-        );
+        assert_eq!(gaps_of(&[no_reasoning.as_str()]), vec!["core-001: no reasoning".to_string()]);
 
         let cut_short = format!("| core-001 | {name} | Meets |");
-        assert_eq!(
-            gaps_of(&[cut_short.as_str()]),
-            vec!["core-001: no reasoning".to_string()]
-        );
+        assert_eq!(gaps_of(&[cut_short.as_str()]), vec!["core-001: no reasoning".to_string()]);
 
         let wrong_name = "| core-001 | Old name | Meets | A reason. |";
         let gaps = gaps_of(&[wrong_name]);
@@ -326,10 +295,7 @@ mod r275_the_radiant_power_standard_spec_5_2 {
         let unknown = "| core-9999 | Nobody | Meets | A reason. |";
         assert_eq!(
             gaps_of(&[unknown]),
-            vec![
-                "core-001: no row".to_string(),
-                "core-9999: not a catalog id".to_string()
-            ]
+            vec!["core-001: no row".to_string(), "core-9999: not a catalog id".to_string()]
         );
 
         let twice = [covered.as_str(), covered.as_str()];
@@ -372,10 +338,7 @@ mod r276_every_card_has_a_radiant_face_spec_5_2 {
         let battlemage = CATALOG.get("felinorsvshumans-047").expect("Blazing Battlemage");
         assert_eq!(battlemage.radiant.text, battlemage.base.text);
         assert_eq!(battlemage.radiant.text, "Cry: Make this Radiant.");
-        assert_eq!(
-            (battlemage.radiant.attack, battlemage.radiant.health),
-            (Some(3), Some(3))
-        );
+        assert_eq!((battlemage.radiant.attack, battlemage.radiant.health), (Some(3), Some(3)));
         let fuzzyfruit = CATALOG.get("felinorsvshumans-066").expect("Fuzzyfruit");
         assert_eq!(
             fill_params(fuzzyfruit, FaceKind::Base, None),
@@ -432,10 +395,7 @@ mod r5355001_a_radiant_face_names_every_card_of_a_list_radiant {
                 continue;
             };
             let after = &after[separator.len()..];
-            let after = ARTICLES
-                .iter()
-                .find_map(|article| after.strip_prefix(article))
-                .unwrap_or(after);
+            let after = ARTICLES.iter().find_map(|article| after.strip_prefix(article)).unwrap_or(after);
             if let Some(second) = name_at(after) {
                 found.push(format!("{RADIANT}{first}{separator}{second}"));
             }
@@ -462,10 +422,7 @@ mod r5355001_a_radiant_face_names_every_card_of_a_list_radiant {
     fn r5355001_the_scan_finds_a_list_that_drops_radiant_and_passes_one_that_repeats_it() {
         let names = ["Tnack Trav", "Shockwave447", "iKwzki"];
         assert_eq!(
-            bare_lists(
-                "Add a Radiant iKwzki, Shockwave447 and Tnack Trav to your hand.",
-                &names
-            ),
+            bare_lists("Add a Radiant iKwzki, Shockwave447 and Tnack Trav to your hand.", &names),
             vec!["Radiant iKwzki, Shockwave447".to_string()]
         );
         assert_eq!(

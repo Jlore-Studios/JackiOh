@@ -4,7 +4,7 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::catalog::vanilla_deck;
-use crate::rules::fixtures::harness::{act, events_of_type, new_game, put, slot};
+use crate::rules::fixtures::harness::{act, events_of_type, new_game, put_at, slot};
 use crate::rules::fixtures::scripts::{double_edge, infinite_reserves};
 
 fn playing(seed: &str, decks: Option<(Vec<String>, Vec<String>)>) -> GameState {
@@ -132,18 +132,8 @@ mod ending_the_game_m1_t8 {
         let mut state = playing("cap", None);
         // R389: idle decks fatigue out at player-turn 58 (§2.4, R3); #75 Infinite Reserves on both sides
         // makes empty-library draws cards: only the cap ends it.
-        put(
-            &mut state,
-            &infinite_reserves().id,
-            slot(P1, Row::Backrow, 1),
-            json!({}),
-        );
-        put(
-            &mut state,
-            &infinite_reserves().id,
-            slot(P2, Row::Backrow, 1),
-            json!({}),
-        );
+        put_at(&mut state, &infinite_reserves().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &infinite_reserves().id, slot(P2, Row::Backrow, 1));
         for _ in 0..TURN_CAP_PLAYER_TURNS - 1 {
             let active = state.active;
             state = act(&state, json!({ "type": "endTurn", "playerId": active }));

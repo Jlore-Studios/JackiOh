@@ -1,12 +1,13 @@
 //! Seasons (SPEC §9.12, R609): which season a build plays in, and the soft reset that opens one.
 //!
-//! The version is the newest patch in `crates/cards/patches/patches.json` (R375), the one the site footer names.
+//! The version is the newest patch in `crates/cards/patches/patches.json` (R375), the one the site footer
+//! names.
 //!
-//! The soft reset pulls every rated player's hidden rating `SEASON_RESET_STRENGTH` of the way toward
-//! the mean of those players' ratings and widens each deviation by `SEASON_RESET_DEVIATION_BOOST` in
-//! quadrature, capped at a new player's deviation; volatility is kept. The season's ladder starts
-//! empty, so everyone is a Raisin again. Bots are not reset: their ratings measure a program, not a
-//! player coming back from a break (R610); a new AI widens a bot's deviation instead (R1560000).
+//! The soft reset pulls every rated player's hidden rating `SEASON_RESET_STRENGTH` of the way toward the
+//! mean of those ratings and widens each deviation by `SEASON_RESET_DEVIATION_BOOST` in quadrature, capped
+//! at a new player's; volatility is kept. The ladder starts empty, so everyone is a Raisin again. Bots are
+//! not reset: their ratings measure a program, not a player back from a break (R610); a new AI widens a
+//! bot's deviation instead (R1560000).
 
 use serde::{Deserialize, Serialize};
 
@@ -33,7 +34,6 @@ fn minor_version(patch_version: &str) -> Option<(&str, &str)> {
     }
 }
 
-/// A run of ASCII digits without its leading zeros.
 fn number_text(digits: &str) -> String {
     let trimmed = digits.trim_start_matches('0');
     if trimmed.is_empty() {
@@ -43,8 +43,8 @@ fn number_text(digits: &str) -> String {
     }
 }
 
-/// R609: the season a patch version plays in, `v<major>.<minor>`. Panics on a version it cannot
-/// read: it is compiled in from `patches.json`, so an unreadable one is a broken build.
+/// R609: the season of a patch version, `v<major>.<minor>`. Panics on an unreadable one: it is compiled in
+/// from `patches.json`, so that is a broken build.
 pub fn season_id_of(patch_version: &str) -> String {
     match minor_version(patch_version) {
         Some((major, minor)) => format!("v{}.{}", number_text(major), number_text(minor)),
@@ -52,7 +52,6 @@ pub fn season_id_of(patch_version: &str) -> String {
     }
 }
 
-/// R609: a season, named by the minor version of the game (`v0.2`), and the patch that opened it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -67,7 +66,6 @@ pub struct Season {
     pub started_at: i64,
 }
 
-/// What opening the build's season comes to (R609).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -76,16 +74,15 @@ pub struct Season {
 )]
 #[serde(tag = "plan", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum SeasonPlan {
-    /// The build's season is open already: nothing to create or reset.
+    /// Already open.
     Exists { season: Season },
-    /// `season` is to be created, started at the time given. `first` is the first season of all, which resets
-    /// nothing; every later one soft-resets every rated player of each ladder ([`soft_reset`]) in the
-    /// transaction that creates it, so a season is either open and reset or neither.
+    /// Create `season` at the time given. `first` resets nothing; a later one soft-resets every rated player
+    /// of each ladder ([`soft_reset`]) in the transaction that creates it: open and reset, or neither.
     New { season: Season, first: bool },
 }
 
-/// R609: opens the season a build plays in (`season_id_of(patch_version)`) among `seasons`, the ones that
-/// exist, at `now_ms`.
+/// R609: opens the season a build plays in (`season_id_of(patch_version)`) among the existing `seasons`, at
+/// `now_ms`.
 pub fn plan_season(seasons: &[Season], patch_version: &str, now_ms: i64) -> SeasonPlan {
     let id = season_id_of(patch_version);
     if let Some(existing) = seasons.iter().find(|season| season.id == id) {
@@ -103,7 +100,6 @@ pub fn plan_season(seasons: &[Season], patch_version: &str, now_ms: i64) -> Seas
     }
 }
 
-/// One rated player going into a reset.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -116,7 +112,6 @@ pub struct ResetPlayer {
     pub glicko: Glicko,
 }
 
-/// One player's reset: the rating before and after.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -130,7 +125,6 @@ pub struct ResetChange {
     pub after: Glicko,
 }
 
-/// What a reset did, for the operator who runs it and the log line the server writes.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -140,7 +134,6 @@ pub struct ResetChange {
 #[serde(rename_all = "camelCase")]
 pub struct ResetReport {
     pub players: usize,
-    /// The mean rating the reset pulls toward, which it also leaves unchanged.
     pub mean: f64,
     /// Population standard deviation of the ratings, before and after.
     pub spread_before: f64,
@@ -199,7 +192,6 @@ pub fn reset_glicko(glicko: &Glicko, center: f64) -> Glicko {
     }
 }
 
-/// R609: the soft reset of every rated player.
 pub fn soft_reset(players: &[ResetPlayer]) -> SoftReset {
     let mut ordered: Vec<ResetPlayer> = players.to_vec();
     // Stable sort (SURFACE §4.4.1).

@@ -9,8 +9,8 @@ import type { PlayerId } from "./PlayerId";
 import type { TimerKey } from "./TimerKey";
 
 /**
- * An event the host feeds the machine. Events that stand for one fact the host learns at once
- * (`Connected`, `Left`, `Aim`, `Hover`) may be fed the moment it is learned; the rest are the host's
- * turns, one at a time, in order (the machine awaits the log between an action and its `Logged`).
+ * An event the host feeds the machine. Events for one fact the host learns at once (`Connected`, `Left`,
+ * `Aim`, `Hover`) may be fed as learned; the rest are the host's turns, in order (the machine awaits
+ * the log between an action and its `Logged`).
  */
 export type DuelEvent = { "event": "arm" } | { "event": "connected", home: PlayerId, } | { "event": "attached", home: PlayerId, } | { "event": "hello", home: PlayerId, } | { "event": "left", home: PlayerId, } | { "event": "disconnected", home: PlayerId, } | { "event": "action", by: ActionBy, nonce: string, body: ActionBody, } | { "event": "emote", home: PlayerId, emote: EmoteId, } | { "event": "logged", outcome: LogOutcome, } | { "event": "timerFired", key: TimerKey, id: number, } | { "event": "aim", home: PlayerId, aim: Aim | null, } | { "event": "hover", home: PlayerId, index: number | null, } | { "event": "decided", home: PlayerId, version: number, turn: number, choice: BotChoice, } | { "event": "emotesMuted" } | { "event": "resultRecorded" } | { "event": "rematchOffered", from: PlayerId, stakes: number, } | { "event": "rematchSent", home: PlayerId, } | { "event": "stop" };

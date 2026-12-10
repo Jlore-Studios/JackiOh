@@ -7,10 +7,11 @@ use jackioh_engine::effects::{
     TargetScope, choose_cell, choose_from_hand, choose_mode, choose_target, chosen_options,
     discover_from_catalog, discover_from_graveyard, targets_in_scope,
 };
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{plain, stacker, taunter};
-use crate::rules::fixtures::harness::{in_hand, matches_object, new_game, put, slot};
+use crate::rules::fixtures::harness::{in_hand, matches_object, new_game, put_at, slot};
 
 fn def(name: &str, type_: &str, index: u32, extra: Value) -> CardDef {
     let mut def = json!({
@@ -95,7 +96,7 @@ fn game(seed: &str) -> GameState {
     }
     register_catalog(catalog);
     state.turn = 3;
-    state.active = PlayerId::P1;
+    state.active = P1;
     state.phase = Phase::Main;
     state
 }
@@ -118,7 +119,7 @@ fn with_ctx<R>(
         &mut sink,
         self_.as_ref(),
         HookOptions {
-            controller: Some(PlayerId::P1),
+            controller: Some(P1),
             ..Default::default()
         },
     );
@@ -228,42 +229,17 @@ mod target_scopes_s10_6_r13 {
     #[test]
     fn offers_every_active_unit_by_default_the_chooser_s_side_first_in_lane_order() {
         let mut state = game("scope-default");
-        let mine_a = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let mine_b = put(
-            &mut state,
-            &taunter.id,
-            slot(PlayerId::P1, Row::Units, 3),
-            json!({}),
-        );
-        let theirs = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 2),
-            json!({}),
-        );
+        let mine_a = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let mine_b = put_at(&mut state, &taunter.id, slot(P1, Row::Units, 3));
+        let theirs = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
 
         // §3.2 and R13: a card dormant under a Stack is off the field, never offered.
-        let buried = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let mut top = new_instance(
-            &mut state,
-            &stacker.id,
-            PlayerId::P2,
-            Zone::Hand { player: PlayerId::P2 },
-        );
+        let buried = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let mut top = new_instance(&mut state, &stacker.id, P2, Zone::Hand { player: P2 });
         assert!(place_on_field(
             &mut state,
             &mut top,
-            slot(PlayerId::P2, Row::Units, 1),
+            slot(P2, Row::Units, 1),
             json_as(json!({ "stack": true }))
         ));
 
@@ -284,30 +260,10 @@ mod target_scopes_s10_6_r13 {
     #[test]
     fn narrows_a_scope_by_side_and_offers_heroes_and_backrow_cards_when_it_names_them() {
         let mut state = game("scope-sides");
-        let mine = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let theirs = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let my_backrow = put(
-            &mut state,
-            &field_card().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            json!({}),
-        );
-        let their_backrow = put(
-            &mut state,
-            &field_card().id,
-            slot(PlayerId::P2, Row::Backrow, 5),
-            json!({}),
-        );
+        let mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let theirs = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let my_backrow = put_at(&mut state, &field_card().id, slot(P1, Row::Backrow, 2));
+        let their_backrow = put_at(&mut state, &field_card().id, slot(P2, Row::Backrow, 5));
         let self_ = Some(&mine);
         with_ctx(
             &mut state,
@@ -324,10 +280,7 @@ mod target_scopes_s10_6_r13 {
                 );
                 assert_eq!(
                     targets_in_scope(ctx, Some(&scope(json!({ "of": ["hero"] })))),
-                    vec![
-                        Selection::Hero { player: PlayerId::P1 },
-                        Selection::Hero { player: PlayerId::P2 }
-                    ]
+                    vec![Selection::Hero { player: P1 }, Selection::Hero { player: P2 }]
                 );
                 assert_eq!(
                     selection_ids(&targets_in_scope(ctx, Some(&scope(json!({ "of": ["backrow"] }))))),
@@ -348,7 +301,7 @@ mod target_scopes_s10_6_r13 {
                         Selection::Instance {
                             instance_id: their_backrow.id.clone()
                         },
-                        Selection::Hero { player: PlayerId::P2 },
+                        Selection::Hero { player: P2 },
                     ]
                 );
             },
@@ -358,30 +311,10 @@ mod target_scopes_s10_6_r13 {
     #[test]
     fn exclude_self_drops_the_card_running_the_script_from_a_unit_and_from_a_backrow_scope() {
         let mut state = game("scope-exclude-self");
-        let self_card = put(
-            &mut state,
-            &caller().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let other = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
-        let self_backrow = put(
-            &mut state,
-            &field_card().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        let other_backrow = put(
-            &mut state,
-            &field_card().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            json!({}),
-        );
+        let self_card = put_at(&mut state, &caller().id, slot(P1, Row::Units, 1));
+        let other = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let self_backrow = put_at(&mut state, &field_card().id, slot(P1, Row::Backrow, 1));
+        let other_backrow = put_at(&mut state, &field_card().id, slot(P1, Row::Backrow, 2));
 
         let unit_self = Some(&self_card);
         with_ctx(
@@ -440,12 +373,7 @@ mod target_scopes_s10_6_r13 {
     #[test]
     fn r81_reads_a_prompt_s_mode_pick_out_of_ctx_targets_and_a_play_s_modes_out_of_ctx_modes() {
         let mut state = game("chosen-options");
-        let self_card = put(
-            &mut state,
-            &caller().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let self_card = put_at(&mut state, &caller().id, slot(P1, Row::Units, 1));
 
         // A Discover's answer is a `mode` selection carrying a def id (§10.6).
         let answered = with_ctx(
@@ -457,7 +385,7 @@ mod target_scopes_s10_6_r13 {
                     Selection::Instance {
                         instance_id: self_card.id.clone(),
                     },
-                    Selection::Hero { player: PlayerId::P1 },
+                    Selection::Hero { player: P1 },
                     Selection::None,
                 ];
                 ctx.modes = vec!["left".to_string()];
@@ -484,12 +412,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
     #[test]
     fn choose_one_opens_a_mode_prompt_that_resumes_the_step_it_names() {
         let mut state = game("choose-mode");
-        let self_card = put(
-            &mut state,
-            &caller().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let self_card = put_at(&mut state, &caller().id, slot(P1, Row::Units, 1));
         let effect = choose_mode(json_as(json!({ "options": ["burn", "heal"], "step": "picked" })));
         assert_eq!(effect.kind, "chooseMode");
 
@@ -554,24 +477,9 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
     #[test]
     fn choose_target_offers_the_scope_it_names_labeled_and_fizzles_on_an_empty_scope_s6_3() {
         let mut state = game("choose-target");
-        let self_card = put(
-            &mut state,
-            &caller().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let enemy = put(
-            &mut state,
-            &taunter.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let enemy_backrow = put(
-            &mut state,
-            &field_card().id,
-            slot(PlayerId::P2, Row::Backrow, 3),
-            json!({}),
-        );
+        let self_card = put_at(&mut state, &caller().id, slot(P1, Row::Units, 1));
+        let enemy = put_at(&mut state, &taunter.id, slot(P2, Row::Units, 1));
+        let enemy_backrow = put_at(&mut state, &field_card().id, slot(P2, Row::Backrow, 3));
         let effect = choose_target(json_as(
             json!({ "step": "zap", "scope": { "side": "enemy", "of": ["unit", "backrow", "hero"] } }),
         ));
@@ -603,12 +511,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
         // An empty scope opens no prompt, emits nothing: it fizzles.
         clear_prompt(&mut state);
         let mut empty_board = game("choose-target-empty");
-        let lonely = put(
-            &mut empty_board,
-            &caller().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let lonely = put_at(&mut empty_board, &caller().id, slot(P1, Row::Units, 1));
         let quiet = run(
             &mut empty_board,
             Some(&lonely),
@@ -623,18 +526,8 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
     #[test]
     fn a_target_or_cell_prompt_names_heroes_and_cells_to_its_chooser_your_or_enemy_never_by_seat() {
         let mut state = game("choose-relative");
-        let mine = put(
-            &mut state,
-            &caller().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let theirs = put(
-            &mut state,
-            &caller().id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let mine = put_at(&mut state, &caller().id, slot(P1, Row::Units, 1));
+        let theirs = put_at(&mut state, &caller().id, slot(P2, Row::Units, 1));
 
         run(
             &mut state,
@@ -643,10 +536,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
                 json!({ "step": "zap", "scope": { "side": "any", "of": ["hero"] } }),
             ))],
         );
-        assert_eq!(
-            state.pending.as_ref().map(|pending| pending.player_id),
-            Some(PlayerId::P1)
-        );
+        assert_eq!(state.pending.as_ref().map(|pending| pending.player_id), Some(P1));
         assert_eq!(
             option_labels(&state),
             vec!["Your hero".to_string(), "Enemy hero".to_string()]
@@ -659,19 +549,16 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
         // Held by p2 it reads the other way round; the keys name seats and do not move. p2 is on turn, so
         // nothing narrows its pick (R5762000).
         clear_prompt(&mut state);
-        state.active = PlayerId::P2;
+        state.active = P2;
         run_with(
             &mut state,
             Some(&theirs),
-            |ctx| ctx.controller = PlayerId::P2,
+            |ctx| ctx.controller = P2,
             vec![choose_target(json_as(
                 json!({ "step": "zap", "scope": { "side": "any", "of": ["hero"] } }),
             ))],
         );
-        assert_eq!(
-            state.pending.as_ref().map(|pending| pending.player_id),
-            Some(PlayerId::P2)
-        );
+        assert_eq!(state.pending.as_ref().map(|pending| pending.player_id), Some(P2));
         assert_eq!(
             option_labels(&state),
             vec!["Enemy hero".to_string(), "Your hero".to_string()]
@@ -680,7 +567,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
             option_keys(&state),
             vec!["hero:p1".to_string(), "hero:p2".to_string()]
         );
-        state.active = PlayerId::P1;
+        state.active = P1;
 
         clear_prompt(&mut state);
         run(
@@ -708,10 +595,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
                 "step": "cell", "by": "enemy", "cells": { "rows": ["units"], "exceptLanes": [2, 3, 4, 5] }
             })))],
         );
-        assert_eq!(
-            state.pending.as_ref().map(|pending| pending.player_id),
-            Some(PlayerId::P2)
-        );
+        assert_eq!(state.pending.as_ref().map(|pending| pending.player_id), Some(P2));
         assert_eq!(
             option_labels(&state),
             vec!["Enemy Unit lane 1".to_string(), "Your Unit lane 1".to_string()]
@@ -722,12 +606,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
     fn c26_choose_from_hand_offers_your_own_hand_only_and_asks_for_what_the_hand_can_give() {
         // #26.
         let mut state = game("choose-hand");
-        let self_card = put(
-            &mut state,
-            &caller().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let self_card = put_at(&mut state, &caller().id, slot(P1, Row::Units, 1));
 
         let empty = run(
             &mut state,
@@ -737,8 +616,8 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
         assert!(state.pending.is_none());
         assert_eq!(empty, Vec::<GameEvent>::new());
 
-        let mine = in_hand(&mut state, &plain.id, PlayerId::P1, 3);
-        in_hand(&mut state, &taunter.id, PlayerId::P2, 2);
+        let mine = in_hand(&mut state, &plain.id, P1, 3);
+        in_hand(&mut state, &taunter.id, P2, 2);
         run(
             &mut state,
             Some(&self_card),
@@ -766,7 +645,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
                 .map(|card| format!("instance:{}", card.id))
                 .collect::<Vec<_>>()
         );
-        for theirs in &state.players[PlayerId::P2].hand {
+        for theirs in &state.players[P2].hand {
             assert!(!selection_ids(&option_selections(&state)).contains(&theirs.id));
         }
 
@@ -816,12 +695,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
         let mut catalog = registered_catalog().clone();
         catalog.insert(legacy.id.clone(), legacy.clone());
         register_catalog(catalog);
-        let self_card = put(
-            &mut state,
-            &fruit_generator().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let self_card = put_at(&mut state, &fruit_generator().id, slot(P1, Row::Units, 1));
         run(
             &mut state,
             Some(&self_card),
@@ -875,12 +749,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
     #[test]
     fn discover_offers_three_from_the_pool_it_names_never_the_card_that_generated_it_s5_1() {
         let mut state = game("discover-catalog");
-        let self_card = put(
-            &mut state,
-            &fruit_generator().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let self_card = put_at(&mut state, &fruit_generator().id, slot(P1, Row::Units, 1));
         let effect = discover_from_catalog(json_as(
             json!({ "step": "chosen", "query": { "tags": ["Fruit"] } }),
         ));
@@ -910,12 +779,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
 
         // Same seed, same pool, same order (§10.7).
         let mut twin = game("discover-catalog");
-        let twin_self = put(
-            &mut twin,
-            &fruit_generator().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let twin_self = put_at(&mut twin, &fruit_generator().id, slot(P1, Row::Units, 1));
         run(
             &mut twin,
             Some(&twin_self),
@@ -984,12 +848,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
     fn r247_a_discover_of_numbers_offers_the_same_three_cards_by_their_indices_and_the_view_names_none_of_them()
      {
         let mut by_card = game("discover-numbers");
-        let self_card = put(
-            &mut by_card,
-            &fruit_generator().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let self_card = put_at(&mut by_card, &fruit_generator().id, slot(P1, Row::Units, 1));
         run(
             &mut by_card,
             Some(&self_card),
@@ -1001,12 +860,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
 
         // The same seed and pool as numbers: the draw is untouched, only what each option is.
         let mut by_number = game("discover-numbers");
-        let number_self = put(
-            &mut by_number,
-            &fruit_generator().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let number_self = put_at(&mut by_number, &fruit_generator().id, slot(P1, Row::Units, 1));
         run(
             &mut by_number,
             Some(&number_self),
@@ -1042,7 +896,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
         assert_eq!(option_labels(&by_number), indices);
 
         // §10.8: the chooser's view carries each number, no definition behind it.
-        let Some(PendingView::ForYou(pending)) = view_for(&by_number, PlayerId::P1).pending else {
+        let Some(PendingView::ForYou(pending)) = view_for(&by_number, P1).pending else {
             panic!("p1 holds the prompt");
         };
         assert_eq!(
@@ -1059,12 +913,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
     #[test]
     fn r50_discover_from_the_graveyard_offers_the_cards_actually_in_your_own_graveyard() {
         let mut state = game("discover-graveyard");
-        let self_card = put(
-            &mut state,
-            &caller().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let self_card = put_at(&mut state, &caller().id, slot(P1, Row::Units, 1));
         let effect = discover_from_graveyard(json_as(json!({ "step": "chosen" })));
         assert_eq!(effect.kind, "discoverFromGraveyard");
 
@@ -1075,23 +924,13 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
         let mine: Vec<CardInstance> = [plain.id.clone(), taunter.id.clone(), field_card().id]
             .iter()
             .map(|def_id| {
-                let card = new_instance(
-                    &mut state,
-                    def_id,
-                    PlayerId::P1,
-                    Zone::Graveyard { player: PlayerId::P1 },
-                );
-                state.players[PlayerId::P1].graveyard.push(card.clone());
+                let card = new_instance(&mut state, def_id, P1, Zone::Graveyard { player: P1 });
+                state.players[P1].graveyard.push(card.clone());
                 card
             })
             .collect();
-        let theirs = new_instance(
-            &mut state,
-            &plain.id,
-            PlayerId::P2,
-            Zone::Graveyard { player: PlayerId::P2 },
-        );
-        state.players[PlayerId::P2].graveyard.push(theirs.clone());
+        let theirs = new_instance(&mut state, &plain.id, P2, Zone::Graveyard { player: P2 });
+        state.players[P2].graveyard.push(theirs.clone());
 
         run(&mut state, Some(&self_card), vec![effect]);
         expect_pending_matches(

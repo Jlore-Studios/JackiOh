@@ -20,17 +20,13 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-    use crate::def_ids;
+    use crate::testing::*;
 
     const BOOK: &str = "classicplus-056";
-    const FILLER: &str = "core-005";
-    const A: &str = "core-008"; // Mr. Vanilla
-    const B: &str = "core-011"; // Tempo Timmy
-    const C: &str = "core-020"; // Pointmaster
+    const A: &str = "core-008";
+    const B: &str = "core-011";
+    const C: &str = "core-020";
     const RUSH: &str = "core-t-rush"; // Rush Token: a unit-token card (R11)
-
-    use crate::scenario;
 
     fn pain(radiant: bool, theirs: Option<&[&str]>) -> Scenario {
         let theirs: Vec<&str> = theirs.map_or_else(|| vec![A, B, C], |cards| cards.to_vec());
@@ -88,13 +84,7 @@ mod tests {
             let mut second = pain(false, None);
             second.play(BOOK, json!({}));
             let ids = |s: &Scenario| -> Vec<String> {
-                s.events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::Discarded { instance_id, .. } => Some(instance_id.clone()),
-                        _ => None,
-                    })
-                    .collect()
+                collect_events!(s.events(), GameEvent::Discarded { instance_id, .. } => instance_id.clone())
             };
             assert_eq!(ids(&first), ids(&second));
         }

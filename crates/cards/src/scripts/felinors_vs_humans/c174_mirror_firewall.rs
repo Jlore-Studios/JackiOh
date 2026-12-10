@@ -42,10 +42,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const ATTACKER: &str = "stand-in (3) 3/10";
     const KILLER: &str = "stand-in (3) 10/3";
@@ -65,14 +62,14 @@ mod tests {
         fn r4591003_it_returns_the_damage_it_took() {
             let mut s = board(false, ATTACKER);
             s.play(ID, json!({ "zone": 1 }));
-            s.expect_stats(s.unit_at(P1, 1), json!({ "attack": 2, "health": 8 }));
+            s.expect_stats(s.unit_at(P1, 1), json!({ "attack": 2, "health": 6 }));
             s.end_turn();
             let attacker = s.unit_at(P2, 1);
             let mirror = s.unit_at(P1, 1);
             s.attack(&attacker, &mirror);
-            // 3 lands on the 2/8; the strike-back 2 and the returned 3: 10 - 2 - 3.
+            // 3 lands on the 2/6 (R6216000); the strike-back 2 and the returned 3: 10 - 2 - 3.
             s.expect_stats(s.unit_at(P2, 1), json!({ "attack": 3, "health": 5 }));
-            s.expect_stats(s.unit_at(P1, 1), json!({ "attack": 2, "health": 5 }));
+            s.expect_stats(s.unit_at(P1, 1), json!({ "attack": 2, "health": 3 }));
         }
 
         #[test]
@@ -83,7 +80,7 @@ mod tests {
             let attacker = s.unit_at(P2, 1);
             let mirror = s.unit_at(P1, 1);
             s.attack(&attacker, &mirror);
-            // 10 lands, killing the 2/8; the strike-back 2 and the returned 10 kill the 10/3 too.
+            // 10 lands, killing the 2/6; the strike-back 2 and the returned 10 kill the 10/3 too.
             s.expect_in_zone(&mirror, "graveyard");
             s.expect_in_zone(&attacker, "graveyard");
         }
@@ -96,14 +93,14 @@ mod tests {
         fn it_returns_twice_the_damage_it_took() {
             let mut s = board(true, ATTACKER);
             s.play(ID, json!({ "zone": 1 }));
-            s.expect_stats(s.unit_at(P1, 1), json!({ "attack": 4, "health": 16 }));
+            s.expect_stats(s.unit_at(P1, 1), json!({ "attack": 4, "health": 12 }));
             s.end_turn();
             let attacker = s.unit_at(P2, 1);
             let mirror = s.unit_at(P1, 1);
             s.attack(&attacker, &mirror);
-            // 3 lands on the 4/16; the strike-back 4 and twice 3: 10 - 4 - 6.
+            // 3 lands on the 4/12; the strike-back 4 and twice 3: 10 - 4 - 6.
             s.expect_in_zone(&attacker, "graveyard");
-            s.expect_stats(s.unit_at(P1, 1), json!({ "attack": 4, "health": 13 }));
+            s.expect_stats(s.unit_at(P1, 1), json!({ "attack": 4, "health": 9 }));
         }
     }
 }

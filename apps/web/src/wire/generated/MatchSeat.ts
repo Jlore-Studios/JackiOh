@@ -2,17 +2,13 @@
 import type { DeckSlots } from "./DeckSlots";
 import type { PlayerId } from "./PlayerId";
 
-/**
- * One seat of a match as it starts: who, which seat and the deck (R642, R1834002).
- */
 export type MatchSeat = { profileId: string, player: PlayerId, deck: Array<string>, 
 /**
- * R642: the portrait dealt to this seat at match creation. Absent reads as `vanilla`.
+ * R642: the portrait dealt at match creation. Absent reads as `vanilla`.
  */
 portrait?: string, 
 /**
- * R1834002: the slots of the deck this seat plays, frozen with it (a ticket's, a room's, a
- * trio's picked deck's, a bot's); absent for none, and for an All Random seat, which wears the
- * account's.
+ * R1834002: the slots of the deck this seat plays, frozen with it; absent for none and for an All Random
+ * seat, which wears the account's.
  */
 deckSlots?: DeckSlots, };

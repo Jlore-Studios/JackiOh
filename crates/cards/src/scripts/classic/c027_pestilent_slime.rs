@@ -56,18 +56,13 @@ pub fn script_v0_5_11() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const SLIME: &str = "classic-027";
-    const OUTBREAK: &str = "classic-039"; // Outbreak
-    const BOOK_OF_PLAGUE: &str = "classic-070"; // Book of Plague
-    const FLOOD: &str = "core-017"; // Flood
+    const OUTBREAK: &str = "classic-039";
+    const BOOK_OF_PLAGUE: &str = "classic-070";
     const VANILLA: &str = "core-008";
-    const POSTDOC: &str = "core-061"; // Prejudiced Postdoc
+    const POSTDOC: &str = "core-061";
     const ANCHOR: &str = "core-010";
     const X: &str = "core-020";
 
@@ -110,8 +105,7 @@ mod tests {
         s.card(card).counters.plague
     }
 
-    const LUNAR_ECLIPSE: &str = "core-035"; // Lunar Eclipse
-    const SHEEPISH: &str = "core-041"; // Sheepish
+    const LUNAR_ECLIPSE: &str = "core-035";
 
     /// p1's Slime (Radiant when `radiant`) holding `held` counters in lane 1, `field` from lane 2 and
     /// `backrow` behind; p2's Vanilla and Sheepish, which no placement may reach.

@@ -114,15 +114,9 @@ pub fn script_v0_4_11() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const PRESTIGE: &str = "meditative-053";
-    const FILLER: &str = "core-005";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
     /// p1 holds Prestige, a Radiant vanilla Unit on each field; both sides keep cards in hand so no turn auto-ends.
     fn casting(seed: &str, radiant_face: bool) -> Scenario {
@@ -336,7 +330,7 @@ mod tests {
         const MR_TOKEN: &str = "core-015";
         /// K-Pop Fanatic (Core #50): 1/1 with a Cry; Radiant 2/2.
         const KPOP: &str = "core-050";
-        const SUPER_SENIOR: &str = "meditative-093-3"; // Growing Felinor Super Senior
+        const SUPER_SENIOR: &str = "meditative-093-3";
         #[test]
         fn targets_a_face_up_backrow_card_on_the_enemy_side() {
             let mut s = backrow_game("prestige-backrow", false);

@@ -17,7 +17,7 @@ use jackioh_server::app::App;
 use jackioh_server::config::{GLITCH_BOARDS_SAMPLED, MATCH_VOIDED_CLOSE_CODE};
 use jackioh_server::db::store::{ProfileKind, QueueMode};
 
-use crate::support::common::{event_of, hand_holds};
+use crate::support::common::{JsonLogs, hand_holds};
 use crate::support::deps::{add_user, call, empty_test_app};
 use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::socket::{FakeSocket, create_fake_socket};
@@ -34,56 +34,6 @@ const BOARD_AT: i64 = 1_700_000_000_000;
 /// How long `frame` waits for an action's reply (§14.12: the last action waits for the result).
 const REPLY_WITHIN: Duration = Duration::from_secs(1);
 const REPLY_STEP: Duration = Duration::from_millis(10);
-
-/// Every `tracing` line the server writes on this thread while the guard lives, as JSON (the actor's
-/// tasks run on this thread on `#[tokio::test]`'s current-thread runtime).
-#[derive(Clone, Default)]
-struct Logs(Arc<std::sync::Mutex<Vec<u8>>>);
-
-struct LogWriter(Arc<std::sync::Mutex<Vec<u8>>>);
-
-impl std::io::Write for LogWriter {
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        self.0.lock().expect("the log buffer").extend_from_slice(bytes);
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
-impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Logs {
-    type Writer = LogWriter;
-
-    fn make_writer(&'a self) -> LogWriter {
-        LogWriter(Arc::clone(&self.0))
-    }
-}
-
-impl Logs {
-    fn record() -> (Logs, tracing::subscriber::DefaultGuard) {
-        let logs = Logs::default();
-        let subscriber = tracing_subscriber::fmt()
-            .json()
-            .flatten_event(true)
-            .with_max_level(tracing::Level::TRACE)
-            .with_writer(logs.clone())
-            .finish();
-        let guard = crate::support::deps::set_log_default(subscriber);
-        (logs, guard)
-    }
-
-    fn entries(&self) -> Vec<Value> {
-        let bytes = self.0.lock().expect("the log buffer").clone();
-        String::from_utf8_lossy(&bytes).lines().filter_map(|line| serde_json::from_str(line).ok()).collect()
-    }
-
-    /// The lines that name `event` (SURFACE §11.3 keeps the event names), in whichever field.
-    fn of(&self, event: &str) -> Vec<Value> {
-        self.entries().into_iter().filter(|entry| event_of(entry) == Some(event)).collect()
-    }
-}
 
 struct World {
     app: Arc<App>,
@@ -563,7 +513,7 @@ mod glitchs_void {
 
     #[tokio::test]
     async fn r679_logs_one_line_naming_the_match_and_both_profiles() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let w = world(void_decks()).await;
         play_the_void(&w).await;
         let lines = logs.of("match.voided");
@@ -578,7 +528,7 @@ mod glitchs_void {
 
     #[tokio::test]
     async fn r679_a_voided_conquest_game_never_happened_the_series_plays_the_same_game_again() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let app = empty_test_app().await;
         let mut tokens = Vec::new();
         for id in [P1, P2] {

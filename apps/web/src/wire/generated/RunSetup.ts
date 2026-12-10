@@ -4,12 +4,4 @@ export type RunSetup = {
 /**
  * `RUN_SEED_LENGTH` capital letters (`run_seed`, `run_daily_seed`).
  */
-seed: string, 
-/**
- * `RUN_STARTER_SIZE` distinct cards that fit the level's slots.
- */
-starter: Array<string>, 
-/**
- * At most `RUN_STARTER_ARTIFACTS_MAX`, worth at most `RUN_STARTER_ARTIFACT_POINTS`.
- */
-artifacts: Array<string>, curses: Array<string>, };
+seed: string, starter: Array<string>, artifacts: Array<string>, curses: Array<string>, };

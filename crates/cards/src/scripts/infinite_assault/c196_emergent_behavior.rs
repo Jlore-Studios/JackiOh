@@ -41,14 +41,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
 
     /// On p1's third started turn (turn 5), casting at the 4/4: the current turn counts.
     fn cast(radiant: bool, seed: &str) -> Scenario {

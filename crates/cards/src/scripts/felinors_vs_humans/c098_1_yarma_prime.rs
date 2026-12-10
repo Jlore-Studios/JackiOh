@@ -44,15 +44,13 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{DREAM_PORTAL, ID};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const HIT_JOB: &str = "core-016"; // Hit Job
     /// A textless card to fill a deck with.
     const FILLER: &str = "stand-in (9) Spell";
+    /// The deck's top two cards, told apart from FILLER and each other.
+    const TOP: &str = "stand-in (8) Spell";
+    const SECOND: &str = "stand-in (7) Spell";
 
     /// The Portals its Cry shuffles, and the cards its Death draws.
     const PORTALS: usize = 7;
@@ -122,9 +120,9 @@ mod tests {
 
         #[test]
         fn its_death_draws_2_from_the_top() {
-            let s = killed(false, json!([FILLER, FILLER, FILLER]));
-            assert_eq!(drawn_by(&s, P1), vec![FILLER; DRAW]);
-            assert_eq!(s.pile(P1, "library").len(), 3 - DRAW);
+            let s = killed(false, json!([TOP, SECOND, FILLER]));
+            assert_eq!(drawn_by(&s, P1), [TOP, SECOND]);
+            assert_eq!(crate::def_ids(&s.pile(P1, "library")), [FILLER]);
         }
     }
 

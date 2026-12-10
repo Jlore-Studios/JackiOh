@@ -51,12 +51,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SPELL: &str = "stand-in (0) Spell";
     const FRIEND: &str = "stand-in (1) 4/4";
@@ -85,6 +80,17 @@ mod tests {
         assert_eq!(hero_burn_of(s.state(), P1), 0);
     }
 
+    /// R4154000: the Burn ticks once at the end of the turn, then is gone.
+    fn ticks_once(radiant: bool) {
+        let mut s = brewed(radiant);
+        s.activate(ID, json!({}));
+        s.end_turn();
+        s.expect_stats(ENEMY, json!({ "health": 5 - BURN }));
+        s.expect_stats(OTHER_ENEMY, json!({ "health": 6 - BURN }));
+        s.expect_health(P2, HERO - BURN);
+        enemies_burn(&s, 0);
+    }
+
     mod base {
         use super::*;
 
@@ -95,17 +101,35 @@ mod tests {
             s.activate(ID, json!({}));
             s.expect_in_zone(&potion, "graveyard");
             enemies_burn(&s, BURN);
+            // Paid first: the potion dies before the first Burn lands.
+            let events = s.last_events();
+            let died = must(
+                events.iter().position(
+                    |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == potion.id),
+                ),
+                "the potion's death",
+            );
+            let burned = must(
+                events.iter().position(|event| {
+                    matches!(
+                        event,
+                        GameEvent::CounterChanged {
+                            counter: CounterKind::Burn,
+                            ..
+                        }
+                    )
+                }),
+                "a Burn",
+            );
+            assert!(
+                died < burned,
+                "the tribute at {died} comes before the Burn at {burned}"
+            );
         }
 
         #[test]
         fn r4154000_the_burn_ticks_once_at_the_end_of_the_turn_and_is_gone() {
-            let mut s = brewed(false);
-            s.activate(ID, json!({}));
-            s.end_turn();
-            s.expect_stats(ENEMY, json!({ "health": 5 - BURN }));
-            s.expect_stats(OTHER_ENEMY, json!({ "health": 6 - BURN }));
-            s.expect_health(P2, HERO - BURN);
-            enemies_burn(&s, 0);
+            ticks_once(false);
         }
 
         #[test]
@@ -129,6 +153,11 @@ mod tests {
             enemies_burn(&s, BURN);
             s.expect_refused(|s| s.activate(ID, json!({})));
             enemies_burn(&s, BURN);
+        }
+
+        #[test]
+        fn r4154000_the_burn_ticks_once_at_the_end_of_the_turn_and_is_gone() {
+            ticks_once(true);
         }
     }
 }

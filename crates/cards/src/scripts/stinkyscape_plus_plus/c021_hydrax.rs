@@ -32,13 +32,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, merged, scenario};
 
-    const FILLER: &str = "core-005";
     const SPICE: &str = "stinkyscape-089";
     const GROUND: &str = "stand-in (1) 3/3";
     const FLYER: &str = "stand-in (1) 3/3 Flying";
@@ -74,7 +71,7 @@ mod tests {
     }
 
     #[test]
-    fn b42_its_faces_are_3_17_and_6_34_flying_cant_attack() {
+    fn its_faces_are_3_17_and_6_34_flying_cant_attack() {
         for (radiant, attack, health) in [(false, 3, 17), (true, 6, 34)] {
             let mut s = p2_turn_coming(fielded(radiant));
             let hydrax = s.unit_at(P1, 1).id;
@@ -89,7 +86,7 @@ mod tests {
     }
 
     #[test]
-    fn b42_at_the_start_of_your_turn_it_adds_three_spices_each_costing_0() {
+    fn r62_at_the_start_of_your_turn_it_adds_three_spices_each_costing_0() {
         let mut s = p1_turn_coming(fielded(false));
         s.end_turn();
         assert_eq!(s.state().active, P1);
@@ -102,7 +99,7 @@ mod tests {
     }
 
     #[test]
-    fn b42_radiant_at_the_start_of_your_turn_it_adds_three_radiant_spices_each_costing_0() {
+    fn r62_radiant_at_the_start_of_your_turn_it_adds_three_radiant_spices_each_costing_0() {
         let mut s = p1_turn_coming(fielded(true));
         s.end_turn();
         let added = spices(&s, P1);
@@ -114,7 +111,7 @@ mod tests {
     }
 
     #[test]
-    fn b42_the_count_is_its_declared_spices() {
+    fn the_count_is_its_declared_spices() {
         let mut s = p1_turn_coming(fielded(false));
         set_param(s.card_mut(ID), "spices", 1);
         s.end_turn();
@@ -122,7 +119,7 @@ mod tests {
     }
 
     #[test]
-    fn b42_nothing_at_the_start_of_the_opponents_turn() {
+    fn r62_nothing_at_the_start_of_the_opponents_turn() {
         let mut s = p2_turn_coming(fielded(false));
         s.end_turn();
         assert_eq!(s.state().active, P2);
@@ -131,7 +128,7 @@ mod tests {
     }
 
     #[test]
-    fn b42_held_in_hand_it_adds_nothing() {
+    fn held_in_hand_it_adds_nothing() {
         let mut s = p1_turn_coming(json!({ "hand": [ID, FILLER] }));
         s.end_turn();
         assert_eq!(s.state().active, P1);
@@ -139,7 +136,7 @@ mod tests {
     }
 
     #[test]
-    fn b42_it_cannot_attack() {
+    fn it_cannot_attack() {
         for radiant in [false, true] {
             let mut s = p2_turn_coming(fielded(radiant));
             let hydrax = s.unit_at(P1, 1).id;
@@ -150,7 +147,7 @@ mod tests {
     }
 
     #[test]
-    fn b42_flying_a_unit_without_flying_or_ranged_cannot_attack_it() {
+    fn r783002_flying_a_unit_without_flying_or_ranged_cannot_attack_it() {
         let mut s = p1_turn_coming(fielded(false));
         let hydrax = s.unit_at(P1, 1).id;
         let ground = s.unit_at(P2, 1).id;

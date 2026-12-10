@@ -29,8 +29,7 @@ pub fn script_before_5382() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::play_choices::tribute_cost_of;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const FODDER: &str = "stand-in (0) 1/1";
     const WALL: &str = "stand-in (0) 40/60"; // strikes back for 40: only Ranged saves an attacker
@@ -142,6 +141,29 @@ mod tests {
             for id in &lanes {
                 assert_eq!(s.stats(id.as_str()).health, 60 - ATTACK[usize::from(radiant)], "radiant {radiant}");
                 assert_eq!(burn_of(&s, id.as_str()), burns(radiant), "radiant {radiant}");
+            }
+        }
+    }
+
+    /// R63: Cleave is the target and the Units beside it; over five walls aimed at lane 3, lanes 1 and 5 are
+    /// neither hit nor Burned.
+    #[test]
+    fn cleave_over_five_walls_hits_lanes_2_to_4_only() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = on_field(radiant, json!([WALL, WALL, WALL, WALL, WALL]));
+            let lanes = [1, 2, 3, 4, 5].map(|lane| s.unit_at(P2, lane).id);
+            s.attack(ID, lanes[2].as_str());
+            for (index, id) in lanes.iter().enumerate() {
+                let lane = index + 1;
+                let (lost, burned) = if (2..=4).contains(&lane) {
+                    (ATTACK[usize::from(radiant)], burns(radiant))
+                } else {
+                    (0, 0)
+                };
+                let health = s.stats(id.as_str()).health;
+                assert_eq!(health, 60 - lost, "radiant {radiant}, lane {lane}");
+                assert_eq!(burn_of(&s, id.as_str()), burned, "radiant {radiant}, lane {lane}");
             }
         }
     }

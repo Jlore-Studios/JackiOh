@@ -48,13 +48,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, ROCK};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const FILLER: &str = "core-005"; // Stockpile
+    use crate::testing::*;
 
     fn holding(radiant: bool, seed: &str, fillers: usize) -> Scenario {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
@@ -82,6 +76,44 @@ mod tests {
         let before = s.state().rng_cursor;
         s.play(ID, json!({}));
         (rocks(&s).len(), s.state().rng_cursor - before)
+    }
+
+    /// R1438: a given Lucky 1 rolls once more and keeps a success.
+    fn lucky_keeps_a_success(radiant: bool) {
+        let mut more = 0;
+        for n in 0..40 {
+            let seed = format!("jade-lucky-{n}");
+            let ((plain, plain_draws), (lucky, lucky_draws)) = (
+                cast(radiant, &seed, &[]),
+                cast(radiant, &seed, &[Keyword::Lucky { n: 1 }]),
+            );
+            assert!(lucky >= plain, "{seed}");
+            if lucky == plain {
+                assert_eq!(lucky_draws, plain_draws + 1, "{seed}: one more roll");
+            } else {
+                more += 1;
+            }
+        }
+        assert!(more > 0);
+    }
+
+    /// R5236020: a given Unlucky 1 rolls once more and keeps a miss.
+    fn unlucky_keeps_a_miss(radiant: bool) {
+        let mut fewer = 0;
+        for n in 0..40 {
+            let seed = format!("jade-unlucky-{n}");
+            let ((plain, plain_draws), (unlucky, unlucky_draws)) = (
+                cast(radiant, &seed, &[]),
+                cast(radiant, &seed, &[Keyword::Unlucky { n: 1 }]),
+            );
+            assert!(unlucky <= plain, "{seed}");
+            if unlucky == plain {
+                assert_eq!(unlucky_draws, plain_draws + 1, "{seed}: one more roll");
+            } else {
+                fewer += 1;
+            }
+        }
+        assert!(fewer > 0);
     }
 
     mod base {
@@ -123,36 +155,12 @@ mod tests {
 
         #[test]
         fn r1438_a_given_lucky_rolls_once_more_and_keeps_a_success() {
-            let mut more = 0;
-            for n in 0..40 {
-                let seed = format!("jade-lucky-{n}");
-                let ((plain, plain_draws), (lucky, lucky_draws)) =
-                    (cast(false, &seed, &[]), cast(false, &seed, &[Keyword::Lucky { n: 1 }]));
-                assert!(lucky >= plain, "{seed}");
-                if lucky == plain {
-                    assert_eq!(lucky_draws, plain_draws + 1, "{seed}: one more roll");
-                } else {
-                    more += 1;
-                }
-            }
-            assert!(more > 0);
+            lucky_keeps_a_success(false);
         }
 
         #[test]
         fn r5236020_a_given_unlucky_rolls_once_more_and_keeps_a_miss() {
-            let mut fewer = 0;
-            for n in 0..40 {
-                let seed = format!("jade-unlucky-{n}");
-                let ((plain, plain_draws), (unlucky, unlucky_draws)) =
-                    (cast(false, &seed, &[]), cast(false, &seed, &[Keyword::Unlucky { n: 1 }]));
-                assert!(unlucky <= plain, "{seed}");
-                if unlucky == plain {
-                    assert_eq!(unlucky_draws, plain_draws + 1, "{seed}: one more roll");
-                } else {
-                    fewer += 1;
-                }
-            }
-            assert!(fewer > 0);
+            unlucky_keeps_a_miss(false);
         }
 
         #[test]
@@ -173,6 +181,27 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r386_a_sure_chance_adds_a_second_radiant_rock() {
+            for n in 0..12 {
+                let seed = format!("jade-radiant-sure-{n}");
+                let mut s = holding(true, &seed, 1);
+                set_param(s.card_mut(ID), "chance", PERCENT);
+                s.play(ID, json!({}));
+                assert_eq!(rocks(&s), vec![true, true], "{seed}");
+            }
+        }
+
+        #[test]
+        fn r1438_a_given_lucky_rolls_once_more_and_keeps_a_success() {
+            lucky_keeps_a_success(true);
+        }
+
+        #[test]
+        fn r5236020_a_given_unlucky_rolls_once_more_and_keeps_a_miss() {
+            unlucky_keeps_a_miss(true);
+        }
 
         #[test]
         fn r5253001_the_rocks_are_radiant() {

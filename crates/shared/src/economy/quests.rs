@@ -1,15 +1,14 @@
 //! Daily quests (SPEC §14.9, #1304, #3104), pure: the pool, the rhythm quests arrive on, what a finished game
-//! counts toward each, and the decisions over an account's [`QuestBook`]: a top-up, a replace and a dev
-//! give, each answered as [`LedgerGrant`]s for the store to write (`crates/shared/README.md`, the host
-//! contract).
+//! counts toward each, and the decisions over an account's [`QuestBook`]: a top-up, a replace and a dev give,
+//! each answered as [`LedgerGrant`]s for the store to write (`crates/shared/README.md`, the host contract).
 //!
-//! - The pool is data, `crates/shared/quests.json`, compiled in like the cosmetics registry, and
-//!   [`problems`] is its check. Every set that ships has a `playSetCards` entry, so the release
-//!   that ships a set adds its quest ([[R2253000]]); a unit test holds it.
-//! - Arrivals ([`top_up`], [[R1304000]]): an account's first visit starts its clock, and one quest
-//!   falls due every `QUEST_INTERVAL_HOURS` from then. Each is drawn uniformly among the entries the account
-//!   does not hold by the engine's `Rng` over the host's seed, which the arrival's row logs in its `ref`
-//!   as `seed:<seed>:<cursor>`, so the draw replays.
+//! - The pool is data, `crates/shared/quests.json`, compiled in like the cosmetics registry, and [`problems`]
+//!   is its check. Every set that ships has a `playSetCards` entry, so the release that ships a set adds its
+//!   quest ([[R2253000]]); a unit test holds it.
+//! - Arrivals ([`top_up`], [[R1304000]]): an account's first visit starts its clock, and one quest falls due
+//!   every `QUEST_INTERVAL_HOURS` from then. Each is drawn uniformly among the entries the account does not
+//!   hold by the engine's `Rng` over the host's seed, which the arrival's row logs in its `ref` as
+//!   `seed:<seed>:<cursor>`, so the draw replays.
 //!
 //! Nothing here checks `ECONOMY_LIVE` (§14.12): its callers top up and pay only while it is on
 //! ([[R1304002]]). Every number is read through its [`crate::config`] constant (CLAUDE.md rule 9).
@@ -30,7 +29,6 @@ use crate::economy::ledger::{Cause, HeldQuest, LedgerGrant, QuestBook, QuestChan
 
 pub const QUESTS_JSON: &str = include_str!("../../quests.json");
 
-/// What a quest counts, read from a finished game's public facts.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -65,7 +63,6 @@ pub enum QuestGoal {
     PlaySetCards { set: SetName },
 }
 
-/// One entry of the pool.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -74,16 +71,13 @@ pub enum QuestGoal {
 )]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct QuestDef {
-    /// A lower-case slug, unique in the pool and, once shipped, never renamed or removed: a held
-    /// quest and its ledger rows name it.
+    /// A lower-case slug, unique in the pool and, once shipped, never renamed or removed: a held quest and
+    /// its ledger rows name it.
     pub id: String,
-    /// The English sentence the client shows, and translates.
     pub title: String,
     pub goal: QuestGoal,
-    /// The count of the goal that completes it, at least 1.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub target: i64,
-    /// The Jlore it pays, from `QUEST_JLORE_MIN` to `QUEST_JLORE_MAX`.
     pub jlore: i32,
 }
 
@@ -93,7 +87,6 @@ struct PoolFile {
     quests: Vec<QuestDef>,
 }
 
-/// Everything wrong with `quests`, one sentence each; empty when the pool holds.
 pub fn problems(quests: &[QuestDef]) -> Vec<String> {
     let mut out = Vec::new();
     let mut seen = BTreeSet::new();
@@ -130,8 +123,8 @@ pub fn problems(quests: &[QuestDef]) -> Vec<String> {
                 set.as_str()
             ));
         }
-        // §14.9: a harder goal pays more, so of two entries of one goal the larger target pays
-        // strictly more, and two with the same target are one quest twice.
+        // §14.9: a harder goal pays more, so of two entries of one goal the larger target pays strictly more,
+        // and two with the same target are one quest twice.
         for earlier in quests[..at].iter().filter(|earlier| earlier.goal == quest.goal) {
             let (easier, harder) = if earlier.target <= quest.target {
                 (earlier, quest)
@@ -154,7 +147,6 @@ pub fn problems(quests: &[QuestDef]) -> Vec<String> {
     out
 }
 
-/// The pool in `json`, or every problem with it joined by "; ".
 pub fn parse(json: &str) -> Result<Vec<QuestDef>, String> {
     let file: PoolFile = serde_json::from_str(json).map_err(|error| error.to_string())?;
     let found = problems(&file.quests);
@@ -169,7 +161,6 @@ pub fn shipped() -> Result<Vec<QuestDef>, String> {
     parse(QUESTS_JSON)
 }
 
-/// The shipped pool, read once; its unit test holds it to [`problems`].
 pub fn pool() -> &'static [QuestDef] {
     static POOL: OnceLock<Vec<QuestDef>> = OnceLock::new();
     POOL.get_or_init(|| shipped().expect("quests.json passes quests::problems"))
@@ -179,14 +170,10 @@ pub fn quest_def(id: &str) -> Option<&'static QuestDef> {
     pool().iter().find(|quest| quest.id == id)
 }
 
-/// A quest's XP (§14.9): `QUEST_XP_PER_JLORE` for each Jlore it pays.
 pub fn quest_xp(def: &QuestDef) -> i64 {
     i64::from(def.jlore) * i64::from(QUEST_XP_PER_JLORE)
 }
 
-// What a game did, as the quests read it
-
-/// One card a seat played from its hand.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -201,8 +188,8 @@ pub struct PlayedCard {
     pub radiant: bool,
 }
 
-/// What one seat did in a finished game, as the quests count it: the public facts of the game
-/// the engine's `summarize_game` reads off its log (R376), and the attacks its log holds.
+/// What one seat did in a finished game, as the quests count it: the public facts the engine's
+/// `summarize_game` reads off its log (R376), and the attacks its log holds.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -224,11 +211,10 @@ pub struct GameTally {
     pub radiant_upgrades: i64,
 }
 
-/// One seat's tally: its plays from `seat` (none when the game could not be read), looked up in
-/// `defs`, and `attacks`, the caller's count of the seat's logged attacks. A played id `defs` does
-/// not hold (a fused or crafted definition, R179, R882) counts as no card. R2089000: a Created card
-/// the seat played from its hand is a play as a dealt one is, so its `createdPlayed` counts after
-/// `played`; one it only summoned or cast is not.
+/// One seat's tally: its plays from `seat` (none when the game could not be read), looked up in `defs`, and
+/// `attacks`, the caller's count of its logged attacks. A played id `defs` does not hold (a fused or crafted
+/// definition, R179, R882) counts as no card. R2089000: a Created card the seat played from its hand is a
+/// play as a dealt one is, so its `createdPlayed` counts after `played`; one it only summoned or cast is not.
 pub fn tally_seat(seat: Option<&SeatSummary>, attacks: i64, defs: &CardDefs) -> GameTally {
     let Some(seat) = seat else {
         return GameTally {
@@ -266,8 +252,7 @@ pub fn tally_seat(seat: Option<&SeatSummary>, attacks: i64, defs: &CardDefs) -> 
     }
 }
 
-/// How far one finished game moves a quest of `goal`, for a seat whose result is `won`
-/// (`Some(true)` a win, `Some(false)` a loss, `None` a draw) and whose game `tally` holds.
+/// How far one finished game moves a quest of `goal`, for a seat whose result is `won` (`None` a draw).
 pub fn progress_of(goal: &QuestGoal, won: Option<bool>, tally: &GameTally) -> i64 {
     let count = |keep: &dyn Fn(&PlayedCard) -> bool| {
         i64::try_from(tally.played.iter().filter(|card| keep(card)).count()).unwrap_or(i64::MAX)
@@ -290,27 +275,19 @@ pub fn progress_of(goal: &QuestGoal, won: Option<bool>, tally: &GameTally) -> i6
     }
 }
 
-// The rhythm (R1304000)
-
-// The rhythm (R1304000)
-
-/// `QUEST_INTERVAL_HOURS` in milliseconds, the store's unit of time.
 pub fn quest_interval_ms() -> i64 {
-    // Unit conversion, not configuration: sixty minutes of sixty seconds to the hour.
     QUEST_INTERVAL_HOURS * 60 * 60 * MS_PER_SECOND
 }
 
-/// What a top-up brings: when each arriving quest fell due, oldest first, and when the next will.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TopUp {
     pub arrivals: Vec<i64>,
     pub next_due_at: i64,
 }
 
-/// [[R1304000]]: the quests an account holding `held` gains at `now`, its next quest due at
-/// `next_due_at` (`None` before its first visit). A first visit brings none and starts the clock: the
-/// first falls due an interval later. Then each one due by `now` arrives while there is room, dated
-/// when it fell due, and one due with no room is skipped: the next falls due on the same rhythm.
+/// [[R1304000]]: the quests an account holding `held` gains at `now`, its next quest due at `next_due_at`
+/// (`None` before its first visit). A first visit brings none and starts the clock. Then each one due by
+/// `now` arrives while there is room, dated when it fell due; one due with no room is skipped.
 pub fn top_up(held: usize, next_due_at: Option<i64>, now: i64) -> TopUp {
     let interval = quest_interval_ms();
     let Some(mut due) = next_due_at else {
@@ -334,8 +311,8 @@ pub fn top_up(held: usize, next_due_at: Option<i64>, now: i64) -> TopUp {
     }
 }
 
-/// [[R1304000]]: one of the pool's entries not in `held`, uniformly (one draw of `rng`); `None`, with no draw,
-/// when every entry is held.
+/// [[R1304000]]: one of the pool's entries not in `held`, uniformly (one draw of `rng`); `None`, with no
+/// draw, when every entry is held.
 pub fn draw_quest(held: &[String], rng: &mut Rng) -> Option<&'static QuestDef> {
     let open: Vec<&'static QuestDef> = pool().iter().filter(|quest| !held.contains(&quest.id)).collect();
     rng.pick(&open).copied()
@@ -347,8 +324,8 @@ pub fn seed_reference(seed: &str, cursor: u32) -> String {
     format!("seed:{seed}:{cursor}")
 }
 
-/// The pool entry `rng` draws for an account holding `held`, as the arrival row that holds it, dated `at`;
-/// `None` when every entry is held.
+/// The pool entry `rng` draws for an account holding `held`, as the arrival row dated `at`; `None` when every
+/// entry is held.
 fn arrival(
     rng: &mut Rng,
     seed: &str,
@@ -369,7 +346,6 @@ fn arrival(
     Some((def, grant))
 }
 
-/// An account's quests after a top-up and the writes that make it so.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -378,17 +354,15 @@ fn arrival(
 )]
 #[serde(rename_all = "camelCase")]
 pub struct QuestTopUp {
-    /// The quests after the top-up, held oldest first.
     pub book: QuestBook,
-    /// The writes, in order: each arrival (dated when it fell due), then the schedule. None when nothing was
-    /// due and the clock already ran.
+    /// The writes, in order: each arrival (dated when it fell due), then the schedule.
     pub grants: Vec<LedgerGrant>,
 }
 
-/// [[R1304000]]: tops `book` up at `now`. With nothing due it writes nothing. A first visit starts the clock;
-/// else every quest that fell due while there was room arrives, drawn from `seed` in order (an exhausted pool
-/// ends the top-up), and the schedule moves to the next due. The store's read locks the account's schedule
-/// to the end of the transaction, so two top-ups at once bring each quest that fell due once.
+/// [[R1304000]]: tops `book` up at `now`. A first visit starts the clock; else every quest that fell due
+/// while there was room arrives, drawn from `seed` in order (an exhausted pool ends the top-up), and the
+/// schedule moves to the next due. The store's read locks the account's schedule to the end of the
+/// transaction, so two top-ups at once bring each quest once.
 pub fn top_up_book(book: &QuestBook, seed: &str, now: i64) -> QuestTopUp {
     top_up_with(&mut Rng::new(seed, 0), seed, book, now)
 }
@@ -416,7 +390,6 @@ fn top_up_with(rng: &mut Rng, seed: &str, book: &QuestBook, now: i64) -> QuestTo
             arrived_at: at,
         });
     }
-    // The store's order: by when they arrived, then id.
     after
         .held
         .sort_by(|a, b| (a.arrived_at, &a.quest_id).cmp(&(b.arrived_at, &b.quest_id)));
@@ -443,18 +416,13 @@ pub fn replaces_left(removed_today: i64) -> i64 {
 )]
 #[serde(rename_all = "snake_case")]
 pub enum QuestRefusal {
-    /// The day's `QUEST_REPLACES_PER_DAY` replaces are already used.
     Spent,
-    /// The account does not hold that quest.
     NotHeld,
-    /// Every other entry of the pool is held, so there is none to swap in.
     NoneLeft,
-    /// The account already holds `QUEST_MAX_HELD`, or the pool has none left to give.
     Full,
 }
 
 impl QuestRefusal {
-    /// The sentence a player reads.
     pub fn message(self) -> &'static str {
         match self {
             QuestRefusal::Spent => "You've already replaced a quest today. You can replace another tomorrow.",
@@ -468,9 +436,9 @@ impl QuestRefusal {
 /// [[R2210000]]: replaces the held quest `quest_id` at `now`. `book` is read before the top-up, and the
 /// account is topped up first (R1304000) from `seed`, so the replace reads what a quest due now brought: at
 /// most `QUEST_REPLACES_PER_DAY` land in a UTC day (`removed_today` counts the day's). The quest leaves with
-/// its progress, a `removed` row, and one drawn as an arrival is takes its slot, dated `now`; the schedule is
-/// untouched by the replace itself. The writes are the top-up's, then the removal, then the arrival; a
-/// refusal writes nothing, the top-up's arrivals with it.
+/// its progress, a `removed` row, and one drawn as an arrival takes its slot, dated `now`; the schedule is
+/// untouched. The writes are the top-up's, then the removal, then the arrival; a refusal writes nothing, the
+/// top-up's arrivals with it.
 pub fn replace_quest(
     book: &QuestBook,
     removed_today: i64,
@@ -486,7 +454,6 @@ pub fn replace_quest(
     if !topped.book.held.iter().any(|quest| quest.quest_id == quest_id) {
         return Err(QuestRefusal::NotHeld);
     }
-    // Every held id, the replaced one too, so the draw never returns it.
     let held: Vec<String> = topped
         .book
         .held
@@ -509,9 +476,8 @@ pub fn replace_quest(
     Ok(grants)
 }
 
-/// A dev tool's quest at once (§14.10), drawn as an arrival is and marked `dev` by the store: the arrival
-/// row. `book` is the account's quests, topped up. `Full` when it already holds `QUEST_MAX_HELD` or the pool
-/// has none it does not hold.
+/// A dev tool's quest at once (§14.10), drawn as an arrival is and marked `dev` by the store. `book` is the
+/// account's quests, topped up. `Full` when it holds `QUEST_MAX_HELD` or the pool has none it does not hold.
 pub fn give_quest(book: &QuestBook, seed: &str, now: i64) -> Result<LedgerGrant, QuestRefusal> {
     if book.held.len() >= QUEST_MAX_HELD {
         return Err(QuestRefusal::Full);
@@ -610,7 +576,6 @@ mod tests {
             .map(|quest| quest.id.as_str())
             .collect();
         assert_eq!(drawn.len(), ids.len(), "enough seeds cover the pool");
-        // An exhausted pool draws nothing, and takes no draw.
         let mut rng = Rng::new("none", 0);
         assert_eq!(draw_quest(&ids, &mut rng), None);
         assert_eq!(rng.cursor(), 0);
@@ -625,8 +590,8 @@ mod tests {
         }
     }
 
-    /// R1304000: a top-up of a book brings each quest due, dated when it fell due and logged with the seed and
-    /// cursor of its draw, then moves the schedule; the book after is the store's order.
+    /// R1304000: a top-up brings each quest due, dated when it fell due and logged with its draw's seed and
+    /// cursor, then moves the schedule; the book after is the store's order.
     #[test]
     fn r1304000_a_top_up_writes_the_arrivals_then_the_schedule() {
         let i = interval();
@@ -659,13 +624,11 @@ mod tests {
         assert_eq!(topped.book.next_due_at, Some(T + 2 * i));
         assert_eq!(topped.book.held.len(), 3);
         assert_eq!(topped.book.held[0].quest_id, "pre-held");
-        // The draw logs its seed and cursor, and replays: the same seed draws the same quests.
         let LedgerGrant::Quest { reference, .. } = &topped.grants[0] else {
             panic!("an arrival first");
         };
         assert_eq!(reference.as_deref(), Some("seed:seed-a:0"));
         assert_eq!(top_up_book(&book, "seed-a", T + i), topped);
-        // No quest is held twice.
         let ids: BTreeSet<&str> = topped
             .book
             .held
@@ -673,7 +636,6 @@ mod tests {
             .map(|quest| quest.quest_id.as_str())
             .collect();
         assert_eq!(ids.len(), 3);
-        // Nothing due: nothing written. A first visit writes the clock alone.
         let still = QuestBook {
             held: Vec::new(),
             next_due_at: Some(T + 5 * i),
@@ -695,8 +657,8 @@ mod tests {
         assert!(first.book.held.is_empty());
     }
 
-    /// R2210000: a replace refuses when the day's are spent, the quest is not held or none is left to swap in;
-    /// it writes the removal and the arrival, after the top-up's own.
+    /// R2210000: a replace refuses when the day's are spent, the quest is not held or none is left to swap
+    /// in; it writes the removal and the arrival, after the top-up's own.
     #[test]
     fn r2210000_a_replace_removes_the_quest_and_draws_another() {
         let first = pool()[0].id.clone();
@@ -738,7 +700,6 @@ mod tests {
             replace_quest(&book, 0, "no-such", "s", T),
             Err(QuestRefusal::NotHeld)
         );
-        // Every other entry held: none to swap in.
         let all = QuestBook {
             held: pool().iter().map(|quest| held(&quest.id, 0, T)).collect(),
             next_due_at: Some(T + 100 * interval()),
@@ -838,7 +799,6 @@ mod tests {
             ]),
             vec!["the quests \"a\" and \"b\" have the same goal and target".to_owned()]
         );
-        // Entries of different goals, or of different sets, never compare.
         assert!(
             problems(&[
                 entry(
@@ -860,7 +820,6 @@ mod tests {
             .is_empty()
         );
 
-        // Every goal kind is one `progress_of` knows: a kind it does not is refused, not dropped.
         let unknown =
             r#"{"quests":[{"id":"a","title":"A","goal":{"kind":"dealDamage"},"target":1,"jlore":50}]}"#;
         assert!(parse(unknown).is_err_and(|error| error.contains("dealDamage")));
@@ -984,8 +943,6 @@ mod tests {
             variant: None,
             source: None,
         };
-        // A Created Unit played from the hand, and a token the seat only summoned, which is used but
-        // no play.
         let seat = SeatSummary {
             played: vec![spell.id.clone()],
             created_played: Some(vec![used(&unit.id, true)]),
@@ -1009,7 +966,6 @@ mod tests {
         );
     }
 
-    /// The sets that ship with no `playSetCards` entry in `quests`.
     fn sets_without_a_quest(quests: &[QuestDef]) -> Vec<SetName> {
         SHIPPED_SETS
             .into_iter()
@@ -1050,7 +1006,6 @@ mod tests {
     #[test]
     fn r2253000_switches_and_upgrades_move_their_quests_as_the_record_counts_them() {
         let defs = &*jackioh_cards::CATALOG;
-        // A seat's record as stored, read off its JSON: `fields` adds the counts it holds.
         let moved = |fields: &str| {
             let json = format!(r#"{{"deck":[],"opening":[],"drawn":[],"played":[]{fields}}}"#);
             let seat: SeatSummary = serde_json::from_str(&json).expect("a seat summary");
@@ -1061,15 +1016,12 @@ mod tests {
         assert_eq!(moved(r#","radiantUpgrades":2"#), [2, 0]);
         assert_eq!(moved(r#","positionSwitches":2"#), [0, 2]);
         assert_eq!(moved(r#","radiantUpgrades":1,"positionSwitches":3"#), [1, 3]);
-        // A record written before R1256000 holds neither count, and a game the server could not read
-        // has no seat: neither quest moves.
         assert_eq!(moved(""), [0, 0]);
         let unread = tally_seat(None, 4, defs);
         assert_eq!(progress_of(&QuestGoal::RadiantUpgrades, Some(true), &unread), 0);
         assert_eq!(progress_of(&QuestGoal::PositionSwitches, Some(true), &unread), 0);
     }
 
-    /// SPEC §14.9: a quest's XP is QUEST_XP_PER_JLORE for each Jlore it pays.
     #[test]
     fn a_quests_xp_is_quest_xp_per_jlore_for_each_jlore_it_pays() {
         assert!(!pool().is_empty());
@@ -1083,7 +1035,6 @@ mod tests {
         }
     }
 
-    /// R2210000: each refusal of a replace says why, in the sentence the player reads.
     #[test]
     fn r2210000_each_refusal_says_why_in_the_players_words() {
         assert_eq!(

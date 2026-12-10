@@ -37,12 +37,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use crate::{built_starship, launch_starship};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const CRYSTAL: &str = "stinkyscape-132"; // Defensive Crystal
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const CRYSTAL: &str = "stinkyscape-132";
+    const VANILLA: &str = "core-008";
 
     fn has_deft(s: &Scenario, id: &str) -> bool {
         s.stats(id)

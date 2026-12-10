@@ -160,6 +160,25 @@ pub fn summon_anchor(state: &GameState, player: PlayerId, card: &CardInstance) -
     }
 }
 
+/// R5966000: whether a laneless summon of a fresh `def_id` finds its whole fit now.
+pub fn summon_lands_for(state: &GameState, player: PlayerId, def_id: &str, radiant: bool) -> bool {
+    crate::effects::summon::fresh_lands(state, player, def_id, radiant, None)
+}
+
+/// R5966000: `summon_lands_for` for `card` as it stands.
+pub fn card_summon_lands(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
+    crate::effects::summon::summon_lands(state, player, card)
+}
+
+/// R5966000: `summon_lands_for` for a random pool, before any draw: under R5700060 every member is GIGA.
+pub fn pool_summon_lands(state: &GameState, player: PlayerId) -> bool {
+    if crate::layers::holds_lasting_giga(state, player) {
+        entry_anchor(state, player, Row::Units).is_some()
+    } else {
+        crate::zones::first_entry_zone(state, player, Row::Units).is_some()
+    }
+}
+
 /// R3546001: the on-board zones beside this card's lanes in its row, a GIGA met once.
 pub fn adjacent_slots(_state: &GameState, card: &CardInstance) -> Vec<ZoneSlot> {
     let Zone::Field { player, row, .. } = card.zone else {

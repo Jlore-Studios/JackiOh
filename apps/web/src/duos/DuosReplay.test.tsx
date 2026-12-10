@@ -489,7 +489,10 @@ describe("the co-op replay screen", () => {
       checkKept();
       await press(replayTestid.forwardTurn);
       expect(shownStep()).toBe(6);
-      checkKept();
+      // R6234000: the last step is the team game-over folded onto the shown duel, so the
+      // rotation stays but the board wants the defeat track, as a 1v1 replay's last step does.
+      expect(rotation(), "the rotation on the game-over step").toBe(baseline);
+      expect(player.wanted(), "the game-over step wants the defeat track").toBe("defeat");
       const firstGame = player.requests.findIndex((r) => r.track !== null && r.track !== "menu");
       expect(firstGame).toBeGreaterThanOrEqual(0);
       expect(player.requests.slice(firstGame).some((r) => r.track === "menu"), "no menu theme between the moves").toBe(false);

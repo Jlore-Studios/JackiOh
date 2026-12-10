@@ -68,7 +68,6 @@ fn ids_of_defs<D: Borrow<CardDef>>(defs: &[D]) -> Vec<String> {
     defs.iter().map(|def| def.borrow().id.clone()).collect()
 }
 
-/// A query from its JSON.
 fn q(args: Value) -> CatalogQueryArgs {
     json_as(args)
 }
@@ -238,7 +237,7 @@ mod r387_a_card_never_generates_itself_named_by_its_id {
             )),
             json!({ "excludeDefId": ["core-043", "classic-010"] })
         );
-        // Already excluded: the query comes back as it was.
+        // Already excluded: the query is unchanged.
         let asked = q(json!({ "excludeDefId": ["classic-010"] }));
         assert_eq!(
             as_json(&excluding_def_id(None, &asked, Some("classic-010"))),
@@ -276,7 +275,7 @@ mod r387_a_card_never_generates_itself_named_by_its_id {
     }
 }
 
-/// R1444: Meditative #101 Gachaholic's Luck-based pool, read off the definitions.
+/// R1444: Meditative #101 Gachaholic's Luck-based pool.
 mod r1444_the_luck_based_pool_is_read_off_the_definitions {
     use super::*;
 
@@ -368,7 +367,6 @@ mod r1444_the_luck_based_pool_is_read_off_the_definitions {
 mod r1080_stats_matches_the_printed_base_face_only {
     use super::*;
 
-    /// A Unit printing `attack`/`health` on its base face.
     fn unit(id: &str, attack: i32, health: i32) -> CardDef {
         card(
             id,
@@ -419,7 +417,7 @@ mod r1080_stats_matches_the_printed_base_face_only {
     #[test]
     fn r1080_stats_matches_the_printed_base_face_only() {
         setup_stats();
-        // Only the two 1/1 Units: not the 2/1, the 1/2 or any Spell (no printed stats).
+        // Only the two 1/1 Units: not the 2/1, the 1/2 or a Spell (no printed stats).
         assert_eq!(
             pool(json!({ "type": "Unit", "stats": { "attack": 1, "health": 1 } })),
             vec!["core-1-1a", "core-1-1b"]
@@ -524,7 +522,6 @@ mod r1859005_a_deals_damage_pool {
         let without = pool(json!({ "dealsDamage": false }));
         assert!(!without.contains(&"core-024".to_string()));
         assert_eq!(without.len(), pool(json!({})).len() - 1);
-        // It serializes under its own name.
         assert_eq!(
             as_json(&q(json!({ "dealsDamage": true }))),
             json!({ "dealsDamage": true })
@@ -601,7 +598,7 @@ mod r1878000_the_keywords_filter_reads_the_printed_base_face {
 }
 
 /// R3134001 (Meditative #9 Joint Filing's "a random card with a Start of turn or an End of turn effect"):
-/// `turnHook` reads the registered base-face script's `startOfTurn`, `endOfTurn` or either, statelessly.
+/// `turnHook` reads the registered base-face script's `startOfTurn`, `endOfTurn` or either.
 mod r3134001_the_turn_hook_filter_reads_the_registered_base_face_script {
     use super::*;
 
@@ -738,8 +735,7 @@ mod r3134001_the_turn_hook_filter_reads_the_registered_base_face_script {
 }
 
 /// R1221 and R3869003 (#3836): `tribute` keeps cards whose registered base face sets a Tribute cost above 0,
-/// `aim` those whose base face's first target declares that aim, read like `turnHook`; before, only the cards
-/// crate's tests reached them.
+/// `aim` those whose base face's first target declares that aim, read like `turnHook`.
 mod r1221_r3869003_tribute_and_aim_read_the_registered_base_face {
     use super::*;
 

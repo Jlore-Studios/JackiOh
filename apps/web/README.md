@@ -243,7 +243,8 @@ wood (`auth/tavern.css`); both are drawn only once the panel shows, so a short w
 for a link, `onPress` for a button). The ruling lists what stays text.
 
 The 404 is a small game (R3119000, #3119). `main.tsx`'s `NotFound` keeps its words, its `not-found` and
-`not-found-home` testids and its shell panel, and adds `notfound/NotFoundPlay.tsx`: `GlitchPath` names the path in
+`not-found-home` testids and its shell panel, and adds `notfound/NotFoundPlay.tsx`, a lazy chunk off the first load (#6061): `GlitchPath`
+names the path in
 Glitch's glyphs (`cards/glitch.ts`), seeded by the path, settling one character at a time while the element's text
 stays the path; `NotFoundPlay` draws the lost card `notfound/lost.ts` picks by a hash of the path, which says its
 voice line through the audio engine when tapped, beside three face-down `CardBack`s that turn over into
@@ -900,10 +901,15 @@ routes/QuestsPanel.tsx  /collection's Progress tab's quests (§14.9) from GET /a
 routes/NewsPanel.tsx    the landing's news (§14.13, #2875) from GET /api/news: the live entries, newest first (R2875001),
                         each with its reward in words (R2875003) and Claim, POST /api/news/:id/claim, a spend sent
                         once (R2875000); the bookmark's count is the entries the server says are unclaimed (R2875002)
-routes/shop.tsx         /shop (#1577, #1580, R1580000): the four panels, each folding the answer of a spend (a buy's, an
-                        opening's) that it shows, and the page reading the rest once, when the opening scene closes
-                        (R3211000), and at its foot one "Odds & pity" link to /purchases (R1665000); the scene's close
-                        has the open screen and the next read the owned cosmetics again; the page never scrolls, its body does
+routes/shop.tsx         /shop (#1577, #1580, #5816, R1580000): the card pack storefront in its own dark frame
+                        (`shop/storefront.css`): the top bar (`shop/StorefrontTopBar.tsx`), the category nav
+                        (`shop/StorefrontNav.tsx`: Featured, Card packs, Cosmetics and Tokens, chosen by `?c=`,
+                        `shop/storefront.ts`; a left rail on desktop, a tab strip on a phone), and the four
+                        categories' panels, all kept mounted with the inactive ones hidden, each folding the
+                        answer of a spend (a buy's, an opening's) that it shows, and the page reading the rest
+                        once, when the opening scene closes (R3211000), and at its foot one "Odds & pity" link to
+                        /purchases (R1665000); the scene's close has the open screen and the next read the owned
+                        cosmetics again; the page never scrolls, only the category body does (R1579000)
 routes/purchases.tsx    /purchases (#1665, R1665000): the Purchases disclaimer, public, linked from the site
                         footer (routes/SiteFooter.tsx) and the foot of /shop; with a session, the odds tables
                         (card packs, duplicates with the global roll's column (R1661001), cosmetic packs) GET
@@ -932,7 +938,11 @@ routes/DevTools.tsx     R1300000: a dev account's own tools on /account (XP, Jlo
                         its answer or refusal; /account's Sign-in & security section shows every account
                         its account secret ID, hidden until Reveal, with a copy button
 packs/                  #1308: the card packs on /shop (R1580000, SPEC §14.3, §14.4; `PackOpening.tsx`, imported
-                        by routes/shop.tsx): the packs held, each a physical pack (`PackObject.tsx`, #1663: a
+                        by routes/shop.tsx): the packs held, in the held-packs tray under Card packs
+                        (`HeldPacksTray.tsx`, #5820: a collapsed entry naming the total, opened a shelf of one
+                        stack per kind, the chosen one brought forward with Open and Open all; the top bar's
+                        badge and a buy's "Open now" open it through its module store, `openTray`), each a
+                        physical pack (`PackObject.tsx`, #1663: a
                         foil wrapper with crimped seals, its set's emblem and colors, a sheen and a tilt
                         that follow the pointer, a press and a tear, the shelf and the scene drawing the
                         same object), and the scene that opens one (`POST /api/packs/open`; Open all is one
@@ -952,9 +962,14 @@ packs/                  #1308: the card packs on /shop (R1580000, SPEC §14.3, �
 shop/                   #1309: spending what the economy pays, on /shop (R1580000) beside the opening
                         (`Shop.tsx`, `TokenPicker.tsx`, `CosmeticPacks.tsx`, imported by
                         routes/shop.tsx): the Jlore shop buys set and global packs at
-                        `GET /api/packs`' price (`POST /api/packs/buy`), each shelved as a PackObject that
-                        flies into the held count when bought, the button disabled with the shortfall shown
-                        when the wallet (`GET /api/wallet`) is short; the token picker shows both token
+                        `GET /api/packs`' price (`POST /api/packs/buy`): a grid of pack tiles, each a PackObject
+                        with its name, price chip and held count, and the newest shipped set as the Featured hero
+                        (`FeaturedHero.tsx`); a tile or the hero's Buy opens the product detail (`PackDetail.tsx`:
+                        the larger pack, what's inside, a quantity from 1 to `PACKS_BUY_MAX` pinned to what the
+                        wallet covers, R5817000, the shortfall shown when the wallet, `GET /api/wallet`, is short,
+                        and a Buy that asks first and sends the one spend on Confirm, R2378000), whose answer
+                        flies a copy of the pack into the top bar's held-packs badge and shows a short
+                        confirmation of the count bought, with "Open now" into the tray; the token picker shows both token
                         bars as filling bars and the cycle's next step (`GET /api/tokens`),
                         the tokens held, with a link to the Collection, where each is spent from a locked
                         item's preview (R1953001, R2730000); the
@@ -968,7 +983,9 @@ shop/                   #1309: spending what the economy pays, on /shop (R158000
                         that lands hands the page its answer (`onChanged`), which folds it into the panels that show it
                         (`bought`, `opened`, `opening`), and the page reads what no answer carries once, when the
                         opening scene closes (`onClosed`, `settled`, `revision`) (R3211000) (`shop.ts` holds the
-                        pure model and the test ids, `fixtures.ts` the fixture responses, `shop.css` the look)
+                        pure model and the test ids, `fixtures.ts` the fixture responses, `shop.css` the panels'
+                        look, `pack-grid.css` the grid, the detail and the flight, `cosmetics-tokens.css` the
+                        Cosmetics and Tokens sections, `storefront.css` the frame)
 ```
 
 A practice game offers the account's complete saved decks by name, read from `GET /api/decks`.
@@ -1091,7 +1108,8 @@ lobby/LobbyPanel.tsx     Create a lobby, Join by code and the player's own lobbi
                          and under it the co-op panel (with the way back to a live co-op game there, and
                          Create a 2v2 lobby, R3731000; it left /together with R3732002)
 lobby/LobbyInviteToast.tsx  mounted once beside the challenge toast: a friend's `lobbyInvite`, Open or
-                         Dismiss (R3730005)
+                         Dismiss (R3730005); taking a seat in the lobby drops it however the viewer came in (R6209000), and a
+                         `lobbyInviteGone` drops a non-member's (R5476000)
 lobby/seats.ts           the seats a lobby view shows, whether Start may light, a seat's deck words
 lobby/inviteRefusal.ts   R3874000: a friend's refused invite from the Friends page or drawer, said once on its lobby's screen
 duos/DuosBoard.tsx       Game.tsx for the own duel, the life strip (both teams' own HP and pools, a
@@ -1194,7 +1212,7 @@ daily/NotificationSettings.tsx  email and push on or off, and (R4039001) desktop
 daily/DailyBadge.tsx     the count of games waiting on the player (the social read's dailyWaiting), on
                          the Play hub's Daily games
 daily/push.ts            this device's push subscription from GET /api/daily/settings's vapidPublicKey,
-                         kept at POST /api/daily/push; dropped at sign-out (routes/account.tsx)
+                         kept at POST /api/daily/push; dropped at sign-out (auth/signOut.ts)
 public/sw.js             the service worker: shows a push and opens its game; caches nothing
 public/manifest.webmanifest  the web app manifest, so iOS and iPadOS deliver web push once the site is
                          added to the Home Screen
@@ -1320,8 +1338,9 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
   (both together start a game at once), `?seat=p1|p2`, and `?pace=fast` for e2e, which a
   production build ignores.
 - `vite.config.ts` sets `worker: { format: "es" }` for the module worker.
-- The setup previews decks from the catalog a short-lived worker sends (`{ type: "catalog" }`), so
-  the page still bundles no card data; an autostarted game (`?difficulty=&deck=`) asks for none.
+- The setup previews decks from the page's own catalog (`registeredCatalog()`, loaded by `EngineGate`
+  before the route renders), so no worker boots before a game starts (#6060); the worker's
+  `{ type: "catalog" }` stays for the replays screen.
 - The AI's next step waits while anything on the board carries `data-animating`, while any
   element on the page carries `data-speaking` (Game marks its root while a voice line holds the
   audio engine's channel; a mark that is never cleared holds the AI for at most
@@ -1414,9 +1433,9 @@ src/tutorial/
 
 ## Regenerating the music
 
-The music is composed as code (R631): `scripts/music/tracks.mjs` holds every track's score, built
+The music is composed as code (R631): `scripts/music/tracks.mjs` holds every track's score (card intros live in `scripts/music/intros/`), built
 on the toolkit in `compose.mjs` and `theory.mjs`. That means keys, tempos, progressions,
-arrangements, and melodies on one shared motif. `scripts/gen-music.mjs` turns each score into MIDI,
+arrangements, and melodies, the station tracks' on one shared motif. `scripts/gen-music.mjs` turns each score into MIDI,
 renders it with FluidSynth and the FluidR3 GM SoundFont, and encodes it with ffmpeg to stereo AAC at
 44.1 kHz and 80 kbps. The tracks are committed with `src/audio/music-manifest.json`, so CI never
 renders. After editing a score, run `pnpm --filter @jackioh/web gen:music` on a machine with
@@ -1439,15 +1458,15 @@ fluid-soundfont-gm ffmpeg`); with any of them missing it exits 2.
   `src/audio/music-cards.json`, and the music system needs no change for it. No card plays a theme (R822000).
   A Legendary's or Mythic's intro is also its play sting (R3332002): with dynamic music off or the music at zero, its
   first `MUSIC_STING_S` play on the effects bus instead, and the shared `entrance` sting plays only for one with no intro.
-- A card's intro (R1352) is a score in `tracks.mjs`'s `INTRO_CARDS`: the card's facts as the catalog printed them and
+- A card's intro (R1352, R5827000) is a score in `scripts/music/intros/`'s `INTRO_CARDS`: the card's facts as the catalog printed them, its `family` and
   its `tune`, from which `introSpec` derives the rest (key, tempo, meter, motif and answer from the id; instruments,
-  accompaniment and modes from the family; the set's glint; a Mythic's shimmer). R2722000 makes it an orchestral
-  fanfare: a riser into the first downbeat, a Mythic's own motif (brass and choir, picked by its id), the melody under
-  brass, tremolo strings, trombone and an orchestra hit, and an ending held to the bar line, all FluidR3's (no other
-  SoundFont). A Legendary's file runs at most 9 s and every Mythic's longer, to 12 s at most. It renders as a sting
+  accompaniment and modes from the family; the set's glint; a Mythic's shimmer). Each family builds it in an idiom
+  of its own, its forces, opening and ending listed in R5825000 (the shared orchestral fanfare of R2722000 survives
+  only in the epic station's family), its music ending on a bar line (R631), all FluidR3's (no other SoundFont).
+  `scripts/music/intros/README.md` says how to add a family. A Legendary's file runs at most 9 s and every Mythic's longer, to 12 s at most. It renders as a sting
   with a 1.2 s faded tail (`tail`, `post.fadeOutS`), its loudness measured over the file it keeps
   (`post.loudnessOverFile`); a track without those fields renders exactly as before. A Legendary or Mythic added to a
-  set that ships needs its `INTRO_CARDS` row, its `intro` in `music-cards.json`, a render and a license row:
+  set that ships needs its row in `intros/cards/<family>.mjs`, its `intro` in `music-cards.json`, a render and a license row:
   `music-assets.test.ts` refuses a shipped one without them.
 
 ## Regenerating the voice lines

@@ -78,26 +78,15 @@ pub fn script_v0_5_2() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const PACT: &str = "classic-023";
-    const BOOK: &str = "classic-016"; // Book of Flame
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
+    const BOOK: &str = "classic-016";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const BEAR: &str = "core-060"; // Bear Honeypot
-    const PANTHER: &str = "core-032"; // Prem Panther
-    const HINDER: &str = "core-021"; // Hinder: a Spell, cast on draw
-    const FILLER: &str = "core-010"; // Rapid Replenish
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const WIND: &str = "classic-028"; // Second Wind
+    const BEAR: &str = "core-060";
+    const PANTHER: &str = "core-032";
+    const FILLER: &str = "core-010";
+    const WIND: &str = "classic-028";
 
     const EIGHT: [&str; 8] = [VANILLA, VANILLA, TIMMY, TIMMY, STOCKPILE, STOCKPILE, FILLER, BEAR];
 
@@ -536,13 +525,7 @@ mod tests {
                 let mut second = mk();
                 second.play(PACT, json!({ "zone": 1 }));
                 let ids = |s: &Scenario| -> Vec<String> {
-                    s.last_events()
-                        .iter()
-                        .filter_map(|event| match event {
-                            GameEvent::Discarded { instance_id, .. } => Some(instance_id.clone()),
-                            _ => None,
-                        })
-                        .collect()
+                    collect_events!(s.last_events(), GameEvent::Discarded { instance_id, .. } => instance_id.clone())
                 };
                 assert_eq!(ids(&first), ids(&second));
             }

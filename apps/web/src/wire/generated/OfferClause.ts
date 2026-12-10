@@ -5,17 +5,17 @@ import type { Rarity } from "./Rarity";
 import type { SetName } from "./SetName";
 
 /**
- * R2725001: one clause of an offer. It takes a non-token card of the catalog when each field it fills lists
- * the card's type, rarity, set and id, a field left empty taking any, and `except` does not name it.
+ * R2725001: one clause of an offer: it takes a non-token card when each field it fills lists the card's
+ * type, rarity, set and id (an empty field taking any) and `except` does not name it.
  */
 export type OfferClause = { types?: Array<CardType>, rarities?: Array<Rarity>, sets?: Array<SetName>, cards?: Array<string>, 
 /**
- * R2725003: the cards the clause never takes, whatever its other fields take: where the look cannot
- * show, as the Animated augment on a Legacy card, whose picture never moves (R2724000).
+ * R2725003: the cards the clause never takes: where the look cannot show, as the Animated augment on a
+ * Legacy card (R2724000).
  */
 except?: Array<string>, 
 /**
- * R2949001: when set, the clause takes only a seeded share of the cards its other fields take, so two
- * entries with the same fields and different seeds land on different cards.
+ * R2949001: when set, takes only a seeded share of the cards the other fields take, so entries with the
+ * same fields and different seeds land on different cards.
  */
 sample?: OfferSample | null, };

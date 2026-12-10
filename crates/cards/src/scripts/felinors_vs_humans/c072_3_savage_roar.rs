@@ -36,10 +36,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
+    use crate::testing::*;
 
     const UNIT: &str = "stand-in (1) 2/2";
     const LATE: &str = "stand-in (1) 3/3";
@@ -111,6 +108,16 @@ mod tests {
         #[test]
         fn r4587000_your_units_have_4_attack_and_deft_this_turn() {
             roared(true, 4);
+        }
+
+        #[test]
+        fn r4587000_a_unit_played_after_it_gets_none() {
+            let mut s = board(true);
+            s.play(ID, json!({}));
+            s.play(LATE, json!({ "zone": 3 }));
+            let late = s.unit_at(P1, 3);
+            s.expect_stats(&late, json!({ "attack": 3, "health": 3 }));
+            assert!(!deft(&s, &late));
         }
     }
 }

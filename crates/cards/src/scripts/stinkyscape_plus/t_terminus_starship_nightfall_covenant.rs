@@ -1,4 +1,5 @@
-//! S+ Nightfall Covenant, a Terminus Starship (SPEC §8.12; §6.1 Dormant, Starship; R3539001).
+//! S+ Nightfall Covenant, a Terminus Starship (SPEC §8.12 row T-terminus-starship-nightfall-covenant;
+//! §6.1 Dormant, Starship; R3539001).
 //! The Last Voyage and The Far Vagabond summon it holding its loadout; its script is the shared Terminus hull
 //! (`c080_the_last_voyage::terminus_hull`).
 
@@ -6,8 +7,8 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-t-terminus-starship-nightfall-covenant";
 
-const FLAK: &str = "stinkyscape-061"; // Flak mk5
-const VAMP: &str = "stinkyscape-122"; // Vamp Rounds
+const FLAK: &str = "stinkyscape-061";
+const VAMP: &str = "stinkyscape-122";
 
 /// R3539001: the fixed loadout it comes holding (through v0.6.4c: `c080_the_last_voyage::TERMINUS_STARSHIPS_V0_6_4C`'s).
 pub const PIECES: &[&str] = &[FLAK, VAMP];

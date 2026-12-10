@@ -56,14 +56,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::weapon_board;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FIG: &str = "core-047"; // Fig of Life
+    const FIG: &str = "core-047";
     /// C+ #65.1 to #65.5, the Fruit tokens (R382).
     const GRAPES: [&str; 5] = [
         "classicplus-065-1",
@@ -125,13 +120,7 @@ mod tests {
     }
 
     fn healed(s: &Scenario) -> Vec<String> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Healed { target_id, .. } => Some(target_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Healed { target_id, .. } => target_id.clone())
     }
 
     mod base {
@@ -216,14 +205,7 @@ mod tests {
                 ID,
                 json!({ "ability": "fruit", "targets": pick::id(&field_spell) }),
             );
-            let cast = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::CardPlayed { def_id, .. } => Some(def_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let cast = collect_events!(s.last_events(), GameEvent::CardPlayed { def_id, .. } => def_id.clone());
             (s, field_spell, cast)
         }
 

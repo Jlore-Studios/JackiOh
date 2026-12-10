@@ -36,9 +36,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     /// Sets the radiant flag on the hand instance, as §5.2's `set_radiant` leaves it (R60).
     fn make_radiant<'a>(s: &'a mut Scenario, card: &str) -> &'a mut Scenario {

@@ -31,12 +31,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ESCORT, ID};
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const HIT_JOB: &str = "core-016"; // Hit Job
+    use crate::testing::*;
 
     fn escorts_after_its_death(radiant: bool) -> Vec<CardInstance> {
         let mut s = scenario(json!({

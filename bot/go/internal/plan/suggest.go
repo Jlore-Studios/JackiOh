@@ -172,6 +172,8 @@ func SuggestionPlan(ctx *hctx.Context, lanes *Lanes, force bool, quietOK string 
 		"existing", prompts.Data(existing, "Existing issues and pull requests"),
 		"declined", prompts.Data(declined.Lines(state), "Suggestions that came to nothing"),
 		"decided", prompts.Data(declined.DecidedLines(state, cfg.AutoApprove.Window), "Recent decisions on suggestions"),
+		"salvage", prompts.Data(declined.SalvageLines(state), "Parts worth building alone"),
+		"salvages", declined.Salvages(state),
 		"rejudge", pyjson.ListOf(leftovers),
 		"forced", force,
 		"was_requested", wasRequested,

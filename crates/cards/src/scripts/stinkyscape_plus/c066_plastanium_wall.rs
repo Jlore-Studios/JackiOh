@@ -53,12 +53,7 @@ pub fn script_v0_6_5c() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{next_turn_of, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TOUGH: &str = "stand-in (1) 2/30";
 
@@ -108,6 +103,22 @@ mod tests {
         crate::under_kept(ID, crate::history::plastanium_wall_before_5700(), || {
             assert!(!shielded_after_a_hit(false, true), "not before #5700");
         });
+    }
+
+    #[test]
+    fn r62_the_opponents_end_of_turn_never_restores_a_spent_shield() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = standing(radiant, "s66-p2-end");
+            s.end_turn();
+            assert!(shielded(&s, ID), "radiant {radiant}: its own end shielded it");
+            let attacker = s.unit_at(P2, 1).id;
+            s.attack(attacker.as_str(), ID);
+            assert!(!shielded(&s, ID), "radiant {radiant}: the hit spent the shield");
+            s.end_turn();
+            assert_eq!(s.state().active, P1);
+            assert!(!shielded(&s, ID), "radiant {radiant}: p2's end leaves the shield spent");
+        }
     }
 
     mod base {

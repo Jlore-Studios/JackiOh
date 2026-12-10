@@ -19,19 +19,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const SPRAY: &str = "classicplus-012-4";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const POINTMASTER: &str = "core-020"; // Pointmaster
-    const SOLARIUS: &str = "classicplus-038"; // Solarius
-    const TOP_LOSER: &str = "classicplus-019-1"; // Top Loser
-    const FILLER: &str = "core-005";
-
-    use crate::merged;
+    const POINTMASTER: &str = "core-020";
+    const TOP_LOSER: &str = "classicplus-019-1";
 
     fn spray(radiant: bool, p1: Value, p2: Value) -> Scenario {
         let mut s = scenario(json!({

@@ -12,7 +12,6 @@ use sha2::{Digest, Sha256};
 
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req};
 use crate::app::App;
-use crate::bug_reports::BUG_REPORTS_HEADER;
 use crate::config::CATALOG_SNAPSHOT_MAX_AGE_SECONDS;
 
 /// The patch list in the order made (R388, B4.2).
@@ -210,8 +209,7 @@ pub async fn get_catalog(app: &Arc<App>, _req: Req) -> ApiResult {
     let mut builder = Response::builder()
         .status(200)
         .header("content-type", "application/json; charset=utf-8")
-        .header("cache-control", "no-store")
-        .header(BUG_REPORTS_HEADER, app.bug_reports.readiness().as_str());
+        .header("cache-control", "no-store");
     if let Some(commit) = &catalog.commit {
         builder = builder.header(DEPLOYED_COMMIT_HEADER, commit.as_str());
     }

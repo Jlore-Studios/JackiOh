@@ -71,21 +71,13 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const SPARE: &str = "core-010"; // Rapid Replenish: never played, it keeps the turn open (R82)
-    const JELLY: &str = "core-027"; // Blood Ridden Glowy Jelly Bean
-    const SHEEPISH: &str = "core-041"; // Sheepish
-    const SHEEP: &str = "core-t-sheep"; // Sheep Token
-    const COUNTER: &str = "classic-017"; // Counterspell
-    const CRAFT: &str = "core-099"; // Craft a Card
+    const JELLY: &str = "core-027";
+    const SHEEP: &str = "core-t-sheep";
+    const COUNTER: &str = "classic-017";
+    const CRAFT: &str = "core-099";
 
     /// A side with mana to play and a stocked library, so no turn auto-ends (§2.5) or fatigues.
     fn side(extra: Value) -> Value {

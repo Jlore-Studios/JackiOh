@@ -56,14 +56,10 @@ pub fn script_before_5691() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{resources_in_hand, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, so no turn ends by itself
     const SPELL_A: &str = "core-088"; // Twisting Nether: a Spell for Visions to find
     const SPELL_B: &str = "core-035"; // Lunar Eclipse: another
     const UNIT: &str = "stand-in (1) 1/1"; // a card that is no Spell

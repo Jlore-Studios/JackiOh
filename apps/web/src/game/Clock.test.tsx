@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { cleanup, render, renderHook, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   DISCONNECT_GRACE_MS,
@@ -30,7 +30,10 @@ import { TURN_CLOCK_FINAL_MS, TURN_CLOCK_LAST_MS } from "./clockConstants.ts";
 import { NO_URGENCY, fuseGeometry, readUrgency, turnClockUrgency } from "./clockUrgency.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { setAudioEngineForTests } from "../audio/engine.ts";
-import { resetAudioSettingsForTests } from "../audio/settings.ts";
+import { resetAudioSettingsForTests, writeAudioSettings } from "../audio/settings.ts";
+import { COARSE_POINTER_QUERY } from "../breakpoints.ts";
+import { HAPTIC_PATTERNS, resetSharedHapticsForTests } from "../haptics/haptics.ts";
+import { resetHapticsSettingsForTests } from "../haptics/settings.ts";
 import type { AudioEngine } from "../audio/types.ts";
 import { setReducedMotion } from "../test/setup.ts";
 
@@ -754,5 +757,83 @@ describe("R268 — the viewer's mulligan countdown sounds the clock alarm", () =
       ["heartbeat", 300],
       ["heartbeat", 300],
     ]);
+  });
+});
+
+describe("R6125000 — only the viewer's own running turn clock buzzes the rope", () => {
+  let vibrate: ReturnType<typeof vi.fn<(pattern: number[]) => boolean>>;
+
+  beforeEach(() => {
+    localStorage.clear();
+    resetHapticsSettingsForTests();
+    resetSharedHapticsForTests();
+    resetAudioSettingsForTests();
+    vibrate = vi.fn((_pattern: number[]) => true);
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
+    vi.spyOn(window, "matchMedia").mockImplementation((q) => ({ matches: q === COARSE_POINTER_QUERY, media: q }) as MediaQueryList);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(navigator, "vibrate");
+    setAudioEngineForTests(null);
+    localStorage.clear();
+    resetAudioSettingsForTests();
+    resetHapticsSettingsForTests();
+    resetSharedHapticsForTests();
+  });
+
+  /** One fresh frame per step, so the Clock anchors each reading with no elapsed time. */
+  function step(at: { ms: number }, over: Partial<ClockFrame["clocks"]>, extra: Partial<ClockProps> = {}): ClockProps {
+    return props({ frame: frame(over), viewer: "p1", monotonic: monotonicAt(at), ...extra });
+  }
+
+  it("R6125000 an own running turn clock entering its last 10 seconds buzzes once, with the audio muted", () => {
+    writeAudioSettings({ muted: true });
+    const at = { ms: 0 };
+    const own = (ms: number): ClockProps => step(at, { turnDeadline: NOW + ms }, { activePlayer: "p1" });
+    const view = render(<Clock {...own(12_000)} />);
+    expect(vibrate).not.toHaveBeenCalled();
+    for (const ms of [9_800, 9_600, 5_000, 5_000]) view.rerender(<Clock {...own(ms)} />);
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    expect(vibrate).toHaveBeenCalledWith([...HAPTIC_PATTERNS.rope]);
+  });
+
+  it("R6125000 the opponent's turn clock, at a few seconds left, buzzes nothing", () => {
+    const at = { ms: 0 };
+    const view = render(<Clock {...step(at, { turnDeadline: NOW + 12_000 }, { activePlayer: "p2" })} />);
+    for (const ms of [9_800, 5_000, 3_000]) view.rerender(<Clock {...step(at, { turnDeadline: NOW + ms }, { activePlayer: "p2" })} />);
+    expect(vibrate).not.toHaveBeenCalled();
+  });
+
+  it("R6125000 the viewer's own open prompt and the mulligan countdown, at a few seconds left, buzz nothing", () => {
+    const at = { ms: 0 };
+    const prompt = (ms: number): ClockProps =>
+      step(at, { turnDeadline: null, promptDeadline: NOW + ms }, { activePlayer: "p2", promptHolder: "p1" });
+    const view = render(<Clock {...prompt(12_000)} />);
+    for (const ms of [9_800, 5_000, 3_000]) view.rerender(<Clock {...prompt(ms)} />);
+    expect(vibrate, "an own prompt on the opponent's turn").not.toHaveBeenCalled();
+    view.unmount();
+
+    const ownTurnPrompt = (ms: number): ClockProps =>
+      step(at, { turnDeadline: NOW + TURN_CLOCK_MS, promptDeadline: NOW + ms }, { activePlayer: "p1", promptHolder: "p1" });
+    const turnView = render(<Clock {...ownTurnPrompt(12_000)} />);
+    for (const ms of [9_800, 5_000, 3_000]) turnView.rerender(<Clock {...ownTurnPrompt(ms)} />);
+    expect(vibrate, "an own-turn prompt").not.toHaveBeenCalled();
+    turnView.unmount();
+
+    const mulligan = (ms: number): ClockProps =>
+      step(at, { turnDeadline: null, promptDeadline: NOW + ms }, { activePlayer: null, mulligan: true });
+    const mulliganView = render(<Clock {...mulligan(12_000)} />);
+    for (const ms of [9_800, 5_000, 3_000]) mulliganView.rerender(<Clock {...mulligan(ms)} />);
+    expect(vibrate, "the mulligan countdown").not.toHaveBeenCalled();
+  });
+
+  it("R6125000 a paused own turn clock buzzes nothing", () => {
+    const at = { ms: 0 };
+    const paused = (): ClockProps =>
+      step(at, { turnDeadline: null, promptDeadline: NOW + PROMPT_CLOCK_MS }, { activePlayer: "p1", promptHolder: "p2", youMs: 5_000 });
+    render(<Clock {...paused()} />);
+    expect(vibrate).not.toHaveBeenCalled();
   });
 });

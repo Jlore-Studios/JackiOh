@@ -35,20 +35,13 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FEELER: &str = "classic-067";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const TIMMY: &str = "core-011"; // Tempo Timmy
+    const VANILLA: &str = "core-008";
+    const TIMMY: &str = "core-011";
     const PILLOW: &str = "core-065-1"; // Spikey Pillow: can't be in Defense Position
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const STOCKPILE: &str = "core-005";
-    const FIENDER: &str = "core-092"; // Felinor Fiender
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": [VANILLA, VANILLA] })
@@ -62,8 +55,6 @@ mod tests {
         }
         side
     }
-
-    use crate::js;
 
     fn position(s: &Scenario, card: &CardInstance) -> Value {
         js(&s.stats(card).position)
@@ -104,14 +95,7 @@ mod tests {
                 s.play(FEELER, json!({}));
                 assert_eq!(position(&s, &s.unit_at(P2, 1)), "DEF");
                 assert_eq!(position(&s, &s.unit_at(P2, 2)), "DEF");
-                let switched: Vec<String> = s
-                    .last_events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::PositionSwitched { instance_id, .. } => Some(instance_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let switched: Vec<String> = collect_events!(s.last_events(), GameEvent::PositionSwitched { instance_id, .. } => instance_id.clone());
                 assert_eq!(switched, vec![s.unit_at(P2, 2).id]);
             }
 

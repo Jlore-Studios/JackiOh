@@ -16,7 +16,7 @@ use jackioh_engine::wire::PlayerId::{P1, P2};
 use jackioh_engine::zones::{card_at, slots_of};
 
 use crate::rules::fixtures::catalog::spell_def;
-use crate::rules::fixtures::harness::{in_hand, json_of, new_game, put, round_trip, slot};
+use crate::rules::fixtures::harness::{in_hand, json_of, new_game, put_at, round_trip, slot};
 
 /// The fixture Spell, `rest`'s fields laid over it.
 fn spell_with(index: i32, overrides: Value, rest: Value) -> CardDef {
@@ -46,6 +46,15 @@ fn glitch_def() -> CardDef {
             "base": { "keywords": [], "text": "" },
             "radiant": { "keywords": [], "text": "" },
         }),
+    )
+}
+
+/// A face-down fixture Trap, `fx-glitch-trap`.
+fn trap_def() -> CardDef {
+    spell_with(
+        9002,
+        json!({ "id": "fx-glitch-trap", "index": "T-trap", "name": "Fx Trap" }),
+        json!({ "type": "Trap" }),
     )
 }
 
@@ -423,13 +432,151 @@ mod r677_the_seat_swap {
 mod r678_other_games_boards {
     use super::*;
 
+    /// R5700060: p1 holds lasting GIGA, as Call to Chaos grants it.
+    fn hold_lasting_giga(state: &mut GameState) {
+        state.players.p1.mods.push(state::PlayerModifier {
+            id: "lasting-giga".to_string(),
+            expiry: state::ModifierExpiry::Never,
+            kind: state::ModifierKind::GigaUnitsAndFieldSpells,
+        });
+    }
+
+    /// p1's Glitch board frozen as `create_game` freezes it, p2's empty; the fixture Trap registered first.
+    fn freeze_p1_board(state: &mut GameState, seed: &str, entries: Value) {
+        let mut catalog = registered_catalog().clone();
+        catalog.insert(trap_def().id, trap_def());
+        register_catalog(catalog);
+        let decks = state
+            .opening
+            .as_ref()
+            .map(|opening| opening.decks.clone())
+            .unwrap_or_default();
+        let frozen = create_game(&json_as(json!({
+            "seed": seed,
+            "decks": decks,
+            "glitchBoards": [entries, []],
+        })));
+        state.glitch_boards = frozen.glitch_boards.clone();
+    }
+
+    /// p1's top in `row`'s lanes 1 to 5, as `(defId, giga)`.
+    fn row_of(state: &GameState, row: Row) -> Vec<Option<(String, Option<bool>)>> {
+        slots_of(P1, row)
+            .into_iter()
+            .map(|at| card_at(state, at).map(|card| (card.def_id.clone(), card.giga)))
+            .collect()
+    }
+
+    fn entry(def_id: &str) -> Value {
+        json!({ "defId": def_id, "radiant": false })
+    }
+
+    fn named(def_id: &str, giga: Option<bool>) -> Option<(String, Option<bool>)> {
+        Some((def_id.to_string(), giga))
+    }
+
+    #[test]
+    fn r678_r3546000_r5966000_a_giga_replayed_past_a_backrow_card_takes_the_next_four_zone_fit_and_the_board_comes_back_whole()
+     {
+        let seed = seed_for(GlitchOutcome::Boards);
+        let mut state = game(&seed);
+        hold_lasting_giga(&mut state);
+        freeze_p1_board(
+            &mut state,
+            &seed,
+            json!([entry("fx-7"), entry("fx-glitch-trap"), entry("fx-8")]),
+        );
+        let after = play_glitch(&mut state).state;
+        assert_eq!(
+            row_of(&after, Row::Units),
+            vec![
+                named("fx-7", Some(true)),
+                None,
+                None,
+                named("fx-8", Some(true)),
+                None
+            ]
+        );
+        assert_eq!(
+            row_of(&after, Row::Backrow),
+            vec![None, None, named("fx-glitch-trap", None), None, None]
+        );
+        assert_eq!(
+            card_at(&after, slot(P1, Row::Units, 4)).and_then(|card| card.summoned_turn),
+            Some(after.turn)
+        );
+    }
+
+    #[test]
+    fn r678_r3546000_r5966000_a_row_with_no_four_zone_fit_left_skips_the_entry_and_the_game_goes_on() {
+        let seed = seed_for(GlitchOutcome::Boards);
+        let mut state = game(&seed);
+        hold_lasting_giga(&mut state);
+        freeze_p1_board(
+            &mut state,
+            &seed,
+            json!([entry("fx-7"), entry("fx-8"), entry("fx-7")]),
+        );
+        let after = play_glitch(&mut state).state;
+        assert_eq!(
+            row_of(&after, Row::Units),
+            vec![
+                named("fx-7", Some(true)),
+                None,
+                named("fx-8", Some(true)),
+                None,
+                None
+            ]
+        );
+        assert_eq!(row_of(&after, Row::Backrow), vec![None; 5]);
+        assert!(after.result.is_none());
+        assert_eq!(
+            after
+                .players
+                .p1
+                .graveyard
+                .iter()
+                .map(|card| card.def_id.clone())
+                .collect::<Vec<_>>(),
+            vec![GLITCH_DEF_ID.to_string()]
+        );
+        assert!(
+            !after
+                .players
+                .p1
+                .resolving
+                .iter()
+                .any(|card| card.def_id.starts_with("fx-"))
+        );
+    }
+
+    #[test]
+    fn r678_with_nothing_giga_each_replayed_card_takes_the_leftmost_open_zone_of_its_row() {
+        let seed = seed_for(GlitchOutcome::Boards);
+        let mut state = game(&seed);
+        freeze_p1_board(
+            &mut state,
+            &seed,
+            json!([entry("fx-7"), entry("fx-glitch-trap"), entry("fx-8")]),
+        );
+        let after = play_glitch(&mut state).state;
+        assert_eq!(
+            row_of(&after, Row::Units),
+            vec![named("fx-7", None), named("fx-8", None), None, None, None]
+        );
+        assert_eq!(
+            row_of(&after, Row::Backrow),
+            vec![named("fx-glitch-trap", None), None, None, None, None]
+        );
+    }
+
     #[test]
     fn r678_replaces_both_fields_with_the_frozen_boards_units_to_the_unit_zones_and_the_rest_to_the_backrow()
     {
         let seed = seed_for(GlitchOutcome::Boards);
         let mut state = game(&seed);
-        put(&mut state, "fx-1", slot(P1, Row::Units, 1), json!({}));
-        put(&mut state, "fx-2", slot(P2, Row::Units, 3), json!({}));
+        put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
+        put_at(&mut state, "fx-2", slot(P2, Row::Units, 3));
         let decks = state
             .opening
             .as_ref()
@@ -520,14 +667,6 @@ mod r679_the_void {
 mod r764_a_glitchs_reset_or_boards_leaves_no_public_trace_of_the_cards_it_took_unseen {
     use super::*;
 
-    fn trap_def() -> CardDef {
-        spell_with(
-            9002,
-            json!({ "id": "fx-glitch-trap", "index": "T-trap", "name": "Fx Trap" }),
-            json!({ "type": "Trap" }),
-        )
-    }
-
     /// `player`'s events p1's view names, as `[instanceId, defId]`, bar p1's Glitch.
     fn named_by(state: &GameState, player: PlayerId, ty: &str) -> Vec<Value> {
         let view = json_of(view_for(state, P1));
@@ -556,7 +695,7 @@ mod r764_a_glitchs_reset_or_boards_leaves_no_public_trace_of_the_cards_it_took_u
         let mut catalog = registered_catalog().clone();
         catalog.insert(trap_def().id, trap_def());
         register_catalog(catalog);
-        let trap = put(&mut state, &trap_def().id, slot(P2, Row::Backrow, 1), json!({}));
+        let trap = put_at(&mut state, &trap_def().id, slot(P2, Row::Backrow, 1));
         state.applied = vec![json_as(json!({
             "nonce": "before",
             "events": [{ "type": "cardPlayed", "player": "p2", "instanceId": trap.id, "defId": trap.def_id, "costPaid": 1 }],

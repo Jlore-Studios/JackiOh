@@ -1,46 +1,34 @@
 //! R4402000, #4402: the AI's Taunt walk (`damage_past_taunts_with`, so `face_threat` and `ready_gap`) reads
 //! each Taunt's strike back (§4.3). An attacker the strike back destroys still lands that hit (R59) but makes
-//! none of its later swings (R636), at a Taunt or the hero, and the wounds a strike back leaves carry to its
-//! next swing; a Ranged attacker takes none from a non-Ranged Taunt (R783000). A Frenzy attacker whose hit
-//! destroys the Taunt it attacked, and that survives, has its swings back to `attacks_per_turn` (R3543003);
-//! a Cleave splash's kill frees none. Each board is played out through `reduce` in the order the walk reads
-//! it, and the hero damage the engine deals is the read. `GREEDY_EVAL` reads every board as before.
-//!
-//! The cards: Mr. Vanilla (Core #8) 4/4, Archivist (Core #30) 4/5, a 3/3 Taunt stand-in called Tommy
-//! (Tommy Tempo's numbers until issue #5482), Tmack Trav (Stinkyscape #94) 7/7 Rush Frenzy, Silly Silas
-//! (Core #52) 7/7, Zoomerbin Oomen (Core #67) 1/2 and Thorium Wall (S+ #65) 0/10 Taunt; Overdrive Projector
-//! (S+ #62), awake in p2's backrow, gives every Unit on both sides Rush and Windfury.
+//! none of its later swings (R636), and the wounds a strike back leaves carry to its next swing; a Ranged
+//! attacker takes none from a non-Ranged Taunt (R783000). A Frenzy attacker whose hit destroys the Taunt it
+//! attacked, and survives, has its swings back (R3543003); a Cleave splash's kill frees none. Each board is
+//! played out through `reduce` as the walk reads it; the hero damage dealt is the read. `GREEDY_EVAL` reads
+//! every board as before.
+//! Zoomerbin Oomen 1/2, Thorium Wall 0/10 Taunt (Core and Stinkyscape ids in the constants), and Overdrive
+//! Projector (S+ #62), awake in p2's backrow: Rush and Windfury for every Unit.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
 use super::support::{AI, HUMAN, act, register_cards, unit};
 
-/// Mr. Vanilla, 4/4.
 const VANILLA: &str = "core-008";
-/// Archivist, 4/5.
 const ARCHIVIST: &str = "core-030";
-/// A 3/3 Taunt, as Tommy Tempo was until issue #5482 made it a 2/2 (#3486: a stand-in keeps its numbers).
+/// A 3/3 Taunt (Tommy Tempo's numbers before #5482; #3486: a stand-in keeps its numbers).
 const TOMMY: &str = "stand-in (3) 3/3 Taunt";
-/// Tmack Trav, 7/7 Rush Frenzy.
 const TMACK: &str = "stinkyscape-094";
-/// Silly Silas, 7/7.
 const SILAS: &str = "core-052";
-/// Zoomerbin Oomen, 1/2.
 const OOMEN: &str = "core-067";
-/// Thorium Wall, 0/10 Can't attack, Taunt.
 const WALL: &str = "stinkyscapeplus-065";
-/// Overdrive Projector: awake, every Unit has Rush and Windfury.
 const PROJECTOR: &str = "stinkyscapeplus-062";
 
-/// The walk as it read before #4402.
 const OFF: EvalWeights = EvalWeights {
     strike_back_survival_read: false,
     ..AI_EVAL
 };
 
-/// p2 (the human) on turn, its units ready, against p1's (the AI's) Taunts. Neither turn ends by itself
-/// (R82), so a play-out stays on the human's turn.
+/// p2 (the human) on turn, its units ready, against p1's (the AI's) Taunts; no turn ends by itself (R82).
 fn board(seed: &str, p1: Value, p2: Value) -> GameState {
     register_cards();
     let mut state = scenario(json!({ "seed": seed, "active": "p2", "p1": p1, "p2": p2 }))
@@ -52,8 +40,6 @@ fn board(seed: &str, p1: Value, p2: Value) -> GameState {
     state
 }
 
-/// `board` with the Projector awake in p2's backrow: p2's Units have Windfury (its controller's alone
-/// since issue #4665).
 fn projected(seed: &str, p1: Value, p2_field: Value) -> GameState {
     let state = board(
         seed,
@@ -78,7 +64,6 @@ fn grant(state: &mut GameState, player: PlayerId, def_id: &str, keyword: Keyword
         .push(keyword);
 }
 
-/// The human's `def` attacks each of `targets` in turn (`None` is the AI's hero).
 fn swings(state: &GameState, def: &str, targets: &[Option<&str>]) -> GameState {
     let attacker = unit(state, HUMAN, def).id.clone();
     let mut after = state.clone();
@@ -95,7 +80,6 @@ fn swings(state: &GameState, def: &str, targets: &[Option<&str>]) -> GameState {
     after
 }
 
-/// What the play-out dealt the AI's hero.
 fn dealt(before: &GameState, after: &GameState) -> i32 {
     assert_eq!(
         (after.active, after.turn),
@@ -105,7 +89,6 @@ fn dealt(before: &GameState, after: &GameState) -> i32 {
     before.players[AI].hero.health - after.players[AI].hero.health
 }
 
-/// Whether the human's `def` may still declare an attack.
 fn may_attack(state: &GameState, def: &str) -> bool {
     let Some(attacker) = active_units_of(state, HUMAN)
         .into_iter()
@@ -119,7 +102,6 @@ fn may_attack(state: &GameState, def: &str) -> bool {
         .any(|action| matches!(action, ActionBody::Attack { attacker_id, .. } if *attacker_id == attacker))
 }
 
-/// On the human's own turn, `ready_gap` is the life the play-out leaves the AI.
 fn gap_matches(state: &GameState, after: &GameState) {
     assert_eq!(
         ready_gap(state, HUMAN),
@@ -128,7 +110,6 @@ fn gap_matches(state: &GameState, after: &GameState) {
     );
 }
 
-/// Board 1: the Projector; p2's Vanilla against p1's Vanilla with Taunt.
 fn windfury_trade() -> GameState {
     let mut state = projected(
         "ai-strike-back-windfury-trade",
@@ -139,7 +120,6 @@ fn windfury_trade() -> GameState {
     state
 }
 
-/// Board 2: the Projector; p2's Archivist against p1's Vanilla with Taunt.
 fn windfury_survivor() -> GameState {
     let mut state = projected(
         "ai-strike-back-windfury-survivor",
@@ -150,7 +130,6 @@ fn windfury_survivor() -> GameState {
     state
 }
 
-/// Board 3: p2's Vanilla with Ranged and Windfury against Tommy.
 fn ranged_windfury() -> GameState {
     let mut state = board(
         "ai-strike-back-ranged-windfury",
@@ -162,7 +141,6 @@ fn ranged_windfury() -> GameState {
     state
 }
 
-/// Board 4: Tmack Trav against Tommy.
 fn tmack_survives() -> GameState {
     board(
         "ai-strike-back-tmack-survives",
@@ -171,7 +149,6 @@ fn tmack_survives() -> GameState {
     )
 }
 
-/// Board 5: Tmack Trav against Silly Silas at 7/3 with Taunt.
 fn tmack_struck_down() -> GameState {
     let mut state = board(
         "ai-strike-back-tmack-struck-down",
@@ -182,7 +159,6 @@ fn tmack_struck_down() -> GameState {
     state
 }
 
-/// Board 6: Tmack Trav against Tommys in lanes 1 and 2.
 fn tmack_two_tommys() -> GameState {
     board(
         "ai-strike-back-two-tommys",
@@ -191,7 +167,6 @@ fn tmack_two_tommys() -> GameState {
     )
 }
 
-/// Board 7: Tmack Trav against Tommy (lane 1) and Vanilla with Taunt (lane 2).
 fn tmack_wounds_carry() -> GameState {
     let mut state = board(
         "ai-strike-back-wounds-carry",
@@ -202,8 +177,6 @@ fn tmack_wounds_carry() -> GameState {
     state
 }
 
-/// Board 8: p2's Vanilla with Frenzy and Cleave against p1's Oomen with Taunt and Divine Shield (lane 1)
-/// and Tommy (lane 2).
 fn cleave_splash_kill() -> GameState {
     let mut state = board(
         "ai-strike-back-cleave-splash",
@@ -217,7 +190,6 @@ fn cleave_splash_kill() -> GameState {
     state
 }
 
-/// Board 8's control: p2's Vanilla with Frenzy alone against Tommy.
 fn frenzy_vanilla() -> GameState {
     let mut state = board(
         "ai-strike-back-frenzy-vanilla",
@@ -228,7 +200,6 @@ fn frenzy_vanilla() -> GameState {
     state
 }
 
-/// Board 10: the Projector; p2's Vanilla with Divine Shield against p1's Vanilla with Taunt.
 fn windfury_shield() -> GameState {
     let mut state = projected(
         "ai-strike-back-windfury-shield",
@@ -240,7 +211,6 @@ fn windfury_shield() -> GameState {
     state
 }
 
-/// Board 11: Tmack Trav with Divine Shield against two Silly Silases at 7/3, each with Taunt.
 fn tmack_shield_spent() -> GameState {
     let mut state = board(
         "ai-strike-back-shield-spent",
@@ -261,7 +231,6 @@ fn tmack_shield_spent() -> GameState {
     state
 }
 
-/// Board 9: the Projector; Tmack Trav against Thorium Wall.
 fn windfury_frenzy() -> GameState {
     projected(
         "ai-strike-back-windfury-frenzy",
@@ -365,7 +334,6 @@ fn r4402000_frenzy_breaks_two_taunts_then_swings_at_the_hero() {
 #[test]
 fn r4402000_a_frenzy_attackers_wounds_carry_to_its_next_taunt() {
     let state = tmack_wounds_carry();
-    // Tommy's 3 leaves Tmack Trav at 4 health, and the Vanilla's 4 then destroys it.
     assert_eq!(face_threat(&state, HUMAN), 0);
     let (tommy, vanilla) = (
         unit(&state, AI, TOMMY).id.clone(),
@@ -383,7 +351,6 @@ fn r4402000_a_frenzy_attackers_wounds_carry_to_its_next_taunt() {
 #[test]
 fn r4402000_a_cleave_splash_kill_frees_no_frenzy_swing() {
     let state = cleave_splash_kill();
-    // The Oomen's shield takes the hit and the splash destroys Tommy: the Taunt attacked stands.
     assert_eq!(face_threat(&state, HUMAN), 0);
     let oomen = unit(&state, AI, OOMEN).id.clone();
     let after = swings(&state, VANILLA, &[Some(&oomen)]);
@@ -405,7 +372,6 @@ fn r4402000_a_cleave_splash_kill_frees_no_frenzy_swing() {
     );
     assert_eq!(dealt(&state, &after), face_threat(&state, HUMAN));
 
-    // The control: the same Vanilla with Frenzy alone, destroying the Tommy it attacked, swings again.
     let control = frenzy_vanilla();
     assert_eq!(face_threat(&control, HUMAN), 4);
     let tommy = unit(&control, AI, TOMMY).id.clone();
@@ -417,7 +383,6 @@ fn r4402000_a_cleave_splash_kill_frees_no_frenzy_swing() {
 #[test]
 fn r4402000_frenzy_gives_a_windfury_unit_its_whole_exertion_back() {
     let state = windfury_frenzy();
-    // Two swings break the Wall, and its kill gives Tmack Trav both of its swings back.
     assert_eq!(face_threat(&state, HUMAN), 14);
     assert_eq!(face_threat_with(&state, HUMAN, &OFF), 0);
     let wall = unit(&state, AI, WALL).id.clone();
@@ -430,7 +395,6 @@ fn r4402000_frenzy_gives_a_windfury_unit_its_whole_exertion_back() {
 
 #[test]
 fn r4402000_a_divine_shield_takes_one_strike_back_and_stays_popped() {
-    // The shield takes the Taunt's 4, so the Windfury Vanilla survives its trade and swings at the hero.
     let state = windfury_shield();
     assert_eq!(face_threat(&state, HUMAN), 4);
     let taunt = unit(&state, AI, VANILLA).id.clone();
@@ -440,8 +404,8 @@ fn r4402000_a_divine_shield_takes_one_strike_back_and_stays_popped() {
     assert_eq!(dealt(&state, &after), face_threat(&state, HUMAN));
     gap_matches(&state, &after);
 
-    // The first Silas's 7 pops Tmack Trav's shield and its kill frees a swing, but the second Silas's 7
-    // then destroys it: the shield it spent does not come back for the next strike back.
+    // The first Silas's 7 pops Tmack Trav's shield and its kill frees a swing, but the second Silas's 7 then
+    // destroys it: the spent shield does not come back for the next strike back.
     let state = tmack_shield_spent();
     assert_eq!(face_threat(&state, HUMAN), 0);
     let silases: Vec<String> = active_units_of(&state, AI)

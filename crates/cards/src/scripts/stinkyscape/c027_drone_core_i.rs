@@ -33,16 +33,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::drawn_combat_keywords;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const CORE: &str = "stinkyscape-027";
-    const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005";
 
     fn cast(radiant: bool, hand: Value, field: Value) -> Scenario {
         let mut cards = vec![json!({ "def": CORE, "radiant": radiant })];

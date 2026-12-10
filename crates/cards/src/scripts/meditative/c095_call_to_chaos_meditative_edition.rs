@@ -3,7 +3,7 @@
 //! Core #95's subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_MED_EFFECTS`):
 //! the roll, the announcement (R436), the chain cap counting every edition's casts (R28, R1240) and the
 //! Radiant's list order (R423) are the one rule the editions share. The face is passed explicitly, as
-//! C+ #73's file does. The fuse, Armor, heal and summon counts are the engine's `config.rs` numbers,
+//! C+ #73's file does. The fuse, Armor and summon counts (no heal since #5700) are the engine's `config.rs` numbers,
 //! so no old script is kept for them (R3135001, R767000); `script_v0_6_6h` and `script_v0_6_7k` roll
 //! the engine's older tables (`CHAOS_MED_EFFECTS_V0_6_6H`, `_V0_6_7K`, R767000), as `script_before_5700`.
 
@@ -51,12 +51,7 @@ pub fn script_v0_6_6h() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::js;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const CORE_CHAOS: &str = "core-095";
     const PLUS_CHAOS: &str = "classicplus-073";
@@ -87,8 +82,6 @@ mod tests {
     ];
     const JADE_BEAUTY: &str = "meditative-039-5";
     const GOLEM: &str = "meditative-095-1";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: Unit Taunt; Radiant, Immutable too
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const BEAR: &str = "core-060"; // Bear Honeypot: a Trap
 

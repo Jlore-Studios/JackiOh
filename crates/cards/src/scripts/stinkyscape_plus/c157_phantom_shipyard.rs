@@ -50,15 +50,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use crate::{filler, scenario};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const SHIPYARD: &str = ID;
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const HIT_JOB: &str = "core-016"; // Hit Job: the removal
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: a Starship Piece
 
     /// Played into lane 2: a real arrival enters Dormant with its memory; a setup-written zone does not.
     fn yarded(radiant: bool) -> Scenario {
@@ -113,6 +107,24 @@ mod tests {
         s.end_turn();
         s.end_turn();
         assert_eq!(held(&s, &id).len(), 2);
+    }
+
+    /// R3539004: only its controller's turn start fuses; p2's fuses nothing into p1's shipyard.
+    #[test]
+    fn r3539004_nothing_fuses_at_p2_s_turn_start() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = yarded(radiant);
+            let id = yard_id(&s);
+            s.end_turn();
+            assert_eq!(s.state().active, P2, "radiant {radiant}");
+            assert!(held(&s, &id).is_empty(), "radiant {radiant}: p2's first turn start");
+            s.end_turn();
+            assert_eq!(held(&s, &id).len(), 1, "radiant {radiant}: p1's turn start fuses one");
+            s.end_turn();
+            assert_eq!(s.state().active, P2, "radiant {radiant}");
+            assert_eq!(held(&s, &id).len(), 1, "radiant {radiant}: p2's second turn start");
+        }
     }
 
     #[test]

@@ -49,15 +49,9 @@ mod tests {
         let read = crate::query::resources_of(SetName::Stinkyscape, &crate::query::COMMON_OR_RARE);
         assert_eq!(read, named, "the same three, sorted as the roll reads them");
     }
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MINING: &str = "stinkyscape-t-ai-02";
-    const FILLER: &str = "core-005";
 
     fn cast(radiant: bool, seed: &str, more: Value) -> Scenario {
         let mut hand = vec![json!({ "def": MINING, "radiant": radiant }), json!(FILLER)];

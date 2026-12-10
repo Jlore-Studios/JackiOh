@@ -67,14 +67,14 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const SPELL: &str = "stand-in (0) Spell";
     const UNIT: &str = "stand-in (0) 1/1";
-    const FILLER: &str = "core-005"; // Stockpile
     const FLOOD: &str = "core-017"; // Flood: returns the Initiate to its owner's hand.
+    /// Recurring Felinor (Classic #47): its Cry casts Ancient Acquisition, a Spell.
+    const CASTER: &str = "classic-047";
 
     /// The Initiate on p1's field, `hand` in p1's hand.
     fn ready(radiant: bool, hand: Value) -> Scenario {
@@ -87,6 +87,30 @@ mod tests {
     fn shielded(s: &Scenario) -> bool {
         s.stats(ID).keywords.iter().any(|keyword| keyword.kind() == KeywordKind::DivineShield)
             && s.card(ID).divine_shield_spent != Some(true)
+    }
+
+    /// R70: p1 plays Recurring Felinor (Classic #47), a Unit whose Cry casts Ancient Acquisition, a Spell:
+    /// that cast is a Spell played.
+    fn a_cast_counts(radiant: bool, attack: i32) {
+        let mut s = scenario(json!({
+            "p1": {
+                "field": [{ "def": ID, "radiant": radiant }],
+                "hand": [CASTER, FILLER],
+                "library": filler(3),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "library": filler(3) },
+        }));
+        let before = s.stats(ID).attack;
+        s.play(CASTER, json!({ "zone": 2 }));
+        assert_eq!(s.stats(ID).attack, before + attack, "radiant {radiant}");
+        assert!(shielded(&s), "radiant {radiant}");
+    }
+
+    #[test]
+    fn r70_a_spell_cast_by_a_cry_counts() {
+        a_cast_counts(false, 3);
+        a_cast_counts(true, 6);
     }
 
     mod base {

@@ -37,8 +37,7 @@ pub fn script_before_5382() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::play_choices::tribute_cost_of;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const INGREDIENTS: [&str; 2] = ["stinkyscapeplus-114", "stinkyscapeplus-119"];
     const FODDER: &str = "stand-in (0) 1/1";
@@ -247,6 +246,13 @@ mod tests {
             s.attack(ranged.as_str(), ID);
             let left = s.unit(P1, 1).map_or(0, |unit| s.stats(&unit).health);
             assert!(left < HEALTH[usize::from(radiant)], "radiant {radiant}: the Ranged attacker reached it");
+            // A Flying attacker reaches it too.
+            let mut s = on_field(radiant, json!(["stand-in (0) 12/9 Flying"]));
+            s.end_turn();
+            let flier = s.unit_at(P2, 1).id;
+            s.attack(flier.as_str(), ID);
+            let left = s.unit(P1, 1).map_or(0, |unit| s.stats(&unit).health);
+            assert!(left < HEALTH[usize::from(radiant)], "radiant {radiant}: the Flying attacker reached it");
         }
     }
 

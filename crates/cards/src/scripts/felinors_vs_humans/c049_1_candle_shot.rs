@@ -40,12 +40,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, run_as, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     /// Always playable, so no turn ends by itself (§2.5).
     const SPELL: &str = "stand-in (1) Spell";
@@ -145,6 +140,18 @@ mod tests {
             let armored = s.card(ARMORED).clone();
             s.activate(ID, json!({ "targets": pick::instance(&armored) }));
             s.expect_stats(&armored, json!({ "health": 7 - RADIANT_DAMAGE }));
+        }
+
+        #[test]
+        fn r384_r81_its_activate_serves_once_a_turn_and_only_at_an_enemy() {
+            let mut s = lit(true);
+            let friend = s.card(FRIEND).clone();
+            s.expect_refused(|s| s.activate(ID, json!({ "targets": pick::instance(&friend) })));
+            s.expect_refused(|s| s.activate(ID, json!({ "targets": pick::hero(P1) })));
+            at_hero(&mut s);
+            s.expect_refused(at_hero);
+            s.expect_health(P2, HERO - RADIANT_DAMAGE);
+            s.expect_health(P1, HERO);
         }
     }
 }

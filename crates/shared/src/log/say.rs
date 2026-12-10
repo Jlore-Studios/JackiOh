@@ -1,16 +1,12 @@
-//! A log line's words as spans: a sentence in the reader's language with its `{name}`s filled from parts,
-//! the way the web's `t(english, params)` filled them (`i18n.ts`), and the capital the log's own words open a
-//! line with. A part is plain words, or spans (a glossary term), so a line can carry the term it is about.
+//! A log line's words as spans: a sentence in the reader's language with its `{name}`s filled from parts, as
+//! the web's `t(english, params)` did (`i18n.ts`), and the capital a line opens with.
 
 use crate::face::tuning::MINUS;
 use crate::face::types::{RichText, Span};
 use crate::face::words::Words;
 
-/// What fills a `{name}` of a sentence.
 pub enum Part {
-    /// Plain words (a name, a seat, a number).
     Text(String),
-    /// Spans that stand there as they are (a glossary term).
     Spans(Vec<Span>),
 }
 
@@ -38,7 +34,6 @@ impl From<usize> for Part {
     }
 }
 
-/// A change as a signed number for the log: "+2", "+0", "−5" (U+2212, the minus a card's text prints).
 pub fn signed(number: i32) -> String {
     if number < 0 {
         format!("{MINUS}{}", number.unsigned_abs())
@@ -53,9 +48,7 @@ impl From<Vec<Span>> for Part {
     }
 }
 
-/// A sentence as the line's words: `words` gives the reader's sentence for `english` (the English when the
-/// language has none), and each `{name}` of it stands for its part. A token with no part stays as written, as
-/// `i18n.ts`'s `fill` left it.
+/// A sentence as the line's words; a `{name}` with no part stays as written, as `fill` left it.
 pub fn sentence(words: Words, english: &str, parts: &[(&str, Part)]) -> Vec<Span> {
     let template: Vec<char> = words.say_with(english, &[]).chars().collect();
     let mut out: Vec<Span> = Vec::new();
@@ -97,7 +90,6 @@ fn flush(out: &mut Vec<Span>, plain: &mut String) {
     }
 }
 
-/// The words of `spans`, as a reader reads them.
 pub fn plain_words(spans: &[Span]) -> String {
     spans
         .iter()
@@ -110,7 +102,6 @@ pub fn plain_words(spans: &[Span]) -> String {
         .collect()
 }
 
-/// The log's own words ("your hero", "a unit") open a line with a capital; a card's name is as printed.
 const OWN_WORDS: [&str; 4] = ["a", "an", "your", "the"];
 
 fn opens_with_own_words(text: &str) -> bool {
@@ -120,7 +111,6 @@ fn opens_with_own_words(text: &str) -> bool {
     })
 }
 
-/// `text` with its first letter capitalised when it opens with one of the log's own words.
 pub fn capitalised(text: &str) -> String {
     if !opens_with_own_words(text) {
         return text.to_string();
@@ -132,7 +122,6 @@ pub fn capitalised(text: &str) -> String {
     }
 }
 
-/// `spans` with the first letter of the line capitalised when it opens with one of the log's own words.
 pub fn capitalised_spans(mut spans: Vec<Span>) -> Vec<Span> {
     if opens_with_own_words(&plain_words(&spans)) {
         capitalise_first(&mut spans);
@@ -140,7 +129,6 @@ pub fn capitalised_spans(mut spans: Vec<Span>) -> Vec<Span> {
     spans
 }
 
-/// Upper-cases the first letter of the first span that has one.
 fn capitalise_first(spans: &mut [Span]) -> bool {
     for span in spans {
         match span {
@@ -160,7 +148,6 @@ fn capitalise_first(spans: &mut [Span]) -> bool {
     false
 }
 
-/// A line's spans as the rich text a client draws.
 pub fn rich(spans: Vec<Span>) -> RichText {
     RichText {
         full: plain_words(&spans),
@@ -201,9 +188,7 @@ mod tests {
         assert_eq!(plain_words(&spans), "You did {what}");
     }
 
-    /// As `i18n.ts`'s `fill` read a token (`\{(\w+)\}`): a brace pair with no name between, or a name whose
-    /// brace never closes, at the end or before a space, is no token, so it stays as written whatever the parts
-    /// name.
+    /// As `fill` read a token (`\{(\w+)\}`): an empty brace pair or a never-closed name is no token.
     #[test]
     fn an_empty_or_unclosed_brace_is_no_token() {
         let parts = [("", Part::from("nothing")), ("card", Part::from("Pointmaster"))];

@@ -69,19 +69,13 @@ pub fn script_v0_4_0f() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TAMED: &str = "meditative-049";
     const VIRUS: &str = "meditative-049-2";
     const PRIME: &str = "meditative-049-1";
     const SPECIESIST: &str = "core-002"; // Speciesist: the killer
     const OCCUPIER: &str = "core-012"; // Duplicating Felinors: holding the zone across
-    const FILLER: &str = "core-005";
 
     /// p1 plays Tamed into `lane`; p2 holds lane 1, so lane 2 across is open unless stated.
     fn played(seed: &str, radiant: bool, lane: i32) -> Scenario {

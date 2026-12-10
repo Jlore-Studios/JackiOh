@@ -1,4 +1,5 @@
-//! Probe Swarm (S++ #23): a Scanning Probe mk1, Echo X-1.
+//! SPEC §8.15 S++ #23 Probe Swarm (R65, R802).
+//! A Scanning Probe mk1, Echo X-1.
 
 use jackioh_engine::prelude::*;
 
@@ -30,11 +31,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     const PROBE: &str = "stinkyscape-166";
     const PROBE_MK2: &str = "stinkyscape-167";
@@ -75,30 +74,30 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b25_x_3_casts_a_scanning_probe_mk1_three_times_in_all() {
+        fn r802_x_3_casts_a_scanning_probe_mk1_three_times_in_all() {
             assert_eq!(scans(&cast(false, 3)), 3);
         }
 
         #[test]
-        fn b25_x_2_casts_it_twice_in_all() {
+        fn r802_x_2_casts_it_twice_in_all() {
             assert_eq!(scans(&cast(false, 2)), 2);
         }
 
         #[test]
-        fn b25_x_1_casts_it_once_with_no_echo() {
+        fn r802_x_1_casts_it_once_with_no_echo() {
             let s = cast(false, 1);
             assert_eq!(scans(&s), 1);
             assert!(s.state().pending.is_none());
         }
 
         #[test]
-        fn b25_it_costs_x() {
+        fn r65_it_costs_x() {
             let mut s = cast(false, 3);
             s.expect_mana(P1, MANA - 3);
         }
 
         #[test]
-        fn b25_x_0_is_refused() {
+        fn r65_x_0_is_refused() {
             let mut s = swarm(false);
             s.expect_refused(|s| s.play(ID, json!({ "x": 0 })));
             assert_eq!(scans(&s), 0);
@@ -106,7 +105,7 @@ mod tests {
         }
 
         #[test]
-        fn b25_x_above_the_casters_mana_is_refused() {
+        fn r65_x_above_the_casters_mana_is_refused() {
             let mut s = swarm(false);
             s.expect_refused(|s| s.play(ID, json!({ "x": MANA + 1 })));
             assert_eq!(scans(&s), 0);
@@ -114,7 +113,7 @@ mod tests {
         }
 
         #[test]
-        fn b25_it_casts_no_other_probe() {
+        fn it_casts_no_other_probe() {
             let s = cast(false, 3);
             assert!(
                 !probes(&s).is_empty(),
@@ -129,7 +128,7 @@ mod tests {
         }
 
         #[test]
-        fn b25_the_base_face_casts_no_radiant_probe() {
+        fn the_base_face_casts_no_radiant_probe() {
             let s = cast(false, 2);
             for probe in nonempty(probes(&s), "the cast probes") {
                 assert!(!probe.radiant);
@@ -141,7 +140,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b25_it_casts_radiant_probes() {
+        fn it_casts_radiant_probes() {
             let s = cast(true, 2);
             for probe in nonempty(probes(&s), "the cast probes") {
                 assert!(probe.radiant);
@@ -149,7 +148,7 @@ mod tests {
         }
 
         #[test]
-        fn b25_x_3_casts_three_in_all() {
+        fn r802_x_3_casts_three_in_all() {
             assert_eq!(scans(&cast(true, 3)), 3);
         }
     }

@@ -115,7 +115,9 @@ func TestRepoMeta_EveryOtherTitleFails(t *testing.T) {
 }
 
 func TestRepoMeta_TheAutomatedTitlesAreTheOnesTheirToolsWrite(t *testing.T) {
-	ship := workflowsRead(t, "patches-ship.yml")
+	// The ship job's promotion step runs scripts/patches-ship.sh (#6163), which titles it.
+	assertIn(t, "run: bash scripts/patches-ship.sh open", workflowsRead(t, "patches-ship.yml"))
+	ship := repoMetaRead(t, "scripts", "patches-ship.sh")
 	assertIn(t, `--title "$title"`, ship)
 	assertIn(t, `title="patches ship: $versions"`, ship)
 	assertIn(t, `title="patches cut: $cut"`, ship)

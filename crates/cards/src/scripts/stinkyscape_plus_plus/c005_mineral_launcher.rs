@@ -1,4 +1,5 @@
-//! SPEC §8.15 S++ #5 Mineral Launcher (R384, R380, R946, R1862004): casts a random Mineral at an ally Unit.
+//! SPEC §8.15 S++ #5 Mineral Launcher (R1852000, R384, R380, R5682002, R5680001, R946, R1862004).
+//! Casts a random Mineral at an ally Unit.
 
 use jackioh_engine::effects::cast_random_at;
 use jackioh_engine::prelude::*;
@@ -53,8 +54,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
 
@@ -95,13 +95,7 @@ mod tests {
 
     /// The faces the Minerals resolved as since setup.
     fn mineral_faces(s: &Scenario) -> Vec<Option<bool>> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CardResolved { def_id, radiant, .. } if is_mineral(def_id) => Some(*radiant),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::CardResolved { def_id, radiant, .. } if is_mineral(def_id) => *radiant)
     }
 
     /// Activates at the friendly Unit; checks one free Mineral was cast by p1 and changed that Unit.
@@ -132,7 +126,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b7_it_casts_a_random_mineral_on_the_declared_friendly_unit() {
+        fn r5682002_it_casts_a_random_mineral_on_the_declared_friendly_unit() {
             let mut seen = IndexSet::new();
             for n in 0..SEEDS {
                 let seed = format!("spp-005-cast-{n}");
@@ -145,7 +139,7 @@ mod tests {
         }
 
         #[test]
-        fn b7_an_enemy_unit_is_refused() {
+        fn an_enemy_unit_is_refused() {
             let mut s = board("spp-005-enemy", false);
             let enemy = s.unit_at(P2, 1);
             s.expect_refused(|s| s.activate(ID, pick::targets(pick::instance(&enemy))));
@@ -153,7 +147,7 @@ mod tests {
         }
 
         #[test]
-        fn b7_a_hero_is_refused() {
+        fn a_hero_is_refused() {
             let mut s = board("spp-005-hero", false);
             s.expect_refused(|s| s.activate(ID, pick::targets(pick::hero(P1))));
             s.expect_refused(|s| s.activate(ID, pick::targets(pick::hero(P2))));
@@ -161,7 +155,7 @@ mod tests {
         }
 
         #[test]
-        fn b7_a_second_activate_in_the_turn_is_refused() {
+        fn r384_a_second_activate_in_the_turn_is_refused() {
             let (mut s, _) = cast_on_the_ally("spp-005-once", false);
             let untouched = s.unit_at(P1, 3);
             s.expect_refused_with(
@@ -172,7 +166,7 @@ mod tests {
         }
 
         #[test]
-        fn b16_it_carries_no_miner_tag_so_the_miner_pool_never_holds_it() {
+        fn r5680001_it_carries_no_miner_tag_so_the_miner_pool_never_holds_it() {
             crate::register_all();
             assert!(!crate::card_def(ID).tags.contains(&Tag::Miner));
             let miners = crate::query::pool_ids(&crate::query::miners());
@@ -185,7 +179,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b7_the_mineral_is_radiant() {
+        fn the_mineral_is_radiant() {
             for n in 0..SEEDS {
                 let seed = format!("spp-005-radiant-{n}");
                 let (s, mineral) = cast_on_the_ally(&seed, true);
@@ -198,7 +192,7 @@ mod tests {
         }
 
         #[test]
-        fn b7_radiant_an_enemy_unit_or_a_hero_is_refused() {
+        fn radiant_an_enemy_unit_or_a_hero_is_refused() {
             let mut s = board("spp-005-radiant-refused", true);
             let enemy = s.unit_at(P2, 1);
             s.expect_refused(|s| s.activate(ID, pick::targets(pick::instance(&enemy))));

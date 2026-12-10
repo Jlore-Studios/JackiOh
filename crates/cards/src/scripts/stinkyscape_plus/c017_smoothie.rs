@@ -5,7 +5,8 @@
 //! excludes both Smoothies (R3566001) and this card (R387); a filled one is not refilled, and its record
 //! resets on landing (R215). Radiant Fruits go in Radiant (R469). `script_v0_6_11d` fused them (R767000).
 //! The Fruits are of the pool's simplest level, both from the one narrowed pool (`simplest`, R5560000);
-//! `script_before_5560` drew every Fruit Spell (R767000).
+//! `script_before_5560` drew every Fruit Spell (R767000). R6216002: it Overloads by its declared `mana` as it
+//! resolves, filled (the record's `overloadKey`) or not (its own Cry); `script_before_6216` none (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -22,10 +23,20 @@ pub(crate) fn fruit_pool() -> Value {
     })
 }
 
+/// R6216002: the number its Overload reads.
+const OVERLOAD_KEY: &str = "mana";
+
 /// `count` random Fruits: their text it gains (R4440006), or, `as_text` false, fused (R3558003); only the
-/// pool's simplest with `simplest` (R5560000).
-fn filled(count: i32, radiant: bool, as_text: bool, simplest: bool) -> Script {
+/// pool's simplest with `simplest` (R5560000); with `overload`, it Overloads by its `mana` (R6216002).
+fn filled(count: i32, radiant: bool, as_text: bool, simplest: bool, overload: bool) -> Script {
     Script {
+        cry: overload.then(|| {
+            hook(|ctx| {
+                vec![next_turn_mana(json_as(
+                    json!({ "amount": -param(&*ctx, OVERLOAD_KEY) }),
+                ))]
+            })
+        }),
         enters_hand: Some(hook(move |_ctx| {
             let mut args = json!({
                 "into": { "target": { "of": "self" } },
@@ -38,27 +49,44 @@ fn filled(count: i32, radiant: bool, as_text: bool, simplest: bool) -> Script {
             if as_text {
                 args["asText"] = json!(true);
             }
+            if overload {
+                args["overloadKey"] = json!(OVERLOAD_KEY);
+            }
             vec![fuse_random_into(json_as(args))]
         })),
         ..Script::default()
     }
 }
 
+/// R6216002: the pool's simplest Fruits, and its Overload.
+pub(crate) fn overloading_smoothie(count: i32, radiant: bool) -> Script {
+    filled(count, radiant, true, true, true)
+}
+
+/// R767000: before R6216002, no Overload.
 pub(crate) fn simplest_smoothie(count: i32, radiant: bool) -> Script {
-    filled(count, radiant, true, true)
+    filled(count, radiant, true, true, false)
 }
 
 /// R767000: the whole pool's Fruits, as before R5560000.
 pub(crate) fn smoothie_before_5560(count: i32, radiant: bool) -> Script {
-    filled(count, radiant, true, false)
+    filled(count, radiant, true, false, false)
 }
 
 /// R767000: through v0.6.11d, `count` Fruits fused into the card (R3558003).
 pub(crate) fn smoothie_v0_6_11d(count: i32, radiant: bool) -> Script {
-    filled(count, radiant, false, false)
+    filled(count, radiant, false, false, false)
 }
 
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: overloading_smoothie(FRUITS, false),
+        radiant: overloading_smoothie(FRUITS, true),
+    }
+}
+
+/// R767000: before issue #6216 it had no Overload (R6216002); `KEPT_SCRIPTS` keeps it.
+pub fn script_before_6216() -> CardScripts {
     CardScripts {
         base: simplest_smoothie(FRUITS, false),
         radiant: simplest_smoothie(FRUITS, true),
@@ -83,15 +111,10 @@ pub fn script_v0_6_11d() -> CardScripts {
 
 #[cfg(test)]
 pub(crate) mod tests {
+    use super::ID;
+    use crate::testing::*;
     use jackioh_engine::subsystems::fuse::fused_ingredients;
     use jackioh_engine::subsystems::unit_text::unit_text_of;
-    use jackioh_engine::testkit::*;
-
-    use super::ID;
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
 
     /// Fruits that add cards to a hand and ask for no target.
     const ADDING_FRUITS: &[&str] = &[
@@ -119,7 +142,10 @@ pub(crate) mod tests {
     /// R4440006: the Fruits whose text `card` gained, in order; it is still `own`.
     pub(crate) fn fruits_in(s: &Scenario, card: &CardInstance, own: &str) -> Vec<String> {
         assert_eq!(card.def_id, own, "it stays itself");
-        assert!(fused_ingredients(s.state(), &card.def_id).is_none(), "it is no fusion");
+        assert!(
+            fused_ingredients(s.state(), &card.def_id).is_none(),
+            "it is no fusion"
+        );
         let gained = unit_text_of(card).expect("a filled Smoothie runs its Fruits' text");
         fused_ingredients(s.state(), &gained.def_id).expect("the Fruits' fusion, minted alone")
     }
@@ -142,7 +168,11 @@ pub(crate) mod tests {
             assert_eq!(def.type_, CardType::Spell, "{fruit}");
             assert!(set_ships(def.set), "{fruit}");
             assert!(
-                ![super::ID, crate::scripts::stinkyscape_plus::c018_large_smoothie::ID].contains(&fruit.as_str()),
+                ![
+                    super::ID,
+                    crate::scripts::stinkyscape_plus::c018_large_smoothie::ID
+                ]
+                .contains(&fruit.as_str()),
                 "{fruit}: never a Smoothie"
             );
         }
@@ -186,7 +216,10 @@ pub(crate) mod tests {
                     fruits_in(&s, &card, id)
                 })
                 .collect();
-            assert!(picks.iter().any(|fruit| complexity_of(fruit) > level), "{picks:?}");
+            assert!(
+                picks.iter().any(|fruit| complexity_of(fruit) > level),
+                "{picks:?}"
+            );
         });
     }
 
@@ -245,12 +278,19 @@ pub(crate) mod tests {
         let mine = serde_json::to_value(s.view(P1)).unwrap_or_default();
         let shown = mine["you"]["hand"]
             .as_array()
-            .and_then(|hand| hand.iter().find(|entry| entry["instanceId"] == card.id.as_str()).cloned())
+            .and_then(|hand| {
+                hand.iter()
+                    .find(|entry| entry["instanceId"] == card.id.as_str())
+                    .cloned()
+            })
             .expect("in its owner's hand");
         assert_eq!(shown["defId"], ID);
         assert_eq!(shown["copies"]["defId"], gained.def_id.as_str());
         let theirs = serde_json::to_value(s.view(PlayerId::P2)).unwrap_or_default();
-        assert!(!theirs.to_string().contains(&gained.def_id), "the opponent reads no Fruit");
+        assert!(
+            !theirs.to_string().contains(&gained.def_id),
+            "the opponent reads no Fruit"
+        );
     }
 
     /// R4440006: played, it does its Fruits' effects, plays no Fruit and lands as itself, record reset (R215).
@@ -268,14 +308,8 @@ pub(crate) mod tests {
         s.state_mut().players.p1.mana.current = MAX_MANA;
         let before = s.hand(P1).len();
         s.play(card.id.as_str(), json!({}));
-        let played: Vec<String> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CardPlayed { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let played: Vec<String> =
+            collect_events!(s.events(), GameEvent::CardPlayed { def_id, .. } => def_id.clone());
         for fruit in &fruits {
             assert!(!played.contains(fruit), "{fruit} is not played");
         }
@@ -288,6 +322,44 @@ pub(crate) mod tests {
             .expect("it lands in its owner's graveyard");
         assert_eq!(landed.def_id, ID);
         assert!(unit_text_of(&landed).is_none(), "R215 resets its record");
+    }
+
+    /// R6216002: its caster's next-refresh rider once the Smoothie `id`, drawn and filled, is played: its
+    /// record pointed at Two Grapes, which asks no target, or (`filled` false) taken off.
+    pub(crate) fn rider_after_play(id: &str, seed: &str, filled: bool) -> i32 {
+        const TWO_GRAPES: &str = "classicplus-065";
+        let key = jackioh_engine::subsystems::unit_text::UNIT_TEXT_KEY;
+        let (mut s, card) = handed(seed, id, false);
+        let live = s.card_mut(card.id.as_str());
+        if filled {
+            let record = live
+                .memory
+                .get_mut(key)
+                .and_then(Value::as_object_mut)
+                .expect("filled");
+            record.insert("defId".to_string(), json!(TWO_GRAPES));
+        } else {
+            live.memory.shift_remove(key);
+        }
+        s.state_mut().players.p1.mana.current = MAX_MANA;
+        s.play(card.id.as_str(), json!({}));
+        s.state().players[P1].mana.next_turn_mod
+    }
+
+    /// R6216002: the Smoothie `id` Overloads by `overload` as it resolves, filled (its record's key) or not
+    /// (its own Cry); the kept script (R767000) by none.
+    pub(crate) fn overloads(id: &str, overload: i32, kept: CardScripts) {
+        for filled in [true, false] {
+            let seed = format!("r6216002-{id}-{filled}");
+            assert_eq!(rider_after_play(id, &seed, filled), -overload, "filled {filled}");
+            let before = crate::under_kept(id, kept.clone(), || rider_after_play(id, &seed, filled));
+            assert_eq!(before, 0, "kept, filled {filled}");
+        }
+    }
+
+    #[test]
+    fn r6216002_it_overloads_1_filled_or_not_and_the_kept_script_none() {
+        overloads(ID, 1, super::script_before_6216());
     }
 
     #[test]

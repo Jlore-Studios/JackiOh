@@ -1,10 +1,8 @@
-//! The opponent's reply (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md "The opponent's reply", SPEC §9.9): after a
-//! line hands the opponent the turn, the opponent swings by a fixed trading rule and ends its turn,
-//! every step a real `reduce` that costs one node, and the line is scored at the seat's next decision.
-//!
-//! Every board here is a `scenario()` with the AI as p1 on turn 9. The AI ends its turn through the
-//! reducer, which hands p2 its turn 10; `simulateReply` then plays p2's reply.
-//! #1036's tests also show the opponent using the Activates it can see and never a face-down one.
+//! The opponent's reply (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md "The opponent's reply", SPEC §9.9): after a line hands the
+//! opponent the turn, it swings by a fixed trading rule and ends its turn, every step a real `reduce`
+//! costing one node; the line is scored at the seat's next decision. Boards are `scenario()`s with the AI
+//! as p1 on turn 9, ended through the reducer so `simulateReply` plays p2's turn 10. #1036's tests also
+//! show the opponent using the Activates it can see, never a face-down one.
 
 use jackioh_ai::*;
 use jackioh_engine::config::{AI_DIFFICULTY, AI_TUTORIAL, DIFFICULTIES};
@@ -21,11 +19,8 @@ const LIBRARY: &[&str] = &["core-008", "core-011", "core-008", "core-011"];
 const PUNISH: &str = "classic-020";
 /// #98 Heroic Power, whose power is an `activate` (R752).
 const HEROIC: &str = "core-098";
-/// C #6 Cloaked Toe Cracker, the card that prints Cloaked.
 const CRACKER: &str = "classic-006";
-/// C+ #13 Mommy Barker, whose Radiant face is a 4/2 Reborn.
 const BARKER: &str = "classicplus-013";
-/// M #100 Greaser, a vanilla 7/7.
 const GREASER: &str = "meditative-100";
 
 fn spread(base: Value, over: Option<&Value>) -> Value {
@@ -42,7 +37,6 @@ fn body(literal: Value) -> ActionBody {
     json_as(literal)
 }
 
-/// p1's turn 9 with vanilla libraries on both sides, ended through the reducer: p2's turn 10.
 fn handed_over(setup: Value) -> GameState {
     jackioh_cards::register_all();
     let mut options = spread(
@@ -109,7 +103,6 @@ mod simulate_reply {
         assert_eq!(counter.used(), 2);
     }
 
-    /// p2's #45 Deft Duelist (4/3, Charge, Deft).
     fn duelist_of(state: &GameState) -> CardInstance {
         active_units_of(state, HUMAN)
             .into_iter()
@@ -159,12 +152,10 @@ mod simulate_reply {
         assert_eq!(reply.players[AI].hero.health, 30);
     }
 
-    /// #1796: kills a vanilla 4/4 rather than a Reborn 5/5, which comes straight back
     #[test]
     fn kills_a_vanilla_4_4_rather_than_a_reborn_5_5_that_comes_straight_back() {
-        // Professor Curvature's Radiant 6/6 kills either and survives. Mommy Barker's Radiant 4/2
-        // Reborn, buffed to 5/5, comes back at its printed 4/2 on 1 health (§4.5 step 4), so its kill
-        // removes less than Mr. Vanilla's does, and Mr. Vanilla's beats 6 to the face.
+        // Professor Curvature's Radiant 6/6 kills either and survives. Mommy Barker's Radiant 4/2 Reborn,
+        // buffed to 5/5, returns at its printed 4/2 on 1 health (§4.5 step 4): its kill removes less.
         let mut state = handed_over(json!({
             "p1": { "field": [{ "def": BARKER, "radiant": true }, "core-008"] },
             "p2": { "field": [{ "def": "core-077", "radiant": true }] },
@@ -226,8 +217,7 @@ mod simulate_reply {
         let menace = s.unit(HUMAN, 1).map(|card| card.id.clone()).unwrap_or_default();
         assert!(!hidden.contains(&menace));
 
-        // Flood bounces Midrange Menace. p1 has nothing left to do, so R82 ends its turn on the spot and
-        // p2 is into its turn 10, having drawn.
+        // Flood bounces Midrange Menace; p1 has nothing left to do, so R82 ends its turn (p2's turn 10).
         let flood = s.hand(AI).first().map(|card| card.id.clone()).unwrap_or_default();
         let ended = act(
             s.state(),
@@ -240,7 +230,6 @@ mod simulate_reply {
 
         let reply = simulate_reply(&ended, AI, &create_node_counter(40, None), &hidden, Prices::NONE)
             .expect("a reply");
-        // Midrange Menace came back; the Mr. Vanilla p2 held from the start stayed in its hand.
         assert!(on_field(&reply, HUMAN, "core-019"));
         assert!(!on_field(&reply, HUMAN, "core-008"));
 
@@ -306,7 +295,6 @@ mod reply_score {
             &hidden_card_ids(&ended, AI),
             Prices::NONE,
         );
-        // A finalist's score: the hand eval alone (R4159000).
         assert_eq!(
             score,
             Some(
@@ -318,9 +306,8 @@ mod reply_score {
         assert_eq!(after.players[AI].hero.health, 26);
     }
 
-    /// R4159000, R1010002, R1012001, R1012002, R1012003, R3479000: with the learned evaluation retired, a
-    /// replied finalist is scored by the hand eval alone at every tier, the tutorial opponent's among
-    /// them: no network corrects it, at no share and for no seat, whatever cards its view names.
+    /// R4159000, R1010002, R1012001, R1012002, R1012003, R3479000: a replied finalist is scored by
+    /// the hand eval alone at every tier, the tutorial opponent's included.
     #[test]
     fn r4159000_r1010002_r1012001_r1012002_r1012003_r3479000_a_finalist_is_scored_by_the_hand_eval_alone() {
         jackioh_cards::register_all();
@@ -418,7 +405,6 @@ mod reply_score {
 mod duos_life_r964000 {
     use super::*;
 
-    /// The AI's seat as a Duos seat with a full 20 pool, `spent` or not.
     fn with_pool(state: &GameState, spent: bool) -> GameState {
         let mut out = state.clone();
         out.players[AI].duos = Some(DuosLife {
@@ -448,8 +434,7 @@ mod duos_life_r964000 {
 mod visible_activations {
     use super::*;
 
-    /// What `reply_score` gives a passed line that the opponent's reply wins: its loss, less the
-    /// crystals it left unspent, exactly as `reply_score` sums it.
+    /// What `reply_score` gives a passed line the opponent's reply wins: its loss less the unspent crystals.
     fn loss_score(state: &GameState) -> Option<f64> {
         let unspent = state.players[AI].turn_log.unspent_at_end.unwrap_or(0);
         Some(-AI_EVAL.win + f64::from(TURN + 1) - AI_EVAL.unspent_mana * f64::from(unspent))
@@ -459,8 +444,8 @@ mod visible_activations {
         state.result.map(|result| result.winner)
     }
 
-    /// p2 sets a Cloaked Toe Cracker face-down by its Cloaked on its turn 8, and both seats end their
-    /// turns: p2's turn 10, its set card's Reveal on offer (R783006).
+    /// p2 sets a Cloaked Toe Cracker face-down on turn 8; both seats end their turns: its Reveal is on
+    /// offer on p2's turn 10 (R783006).
     fn cracker_set() -> GameState {
         jackioh_cards::register_all();
         let s = scenario(json!({
@@ -504,7 +489,6 @@ mod visible_activations {
         back
     }
 
-    /// Whether p2 may Reveal its set card `id` (R783006).
     fn reveal_offered(state: &GameState, id: &str) -> bool {
         legal_actions(state, HUMAN).iter().any(|action| {
             matches!(action, ActionBody::Activate { instance_id, ability, .. }
@@ -611,15 +595,11 @@ mod visible_activations {
         assert_eq!(winner(&reply), Some(Winner::from(HUMAN)));
     }
 
-    /// #8 Mr. Vanilla, a vanilla 4/4.
     const VANILLA: &str = "core-008";
-    /// S #52 Cannon mk3: "Activate: Deal 4 damage to an enemy Unit."
     const CANNON_V3: &str = "stinkyscape-052";
-    /// S #60 Cannon mk5: "Activate: Deal 8 damage to an enemy Unit.", enough to destroy a Greaser (S #56
-    /// Cannon mk4's 7 until issue #4783 took it to 6).
+    /// S #60 Cannon mk5: "Activate: Deal 8 damage to an enemy Unit."
     const CANNON_V5: &str = "stinkyscape-060";
 
-    /// The reply on `state` at the seat, given room for every step.
     fn replied(state: &GameState) -> GameState {
         simulate_reply(
             state,
@@ -631,8 +611,7 @@ mod visible_activations {
         .expect("a reply")
     }
 
-    /// R4515000: the four tries were the Cannon's first four targets, lanes 1 to 4, so the Greaser in
-    /// lane 5 read as out of its reach; now its best target comes first.
+    /// R4515000: the reply tries the Cannon's best target first, so the Greaser in lane 5 is in its reach.
     #[test]
     fn r4515000_a_cannon_v5_facing_five_units_destroys_the_most_valuable_in_lane_5() {
         let state = handed_over(json!({
@@ -647,9 +626,6 @@ mod visible_activations {
         );
     }
 
-    /// R4515000: facing four 3/6s, the first Cannon's (mk3, 4 damage) targets filled every try, so the
-    /// v5 behind it was never tried at lane 5; now each Cannon's best target is tried in turn, and the
-    /// v5's 8 damage on the Greaser is the opponent's best move.
     #[test]
     fn r4515000_of_two_cannons_the_reply_fires_the_second_at_the_lane_5_unit() {
         let state = handed_over(json!({
@@ -664,9 +640,6 @@ mod visible_activations {
         );
     }
 
-    /// R4515000: a card with two Activates (as a launched Starship or a fused card) had only its first
-    /// tried at four targets; now each ability's best target is, and its 7-damage gun destroys the
-    /// Greaser.
     #[test]
     fn r4515000_a_card_with_two_activates_has_both_tried_in_the_reply() {
         install_two_guns();
@@ -820,8 +793,6 @@ mod visible_activations {
 mod open_lethal_1634 {
     use super::*;
 
-    /// R5027000, B41, #1634: two attackers whose hits only together reach the seat's hero take the
-    /// face, not a kill worth more than one hit.
     #[test]
     fn r5027000_takes_a_lethal_that_needs_both_attacks_over_a_kill_worth_more_than_one_hit() {
         let state = handed_over(json!({
@@ -840,8 +811,6 @@ mod open_lethal_1634 {
         assert_eq!(counter.used(), 2);
     }
 
-    /// R5027000, #4931: short of lethal the reply scores one hit at a time. At 20 the two 7/7s reach 14
-    /// together, so the reply is the kill, then a 7 at the face.
     #[test]
     fn r5027000_a_reply_short_of_lethal_plays_one_hit_at_a_time() {
         let state = handed_over(json!({
@@ -857,8 +826,8 @@ mod open_lethal_1634 {
         assert_eq!(reply.players[AI].hero.health, 13);
     }
 
-    /// R5027000, #1634: at 8 health with Mr. Vanilla against two 4-mana 7/7s, lethal only together, the
-    /// AI puts Mr. Vanilla in Defense Position, whose Taunt takes one swing, and survives the swing back.
+    /// R5027000: at 8 health against two 4-mana 7/7s (lethal only together) the AI puts Vanilla in
+    /// Defense, whose Taunt takes one swing, and survives the swing back.
     #[test]
     fn r5027000_decide_blocks_one_of_two_attackers_that_are_lethal_only_together() {
         let run = run_puzzle(
@@ -878,7 +847,6 @@ mod open_lethal_1634 {
 mod defense_switch_1696 {
     use super::*;
 
-    /// p2's unit `def_id` on its field.
     fn unit_of(state: &GameState, def_id: &str) -> CardInstance {
         active_units_of(state, HUMAN)
             .into_iter()
@@ -887,8 +855,8 @@ mod defense_switch_1696 {
             .expect("the unit is on p2's field")
     }
 
-    /// What p2's own evaluation gains by switching its unit `def_id` to Defense Position, or back to
-    /// Attack (R4433000), the seat swinging next: the comparison the reply's trial switch makes.
+    /// What p2's own evaluation gains by switching `def_id` to Defense or back to Attack (R4433000), the
+    /// seat swinging next: the reply's trial switch.
     fn switch_gain(state: &GameState, def_id: &str) -> f64 {
         let switch = ActionBody::SwitchPosition {
             instance_id: unit_of(state, def_id).id,
@@ -899,9 +867,8 @@ mod defense_switch_1696 {
             - evaluate(state, HUMAN, NextSwing::Enemy, &AI_EVAL)
     }
 
-    /// #1696: Mr. Vanilla's one attack is into the seat's Defense-Position wall, worth nothing, and the
-    /// seat's 7/7 in Attack Position would finish p2 at 7. Defense Position's Taunt takes that swing, so
-    /// p2 switches Mr. Vanilla to Defense and ends its turn.
+    /// #1696: Vanilla's one attack is into the seat's Defense wall (worth nothing) and the seat's 7/7 would
+    /// finish p2 at 7; Defense's Taunt takes that swing.
     #[test]
     fn switches_a_unit_with_no_attack_worth_making_to_defense_when_its_evaluation_prefers_it() {
         let state = handed_over(json!({
@@ -922,8 +889,7 @@ mod defense_switch_1696 {
         assert_eq!(counter.used(), 2);
     }
 
-    /// #1696: the seat's only unit is a Defense-Position wall, so there is no swing to stop and Defense
-    /// Position would only cost Mr. Vanilla half its attack: the trial switch is dropped.
+    /// #1696: the seat's only unit is a Defense wall: no swing to stop, so the trial switch is dropped.
     #[test]
     fn keeps_a_unit_with_no_attack_worth_making_in_attack_when_its_evaluation_prefers_that() {
         let state = handed_over(json!({
@@ -943,8 +909,8 @@ mod defense_switch_1696 {
         assert_eq!(counter.used(), 2);
     }
 
-    /// #1696, R49: Deft Duelist hits the open face and, its switch still unspent, goes to Defense
-    /// Position, where its Taunt takes the swing of the seat's 7/7 that would finish p2 at 7.
+    /// #1696, R49: Deft Duelist hits the open face, then its Taunt in Defense takes the swing of the seat's
+    /// 7/7 that would finish p2 at 7.
     #[test]
     fn a_deft_unit_that_attacked_switches_to_defense_with_the_switch_it_has_left() {
         let state = handed_over(json!({
@@ -962,7 +928,6 @@ mod defense_switch_1696 {
         assert_eq!(counter.used(), 3);
     }
 
-    /// The reply from `state` on a fresh twenty-node counter, with the nodes it used.
     fn replied(state: &GameState) -> (GameState, usize) {
         let counter = create_node_counter(20, None);
         let reply =
@@ -970,9 +935,8 @@ mod defense_switch_1696 {
         (reply, counter.used())
     }
 
-    /// R4187000: the seat's 7/7 would finish p2 at 7 next turn. Mr. Vanilla could hit the open face for
-    /// 4, but in Defense Position its Taunt takes the 7/7's swing, so p2 walls instead and the seat's
-    /// hero stays at 30.
+    /// R4187000: the seat's 7/7 would finish p2 at 7. Vanilla could hit the face for 4, but in Defense its
+    /// Taunt takes the swing: p2 walls and the seat's hero stays at 30.
     #[test]
     fn r4187000_a_plain_unit_walls_instead_of_swinging_at_the_face_when_the_seat_threatens_lethal() {
         let state = handed_over(json!({
@@ -990,7 +954,6 @@ mod defense_switch_1696 {
         assert_eq!(used, 3);
     }
 
-    /// R4187000: with the seat at 4, Mr. Vanilla's swing at the face wins, so p2 takes it before any wall.
     #[test]
     fn r4187000_a_winning_attack_is_still_taken_when_the_seat_threatens_lethal() {
         let state = handed_over(json!({
@@ -1005,8 +968,6 @@ mod defense_switch_1696 {
         assert_eq!(used, 1);
     }
 
-    /// R4187000: two Mr. Vanillas reach the seat's 8 only together, while either could wall the 7/7.
-    /// p2's attacks win together (`ready_gap`), so it walls nothing and swings both.
     #[test]
     fn r4187000_attacks_that_win_together_are_taken_before_any_wall() {
         let state = handed_over(json!({
@@ -1023,8 +984,6 @@ mod defense_switch_1696 {
         assert_eq!(used, 2);
     }
 
-    /// R4187000: at 8, p2 survives the 7/7, so no wall is offered: Mr. Vanilla hits the face as before,
-    /// for the same nodes.
     #[test]
     fn r4187000_off_lethal_the_reply_and_its_nodes_are_unchanged() {
         let state = handed_over(json!({
@@ -1041,9 +1000,8 @@ mod defense_switch_1696 {
         assert_eq!(used, 2);
     }
 
-    /// R4187000: the seat's 3/2 would finish p2 at 3, and Mr. Vanilla could wall it, but killing it
-    /// ends the threat and keeps Mr. Vanilla in Attack: p2's evaluation prefers the attack, tried with
-    /// the wall for one node more.
+    /// R4187000: the seat's 3/2 would finish p2 at 3 and Vanilla could wall it, but killing it ends the
+    /// threat and keeps Vanilla in Attack (p2's evaluation prefers it), tried with the wall one node more.
     #[test]
     fn r4187000_an_attack_its_evaluation_prefers_goes_before_the_wall() {
         let state = handed_over(json!({
@@ -1061,9 +1019,8 @@ mod defense_switch_1696 {
         assert_eq!(used, 3);
     }
 
-    /// R4187000: the line ending on the first test's board is scored after a reply that walls, so the
-    /// board it is scored on no longer reads as lethal on board; the reply that swung at the face left it
-    /// there, `AI_EVAL.lethal_on_board` and all.
+    /// R4187000: a line ending on the first test's board is scored after a reply that walls, so it no
+    /// longer reads as lethal on board; a reply that swung at the face left it (`AI_EVAL.lethal_on_board`).
     #[test]
     fn r4187000_the_board_a_line_is_scored_on_after_the_reply_carries_no_lethal_on_board() {
         let end = handed_over(json!({
@@ -1107,9 +1064,8 @@ mod defense_switch_1696 {
         assert!((carried(&unwalled) - AI_EVAL.lethal_on_board).abs() < 1e-9);
     }
 
-    /// R4433000: the seat's board is empty, so nothing punishes p2's Greaser for leaving Defense
-    /// Position: p2 switches it back to Attack and ends its turn. The switch spent its exertion, so the
-    /// seat's hero is untouched; one node for the switch tried, one for the endTurn.
+    /// R4433000: the seat's board is empty, so nothing punishes p2's Greaser for leaving Defense: it
+    /// switches to Attack and ends its turn (the switch spent its exertion; one node each).
     #[test]
     fn r4433000_switches_a_unit_without_deft_back_to_attack_when_nothing_is_worth_making() {
         let state = handed_over(json!({ "p2": { "field": [{ "def": GREASER, "position": "DEF" }] } }));
@@ -1124,9 +1080,6 @@ mod defense_switch_1696 {
         assert_eq!(used, 2);
     }
 
-    /// R4433000: the seat's 7/7 would finish p2 at 7 next turn but for the Taunt of p2's Greaser in
-    /// Defense Position, so the trial switch back is dropped (its own evaluation prefers standing
-    /// still) and the Greaser stays walled, for the same two nodes.
     #[test]
     fn r4433000_leaves_the_unit_in_defense_while_its_taunt_holds_back_the_seats_lethal() {
         let state = handed_over(json!({
@@ -1145,9 +1098,6 @@ mod defense_switch_1696 {
         assert_eq!(used, 2);
     }
 
-    /// R4433000: the AI at 7 holds Mr. Vanilla in Defense Position against p2's Greaser in Defense.
-    /// Read as a wall that stays a wall, the Greaser threatened nothing, and the AI switched Mr. Vanilla
-    /// out to Attack; expecting the switch back, it keeps its Taunt between the Greaser and its face.
     #[test]
     fn r4433000_decide_keeps_its_taunt_blocker_against_a_defense_unit_that_will_switch_back() {
         let run = run_puzzle(
@@ -1172,20 +1122,17 @@ mod defense_switch_1696 {
     }
 }
 
-/// R4810000: the reply's step caps. `ARMORY`'s free Activate ♾️ gains its controller's hero 1 Armor, a
-/// use the opponent's evaluation always prefers to standing still, so it takes every step it is let.
+/// R4810000: the reply's step caps. `ARMORY`'s free Activate ♾️ gains its controller's hero 1 Armor, which
+/// the opponent's evaluation always prefers to standing still, so it takes every step it is let.
 mod step_caps_r4810000 {
     use jackioh_engine::config::HERO_HEALTH;
 
     use super::*;
 
-    /// A test-only Field Spell token, "Activate ♾️: Gain 1 Armor.", free.
     const ARMORY: &str = "ai-test-armory";
-    /// #8 Mr. Vanilla, a vanilla 4/4.
     const VANILLA: &str = "core-008";
     /// S #66 Miner mk5: "Activate 5: Gain a random Stinkyscape Resource" (R1872000).
     const MINER: &str = "stinkyscape-066";
-    /// A 1/1 with Windfury: two attacks a turn.
     const WINDFURY: &str = "stand-in (1) 1/1 Windfury";
 
     fn armory_def() -> CardDef {
@@ -1228,7 +1175,6 @@ mod step_caps_r4810000 {
         register_scripts(scripts);
     }
 
-    /// p2's reply on 600 nodes, and the nodes it used.
     fn replied(state: &GameState) -> (GameState, usize) {
         let counter = create_node_counter(600, None);
         let reply =
@@ -1236,9 +1182,6 @@ mod step_caps_r4810000 {
         (reply, counter.used())
     }
 
-    /// A free Activate with no limit to its uses takes `AI_REPLY.play_steps` of the reply's steps and no
-    /// more, so the three 4/4s still swing for the AI's 12 health: on 3a83bd7 it took all twelve and the
-    /// line read as survived.
     #[test]
     fn r4810000_a_free_activate_takes_at_most_play_steps_so_the_lethal_attacks_still_come() {
         install_armory();
@@ -1259,9 +1202,6 @@ mod step_caps_r4810000 {
         );
     }
 
-    /// Ten Windfury attacks are more than the steps the Armor uses leave: the reply makes the attacks
-    /// its steps allow and then ends the opponent's turn, so the line is scored at the AI's next main
-    /// phase, as every other reply's is.
     #[test]
     fn r4810000_a_reply_whose_steps_run_out_still_ends_the_opponents_turn() {
         install_armory();
@@ -1288,8 +1228,6 @@ mod step_caps_r4810000 {
         );
     }
 
-    /// The issue's board: beside S #66 Miner mk5, whose every use gains a Resource the reply then
-    /// plays, the three 4/4s still swing for the AI's 12 health, as they do without it.
     #[test]
     fn r4810000_beside_a_miner_v5_the_reply_still_makes_its_lethal_attacks() {
         for field in [
@@ -1314,31 +1252,26 @@ mod step_caps_r4810000 {
     }
 }
 
-/// R4809000: a step of the reply whose surcharge the node counter cannot pay cuts the reply
-/// (`simulate_reply` answers `None`, as for a spent counter) instead of being skipped, which reads as
-/// an opponent who passed its turn or held a play back. R4809001: the My Pawn surcharge is charged only
-/// for an attack the trap would answer, one its own projection calls lethal (`subsystems::is_lethal`).
+/// R4809000: a reply step whose surcharge the node counter cannot pay cuts the reply (`simulate_reply`
+/// answers `None`, as for a spent counter) rather than being skipped, which reads as a passing opponent.
+/// R4809001: the My Pawn surcharge is charged only for an attack the trap would answer, one its own
+/// projection calls lethal (`subsystems::is_lethal`).
 mod surcharge_r4809000 {
     use indexmap::IndexSet;
 
     use super::super::support::unit;
     use super::*;
 
-    /// #96 My Pawn, the `AI_SEARCH.ai_turn_trap_ids` card.
     const MY_PAWN: &str = "core-096";
-    /// #8 Mr. Vanilla, a vanilla 4/4.
     const VANILLA: &str = "core-008";
-    /// #67 Zoomerbin Oomen, a 1/2, set here in Defense Position, which gives it Taunt (§4.1).
+    /// #67 Zoomerbin Oomen, a 1/2, set in Defense (Taunt, §4.1).
     const OOMEN: &str = "core-067";
-    /// C+ #64 Mulch Muncher, a 9/9 with Rush and Trample.
     const MUNCHER: &str = "classicplus-064";
-    /// #97 Zephrys, an `AI_SEARCH.expensive_def_ids` card.
     const ZEPHRYS: &str = "core-097";
     /// M #71 Pareto Optimality, the Field Spell whose controller judges the other side's plays.
     const PARETO: &str = "meditative-071";
     /// Nodes the reply's steps fit in, but not a 40- or 100-node surcharge.
     const SHORT: usize = 30;
-    /// Nodes that pay a My Pawn surcharge.
     const ROOMY: usize = 400;
 
     fn reply(state: &GameState, nodes: usize, hidden: &IndexSet<String>) -> Option<GameState> {

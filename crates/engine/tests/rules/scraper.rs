@@ -19,7 +19,7 @@ use jackioh_engine::wire::{CardType, HandView, Keyword, SetName};
 
 use crate::rules::fixtures::damage_combat::{bolt, gambit, grunt, playing};
 use crate::rules::fixtures::harness::{
-    Bench, by, in_hand, live, live_mut, put, run_effect, set_library, sink_for, slot,
+    Bench, by, in_hand, live, live_mut, put, put_at, run_effect, set_library, sink_for, slot,
 };
 
 fn first(cards: Vec<CardInstance>) -> CardInstance {
@@ -171,7 +171,7 @@ fn r4592003_a_revealed_hand_is_in_the_view_and_breaks_no_invariant() {
     let mut state = playing("scraper-revealed-hand");
 
     // A spy on P1's field that reveals the opponent's hand.
-    let _spy = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), json!({}));
+    let _spy = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
     let mut scripts = registered_scripts().clone();
     scripts.insert(
         grunt.id.clone(),
@@ -374,12 +374,12 @@ fn r4592005_library_copies_carry_the_cost_rider() {
 #[test]
 fn r4592006_keywords_copied_are_printed_and_granted_never_brittle_or_a_spent_shield() {
     let mut state = playing("scraper-keyword-copy");
-    let enemy = put(&mut state, &grunt.id, slot(P2, Row::Units, 1), json!({}));
+    let enemy = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
     let enemy_live = live_mut(&mut state, &enemy.id);
     enemy_live.granted_keywords = vec![Keyword::Taunt, Keyword::DivineShield, Keyword::Brittle { n: 2 }];
     enemy_live.divine_shield_spent = Some(true);
 
-    let friendly = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), json!({}));
+    let friendly = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
 
     let mut sink = sink_for(&mut state);
     apply_effects(
@@ -400,12 +400,12 @@ fn r4592006_keywords_copied_are_printed_and_granted_never_brittle_or_a_spent_shi
 #[test]
 fn r4592007_a_transform_into_a_copy_keeps_r57_riders_and_immutable_refuses() {
     let mut state = playing("scraper-transform-copy");
-    let enemy = put(&mut state, &grunt.id, slot(P2, Row::Units, 1), json!({}));
+    let enemy = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
     let enemy_live = live_mut(&mut state, &enemy.id);
     enemy_live.buffs.attack = 2;
     enemy_live.buffs.health = 2;
 
-    let friendly = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), json!({}));
+    let friendly = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
 
     run_effect(
         &mut state,

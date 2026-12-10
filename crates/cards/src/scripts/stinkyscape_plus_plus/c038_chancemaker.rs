@@ -1,4 +1,5 @@
-//! Chancemaker (S++ #38): when launched, roll a lucky d12; the Starship gains +X/+X.
+//! SPEC §8.15 S++ #38 Chancemaker (R1852000, R987, R5687001).
+//! When launched, roll a lucky d12; the Starship gains +X/+X.
 
 use jackioh_engine::prelude::*;
 
@@ -39,13 +40,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{built_starship, filler, launch_starship, scenario};
 
-    const FILLER: &str = "core-005";
     const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: a Starship Piece with Pierce, no text.
     const SIDES: i32 = 12;
     const SEEDS: usize = 8;
@@ -91,7 +89,7 @@ mod tests {
     }
 
     #[test]
-    fn b51_its_faces_are_2_2_lucky_1_and_4_4_lucky_2() {
+    fn its_faces_are_2_2_lucky_1_and_4_4_lucky_2() {
         for (radiant, size, lucky) in [(false, 2, "Lucky 1"), (true, 4, "Lucky 2")] {
             let mut s = scenario(json!({
                 "seed": "chancemaker-faces",
@@ -113,7 +111,7 @@ mod tests {
     }
 
     #[test]
-    fn b51_launched_its_starship_gains_x_x_where_x_is_a_d12_face() {
+    fn r5687001_launched_its_starship_gains_x_x_where_x_is_a_d12_face() {
         for seed in 0..SEEDS {
             let (_, attack, health) = launched(&format!("chancemaker-{seed}"), false);
             assert_eq!(attack, health, "seed {seed}: +X/+X");
@@ -125,7 +123,7 @@ mod tests {
     }
 
     #[test]
-    fn b51_radiant_launched_its_starship_gains_2x_2x() {
+    fn r5687001_radiant_launched_its_starship_gains_2x_2x() {
         for seed in 0..SEEDS {
             let (_, attack, health) = launched(&format!("chancemaker-radiant-{seed}"), true);
             assert_eq!(attack, health, "seed {seed}: +2X/+2X");
@@ -138,7 +136,7 @@ mod tests {
     }
 
     #[test]
-    fn b51_at_lucky_1_the_d12_keeps_the_highest_of_two_rolls() {
+    fn r987_at_lucky_1_the_d12_keeps_the_highest_of_two_rolls() {
         for seed in 0..SEEDS {
             let (s, attack, _) = launched(&format!("chancemaker-roll-{seed}"), false);
             let rolls = d12_rolls(s.last_events());
@@ -155,7 +153,7 @@ mod tests {
     }
 
     #[test]
-    fn b51_radiant_at_lucky_2_the_d12_keeps_the_highest_of_three_rolls() {
+    fn r987_radiant_at_lucky_2_the_d12_keeps_the_highest_of_three_rolls() {
         for seed in 0..SEEDS {
             let (s, attack, _) = launched(&format!("chancemaker-roll-radiant-{seed}"), true);
             let rolls = d12_rolls(s.last_events());
@@ -172,7 +170,7 @@ mod tests {
     }
 
     #[test]
-    fn b51_played_it_rolls_nothing() {
+    fn played_it_rolls_nothing() {
         let mut s = scenario(json!({
             "seed": "chancemaker-played",
             "p1": { "hand": [ID, FILLER], "library": filler(4), "mana": 10 },
@@ -185,7 +183,7 @@ mod tests {
     }
 
     #[test]
-    fn b51_the_fusion_alone_rolls_nothing() {
+    fn the_fusion_alone_rolls_nothing() {
         let (s, ship) = built_starship(
             "chancemaker-dormant",
             json!([{ "def": ID, "lane": 1 }]),
@@ -202,7 +200,7 @@ mod tests {
     }
 
     #[test]
-    fn b51_a_chancemaker_on_the_field_gives_another_starships_launch_nothing() {
+    fn a_chancemaker_on_the_field_gives_another_starships_launch_nothing() {
         let (mut s, ship) = built_starship(
             "chancemaker-standing",
             json!([{ "def": AP_ROUNDS, "lane": 1 }]),

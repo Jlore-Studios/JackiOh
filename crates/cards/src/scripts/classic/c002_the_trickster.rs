@@ -38,23 +38,14 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TRICKSTER: &str = "classic-002";
     const TWO_TRAP: &str = "classic-052"; // Final Gambit: a Trap that answers nothing these tests do
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
     const TESLA: &str = "classic-005"; // Tesla: a Field Trap
     const FIELD_SPELL: &str = "stand-in (3) Field Spell";
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
     const WARDRUM: &str = "classicplus-037"; // Wardrum: casts a copy of a Trap played this turn
-
-    use crate::js;
 
     fn cost_of(s: &Scenario, card: &str) -> i32 {
         effective_cost(s.state(), s.card(card), Default::default())

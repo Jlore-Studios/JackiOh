@@ -41,12 +41,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FELINOR: &str = "felinorsvshumans-057-4";
     const TARGET: &str = "stand-in (1) 1/20";
@@ -120,6 +115,27 @@ mod tests {
         fn deals_10_while_you_control_a_felinor() {
             let mut s = board(true, json!([FELINOR]), json!([]));
             assert_eq!(health_after_the_hit(&mut s), 20 - 10);
+        }
+
+        #[test]
+        fn an_enemy_felinor_is_none_of_yours() {
+            let mut s = board(true, json!([OTHER]), json!([{ "def": FELINOR, "lane": 2 }]));
+            assert_eq!(health_after_the_hit(&mut s), 20 - 6);
+        }
+
+        #[test]
+        fn r923_a_unit_granted_the_felinor_tag_counts() {
+            let mut s = board(true, json!([OTHER]), json!([]));
+            let other = s.unit_at(P1, 1);
+            s.card_mut(&other).granted_tags = Some(vec![Tag::Felinor]);
+            assert_eq!(health_after_the_hit(&mut s), 20 - 10);
+        }
+
+        #[test]
+        fn r81_it_may_hit_a_hero() {
+            let mut s = board(true, json!([FELINOR]), json!([]));
+            s.play(ID, pick::targets(pick::hero("p2")));
+            s.expect_health(P2, HERO_HEALTH - 10);
         }
     }
 }

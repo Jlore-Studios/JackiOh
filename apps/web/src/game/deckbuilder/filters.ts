@@ -27,7 +27,7 @@ import type { CatalogSnapshot, Collection } from "@jackioh/validator";
 
 import { chineseDef, readerName, readerTerms } from "../../cards/chinese.ts";
 import { isGlitch } from "../../cards/glitch.ts";
-import { DEFAULT_LOCALE, getLocale } from "../../i18n/i18n.ts";
+import { DEFAULT_LOCALE, getLocale, type Locale } from "../../i18n/i18n.ts";
 import { foldForSearch } from "../../i18n/searchFold.ts";
 import { PATCH_LOG } from "../../patches/ribbon.ts";
 import { poolFrom } from "./loadout.ts";
@@ -375,13 +375,12 @@ function compareNumbers(left: number, right: number): number {
 
 /** R711000: the language names are compared in: the reader's, or for English the browser's own
  *  (stats.tsx compares its names the same way). */
-function collationTag(): string | undefined {
-  const locale = getLocale();
+function collationTag(locale: Locale): string | undefined {
   return locale === DEFAULT_LOCALE ? undefined : locale;
 }
 
-function compareNames(left: CardDef, right: CardDef): number {
-  return readerName(left).localeCompare(readerName(right), collationTag(), { sensitivity: "base" });
+function compareNames(left: CardDef, right: CardDef, locale: Locale): number {
+  return readerName(left).localeCompare(readerName(right), collationTag(locale), { sensitivity: "base" });
 }
 
 /** Issue #3734: the position of the patch of `PATCH_LOG` that added each card, so a later patch is a larger number;
@@ -394,7 +393,12 @@ function addedAt(def: CardDef): number {
   return ADDED_AT.get(def.id) ?? -1;
 }
 
-function comparePrimary(key: "cost" | "name" | "rarity" | "type" | "set" | "newest", left: CardDef, right: CardDef): number {
+function comparePrimary(
+  key: "cost" | "name" | "rarity" | "type" | "set" | "newest",
+  left: CardDef,
+  right: CardDef,
+  locale: Locale,
+): number {
   switch (key) {
     case "set":
       return compareNumbers(ALMANAC_SETS.indexOf(left.set), ALMANAC_SETS.indexOf(right.set));
@@ -404,7 +408,7 @@ function comparePrimary(key: "cost" | "name" | "rarity" | "type" | "set" | "newe
     case "cost":
       return compareNumbers(costOrder(left.cost), costOrder(right.cost));
     case "name":
-      return compareNames(left, right);
+      return compareNames(left, right, locale);
     case "rarity":
       return compareNumbers(RARITY_ORDER.indexOf(left.rarity), RARITY_ORDER.indexOf(right.rarity));
     case "type":
@@ -413,10 +417,10 @@ function comparePrimary(key: "cost" | "name" | "rarity" | "type" | "set" | "newe
 }
 
 /** Ties, always ascending whatever `dir` says: cost, then name, then the numeric catalog index. */
-function compareTies(left: CardDef, right: CardDef): number {
+function compareTies(left: CardDef, right: CardDef, locale: Locale): number {
   const byCost = compareNumbers(costOrder(left.cost), costOrder(right.cost));
   if (byCost !== 0) return byCost;
-  const byName = compareNames(left, right);
+  const byName = compareNames(left, right, locale);
   if (byName !== 0) return byName;
   // §5: `index` is "43" or "51.1", so it compares as a number.
   return compareNumbers(Number.parseFloat(left.index), Number.parseFloat(right.index));
@@ -432,6 +436,7 @@ export function sortPool(
   catalog: CatalogSnapshot,
   sort: PoolSort,
   winRates?: ReadonlyMap<string, CardWinRateInfo>,
+  locale: Locale = getLocale(),
 ): string[] {
   const flip = sort.dir === "desc" ? -1 : 1;
   return [...ids].sort((leftId, rightId) => {
@@ -451,7 +456,7 @@ export function sortPool(
         const byRate = compareNumbers(leftRate.winRate, rightRate.winRate) * flip;
         if (byRate !== 0) return byRate;
       }
-      return compareTies(left, right);
+      return compareTies(left, right, locale);
     }
 
     if (sort.key === "attack" || sort.key === "health") {
@@ -463,12 +468,12 @@ export function sortPool(
         const byStat = compareNumbers(leftStat, rightStat) * flip;
         if (byStat !== 0) return byStat;
       }
-      return compareTies(left, right);
+      return compareTies(left, right, locale);
     }
 
-    const primary = comparePrimary(sort.key, left, right) * flip;
+    const primary = comparePrimary(sort.key, left, right, locale) * flip;
     if (primary !== 0) return primary;
-    return compareTies(left, right);
+    return compareTies(left, right, locale);
   });
 }
 
@@ -482,8 +487,9 @@ export function visiblePool(
   filter: PoolFilter,
   sort: PoolSort,
   winRates?: ReadonlyMap<string, CardWinRateInfo>,
+  locale: Locale = getLocale(),
 ): readonly string[] {
-  return filteredAndSorted(poolFrom(catalog, filter.ownedOnly ? collection : null), catalog, filter, sort, winRates);
+  return filteredAndSorted(poolFrom(catalog, filter.ownedOnly ? collection : null), catalog, filter, sort, winRates, locale);
 }
 
 /**
@@ -496,8 +502,9 @@ export function almanacPool(
   filter: PoolFilter,
   sort: PoolSort,
   winRates?: ReadonlyMap<string, CardWinRateInfo>,
+  locale: Locale = getLocale(),
 ): readonly string[] {
-  return filteredAndSorted(almanacShelf(catalog.cards), catalog, filter, sort, winRates);
+  return filteredAndSorted(almanacShelf(catalog.cards), catalog, filter, sort, winRates, locale);
 }
 
 /**
@@ -512,8 +519,9 @@ export function collectionPool(
   ownership: Ownership,
   filter: PoolFilter,
   sort: PoolSort,
+  locale: Locale = getLocale(),
 ): readonly string[] {
-  const ids = filteredAndSorted(shelf, catalog, filter, sort);
+  const ids = filteredAndSorted(shelf, catalog, filter, sort, undefined, locale);
   if (ownership === "all") return ids;
   return ids.filter((id) => owned.has(id) === (ownership === "owned"));
 }
@@ -524,12 +532,13 @@ function filteredAndSorted(
   filter: PoolFilter,
   sort: PoolSort,
   winRates?: ReadonlyMap<string, CardWinRateInfo>,
+  locale: Locale = getLocale(),
 ): readonly string[] {
   const kept = shelf.filter((id) => {
     const def = catalog.cards[id];
     return def !== undefined && matchesFilter(def, filter);
   });
-  return sortPool(kept, catalog, sort, winRates);
+  return sortPool(kept, catalog, sort, winRates, locale);
 }
 
 /** Per-bucket card counts for a deck's mana curve. Ids the catalog does not know are skipped. */
@@ -559,7 +568,7 @@ export function manaCurve(
  * The order a deck's list tiles are drawn in. Display only. What `save` sends is the draft in the
  * order the player built it, never this.
  */
-export function deckListOrder(cardIds: readonly string[], catalog: CatalogSnapshot): string[] {
+export function deckListOrder(cardIds: readonly string[], catalog: CatalogSnapshot, locale: Locale = getLocale()): string[] {
   return [...cardIds].sort((leftId, rightId) => {
     const left = catalog.cards[leftId];
     const right = catalog.cards[rightId];
@@ -570,7 +579,7 @@ export function deckListOrder(cardIds: readonly string[], catalog: CatalogSnapsh
     }
     const byCost = compareNumbers(costOrder(left.cost), costOrder(right.cost));
     if (byCost !== 0) return byCost;
-    const byName = compareNames(left, right);
+    const byName = compareNames(left, right, locale);
     if (byName !== 0) return byName;
     return leftId < rightId ? -1 : leftId > rightId ? 1 : 0;
   });

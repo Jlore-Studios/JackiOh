@@ -17,15 +17,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::filler;
+    use crate::testing::*;
 
     const STRATOS: &str = "stinkyscape-068";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: a Unit, Taunt
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
 
     fn kinds_of(keywords: &[Keyword]) -> Vec<String> {

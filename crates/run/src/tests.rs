@@ -36,9 +36,9 @@ fn won(hp: i32) -> RunAction {
     }
 }
 
-/// A player who always takes the first node it may step onto, wins every fight at 20 HP, takes every artifact, opens
-/// the first pack and keeps its first cards, extracts the first card at a mini-boss and nothing at the
-/// final boss, leaves shops, rests at campfires, walks away from events and takes the first blessing.
+/// A player who takes the first node, wins every fight at 20 HP, takes every artifact, keeps the first
+/// pack's first cards, extracts the first mini-boss card and nothing at the final boss, leaves shops, rests
+/// at campfires, walks away from events and takes the first blessing.
 fn autoplay(state: &RunState) -> RunAction {
     match &state.phase {
         RunPhase::Map => RunAction::Go {
@@ -100,6 +100,7 @@ fn the_map_holds_three_acts_each_ending_at_a_lone_boss_with_its_drop() {
     let content = content();
     let state = start(&content);
     assert_eq!(state.map.len(), RUN_ACTS * (RUN_ACT_ROWS + 1));
+    assert_eq!(state.map.len(), crate::config::RUN_MAP_ROWS);
     let bosses: Vec<usize> = (0..state.map.len())
         .filter(|r| state.map[*r].iter().any(|node| node.kind.is_boss()))
         .collect();
@@ -152,7 +153,6 @@ fn a_starting_deck_fits_its_levels_slots() {
             .contains("holds 10 cards")
     );
 
-    // Level 1 has no Epic slot but its one Anything slot.
     let epic = first_of(&content, PrintedRarity::Epic);
     let mythic = first_of(&content, PrintedRarity::Mythic);
     setup.starter.push(epic.clone());
@@ -224,7 +224,6 @@ fn a_run_starts_with_at_most_three_artifacts_worth_at_most_eight_points() {
         artifacts: vec!["temp-war-chest".into(), "temp-crown".into(), "temp-coupon".into()],
         ..RunUnlocks::default()
     };
-    // Gold 3 + Silver 2 + Bronze 1 = 6.
     setup.artifacts = vec!["temp-greedy".into(), "temp-wide-net".into(), "temp-picky".into()];
     assert_eq!(run_check_setup(&setup, &all, &content), Ok(()));
     setup.artifacts.push("temp-big-heart".into());
@@ -233,7 +232,6 @@ fn a_run_starts_with_at_most_three_artifacts_worth_at_most_eight_points() {
             .unwrap_err()
             .contains("at most 3")
     );
-    // Diamond 5 + Gold 3 + Silver 2 = 10.
     setup.artifacts = vec!["temp-crown".into(), "temp-greedy".into(), "temp-wide-net".into()];
     assert!(
         run_check_setup(&setup, &all, &content)
@@ -271,7 +269,6 @@ fn a_run_played_to_the_end_wins_and_its_file_folds_back_to_the_same_state() {
         "R3583001: {} fights on the route",
         end.stats.fights_won
     );
-    // R3584000: every won fight raised the max, and HP is refilled to it.
     let rests = log.iter().filter(|a| **a == RunAction::GainMaxHp).count() as i32;
     assert_eq!(
         end.max_hp_bonus,
@@ -285,7 +282,6 @@ fn a_run_played_to_the_end_wins_and_its_file_folds_back_to_the_same_state() {
         end.artifacts.iter().any(|a| a.id == "temp-final-relic"),
         "the final boss's drop"
     );
-    // One copy of a card a deck: the placeholder pool's 44 cards cap what 3 or 4 kept a fight would reach.
     assert!(end.deck.len() >= 30, "the deck grows: {}", end.deck.len());
 
     let file = RunFile {
@@ -304,7 +300,6 @@ fn an_old_heal_rest_reads_as_gain_max_hp_and_folds() {
     let setup = setup(&content);
     let (end, log) = play_out(&content, &setup);
     assert!(log.contains(&RunAction::GainMaxHp));
-    // New writes keep the new name: the alias reads only.
     assert_eq!(
         serde_json::to_value(RunAction::GainMaxHp).unwrap(),
         serde_json::json!({ "type": "gainMaxHp" })
@@ -314,7 +309,6 @@ fn an_old_heal_rest_reads_as_gain_max_hp_and_folds() {
         unlocks: RunUnlocks::default(),
         log,
     };
-    // What the device kept before #3644: the campfire screen sent `{ type: "heal" }`.
     let json = serde_json::to_string(&file)
         .unwrap()
         .replace("\"gainMaxHp\"", "\"heal\"");
@@ -344,7 +338,6 @@ fn the_final_boss_drop_cannot_be_extracted() {
 fn a_lost_fight_ends_the_run() {
     let content = content();
     let mut state = act(&start(&content), &content, RunAction::Go { col: 0 });
-    // R3584000: a bonus from a win earlier changes nothing about a loss.
     state.max_hp_bonus = RUN_WIN_MAX_HP;
     state.hp = run_max_hp(&state, &content);
     let lost = RunAction::FightOver {
@@ -361,7 +354,6 @@ fn a_lost_fight_ends_the_run() {
     assert!(run_reduce(&state, &content, &RunAction::Go { col: 0 }).is_err());
 }
 
-/// `state` played on by `autoplay` until it is back on the map.
 fn back_on_the_map(state: &RunState, content: &RunContent) -> RunState {
     let mut state = state.clone();
     while state.phase != RunPhase::Map {
@@ -445,14 +437,12 @@ fn r3583000_a_log_stepping_off_the_paths_does_not_fold() {
     );
 }
 
-/// The map's mini-boss rows, the first act's first.
 fn mini_boss_rows(state: &RunState) -> Vec<usize> {
     (0..state.map.len())
         .filter(|r| state.map[*r][0].kind == RunNodeKind::MiniBoss)
         .collect()
 }
 
-/// `state` in the fight on column 0 of `row`, as the walk to it would leave it.
 fn fighting_on(state: &RunState, row: usize) -> RunState {
     let mut state = state.clone();
     state.row = Some(row);
@@ -468,7 +458,6 @@ fn hold(state: &mut RunState, id: &str) {
     });
 }
 
-/// The artifact a won fight's reward offers.
 fn offered(state: &RunState) -> Option<String> {
     match &state.phase {
         RunPhase::Reward { artifact, .. } => artifact.clone(),
@@ -476,7 +465,6 @@ fn offered(state: &RunState) -> Option<String> {
     }
 }
 
-/// Whether a relic is one a roll may deal at `RUN_MINI_BOSS_DROP_TIER` or better.
 fn gold_or_better_player_relic(content: &RunContent, id: &str) -> bool {
     let def = passive_def(content, id).expect("an offered relic is in the content");
     matches!(def.kind, RunPassiveKind::Combat | RunPassiveKind::Economic)
@@ -581,10 +569,8 @@ fn r3286000_with_no_relic_left_to_offer_the_reward_has_none() {
     }
 }
 
-/// R3286000: a won mini-boss dealt no drop rolls Gold-or-better-or-nothing, never a lower relic,
-/// even with Bronze and Silver relics open. The deal leaves no drop exactly when no unheld
-/// Gold-or-better relic was left as the map was made, which the placeholder content never does,
-/// so this trims those relics from the content.
+/// R3286000: a won mini-boss dealt no drop rolls Gold-or-better-or-nothing, never a lower relic, even with
+/// Bronze and Silver open (trimming the Gold-or-better relics, which the deal never runs out of).
 #[test]
 fn r3286000_a_won_mini_boss_dealt_no_drop_rolls_gold_or_better_or_none() {
     let full = content();
@@ -672,7 +658,6 @@ fn a_campfire_gains_max_hp_makes_radiant_buffs_or_removes_two() {
     let content = content();
     let mut state = start(&content);
     state.phase = RunPhase::Campfire;
-    // HP outside a fight always equals the max, so the rise lands full; a rise is not healing.
     let rested = act(&state, &content, RunAction::GainMaxHp);
     assert_eq!(rested.max_hp_bonus, RUN_CAMPFIRE_MAX_HP);
     assert_eq!(rested.hp, RUN_MAX_HP + RUN_CAMPFIRE_MAX_HP);
@@ -691,10 +676,8 @@ fn a_campfire_gains_max_hp_makes_radiant_buffs_or_removes_two() {
 }
 
 #[test]
+// R3584000: a win of any kind adds `RUN_WIN_MAX_HP`, then refills HP; the refill is not healing.
 fn r3584000_a_won_fight_of_each_kind_raises_max_hp_and_refills() {
-    // R3584000: a win of any kind adds `RUN_WIN_MAX_HP` for the rest of the run, then refills HP
-    // to the new max, whatever the hero's final health was; the fight's damage is the max before
-    // minus the final health, and the refill is not healing.
     let content = content();
     for kind in [
         RunNodeKind::Fight,
@@ -717,7 +700,6 @@ fn r3584000_a_won_fight_of_each_kind_raises_max_hp_and_refills() {
 
 #[test]
 fn r3584000_a_second_win_stacks_on_the_first() {
-    // R3584000: each win adds its own `RUN_WIN_MAX_HP`.
     let content = content();
     let state = start(&content);
     let row: usize = (0..state.map.len())
@@ -733,8 +715,6 @@ fn r3584000_a_second_win_stacks_on_the_first() {
 
 #[test]
 fn r3584000_a_relic_or_blessing_max_hp_effect_stacks_on_the_bonus_once_per_level() {
-    // R3584000: `run_max_hp` is `RUN_MAX_HP`, plus the run's own bonus, plus the max-HP effects
-    // held; an artifact's counts once per level, a blessing's once.
     let content = content();
     let mut state = start(&content);
     state.max_hp_bonus = RUN_WIN_MAX_HP;
@@ -749,7 +729,6 @@ fn r3584000_a_relic_or_blessing_max_hp_effect_stacks_on_the_bonus_once_per_level
 
 #[test]
 fn r3584001_an_event_option_trades_max_hp_and_hp_follows_it() {
-    // R3584001: "Lose 5 max HP for 50 Coins" lowers the max by 5, and HP with it.
     let content = content();
     let mut state = start(&content);
     state.phase = RunPhase::Event {
@@ -768,7 +747,6 @@ fn r3584001_an_event_option_trades_max_hp_and_hp_follows_it() {
 
 #[test]
 fn r3584001_an_event_refused_below_one_max_hp_leaves_the_state_unchanged() {
-    // R3584001: an option that would leave max HP below 1 is refused, the state unchanged.
     let content = content();
     let mut state = start(&content);
     for _ in 0..5 {
@@ -788,13 +766,11 @@ fn r3584001_an_event_refused_below_one_max_hp_leaves_the_state_unchanged() {
     assert_eq!(state, before, "a refused option leaves the state unchanged");
 }
 
-/// R3584001: the floor is max HP 1, not 2: an option that leaves exactly 1 is taken, one that would leave 0 is
-/// refused.
+/// R3584001: the floor is max HP 1: an option leaving exactly 1 is taken, one leaving 0 refused.
 #[test]
 fn an_event_option_may_leave_exactly_one_max_hp() {
     let content = content();
     let mut state = start(&content);
-    // The stranger's second option costs 5 max HP: from a max of 6 it leaves 1.
     state.max_hp_bonus = 6 - RUN_MAX_HP;
     state.hp = 6;
     assert_eq!(run_max_hp(&state, &content), 6);
@@ -867,7 +843,6 @@ fn the_shop_prices_are_what_each_service_spends_with_a_discount_held_and_none_fo
         "the held coupon discounts"
     );
 
-    // What an action takes from the purse, as (Coins, Tickets).
     let spent = |action: RunAction| {
         let after = act(&state, &content, action);
         (state.coins - after.coins, state.tickets - after.tickets)
@@ -944,8 +919,8 @@ fn bosses_and_curses_multiply_the_score() {
 
 #[test]
 fn r2922001_every_placeholder_curse_and_combat_artifact_has_a_fight_effect_its_text_states() {
-    // R2922001: each placeholder curse and Combat artifact changes a fight, and its text says by how
-    // much; no other passive has a fight effect, and none says it changes nothing.
+    // R2922001: each placeholder curse and Combat artifact changes a fight, its text saying how; no other
+    // does.
     let content = content();
     let amount = |effect: RunFightEffect| match effect {
         RunFightEffect::EnemyHealth { n }
@@ -988,8 +963,7 @@ fn r2922001_every_placeholder_curse_and_combat_artifact_has_a_fight_effect_its_t
 
 #[test]
 fn r5243000_the_two_armor_artifacts_state_3_and_6_armor_for_each_level() {
-    // R5243000: Thick Skin gives 3 Armor a level and the Crown 6, sized for Armor that wears
-    // (R5183000), and each text states its amount.
+    // R5243000: Thick Skin gives 3 Armor a level and the Crown 6, sized for Armor that wears (R5183000).
     let content = content();
     let passive = |id: &str| content.passives.iter().find(|p| p.id == id).unwrap();
     let thick_skin = passive("temp-thick-skin");
@@ -1006,8 +980,8 @@ fn r5243000_the_two_armor_artifacts_state_3_and_6_armor_for_each_level() {
 
 #[test]
 fn placeholder_artifacts_with_a_map_effect_say_it_counts_for_each_level() {
-    // §15: an artifact's map effect counts once per level and a blessing's once, so each artifact's
-    // text states its amount "for each level", as R2922001's Combat texts do, and no blessing's does.
+    // §15: an artifact's map effect counts per level, a blessing's once, so artifact texts say "for each
+    // level" (as R2922001's Combat texts do) and no blessing's does.
     let content = content();
     let amount = |effect: RunEffect| match effect {
         RunEffect::KeepMore { n }
@@ -1056,11 +1030,10 @@ fn placeholder_artifacts_with_a_map_effect_say_it_counts_for_each_level() {
     }
 }
 
-// The mutation audit (#3513): each test below kills mutants `sh scripts/mutants.sh run` found
-// surviving, by asserting the value the spec states.
+// The mutation audit (#3513): each test below kills a mutant `sh scripts/mutants.sh run` left alive.
 
-/// A fresh run at row `rows` (1-based) whose stats hold `wins` (normal fights, elites, ghosts) and
-/// `report` (damage dealt, healing done, cards drawn): what the score tests below weigh.
+/// A fresh run at row `rows` (1-based) with `wins` (normal, elites, ghosts) and `report` (damage, healing,
+/// cards drawn) in its stats.
 fn scored_run(content: &RunContent, rows: usize, wins: (i32, i32, i32), report: (i32, i32, i32)) -> RunState {
     let (normal, elites, ghosts) = wins;
     let (dealt, healed, drawn) = report;
@@ -1078,8 +1051,8 @@ fn scored_run(content: &RunContent, rows: usize, wins: (i32, i32, i32), report: 
     state
 }
 
-/// §15.10: the score is `RUN_SCORE_ROW` per row reached, `RUN_SCORE_FIGHT` per win by its kind, and
-/// each point of the fights' reports at its own weight; every term counts once.
+/// §15.10: the score is `RUN_SCORE_ROW` per row, `RUN_SCORE_FIGHT` per win by kind, each report point at its
+/// weight.
 #[test]
 fn the_score_counts_every_row_win_and_report_point_at_its_own_weight() {
     let content = content();
@@ -1098,8 +1071,8 @@ fn the_score_counts_every_row_win_and_report_point_at_its_own_weight() {
     assert_eq!(run_score(&state, &content), expected);
 }
 
-/// DR9: the score's terms are its five weighted sums before the percents, each on its own, and with no
-/// boss beaten and no curse taken they add up to the score.
+/// DR9: the score's terms are its five weighted sums before the percents; with no boss and no curse they sum
+/// to the score.
 #[test]
 fn the_score_terms_are_its_weighted_sums_before_the_percents() {
     let content = content();
@@ -1128,8 +1101,7 @@ fn the_score_terms_are_its_weighted_sums_before_the_percents() {
     assert_eq!(terms.sum(), run_score(&state, &content));
 }
 
-/// §15.10: beating the final boss counts its win, then multiplies the score by
-/// `RUN_SCORE_FINAL_BOSS_PERCENT`.
+/// §15.10: the final boss counts its win, then multiplies the score by `RUN_SCORE_FINAL_BOSS_PERCENT`.
 #[test]
 fn the_final_boss_counts_its_win_then_multiplies_the_score() {
     let content = content();
@@ -1146,7 +1118,6 @@ fn the_final_boss_counts_its_win_then_multiplies_the_score() {
     );
 }
 
-/// §15.10: Embers are the score divided by `RUN_SCORE_PER_EMBER`, rounded down.
 #[test]
 fn embers_are_the_score_over_its_rate_rounded_down() {
     assert_eq!(run_embers(0), 0);
@@ -1155,7 +1126,6 @@ fn embers_are_the_score_over_its_rate_rounded_down() {
     assert_eq!(run_embers(4 * RUN_SCORE_PER_EMBER - 1), 3);
 }
 
-/// §15.4: a relic's map effect counts once per level: a Max HP relic at level 2 adds its HP twice.
 #[test]
 fn a_max_hp_relic_adds_its_hp_once_per_level() {
     let content = content();
@@ -1171,8 +1141,8 @@ fn a_max_hp_relic_adds_its_hp_once_per_level() {
     assert_eq!(run_max_hp(&state, &content), RUN_MAX_HP + n * level);
 }
 
-/// §15.3: a curse the content lacks is refused, and `run_create` refuses content that lacks a
-/// normal, elite, mini-boss or final-boss enemy, or an event.
+/// §15.3: a curse the content lacks is refused, as is content lacking a normal, elite, mini-boss or
+/// final-boss enemy or an event.
 #[test]
 fn an_unknown_curse_and_content_missing_an_enemy_tier_or_an_event_are_refused() {
     let content = content();
@@ -1201,8 +1171,7 @@ fn an_unknown_curse_and_content_missing_an_enemy_tier_or_an_event_are_refused() 
     assert!(refused.contains("no event"), "{refused}");
 }
 
-/// R4067000: a setup listing a curse twice is refused by the setup check, the create and the
-/// fold, naming the curse.
+/// R4067000: a setup listing a curse twice is refused by check, create and fold, naming it.
 #[test]
 fn r4067000_a_curse_listed_twice_is_refused() {
     let content = content();
@@ -1225,7 +1194,6 @@ fn r4067000_a_curse_listed_twice_is_refused() {
     assert!(refused.contains("is taken twice"), "{refused}");
 }
 
-/// R4067000: distinct curses are accepted as before, worth their points' sum in the score.
 #[test]
 fn r4067000_distinct_curses_are_accepted_unchanged() {
     let content = content();
@@ -1248,8 +1216,7 @@ fn r4067000_distinct_curses_are_accepted_unchanged() {
     );
 }
 
-/// §15.5: tiles are dealt by `RUN_TILE_WEIGHTS`: a roll under the first weight is the first item,
-/// and each weight after it takes the next span of rolls.
+/// §15.5: tiles are dealt by `RUN_TILE_WEIGHTS`: a roll under the first weight is the first item, and so on.
 #[test]
 fn a_weighted_draw_gives_each_item_its_own_span_of_rolls() {
     let rows = [('a', 2), ('b', 3), ('c', 4)];
@@ -1278,9 +1245,8 @@ fn a_weighted_draw_gives_each_item_its_own_span_of_rolls() {
     }
 }
 
-/// §15.5: a fight node is an Elite when its first roll is under `RUN_ELITE_PERCENT`, else a Ghost
-/// when its second is under `RUN_GHOST_PERCENT`, else a Fight: a roll at either percent is not under
-/// it.
+/// §15.5: a fight node is an Elite on a first roll under `RUN_ELITE_PERCENT`, else a Ghost on a second under
+/// `RUN_GHOST_PERCENT`, else a Fight; a roll at a percent is not under it.
 #[test]
 fn a_fight_node_is_an_elite_or_a_ghost_on_a_roll_under_its_percent() {
     let (mut at_elite, mut at_ghost) = (false, false);
@@ -1305,8 +1271,7 @@ fn a_fight_node_is_an_elite_or_a_ghost_on_a_roll_under_its_percent() {
     assert!(at_elite && at_ghost, "a roll at each percent came up");
 }
 
-/// §15.7: a won fight offers a relic on a roll under `RUN_ARTIFACT_PERCENT` of its kind, and never on
-/// a roll at it.
+/// §15.7: a won fight offers a relic on a roll under `RUN_ARTIFACT_PERCENT`, never at it.
 #[test]
 fn a_fights_relic_comes_on_a_roll_under_its_percent_not_at_it() {
     let content = content();
@@ -1330,8 +1295,7 @@ fn a_fights_relic_comes_on_a_roll_under_its_percent_not_at_it() {
     assert!(offer(cursor_at(percent - 1)).is_some());
 }
 
-/// §15.8: a chest holds `RUN_CHEST_COINS` and `RUN_CHEST_TICKETS`; §15.10's stats count what it paid
-/// and that it was opened.
+/// §15.8: a chest holds `RUN_CHEST_COINS` and `RUN_CHEST_TICKETS`; §15.10 counts what it paid.
 #[test]
 fn a_chest_pays_its_coins_and_tickets_and_the_stats_count_them() {
     let content = content();
@@ -1357,8 +1321,7 @@ fn a_chest_pays_its_coins_and_tickets_and_the_stats_count_them() {
     assert_eq!(opened.stats.chests_opened, 1);
 }
 
-/// §15.8: a shop's price is what it takes, so exactly that much is enough; §15.10's stats count the
-/// Coins and Tickets spent.
+/// §15.8: a shop's price is exactly enough; §15.10 counts the Coins and Tickets spent.
 #[test]
 fn exactly_the_price_pays_and_the_stats_count_what_was_spent() {
     let content = content();
@@ -1379,7 +1342,6 @@ fn exactly_the_price_pays_and_the_stats_count_what_was_spent() {
     );
 }
 
-/// The first relic (no blessing) whose effect `read` reads, and the amount it reads.
 fn relic_with(content: &RunContent, read: impl Fn(RunEffect) -> Option<i32>) -> (String, i32) {
     content
         .passives
@@ -1405,8 +1367,8 @@ fn gaining_a_max_hp_relic_heals_by_its_rise_and_counts_it() {
     assert_eq!(state.stats.artifacts_taken, 1);
 }
 
-/// §15.8: each shop service makes its one change and §15.10 counts it; a card is never removed past
-/// the deck's end, nor the last one.
+/// §15.8: each shop service makes its one change, counted by §15.10; no card is removed past the end or the
+/// last.
 #[test]
 fn each_shop_service_makes_its_change_and_the_stats_count_it() {
     let content = content();
@@ -1444,8 +1406,8 @@ fn each_shop_service_makes_its_change_and_the_stats_count_it() {
     assert!(run_reduce(&last, &content, &RunAction::RemoveCard { index: 0 }).is_err());
 }
 
-/// §15.8: a campfire gains `RUN_CAMPFIRE_MAX_HP` max HP, healing HP by the rise up to the new
-/// max, or removes `RUN_CAMPFIRE_REMOVE` different cards, leaving at least one; §15.10 counts both.
+/// §15.8: a campfire gains `RUN_CAMPFIRE_MAX_HP` max HP or removes `RUN_CAMPFIRE_REMOVE` cards, leaving one;
+/// §15.10 counts both.
 #[test]
 fn a_campfire_gains_its_max_hp_up_to_the_new_max_or_removes_its_cards_and_the_stats_count_them() {
     let content = content();
@@ -1487,9 +1449,8 @@ fn a_campfire_gains_its_max_hp_up_to_the_new_max_or_removes_its_cards_and_the_st
     assert!(run_reduce(&small, &content, &RunAction::RemoveCards { indices: first }).is_err());
 }
 
-/// §15.8: an event's option moves max HP (and HP with it) and Coins and Tickets by what it says,
-/// refused when it costs more than the run holds; §15.10 counts the HP lost and healed and the
-/// Coins and Tickets spent and earned.
+/// §15.8: an event option moves max HP (and HP), Coins and Tickets as it says, refused when it costs more
+/// than the run holds; §15.10 counts HP lost and healed and Coins and Tickets spent and earned.
 #[test]
 fn an_event_option_moves_max_hp_and_pays_or_earns_exactly_what_it_says() {
     let mut content = content();
@@ -1512,7 +1473,6 @@ fn an_event_option_moves_max_hp_and_pays_or_earns_exactly_what_it_says() {
     state.phase = RunPhase::Event {
         id: "audit-event".into(),
     };
-    // HP outside a fight always equals the max, so the max-HP trade moves HP by the same amount.
     state.hp = run_max_hp(&state, &content);
     state.coins = cost;
     state.tickets = fee;
@@ -1549,8 +1509,8 @@ fn an_event_option_moves_max_hp_and_pays_or_earns_exactly_what_it_says() {
     );
 }
 
-/// §15.7: a pack keeps exactly its count, only of its own cards and each once; with a Skip relic it may
-/// keep none, for the relic's Coins; §15.10 counts the cards kept and the packs skipped.
+/// §15.7: a pack keeps exactly its count, of its own cards, each once; a Skip relic may keep none, for Coins;
+/// §15.10 counts cards kept and packs skipped.
 #[test]
 fn a_pack_keeps_exactly_its_count_of_its_own_cards_or_none_for_a_skip_relics_coins() {
     let content = content();
@@ -1601,8 +1561,7 @@ fn a_pack_keeps_exactly_its_count_of_its_own_cards_or_none_for_a_skip_relics_coi
     );
 }
 
-/// §15.7: after a mini-boss one card of the deck, or none, is extracted: never one past the deck's
-/// end, never the last.
+/// §15.7: after a mini-boss one card or none is extracted: never past the end, never the last.
 #[test]
 fn extraction_takes_a_card_of_the_deck_but_never_past_its_end_or_the_last() {
     let content = content();
@@ -1618,9 +1577,8 @@ fn extraction_takes_a_card_of_the_deck_but_never_past_its_end_or_the_last() {
     assert!(run_reduce(&state, &content, &RunAction::Extract { index: Some(0) }).is_err());
 }
 
-/// §15.7: a won fight pays `RUN_COINS` and `RUN_TICKETS` of its kind plus the per-fight relics'; §15.6
-/// raises the max by `RUN_WIN_MAX_HP` and refills HP to it; §15.10 counts the HP lost, the report
-/// and the win by its kind.
+/// §15.7: a won fight pays `RUN_COINS` and `RUN_TICKETS` by kind plus per-fight relics'; §15.6 raises the max
+/// by `RUN_WIN_MAX_HP` and refills HP; §15.10 counts the HP lost, the report and the win by kind.
 #[test]
 fn a_won_fight_pays_by_its_kind_and_relics_and_counts_its_report() {
     let content = content();
@@ -1659,7 +1617,6 @@ fn a_won_fight_pays_by_its_kind_and_relics_and_counts_its_report() {
             turns,
         };
         let after = act(&fighting, &content, report);
-        // R3584000: a win raises the max by `RUN_WIN_MAX_HP` and refills HP to the new max.
         assert_eq!(after.max_hp_bonus, RUN_WIN_MAX_HP, "{kind:?}");
         assert_eq!(after.hp, run_max_hp(&after, &content), "{kind:?}");
         assert_eq!(
@@ -1684,8 +1641,6 @@ fn a_won_fight_pays_by_its_kind_and_relics_and_counts_its_report() {
     }
 }
 
-/// §15.6: any other end drops HP to zero and ends the run; §15.10 counts the HP lost and the report,
-/// a lost fight's included.
 #[test]
 fn a_lost_fight_counts_its_report_and_every_hp_left_as_lost() {
     let content = content();
@@ -1715,8 +1670,8 @@ fn a_lost_fight_counts_its_report_and_every_hp_left_as_lost() {
     assert!(matches!(lost.phase, RunPhase::Dead));
 }
 
-/// §15.8: a shrine offers up to `RUN_SHRINE_OFFERS` blessings not held; §15.10 counts each node
-/// visited, each event seen and each blessing taken.
+/// §15.8: a shrine offers up to `RUN_SHRINE_OFFERS` blessings not held; §15.10 counts nodes, events,
+/// blessings.
 #[test]
 fn a_shrine_offers_only_blessings_not_held_and_the_stats_count_nodes_events_and_blessings() {
     let content = content();
@@ -1757,8 +1712,7 @@ fn a_shrine_offers_only_blessings_not_held_and_the_stats_count_nodes_events_and_
     assert_eq!(event.stats.events_seen, 1);
 }
 
-/// §15.8: a chest also holds a relic on a roll under `RUN_CHEST_ARTIFACT_PERCENT`, never on a roll at
-/// it (stepping on the chest is its first roll).
+/// §15.8: a chest also holds a relic on a roll under `RUN_CHEST_ARTIFACT_PERCENT`, never at it.
 #[test]
 fn a_chest_holds_a_relic_on_a_roll_under_its_percent_not_at_it() {
     let content = content();
@@ -1783,8 +1737,8 @@ fn a_chest_holds_a_relic_on_a_roll_under_its_percent_not_at_it() {
     assert_eq!(relics_at(RUN_CHEST_ARTIFACT_PERCENT - 1), held + 1);
 }
 
-/// §15.7: a pack shows `RUN_PACK_SIZE` cards plus the relics' more; the beaten enemy's pack holds only
-/// its deck's cards the run lacks, and a set's, a card type's or a rarity's only theirs.
+/// §15.7: a pack shows `RUN_PACK_SIZE` cards plus the relics' more; the beaten enemy's pack holds only its
+/// deck's cards the run lacks, a set's, type's or rarity's only theirs.
 #[test]
 fn a_pack_shows_its_size_plus_the_relics_and_only_cards_of_its_kind() {
     let content = content();
@@ -1840,8 +1794,7 @@ fn a_pack_shows_its_size_plus_the_relics_and_only_cards_of_its_kind() {
     );
 }
 
-/// DR3: an artifact's points are its tier's in `RUN_TIER_POINTS`; an id that is no artifact (a retired
-/// Presence, an unknown one) is worth nothing.
+/// DR3: an artifact's points are its tier's in `RUN_TIER_POINTS`; a non-artifact id is worth nothing.
 #[test]
 fn an_artifacts_points_follow_its_tier() {
     let content = content();
@@ -1859,14 +1812,12 @@ fn an_artifacts_points_follow_its_tier() {
             .unwrap();
         assert_eq!(run_artifact_points(&content, id), expected, "{id}");
     }
-    // Hand-checked against DR3's table: bronze 1 up to diamond 5.
     assert_eq!(run_artifact_points(&content, "temp-picky"), 1);
     assert_eq!(run_artifact_points(&content, "temp-crown"), 5);
     assert_eq!(run_artifact_points(&content, "looming-presence"), 0);
     assert_eq!(run_artifact_points(&content, "no-such-artifact"), 0);
 }
 
-/// §15 (the map): the node stood on is none before the first step, and the node at `row`, `col` after it.
 #[test]
 fn the_node_stood_on_is_none_before_the_first_step_and_the_map_node_after() {
     let content = content();
@@ -1879,8 +1830,6 @@ fn the_node_stood_on_is_none_before_the_first_step_and_the_map_node_after() {
     assert_eq!(node, &state.map[0][1]);
 }
 
-/// DR8: the run's curse points are the sum of the points of the curses it holds; one the content does not
-/// define counts nothing.
 #[test]
 fn the_curse_points_are_the_sum_of_the_curses_held() {
     let content = content();
@@ -1896,8 +1845,8 @@ fn the_curse_points_are_the_sum_of_the_curses_held() {
     assert_eq!(run_curse_points(&state, &content), 5);
 }
 
-/// DR2: a seed is exactly `RUN_SEED_LENGTH` capital letters: one short and one past are refused, by the seed
-/// check and by the setup check alike.
+/// DR2: a seed is exactly `RUN_SEED_LENGTH` capital letters; one short and one past are refused alike by the
+/// seed check and the setup check.
 #[test]
 fn a_seed_one_letter_short_or_past_the_length_is_refused() {
     let content = content();
@@ -1920,8 +1869,8 @@ fn a_seed_one_letter_short_or_past_the_length_is_refused() {
     }
 }
 
-/// DR6: a pack keeps `RUN_KEEP` cards, more with a keep-more artifact by its level, never more than
-/// `RUN_KEEP_MAX`, nor more than the pack shows or the deck has room for (R2701000).
+/// DR6: a pack keeps `RUN_KEEP` cards, more with a keep-more artifact by level, never above `RUN_KEEP_MAX`,
+/// the pack's size or the deck's room (R2701000).
 #[test]
 fn a_pack_keeps_no_more_than_the_keep_max_the_cards_shown_or_the_room_in_the_deck() {
     let content = content();
@@ -1931,15 +1880,12 @@ fn a_pack_keeps_no_more_than_the_keep_max_the_cards_shown_or_the_room_in_the_dec
         .iter_mut()
         .find(|a| a.id == "temp-greedy")
         .expect("the starting Greedy");
-    // Keep 1 more per level: level 1 keeps one past `RUN_KEEP`; a level that would pass the max stops at it.
     greedy.level = 1;
     assert_eq!(keep_count(&state, &content, RUN_PACK_SIZE), RUN_KEEP + 1);
     state.artifacts[0].level = RUN_ARTIFACT_LEVEL_MAX;
     assert!(RUN_KEEP + RUN_ARTIFACT_LEVEL_MAX as usize > RUN_KEEP_MAX);
     assert_eq!(keep_count(&state, &content, RUN_PACK_SIZE), RUN_KEEP_MAX);
-    // Fewer cards shown than the keep.
     assert_eq!(keep_count(&state, &content, 2), 2);
-    // A deck one card from the cap has room for one.
     state.deck.truncate(RUN_DECK_MAX - 1);
     while state.deck.len() < RUN_DECK_MAX - 1 {
         state.deck.push(state.deck[0].clone());
@@ -1947,8 +1893,7 @@ fn a_pack_keeps_no_more_than_the_keep_max_the_cards_shown_or_the_room_in_the_dec
     assert_eq!(keep_count(&state, &content, RUN_PACK_SIZE), 1);
 }
 
-/// DR7: a shop stocks `RUN_SHOP_CARDS` cards the deck lacks and then `RUN_SHOP_ARTIFACTS` artifacts it does
-/// not hold, each at its price.
+/// DR7: a shop stocks `RUN_SHOP_CARDS` cards the deck lacks, then `RUN_SHOP_ARTIFACTS` artifacts not held.
 #[test]
 fn a_shop_stocks_its_cards_and_its_artifacts() {
     let content = content();
@@ -1988,8 +1933,8 @@ fn a_shop_stocks_its_cards_and_its_artifacts() {
     }
 }
 
-/// DR3: a starting deck holds exactly `RUN_STARTER_SIZE` cards: one fewer (`a_starting_deck_fits_its_levels_slots`)
-/// and one more are both refused, with the count they hold named.
+/// DR3: a starting deck holds exactly `RUN_STARTER_SIZE` cards: one fewer
+/// (`a_starting_deck_fits_its_levels_slots`) and one more are refused, naming the count.
 #[test]
 fn a_starting_deck_one_card_past_the_size_is_refused() {
     let content = content();
@@ -2006,8 +1951,8 @@ fn a_starting_deck_one_card_past_the_size_is_refused() {
 }
 
 /// #3678 (`docs/implicit-states.md`, state 3, row D2): §15.8's "abandoning at any time ends a run, lost"
-/// before the first step leaves it off the map, HP at the max, scored, and refusing every action; its
-/// one-action log folds back to it.
+/// before the first step leaves it off the map, HP at the max, scored, refusing every action; its
+/// one-action log folds back.
 #[test]
 fn abandoning_before_the_first_step_ends_the_run_off_the_map() {
     let content = content();
@@ -2034,9 +1979,8 @@ fn abandoning_before_the_first_step_ends_the_run_off_the_map() {
     assert_eq!(run_fold(&file, &content), Ok(gone));
 }
 
-/// #3678 (`docs/implicit-states.md`, state 3, row D7): abandoning in a fight ends the run on the node it
-/// stands on, and keeps the HP it held, where a lost fight drops it to zero (§15.6): which of the two
-/// an abandoned fight should leave is unspecified, so this pins what the run does.
+/// #3678 (`docs/implicit-states.md`, state 3, row D7): abandoning in a fight ends the run on its node
+/// keeping its HP, where a lost fight drops it to zero (§15.6); the spec is silent, so this pins it.
 #[test]
 fn abandoning_in_a_fight_ends_the_run_where_it_stands_with_its_hp_left() {
     let content = content();
@@ -2055,9 +1999,8 @@ fn abandoning_in_a_fight_ends_the_run_where_it_stands_with_its_hp_left() {
     );
 }
 
-/// #3678 (`docs/implicit-states.md`, Not states): versions, not states. A `FightOver` kept before its
-/// report's fields (`serde(default)`) reads as a report of nothing and still folds; a `RunState` written
-/// before `max_hp_bonus` reads with no bonus.
+/// #3678 (`docs/implicit-states.md`, Not states): versions, not states. A `FightOver` from before its
+/// report's fields reads as an empty report and folds; a `RunState` from before `max_hp_bonus` has no bonus.
 #[test]
 fn a_fight_over_kept_before_its_report_and_a_state_before_its_max_hp_bonus_still_read() {
     let content = content();
@@ -2096,8 +2039,7 @@ fn a_fight_over_kept_before_its_report_and_a_state_before_its_max_hp_bonus_still
 
 #[test]
 fn r3586001_no_placeholder_enemy_carries_a_presence_and_a_boss_only_its_own() {
-    // R3586001: the Presence artifacts retired with the tiers, and a boss carries only the artifact it
-    // drops, which changes nothing in its fight.
+    // R3586001: the Presence artifacts retired with the tiers; a boss carries only the artifact it drops.
     assert!(
         !include_str!("placeholder.json")
             .to_lowercase()
@@ -2160,11 +2102,9 @@ fn r3586001_a_tier_row_is_its_mana_cap_and_bonus_its_openings_its_draws_and_its_
         hero_health: Some(hero),
         ..HUMAN_HANDICAP
     };
-    // Tier 1: two cards short, a turn draw every other turn (R3582000).
+    // Tier 1: two cards short, a turn draw every other turn (R3582000); tier 4 draws every turn.
     assert_eq!(RUN_TIERS[0], row(2, 0, 0, Some(2), Some(2), 10));
-    // Tier 4: one card short, a draw every turn, which is no `draw_every` at all.
     assert_eq!(RUN_TIERS[3], row(3, 0, 0, Some(1), None, 16));
-    // Tier 6: a whole hand, so no card short either.
     assert_eq!(RUN_TIERS[5], row(3, 0, 0, None, None, 18));
     // The last elite: a mana bonus and an opening card more (R181, R182).
     let (tier, last) = RUN_ELITE_TIERS[RUN_ELITE_TIERS.len() - 1];

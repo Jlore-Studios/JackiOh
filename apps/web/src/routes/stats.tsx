@@ -40,13 +40,12 @@ import { CardDefsProvider } from "../cards/index.ts";
 import { chineseName, drawnInChinese, readerName, readerTerms } from "../cards/chinese.ts";
 import { CardFace } from "../cards/CardFace.tsx";
 import { FullArtShown, OwnCopy, fullArtSource } from "../cards/fullArt.ts";
-import { faceModel } from "../cards/model.ts";
 import { RefsInteractive } from "../cards/refContext.tsx";
 import { useCardSettings } from "../cards/settings.ts";
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { Dialog } from "../game/Dialog.tsx";
 import { currentCatalog } from "../game/currentCatalog.ts";
-import { useFaceModel } from "../game/faces.ts";
+import { faceModelIn, useFaceModel } from "../game/faces.ts";
 import { modeText } from "../game/modeText.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
@@ -693,9 +692,7 @@ function RolledTable({
           <tbody>
             {rows.map((row) => (
               <tr key={row.key} data-key={row.key} data-testid={statsTestid.extendedRolledRow}>
-                <th scope="row" title={named && row.group !== undefined && row.group !== "unique" ? row.label : undefined}>
-                  {named ? chaosEntryName(row) : row.label}
-                </th>
+                <th scope="row">{named ? chaosEntryName(row) : row.label}</th>
                 <td>{rolledShareText(row.expected)}</td>
                 <td>{rolledShareText(row.share)}</td>
                 <td>{formatNumber(row.games)}</td>
@@ -720,15 +717,18 @@ function RolledTable({
 /** R5698000: the order Relevant only lists a Call to Chaos's own entries in, so every edition lines up row for row. */
 const CHAOS_GROUP_ORDER: readonly ChaosGroup[] = ["golem", "more", "other", "unique"];
 
-/** R5698000: a Call to Chaos entry's name under Relevant only, by its group, a Unique one's with its number and words. */
+/**
+ * R5698000, R6215000: a Call to Chaos entry's name under Relevant only: its group and its words, a Unique one's with its
+ * number ("Other Call to Chaos — Cast a random Call to Chaos", "Unique 2 — Heal your hero 30").
+ */
 function chaosEntryName(row: PublicRolledRow): string {
   switch (row.group) {
     case "golem":
-      return t("Golem");
+      return t("{group} — {words}", { group: t("Golem"), words: row.label });
     case "more":
-      return t("More Call to Chaos");
+      return t("{group} — {words}", { group: t("More Call to Chaos"), words: row.label });
     case "other":
-      return t("Other Call to Chaos");
+      return t("{group} — {words}", { group: t("Other Call to Chaos"), words: row.label });
     case "unique":
       return t("Unique {n} — {words}", { n: formatNumber(row.unique ?? 0), words: row.label });
     case undefined:
@@ -1148,6 +1148,11 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   // R3324000: the newest patch, short of games, shows no figures: its Cards and Sets tabs say it is collecting.
   const collecting = isCollecting(patchList, shownPatch);
   const shownPatchName = shownPatch >= 0 ? patchName(patchList[shownPatch]!) : (cardStatsData?.patch ?? "");
+  // R5974000: the patch tabs scroll on a phone, so the tab of the patch shown is brought into the row's view.
+  const patchBar = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    patchBar.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [shownPatch]);
   // R3447000: the patch the figures were collected on: while they are the previous window's (R1367000), the patch
   // before (the version before, from a server without the list); else the patch shown.
   const collectedPatchName =
@@ -1593,12 +1598,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const drillDownDef = cardDrillDownId ? catalog()[cardDrillDownId] : undefined;
   // #4511: built once per card, so a keystroke elsewhere on the page never rebuilds the open drill-down's faces.
   const drillDownFace = useMemo(
-    () => (drillDownDef ? faceModel({ defId: drillDownDef.id, def: drillDownDef, radiant: false }) : null),
+    () => (drillDownDef ? faceModelIn({ defId: drillDownDef.id, def: drillDownDef, radiant: false }, locale) : null),
     [drillDownDef, locale],
   );
   const drillDownRadiantFace = useMemo(
     () =>
-      drillDownDef && drillDownRadiant ? faceModel({ defId: drillDownDef.id, def: drillDownDef, radiant: true }) : null,
+      drillDownDef && drillDownRadiant ? faceModelIn({ defId: drillDownDef.id, def: drillDownDef, radiant: true }, locale) : null,
     [drillDownDef, drillDownRadiant, locale],
   );
   // R4673001: the open card's face line, never the card before's while its details load or after they fail;
@@ -1939,7 +1944,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
 
         {/* R1973002, R3324000, R4674000: a tab for each offered patch; the arrows follow the tabs: left steps newer, right steps older */}
         {patchList.length > 0 && !experimental && (
-          <nav className="stats-patch-bar" data-testid={statsTestid.patchBar} aria-label={t("Patches")}>
+          <nav ref={patchBar} className="stats-patch-bar" data-testid={statsTestid.patchBar} aria-label={t("Patches")}>
             <button
               type="button"
               className="stats-patch-step"

@@ -57,19 +57,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::def_ids;
 
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12"; // no Cry.
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
     const SORCERER: &str = "core-068"; // Twisted Sorcerer: Cry deals 4 damage.
     const SORCERER_DAMAGE: i32 = 4;
-    const RUSH_TOKEN: &str = "core-t-rush";
 
     fn holding(seed: &str, radiant: bool, graveyard: Value, field: Value) -> Scenario {
         crate::scenario(json!({
@@ -87,13 +80,7 @@ mod tests {
     }
 
     fn sorcerer_hits(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if *amount == SORCERER_DAMAGE => Some(target_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } if *amount == SORCERER_DAMAGE => target_id.clone())
     }
 
     mod base {
@@ -175,14 +162,7 @@ mod tests {
         fn each_cry_fires_its_repeats_before_the_next_ones() {
             let mut s = holding("azoth-order", true, json!([MR_TOKEN, FELINORS]), json!([]));
             s.play(ID, json!({ "zone": 1 }));
-            let order: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Summoned { def_id, .. } if def_id == RUSH_TOKEN || def_id == FELINORS => Some(def_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let order: Vec<String> = collect_events!(s.events(), GameEvent::Summoned { def_id, .. } if def_id == RUSH_TOKEN || def_id == FELINORS => def_id.clone());
             assert_eq!(order[0], FELINORS);
             assert_eq!(&order[1..3], &[RUSH_TOKEN.to_string(), RUSH_TOKEN.to_string()]);
             assert!(order[3..].iter().all(|def| def == FELINORS));

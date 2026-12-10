@@ -60,20 +60,13 @@ pub fn script_before_help_aim() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{scenario, upgrade_number};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const METAGLASS: &str = "stinkyscapeplus-049";
     const PALANTIR: &str = "classic-004"; // Palantir: steals the play and casts it at enemies (R831001).
     const MINE: &str = "stand-in (1) 3/3";
     const THEIRS: &str = "stand-in (1) 4/4";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const STRIKER: &str = "stand-in (1) 3/10";
-    const FILLER: &str = "core-005";
 
     fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({

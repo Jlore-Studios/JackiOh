@@ -1,4 +1,5 @@
-//! SPEC §8.15 S++ #15 Strip Miner mk4 (R5382003, R5236020): gain `resources` Resources at its net luck.
+//! SPEC §8.15 S++ #15 Strip Miner mk4 (R5236020, R1852000, R384, R5382003, R5680002).
+//! Gain `resources` Resources at its net luck.
 
 use jackioh_engine::effects::{GainResourcesArgs, gain_lucky_resources};
 use jackioh_engine::prelude::*;
@@ -45,8 +46,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
 
@@ -98,7 +98,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b12_its_activate_gains_four_random_resources() {
+        fn its_activate_gains_four_random_resources() {
             let mut s = board("spp-015-gain", false);
             let held = s.hand(P1).len();
             s.activate(ID, json!({}));
@@ -111,7 +111,7 @@ mod tests {
         }
 
         #[test]
-        fn b12_a_second_activate_in_the_turn_is_refused() {
+        fn r384_a_second_activate_in_the_turn_is_refused() {
             let mut s = board("spp-015-once", false);
             s.activate(ID, json!({}));
             s.expect_refused_with(|s| s.activate(ID, json!({})), "already been used");
@@ -119,7 +119,7 @@ mod tests {
         }
 
         #[test]
-        fn b12_the_count_reads_its_resources_number() {
+        fn the_count_reads_its_resources_number() {
             let mut s = board("spp-015-tuned", false);
             set_param(s.card_mut(ID), "resources", TUNED);
             s.activate(ID, json!({}));
@@ -127,7 +127,7 @@ mod tests {
         }
 
         #[test]
-        fn b12_unlucky_1_keeps_the_commoner_of_two_rolls() {
+        fn r5236020_unlucky_1_keeps_the_commoner_of_two_rolls() {
             let (unlucky, even) = with_unique_draws(false, || {
                 let (mut unlucky, mut even) = (0, 0);
                 for n in 0..LUCK_SEEDS {
@@ -151,7 +151,7 @@ mod tests {
         }
 
         #[test]
-        fn b12_it_never_gains_a_water_or_a_heavy_water() {
+        fn r5680002_it_never_gains_a_water_or_a_heavy_water() {
             for n in 0..SEEDS {
                 let seed = format!("spp-015-water-{n}");
                 let mut s = board(&seed, false);
@@ -162,7 +162,7 @@ mod tests {
         }
 
         #[test]
-        fn b16_it_carries_the_miner_tag_and_the_miner_pool_holds_it() {
+        fn r5680001_it_carries_the_miner_tag_and_the_miner_pool_holds_it() {
             crate::register_all();
             assert!(crate::card_def(ID).tags.contains(&Tag::Miner));
             let miners = crate::query::pool_ids(&crate::query::miners());
@@ -174,7 +174,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b12_it_gains_four_radiant_resources() {
+        fn it_gains_four_radiant_resources() {
             let mut s = board("spp-015-radiant", true);
             s.activate(ID, json!({}));
             let hand = gained(&s);
@@ -184,7 +184,7 @@ mod tests {
         }
 
         #[test]
-        fn b12_radiant_a_second_activate_in_the_turn_is_refused() {
+        fn r384_radiant_a_second_activate_in_the_turn_is_refused() {
             let mut s = board("spp-015-radiant-once", true);
             s.activate(ID, json!({}));
             s.expect_refused_with(|s| s.activate(ID, json!({})), "already been used");
@@ -192,7 +192,7 @@ mod tests {
         }
 
         #[test]
-        fn b12_radiant_it_still_rolls_at_net_luck_minus_1() {
+        fn r5236020_radiant_it_still_rolls_at_net_luck_minus_1() {
             let (unlucky, even) = with_unique_draws(false, || {
                 let (mut unlucky, mut even) = (0, 0);
                 for n in 0..LUCK_SEEDS {

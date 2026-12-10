@@ -108,7 +108,7 @@ begin
   if v_text is distinct from 'v0.2.6' then
     raise exception 'FAIL (R743): the ticket under v0.2.13 reads %, expected v0.2.6', v_text;
   end if;
-  -- The seed is sealed bytes since 0109 (R5717000); these rows' are plain labels, read back as text.
+  -- The seed is sealed bytes since 0110 (R5717000); these rows' are plain labels, read back as text.
   select array_agg(encode(seed, 'escape') || '=' || catalog_version order by encode(seed, 'escape') collate "C") into v_ids
     from public.matches where seed like 'r743-%';
   if v_ids <> array['r743-12=v0.2.5', 'r743-16b=v0.2.8b', 'r743-20=v0.2.0', 'r743-5=v0.2.2'] then

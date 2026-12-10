@@ -39,12 +39,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, LINE_DAMAGE, RADIANT_LINE_DAMAGE};
-    use crate::weapon_board;
     use jackioh_engine::subsystems::ai_policy::policy_actions;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const ARMORED: &str = "stand-in (1) 4/60 Armor 1";
     const PLAIN: &str = "stand-in (1) 9/9";
@@ -114,6 +110,28 @@ mod tests {
                 9 - damage(radiant),
                 "radiant {radiant}"
             );
+        }
+    }
+
+    /// From p1's lane 1 to tile (2,3), p2's backrow lane 3, the line crosses p2's Units at lane 2 and hits
+    /// the Unit there; the Unit at lane 3, below the tile but off the diagonal, is passed by.
+    #[test]
+    fn a_unit_between_it_and_tile_2_3_is_hit() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = bot_in(
+                radiant,
+                json!({ "field": [{ "def": PLAIN, "lane": 2 }, { "def": PLAIN, "lane": 3 }] }),
+            );
+            pick_tile(&mut s, 2, 3);
+            let between = s.unit_at(P2, 2).id;
+            let off_the_line = s.unit_at(P2, 3).id;
+            assert_eq!(
+                s.stats(between.as_str()).health,
+                9 - damage(radiant),
+                "radiant {radiant}"
+            );
+            assert_eq!(s.stats(off_the_line.as_str()).health, 9, "radiant {radiant}");
         }
     }
 

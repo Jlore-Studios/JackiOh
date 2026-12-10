@@ -55,15 +55,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{AYY, ID};
-    use crate::{filler, scenario};
 
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
-    const BODY: &str = "core-019"; // Midrange Menace
-    const ROCK: &str = "core-066"; // The Rock: Indestructible, and Immutable on its Radiant face.
+    const BODY: &str = "core-019";
 
     fn board(radiant: bool, target: Value) -> Scenario {
         scenario(json!({
@@ -96,6 +92,46 @@ mod tests {
         let ayy = s.unit(P2, 1).expect("an Ayy stands there");
         assert_eq!(ayy.def_id, AYY);
         assert_eq!(ayy.position, before);
+    }
+
+    #[test]
+    fn r81_an_own_unit_is_a_target_and_becomes_an_ayy() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "seed": "body-snatch-own",
+                "p1": {
+                    "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                    "field": [{ "def": BODY, "lane": 1 }],
+                    "library": filler(3),
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": filler(4) },
+            }));
+            let own = s.unit_at(P1, 1).id;
+            let before = s.card(&own).position;
+            assert!(pick::instance_ids(&s.play_targets(ID)).contains(&own), "radiant {radiant}");
+            s.play(ID, pick::targets(pick::id(&own)));
+            let ayy = s.unit(P1, 1).expect("an Ayy stands there");
+            assert_eq!((ayy.def_id.as_str(), ayy.controller), (AYY, P1), "radiant {radiant}");
+            let position = if radiant { before } else { Some(Position::Def) };
+            assert_eq!(ayy.position, position, "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r3557003_a_radiant_target_makes_a_base_ayy() {
+        crate::register_all();
+        for radiant in [false, true] {
+            // A stand-in, since Midrange Menace's Radiant face is Immutable and a Transform leaves it be.
+            let mut s = board(radiant, json!({ "def": VANILLA, "lane": 1, "radiant": true }));
+            let old = s.unit_at(P2, 1).id;
+            assert!(s.card(&old).radiant, "the premise: a Radiant target");
+            s.play(ID, pick::targets(pick::id(&old)));
+            let ayy = s.unit(P2, 1).expect("an Ayy stands there");
+            assert_eq!(ayy.def_id, AYY, "radiant {radiant}");
+            assert!(!ayy.radiant, "radiant {radiant}: the base Ayy");
+        }
     }
 
     #[test]

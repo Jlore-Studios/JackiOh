@@ -5,8 +5,8 @@
 import type { ActionBody, CombatForecast, GameOverReason, LeanPick, PlayerId, PlayerView, PortraitId } from "@jackioh/shared";
 
 import type { DailyHold } from "../wire/generated/DailyHold.ts";
-import { apiRequest, type RequestOptions } from "./api.ts";
-import { withSession } from "./gate.ts";
+import { apiRequest } from "./api.ts";
+import { sessionRequest } from "./gate.ts";
 import type { PlayerRef } from "./social.ts";
 
 /** §9.13 */
@@ -98,70 +98,66 @@ export type DailySettings = {
 
 export type DailyChoice = { mode: "bo1"; deckId: string; perMoveDays: number } | { mode: "random"; leanSet?: LeanPick; perMoveDays: number };
 
-function daily<T>(path: string, options: Omit<RequestOptions, "token"> = {}): Promise<T> {
-  return withSession((token) => apiRequest<T>(path, { ...options, token }));
-}
-
 const part = encodeURIComponent;
 
 export function getDaily(): Promise<DailyList> {
-  return daily<DailyList>("/api/daily");
+  return sessionRequest<DailyList>("/api/daily");
 }
 
 /** 404 not a friend, 409 `already_challenged` or `daily_full`. */
 export function createDailyChallenge(friendId: string, choice: DailyChoice): Promise<{ id: string }> {
-  return daily<{ id: string }>("/api/daily/challenges", { method: "POST", body: { friendId, ...choice } });
+  return sessionRequest<{ id: string }>("/api/daily/challenges", { method: "POST", body: { friendId, ...choice } });
 }
 
 /** Accept with the friend's own pick; the mode is the challenge's. */
 export function acceptDailyChallenge(id: string, pick: { mode: DailyMode; deckId?: string; leanSet?: LeanPick }): Promise<{ matchId: string }> {
-  return daily<{ matchId: string }>(`/api/daily/challenges/${part(id)}/accept`, { method: "POST", body: pick });
+  return sessionRequest<{ matchId: string }>(`/api/daily/challenges/${part(id)}/accept`, { method: "POST", body: pick });
 }
 
 export async function declineDailyChallenge(id: string): Promise<void> {
-  await daily<null>(`/api/daily/challenges/${part(id)}/decline`, { method: "POST" });
+  await sessionRequest<null>(`/api/daily/challenges/${part(id)}/decline`, { method: "POST" });
 }
 
 export async function cancelDailyChallenge(id: string): Promise<void> {
-  await daily<null>(`/api/daily/challenges/${part(id)}`, { method: "DELETE" });
+  await sessionRequest<null>(`/api/daily/challenges/${part(id)}`, { method: "DELETE" });
 }
 
 /** A game at once on a matching seek, else a seek that waits. */
 export function createDailySeek(choice: DailyChoice): Promise<{ matchId?: string; seekId?: string }> {
-  return daily<{ matchId?: string; seekId?: string }>("/api/daily/seeks", { method: "POST", body: choice });
+  return sessionRequest<{ matchId?: string; seekId?: string }>("/api/daily/seeks", { method: "POST", body: choice });
 }
 
 export async function cancelDailySeek(id: string): Promise<void> {
-  await daily<null>(`/api/daily/seeks/${part(id)}`, { method: "DELETE" });
+  await sessionRequest<null>(`/api/daily/seeks/${part(id)}`, { method: "DELETE" });
 }
 
 /** `expired`: a finished game whose moves are no longer kept (R3934000). */
 export function getDailyGame(matchId: string): Promise<DailyGame | DailyExpiredGame> {
-  return daily<DailyGame | DailyExpiredGame>(`/api/daily/games/${part(matchId)}`);
+  return sessionRequest<DailyGame | DailyExpiredGame>(`/api/daily/games/${part(matchId)}`);
 }
 
 /** A resent nonce applies once. 409 `stale`, `time_up`, `over`; 422 `not_your_move`, `illegal`. */
 export function sendDailyAction(matchId: string, body: { after: number; nonce: string; action: ActionBody }): Promise<DailyGame> {
-  return daily<DailyGame>(`/api/daily/games/${part(matchId)}/actions`, { method: "POST", body });
+  return sessionRequest<DailyGame>(`/api/daily/games/${part(matchId)}/actions`, { method: "POST", body });
 }
 
 export function getDailySettings(): Promise<DailySettings> {
-  return daily<DailySettings>("/api/daily/settings");
+  return sessionRequest<DailySettings>("/api/daily/settings");
 }
 
 export function putDailySettings(emailOn: boolean): Promise<DailySettings> {
-  return daily<DailySettings>("/api/daily/settings", { method: "PUT", body: { emailOn } });
+  return sessionRequest<DailySettings>("/api/daily/settings", { method: "PUT", body: { emailOn } });
 }
 
 /** As `PushSubscription.toJSON()` gives it. */
 export type PushSubscriptionBody = { endpoint: string; keys: { p256dh: string; auth: string } };
 
 export async function addPushSubscription(body: PushSubscriptionBody): Promise<void> {
-  await daily<null>("/api/daily/push", { method: "POST", body });
+  await sessionRequest<null>("/api/daily/push", { method: "POST", body });
 }
 
 export async function deletePushSubscription(endpoint: string): Promise<void> {
-  await daily<null>("/api/daily/push", { method: "DELETE", body: { endpoint } });
+  await sessionRequest<null>("/api/daily/push", { method: "DELETE", body: { endpoint } });
 }
 
 /** At sign-out, with the session's own token; outlives the page. */

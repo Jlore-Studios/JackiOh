@@ -30,14 +30,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const GRANT: &str = "stinkyscape-124";
-    const FILLER: &str = "core-005";
     /// S #177 Cloaking Module, a piece.
     const CLOAKING_MODULE: &str = "stinkyscape-177";
     /// The fifteen Units that are no longer pieces: the pool offers none of them.

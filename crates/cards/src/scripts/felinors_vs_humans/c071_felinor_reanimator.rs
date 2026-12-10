@@ -60,16 +60,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const MROW: &str = "core-086"; // "Miss" Mrow: a Felinor Unit
     const DUPLICATING: &str = "core-012"; // Duplicating Felinors: its Cry would copy it
     const HUMAN: &str = "core-008"; // Mr. Vanilla: no Felinor
     const GROOM_SHROOM: &str = "classicplus-002"; // Groom Shroom: a Felinor Trap
-    const FILLER: &str = "core-005"; // Stockpile
     const VANILLA: &str = "stand-in (1) 4/4";
 
     fn board(radiant: bool, field: &[&str], graveyard: Value) -> Scenario {
@@ -93,6 +89,23 @@ mod tests {
 
     fn graveyard_ids(s: &Scenario) -> Vec<String> {
         s.pile(P1, "graveyard").into_iter().map(|card| card.id).collect()
+    }
+
+    /// R923: a graveyard Unit granted the Felinor tag is the pick, Radiant on the Radiant face.
+    fn a_granted_felinor_tag_counts(radiant: bool) {
+        let mut s = board(radiant, &[], json!([HUMAN]));
+        let human = must(s.pile(P1, "graveyard").into_iter().next(), "the graveyard Human").id;
+        s.card_mut(&human).granted_tags = Some(vec![Tag::Felinor]);
+        s.end_turn();
+        let units = nonempty(summoned(&s), "the Unit it summoned");
+        assert_eq!(ids(&units), [human], "radiant {radiant}");
+        assert_eq!(units[0].radiant, radiant);
+    }
+
+    #[test]
+    fn r923_a_unit_granted_the_felinor_tag_counts() {
+        a_granted_felinor_tag_counts(false);
+        a_granted_felinor_tag_counts(true);
     }
 
     mod base {

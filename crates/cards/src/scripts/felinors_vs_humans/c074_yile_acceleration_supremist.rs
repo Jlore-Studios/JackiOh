@@ -41,14 +41,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const KILL: &str = "core-016"; // Hit Job
-    const FILLER: &str = "core-005"; // Stockpile
+    const KILL: &str = "core-016";
 
     fn yile_game(radiant: bool, library: Value) -> Scenario {
         scenario(json!({
@@ -67,6 +62,33 @@ mod tests {
         let yile = s.card(ID).id.clone();
         s.play(KILL, pick::targets(pick::id(&yile)));
         s.expect_in_zone(yile.as_str(), "graveyard");
+    }
+
+    /// R172: a Yile p2 stole from p1 dies as p2's, so the Prime goes into p2's deck.
+    fn a_stolen_ones_prime_goes_to_the_thief(radiant: bool) {
+        let mut s = scenario(json!({
+            "p1": { "hand": [KILL, FILLER], "library": [FILLER], "mana": 10 },
+            "p2": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }], "library": [FILLER] },
+        }));
+        let yile = s.unit_at(P2, 1).id;
+        s.card_mut(&yile).owner = P1;
+        s.play(KILL, pick::targets(pick::id(&yile)));
+        assert!(
+            of_def(s.pile(P1, "library"), PRIME).is_empty(),
+            "radiant {radiant}: none for its owner"
+        );
+        let primes = nonempty(
+            of_def(s.pile(P2, "library"), PRIME),
+            "the Prime in the thief's deck",
+        );
+        assert_eq!(primes.len(), 1);
+        assert_eq!(primes[0].radiant, radiant);
+    }
+
+    #[test]
+    fn r172_a_stolen_ones_prime_goes_into_the_deck_of_the_player_who_controlled_it() {
+        a_stolen_ones_prime_goes_to_the_thief(false);
+        a_stolen_ones_prime_goes_to_the_thief(true);
     }
 
     mod base {

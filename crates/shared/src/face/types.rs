@@ -1,7 +1,6 @@
 //! The face model's types: what a host hands in (`FaceSource`, `LiveCard`, `FaceCall`) and what it gets back
 //! (`FaceModel`, the spans of its text), all serde and, behind the `ts` feature, ts-rs (README.md, host
-//! contract 2). The shapes follow what the web's `cards/model.ts` computed before this crate did, so a
-//! face reads as it always has.
+//! contract 2).
 
 use indexmap::IndexMap;
 use jackioh_engine::catalog::Complexity;
@@ -11,8 +10,7 @@ use jackioh_engine::wire::{
 };
 use serde::{Deserialize, Serialize};
 
-/// The reader's language (#711, R711000). A face is written in it: the words around the card (a state
-/// badge, a glossary rule, a Heroic Power's text) in its dictionary, and, for a reader of Chinese, every
+/// The reader's language (#711, R711000): the words around a card in its dictionary and, for Chinese, every
 /// card's name and text from the Chinese table (R1301).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[cfg_attr(
@@ -43,8 +41,7 @@ pub enum Way {
     Worse,
 }
 
-/// One entry of the keyword glossary (SPEC §6), in the reader's words: what a term's tooltip and a card's
-/// glossary list print, and, in `tip`, whether they print it at all.
+/// One entry of the keyword glossary (SPEC §6), in the reader's words; `tip`: whether it prints at all.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -53,12 +50,10 @@ pub enum Way {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct GlossaryEntry {
-    /// The term: a keyword kind, a status, a trigger or a verb.
     pub id: String,
     pub label: String,
-    /// The rule in a player's words.
     pub rule: String,
-    /// The spec section it states: "§5.2", "§6.1", "§6.2" or "§6.3".
+    /// The spec section it states: "§5.2" or "§6.1" to "§6.3".
     pub section: String,
     /// The name of its row in the spec's §6 table, where that is not `id`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -75,9 +70,8 @@ fn default_tip() -> bool {
     true
 }
 
-/// A stretch of a face's text, final and in the reader's words. A client maps each kind to its own
-/// markup (the web to elements, Roblox to RichText) and decides nothing: a span that wraps others
-/// (`card`, `mark`) holds them in `children`, already nested.
+/// A stretch of a face's text, final and in the reader's words. A client maps each kind to its own markup and
+/// decides nothing; a span that wraps others (`card`, `mark`) holds them in `children`, already nested.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -88,14 +82,13 @@ fn default_tip() -> bool {
 pub enum Span {
     /// Plain words.
     Text { text: String },
-    /// A glossary term, printed in bold, with its entry (R2098000). A moved number can stand inside one
-    /// ("Armor 3"), so it holds spans like the others.
+    /// A glossary term, printed in bold, with its entry (R2098000); it may hold a moved number ("Armor 3").
     Keyword {
         entry: GlossaryEntry,
         children: Vec<Span>,
     },
-    /// A number the view moved off its printed value (B3.4, R386): `way` says whether that is better or
-    /// worse for the card's controller, `printed` is the value it printed, and `title` the words that say so.
+    /// A number the view moved off its printed value (B3.4, R386): `way` is better or worse for the
+    /// controller, `printed` the printed value, `title` the words that say so.
     Number {
         text: String,
         key: String,
@@ -112,7 +105,7 @@ pub enum Span {
     /// Words a Radiant face prints that its base face does not (R277).
     Mark { children: Vec<Span> },
     /// What a card's formula comes to now (R280), after its label: `text` is how it prints ("{3}"), `value`
-    /// the bare number or word, `title` the sentence that explains it.
+    /// the bare number or word, `title` its explanation.
     Value {
         text: String,
         value: String,
@@ -133,9 +126,8 @@ pub enum Span {
 pub struct RichText {
     pub full: String,
     pub spans: Vec<Span>,
-    /// The same words as `spans` with no card reference in them, for a client that cannot find the cards
-    /// `spans` names (a name it cannot link is plain text, and a term inside it is bold again). Absent when
-    /// `spans` holds no reference.
+    /// The same words as `spans` with no card reference, for a client that cannot find the cards `spans`
+    /// names. Absent when `spans` holds no reference.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub unlinked: Option<Vec<Span>>,
@@ -259,8 +251,9 @@ pub struct HandStats {
     pub health: i32,
 }
 
-/// What a game adds to a face (R243); its presence is what makes a face one in play. Every field is what
-/// the view says about the card (CLAUDE.md rule 7).
+/// What a game adds to a face (R243); its presence makes a face one in play. Every field is what the view
+/// says about the card (CLAUDE.md rule 7); the states are R385, R404, R437, R752, R943, R980, R1174000,
+/// R1848000 and R3536005.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -269,7 +262,6 @@ pub struct HandStats {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct InPlay {
-    /// R243: a Unit card's stats in its owner's hand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hand_stats: Option<HandStats>,
@@ -277,27 +269,21 @@ pub struct InPlay {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hand_keywords: Option<Vec<Keyword>>,
-    /// R243: the unit's text is gone (`UnitView.vanilla`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub vanilla: Option<bool>,
-    /// R43, R243: the power a #98 Heroic Power rolled (R752).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub power: Option<RolledPower>,
-    /// R2247000: the word the card shows in place of its text (`CardView.label`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub label: Option<String>,
-    /// R280: what the card's formula comes to now (`CardView.preview`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub preview: Option<Vec<PreviewValue>>,
-    /// B3.4, R386: the card's declared numbers as they stand now (`CardView.params`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub params: Option<IndexMap<String, i32>>,
-    /// B3.3, R385: the card's Brittle count.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub brittle: Option<i32>,
@@ -305,47 +291,36 @@ pub struct InPlay {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub in_hand: Option<bool>,
-    /// R980: the card's element, while a Feng Shui acts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub element: Option<CardElement>,
-    /// B3.4, R386: what Degrade and Upgrade changed on the card.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tuning: Option<Tuning>,
-    /// B5 E39: the enchantments riding the card.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub enchantments: Option<Vec<Enchantment>>,
-    /// B3.1, R383: the card stands in a unit zone as a Unit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub animated: Option<AnimatedFace>,
-    /// B5 E35: the unit has gone Berserk.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub berserk: Option<bool>,
-    /// R1174000: the unit is Frozen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub frozen: Option<bool>,
-    /// R1839000, R1839001: the card is Dormant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub dormant: Option<DormantFace>,
-    /// R1848000: the unit is Frozen forever.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub frozen_forever: Option<bool>,
-    /// R1852000, R1852004: the card is a Starship.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub starship: Option<StarshipIn>,
-    /// MD-B6, R943: the card was minted after the decks were built.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub created: Option<bool>,
-    /// R3536005: the card has evolved.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub evolved: Option<bool>,
@@ -353,19 +328,15 @@ pub struct InPlay {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub created_by: Option<String>,
-    /// R437: the marks on the card.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub marks: Option<Vec<CardMark>>,
-    /// B5 E33, R404: the card's quest line.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub quest: Option<QuestView>,
-    /// B5 E14, R399: the Spell a copier has the text of.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub copies: Option<CopiesIn>,
-    /// ME-GRANT, R1107: the Death abilities other cards granted the unit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub grants: Option<Vec<String>>,
@@ -377,7 +348,6 @@ pub struct InPlay {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub switch_reason: Option<String>,
-    /// R2321000: the counts cards on the field keep on the unit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tallies: Option<Vec<NamedTally>>,
@@ -387,7 +357,6 @@ pub struct InPlay {
     pub play_reason: Option<String>,
 }
 
-/// A unit's numbers as they stand (`UnitView`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -402,8 +371,8 @@ pub struct LiveStats {
     pub keywords: Vec<Keyword>,
 }
 
-/// What a face is made from: a catalog definition, and, when the card is in a game, the view's account of
-/// it. A face with no `in_play` is the card as printed (SPEC §10.10); with it, as the view says it stands.
+/// What a face is made from: a catalog definition and, in a game, the view's account of it. A face with no
+/// `in_play` is the card as printed (SPEC §10.10).
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -417,7 +386,6 @@ pub struct FaceSource {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub def: Option<CardDef>,
-    /// Fallbacks when no definition is available.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub name: Option<String>,
@@ -425,7 +393,6 @@ pub struct FaceSource {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub type_: Option<CardType>,
     pub radiant: bool,
-    /// `CardView.cost`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub live_cost: Option<i32>,
@@ -437,14 +404,13 @@ pub struct FaceSource {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub fixed_x: Option<i32>,
-    /// `UnitView`'s current numbers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub live: Option<LiveStats>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub in_play: Option<InPlay>,
-    /// ME-CN, R1301: the view says the card is Chinese (`CardView.chinese`), whatever the reader's language.
+    /// ME-CN, R1301: the view says the card is Chinese, whatever the reader's language.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub chinese: Option<bool>,
@@ -456,7 +422,6 @@ pub struct FaceSource {
 
 // ---- what a face is
 
-/// How a cost reads against the printed one.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -478,7 +443,6 @@ pub enum CostTone {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct FaceCost {
-    /// What the gem shows.
     pub text: String,
     /// `data-cost`: the live number when there is one, else `text`.
     pub value: String,
@@ -488,7 +452,6 @@ pub struct FaceCost {
     pub alt: Option<String>,
 }
 
-/// How a stat reads against the printed one.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -594,14 +557,10 @@ pub enum TuneVerdict {
 #[serde(rename_all = "camelCase")]
 pub struct FaceTuning {
     pub verdict: TuneVerdict,
-    /// The glyph the verdict is drawn with ("▲", "▼", "◆"), so a mark never rests on color alone.
     pub glyph: String,
-    /// The word the verdict is printed with, in the reader's language ("Buffed").
     pub word: String,
     pub changes: Vec<TuneChange>,
-    /// Each change in words ("+2 Attack", "Gained Rush"), parallel to `changes`.
     pub change_words: Vec<String>,
-    /// All of it in one sentence: "Buffed: +2 Attack; Gained Rush".
     pub summary: String,
     /// The stat pips: which way each stat was tuned; absent for a stat no change moved.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -610,9 +569,7 @@ pub struct FaceTuning {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub health: Option<Way>,
-    /// Keywords a Buff added, which the face prints as "+" chips.
     pub added: Vec<Keyword>,
-    /// Keyword kinds a Nerf removed, which the face prints as struck chips.
     pub removed: Vec<KeywordKind>,
 }
 
@@ -625,16 +582,12 @@ pub struct FaceTuning {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct TuningChip {
-    /// "+" for a keyword a Buff added, the minus sign for one a Nerf removed.
     pub sign: String,
-    /// The keyword in the face's words.
     pub text: String,
     pub added: bool,
-    /// The tooltip: "Gained Rush", "Lost Taunt".
     pub title: String,
 }
 
-/// One tag chip of the frame, in the face's words.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -645,13 +598,11 @@ pub struct TuningChip {
 pub struct TagChip {
     /// The tag, or "All Tribes" for a card with every tribal tag (R1382).
     pub tag: String,
-    /// What the chip prints: `full`, or its short form on a row of `TAG_SHORT_FROM_CHIPS` chips or more (R5375000).
+    /// What the chip prints: `full`, or its short form on a row of `TAG_SHORT_FROM_CHIPS` or more (R5375000).
     pub text: String,
-    /// The tag's whole word in the face's words, the chip's tooltip and what plain text prints.
     pub full: String,
 }
 
-/// R1852005, R2249000: a Starship's pieces on the face shown.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -663,12 +614,10 @@ pub struct StarshipFace {
     pub pieces: i32,
     pub launched: bool,
     pub list: Vec<StarshipPieceRef>,
-    /// The glossary entry the pieces list's head names (the Starship keyword).
     pub term: Option<GlossaryEntry>,
 }
 
-/// R5050000: the gear a unit holds (`fused.rs` `equipped_of`), listed below its own text as a Starship lists its
-/// pieces (R2249000).
+/// R5050000: the gear a unit holds (`fused.rs` `equipped_of`), listed as a Starship's pieces (R2249000).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -677,11 +626,9 @@ pub struct StarshipFace {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct EquippedFace {
-    /// The catalog card the gear was equipped into.
     pub host: String,
     /// The Miners and Weapons equipped into it, oldest first, each on the face it reads on (R469).
     pub list: Vec<StarshipPieceRef>,
-    /// The glossary entry the list's head names (the Equip keyword).
     pub term: Option<GlossaryEntry>,
 }
 
@@ -725,8 +672,7 @@ pub struct FaceCredits {
     pub max: i32,
 }
 
-/// Which badge a state is (SPEC §10.8): the rail draws what ends the card first, then what it is doing,
-/// then the rest.
+/// Which badge a state is (SPEC §10.8): the rail draws what ends the card first, then what it is doing.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -753,7 +699,6 @@ pub enum StateBadgeKind {
     Evolved,
 }
 
-/// The icons a badge may draw, by the name the web's icon set gives them.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -780,13 +725,9 @@ pub enum BadgeIcon {
 #[serde(rename_all = "camelCase")]
 pub struct StateBadge {
     pub kind: StateBadgeKind,
-    /// What the badge shows: a count or a glyph; null for an icon alone.
     pub text: Option<String>,
-    /// The icon drawn under the text, when the badge has one.
     pub icon: Option<BadgeIcon>,
-    /// The tooltip, the accessible name and the inspect overlay's line.
     pub words: String,
-    /// `data-*` values the badge carries for tests and styles.
     pub data: IndexMap<String, String>,
 }
 
@@ -800,7 +741,6 @@ pub struct StateBadge {
 #[serde(rename_all = "camelCase")]
 pub struct QuestBox {
     pub text: RichText,
-    /// A staged Quest's one stage is less than the whole text.
     pub less: bool,
 }
 
@@ -824,7 +764,6 @@ pub struct FaceModel {
     pub rarity: Option<Rarity>,
     /// B2.5, R503: the rarity a token prints, which its frame shows in place of Token's. Display only.
     pub printed_rarity: Option<PrintedRarity>,
-    /// R1177001: the card is a token.
     pub token: bool,
     pub index: Option<String>,
     pub set: Option<SetName>,
@@ -834,8 +773,8 @@ pub struct FaceModel {
     pub stats: Option<FaceStats>,
     /// What the rules box prints in full; on a Radiant face the stretches the base text lacks are `mark`s.
     pub text: RichText,
-    /// A short form of the text, for a box that cannot hold it (issues #814, #1017): a card's own short
-    /// form, or a Quest's one stage (R2450000). Absent when the face prints its whole text.
+    /// A short form of the text for a box that cannot hold it (#814, #1017): the card's own, or a Quest's
+    /// one stage (R2450000). Absent when the face prints its whole text.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub short: Option<RichText>,
@@ -843,38 +782,28 @@ pub struct FaceModel {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub summit: Option<RichText>,
-    /// The Summit's Ascent level as the view gives it (`CardView.preview`, R280).
     pub ascent: Option<i32>,
     /// The face's text is longer than any box holds, so it clamps (#1017): its short form is the whole text.
     pub clamp: bool,
-    /// The card has a short form for this face (issues #814, #1017), whether or not it cuts anything.
     pub has_short_form: bool,
-    /// R5693000: the card's long description (`long.rs`), its rules in whole sentences, filled and marked as `text`
-    /// is. Only on a collection face printing the build's catalog text, in the reader's language; absent otherwise.
+    /// R5693000: the card's long description (`long.rs`), filled and marked as `text` is. Only on a
+    /// collection face printing the build's catalog text, in the reader's language.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub long: Option<RichText>,
-    /// R2450000: a Quest card's rules box, or null for a face that prints its text as it is.
     pub quest_box: Option<QuestBox>,
-    /// R279: the cards and tokens this card's text names (`CardDef.refs`).
     pub refs: Vec<String>,
-    /// R279: the cards the text names, in the order it first names them, each once per face and the card
-    /// itself left out, since the hover preview already shows it. The preview's column of named cards.
+    /// R279: the cards the text names, in first-named order, each once and the card itself left out.
     pub mentions: Vec<Mention>,
-    /// R280: in play, what the card's formula comes to now, each printed in braces after its label.
     pub values: Vec<PreviewValue>,
     /// Live keywords when `live` was given, a hand card's as the view gives them, else the printed face's.
     pub keywords: Vec<Keyword>,
-    /// Each of `keywords` in the face's words ("Armor 2", on a Chinese face "护甲2").
     pub keyword_words: Vec<String>,
     /// What joins a list of keywords in the face's words: ", ", or "，" on a Chinese face.
     pub keyword_join: String,
     pub in_play: bool,
-    /// R243, §6.3 Vanilla: the unit's text is gone.
     pub vanilla: bool,
-    /// Keywords the card has now that its printed face does not print, printed after its text.
     pub gained: Vec<Keyword>,
-    /// `gained` as the rules box prints it ("Rush, Taunt"), with the terms in bold.
     pub gained_line: RichText,
     /// ME-GRANT, R1107: the Death abilities other cards granted the unit, each on its own line.
     pub grants: Vec<RichText>,
@@ -884,7 +813,6 @@ pub struct FaceModel {
     pub temporary: Option<i32>,
     pub element: Option<CardElement>,
     pub tuning: Option<FaceTuning>,
-    /// The keyword chips a tuned face prints at the foot of its box.
     pub tuning_chips: Vec<TuningChip>,
     pub enchantments: Vec<Enchantment>,
     pub animated: Option<AnimatedFace>,
@@ -893,13 +821,13 @@ pub struct FaceModel {
     pub dormant: Option<DormantFace>,
     pub frozen_forever: bool,
     pub starship: Option<StarshipFace>,
-    /// R5050000: a unit holding gear, as a Starship lists its pieces: the card the gear was equipped into, whose
-    /// name and text the face prints, and the gear; absent for any other card.
+    /// R5050000: a unit holding gear, as a Starship lists its pieces: the card the gear was equipped into,
+    /// whose name and text the face prints, and the gear; absent otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub equipped: Option<EquippedFace>,
-    /// R3337001: the code of the board an Anomaly Found! in play holds (its label, R2247000), whose
-    /// picture its art draws; absent for any other card and for a printed face.
+    /// R3337001: the code of the board an Anomaly Found! in play holds (its label, R2247000), whose picture
+    /// its art draws; absent otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub anomaly: Option<String>,
@@ -907,27 +835,21 @@ pub struct FaceModel {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub created_by: Option<String>,
-    /// E36: the lines of code of the card's script.
     pub loc: Option<i32>,
     /// R5558000: the card's complexity level by R1846000's code lines, live from complexity_of; None where it is None.
     pub complexity: Option<Complexity>,
-    /// R2521009: a Resource's sale prices.
     pub credits: Option<FaceCredits>,
-    /// R2521009: "Credits: 2–5"; empty on any other face.
     pub credits_line: String,
     pub marks: Vec<CardMark>,
     pub quest: Option<QuestView>,
     pub copying: Option<Copying>,
     /// The type line in the face's words: "Unit", "Token Unit", on a Chinese face "衍生物单位" (R1177001).
     pub type_line: String,
-    /// The tags the frame prints, in the face's words, "All Tribes" in place of every tribal tag (R1382), each
-    /// short on a crowded row (R5375000).
+    /// The frame's tags, "All Tribes" for every tribal tag (R1382), short on a crowded row (R5375000).
     pub tag_chips: Vec<TagChip>,
-    /// The states the card is in, as badges, in rail order.
     pub badges: Vec<StateBadge>,
     /// The glossary entries the face names: its text's terms, then its keywords, then its states'.
     pub glossary: Vec<GlossaryEntry>,
-    /// ME-CN, R1301: the face prints its words in Chinese. Absent otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub chinese: Option<bool>,
@@ -939,19 +861,15 @@ pub struct FaceModel {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub english_name: Option<String>,
-    /// R1301: on a Chinese face, the text the English face prints.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub english_text: Option<String>,
-    /// R849000: in play, why the viewer's own unit cannot attack now.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub attack_reason: Option<String>,
-    /// R3821000: in play, why the viewer's own unit cannot switch now.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub switch_reason: Option<String>,
-    /// R2321000: in play, the counts cards on the field keep on the unit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tallies: Option<Vec<NamedTally>>,

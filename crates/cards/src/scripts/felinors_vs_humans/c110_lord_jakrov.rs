@@ -57,16 +57,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const KEEPER: &str = "stand-in (0) 1/1"; // a play always open
     const TOUGH: &str = "stand-in (1) 1/10";
-    const HIT_JOB: &str = "core-016"; // Hit Job
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
@@ -102,8 +96,27 @@ mod tests {
         s.pile(P1, "graveyard").into_iter().filter(|card| card.def_id == WHIRLWIND).collect()
     }
 
+    /// "For good": the Fragile its Cry gave is still there on its controller's next turn.
+    fn the_fragile_lasts(radiant: bool) {
+        let (mut s, _jakrov, ours, theirs) = played(radiant);
+        s.end_turn();
+        s.end_turn();
+        assert_eq!(s.state().active, P1, "p1's next turn");
+        assert!(fragile(&s, &theirs), "the enemy's Unit is still Fragile");
+        assert_eq!(
+            fragile(&s, &ours),
+            !radiant,
+            "its own side's other Unit, on the base face"
+        );
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r5236010_the_fragile_lasts_past_the_turn() {
+            the_fragile_lasts(false);
+        }
 
         #[test]
         fn declares_no_tuned_numbers() {
@@ -152,6 +165,11 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r5236010_the_fragile_lasts_past_the_turn() {
+            the_fragile_lasts(true);
+        }
 
         #[test]
         fn r5236010_its_cry_gives_every_enemy_unit_fragile_and_none_of_yours() {

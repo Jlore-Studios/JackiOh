@@ -1,4 +1,4 @@
-//! M+ #3 Wondrous Wand (SPEC §8.9 row 3, BUILD M11 row M+ 3).
+//! Meditative+ #3 Wondrous Wand (SPEC §8.9 row 3, §6.3, §2.4, R58, R386, R1748003, R767000).
 //! C #79 Risky Die pattern: library noted in remember, draws run (R81, R58, §2.4), then drawn cards get
 //! costOverride (R766). Declared parameters via param (R386, R1748003). Keeps script_v0_4_4b (R767000).
 
@@ -80,28 +80,18 @@ pub fn script_v0_4_4b() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const WAND: &str = "meditativeplus-003";
-    const FILLER: &str = "core-005"; // Stockpile
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const STOCKPILE: &str = "core-073"; // Anti-oneshot Armor
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
-
-    use crate::scenario;
+    const STOCKPILE: &str = "core-073";
+    const SUPER_VIRUS: &str = "core-090-1";
 
     fn drawn_ids(events: &[GameEvent], player: PlayerId) -> Vec<String> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Drawn { player: p, instance_id, .. } if *p == player => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Drawn { player: p, instance_id, .. } if *p == player => instance_id.clone())
     }
+
+    mod base {
+        use super::*;
 
     #[test]
     fn draws_1_and_the_drawn_card_costs_1() {
@@ -192,13 +182,17 @@ mod tests {
 
     #[test]
     fn r1748003_r767000_the_v0_4_4b_kept_script_keeps_its_printed_set_cost() {
-        crate::under_kept(WAND, super::script_v0_4_4b(), || {
+        crate::under_kept(WAND, super::super::script_v0_4_4b(), || {
             let mut s = scenario(json!({ "p1": { "hand": [WAND, VANILLA], "library": [FILLER, FILLER, FILLER] } }));
             crate::degrade_number(&mut s, WAND, "setCost");
             s.play(WAND, json!({}));
             assert_eq!(s.card(FILLER).cost_override, Some(0), "the kept script prints (0)");
         });
     }
+    }
+
+    mod radiant {
+        use super::*;
 
     #[test]
     fn radiant_draws_2_each_costing_0() {
@@ -229,5 +223,6 @@ mod tests {
                 assert_eq!(card.cost_override, Some(0));
             }
         }
+    }
     }
 }

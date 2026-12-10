@@ -76,11 +76,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, run_as, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const SPELL: &str = "stand-in (0) Spell";
     const DRAW: usize = 1;
@@ -175,6 +171,8 @@ mod tests {
             s.activate(ID, ability(RESUPPLY));
             assert_eq!(durability_left(s.state(), s.card(ID)), Some(0));
             s.expect_refused_with(|s| s.activate(ID, ability(AIRDROP)), "Durability");
+            run_as(&mut s, refresh_activates(), P1);
+            s.expect_refused_with(|s| s.activate(ID, ability(RESUPPLY)), "Durability");
             s.expect_in_zone(ID, "field");
         }
     }

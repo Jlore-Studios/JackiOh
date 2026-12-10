@@ -1,12 +1,10 @@
 //! `redact` and the play records (R185, R399, R451). The last Spell either player played and each
-//! player's last face-up card are public history the seat watched happen, and the engine reads a
-//! definition by the id they keep: a copier's text is the last Spell's (C #57 Echo), and T-AI-5
-//! Autocomplete adds a copy of the opponent's last face-up card. A fused card (R77, R179) that has gone
-//! back where the seat cannot see it is still named by them, so the redacted state keeps its definition.
-//!
-//! The case: Pile On with Book Worm fused in by Classic+ #73, gone back to the bottom of its deck by
-//! its own clause, where step 6 would drop its definition and an Echo copying it would panic with
-//! `unknown defId`. The true state never loses one: `transient_defs` only grows.
+//! player's last face-up card are public history, and the engine reads a definition by the id they keep
+//! (C #57 Echo copies the last Spell's text; T-AI-5 Autocomplete the opponent's last face-up card). A
+//! fused card (R77, R179) gone back where the seat cannot see it is still named by them, so the redacted
+//! state keeps its definition. The case: Pile On with Book Worm fused in by Classic+ #73, gone back to
+//! the bottom of its deck by its own clause, where step 6 would drop its definition and an Echo copying
+//! it would panic with `unknown defId`. The true state never loses one: `transient_defs` only grows.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -22,9 +20,8 @@ const VANILLA: &str = "core-008";
 /// Pile On with Book Worm (C+ #39) fused in, as R179 names it: a Spell, as its first ingredient is.
 const FUSED: &str = "t-1:classic-060+classicplus-039";
 
-/// The human plays its fused Pile On, which Recruits nothing (its deck holds Spells only) and goes back
-/// to the bottom of that deck by Pile On's own clause; then the turn comes round to the AI, holding
-/// `held` beside a Stockpile.
+/// The human plays its fused Pile On, which Recruits nothing and goes to the bottom of its deck; the
+/// turn then comes round to the AI, holding `held` beside a Stockpile.
 fn fused_pile_on_gone_home(held: &str) -> Scenario {
     jackioh_cards::register_all();
     let mut s = scenario(json!({
@@ -65,7 +62,7 @@ mod redact_keeps_what_the_play_records_name_r185 {
         let s = fused_pile_on_gone_home(ECHO);
         let public = redact(s.state(), AI);
         assert!(public.transient_defs.contains_key(FUSED));
-        // What panicked: the seat's own legal actions read the X of the text its Echo copies (R545).
+        // The panic: the seat's legal actions read the X of the text its Echo copies (R545).
         let echo = s.card(ECHO).id.clone();
         assert_eq!(plays_in(&public, AI, &echo).len(), 1);
         let view = serde_json::to_value(view_for(&public, AI)).expect("a view serializes");
@@ -144,8 +141,8 @@ mod redact_keeps_what_the_play_records_name_r185 {
         );
         assert!(kept(&fixed));
 
-        // A kept continuation runs by the definition it names; one of the hidden card's own is dropped
-        // with that card (step 5), and its definition with it.
+        // A kept continuation runs by the definition it names; a hidden card's own is dropped with it
+        // (step 5), its definition too.
         let delayed = |instance_id: Option<&str>| -> GameState {
             let mut state = none.clone();
             let mut resume =

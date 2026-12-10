@@ -102,23 +102,16 @@ pub fn script_v0_6_6h() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const DISRUPTOR: &str = "meditative-001";
-    const BOOK_OF_PAIN: &str = "classicplus-056"; // Book of Pain
-    const DEVILS_PACT: &str = "classic-023"; // Devil's Pact
+    const BOOK_OF_PAIN: &str = "classicplus-056";
+    const DEVILS_PACT: &str = "classic-023";
     const VANILLA: &str = "core-008";
-    const FILLER: &str = "core-005"; // Stockpile
-    const FORTIFY_MIND: &str = "meditative-022-1"; // Fortify Mind
-    const PICKLE: &str = "classic-008"; // Pickle
-    const JAMMED: &str = "core-036"; // Magic Jammed
-    const P2: PlayerId = PlayerId::P2;
+    const FORTIFY_MIND: &str = "meditative-022-1";
+    const PICKLE: &str = "classic-008";
+    const JAMMED: &str = "core-036";
 
-    use crate::js;
     use jackioh_engine::effects::{discard, discard_from_hand, discard_hand, discard_random, discard_random_cards};
     use jackioh_engine::resolve::{HookOptions, cast_card, make_context};
     use jackioh_engine::triggers::{SettleOptions, settle};

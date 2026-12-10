@@ -3,6 +3,7 @@
 //! on both faces. The per-card tests use the testkit's `activate` verb, which builds its own action
 //! (online: `r384_activate_over_the_socket`); `activate_census` keeps this file whole.
 
+use jackioh_engine::collect_events;
 use jackioh_engine::config::LIFE_TAP_DAMAGE;
 use jackioh_engine::testkit::*;
 
@@ -44,14 +45,14 @@ const MONEY_MACHINE: &str = "meditative-054";
 const GACHAHOLIC: &str = "meditative-101";
 const MEDINA_ENFORCER: &str = "meditative-083";
 const ALUNETH: &str = "meditative-080";
-const TAOTIE: &str = "meditative-047"; // 饕餮
+const TAOTIE: &str = "meditative-047";
 const YILES_VIRUS: &str = "meditative-049-2";
 const MAESTRO: &str = "meditative-069";
 const EVER_GROWING_TREE: &str = "meditative-075";
 const LIVING_MANA_POTION: &str = "meditativeplus-011";
 const LIVING_BOMB: &str = "classic-062";
 const UNBIASED_IMMIGRATION: &str = "core-059";
-const CLONE_MACHINE: &str = "core-033"; // Unstable Clone Machine
+const CLONE_MACHINE: &str = "core-033";
 const LIVING_ARMOR_POTION: &str = "meditativeplus-012";
 const LIVING_HEALTH_POTION: &str = "meditativeplus-013";
 
@@ -197,15 +198,15 @@ const ACTIVATE_CARDS: [&str; 136] = [
 ];
 
 const STOCKPILE: &str = "core-005"; // Stockpile: a spare that keeps R82's auto-end away
-const MANA_WELL: &str = "core-006"; // Mana Well
-const VANILLA: &str = "core-008"; // Mr. Vanilla
-const FILLER: &str = "core-010"; // Rapid Replenish
-const MENACE: &str = "core-019"; // Midrange Menace
-const X: &str = "core-020"; // Pointmaster
-const CONJURE_KY: &str = "core-057"; // Conjure KY
-const APPLE: &str = "classicplus-059"; // All Purpose Apple
-const THE_COIN: &str = "core-t-coin"; // The Coin
-const AUSPICIOUS_ROCK: &str = "meditative-039-1"; // Auspicious Rock
+const MANA_WELL: &str = "core-006";
+const VANILLA: &str = "core-008";
+const FILLER: &str = "core-010";
+const MENACE: &str = "core-019";
+const X: &str = "core-020";
+const CONJURE_KY: &str = "core-057";
+const APPLE: &str = "classicplus-059";
+const THE_COIN: &str = "core-t-coin";
+const AUSPICIOUS_ROCK: &str = "meditative-039-1";
 
 fn on(def: &str, radiant: bool) -> Value {
     json!({ "def": def, "radiant": radiant })
@@ -216,9 +217,7 @@ fn hero(player: PlayerId) -> Selection {
 }
 
 fn instance(id: &str) -> Selection {
-    Selection::Instance {
-        instance_id: id.to_string(),
-    }
+    Selection::Instance { instance_id: id.to_string() }
 }
 
 fn listed(s: &Scenario, card: &str) -> Vec<ActionBody> {
@@ -266,28 +265,20 @@ fn viewed(s: &Scenario, card: &str) -> Vec<Value> {
 fn activate_listed(s: &mut Scenario, card: &str, pick: impl Fn(&ActionBody) -> bool) -> Vec<GameEvent> {
     let id = s.card(card).id.clone();
     let offered = listed(s, &id);
-    assert!(
-        !offered.is_empty(),
-        "legal_actions lists no `activate` for {card}"
-    );
+    assert!(!offered.is_empty(), "legal_actions lists no `activate` for {card}");
     let Some(action) = offered.into_iter().find(|action| pick(action)) else {
         panic!("legal_actions lists no `activate` of {card} that the test asks for")
     };
     let ability = ability_of(&action).expect("a listed activation names its ability");
     assert!(
-        viewed(s, &id)
-            .iter()
-            .any(|view| view["ability"] == json!(ability) && view["usable"] == json!(true)),
+        viewed(s, &id).iter().any(|view| view["ability"] == json!(ability) && view["usable"] == json!(true)),
         "p1's view does not show {card}'s {ability} as usable: {:?}",
         viewed(s, &id)
     );
 
     let nonce = format!("listed-{}-{}", s.state().turn, s.state().applied.len());
     let result = reduce(s.state(), &Action::new(action, P1, nonce));
-    assert_eq!(
-        result.error, None,
-        "reduce refused the `activate` legal_actions listed for {card}"
-    );
+    assert_eq!(result.error, None, "reduce refused the `activate` legal_actions listed for {card}");
     assert!(
         result.events.iter().any(
             |event| matches!(event, GameEvent::Activated { instance_id, ability: used, .. } if *instance_id == id && *used == ability)
@@ -346,14 +337,8 @@ fn r384_activate_census_every_card_whose_text_has_an_activate_declares_one_and_h
     by_text.sort();
     by_script.sort();
     covered.sort();
-    assert_eq!(
-        by_text, covered,
-        "a card's text gained or lost an Activate: give it a case here"
-    );
-    assert_eq!(
-        by_script, covered,
-        "a script's Activate does not match its card's text"
-    );
+    assert_eq!(by_text, covered, "a card's text gained or lost an Activate: give it a case here");
+    assert_eq!(by_script, covered, "a script's Activate does not match its card's text");
 }
 
 mod c_n33_unstable_clone_machine {
@@ -372,9 +357,7 @@ mod c_n33_unstable_clone_machine {
         assert_eq!(s.pile(P1, "library").len(), library - 1);
         assert_eq!(s.state().players.p1.mana.current, mana, "no price");
         assert!(
-            !events
-                .iter()
-                .any(|event| matches!(event, GameEvent::ShuffledIn { .. })),
+            !events.iter().any(|event| matches!(event, GameEvent::ShuffledIn { .. })),
             "an Activate is no play, so nothing is copied"
         );
         assert!(listed(&s, &id).is_empty(), "Activate is once per turn");
@@ -409,14 +392,10 @@ mod c_n59_unbiased_immigration {
         let events = activate_listed(&mut s, UNBIASED_IMMIGRATION, any);
         assert_eq!(s.hand(P1).len(), hand + 1);
         assert_eq!(s.state().players.p1.mana.current, mana, "no price");
-        let added: Vec<&GameEvent> = events
-            .iter()
-            .filter(|event| matches!(event, GameEvent::AddedToHand { .. }))
-            .collect();
+        let added: Vec<&GameEvent> =
+            events.iter().filter(|event| matches!(event, GameEvent::AddedToHand { .. })).collect();
         assert_eq!(added.len(), 1);
-        let GameEvent::AddedToHand { instance_id, .. } = added[0] else {
-            unreachable!("filtered to an add")
-        };
+        let GameEvent::AddedToHand { instance_id, .. } = added[0] else { unreachable!("filtered to an add") };
         assert_eq!(s.card(instance_id.as_str()).radiant, radiant);
         assert!(listed(&s, &id).is_empty(), "Activate is once per turn");
     }
@@ -449,10 +428,7 @@ mod c_n62_living_bomb {
         let id = s.card(LIVING_BOMB).id.clone();
         activate_listed(&mut s, LIVING_BOMB, any);
         let prey = s.card(MENACE).id.clone();
-        assert!(
-            s.state().pending.is_some(),
-            "R689: one prompt names the permanent"
-        );
+        assert!(s.state().pending.is_some(), "R689: one prompt names the permanent");
         s.answer(json!(prey));
         assert_eq!(s.card(MENACE).counters.plague, Some(1));
         assert!(listed(&s, &id).is_empty(), "Activate is once per turn");
@@ -477,8 +453,7 @@ mod c_n98_heroic_power {
         }));
         let id = s.card(HEROIC_POWER).id.clone();
         let live = find_instance_mut(s.state_mut(), &id).expect("the Heroic Power is in the state");
-        live.memory
-            .insert(subsystems::POWER_KEY.to_string(), json!(power));
+        live.memory.insert(subsystems::POWER_KEY.to_string(), json!(power));
         s
     }
 
@@ -515,9 +490,7 @@ mod c_n98_heroic_power {
         let offered: Vec<Vec<Selection>> = listed(&s, &id).iter().map(targets_of).collect();
         assert!(offered.contains(&vec![hero(P2)]));
         assert!(offered.contains(&vec![instance(&vanilla)]));
-        activate_listed(&mut s, HEROIC_POWER, |action| {
-            targets_of(action) == vec![hero(P2)]
-        });
+        activate_listed(&mut s, HEROIC_POWER, |action| targets_of(action) == vec![hero(P2)]);
         s.expect_health(P2, 29);
     }
 }
@@ -677,11 +650,7 @@ mod c_n21_turtinator {
     fn r683_it_never_lists_itself_as_the_tribute() {
         let s = turtle(false);
         let id = s.card(TURTINATOR).id.clone();
-        assert!(
-            listed(&s, &id)
-                .iter()
-                .all(|action| !tributes_of(action).contains(&id))
-        );
+        assert!(listed(&s, &id).iter().all(|action| !tributes_of(action).contains(&id)));
     }
 
     #[test]
@@ -714,10 +683,7 @@ mod c_n23_devils_pact {
     fn play_vanilla_as_a_book(s: &mut Scenario) {
         s.play(VANILLA, json!({ "zone": 2 }));
         s.answer(json!([{ "pick": "hero", "player": "p2" }]));
-        assert!(
-            units(s, P1).is_empty(),
-            "Mr. Vanilla was replaced and took no zone"
-        );
+        assert!(units(s, P1).is_empty(), "Mr. Vanilla was replaced and took no zone");
     }
 
     #[test]
@@ -883,9 +849,7 @@ mod c_n81_the_power_to_thrive {
             "p1": { "backrow": [on(POWER_TO_THRIVE, radiant)], "hand": [STOCKPILE], "mana": 3 },
             "p2": { "hand": [FILLER] },
         }));
-        activate_listed(&mut s, POWER_TO_THRIVE, |action| {
-            modes_of(action) == vec!["reduce".to_string()]
-        });
+        activate_listed(&mut s, POWER_TO_THRIVE, |action| modes_of(action) == vec!["reduce".to_string()]);
         let stockpile = s.card(STOCKPILE).id.clone();
         s.answer(json!(stockpile));
         assert_eq!(s.card(&stockpile).cost_mod, -discount);
@@ -947,10 +911,7 @@ mod c_plus_n7_the_house {
     }
 
     fn twins(s: &Scenario) -> Vec<(String, bool)> {
-        units(s, P1)
-            .into_iter()
-            .map(|unit| (unit.def_id, unit.radiant))
-            .collect()
+        units(s, P1).into_iter().map(|unit| (unit.def_id, unit.radiant)).collect()
     }
 
     #[test]
@@ -993,18 +954,11 @@ mod c_plus_n78_claudes_datacenter {
         let mana = s.state().players.p1.mana.current;
         let before: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
         activate_listed(&mut s, CLAUDES_DATACENTER, any);
-        let added: Vec<CardInstance> = s
-            .hand(P1)
-            .into_iter()
-            .filter(|card| !before.contains(&card.id))
-            .collect();
+        let added: Vec<CardInstance> =
+            s.hand(P1).into_iter().filter(|card| !before.contains(&card.id)).collect();
         assert_eq!(added.len(), 1);
         let def = jackioh_cards::card_def(&added[0].def_id);
-        assert!(
-            def.token && def.tags.contains(&Tag::Ai),
-            "{} is no AI generated card",
-            added[0].def_id
-        );
+        assert!(def.token && def.tags.contains(&Tag::Ai), "{} is no AI generated card", added[0].def_id);
         assert_eq!(added[0].radiant, radiant);
         assert_eq!(added[0].cost_override, Some(0));
         assert_eq!(s.state().players.p1.mana.current, mana);
@@ -1038,17 +992,12 @@ mod c_n31_fusion_lab {
         let offered: Vec<Vec<Selection>> = listed(&s, &lab).iter().map(targets_of).collect();
         assert!(offered.contains(&vec![instance(&menace)]));
         assert!(offered.contains(&vec![instance(&stockpile)]));
-        activate_listed(&mut s, FUSION_LAB, |action| {
-            targets_of(action) == vec![instance(&menace)]
-        });
+        activate_listed(&mut s, FUSION_LAB, |action| targets_of(action) == vec![instance(&menace)]);
         let kept = s.card(&menace).clone();
         assert_eq!(kept.zone, Zone::Hand { player: P1 });
         assert_eq!(s.card(&stockpile).def_id, STOCKPILE);
         let specs = fused_id_specs(Some(s.state()), &kept.def_id).expect("the Menace was fused");
-        assert_eq!(
-            specs.get(1).map(|spec| spec.def_id.clone()),
-            Some(MENACE.to_string())
-        );
+        assert_eq!(specs.get(1).map(|spec| spec.def_id.clone()), Some(MENACE.to_string()));
         specs
     }
 
@@ -1074,11 +1023,7 @@ mod c_n60_doctors_orders {
             "p2": { "hand": [FILLER] },
         }));
         activate_listed(&mut s, DOCTORS_ORDERS, any);
-        let apples: Vec<CardInstance> = s
-            .hand(P1)
-            .into_iter()
-            .filter(|card| card.def_id == APPLE)
-            .collect();
+        let apples: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| card.def_id == APPLE).collect();
         assert_eq!(apples.len(), 1);
         assert!(apples.iter().all(|apple| apple.radiant == radiant));
     }
@@ -1106,11 +1051,8 @@ mod c_n42_1_kys_gift {
         activate_listed(&mut s, KYS_GIFT, any);
         let mana = if radiant { 2 } else { 1 };
         assert_eq!(s.state().players.p1.mana.current, before + mana);
-        let added: Vec<CardInstance> = s
-            .hand(P1)
-            .into_iter()
-            .filter(|card| card.cost_override == Some(0))
-            .collect();
+        let added: Vec<CardInstance> =
+            s.hand(P1).into_iter().filter(|card| card.cost_override == Some(0)).collect();
         assert_eq!(added.len(), 4);
         assert!(added.iter().all(|card| card.radiant == radiant));
     }
@@ -1154,11 +1096,8 @@ mod c_n76_1_brother_ping {
         let mut s = ping(true);
         activate_listed(&mut s, BROTHER_PING, at_their_hero);
         let menace = s.card(MENACE).id.clone();
-        activate_listed(&mut s, BROTHER_PING, |action| {
-            targets_of(action) == vec![instance(&menace)]
-        });
-        s.expect_health(P2, 29)
-            .expect_stats(MENACE, json!({ "health": 8 }));
+        activate_listed(&mut s, BROTHER_PING, |action| targets_of(action) == vec![instance(&menace)]);
+        s.expect_health(P2, 29).expect_stats(MENACE, json!({ "health": 8 }));
         let id = s.card(BROTHER_PING).id.clone();
         assert!(listed(&s, &id).is_empty(), "Activate 2 is twice per turn");
     }
@@ -1194,11 +1133,7 @@ mod m_n97_2_wishing_well {
         let hand = s.hand(P1).len();
         activate_listed(&mut s, WISHING_WELL, any);
         assert_eq!(s.hand(P1).len(), hand + 1);
-        assert!(
-            s.hand(P1)
-                .iter()
-                .any(|card| card.radiant && card.def_id != FILLER)
-        );
+        assert!(s.hand(P1).iter().any(|card| card.radiant && card.def_id != FILLER));
         let id = s.card(WISHING_WELL).id.clone();
         assert!(listed(&s, &id).is_empty(), "Activate is once per turn");
     }
@@ -1256,9 +1191,7 @@ mod m_n97_4_mega_church {
     fn r384_base_activate_takes_an_enemy_permanent_once_a_turn() {
         let mut s = church_scene(false);
         let victim = s.card(VANILLA).id.clone();
-        activate_listed(&mut s, MEGA_CHURCH, |action| {
-            targets_of(action) == vec![instance(&victim)]
-        });
+        activate_listed(&mut s, MEGA_CHURCH, |action| targets_of(action) == vec![instance(&victim)]);
         assert_eq!(s.card(VANILLA).controller, P1);
         let id = s.card(MEGA_CHURCH).id.clone();
         assert!(listed(&s, &id).is_empty(), "Activate is once per turn");
@@ -1268,9 +1201,7 @@ mod m_n97_4_mega_church {
     fn r384_radiant_activate_takes_an_enemy_permanent_and_makes_it_radiant_once_a_turn() {
         let mut s = church_scene(true);
         let victim = s.card(VANILLA).id.clone();
-        activate_listed(&mut s, MEGA_CHURCH, |action| {
-            targets_of(action) == vec![instance(&victim)]
-        });
+        activate_listed(&mut s, MEGA_CHURCH, |action| targets_of(action) == vec![instance(&victim)]);
         assert_eq!(s.card(VANILLA).controller, P1);
         assert!(s.card(VANILLA).radiant);
         let id = s.card(MEGA_CHURCH).id.clone();
@@ -1347,11 +1278,8 @@ mod m_n40_feng_shui {
         }));
         let mana = s.state().players.p1.mana.current;
         activate_listed(&mut s, FENG_SHUI, any);
-        let rocks: Vec<CardInstance> = s
-            .hand(P1)
-            .into_iter()
-            .filter(|card| card.def_id == AUSPICIOUS_ROCK)
-            .collect();
+        let rocks: Vec<CardInstance> =
+            s.hand(P1).into_iter().filter(|card| card.def_id == AUSPICIOUS_ROCK).collect();
         assert_eq!(rocks.len(), 1);
         assert_eq!(rocks[0].radiant, radiant);
         assert_eq!(s.state().players.p1.mana.current, mana);
@@ -1397,11 +1325,8 @@ mod m_n44_cn_jade_well {
         }));
         let mana = s.state().players.p1.mana.current;
         activate_listed(&mut s, CN_JADE_WELL, any);
-        let rocks: Vec<CardInstance> = s
-            .hand(P1)
-            .into_iter()
-            .filter(|card| card.def_id == AUSPICIOUS_ROCK)
-            .collect();
+        let rocks: Vec<CardInstance> =
+            s.hand(P1).into_iter().filter(|card| card.def_id == AUSPICIOUS_ROCK).collect();
         assert_eq!(rocks.len(), 1);
         assert_eq!(rocks[0].radiant, radiant);
         assert_eq!(s.state().players.p1.mana.current, mana);
@@ -1506,22 +1431,12 @@ mod m_n9_joint_filing {
                 "p2": { "hand": [FILLER] },
             }));
             activate_listed(&mut s, JOINT_FILING, any);
-            assert_eq!(
-                s.state().players.p1.mana.current,
-                4,
-                "radiant {radiant}: it pays nothing"
-            );
+            assert_eq!(s.state().players.p1.mana.current, 4, "radiant {radiant}: it pays nothing");
             let pick = s.prompt_modes().into_iter().next().expect("a card on offer");
             s.answer(json!(pick));
-            assert!(
-                s.hand(P1).iter().any(|card| card.def_id == pick),
-                "radiant {radiant}"
-            );
+            assert!(s.hand(P1).iter().any(|card| card.def_id == pick), "radiant {radiant}");
             let id = s.card(JOINT_FILING).id.clone();
-            assert!(
-                listed(&s, &id).is_empty(),
-                "radiant {radiant}: Activate is once per turn"
-            );
+            assert!(listed(&s, &id).is_empty(), "radiant {radiant}: Activate is once per turn");
         }
     }
 }
@@ -1555,11 +1470,8 @@ mod m_n54_money_machine {
             }));
             let mana = s.state().players.p1.mana.current;
             activate_listed(&mut s, MONEY_MACHINE, any);
-            let coins: Vec<CardInstance> = s
-                .pile(P1, "library")
-                .into_iter()
-                .filter(|card| card.def_id == THE_COIN)
-                .collect();
+            let coins: Vec<CardInstance> =
+                s.pile(P1, "library").into_iter().filter(|card| card.def_id == THE_COIN).collect();
             assert_eq!(coins.len(), 1);
             assert_eq!(coins[0].radiant, radiant);
             assert_eq!(s.state().players.p1.mana.current, mana);
@@ -1616,11 +1528,8 @@ mod m_n101_gachaholic {
     fn r384_r1438_radiant_adds_a_luck_based_card_given_lucky_1_once_a_turn() {
         let mut s = gachaholic(true);
         activate_listed(&mut s, GACHAHOLIC, any);
-        let pulled: Vec<CardInstance> = s
-            .hand(P1)
-            .into_iter()
-            .filter(|card| card.def_id != STOCKPILE)
-            .collect();
+        let pulled: Vec<CardInstance> =
+            s.hand(P1).into_iter().filter(|card| card.def_id != STOCKPILE).collect();
         assert_eq!(pulled.len(), 1);
         assert!(is_luck_based(&jackioh_cards::card_def(&pulled[0].def_id)));
         assert_eq!(pulled[0].granted_keywords, vec![Keyword::Lucky { n: 1 }]);
@@ -1651,10 +1560,7 @@ mod m83_medina_enforcer {
                 assert_eq!(buffs, times, "radiant {radiant}: {id}");
             }
             let id = s.card(MEDINA_ENFORCER).id.clone();
-            assert!(
-                listed(&s, &id).is_empty(),
-                "radiant {radiant}: Activate is once per turn"
-            );
+            assert!(listed(&s, &id).is_empty(), "radiant {radiant}: Activate is once per turn");
         }
     }
 }
@@ -1673,10 +1579,7 @@ mod m80_aluneth {
     fn r384_base_has_no_activate() {
         let s = fielded(false);
         let id = s.card(ALUNETH).id.clone();
-        assert!(
-            listed(&s, &id).is_empty(),
-            "only the Radiant face prints an Activate"
-        );
+        assert!(listed(&s, &id).is_empty(), "only the Radiant face prints an Activate");
     }
 
     #[test]
@@ -1685,11 +1588,7 @@ mod m80_aluneth {
         let events = activate_listed(&mut s, ALUNETH, any);
         s.expect_in_zone(ALUNETH, "exile");
         // Exiled, not destroyed: no Death and no graveyard (R384).
-        assert!(
-            !events
-                .iter()
-                .any(|event| matches!(event, GameEvent::EnteredGraveyard { .. }))
-        );
+        assert!(!events.iter().any(|event| matches!(event, GameEvent::EnteredGraveyard { .. })));
     }
 }
 
@@ -1707,11 +1606,7 @@ mod m_n47_taotie {
         activate_listed(&mut s, TAOTIE, any);
         s.expect_in_zone(meal.as_str(), "gone");
         s.expect_in_zone(id.as_str(), "field");
-        assert_eq!(
-            s.card(id.as_str()).frozen.is_some(),
-            !radiant,
-            "only the base face freezes itself"
-        );
+        assert_eq!(s.card(id.as_str()).frozen.is_some(), !radiant, "only the base face freezes itself");
         assert!(listed(&s, &id).is_empty(), "once a turn");
     }
 
@@ -1738,10 +1633,7 @@ mod m_n49_2_yiles_virus {
     }
 
     fn discards_of(events: &[GameEvent]) -> usize {
-        events
-            .iter()
-            .filter(|event| matches!(event, GameEvent::Discarded { .. }))
-            .count()
+        events.iter().filter(|event| matches!(event, GameEvent::Discarded { .. })).count()
     }
 
     #[test]
@@ -1787,12 +1679,7 @@ mod m_n69_the_maestro {
     }
 
     fn enemy_zones(s: &Scenario) -> [usize; 4] {
-        [
-            units(s, P2).len(),
-            s.hand(P2).len(),
-            s.pile(P2, "library").len(),
-            s.pile(P2, "graveyard").len(),
-        ]
+        [units(s, P2).len(), s.hand(P2).len(), s.pile(P2, "library").len(), s.pile(P2, "graveyard").len()]
     }
 
     #[test]
@@ -1851,10 +1738,7 @@ mod m_n75_ever_growing_tree {
     }
 
     fn grown(s: &Scenario, id: &str) -> String {
-        find_instance(s.state(), id)
-            .expect("the Tree is still on the field")
-            .def_id
-            .clone()
+        find_instance(s.state(), id).expect("the Tree is still on the field").def_id.clone()
     }
 
     #[test]
@@ -1863,17 +1747,10 @@ mod m_n75_ever_growing_tree {
         let own = abilities(&s, &id);
         assert!(!own.is_empty(), "the Tree lists its Activate");
         let events = grow(&mut s);
-        assert!(
-            events
-                .iter()
-                .any(|event| matches!(event, GameEvent::Fused { .. }))
-        );
+        assert!(events.iter().any(|event| matches!(event, GameEvent::Fused { .. })));
         assert_ne!(grown(&s, &id), EVER_GROWING_TREE);
         assert!(!grown(&s, &id).contains('*'), "the base face fuses a base pick");
-        assert!(
-            abilities(&s, &id).iter().all(|ability| !own.contains(ability)),
-            "Activate is once per turn"
-        );
+        assert!(abilities(&s, &id).iter().all(|ability| !own.contains(ability)), "Activate is once per turn");
     }
 
     #[test]
@@ -1882,20 +1759,10 @@ mod m_n75_ever_growing_tree {
         let own = abilities(&s, &id);
         assert!(!own.is_empty(), "the Tree lists its Activate");
         let events = grow(&mut s);
-        assert!(
-            events
-                .iter()
-                .any(|event| matches!(event, GameEvent::Fused { .. }))
-        );
+        assert!(events.iter().any(|event| matches!(event, GameEvent::Fused { .. })));
         // R469's mark: the pick went in Radiant.
-        assert!(
-            grown(&s, &id).contains('*'),
-            "the fused id names a Radiant ingredient"
-        );
-        assert!(
-            abilities(&s, &id).iter().all(|ability| !own.contains(ability)),
-            "Activate is once per turn"
-        );
+        assert!(grown(&s, &id).contains('*'), "the fused id names a Radiant ingredient");
+        assert!(abilities(&s, &id).iter().all(|ability| !own.contains(ability)), "Activate is once per turn");
     }
 }
 
@@ -2008,29 +1875,11 @@ mod stinkyscape {
     }
 
     fn hits_on(events: &[GameEvent], target: &str) -> Vec<i32> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage {
-                    target_id, amount, ..
-                } if target_id == target => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Damage { target_id, amount, .. } if target_id == target => *amount)
     }
 
     fn summoned_defs(events: &[GameEvent]) -> Vec<String> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned {
-                    player: PlayerId::P1,
-                    def_id,
-                    ..
-                } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Summoned { player: PlayerId::P1, def_id, .. } => def_id.clone())
     }
 
     fn armed(def: &str, radiant: bool) -> Scenario {
@@ -2051,11 +1900,7 @@ mod stinkyscape {
         let pick = at_the_menace(&s);
         let events = activate_listed(&mut s, def, pick);
         let hits = hits_on(&events, &menace);
-        assert_eq!(
-            hits.first().copied(),
-            Some(printed(def, "damage", radiant)),
-            "{def}: {hits:?}"
-        );
+        assert_eq!(hits.first().copied(), Some(printed(def, "damage", radiant)), "{def}: {hits:?}");
     }
 
     /// R1862000, R2521001: Flak hits every enemy Unit `times` times, not the hero, each hit its own roll.
@@ -2066,10 +1911,7 @@ mod stinkyscape {
         let menace = s.card(MENACE).id.clone();
         let hits = hits_on(&events, &menace);
         assert_eq!(hits.len(), times, "{def} on {menace}: {hits:?}");
-        assert!(
-            hits.iter().all(|hit| rolls.contains(hit)),
-            "{def} on {menace}: {hits:?} not in {rolls:?}"
-        );
+        assert!(hits.iter().all(|hit| rolls.contains(hit)), "{def} on {menace}: {hits:?} not in {rolls:?}");
         assert!(hits_on(&events, "hero-p2").is_empty(), "{def} hit the hero");
     }
 
@@ -2081,11 +1923,7 @@ mod stinkyscape {
         let held = resources_in_hand_of(s.state(), PlayerId::P1);
         assert_eq!(held.len(), before + 1, "{def}");
         let gained = held.last().expect("a Resource");
-        assert!(
-            jackioh_cards::CATALOG[&gained.def_id].resource.is_some(),
-            "{}",
-            gained.def_id
-        );
+        assert!(jackioh_cards::CATALOG[&gained.def_id].resource.is_some(), "{}", gained.def_id);
         assert_eq!(gained.radiant, radiant, "{def}");
     }
 
@@ -2110,40 +1948,24 @@ mod stinkyscape {
     const MENACE: &str = "core-019";
 
     both_faces!(s_n50_beam_v3, |radiant| shoots_one("stinkyscape-050", radiant));
-    both_faces!(s_n51_repeater_v3, |radiant| shoots_one(
-        "stinkyscape-051",
-        radiant
-    ));
+    both_faces!(s_n51_repeater_v3, |radiant| shoots_one("stinkyscape-051", radiant));
     both_faces!(s_n52_cannon_v3, |radiant| shoots_one("stinkyscape-052", radiant));
     both_faces!(s_n53_flak_v3, |radiant| shoots_all("stinkyscape-053", radiant, 1));
     both_faces!(s_n54_beam_v4, |radiant| shoots_one("stinkyscape-054", radiant));
-    both_faces!(s_n55_repeater_v4, |radiant| shoots_one(
-        "stinkyscape-055",
-        radiant
-    ));
+    both_faces!(s_n55_repeater_v4, |radiant| shoots_one("stinkyscape-055", radiant));
     both_faces!(s_n56_cannon_v4, |radiant| shoots_one("stinkyscape-056", radiant));
     both_faces!(s_n57_flak_v4, |radiant| shoots_all("stinkyscape-057", radiant, 2));
     both_faces!(s_n58_beam_v5, |radiant| shoots_one("stinkyscape-058", radiant));
-    both_faces!(s_n59_repeater_v5, |radiant| shoots_one(
-        "stinkyscape-059",
-        radiant
-    ));
+    both_faces!(s_n59_repeater_v5, |radiant| shoots_one("stinkyscape-059", radiant));
     both_faces!(s_n60_cannon_v5, |radiant| shoots_one("stinkyscape-060", radiant));
     // R5691006: two rounds; Radiant three (R5700003).
-    both_faces!(s_n61_flak_v5, |radiant| shoots_all(
-        "stinkyscape-061",
-        radiant,
-        if radiant { 3 } else { 2 }
-    ));
+    both_faces!(s_n61_flak_v5, |radiant| shoots_all("stinkyscape-061", radiant, if radiant { 3 } else { 2 }));
     both_faces!(s_n62_miner_v1, |radiant| mines("stinkyscape-062", radiant));
     both_faces!(s_n63_miner_v2, |radiant| mines("stinkyscape-063", radiant));
     both_faces!(s_n64_miner_v3, |radiant| mines("stinkyscape-064", radiant));
     both_faces!(s_n65_miner_v4, |radiant| mines("stinkyscape-065", radiant));
     both_faces!(s_n66_miner_v5, |radiant| mines("stinkyscape-066", radiant));
-    both_faces!(s_n142_jade_launcher, |radiant| shoots_one(
-        "stinkyscape-142",
-        radiant
-    ));
+    both_faces!(s_n142_jade_launcher, |radiant| shoots_one("stinkyscape-142", radiant));
 
     both_faces!(s_n140_rush_token_launcher, |radiant: bool| {
         let mut s = armed("stinkyscape-140", radiant);
@@ -2192,19 +2014,12 @@ mod stinkyscape {
             "p2": { "hand": [FILLER], "library": [X, X] },
         }));
         activate_listed(&mut s, "stinkyscape-125", any);
-        let added: Vec<CardInstance> = s
-            .hand(P1)
-            .into_iter()
-            .filter(|card| card.def_id != STOCKPILE)
-            .collect();
+        let added: Vec<CardInstance> =
+            s.hand(P1).into_iter().filter(|card| card.def_id != STOCKPILE).collect();
         assert_eq!(added.len(), 1);
         let piece = &jackioh_cards::CATALOG[&added[0].def_id];
         assert!(
-            piece
-                .base
-                .keywords
-                .iter()
-                .any(|keyword| keyword.kind() == KeywordKind::StarshipPiece),
+            piece.base.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::StarshipPiece),
             "{} is a Starship Piece",
             piece.id
         );
@@ -2219,10 +2034,7 @@ mod stinkyscape {
         let events = activate_listed(&mut s, "stinkyscape-t-propagation-layer", |action| {
             ability_of(action).is_some_and(|ability| ability.contains("corvette"))
         });
-        assert_eq!(
-            summoned_defs(&events),
-            vec!["stinkyscape-t-drone-corvette".to_string()]
-        );
+        assert_eq!(summoned_defs(&events), vec!["stinkyscape-t-drone-corvette".to_string()]);
     });
 
     both_faces!(s_n18_1_melchior, |radiant: bool| {
@@ -2234,10 +2046,7 @@ mod stinkyscape {
         activate_listed(&mut s, "stinkyscape-018-1", any);
         // R3142001: neither face asks anything; each Unit draws its own keywords.
         assert!(s.state().pending.is_none(), "nothing is asked");
-        assert!(
-            !s.card(&vanilla).granted_keywords.is_empty(),
-            "the Vanilla gained a keyword"
-        );
+        assert!(!s.card(&vanilla).granted_keywords.is_empty(), "the Vanilla gained a keyword");
     });
 
     both_faces!(s_n18_2_balthasar, |radiant: bool| {
@@ -2262,12 +2071,7 @@ mod stinkyscape {
         activate_listed(&mut s, "stinkyscape-018-3", any);
         // R1866004: the Allure on the field is a delayed steal watching the enemy Vanilla.
         let vanilla = s.unit(P2, 1).expect("the enemy Vanilla").id;
-        let watched: Vec<String> = s
-            .state()
-            .delayed
-            .iter()
-            .filter_map(|entry| entry.watch.clone())
-            .collect();
+        let watched: Vec<String> = s.state().delayed.iter().filter_map(|entry| entry.watch.clone()).collect();
         assert!(watched.contains(&vanilla), "{watched:?}");
     });
 
@@ -2339,10 +2143,7 @@ mod stinkyscape {
             "p2": { "hand": [FILLER], "library": [X, X] },
         }));
         let events = activate_listed(&mut s, "stinkyscape-168", any);
-        assert_eq!(
-            summoned_defs(&events),
-            vec!["stinkyscape-t-drone-interceptor".to_string()]
-        );
+        assert_eq!(summoned_defs(&events), vec!["stinkyscape-t-drone-interceptor".to_string()]);
         let drone = s.unit(P1, 1).expect("the Interceptor in the leftmost unit zone");
         assert_eq!(drone.radiant, radiant);
     });
@@ -2404,31 +2205,19 @@ mod stinkyscape {
 
     both_faces!(s_n169_tiny_asteroid, |radiant: bool| {
         let s = mined("stinkyscape-169", radiant);
-        assert_eq!(
-            tray_len(&s) as i32,
-            printed("stinkyscape-169", "resources", radiant)
-        );
+        assert_eq!(tray_len(&s) as i32, printed("stinkyscape-169", "resources", radiant));
     });
     both_faces!(s_n170_medium_asteroid, |radiant: bool| {
         let s = mined("stinkyscape-170", radiant);
-        assert_eq!(
-            tray_len(&s) as i32,
-            printed("stinkyscape-170", "resources", radiant)
-        );
+        assert_eq!(tray_len(&s) as i32, printed("stinkyscape-170", "resources", radiant));
     });
     both_faces!(s_n171_large_asteroid, |radiant: bool| {
         let s = mined("stinkyscape-171", radiant);
-        assert_eq!(
-            tray_len(&s) as i32,
-            printed("stinkyscape-171", "resources", radiant)
-        );
+        assert_eq!(tray_len(&s) as i32, printed("stinkyscape-171", "resources", radiant));
     });
     both_faces!(s_n172_huge_asteroid, |radiant: bool| {
         let s = mined("stinkyscape-172", radiant);
-        assert_eq!(
-            tray_len(&s) as i32,
-            printed("stinkyscape-172", "resources", radiant)
-        );
+        assert_eq!(tray_len(&s) as i32, printed("stinkyscape-172", "resources", radiant));
     });
     // R5347003: S+ #61.1 Shawarma Law's Radiant face Tributes itself; its base face lists no Activate.
     both_faces!(sp_n61_1_shawarma_law, |radiant: bool| {
@@ -2448,11 +2237,7 @@ mod stinkyscape {
 
     both_faces!(s_n173_abandoned_spice_tower, |radiant: bool| {
         let s = mined("stinkyscape-173", radiant);
-        let spices = s
-            .hand(P1)
-            .into_iter()
-            .filter(|card| card.def_id == "stinkyscape-089")
-            .count();
+        let spices = s.hand(P1).into_iter().filter(|card| card.def_id == "stinkyscape-089").count();
         assert_eq!(spices as i32, printed("stinkyscape-173", "spices", radiant));
     });
 
@@ -2523,7 +2308,7 @@ mod stinkyscape {
         const FLIER: &str = "stand-in (1) 2/30 Flying"; // Scatter's `damage2` lands on it
         const ARMORED: &str = "stand-in (0) 40/200 Armor 5"; // Pierce reads off its health
         const ARMORED_HEALTH: i32 = 200;
-        const FELINOR: &str = "core-086"; // "Miss" Mrow
+        const FELINOR: &str = "core-086";
         const KITTEN: &str = "meditative-030"; // Fickle E-Kitten: a second Felinor, so the discard is asked
 
         /// The turn does not end by itself when a use is spent, so the test reads the board it left.
@@ -2551,15 +2336,8 @@ mod stinkyscape {
         }
 
         fn uses_left(s: &Scenario, id: &str, uses: i32) {
-            assert_eq!(
-                !listed(s, id).is_empty(),
-                uses > 1,
-                "{id}: one of {uses} uses a turn spent"
-            );
-            let shown: Vec<Value> = viewed(s, id)
-                .iter()
-                .map(|view| view["usesLeft"].clone())
-                .collect();
+            assert_eq!(!listed(s, id).is_empty(), uses > 1, "{id}: one of {uses} uses a turn spent");
+            let shown: Vec<Value> = viewed(s, id).iter().map(|view| view["usesLeft"].clone()).collect();
             assert_eq!(shown, vec![json!(uses - 1)], "{id}: the uses its view shows left");
         }
 
@@ -2577,15 +2355,8 @@ mod stinkyscape {
             let events = activate_listed(&mut s, def, aimed_at(&target));
             assert_eq!(summoned_defs(&events), vec![drone.to_string()], "{def}");
             let hits = hits_on(&events, &target);
-            assert_eq!(
-                hits.first().copied(),
-                Some(token_attack(drone, radiant)),
-                "{def}: {hits:?}"
-            );
-            assert!(
-                hits_on(&events, &other).is_empty(),
-                "{def}: the other Unit is not struck"
-            );
+            assert_eq!(hits.first().copied(), Some(token_attack(drone, radiant)), "{def}: {hits:?}");
+            assert!(hits_on(&events, &other).is_empty(), "{def}: the other Unit is not struck");
             uses_left(&s, &id, uses);
         }
 
@@ -2614,15 +2385,9 @@ mod stinkyscape {
             let mut s = facing(json!([on(BOOSTER, radiant), ASSEMBLER_V3]), json!([TOUGH, TOUGH]));
             let (booster, assembler) = (s.card(BOOSTER).id.clone(), s.card(ASSEMBLER_V3).id.clone());
             activate_listed(&mut s, ASSEMBLER_V3, any);
-            assert!(
-                listed(&s, &assembler).is_empty(),
-                "the Assembler's one use is spent"
-            );
+            assert!(listed(&s, &assembler).is_empty(), "the Assembler's one use is spent");
             activate_listed(&mut s, BOOSTER, any);
-            assert!(
-                !listed(&s, &assembler).is_empty(),
-                "Refresh gave the Assembler's use back"
-            );
+            assert!(!listed(&s, &assembler).is_empty(), "Refresh gave the Assembler's use back");
             uses_left(&s, &booster, if radiant { 2 } else { 1 });
         });
 
@@ -2648,20 +2413,11 @@ mod stinkyscape {
             assert_eq!((pending.kind, pending.player_id), (PromptKind::Hand, P1));
             s.answer(json!(discarded));
             let graveyard = s.pile(P1, "graveyard");
-            assert!(
-                graveyard.iter().any(|card| card.id == discarded),
-                "the chosen Felinor is discarded"
-            );
-            let tokens: Vec<CardInstance> = s
-                .hand(P1)
-                .into_iter()
-                .filter(|card| card.def_id == WARHERO)
-                .collect();
+            assert!(graveyard.iter().any(|card| card.id == discarded), "the chosen Felinor is discarded");
+            let tokens: Vec<CardInstance> =
+                s.hand(P1).into_iter().filter(|card| card.def_id == WARHERO).collect();
             assert_eq!(tokens.len() as i32, printed(VETERAN, "summons", radiant));
-            assert!(
-                tokens.iter().all(|card| card.radiant == radiant),
-                "Warhero Tokens of its face"
-            );
+            assert!(tokens.iter().all(|card| card.radiant == radiant), "Warhero Tokens of its face");
             uses_left(&s, &id, 1);
         });
 
@@ -2669,11 +2425,7 @@ mod stinkyscape {
         // Flying Unit takes `damage2`.
         both_faces!(sp_n35_scatter, |radiant: bool| {
             let mut s = facing(json!([on(SCATTER, radiant)]), json!([TOUGH, FLIER]));
-            let (id, ground, flier) = (
-                s.card(SCATTER).id.clone(),
-                s.unit_at(P2, 1).id,
-                s.unit_at(P2, 2).id,
-            );
+            let (id, ground, flier) = (s.card(SCATTER).id.clone(), s.unit_at(P2, 1).id, s.unit_at(P2, 2).id);
             let events = activate_listed(&mut s, SCATTER, any);
             let range = if radiant { 1..=3 } else { 0..=2 };
             for target in [ground.as_str(), "hero-p2"] {
@@ -2682,16 +2434,9 @@ mod stinkyscape {
                     hit.len() <= 1 && hit.iter().all(|amount| range.contains(amount)),
                     "{target}: {hit:?}"
                 );
-                assert!(
-                    range.contains(&0) || !hit.is_empty(),
-                    "{target}: a roll of at least 1 hits"
-                );
+                assert!(range.contains(&0) || !hit.is_empty(), "{target}: a roll of at least 1 hits");
             }
-            assert_eq!(
-                hits_on(&events, &flier),
-                vec![printed(SCATTER, "damage2", radiant)],
-                "the flier"
-            );
+            assert_eq!(hits_on(&events, &flier), vec![printed(SCATTER, "damage2", radiant)], "the flier");
             uses_left(&s, &id, if radiant { 2 } else { 1 });
         });
 
@@ -2700,26 +2445,15 @@ mod stinkyscape {
         both_faces!(sp_n38_arc, |radiant: bool| {
             let mut s = facing(
                 json!([at_lane(ARC, radiant, 5)]),
-                json!([
-                    at_lane(TOUGH, false, 1),
-                    at_lane(TOUGH, false, 2),
-                    at_lane(TOUGH, false, 4)
-                ]),
+                json!([at_lane(TOUGH, false, 1), at_lane(TOUGH, false, 2), at_lane(TOUGH, false, 4)]),
             );
             let id = s.card(ARC).id.clone();
             let lanes = [1, 2, 4].map(|lane| s.unit_at(P2, lane).id);
             let events = activate_listed(&mut s, ARC, aimed_at(&lanes[0]));
             let dealt = printed(ARC, "damage2", radiant);
             assert_eq!(hits_on(&events, &lanes[0]), vec![dealt], "the Unit named");
-            assert_eq!(
-                hits_on(&events, &lanes[1]),
-                vec![dealt],
-                "chained to the Unit beside it"
-            );
-            assert!(
-                hits_on(&events, &lanes[2]).is_empty(),
-                "lane 4 is beside no Unit hit"
-            );
+            assert_eq!(hits_on(&events, &lanes[1]), vec![dealt], "chained to the Unit beside it");
+            assert!(hits_on(&events, &lanes[2]).is_empty(), "lane 4 is beside no Unit hit");
             uses_left(&s, &id, if radiant { 5 } else { 2 });
         });
 
@@ -2745,10 +2479,7 @@ mod stinkyscape {
                 })))
             };
             let bare = reactor(json!([STOCKPILE]));
-            assert!(
-                listed(&bare, &bare.card(REACTOR).id).is_empty(),
-                "no Thorium, no Activate"
-            );
+            assert!(listed(&bare, &bare.card(REACTOR).id).is_empty(), "no Thorium, no Activate");
             let mut s = reactor(json!([THORIUM, STOCKPILE]));
             let (id, thorium) = (s.card(REACTOR).id.clone(), s.card(THORIUM).id.clone());
             activate_listed(&mut s, REACTOR, any);
@@ -2804,20 +2535,12 @@ mod stinkyscape {
             let minerals: Vec<CardInstance> = s
                 .hand(P1)
                 .into_iter()
-                .filter(|card| {
-                    jackioh_cards::CATALOG[card.def_id.as_str()]
-                        .tags
-                        .contains(&Tag::Mineral)
-                })
+                .filter(|card| jackioh_cards::CATALOG[card.def_id.as_str()].tags.contains(&Tag::Mineral))
                 .collect();
             assert_eq!(minerals.len(), 2, "two Minerals delivered");
             for mineral in &minerals {
                 assert_eq!(mineral.radiant, radiant, "of the Driver's face");
-                assert_eq!(
-                    effective_cost(s.state(), mineral, Default::default()),
-                    0,
-                    "at (0)"
-                );
+                assert_eq!(effective_cost(s.state(), mineral, Default::default()), 0, "at (0)");
             }
         });
 
@@ -2831,10 +2554,7 @@ mod stinkyscape {
             for lane in &lanes[..3] {
                 assert_eq!(hits_on(&events, lane), vec![dealt], "{lane}");
             }
-            assert!(
-                hits_on(&events, &lanes[3]).is_empty(),
-                "the fourth Unit is out of reach"
-            );
+            assert!(hits_on(&events, &lanes[3]).is_empty(), "the fourth Unit is out of reach");
             assert_eq!(s.stats(&lanes[1]).health, ARMORED_HEALTH - dealt, "Pierce");
             uses_left(&s, &id, if radiant { 2 } else { 1 });
         });
@@ -2850,10 +2570,8 @@ mod stinkyscape {
             assert_eq!(hits_on(&events, "hero-p2"), vec![dealt - bears]);
             assert_eq!(health(&s, P2), HERO_HEALTH - (dealt - bears));
             assert!(listed(&s, &id).is_empty(), "the use is spent");
-            let sits_out: Vec<Value> = viewed(&s, &id)
-                .iter()
-                .map(|view| view["cooldownTurnsLeft"].clone())
-                .collect();
+            let sits_out: Vec<Value> =
+                viewed(&s, &id).iter().map(|view| view["cooldownTurnsLeft"].clone()).collect();
             assert_eq!(sits_out, vec![json!(2)], "a 3-turn cooldown sits out two turns");
         });
 
@@ -2862,11 +2580,7 @@ mod stinkyscape {
         fn draws_a_line(def: &str, radiant: bool, cleaves: bool, uses: i32) {
             let mut s = facing(
                 json!([at_lane(def, radiant, 1)]),
-                json!([
-                    at_lane(ARMORED, false, 1),
-                    at_lane(ARMORED, false, 2),
-                    at_lane(ARMORED, false, 3)
-                ]),
+                json!([at_lane(ARMORED, false, 1), at_lane(ARMORED, false, 2), at_lane(ARMORED, false, 3)]),
             );
             let id = s.card(def).id.clone();
             let lanes = [1, 2, 3].map(|lane| s.unit_at(P2, lane).id);
@@ -2878,9 +2592,7 @@ mod stinkyscape {
                 pending.options[0] = PromptOption {
                     key: wanted.clone(),
                     label: "Lane 1, forced".to_string(),
-                    selection: Selection::Mode {
-                        option: wanted.clone(),
-                    },
+                    selection: Selection::Mode { option: wanted.clone() },
                     cost: None,
                     radiant: None,
                 };
@@ -2891,21 +2603,13 @@ mod stinkyscape {
             assert_eq!(hits_on(&events, &lanes[0]), vec![dealt], "{def}");
             assert_eq!(s.stats(&lanes[0]).health, ARMORED_HEALTH - dealt, "{def}: Pierce");
             let beside = if cleaves { vec![dealt] } else { vec![] };
-            assert_eq!(
-                hits_on(&events, &lanes[1]),
-                beside,
-                "{def}: Cleave on the Radiant face only"
-            );
+            assert_eq!(hits_on(&events, &lanes[1]), beside, "{def}: Cleave on the Radiant face only");
             assert!(hits_on(&events, &lanes[2]).is_empty(), "{def}: two lanes away");
             uses_left(&s, &id, uses);
         }
 
-        both_faces!(sp_n126_vela, |radiant: bool| draws_a_line(
-            VELA, radiant, radiant, 1
-        ));
-        both_faces!(sp_n127_corvus, |radiant: bool| draws_a_line(
-            CORVUS, radiant, radiant, 1
-        ));
+        both_faces!(sp_n126_vela, |radiant: bool| draws_a_line(VELA, radiant, radiant, 1));
+        both_faces!(sp_n127_corvus, |radiant: bool| draws_a_line(CORVUS, radiant, radiant, 1));
         // R3554005: Lancer never Cleaves; 1 use, Radiant 2.
         both_faces!(sp_n109_lancer, |radiant: bool| draws_a_line(
             LANCER,
@@ -2923,9 +2627,7 @@ mod stinkyscape {
             let id = s.card(ASSEMBLY_LINE).id.clone();
             let events = activate_listed(&mut s, ASSEMBLY_LINE, any);
             assert_eq!(summoned_defs(&events), vec![CRAWLER.to_string()]);
-            let crawler = s
-                .unit(P1, 1)
-                .expect("the Crawler stands in the leftmost unit zone");
+            let crawler = s.unit(P1, 1).expect("the Crawler stands in the leftmost unit zone");
             assert_eq!((crawler.def_id.as_str(), crawler.radiant), (CRAWLER, radiant));
             uses_left(&s, &id, 1);
         });
@@ -2937,28 +2639,15 @@ mod stinkyscape {
             let lanes = [1, 2, 3, 4].map(|lane| s.unit_at(P2, lane).id);
             let events = activate_listed(&mut s, def, aimed_at(&lanes[1]));
             let burn = printed(def, "burn", radiant);
-            let burning: Vec<i32> = lanes
-                .iter()
-                .map(|lane| jackioh_engine::query::burn_on(s.card(lane)))
-                .collect();
+            let burning: Vec<i32> =
+                lanes.iter().map(|lane| jackioh_engine::query::burn_on(s.card(lane))).collect();
             assert_eq!(burning, vec![burn, burn, burn, 0], "{def}");
-            assert!(
-                lanes.iter().all(|lane| hits_on(&events, lane).is_empty()),
-                "{def}: no damage"
-            );
+            assert!(lanes.iter().all(|lane| hits_on(&events, lane).is_empty()), "{def}: no damage");
             uses_left(&s, &id, uses);
         }
 
-        both_faces!(sp_n143_fire_beam_v3, |radiant: bool| burns(
-            FIRE_BEAM_V3,
-            1,
-            radiant
-        ));
-        both_faces!(sp_n144_fire_beam_v4, |radiant: bool| burns(
-            FIRE_BEAM_V4,
-            1,
-            radiant
-        ));
+        both_faces!(sp_n143_fire_beam_v3, |radiant: bool| burns(FIRE_BEAM_V3, 1, radiant));
+        both_faces!(sp_n144_fire_beam_v4, |radiant: bool| burns(FIRE_BEAM_V4, 1, radiant));
         both_faces!(sp_n145_fire_beam_v5, |radiant: bool| burns(
             FIRE_BEAM_V5,
             if radiant { 2 } else { 1 },
@@ -2974,22 +2663,13 @@ mod stinkyscape {
             let toxic = |lane: &String| jackioh_engine::query::toxic_on(s.card(lane));
             assert_eq!(toxic(&lanes[1]), printed(def, "toxic", radiant), "{def}");
             assert_eq!(toxic(&lanes[0]), 0, "{def}: the Unit beside it is not touched");
-            assert!(
-                hits_on(&events, &lanes[1]).is_empty(),
-                "{def}: Toxic is no damage"
-            );
+            assert!(hits_on(&events, &lanes[1]).is_empty(), "{def}: Toxic is no damage");
             uses_left(&s, &id, if radiant { 2 } else { 1 });
         }
 
-        both_faces!(sp_n146_scourge_mortar_v3, |radiant: bool| toxes(
-            MORTAR_V3, radiant
-        ));
-        both_faces!(sp_n147_scourge_mortar_v4, |radiant: bool| toxes(
-            MORTAR_V4, radiant
-        ));
-        both_faces!(sp_n148_scourge_mortar_v5, |radiant: bool| toxes(
-            MORTAR_V5, radiant
-        ));
+        both_faces!(sp_n146_scourge_mortar_v3, |radiant: bool| toxes(MORTAR_V3, radiant));
+        both_faces!(sp_n147_scourge_mortar_v4, |radiant: bool| toxes(MORTAR_V4, radiant));
+        both_faces!(sp_n148_scourge_mortar_v5, |radiant: bool| toxes(MORTAR_V5, radiant));
 
         fn pieces_of(s: &Scenario, id: &str) -> Vec<(String, bool)> {
             jackioh_engine::prelude::starship_pieces_of(s.card(id))
@@ -3017,11 +2697,7 @@ mod stinkyscape {
             let ship = jackioh_engine::prelude::launched_starship_of(s.state(), P1)
                 .cloned()
                 .expect("a Starship launched");
-            assert_eq!(
-                pieces_of(&s, &ship.id),
-                held,
-                "the Starship holds the shipyard's piece"
-            );
+            assert_eq!(pieces_of(&s, &ship.id), held, "the Starship holds the shipyard's piece");
         });
 
         // R411: the Radi is summoned and its Cry triggered: a Discover of Weapons, Rare ones from a base Radi
@@ -3101,11 +2777,7 @@ mod fvh_activates {
 
     /// `def` on p1's side (a Unit on the field, anything else in the backrow), p2 holding the Menace.
     fn armed(def: &str, radiant: bool) -> Scenario {
-        let zone = if jackioh_cards::CATALOG[def].type_ == CardType::Unit {
-            "field"
-        } else {
-            "backrow"
-        };
+        let zone = if jackioh_cards::CATALOG[def].type_ == CardType::Unit { "field" } else { "backrow" };
         let mut p1 = json!({ "hand": [STOCKPILE, FILLER], "library": [X, X, X, X], "mana": 5 });
         p1[zone] = json!([on(def, radiant)]);
         scenario(json!({
@@ -3119,10 +2791,7 @@ mod fvh_activates {
     }
 
     fn summoned(s: &Scenario, def: &str) -> Vec<CardInstance> {
-        units(s, P1)
-            .into_iter()
-            .filter(|unit| unit.def_id == def)
-            .collect()
+        units(s, P1).into_iter().filter(|unit| unit.def_id == def).collect()
     }
 
     fvh_both_faces!(fvh_n19_trowel, |radiant: bool| {
@@ -3192,19 +2861,14 @@ mod fvh_activates {
         let mut s = armed(JAY_SHARP_SHOOTER, radiant);
         let mana = s.state().players.p1.mana.current;
         activate_listed(&mut s, JAY_SHARP_SHOOTER, at(hero(P2)));
-        assert_eq!(
-            health(&s, P2),
-            HERO - printed(JAY_SHARP_SHOOTER, "damage", radiant)
-        );
+        assert_eq!(health(&s, P2), HERO - printed(JAY_SHARP_SHOOTER, "damage", radiant));
         assert_eq!(s.state().players.p1.mana.current, mana - 1, "it pays (1)");
     });
 
     fvh_both_faces!(fvh_n80_support_chinook, |radiant: bool| {
         let mut s = armed(SUPPORT_CHINOOK, radiant);
         let hand = s.hand(P1).len();
-        activate_listed(&mut s, SUPPORT_CHINOOK, |action| {
-            ability_of(action).as_deref() == Some("resupply")
-        });
+        activate_listed(&mut s, SUPPORT_CHINOOK, |action| ability_of(action).as_deref() == Some("resupply"));
         let draw = usize::try_from(printed(SUPPORT_CHINOOK, "draw", radiant)).expect("a count");
         assert_eq!(s.hand(P1).len(), hand + draw);
     });
@@ -3213,10 +2877,7 @@ mod fvh_activates {
         let mut s = armed(LIVING_FIRE_POTION, radiant);
         let id = s.card(LIVING_FIRE_POTION).id.clone();
         activate_listed(&mut s, LIVING_FIRE_POTION, any);
-        assert_eq!(
-            hero_burn_of(s.state(), P2),
-            printed(LIVING_FIRE_POTION, "burn", radiant)
-        );
+        assert_eq!(hero_burn_of(s.state(), P2), printed(LIVING_FIRE_POTION, "burn", radiant));
         s.expect_in_zone(id.as_str(), if radiant { "field" } else { "graveyard" });
     });
 
@@ -3224,10 +2885,7 @@ mod fvh_activates {
         let mut s = armed(LIVING_POISON_POTION, radiant);
         let id = s.card(LIVING_POISON_POTION).id.clone();
         activate_listed(&mut s, LIVING_POISON_POTION, any);
-        assert_eq!(
-            toxic_on(s.card(MENACE)),
-            printed(LIVING_POISON_POTION, "toxic", radiant)
-        );
+        assert_eq!(toxic_on(s.card(MENACE)), printed(LIVING_POISON_POTION, "toxic", radiant));
         s.expect_in_zone(id.as_str(), if radiant { "field" } else { "graveyard" });
     });
 

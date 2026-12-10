@@ -34,24 +34,15 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
     use std::collections::BTreeSet;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
     const GOLIATH: &str = "classic-061";
-    const CRAWLER: &str = "classic-053"; // Plague Crawler
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
+    const CRAWLER: &str = "classic-053";
     const PAWN: &str = "core-096"; // My Pawn: answers only an attack that would be lethal
-    const MANA_WELL: &str = "core-006"; // Mana Well
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5).
     const X: &str = "core-020"; // Pointmaster: library filler
-
-    use crate::js;
 
     fn round_trip(state: &GameState) -> GameState {
         let text = serde_json::to_string(state).expect("the state serializes");

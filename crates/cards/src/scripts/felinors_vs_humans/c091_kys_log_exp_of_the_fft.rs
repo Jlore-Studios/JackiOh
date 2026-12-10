@@ -115,12 +115,8 @@ pub fn script_before_5700() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{FORMULA, ID, script_before_5700};
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{hits, merged, preview_seen, weapon_board};
-
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, each side's spare card (§2.5).
     /// An enemy Unit that outlives every hit here.
     const WALL: &str = "stand-in (1) 0/40";
 
@@ -154,6 +150,23 @@ mod tests {
         let health = walls.iter().map(|wall| s.stats(wall.as_str()).health).collect();
         (health, s.state().players.p2.hero.health)
     }
+
+    /// Spell Damage adds to each hit, the Cleave's too: X 2 is a power of 2 on both faces, ⌊2·√1⌋ = 2.
+    fn spell_damage_adds_per_hit(radiant: bool) {
+        let mut s = weapon_board(
+            &format!("fvh091-spell-damage-{radiant}"),
+            json!({ "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": [SPELL_DAMAGE], "mana": 10 }),
+            json!({ "field": [WALL, WALL, WALL], "hand": [FILLER] }),
+        );
+        let walls: Vec<String> = [1, 2, 3].map(|lane| s.unit_at(P2, lane).id).to_vec();
+        s.play(ID, merged(pick::targets(pick::id(&walls[1])), json!({ "x": 2 })));
+        let hit = 40 - (2 + 1);
+        let health: Vec<i32> = walls.iter().map(|wall| s.stats(wall.as_str()).health).collect();
+        assert_eq!(health, vec![hit, hit, hit]);
+    }
+
+    /// Spell Damage +1, for its controller's Spells.
+    const SPELL_DAMAGE: &str = "stand-in (1) 1/1 Spell Damage 1";
 
     #[test]
     fn declares_no_numbers() {
@@ -216,6 +229,11 @@ mod tests {
         }
 
         #[test]
+        fn spell_damage_adds_to_each_hit_the_cleave_s_too() {
+            spell_damage_adds_per_hit(false);
+        }
+
+        #[test]
         fn r5256000_x_1_deals_0_so_nothing_is_hit() {
             let mut s = fft("fvh091-one", false);
             s.play(ID, at_hero(1));
@@ -263,6 +281,11 @@ mod tests {
                 s.play(ID, json!({ "x": 3 }));
                 expect_every_enemy(&mut s, &wall, 5);
             });
+        }
+
+        #[test]
+        fn spell_damage_adds_to_each_hit_the_cleave_s_too() {
+            spell_damage_adds_per_hit(true);
         }
 
         #[test]

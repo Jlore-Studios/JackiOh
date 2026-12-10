@@ -52,12 +52,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const FILLER: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    use crate::testing::*;
 
     fn board(radiant: bool, seed: &str, hand: Value) -> Scenario {
         scenario(json!({

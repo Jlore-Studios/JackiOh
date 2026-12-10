@@ -56,19 +56,13 @@ pub fn script_v0_6_6h() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const INSTRUMENTALITY: &str = "stinkyscape-018";
     const MELCHIOR: &str = "stinkyscape-018-1";
     const BALTHASAR: &str = "stinkyscape-018-2";
     const CASPER: &str = "stinkyscape-018-3";
-    const MANA_WELL: &str = "core-006";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-016"; // Hit Job
+    const FILLER: &str = "core-016";
     /// The unit its Tribute 1 takes.
     const BODY: &str = "stand-in (1) 1/1";
 
@@ -90,13 +84,7 @@ mod tests {
     }
 
     fn summoned(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Summoned { def_id, .. } => def_id.clone())
     }
 
     fn brain(def_id: &str, radiant: bool) -> Option<(String, bool)> {
@@ -159,13 +147,7 @@ mod tests {
             let result = s.state().result.expect("the game is over");
             assert_eq!((result.winner, result.reason), (Winner::P2, GameOverReason::VotedOut));
             let events = s.last_events();
-            let voted: Vec<String> = events
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::VoteCast { def_id, .. } => Some(def_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let voted: Vec<String> = collect_events!(events, GameEvent::VoteCast { def_id, .. } => def_id.clone());
             assert_eq!(voted, [MELCHIOR, BALTHASAR, CASPER]);
             assert_eq!(events[events.len() - 2].event_type(), GameEventType::VotedOut);
         }

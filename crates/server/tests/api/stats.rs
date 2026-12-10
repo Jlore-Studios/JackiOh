@@ -5512,6 +5512,35 @@ mod r5245000_kept_while_they_refresh {
         assert_eq!(fresh["totalGames"], json!(2));
     }
 
+    #[tokio::test(start_paused = true)]
+    async fn r5481000_the_loading_route_answers_no_age_after_a_failed_refresh_beside_the_held_figures() {
+        let app = test_app().await;
+        insert_records(&app, vec![live_game("aged-1")]).await;
+        let (_, _, first) = get_public(&app, PATH).await;
+        match &app.db {
+            Db::Fake(data) => {
+                data.lock().await.on_call = Some(Arc::new(|method: &str| -> Result<(), StoreError> {
+                    if method == "statsTotals.loadAllPatches" {
+                        return Err(StoreError::Other("the store is down".to_string()));
+                    }
+                    Ok(())
+                }));
+            }
+            Db::Pg(..) => panic!("the API tests run on the fake store"),
+        }
+        tokio::time::advance(Duration::from_secs(
+            u64::try_from(CARD_STATS_CACHE_TTL_SECONDS).expect("a TTL"),
+        ))
+        .await;
+        let (status, _, held) = get_public(&app, PATH).await;
+        assert_eq!((status, held), (200, first));
+        settle().await;
+
+        let (status, _, body) = get_public(&app, "/api/stats/loading").await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body["loadedAgoMs"], json!(null), "{body}");
+    }
+
     /// A figure unread for `CARD_STATS_KEPT_IDLE_SECONDS` past its time is dropped; the next read waits, as
     /// after boot.
     #[tokio::test(start_paused = true)]

@@ -52,14 +52,13 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::weapon_board;
+    use crate::testing::*;
 
     const DEAR: &str = "stand-in (5) 5/5";
     const CHEAP: &str = "stand-in (0) Spell";
     const STACK: &str = "felinorsvshumans-016-1"; // Travertine Stack: played only at a lowered price
+    const TRAVERTINE: &str = "felinorsvshumans-016"; // Travertine: an embiggen card
+    const WHIMSY_AND_JOY: &str = "felinorsvshumans-009"; // Whimsy and Joy!: adds two cards later
 
     fn price(s: &Scenario, card: &CardInstance) -> i32 {
         effective_cost(s.state(), s.card(card), CostOptions::default())
@@ -80,8 +79,57 @@ mod tests {
         cards
     }
 
+    /// R5109000: Travertine's Embiggened price follows its normal one, (2) plus the (+3).
+    fn an_embiggened_price_follows(radiant: bool) {
+        let mut s = weapon_board(
+            "fvh003-embiggen",
+            json!({ "hand": [{ "def": ID, "radiant": radiant }, TRAVERTINE], "mana": 10 }),
+            json!({ "hand": [DEAR] }),
+        );
+        s.play(ID, json!({}));
+        let travertine = s.card(TRAVERTINE).clone();
+        assert_eq!(price(&s, &travertine), 2, "radiant {radiant}: the normal price");
+        s.card_mut(&travertine).embiggened = Some(true);
+        assert_eq!(
+            price(&s, &travertine),
+            2 + 3,
+            "radiant {radiant}: the Embiggened price"
+        );
+    }
+
+    /// Whimsy and Joy!, played after it, adds a Whimsy! and a Joy! that keep their printed (1).
+    fn later_arrivals_keep_their_price(radiant: bool) {
+        let mut s = weapon_board(
+            "fvh003-later",
+            json!({ "hand": [{ "def": ID, "radiant": radiant }, WHIMSY_AND_JOY], "mana": 10 }),
+            json!({ "hand": [DEAR] }),
+        );
+        s.play(ID, json!({}));
+        s.play(WHIMSY_AND_JOY, json!({}));
+        let arrived: Vec<CardInstance> = s
+            .hand(P1)
+            .into_iter()
+            .filter(|card| card.def_id != WHIMSY_AND_JOY)
+            .collect();
+        assert_eq!(arrived.len(), 2, "radiant {radiant}");
+        for card in nonempty(arrived, "the cards added after the cast") {
+            assert_eq!(card.cost_override, None, "radiant {radiant}: {}", card.def_id);
+            assert_eq!(price(&s, &card), 1, "radiant {radiant}: {}", card.def_id);
+        }
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r5109000_an_embiggened_price_is_the_new_price_plus_the_premium() {
+            an_embiggened_price_follows(false);
+        }
+
+        #[test]
+        fn a_card_that_reaches_the_hand_later_keeps_its_price() {
+            later_arrivals_keep_their_price(false);
+        }
 
         #[test]
         fn every_card_in_your_hand_and_deck_now_costs_2() {
@@ -149,6 +197,16 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r5109000_an_embiggened_price_is_the_new_price_plus_the_premium() {
+            an_embiggened_price_follows(true);
+        }
+
+        #[test]
+        fn a_card_that_reaches_the_hand_later_keeps_its_price() {
+            later_arrivals_keep_their_price(true);
+        }
 
         #[test]
         fn r364_every_card_costs_2_and_your_mana_is_replenished() {

@@ -2,7 +2,8 @@
 //! A copy, not a re-export, so later IA patches do not move it.
 //! A declared enemy Unit under the face's cost cap (#49 Snom Bunny's shape, §6.3, R15, R65), stolen as
 //! picked. The caps are fixed prices (`tests/cross/params.rs`, R1748003); text reworded to "(N) Cost or
-//! less" (R432, IA11 rule 7).
+//! less" (R432, IA11 rule 7). R6216001: Overload of the declared `mana` as it resolves, before the steal
+//! (§6.3, `next_turn_mana`, as FvH #34 does); `script_before_6216` keeps the steal with none (R767000).
 
 use jackioh_engine::effects::steal;
 use jackioh_engine::prelude::*;
@@ -16,22 +17,43 @@ const RADIANT_CAP: i32 = 3;
 fn targets(cap: i32) -> Vec<TargetDecl> {
     vec![TargetDecl {
         aim: Some(TargetAim::Harm),
-        ..TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"], "costRange": { "max": cap } }))
+        ..TargetDecl::target(
+            1,
+            1,
+            json!({ "side": "enemy", "of": ["unit"], "costRange": { "max": cap } }),
+        )
     }]
 }
 
-fn escalation(cap: i32) -> Script {
+fn escalation(cap: i32, overload: bool) -> Script {
     Script {
         targets: targets(cap),
-        cry: Some(hook(|_ctx| vec![steal(json_as(json!({ "target": { "of": "chosen" } })))])),
+        cry: Some(hook(move |ctx| {
+            let mut effects = Vec::new();
+            if overload {
+                effects.push(next_turn_mana(json_as(
+                    json!({ "amount": -param(&*ctx, "mana") }),
+                )));
+            }
+            effects.push(steal(json_as(json!({ "target": { "of": "chosen" } }))));
+            effects
+        })),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: escalation(CAP),
-        radiant: escalation(RADIANT_CAP),
+        base: escalation(CAP, true),
+        radiant: escalation(RADIANT_CAP, true),
+    }
+}
+
+/// R767000: before #6216 it had no Overload (R6216001); `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_before_6216() -> CardScripts {
+    CardScripts {
+        base: escalation(CAP, false),
+        radiant: escalation(RADIANT_CAP, false),
     }
 }
 
@@ -39,10 +61,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const CHEAP: &str = "stand-in (2) 3/3 R6/6";
     const PRICEY: &str = "stand-in (3) 6/6 R12/12";
@@ -53,6 +72,31 @@ mod tests {
             "p1": { "hand": [{ "def": ID, "radiant": radiant }], "mana": 10 },
             "p2": { "field": [CHEAP, PRICEY] },
         }))
+    }
+
+    /// R6216001: the mana its caster is short at their next refresh, after a steal of the cheap Unit.
+    fn overloaded(radiant: bool) -> i32 {
+        let mut s = scenario(json!({
+            "seed": "privilege-escalation-overload",
+            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "library": crate::filler(4), "mana": 10 },
+            "p2": { "field": [CHEAP], "library": crate::filler(4) },
+        }));
+        let cheap = s.unit_at(P2, 1).id;
+        s.play(ID, pick::targets(pick::id(&cheap)));
+        crate::next_turn_of(&mut s, P1);
+        let mana = &s.state().players[P1].mana;
+        mana.max - mana.current
+    }
+
+    /// R6216001: Overload (2) on both faces; the kept script none.
+    #[test]
+    fn r6216001_it_overloads_2_on_both_faces_and_the_kept_script_none() {
+        const OVERLOAD: i32 = 2;
+        for radiant in [false, true] {
+            assert_eq!(overloaded(radiant), OVERLOAD, "Radiant {radiant}");
+            let kept = crate::under_kept(ID, super::script_before_6216(), || overloaded(radiant));
+            assert_eq!(kept, 0, "kept, Radiant {radiant}");
+        }
     }
 
     mod base {

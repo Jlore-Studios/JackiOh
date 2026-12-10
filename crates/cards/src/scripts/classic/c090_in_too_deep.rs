@@ -450,40 +450,26 @@ pub fn script_v0_3_16() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{QUESTS, REWARD_DAMAGE, script};
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
     use std::collections::BTreeMap;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const ITD: &str = "classic-090";
 
-    const STOCKPILE: &str = "core-005";
     /// R63: no hit against an empty enemy exile.
     const CURSE: &str = "classic-001";
-    const HIT_JOB: &str = "core-016";
-    const NETHER: &str = "core-088";
-    const LUNAR: &str = "core-035";
-    const TRUE_STRIKE: &str = "core-044";
-    const COLLATERAL: &str = "core-034";
     const MAGIC_JAMMED: &str = "core-036";
     const SELECTIVE_BREEDING: &str = "core-042";
     const VANILLA: &str = "core-008";
     const SHEEOPLE: &str = "classic-082";
     const TIMMY: &str = "core-011";
-    const MENACE: &str = "core-019";
     const TOKEN_MAKER: &str = "core-015";
     const VIRUS: &str = "core-090-1";
-    const RUSH_TOKEN: &str = "core-t-rush";
 
     /// So §2.5 never ends a turn on its own.
     const SPARE_HAND: [&str; 3] = [CURSE, STOCKPILE, TIMMY];
     const SPARE_LIBRARY: [&str; 4] = [VANILLA, VANILLA, VANILLA, VANILLA];
     const MIND_CONTROL: &str = "core-049";
-    const MANA_WELL: &str = "core-006";
     const GIFTED: &str = "core-064";
     const EXPERIMENT: &str = "core-085";
     const LOCKDOWN: &str = "classic-084";
@@ -526,8 +512,6 @@ mod tests {
             "waiting": memory.waiting,
         })
     }
-
-    use crate::matches_object;
 
     fn expect_line_matches(s: &Scenario, pattern: Value) {
         let memory = line_json(&must(line(s), "a quest line"));

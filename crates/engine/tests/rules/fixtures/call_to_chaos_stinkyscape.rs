@@ -2,6 +2,7 @@
 //! R1882001–R1882009) name cards by index (B2.2), so textless stand-ins there prove each entry by what it
 //! summons or adds; S #150's and #151's tests do the rest.
 
+use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
 use super::harness::{new_game, set_library, setup_catalog};
@@ -109,11 +110,11 @@ pub fn stinkyscape_game(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     register_chaos_stinkyscape();
     state.turn = 4;
-    state.active = PlayerId::P1;
+    state.active = P1;
     state.phase = Phase::Main;
     state.players.p1.hand = Vec::new();
     state.players.p2.hand = Vec::new();
-    set_library(&mut state, PlayerId::P1, &[] as &[&str]);
+    set_library(&mut state, P1, &[] as &[&str]);
     state
 }
 

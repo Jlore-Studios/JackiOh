@@ -18,14 +18,17 @@
 #                                             `failed=true|false` to $GITHUB_OUTPUT. It fails only when
 #                                             a wave ends with no failures to read (a crash).
 #   bash scripts/fuzz-slice.sh judge <jackioh>   play each seed of $OUT/failed.txt again on <jackioh>,
-#                                             the base's build, and fail when any passes there.
+#                                             the base's build, and fail when any passes there or fails
+#                                             with a different signature.
 #
 # SEEDS and DUOS_SEEDS come from ci.yml (the job's env); K is scripts/ci-shards.toml's [fuzz] slice.
 # Shard k plays seeds (k-1)*N/K+1 .. k*N/K of each wave, so together the shards play 1..N once,
 # whatever K is, and no count can skip a seed. A seed number deals the same game here as in the daily
 # run, so a failure here replays with `cargo jackioh fuzz [--handicap|--duos] --from <seed> --seeds 1`.
-# A seed that fails on both builds but for a different reason counts as main's (a known gap: the
-# messages carry turns and ids that any change to the game moves); the daily run still plays it.
+# A seed that fails on both builds with the same signature counts as main's; one that fails
+# on both with a different signature fails the job, since the change broke the seed in a new way.
+# When either side's report carries no readable signature, the seed counts as main's as before;
+# the daily run still plays it.
 # bot/tests/test_fuzz_slice.py tests this script against a stand-in for jackioh.
 set -euo pipefail
 
@@ -95,7 +98,7 @@ play() {
 }
 
 judge() {
-  local base=$1 wave seed new=0 old=0
+  local base=$1 wave seed new=0 old=0 head_sig base_sig
   if ! [ -x "$base" ]; then
     echo "::error::fuzz-slice: no base build at $base to tell this change's failures from main's" >&2
     exit 1
@@ -106,12 +109,19 @@ judge() {
   fi
   while read -r wave seed; do
     wave_args "$wave"
-    if "$base" fuzz "${args[@]}" --from "$seed" --seeds 1 > /dev/null 2>&1; then
+    if "$base" fuzz "${args[@]}" --from "$seed" --seeds 1 --json > "$OUT/base-$wave-$seed.json" 2>/dev/null; then
       new=$((new + 1))
       echo "::error::the $wave wave's seed $seed fails on this build and passes on its base, so this change broke it. Replay it: cargo jackioh fuzz ${args[*]:+${args[*]} }--from $seed --seeds 1"
     else
-      old=$((old + 1))
-      echo "::warning::the $wave wave's seed $seed fails on the base too: main's already, not this change's (the daily super run's issue holds main's)"
+      head_sig=$(jq -r --argjson seed "$seed" '.failures[] | select(.seed == $seed) | .signature // empty' "$OUT/$wave.json" 2>/dev/null || true)
+      base_sig=$(jq -r --argjson seed "$seed" '.failures[] | select(.seed == $seed) | .signature // empty' "$OUT/base-$wave-$seed.json" 2>/dev/null || true)
+      if [ -n "$head_sig" ] && [ -n "$base_sig" ] && [ "$head_sig" != "$base_sig" ]; then
+        new=$((new + 1))
+        echo "::error::the $wave wave's seed $seed fails on this build and on its base with a different signature (this build: $head_sig, base: $base_sig). Replay it: cargo jackioh fuzz ${args[*]:+${args[*]} }--from $seed --seeds 1"
+      else
+        old=$((old + 1))
+        echo "::warning::the $wave wave's seed $seed fails on the base too: main's already, not this change's (the daily super run's issue holds main's)"
+      fi
     fi
   done < "$OUT/failed.txt"
   echo "$new seed(s) this change broke, $old main's already"

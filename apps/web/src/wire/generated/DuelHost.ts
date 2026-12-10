@@ -16,13 +16,9 @@ import type { PlayerId } from "./PlayerId";
 import type { PlayerView } from "./PlayerView";
 
 /**
- * The 1v1 host's state: the checkpoint. Serializable, with the `GameState` inside it.
+ * The 1v1 host's state: the checkpoint, serializable with the `GameState` inside.
  */
-export type DuelHost = { matchId: string, seed: string, game: GameState, ranked: boolean, seriesGame: boolean, 
-/**
- * R1452: the ladder bot at each home seat.
- */
-bots: PerPlayer<BotSeat | null>, nextSeq: number, 
+export type DuelHost = { matchId: string, seed: string, game: GameState, ranked: boolean, seriesGame: boolean, bots: PerPlayer<BotSeat | null>, nextSeq: number, 
 /**
  * Each nonce's seat and seq, so a resend by its seat writes no second row (R4013000).
  */
@@ -36,15 +32,15 @@ panicked: Array<string>, awaiting: Awaiting | null, run: ExpiryRun | null, conne
  */
 storedGrace: { p1: number | null, p2: number | null } | null, 
 /**
- * R677: whether Glitch swapped the seats; only the engine's state sets it.
+ * R677: whether Glitch swapped the seats (only the engine's state sets it).
  */
 swapped: boolean, lastPendingFor: PlayerId | null, 
 /**
- * R265: which seats owed a mulligan at the last push, so a `prompt` frame goes out on a change.
+ * R265: seats that owed a mulligan at the last push, so a `prompt` frame goes out on a change.
  */
 lastMulliganOwed: string, finished: boolean, finishedAt: number | null, voided: boolean, stopped: boolean, clock: MatchClock, persistedClocks: MatchClocks, fx: Fx, aims: PerPlayer<AimSlot>, hovers: PerPlayer<HoverSlot>, 
 /**
- * Where each bot's two random streams stand: the search's and the think time's.
+ * Where each bot's two random streams (search, think time) stand.
  */
 botCursors: PerPlayer<[number, number]>, botMovedTurn: PerPlayer<number | null>, botRetry: number | null, botPersonas: PerPlayer<EmotePersona | null>, botPersonaCursor: PerPlayer<number>, botViews: PerPlayer<PlayerView | null>, botEmotes: PerPlayer<Array<DueEmote>>, botEmoteTimer: PerPlayer<number | null>, botLongTurnTimer: PerPlayer<number | null>, 
 /**
@@ -52,10 +48,10 @@ botCursors: PerPlayer<[number, number]>, botMovedTurn: PerPlayer<number | null>,
  */
 emotesMuted: boolean, 
 /**
- * Each bot home's plan for the end of a ranked match, and when its linger ends.
+ * Each bot home's rematch plan and when its linger ends.
  */
 botRematch: PerPlayer<Linger | null>, botRematchAnswered: PerPlayer<boolean>, botRematchReplying: PerPlayer<boolean>, botOfferTimer: PerPlayer<number | null>, 
 /**
- * R3213000: the timer that marks the end of each bot home's linger, when its absence is told.
+ * R3213000: the timer that ends each bot home's linger, when its absence is told.
  */
 botLeaveTimer: PerPlayer<number | null>, botReplyTimer: PerPlayer<number | null>, botReplyStakes: PerPlayer<number>, };

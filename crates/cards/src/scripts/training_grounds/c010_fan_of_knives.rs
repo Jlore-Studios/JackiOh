@@ -35,15 +35,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario, upgrade_number};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FAN: &str = "traininggrounds-010";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     const SHIELDED: &str = "classic-089"; // Paul Allen's Ghost: Divine Shield
     const ARCH_MAGE: &str = "meditativeplus-008"; // Arch Mage: Spell Damage +3

@@ -91,8 +91,9 @@ jobs:
     name: promote pending fragments
     if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.schedule == '41 3 * * *' }}
     runs-on: ubuntu-latest
-    # A release build of the CLI first (the cache holds its dependencies, not the crates themselves).
-    timeout-minutes: 20
+    # A release build of the CLI first (the cache holds its dependencies, not the crates themselves),
+    # and room for one wait of up to an hour for a rate limit's reset (scripts/patches-ship.sh, #6163).
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -126,8 +127,7 @@ jobs:
           [ "$EVENT" = schedule ] && mode=production
           [ "$FORCE" = true ] && mode=force
           if [ -z "$mode" ]; then
-            mode=$(gh pr list --state open --base main --json headRefName,body \
-              --jq '[.[] | select(.headRefName | startswith("patches/ship-")) | (.body // "") | capture("<!-- patches-cut: (?<mode>production|force) -->") | .mode] | first // empty')
+            mode=$(bash scripts/patches-ship.sh cut-mode)
           fi
           if [ -z "$mode" ]; then
             echo "No cut on this run."
@@ -141,67 +141,13 @@ jobs:
             cargo jackioh patches cut | tee "$RUNNER_TEMP/cut.log"
           fi
 
+      # scripts/patches-ship.sh is the logic (read its header): it waits out a rate limit once, and a
+      # second ship from the same commit of main pushes nothing it pushed already (#6163).
       - name: open the promotion pull request
         env:
           GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
           CUT_MODE: ${{ steps.cut.outputs.mode }}
-        run: |
-          set -euo pipefail
-          if [ -z "$(git status --porcelain)" ]; then
-            echo "Nothing pending and nothing to cut; no promotion to open."
-            exit 0
-          fi
-
-          versions=$(sed -n 's/^patches ship: shipped //p' "$RUNNER_TEMP/ship.log" | paste -sd, - | sed 's/,/, /g')
-          cut=""
-          if [ -f "$RUNNER_TEMP/cut.log" ]; then
-            cut=$(sed -n 's/^patches cut: cut \([^,]*\),.*/\1/p' "$RUNNER_TEMP/cut.log")
-          fi
-          if [ -n "$versions" ] && [ -n "$cut" ]; then
-            title="patches ship: $versions; patches cut: $cut"
-          elif [ -n "$cut" ]; then
-            title="patches cut: $cut"
-          else
-            title="patches ship: $versions"
-          fi
-          head=$(git rev-parse HEAD)
-          branch="patches/ship-$(git rev-parse --short HEAD)${cut:+-cut}"
-          # GraphQL's viewer, not REST's `gh api user`: the bot's token runs out of REST calls for
-          # hours at a time, which stopped two promotions here (#3714), while GraphQL keeps its own
-          # limit and `gh pr create`, `gh pr merge` and `gh pr list` below spend it already.
-          who=$(gh api graphql -f query='{viewer{login databaseId}}' --jq '.data.viewer | "\(.login) \(.databaseId)"')
-          login=${who% *}
-          id=${who#* }
-
-          git checkout -b "$branch"
-          git add -A
-          git -c user.name="$login" -c user.email="$id+$login@users.noreply.github.com" \
-            commit -q -m "$title" \
-            -m "Promotes the pending fragments on main at $head (R646) and cuts the day's patch when one is due (R3944000): snapshots, patches.json, shipped.json, index.json and CATALOG_VERSION."
-          git push -u origin "$branch"
-
-          cut_line=""
-          if [ -n "$cut" ]; then
-            cut_line="\`patches cut\` rolled the micros since the newest major or patch into **$cut**, the day's patch (R3944000): their versions in its \`includes\`, their notes merged, the newest one's snapshot. <!-- patches-cut: $CUT_MODE -->"
-          fi
-          body=$(printf '%s\n' \
-            "Promotes the card patches pending on main at $head (SPEC R646): ${versions:-none}${cut:+, and the daily patch $cut}." \
-            "" \
-            "\`patches ship\` appended the patches in ship order, each snapshot the patch before it with the cards its fragment claims (R1280000), recorded \`shipped.json\`, deleted the fragments and bumped \`CATALOG_VERSION\`. Opened by \`.github/workflows/patches-ship.yml\`; it merges itself once CI passes." \
-            "" \
-            "$cut_line")
-          url=$(gh pr create --base main --head "$branch" --title "$title" --body "$body")
-          gh pr merge "$url" --auto --squash
-
-          # Older promotions still open shipped a subset of what this one ships.
-          gh pr list --state open --base main --json number,headRefName \
-            --jq '.[] | select(.headRefName | startswith("patches/ship-")) | "\(.number) \(.headRefName)"' |
-            while read -r number ref; do
-              [ "$ref" = "$branch" ] && continue
-              gh pr close "$number" --delete-branch --comment "Superseded by $url, which ships everything this one did from a newer main."
-            done
-          echo "### $title" >> "$GITHUB_STEP_SUMMARY"
-          echo "$url" >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/patches-ship.sh open
 
       # R1280000: a refused promotion leaves every pending patch unshipped and the catalog version where
       # it was, so it opens one issue (or comments on the one open) with the run, queued for the night

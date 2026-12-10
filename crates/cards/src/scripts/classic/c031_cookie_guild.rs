@@ -28,24 +28,14 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const GUILD: &str = "classic-031";
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
-    const BIG_D: &str = "core-001"; // Big D-fender
-    const TEMPO: &str = "core-011"; // Tempo Timmy
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const ARMOR: &str = "core-073"; // Anti-oneshot Armor
-    const BUFF_BILLY: &str = "classicplus-069"; // Buff Billy
+    const BIG_D: &str = "core-001";
+    const TEMPO: &str = "core-011";
+    const VANILLA: &str = "core-008";
+    const ARMOR: &str = "core-073";
+    const BUFF_BILLY: &str = "classicplus-069";
     const ANCHOR: &str = "core-010";
 
     fn unit_defs(s: &Scenario, player: PlayerId) -> Vec<Option<String>> {
@@ -53,13 +43,7 @@ mod tests {
     }
 
     fn summoned_defs(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Summoned { def_id, .. } => def_id.clone())
     }
 
     fn lanes(defs: [Option<&str>; 5]) -> Vec<Option<String>> {

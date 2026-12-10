@@ -160,30 +160,18 @@ pub fn script_v0_6_9i() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SHADOWSTEP: &str = "classic-014";
-    const BIG_FELINOR: &str = "core-043"; // Big Felinor
-    const MIND_CONTROL: &str = "core-049"; // Snom Bunny Mind Control
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019";
+    const BIG_FELINOR: &str = "core-043";
+    const MIND_CONTROL: &str = "core-049";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const DEFENDER: &str = "core-003"; // Right-house defender
-    const STATE_OF_GAME: &str = "classic-041"; // State of the Game
-    const SAINTESS: &str = "core-081"; // Radiant Saintess
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
-    const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token
-    const FELINORS: &str = "core-012"; // Duplicating Felinors: a Felinor Big Felinor spares
+    const STATE_OF_GAME: &str = "classic-041";
+    const SAINTESS: &str = "core-081";
     const STOCKPILE: &str = "core-005"; // Stockpile: a spare card (§2.5)
-    const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura
-    const WALLS: &str = "classicplus-024"; // Crushing Walls
-    const FIRE: &str = "classicplus-t-ai-06"; // Datacenter Fire
+    const SUPPRESSIVE_AURA: &str = "core-046";
+    const WALLS: &str = "classicplus-024";
+    const FIRE: &str = "classicplus-t-ai-06";
     const FIELD_SPELL: &str = "core-064"; // Gifted Program: a Field Spell
     const TRAP: &str = "core-060"; // Bear Honeypot: a Trap
     const TESLA: &str = "classic-005"; // Tesla: an Animated Field Trap
@@ -232,20 +220,12 @@ mod tests {
         (1..=5).map(|lane| s.unit(P1, lane).map(|card| card.def_id)).collect()
     }
 
-    use crate::js;
-
     fn backrow_def(s: &Scenario, player: PlayerId, lane: i32) -> Option<String> {
         s.backrow(player, lane).map(|card| card.def_id)
     }
 
     fn burned_ids(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Burned { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Burned { instance_id, .. } => instance_id.clone())
     }
 
     #[test]

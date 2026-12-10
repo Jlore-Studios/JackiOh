@@ -1,6 +1,7 @@
 //! Exile, Bounce, Discard, Counter and a plain move to the GY (SPEC §6.3, §2.4, §3.2, R11, R12, R16, R78,
 //! R3044000, BUILD M3-T1); fixtures here (BUILD §0).
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use jackioh_engine::announce::begin_announce;
@@ -16,9 +17,7 @@ use jackioh_engine::state::{AnnounceRecord, CardInstance, GameState, new_instanc
 use jackioh_engine::zones::{PlaceOnFieldOptions, card_at, place_on_field};
 
 use super::fixtures::catalog::token_def;
-use super::fixtures::harness::{both, events_json, ids, in_hand, live, live_mut, new_game, put, slot};
-
-// Fixture cards.
+use super::fixtures::harness::{both, events_json, ids, in_hand, live, live_mut, new_game, put_at, slot};
 
 fn unit_def_of(name: &str, index: i32) -> CardDef {
     json_as(json!({
@@ -130,7 +129,7 @@ fn run(
             &mut sink,
             options.self_.as_ref(),
             HookOptions {
-                controller: Some(options.controller.unwrap_or(PlayerId::P1)),
+                controller: Some(options.controller.unwrap_or(P1)),
                 targets: Some(targets),
                 ..Default::default()
             },
@@ -185,7 +184,7 @@ fn placed_from_hand_of(state: &mut GameState, def_id: &str, player: PlayerId) ->
     assert!(place_on_field(
         state,
         &mut card,
-        slot(PlayerId::P1, Row::Units, 1),
+        slot(P1, Row::Units, 1),
         PlaceOnFieldOptions::default()
     ));
     card
@@ -199,7 +198,7 @@ mod exile_s6_3_m3_t1 {
     #[test]
     fn r55_s6_3_moves_a_unit_from_the_field_to_its_owners_exile_pile_and_counts_it() {
         let mut state = game("effects-move");
-        let victim = put(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 2), json!({}));
+        let victim = put_at(&mut state, "fx-1", slot(P1, Row::Units, 2));
 
         let events = run(
             &mut state,
@@ -208,7 +207,7 @@ mod exile_s6_3_m3_t1 {
             RunOptions::default(),
         );
 
-        assert_eq!(at(&state, PlayerId::P1, Row::Units, 2), None);
+        assert_eq!(at(&state, P1, Row::Units, 2), None);
         assert_eq!(ids(&state.players.p1.exile), vec![victim.id.clone()]);
         assert_eq!(state.players.p1.graveyard.len(), 0);
         assert_eq!(state.counters.exiled, 1);
@@ -221,13 +220,8 @@ mod exile_s6_3_m3_t1 {
     #[test]
     fn s6_3_exiles_from_anywhere_a_hand_card_and_a_graveyard_card_both_reach_the_pile() {
         let mut state = game("effects-move");
-        let from_hand = first(in_hand(&mut state, "fx-1", PlayerId::P1, 1));
-        let from_graveyard = new_instance(
-            &mut state,
-            "fx-2",
-            PlayerId::P1,
-            Zone::Graveyard { player: PlayerId::P1 },
-        );
+        let from_hand = first(in_hand(&mut state, "fx-1", P1, 1));
+        let from_graveyard = new_instance(&mut state, "fx-2", P1, Zone::Graveyard { player: P1 });
         state.players.p1.graveyard.push(from_graveyard.clone());
 
         run(
@@ -261,12 +255,7 @@ mod exile_s6_3_m3_t1 {
     #[test]
     fn s6_3_fires_no_death_trigger() {
         let mut state = game("effects-move");
-        let victim = put(
-            &mut state,
-            &noisy().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let victim = put_at(&mut state, &noisy().id, slot(P1, Row::Units, 1));
 
         let events = run(
             &mut state,
@@ -283,12 +272,7 @@ mod exile_s6_3_m3_t1 {
     #[test]
     fn r11_an_exiled_unit_token_vanishes_and_never_enters_the_exile_pile() {
         let mut state = game("effects-move");
-        let token = put(
-            &mut state,
-            &rush_token().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let token = put_at(&mut state, &rush_token().id, slot(P1, Row::Units, 1));
 
         let events = run(
             &mut state,
@@ -297,7 +281,7 @@ mod exile_s6_3_m3_t1 {
             RunOptions::default(),
         );
 
-        assert_eq!(at(&state, PlayerId::P1, Row::Units, 1), None);
+        assert_eq!(at(&state, P1, Row::Units, 1), None);
         assert_eq!(state.players.p1.exile.len(), 0);
         assert_eq!(state.players.p1.graveyard.len(), 0);
         assert_eq!(state.counters.exiled, 0);
@@ -307,13 +291,13 @@ mod exile_s6_3_m3_t1 {
     #[test]
     fn r12_a_stolen_unit_is_exiled_to_its_owners_pile() {
         let mut state = game("effects-move");
-        let theirs = placed_from_hand_of(&mut state, "fx-4", PlayerId::P2);
+        let theirs = placed_from_hand_of(&mut state, "fx-4", P2);
 
         run(
             &mut state,
             exile(json_as(chosen())),
             Some(&theirs),
-            as_controller(PlayerId::P1),
+            as_controller(P1),
         );
 
         assert_eq!(ids(&state.players.p2.exile), vec![theirs.id.clone()]);
@@ -323,7 +307,7 @@ mod exile_s6_3_m3_t1 {
     #[test]
     fn r78_r766_exile_resets_the_instance_and_its_price_but_keeps_radiant() {
         let mut state = game("effects-move");
-        let victim = put(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1), json!({}));
+        let victim = put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
         {
             let card = live_mut(&mut state, &victim.id);
             card.damage = 1;
@@ -356,7 +340,7 @@ mod bounce_s6_3_m3_t1 {
     #[test]
     fn r78_returns_a_unit_to_its_controllers_hand_and_drops_its_damage_buffs_and_position() {
         let mut state = game("effects-move");
-        let victim = put(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 3), json!({}));
+        let victim = put_at(&mut state, "fx-1", slot(P1, Row::Units, 3));
         {
             let card = live_mut(&mut state, &victim.id);
             card.damage = 1;
@@ -377,7 +361,7 @@ mod bounce_s6_3_m3_t1 {
             RunOptions::default(),
         );
 
-        assert_eq!(at(&state, PlayerId::P1, Row::Units, 3), None);
+        assert_eq!(at(&state, P1, Row::Units, 3), None);
         assert_eq!(ids(&state.players.p1.hand), vec![victim.id.clone()]);
         let now = live(&state, &victim.id);
         assert_eq!(now.damage, 0);
@@ -396,12 +380,7 @@ mod bounce_s6_3_m3_t1 {
     #[test]
     fn r11_a_bounced_unit_token_vanishes_instead_of_reaching_a_hand() {
         let mut state = game("effects-move");
-        let token = put(
-            &mut state,
-            &rush_token().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let token = put_at(&mut state, &rush_token().id, slot(P1, Row::Units, 1));
 
         let events = run(
             &mut state,
@@ -410,7 +389,7 @@ mod bounce_s6_3_m3_t1 {
             RunOptions::default(),
         );
 
-        assert_eq!(at(&state, PlayerId::P1, Row::Units, 1), None);
+        assert_eq!(at(&state, P1, Row::Units, 1), None);
         assert_eq!(state.players.p1.hand.len(), 0);
         assert_eq!(state.players.p1.graveyard.len(), 0);
         assert_eq!(ids_of_type(&events, "bounced"), vec![token.id.clone()]);
@@ -420,8 +399,8 @@ mod bounce_s6_3_m3_t1 {
     #[test]
     fn s2_4_a_bounce_into_a_full_hand_burns_the_card_to_the_graveyard() {
         let mut state = game("effects-move");
-        in_hand(&mut state, "fx-2", PlayerId::P1, HAND_CAP);
-        let victim = put(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1), json!({}));
+        in_hand(&mut state, "fx-2", P1, HAND_CAP);
+        let victim = put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
 
         let events = run(
             &mut state,
@@ -440,21 +419,21 @@ mod bounce_s6_3_m3_t1 {
     #[test]
     fn r747_a_stolen_unit_bounces_to_its_controllers_hand_and_becomes_the_controllers_card() {
         let mut state = game("effects-move");
-        let theirs = placed_from_hand_of(&mut state, "fx-4", PlayerId::P2);
+        let theirs = placed_from_hand_of(&mut state, "fx-4", P2);
 
         let events = run(
             &mut state,
             bounce(json_as(chosen())),
             Some(&theirs),
-            as_controller(PlayerId::P1),
+            as_controller(P1),
         );
 
         assert_eq!(ids(&state.players.p1.hand), vec![theirs.id.clone()]);
         assert_eq!(state.players.p2.hand.len(), 0);
         let now = live(&state, &theirs.id);
-        assert_eq!(now.owner, PlayerId::P1);
-        assert_eq!(now.controller, PlayerId::P1);
-        assert_eq!(now.zone, Zone::Hand { player: PlayerId::P1 });
+        assert_eq!(now.owner, P1);
+        assert_eq!(now.controller, P1);
+        assert_eq!(now.zone, Zone::Hand { player: P1 });
         assert_eq!(
             events_json(&events, "bounced"),
             vec![json!({ "type": "bounced", "instanceId": theirs.id, "defId": "fx-4", "owner": "p1" })]
@@ -468,14 +447,14 @@ mod bounce_s6_3_m3_t1 {
     #[test]
     fn r747_a_stolen_unit_bounced_into_a_full_controller_hand_burns_to_the_controllers_graveyard() {
         let mut state = game("effects-move");
-        in_hand(&mut state, "fx-2", PlayerId::P1, HAND_CAP);
-        let theirs = placed_from_hand_of(&mut state, "fx-4", PlayerId::P2);
+        in_hand(&mut state, "fx-2", P1, HAND_CAP);
+        let theirs = placed_from_hand_of(&mut state, "fx-4", P2);
 
         let events = run(
             &mut state,
             bounce(json_as(chosen())),
             Some(&theirs),
-            as_controller(PlayerId::P1),
+            as_controller(P1),
         );
 
         assert_eq!(state.players.p1.hand.len(), HAND_CAP as usize);
@@ -488,12 +467,7 @@ mod bounce_s6_3_m3_t1 {
     #[test]
     fn s6_3_fires_no_death_trigger() {
         let mut state = game("effects-move");
-        let victim = put(
-            &mut state,
-            &noisy().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let victim = put_at(&mut state, &noisy().id, slot(P1, Row::Units, 1));
 
         let events = run(
             &mut state,
@@ -509,7 +483,7 @@ mod bounce_s6_3_m3_t1 {
     #[test]
     fn s6_3_leaves_a_card_that_is_already_in_its_owners_hand_alone() {
         let mut state = game("effects-move");
-        let card = first(in_hand(&mut state, "fx-1", PlayerId::P1, 1));
+        let card = first(in_hand(&mut state, "fx-1", P1, 1));
 
         let events = run(
             &mut state,
@@ -531,12 +505,7 @@ mod r3044000_send_to_graveyard {
     #[test]
     fn r3044000_moves_a_card_from_the_field_to_the_graveyard_and_it_is_no_death() {
         let mut state = game("effects-move");
-        let victim = put(
-            &mut state,
-            &noisy().id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let victim = put_at(&mut state, &noisy().id, slot(P1, Row::Units, 2));
 
         let events = run(
             &mut state,
@@ -545,7 +514,7 @@ mod r3044000_send_to_graveyard {
             RunOptions::default(),
         );
 
-        assert_eq!(at(&state, PlayerId::P1, Row::Units, 2), None);
+        assert_eq!(at(&state, P1, Row::Units, 2), None);
         assert_eq!(ids(&state.players.p1.graveyard), vec![victim.id.clone()]);
         // No Death trigger (its 6 to the enemy hero), no `destroyed`, no death counted (R55).
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH);
@@ -556,7 +525,7 @@ mod r3044000_send_to_graveyard {
     #[test]
     fn r3044000_indestructible_does_not_hold_it() {
         let mut state = game("effects-move");
-        let warded = put(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1), json!({}));
+        let warded = put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
         live_mut(&mut state, &warded.id)
             .granted_keywords
             .push(Keyword::Indestructible);
@@ -574,29 +543,24 @@ mod r3044000_send_to_graveyard {
     #[test]
     fn r3044000_r2618000_a_stolen_card_lands_in_its_controllers_graveyard_as_theirs() {
         let mut state = game("effects-move");
-        let theirs = placed_from_hand_of(&mut state, "fx-4", PlayerId::P2);
+        let theirs = placed_from_hand_of(&mut state, "fx-4", P2);
 
         run(
             &mut state,
             send_to_graveyard(json_as(chosen())),
             Some(&theirs),
-            as_controller(PlayerId::P1),
+            as_controller(P1),
         );
 
         assert_eq!(ids(&state.players.p1.graveyard), vec![theirs.id.clone()]);
         assert_eq!(state.players.p2.graveyard.len(), 0);
-        assert_eq!(live(&state, &theirs.id).owner, PlayerId::P1);
+        assert_eq!(live(&state, &theirs.id).owner, P1);
     }
 
     #[test]
     fn r3044000_r11_a_unit_token_ceases_to_exist() {
         let mut state = game("effects-move");
-        let token = put(
-            &mut state,
-            &rush_token().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let token = put_at(&mut state, &rush_token().id, slot(P1, Row::Units, 1));
 
         let events = run(
             &mut state,
@@ -605,7 +569,7 @@ mod r3044000_send_to_graveyard {
             RunOptions::default(),
         );
 
-        assert_eq!(at(&state, PlayerId::P1, Row::Units, 1), None);
+        assert_eq!(at(&state, P1, Row::Units, 1), None);
         assert_eq!(state.players.p1.graveyard.len(), 0);
         assert!(events.is_empty());
     }
@@ -613,7 +577,7 @@ mod r3044000_send_to_graveyard {
     #[test]
     fn r3044000_a_card_that_is_not_on_the_field_is_left_where_it_is() {
         let mut state = game("effects-move");
-        let card = first(in_hand(&mut state, "fx-1", PlayerId::P1, 1));
+        let card = first(in_hand(&mut state, "fx-1", P1, 1));
 
         let events = run(
             &mut state,
@@ -636,7 +600,7 @@ mod r16_discard_s6_3_m3_t1 {
     #[test]
     fn r16_a_named_card_goes_from_the_hand_to_the_graveyard() {
         let mut state = game("effects-move");
-        let pair = in_hand(&mut state, "fx-1", PlayerId::P1, 2);
+        let pair = in_hand(&mut state, "fx-1", P1, 2);
         let (keep, toss) = (pair[0].clone(), pair[1].clone());
 
         let events = run(
@@ -655,7 +619,7 @@ mod r16_discard_s6_3_m3_t1 {
     #[test]
     fn r16_the_random_form_draws_its_pick_from_the_match_rng() {
         let mut state = game("effects-move");
-        let hand = ids(in_hand(&mut state, "fx-1", PlayerId::P1, 5));
+        let hand = ids(in_hand(&mut state, "fx-1", P1, 5));
         let expected = hand[Rng::new(&state.seed, state.rng_cursor).int(hand.len() as i32) as usize].clone();
 
         let events = run(
@@ -673,7 +637,7 @@ mod r16_discard_s6_3_m3_t1 {
     #[test]
     fn r16_the_random_form_replays_identically_from_the_same_seed() {
         let mut first_game = game("replay-seed");
-        in_hand(&mut first_game, "fx-1", PlayerId::P1, 4);
+        in_hand(&mut first_game, "fx-1", P1, 4);
         run(
             &mut first_game,
             discard_random(json_as(json!({ "count": 2 }))),
@@ -682,7 +646,7 @@ mod r16_discard_s6_3_m3_t1 {
         );
 
         let mut second = game("replay-seed");
-        in_hand(&mut second, "fx-1", PlayerId::P1, 4);
+        in_hand(&mut second, "fx-1", P1, 4);
         run(
             &mut second,
             discard_random(json_as(json!({ "count": 2 }))),
@@ -700,7 +664,7 @@ mod r16_discard_s6_3_m3_t1 {
     #[test]
     fn r16_a_random_discard_of_more_cards_than_the_hand_holds_empties_it_and_stops() {
         let mut state = game("effects-move");
-        in_hand(&mut state, "fx-1", PlayerId::P1, 2);
+        in_hand(&mut state, "fx-1", P1, 2);
 
         run(
             &mut state,
@@ -716,7 +680,7 @@ mod r16_discard_s6_3_m3_t1 {
     #[test]
     fn r11_a_discarded_unit_token_card_vanishes_and_reaches_no_graveyard() {
         let mut state = game("effects-move");
-        let token = first(in_hand(&mut state, &hand_token().id, PlayerId::P1, 1));
+        let token = first(in_hand(&mut state, &hand_token().id, P1, 1));
 
         let events = run(
             &mut state,
@@ -733,13 +697,13 @@ mod r16_discard_s6_3_m3_t1 {
     #[test]
     fn s6_3_discards_the_enemys_hand_when_the_effect_says_so() {
         let mut state = game("effects-move");
-        in_hand(&mut state, "fx-1", PlayerId::P2, 3);
+        in_hand(&mut state, "fx-1", P2, 3);
 
         run(
             &mut state,
             discard_random(json_as(json!({ "player": "enemy" }))),
             None,
-            as_controller(PlayerId::P1),
+            as_controller(P1),
         );
 
         assert_eq!(state.players.p2.hand.len(), 2);
@@ -750,7 +714,7 @@ mod r16_discard_s6_3_m3_t1 {
     #[test]
     fn s6_3_ignores_a_card_that_is_not_in_a_hand() {
         let mut state = game("effects-move");
-        let unit = put(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
 
         let events = run(
             &mut state,
@@ -759,7 +723,7 @@ mod r16_discard_s6_3_m3_t1 {
             RunOptions::default(),
         );
 
-        assert_eq!(at(&state, PlayerId::P1, Row::Units, 1), Some(unit.id.clone()));
+        assert_eq!(at(&state, P1, Row::Units, 1), Some(unit.id.clone()));
         assert_eq!(state.players.p1.graveyard.len(), 0);
         assert!(events.is_empty());
     }
@@ -799,7 +763,7 @@ mod r448_counter_s6_3_m3_t1_b5_e1 {
     #[test]
     fn s6_3_sends_the_announced_card_to_the_graveyard_with_no_cry_and_no_death() {
         let mut state = game("effects-move");
-        let held = first_in_hand(&mut state, &noisy().id, PlayerId::P1);
+        let held = first_in_hand(&mut state, &noisy().id, P1);
         let card = announced(&mut state, held);
 
         let events = run(
@@ -819,7 +783,7 @@ mod r448_counter_s6_3_m3_t1_b5_e1 {
     #[test]
     fn r448_a_counter_counts_nothing_back_the_play_it_cancels_was_never_counted() {
         let mut state = game("effects-move");
-        let held = first_in_hand(&mut state, &noisy().id, PlayerId::P1);
+        let held = first_in_hand(&mut state, &noisy().id, P1);
         let card = announced(&mut state, held);
 
         run(
@@ -839,14 +803,9 @@ mod r448_counter_s6_3_m3_t1_b5_e1 {
     fn r213_a_countered_play_leaves_the_turns_costs_as_they_were_so_the_next_cheap_card_is_still_gifted_programs_first()
      {
         let mut state = game("effects-move");
-        put(
-            &mut state,
-            &gifted().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let earlier = first_in_hand(&mut state, &noisy().id, PlayerId::P1);
-        let held = first_in_hand(&mut state, &noisy().id, PlayerId::P1);
+        put_at(&mut state, &gifted().id, slot(P1, Row::Units, 1));
+        let earlier = first_in_hand(&mut state, &noisy().id, P1);
+        let held = first_in_hand(&mut state, &noisy().id, P1);
         let card = announced(&mut state, held);
         // An earlier 3-cost play this turn; the announced 1-cost one has not reached step 4's log.
         let earlier_id = earlier.map(|c| c.id).unwrap_or_default();
@@ -868,15 +827,15 @@ mod r448_counter_s6_3_m3_t1_b5_e1 {
         let side = &state.players.p1;
         assert_eq!(side.turn_log.played_ids, vec![earlier_id]);
         assert_eq!(side.turn_log.costs_paid, Some(vec![3]));
-        assert!(gifted_makes_radiant(&state, PlayerId::P1, 1));
+        assert!(gifted_makes_radiant(&state, P1, 1));
     }
 
     #[test]
     fn r448_with_no_target_it_counters_the_innermost_announce_still_live() {
         let mut state = game("effects-move");
-        let held = first_in_hand(&mut state, &noisy().id, PlayerId::P1);
+        let held = first_in_hand(&mut state, &noisy().id, P1);
         let outer = announced(&mut state, held);
-        let held = first_in_hand(&mut state, &noisy().id, PlayerId::P1);
+        let held = first_in_hand(&mut state, &noisy().id, P1);
         let inner = announced(&mut state, held);
 
         run(
@@ -893,8 +852,8 @@ mod r448_counter_s6_3_m3_t1_b5_e1 {
     #[test]
     fn r448_a_card_that_is_not_announced_or_already_countered_is_not_countered_again() {
         let mut state = game("effects-move");
-        let in_hand_card = first_in_hand(&mut state, &noisy().id, PlayerId::P1).expect("a hand card");
-        let held = first_in_hand(&mut state, &noisy().id, PlayerId::P1);
+        let in_hand_card = first_in_hand(&mut state, &noisy().id, P1).expect("a hand card");
+        let held = first_in_hand(&mut state, &noisy().id, P1);
         let card = announced(&mut state, held);
 
         assert!(
@@ -927,7 +886,7 @@ mod r448_counter_s6_3_m3_t1_b5_e1 {
     #[test]
     fn r11_a_countered_unit_token_card_vanishes_and_reaches_no_graveyard() {
         let mut state = game("effects-move");
-        let held = first_in_hand(&mut state, &hand_token().id, PlayerId::P1);
+        let held = first_in_hand(&mut state, &hand_token().id, P1);
         let token = announced(&mut state, held);
 
         let events = run(
@@ -954,14 +913,14 @@ mod r448_counter_s6_3_m3_t1_b5_e1 {
     #[test]
     fn r12_a_countered_card_goes_to_its_owners_graveyard() {
         let mut state = game("effects-move");
-        let held = first_in_hand(&mut state, "fx-4", PlayerId::P2);
+        let held = first_in_hand(&mut state, "fx-4", P2);
         let theirs = announced(&mut state, held);
 
         run(
             &mut state,
             counter(json_as(chosen())),
             Some(&theirs),
-            as_controller(PlayerId::P1),
+            as_controller(P1),
         );
 
         assert_eq!(ids(&state.players.p2.graveyard), vec![theirs.id.clone()]);

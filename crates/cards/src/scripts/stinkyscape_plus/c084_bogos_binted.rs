@@ -28,14 +28,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const HIT_JOB: &str = "core-016"; // Hit Job
+    use crate::testing::*;
 
     /// It costs (2) on both faces.
     #[test]
@@ -70,17 +63,88 @@ mod tests {
                 }),
                 json!({}),
             );
+            let lane1 = s.unit_at(P1, 1).id;
             s.play(ID, json!({ "zone": 2 }));
             let bogos = s.unit_at(P1, 2).id;
             // After the Cry, a second vanilla joins: the side no longer matches the snapshot.
             s.play(VANILLA, json!({ "zone": 3 }));
             hit_job(&mut s, &bogos);
             // The snapshot's cards stand where they stood; the extra is back in hand.
+            let stands = s.unit(P1, 1).expect("the snapshotted Unit stands in lane 1");
+            assert_eq!(stands.id, lane1, "radiant {radiant}: the same Unit");
+            assert_eq!(stands.radiant, radiant, "radiant {radiant}: rebuilt on the Death's face");
             assert!(s.unit(P1, 2).is_none(), "Bogos is gone");
             assert!(s.unit(P1, 3).is_none(), "the extra left the field");
             assert!(
                 s.hand(P1).iter().any(|card| card.def_id == VANILLA),
                 "the extra went back to hand"
+            );
+        }
+    }
+
+    /// R3550007: a snapshotted Unit that died after the Cry is lifted out of the graveyard by the Death.
+    #[test]
+    fn its_death_stands_a_snapshotted_unit_again_that_died_after_the_cry() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = weapon_board(
+                "s084-revive",
+                json!({
+                    "mana": 10,
+                    "field": [VANILLA],
+                    "hand": [{ "def": ID, "radiant": radiant }, HIT_JOB, HIT_JOB],
+                    "library": filler(4),
+                }),
+                json!({}),
+            );
+            let lane1 = s.unit_at(P1, 1).id;
+            s.play(ID, json!({ "zone": 2 }));
+            let bogos = s.unit_at(P1, 2).id;
+            hit_job(&mut s, &lane1);
+            assert!(s.unit(P1, 1).is_none(), "radiant {radiant}: the lane-1 Unit died after the Cry");
+            hit_job(&mut s, &bogos);
+            let stands = s.unit(P1, 1).expect("the snapshotted Unit stands again");
+            assert_eq!(stands.id, lane1, "radiant {radiant}: the same Unit");
+            assert!(s.unit(P1, 2).is_none(), "radiant {radiant}: Bogos is gone");
+            assert!(
+                !s.pile(P1, "graveyard").iter().any(|card| card.id == lane1),
+                "radiant {radiant}: it left the graveyard"
+            );
+        }
+    }
+
+    /// R3550007: only its controller's side is snapshotted, so the Death leaves the opponent's side as it is.
+    #[test]
+    fn its_snapshot_and_restore_leave_the_opponents_side_alone() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = weapon_board(
+                "s084-other-side",
+                json!({
+                    "mana": 10,
+                    "field": [VANILLA],
+                    "hand": [{ "def": ID, "radiant": radiant }, HIT_JOB, HIT_JOB],
+                    "library": filler(4),
+                }),
+                json!({ "field": [VANILLA, VANILLA] }),
+            );
+            let theirs = s.unit_at(P2, 1).id;
+            let victim = s.unit_at(P2, 2).id;
+            s.play(ID, json!({ "zone": 2 }));
+            let bogos = s.unit_at(P1, 2).id;
+            hit_job(&mut s, &victim);
+            hit_job(&mut s, &bogos);
+            let stands = s.unit(P2, 1).expect("p2's lane-1 Unit stands");
+            assert_eq!(stands.id, theirs, "radiant {radiant}: p2's Unit untouched");
+            assert!(!stands.radiant, "radiant {radiant}: p2's Unit is not rebuilt Radiant");
+            assert!(s.unit(P2, 2).is_none(), "radiant {radiant}: p2's dead Unit is not restored");
+            assert!(
+                s.pile(P2, "graveyard").iter().any(|card| card.id == victim),
+                "radiant {radiant}: p2's dead Unit stays in the graveyard"
+            );
+            assert!(
+                !s.hand(P2).iter().any(|card| card.def_id == VANILLA),
+                "radiant {radiant}: nothing of p2's is bounced"
             );
         }
     }

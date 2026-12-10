@@ -54,13 +54,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile
     const LEFT: &str = "core-001";
     const RIGHT: &str = "core-008";
 

@@ -102,20 +102,11 @@ pub fn script_v0_5_2() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TIMMY: &str = "core-011";
     const SAINTESS: &str = "core-081";
-    const TRUE_STRIKE: &str = "core-044";
-    const STOCKPILE: &str = "core-005";
     const SPECIESIST: &str = "core-002";
-    const FIENDER: &str = "core-092";
 
     fn expect_stats_or(s: &mut Scenario, card: Option<CardInstance>, fallback: &str, stats: Value) {
         match card {
@@ -365,7 +356,7 @@ mod tests {
     mod r4154205_a_death_run_while_she_stands {
         use super::*;
 
-        const ZZOTH: &str = "stinkyscape-070"; // Z'Zoth
+        const ZZOTH: &str = "stinkyscape-070";
 
         fn radiant_after() -> (bool, bool) {
             let mut s = scenario(json!({

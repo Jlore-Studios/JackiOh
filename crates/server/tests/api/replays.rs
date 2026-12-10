@@ -23,6 +23,7 @@ use jackioh_server::config::{
 };
 use jackioh_server::db::store::{MatchActionRow, MatchRow, ResultRow, Room, StoreError};
 
+use crate::support::common::default_seat_loadout;
 use crate::support::deps::{add_user, call, empty_test_app};
 use crate::support::engine::{
     TEST_GLITCH_SWAP, begun_game, decks_that_open_on_the_mulligans, fake_deck, hand_card, install_test_cards,
@@ -530,7 +531,7 @@ mod r768_the_list {
             .map(|entry| entry["matchId"].as_str().unwrap_or(""))
             .collect();
         assert_eq!(ids, vec!["m-bad-hash", "m-portraits", "m-bo1", "m-plain"]);
-        assert!(body["nextOffset"].is_null());
+        assert!(body["nextBefore"].is_null());
 
         let ended = played.last.result.as_ref().expect("a finished game");
         let result_for = |seat: &str| match (ended.winner, seat) {
@@ -619,14 +620,20 @@ mod r768_the_list {
         assert_eq!(again["replays"][1]["unavailable"], "rules_changed");
     }
 
+    /// A deterministic match id for the paging tests: real match ids are uuids (`queue::new_uuid`),
+    /// and the route refuses a cursor over anything else (#4838), so the fixtures are uuids too.
+    fn page_match_id(n: u64) -> String {
+        format!("0f1e2d3c-4b5a-4968-8776-{n:012}")
+    }
+
     #[tokio::test]
-    async fn r768_pages_the_list_by_replay_list_page() {
+    async fn r768_pages_the_list_by_cursor() {
         let (app, tokens) = app_with_players().await;
         let played = played_game("replay-route-8", 2);
         let now = now_ms();
         let count = REPLAY_LIST_PAGE + 1;
         for n in 0..count {
-            let id = format!("m-page-{n:02}");
+            let id = page_match_id(n as u64);
             seed_finished(
                 &app,
                 Finish {
@@ -640,23 +647,110 @@ mod r768_the_list {
         let (status, first) = get(&app, "/api/replays", &tokens.a).await;
         assert_eq!(status, 200, "{first}");
         assert_eq!(first["replays"].as_array().map(Vec::len), Some(REPLAY_LIST_PAGE));
-        assert_eq!(first["replays"][0]["matchId"], "m-page-00");
+        assert_eq!(first["replays"][0]["matchId"], page_match_id(0));
         assert_eq!(first["replays"][0]["unavailable"], "earlier_patch");
-        assert_eq!(first["nextOffset"], json!(REPLAY_LIST_PAGE));
+        let next_before = first["nextBefore"].as_str().expect("a cursor").to_string();
 
-        let (status, second) = get(&app, &format!("/api/replays?offset={REPLAY_LIST_PAGE}"), &tokens.a).await;
+        let (status, second) = get(&app, &format!("/api/replays?before={next_before}"), &tokens.a).await;
         assert_eq!(status, 200, "{second}");
         assert_eq!(
             second["replays"]
                 .as_array()
                 .map(|entries| entries.iter().map(|entry| entry["matchId"].clone()).collect::<Vec<_>>()),
-            Some(vec![json!(format!("m-page-{REPLAY_LIST_PAGE:02}"))])
+            Some(vec![json!(page_match_id(REPLAY_LIST_PAGE as u64))])
         );
-        assert!(second["nextOffset"].is_null());
-        let (status, past) = get(&app, &format!("/api/replays?offset={}", i64::MAX), &tokens.a).await;
-        assert_eq!(status, 200, "{past}");
-        assert_eq!(past, json!({ "replays": [], "nextOffset": null }));
-        assert_eq!(get(&app, "/api/replays?offset=x", &tokens.a).await.0, 400);
+        assert!(second["nextBefore"].is_null());
+        // The same cursor rereads the same rows while nothing changes.
+        let (status, again) = get(&app, &format!("/api/replays?before={next_before}"), &tokens.a).await;
+        assert_eq!(status, 200, "{again}");
+        assert_eq!(again, second);
+        // `offset` is gone, and a cursor that is not a page's `nextBefore` is refused: junk, and a
+        // well-formed time over a non-uuid id (which Postgres could not cast, #4838).
+        assert_eq!(get(&app, "/api/replays?offset=3", &tokens.a).await.0, 400);
+        assert_eq!(get(&app, "/api/replays?before=junk", &tokens.a).await.0, 400);
+        assert_eq!(get(&app, "/api/replays?before=0_junk", &tokens.a).await.0, 400);
+        assert_eq!(
+            get(&app, "/api/replays?before=0_zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz", &tokens.a).await.0,
+            400
+        );
+        // A time past the cursor's future bound is refused before Postgres's `to_timestamp` errors
+        // on it (which the memory store would answer 200 for): i64's max, and any time more than a
+        // day past now.
+        assert_eq!(
+            get(&app, &format!("/api/replays?before=9223372036854775807_{}", page_match_id(0)), &tokens.a)
+                .await
+                .0,
+            400
+        );
+        assert_eq!(
+            get(
+                &app,
+                &format!("/api/replays?before={}_{}", now_ms() + 2 * DAY_MS, page_match_id(0)),
+                &tokens.a
+            )
+            .await
+            .0,
+            400
+        );
+    }
+
+    /// A match finishing and another's log purged between two page reads skip and repeat no row: the
+    /// second page starts at the first page's cursor, not at an offset.
+    #[tokio::test]
+    async fn pages_by_cursor_survive_an_insert_and_a_purge_between_reads() {
+        let (app, tokens) = app_with_players().await;
+        let played = played_game("replay-route-12", 2);
+        let now = now_ms();
+        for n in 0..REPLAY_LIST_PAGE {
+            let id = page_match_id(n as u64);
+            seed_finished(&app, Finish::new(&id, &played, now - n as i64), &played).await;
+        }
+        let long_ago = now - (MATCH_ACTION_RETENTION_DAYS + 1) * DAY_MS;
+        let old_id = page_match_id(100);
+        seed_finished(&app, Finish::new(&old_id, &played, long_ago), &played).await;
+
+        let (status, first) = get(&app, "/api/replays", &tokens.a).await;
+        assert_eq!(status, 200, "{first}");
+        let shown: Vec<String> = first["replays"]
+            .as_array()
+            .expect("replays")
+            .iter()
+            .map(|entry| entry["matchId"].as_str().unwrap_or("").to_string())
+            .collect();
+        assert_eq!(shown.len(), REPLAY_LIST_PAGE);
+        let next_before = first["nextBefore"].as_str().expect("a cursor").to_string();
+
+        // One match ends above the cursor, and the old game waiting below it loses its log, before the
+        // second read.
+        let new_id = page_match_id(101);
+        seed_finished(&app, Finish::new(&new_id, &played, now + 1_000), &played).await;
+        let purged = purge_expired(&app).await.expect("the purge runs");
+        assert_eq!(purged.match_actions, played.log.len() as i64);
+
+        let (status, second) = get(&app, &format!("/api/replays?before={next_before}"), &tokens.a).await;
+        assert_eq!(status, 200, "{second}");
+        let rest: Vec<String> = second["replays"]
+            .as_array()
+            .expect("replays")
+            .iter()
+            .map(|entry| entry["matchId"].as_str().unwrap_or("").to_string())
+            .collect();
+        // The purged game is gone, and nothing below the cursor is skipped or repeated: the pages
+        // concatenate exactly onto the first page (an offset would repeat its last row here).
+        assert!(rest.is_empty(), "{rest:?}");
+        let mut concatenated = shown.clone();
+        concatenated.extend(rest);
+        let mut seen = std::collections::BTreeSet::new();
+        assert!(concatenated.iter().all(|id| seen.insert(id)), "{concatenated:?}");
+        assert_eq!(concatenated, shown);
+        // The same cursor rereads the same rows.
+        let (status, again) = get(&app, &format!("/api/replays?before={next_before}"), &tokens.a).await;
+        assert_eq!(status, 200, "{again}");
+        assert_eq!(again, second);
+        // The newer game is listed still, on a fresh first page.
+        let (status, fresh) = get(&app, "/api/replays", &tokens.a).await;
+        assert_eq!(status, 200, "{fresh}");
+        assert_eq!(fresh["replays"][0]["matchId"], new_id);
     }
 
     /// The result a listing gives the caller is the one their record counts (`results_record_for`): a
@@ -1150,22 +1244,6 @@ mod r1834003_a_replays_pages_carry_the_loadouts {
 
     use jackioh_server::actor::engine::dealt_cards;
 
-    fn defaults() -> Value {
-        json!({
-            "table": "table-tavern",
-            "field": "field-none",
-            "cardBack": "card-back-standard",
-            "foil": "foil-none",
-            "finish": "finish-plain",
-            "border": "border-standard",
-            // R3335000: the four Starship kinds, each its default.
-            "starshipHull": "starship-hull-standard",
-            "starshipLivery": "starship-livery-standard",
-            "starshipTrail": "starship-trail-standard",
-            "starshipPieceSkin": "starship-piece-skin-standard",
-        })
-    }
-
     fn entries(deck: &[String], key: &str, id: &str) -> Vec<Value> {
         deck.iter()
             .collect::<BTreeSet<_>>()
@@ -1178,12 +1256,12 @@ mod r1834003_a_replays_pages_carry_the_loadouts {
     async fn r1834003_a_page_carries_its_steps_picks() {
         let (app, tokens) = app_with_players().await;
         let played = played_game("replay-loadouts", PLAYED_ACTIONS);
-        let mut seat_a = defaults();
+        let mut seat_a = default_seat_loadout();
         seat_a["table"] = json!("table-felt");
         seat_a["foil"] = json!("foil-holo-sweep");
         let loadouts = json!([
             { "seat": seat_a, "cards": entries(&played.decks.0, "border", "border-bone") },
-            { "seat": defaults(), "cards": entries(&played.decks.1, "foil", "foil-rainbow") },
+            { "seat": default_seat_loadout(), "cards": entries(&played.decks.1, "foil", "foil-rainbow") },
         ]);
         let mut finish = Finish::new("replay-dressed", &played, now_ms());
         finish.row = json!({ "loadouts": loadouts });
@@ -1205,7 +1283,7 @@ mod r1834003_a_replays_pages_carry_the_loadouts {
                 let (status, body) =
                     get(&app, &format!("/api/replays/replay-dressed?from={from}"), token).await;
                 assert_eq!(status, 200, "{body}");
-                assert_eq!(body["loadouts"], json!({ "p1": seat_a, "p2": defaults() }));
+                assert_eq!(body["loadouts"], json!({ "p1": seat_a, "p2": default_seat_loadout() }));
                 let steps = body["steps"].as_array().cloned().unwrap_or_default();
                 let shown: BTreeSet<(String, String)> = steps
                     .iter()
@@ -1251,7 +1329,7 @@ mod r1834003_a_replays_pages_carry_the_loadouts {
         seed_finished(&app, Finish::new("replay-plain", &old, now_ms()), &old).await;
         let (status, body) = get(&app, "/api/replays/replay-plain?from=0", &tokens.a).await;
         assert_eq!(status, 200, "{body}");
-        assert_eq!(body["loadouts"], json!({ "p1": defaults(), "p2": defaults() }));
+        assert_eq!(body["loadouts"], json!({ "p1": default_seat_loadout(), "p2": default_seat_loadout() }));
         assert_eq!(body["cardLoadouts"], json!([]));
     }
 }

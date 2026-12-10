@@ -33,17 +33,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{DORMANT_TURNS, ID};
-    use crate::merged;
 
     const FILLER: &str = "core-010"; // Rapid Replenish: a play always open
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
     const ENEMY_HERO: &str = "hero-p2";
-    const HIT_JOB: &str = "core-016"; // Hit Job
 
     fn played(radiant: bool, p2: Value, seed: &str) -> Scenario {
         let mut s = crate::scenario(json!({

@@ -30,17 +30,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const TUNING: &str = "classicplus-t-ai-10";
     const UNIT: &str = "core-008";
-    const MENACE: &str = "core-019"; // Midrange Menace: Immutable when Radiant
-    const FILLER: &str = "core-005";
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    use crate::js;
 
     fn upgrades(events: &[GameEvent]) -> Vec<Value> {
         events.iter().map(js).filter(|event| event["type"] == "upgraded").collect()

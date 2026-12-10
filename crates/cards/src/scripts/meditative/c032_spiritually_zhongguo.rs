@@ -10,7 +10,7 @@
 //!   replaces every card in the caster's hand in place (R31, R671; an Immutable one too, R35), each at its
 //!   own printed cost and Radiant on the Radiant face (MD-B10, R921); only the kept scripts set
 //!   `costOverride`. Each is generated into a hand for R673's own Glitch roll.
-//! - Summon `units` random CN Units (repeats allowed, R60), each into the leftmost empty unlocked unit zone
+//! - Summon `units` random CN Units (no repeat until the pool runs out, R3563000), each into the leftmost empty unlocked unit zone
 //!   (R64); a full row takes fewer, drawing nothing for the rest (R129).
 
 use jackioh_engine::prelude::*;
@@ -113,17 +113,9 @@ pub fn script_v0_5_2() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use crate::filler;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SPIRITUALLY: &str = "meditative-032";
-    const FILLER: &str = "core-005";
     /// Shipped non-token CN cards the pools may draw (R387 keeps this card out): SPEC §8's CN rows of
     /// every set that ships (R380, R1420).
     const CN_IDS: [&str; 26] = [

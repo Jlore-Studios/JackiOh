@@ -5,8 +5,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::effects::targets::{PlayerSpec, player_of};
 use crate::mana::{NEXT_REFRESH_MODIFIER_ID, mana_event, refresh_some_mana};
-use crate::script::Effect;
-use crate::wire::{GameEvent, opponent_of};
+use crate::script::{Effect, EngineSink};
+use crate::state::CardInstance;
+use crate::wire::{GameEvent, PlayerId, opponent_of};
 
 /// `gainMana`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -102,19 +103,36 @@ pub struct NextTurnManaArgs {
 pub fn next_turn_mana(args: NextTurnManaArgs) -> Effect {
     Effect::new("nextTurnMana", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
-        let side = &mut ctx.sink.state.players[player];
-        let before = side.mana.next_turn_mod;
-        side.mana.next_turn_mod += args.amount;
-        if side.mana.next_turn_mod == before {
-            return;
-        }
-        let added = side.mana.next_turn_mod != 0;
-        ctx.sink.events.push(GameEvent::ModifierChanged {
-            player,
-            modifier_id: NEXT_REFRESH_MODIFIER_ID.to_string(),
-            added,
-        });
+        add_next_turn_mana(&mut ctx.sink, player, args.amount);
     })
+}
+
+/// `nextTurnMana`'s rider on `player`, outside an effect list.
+fn add_next_turn_mana(sink: &mut EngineSink<'_>, player: PlayerId, amount: i32) {
+    let side = &mut sink.state.players[player];
+    let before = side.mana.next_turn_mod;
+    side.mana.next_turn_mod += amount;
+    if side.mana.next_turn_mod == before {
+        return;
+    }
+    let added = side.mana.next_turn_mod != 0;
+    sink.events.push(GameEvent::ModifierChanged {
+        player,
+        modifier_id: NEXT_REFRESH_MODIFIER_ID.to_string(),
+        added,
+    });
+}
+
+/// R6216002: the Overload a card running gained text pays by its own number under `overloadKey`.
+pub fn pay_gained_overload(sink: &mut EngineSink<'_>, card: &CardInstance, player: PlayerId) {
+    let Some(key) = crate::subsystems::unit_text::gained_overload_key(card) else {
+        return;
+    };
+    if crate::params::param_decl_of(sink.state, &card.def_id, key).is_none() {
+        return;
+    }
+    let amount = crate::params::param_value(sink.state, Some(card), key, Default::default());
+    add_next_turn_mana(sink, player, -amount);
 }
 
 /// `changeMaxMana`'s arguments.
@@ -195,8 +213,8 @@ pub struct StealSomeManaCrystalsArgs {
     pub count: i32,
 }
 
-/// R4590002 (IA #135): "Steal N of your opponent's mana crystals" by `mana::move_some_mana_crystals`, kept
-/// past the cap (R4331001); each changed side is announced.
+/// R4590002 (IA #135): "Steal N of your opponent's mana crystals" by
+/// `mana::move_some_mana_crystals_filled`, kept past the cap (R4331001); each changed side is announced.
 pub fn steal_some_mana_crystals(args: StealSomeManaCrystalsArgs) -> Effect {
     steal_some_with(args, true)
 }

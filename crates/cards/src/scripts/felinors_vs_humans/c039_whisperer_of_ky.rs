@@ -55,12 +55,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::weapon_board;
-
-    const FILLER: &str = "core-005"; // Stockpile: each side's spare card (§2.5).
     const SPELL: &str = "stand-in (0) Spell";
     const UNIT: &str = "stand-in (1) 1/1";
 
@@ -131,6 +127,17 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r57_a_radiant_spells_three_copies_are_radiant() {
+            let s = whispered(
+                "fvh039-radiant-r57",
+                true,
+                json!([{ "def": SPELL, "radiant": true }, UNIT]),
+            );
+            assert_eq!(s.pile(P1, "library").len(), 2 + 3);
+            assert_eq!(copies(&s), vec![(SPELL.to_string(), true); 3]);
+        }
 
         #[test]
         fn r5256001_r5238004_three_copies_of_each_spell_in_your_deck() {

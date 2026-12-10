@@ -39,12 +39,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::resolve::{HookOptions, make_context};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, next_turn_of, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     fn game(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
@@ -81,6 +76,33 @@ mod tests {
             settle(&mut sink, SettleOptions::default());
         }
         s.state_mut().rng_cursor = rng.cursor();
+    }
+
+    /// R850: "its controller loses", not p1: an Alnilam of p2's that dies makes p1 win, on both faces.
+    #[test]
+    fn r3569003_p2_s_alnilam_dying_makes_p1_win() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "seed": "alnilam-p2",
+                "p1": { "library": filler(12), "health": 100 },
+                "p2": {
+                    "field": [{ "def": ID, "radiant": radiant }],
+                    "library": filler(12),
+                    "health": 100,
+                },
+            }));
+            for player in [P1, P2] {
+                s.state_mut().players[player].auto_end_turn = Some(false);
+            }
+            let id = s.unit_at(P2, 1).id;
+            // R69: with no health left it dies past Indestructible.
+            s.card_mut(id.as_str()).buffs.health = if radiant { -20 } else { -10 };
+            settled(&mut s, vec![]);
+            let result = s.state().result.expect("the game is over");
+            assert_eq!(result.winner, Winner::P1, "radiant {radiant}");
+            assert_eq!(result.reason, GameOverReason::WonByEffect, "radiant {radiant}");
+        }
     }
 
     mod base {

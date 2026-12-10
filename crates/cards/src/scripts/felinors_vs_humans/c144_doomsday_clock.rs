@@ -64,14 +64,10 @@ pub fn script() -> CardScripts {
 // FvH #144 — SPEC §8.14 row 144; IA #205's tests (SPEC §8.13 row 205, R4593005, R4992000), on this card.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{next_turn_of, scenario};
 
-    const FILLER: &str = "core-005"; // Stockpile
-    const HIT_JOB: &str = "core-016"; // Hit Job
     /// The card's name, which its badge reads off its catalog entry.
     const NAME: &str = "Plagiarized: Doomsday Clock";
 

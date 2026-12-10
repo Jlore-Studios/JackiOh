@@ -11,8 +11,7 @@ use jackioh_server::config::{MAX_OPEN_ROOMS_PER_HOST, MAX_SAVED_DECKS, ROOM_CODE
 use jackioh_server::db::store::CollectionEntry;
 use jackioh_server::seats::Seat;
 
-use crate::support::common::api;
-use crate::support::deps::empty_test_app;
+use crate::support::common::{api, api_expect, app_with_accounts};
 use crate::support::engine::playable;
 use crate::support::store::{Account, account, advance, befriend, from, store, uuid};
 
@@ -31,10 +30,7 @@ struct Three {
 
 async fn three() -> Three {
     jackioh_cards::register_all();
-    let app = empty_test_app().await;
-    let host = account(&app, 1, "Ana").await;
-    let guest = account(&app, 2, "Bo").await;
-    let third = account(&app, 3, "Cy").await;
+    let (app, [host, guest, third]) = app_with_accounts(["Ana", "Bo", "Cy"]).await;
     Three { app, host, guest, third }
 }
 
@@ -64,8 +60,7 @@ async fn with_saved_deck(app: &Arc<App>, who: &Account, deck_id: &str, name: &st
 }
 
 async fn create(app: &Arc<App>, host: &Account, body: Value) -> String {
-    let (status, body) = api(app, "POST", "/api/lobbies", &host.token, body).await;
-    assert_eq!(status, 201, "{body}");
+    let body = api_expect(201, app, "POST", "/api/lobbies", &host.token, body).await;
     body["code"].as_str().expect("a lobby code").to_string()
 }
 
@@ -369,9 +364,15 @@ async fn r890000_r3730004_the_room_cap_holds_per_format() {
     for _ in 0..cap {
         duel(&t.app, &t.host, "random").await;
     }
-    let (status, body) =
-        api(&t.app, "POST", "/api/lobbies", &t.host.token, json!({ "format": "duel", "mode": "bo1" })).await;
-    assert_eq!(status, 409, "{body}");
+    api_expect(
+        409,
+        &t.app,
+        "POST",
+        "/api/lobbies",
+        &t.host.token,
+        json!({ "format": "duel", "mode": "bo1" }),
+    )
+    .await;
     for _ in 0..cap {
         coop(&t.app, &t.host).await;
     }
@@ -379,8 +380,7 @@ async fn r890000_r3730004_the_room_cap_holds_per_format() {
         api(&t.app, "POST", "/api/lobbies", &t.host.token, json!({ "format": "coop", "difficulty": "easy" }))
             .await;
     assert_eq!(status, 409, "{body}");
-    let (status, body) = api(&t.app, "POST", "/api/rooms", &t.host.token, json!({ "mode": "random" })).await;
-    assert_eq!(status, 200, "{body}");
+    api_expect(200, &t.app, "POST", "/api/rooms", &t.host.token, json!({ "mode": "random" })).await;
     let (_, mine) = api(&t.app, "GET", "/api/lobbies", &t.host.token, Value::Null).await;
     let duel_code = mine["lobbies"]
         .as_array()
@@ -418,8 +418,8 @@ async fn r3730000_a_member_holds_no_seat_and_start_re_checks_both() {
 #[tokio::test]
 async fn r3730006_an_old_play_room_code_still_joins() {
     let t = three().await;
-    let (status, room) = api(&t.app, "POST", "/api/rooms", &t.host.token, json!({ "mode": "random" })).await;
-    assert_eq!(status, 200, "{room}");
+    let room =
+        api_expect(200, &t.app, "POST", "/api/rooms", &t.host.token, json!({ "mode": "random" })).await;
     let code = room["code"].as_str().expect("a room code").to_string();
     let seen = view(&t.app, &t.guest, &code).await;
     assert_eq!(seen["kind"], "room", "{seen}");
@@ -537,8 +537,7 @@ async fn r3731000_a_two_v_two_lobby_seats_four_in_two_teams() {
         ok_act(&t.app, who, &code, "enter", Value::Null).await;
         assert_eq!(view(&t.app, who, &code).await["you"], role, "{role}");
     }
-    let (status, mine) = api(&t.app, "GET", "/api/lobbies", &t.fourth.token, Value::Null).await;
-    assert_eq!(status, 200, "{mine}");
+    let mine = api_expect(200, &t.app, "GET", "/api/lobbies", &t.fourth.token, Value::Null).await;
     assert_eq!(mine["lobbies"][0]["you"], "guest3", "{mine}");
     assert_eq!(read(&t.app, &t.fifth, &code).await.0, 404);
     let (status, body) = act(&t.app, &t.fifth, &code, "enter", Value::Null).await;
@@ -756,11 +755,9 @@ async fn r3731003_a_two_v_two_offers_no_play_again() {
     );
     let path = format!("/api/duos/matches/{match_id}/again");
     for who in [&t.host, &t.fourth] {
-        let (status, body) = api(&t.app, "POST", &path, &who.token, json!({})).await;
-        assert_eq!(status, 409, "{body}");
+        let body = api_expect(409, &t.app, "POST", &path, &who.token, json!({})).await;
         assert_eq!(body["error"]["message"], "a 2v2 game cannot be played again", "{body}");
-        let (status, body) = api(&t.app, "GET", &path, &who.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        let body = api_expect(200, &t.app, "GET", &path, &who.token, Value::Null).await;
         assert_eq!(body["unavailable"], true, "{body}");
         assert!(body["matchId"].is_null(), "{body}");
     }
@@ -1004,8 +1001,7 @@ mod r4233000_read_on_open {
     }
 
     async fn social_unread(app: &Arc<App>, who: &Account) -> Value {
-        let (status, social) = api(app, "GET", "/api/social", &who.token, Value::Null).await;
-        assert_eq!(status, 200, "{social}");
+        let social = api_expect(200, app, "GET", "/api/social", &who.token, Value::Null).await;
         social["notificationsUnread"].clone()
     }
 
@@ -1211,9 +1207,7 @@ mod lobby_states_5005 {
                 t.app.seats.of(&who.id)
             );
         }
-        let (status, series) =
-            api(&t.app, "GET", &format!("/api/series/{series_id}"), &t.host.token, Value::Null).await;
-        assert_eq!(status, 200, "{series}");
+        api_expect(200, &t.app, "GET", &format!("/api/series/{series_id}"), &t.host.token, Value::Null).await;
     }
 
     /// #5005 (J30): a started lobby is left to its TTL, game over or not (R3730004): it reads as started,
@@ -1287,9 +1281,8 @@ mod lobby_states_5005 {
         let (status, started) = act(&t.app, &t.host, &code, "start", Value::Null).await;
         assert_eq!(status, 200, "{started}");
         let match_id = started["matchId"].as_str().expect("a match id").to_string();
-        let (status, body) =
-            api(&t.app, "POST", "/api/blocks", &t.guest.token, json!({ "profileId": t.host.id })).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &t.app, "POST", "/api/blocks", &t.guest.token, json!({ "profileId": t.host.id }))
+            .await;
 
         for who in [&t.host, &t.guest] {
             let seen = view(&t.app, who, &code).await;

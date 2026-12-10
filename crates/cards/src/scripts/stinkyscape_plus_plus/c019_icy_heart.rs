@@ -1,4 +1,5 @@
-//! Icy Heart (S++ #19): Activate, choose one: Freeze a Unit, or Allure a Frozen enemy Unit.
+//! SPEC §8.15 S++ #19 Icy Heart (R384, R1751000, R81, R963, R3557002, R5685000).
+//! Activate, choose one: Freeze a Unit, or Allure a Frozen enemy Unit.
 
 use jackioh_engine::prelude::*;
 
@@ -71,11 +72,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     const UNIT: &str = "stand-in (1) 2/2";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
@@ -155,7 +154,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b30_freeze_mode_freezes_a_declared_enemy_unit() {
+        fn r5685000_freeze_mode_freezes_a_declared_enemy_unit() {
             let mut s = heart(false);
             let freeze = mode_naming(&s, FREEZE);
             let enemy = s.unit_at(P2, 1).id;
@@ -165,7 +164,7 @@ mod tests {
         }
 
         #[test]
-        fn b30_freeze_mode_reaches_your_own_unit_too() {
+        fn r5685000_freeze_mode_reaches_your_own_unit_too() {
             let mut s = heart(false);
             let freeze = mode_naming(&s, FREEZE);
             let own = s.unit_at(P1, 1).id;
@@ -174,7 +173,7 @@ mod tests {
         }
 
         #[test]
-        fn b30_allure_mode_allures_a_declared_frozen_enemy_unit() {
+        fn r5685000_allure_mode_allures_a_declared_frozen_enemy_unit() {
             let mut s = heart(false);
             let allure = mode_naming(&s, ALLURE);
             let frozen = s.unit_at(P2, 2).id;
@@ -189,7 +188,7 @@ mod tests {
         }
 
         #[test]
-        fn b31_allure_mode_refuses_an_unfrozen_enemy_unit() {
+        fn r5685000_allure_mode_refuses_an_unfrozen_enemy_unit() {
             let mut s = heart(false);
             let allure = mode_naming(&s, ALLURE);
             let unfrozen = s.unit_at(P2, 1).id;
@@ -200,7 +199,7 @@ mod tests {
         }
 
         #[test]
-        fn b30_allure_mode_refuses_your_own_frozen_unit() {
+        fn r5685000_allure_mode_refuses_your_own_frozen_unit() {
             let mut s = heart(false);
             let allure = mode_naming(&s, ALLURE);
             let own = s.unit_at(P1, 1).id;
@@ -211,7 +210,7 @@ mod tests {
         }
 
         #[test]
-        fn b30_freeze_mode_refuses_a_hero() {
+        fn r5685000_freeze_mode_refuses_a_hero() {
             let mut s = heart(false);
             let freeze = mode_naming(&s, FREEZE);
             let at_hero = json!({ "modes": [freeze.as_str()], "targets": pick::hero(P2) });
@@ -220,7 +219,7 @@ mod tests {
         }
 
         #[test]
-        fn b30_freeze_mode_refuses_a_backrow_card_that_is_no_unit() {
+        fn r5685000_freeze_mode_refuses_a_backrow_card_that_is_no_unit() {
             let mut s = heart(false);
             let freeze = mode_naming(&s, FREEZE);
             let spell = must(s.backrow(P2, 1), "p2's Field Spell").id;
@@ -229,14 +228,14 @@ mod tests {
         }
 
         #[test]
-        fn b30_an_activate_with_no_target_is_refused() {
+        fn r81_an_activate_with_no_target_is_refused() {
             let mut s = heart(false);
             let freeze = mode_naming(&s, FREEZE);
             s.expect_refused(|s| s.activate(ID, json!({ "modes": [freeze.as_str()] })));
         }
 
         #[test]
-        fn b30_activate_1_a_second_use_the_same_turn_is_refused() {
+        fn r384_activate_1_a_second_use_the_same_turn_is_refused() {
             let mut s = heart(false);
             let freeze = mode_naming(&s, FREEZE);
             let enemy = s.unit_at(P2, 1).id;
@@ -252,7 +251,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b30_activate_2_serves_twice_a_turn() {
+        fn r1751000_activate_2_serves_twice_a_turn() {
             let mut s = heart(true);
             let freeze = mode_naming(&s, FREEZE);
             let allure = mode_naming(&s, ALLURE);
@@ -266,7 +265,7 @@ mod tests {
         }
 
         #[test]
-        fn b30_a_third_use_the_same_turn_is_refused() {
+        fn r1751000_a_third_use_the_same_turn_is_refused() {
             let mut s = heart(true);
             let freeze = mode_naming(&s, FREEZE);
             let enemy = s.unit_at(P2, 1).id;

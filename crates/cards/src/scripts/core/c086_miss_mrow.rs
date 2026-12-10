@@ -36,31 +36,19 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MROW: &str = "core-086";
 
     // Inert fixtures: their only text is a Cry, which `field` never fires.
-    const GARY: &str = "core-004"; // Gary the Gambler
-    const FELINORS: &str = "core-012"; // Duplicating Felinors: kills a Mrow and survives the 1 back
-    const POSTDOC: &str = "core-061"; // Prejudiced Postdoc
-    const RENO: &str = "core-053"; // Reno
+    const GARY: &str = "core-004";
+    const POSTDOC: &str = "core-061";
+    const RENO: &str = "core-053";
     const SORCERER: &str = "core-068"; // Twisted Sorcerer: its Cry deals 4 damage to a target
-    const STRAAZA: &str = "core-054"; // Straaza
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy target Unit
+    const STRAAZA: &str = "core-054";
     const LUNAR_ECLIPSE: &str = "core-035"; // Lunar Eclipse: deal 3 damage to a target
 
-    // §2.5: a turn with only `endTurn` left auto-ends, so each hand holds one always-playable card.
-    const FILLER: &str = "core-005";
-
     const SEED: &str = "mrow-86";
-
-    use crate::js;
 
     fn control_changed(s: &Scenario) -> bool {
         s.events()

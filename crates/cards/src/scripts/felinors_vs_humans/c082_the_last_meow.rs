@@ -9,7 +9,9 @@
 //! wherever it is played from, as C+ #64's discount is read (R63, R65). `script_before_5482` is kept
 //! (R767000): it had no surcharge. R5888002: the fill's Felinors are weakened, each with base stats of the
 //! declared `felinor` (a stat override, as M #94's own summon has), so their Deaths shrink from there;
-//! `script_before_5888` keeps the printed 9/9 and 18/18 bodies (R767000).
+//! `script_before_5888` keeps the printed 9/9 and 18/18 bodies (R767000). R5720001: a deck card counts as its
+//! owner knows it (`known_as`, R311, R312), so the cost shows nothing of the deck its owner cannot see;
+//! `script_kept_5720` read every deck card as it is (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -41,8 +43,9 @@ fn the_last_one_died(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     vec![win_game(json_as(json!({ "player": "enemy" })))]
 }
 
-/// R5482000: printed cost plus `surcharge` per Felinor in its owner's deck and, when `hand`, hand.
-fn meow_cost(hand: bool) -> CostHook {
+/// R5482000: printed cost plus `surcharge` per Felinor in its owner's deck and, when `hand`, hand; a deck
+/// card read as its owner knows it (`known`, R5720001) or, before #5720, as it is.
+fn meow_cost(hand: bool, known: bool) -> CostHook {
     cost_hook(move |CostArgs { state, instance }| {
         // The printed cost of the version the game folds under (R767000).
         let printed = query_cost(def_of(Some(state), ID));
@@ -61,23 +64,35 @@ fn meow_cost(hand: bool) -> CostHook {
             "surcharge",
         );
         let owner = at.player();
-        let mut zones = vec![OffFieldZone::Library];
-        if hand {
-            zones.push(OffFieldZone::Hand);
-        }
-        let felinors = zones
-            .into_iter()
-            .flat_map(|zone| zone_cards(state, owner, zone))
-            .filter(|card| tags_of(state, card).contains(&Tag::Felinor))
+        let is_felinor = |card: &CardInstance| tags_of(state, card).contains(&Tag::Felinor);
+        let in_deck = zone_cards(state, owner, OffFieldZone::Library)
+            .iter()
+            .filter(|card| {
+                if !known {
+                    return is_felinor(card);
+                }
+                // R5720001: what its owner was shown of it (R311); never shown, it counts nothing (R312).
+                card.known_as.as_ref().is_some_and(|shown| {
+                    find_def(Some(state), &shown.def_id).is_some_and(|def| def.tags.contains(&Tag::Felinor))
+                })
+            })
             .count();
-        printed + surcharge * felinors as i32
+        let in_hand = if hand {
+            zone_cards(state, owner, OffFieldZone::Hand)
+                .iter()
+                .filter(|card| is_felinor(card))
+                .count()
+        } else {
+            0
+        };
+        printed + surcharge * (in_deck + in_hand) as i32
     })
 }
 
-fn last_meow(radiant: bool, weakened: bool) -> Script {
+fn last_meow(radiant: bool, known: bool, weakened: bool) -> Script {
     Script {
         // R5482000: the base face counts the hand and the deck, the Radiant face the deck alone.
-        cost: Some(meow_cost(!radiant)),
+        cost: Some(meow_cost(!radiant, known)),
         ..meow_cry(radiant, weakened)
     }
 }
@@ -112,16 +127,24 @@ fn meow_cry(radiant: bool, weakened: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: last_meow(false, true),
-        radiant: last_meow(true, true),
+        base: last_meow(false, true, true),
+        radiant: last_meow(true, true, true),
+    }
+}
+
+/// R767000, R5720001: before #5720 every deck card counted as it is, seen by its owner or not.
+pub fn script_kept_5720() -> CardScripts {
+    CardScripts {
+        base: last_meow(false, false, true),
+        radiant: last_meow(true, false, true),
     }
 }
 
 /// R767000: before #5888 the fill's Shrinking Felinors had their printed stats (R5888002).
 pub fn script_before_5888() -> CardScripts {
     CardScripts {
-        base: last_meow(false, false),
-        radiant: last_meow(true, false),
+        base: last_meow(false, false, false),
+        radiant: last_meow(true, false, false),
     }
 }
 
@@ -135,19 +158,15 @@ pub fn script_before_5482() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, SHRINKING_FELINOR};
-    use jackioh_engine::testkit::*;
+    use super::{ID, SHRINKING_FELINOR, script_kept_5720};
+    use crate::testing::*;
 
-    use crate::{def_ids, filler, scenario, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const PLAGUE_NUKE: &str = "classic-043"; // Plague Nuke
+    const PLAGUE_NUKE: &str = "classic-043";
     const UNIT: &str = "stand-in (1) 1/1";
     const FIELD: &str = "stand-in (1) Field Spell";
     const SPARE: &str = "stand-in (9) Spell";
     /// R5482000: a Felinor, for the surcharge to count.
-    const FELINOR: &str = "core-t-felinor"; // Felinor Token
+    const FELINOR: &str = "core-t-felinor";
 
     fn meowed(radiant: bool, p2_hand: Value) -> Scenario {
         let mut s = weapon_board(
@@ -267,9 +286,30 @@ mod tests {
             s.end_turn();
             s.play(PLAGUE_NUKE, json!({}));
             assert!(s.state().result.is_none());
+            // R5888002: 13/13s shrink to M #94's base 10/10s.
             for lane in 1..=5 {
                 assert_eq!(s.unit_at(P1, lane).def_id, SHRINKING_FELINOR);
+                s.expect_stats(s.unit_at(P1, lane), json!({ "attack": 10, "health": 10 }));
             }
+        }
+
+        #[test]
+        fn r5260000_you_lose_once_the_last_of_the_radiant_fill_s_chain_dies() {
+            let mut s = meowed(
+                true,
+                json!([PLAGUE_NUKE, PLAGUE_NUKE, PLAGUE_NUKE, PLAGUE_NUKE, PLAGUE_NUKE]),
+            );
+            s.end_turn();
+            // 13/13s to 10/10s, 7/7s, 4/4s and 1/1s (R5888002): each death summons the next.
+            for _ in 0..4 {
+                nuke_and_pass(&mut s);
+            }
+            assert!(s.state().result.is_none());
+            assert_eq!(board(&s), vec![Some((SHRINKING_FELINOR.to_string(), false)); 5]);
+            // The 1/1s summon nothing: the last one's death loses p1 the game.
+            s.play(PLAGUE_NUKE, json!({}));
+            let result = must(s.state().result, "the game is over");
+            assert_eq!(result.winner, Winner::P2);
         }
     }
 
@@ -323,6 +363,45 @@ mod tests {
             assert!(!s.can_play(ID), "9 mana asked, 8 held");
             s.state_mut().players[P1].mana.current = 9;
             assert!(s.can_play(ID), "9 mana asked, 9 held");
+        }
+
+        /// p1's first deck Felinor never shown to it (R312, a dealt deck's or a stolen library's).
+        fn one_felinor_unseen(radiant: bool) -> Scenario {
+            let mut s = among_felinors(radiant);
+            let unseen = s.state_mut().players[P1]
+                .library
+                .iter_mut()
+                .find(|card| card.def_id == FELINOR)
+                .expect("a deck Felinor");
+            unseen.known_as = None;
+            s
+        }
+
+        #[test]
+        fn r5720001_a_deck_felinor_its_owner_was_never_shown_adds_nothing_on_either_face() {
+            assert_eq!(meow_cost(&one_felinor_unseen(false)), 4 + 2 + 2);
+            assert_eq!(meow_cost(&one_felinor_unseen(true)), 4 + 2);
+        }
+
+        #[test]
+        fn r5720001_a_deck_card_counts_as_its_owner_was_shown_it() {
+            let mut s = among_felinors(true);
+            // A Felinor its owner was shown as a non-Felinor (a change inside the library, R311).
+            let changed = s.state_mut().players[P1]
+                .library
+                .iter_mut()
+                .find(|card| card.def_id == FELINOR)
+                .expect("a deck Felinor");
+            changed.known_as = Some(jackioh_engine::state::KnownAs { def_id: "core-005".to_string(), radiant: false });
+            assert_eq!(meow_cost(&s), 4 + 2);
+        }
+
+        /// R767000: the script kept for #5720 counts every deck Felinor, seen or not.
+        #[test]
+        fn r767000_the_script_kept_for_5720_counts_an_unseen_deck_felinor() {
+            crate::under_kept(ID, script_kept_5720(), || {
+                assert_eq!(meow_cost(&one_felinor_unseen(false)), 4 + 2 + 3);
+            });
         }
     }
 }

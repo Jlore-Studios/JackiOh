@@ -1,5 +1,5 @@
 //! M #55 Dragon Fruit (SPEC §8.8 row 55, R1421).
-//! `add_random_from_catalog` over the Prime pool (`query::prime_cards`), repeats allowed (R60), a full
+//! `add_random_from_catalog` over the Prime pool (`query::prime_cards`), no repeat until the pool runs out (R3563000), a full
 //! hand burns, hidden (R97); a Fruit, it joins Fruit pools (R382).
 
 use jackioh_engine::effects::add_random_from_catalog;
@@ -30,12 +30,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const FRUIT: &str = "meditative-055";
-    const FILLER: &str = "core-005";
     const PRIME_ONE: &str = "classicplus-038-1";
     const PRIME_TWO: &str = "classicplus-046-1";
 

@@ -37,11 +37,7 @@ pub fn script_before_5700() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const CHAOS: &str = "classicplus-073";
     const CORE_CHAOS: &str = "core-095";
@@ -58,21 +54,16 @@ mod tests {
         "felinorsvshumans-100",
     ];
     const GOLEM: &str = "classicplus-073-1";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const TIMMY: &str = "core-011"; // Tempo Timmy
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const BEAR: &str = "core-060"; // Bear Honeypot
-    const TWINSPELL: &str = "core-079"; // Twinspell
-    const HEROIC_POWER: &str = "core-098"; // Heroic Power
-    const BIG_FELINOR: &str = "core-043"; // Big Felinor
-    const FIENDER: &str = "core-092"; // Felinor Fiender
+    const VANILLA: &str = "core-008";
+    const TIMMY: &str = "core-011";
+    const BEAR: &str = "core-060";
+    const TWINSPELL: &str = "core-079";
+    const HEROIC_POWER: &str = "core-098";
+    const BIG_FELINOR: &str = "core-043";
     const HINDER: &str = "core-021"; // Hinder: cast on draw; base face discards 1 (R431)
 
     const SEED: &str = "chaos-plus";
     const CURSOR_SEARCH: u32 = 800;
-
-    use crate::js;
 
     fn rolled_names(seed: &str, cursor: u32, radiant: bool) -> Vec<&'static str> {
         let mut rng = Rng::new(seed, cursor);

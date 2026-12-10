@@ -30,12 +30,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
     /// "Add 2 Crawlers", declared as `crawlers`.
     const CRAWLERS: usize = 2;
 

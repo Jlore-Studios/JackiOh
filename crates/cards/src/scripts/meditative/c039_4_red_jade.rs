@@ -26,11 +26,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const BEAUTY: &str = "meditative-039-5";
     const FILLER: &str = "core-008";
@@ -68,15 +64,7 @@ mod tests {
         let summoned = beauties(&s);
         assert_eq!(summoned.len(), 1);
         assert!(summoned[0].radiant);
-        let order: Vec<String> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, .. } if def_id == BEAUTY => Some("summoned".to_string()),
-                GameEvent::RadiantSet { .. } => Some("radiantSet".to_string()),
-                _ => None,
-            })
-            .collect();
+        let order: Vec<String> = collect_events!(s.events(), GameEvent::Summoned { def_id, .. } if def_id == BEAUTY => "summoned".to_string(), GameEvent::RadiantSet { .. } => "radiantSet".to_string());
         assert_eq!(order, vec!["summoned", "radiantSet"]);
     }
 

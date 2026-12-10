@@ -14,10 +14,8 @@ use jackioh_engine::work::owed_work;
 use jackioh_engine::zones::card_at;
 
 use crate::rules::fixtures::harness::{
-    act, act_result, both, events_of_type, ids, json_of, new_game, put, round_trip, slot,
+    act, act_result, both, events_of_type, ids, json_of, new_game, put_at, round_trip, slot,
 };
-
-// Fixtures.
 
 fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     let face = if type_ == "Unit" {
@@ -229,7 +227,6 @@ fn scripts() -> Vec<(String, CardScripts)> {
     ]
 }
 
-// Harness.
 fn game(seed: &str) -> GameState {
     let state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -256,11 +253,10 @@ fn playing(seed: &str) -> GameState {
         &state,
         json!({ "type": "mulligan", "keep": keep, "playerId": "p2" }),
     );
-    put(
+    put_at(
         &mut state,
         &log_card().id,
         slot(P1, Row::Backrow, NOTE_LANE as i32),
-        json!({}),
     );
     state
 }
@@ -298,7 +294,7 @@ fn survives_json<T: serde::Serialize + serde::de::DeserializeOwned + PartialEq +
 
 /// A unit with R78's strippable buff, marked destroyed: §4.5 step 1's other way in, no damage (§6.3).
 fn doomed(state: &mut GameState, def_id: &str, player: PlayerId, lane: i32) -> CardInstance {
-    let card = put(state, def_id, slot(player, Row::Units, lane), json!({}));
+    let card = put_at(state, def_id, slot(player, Row::Units, lane));
     let live = find_instance_mut(state, &card.id).expect("the doomed card on the field");
     live.buffs = AttackHealth { attack: 3, health: 0 };
     live.marked_destroyed = Some(true);

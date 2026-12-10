@@ -10,6 +10,7 @@ import type {
   GameEvent,
   HeroPowerView,
   Keyword,
+  KeywordKind,
   ModifierView,
   PendingOption,
   PendingView,
@@ -114,6 +115,29 @@ export function emptySide(player: PlayerId, over: Partial<SideView> = {}): SideV
   };
 }
 
+/**
+ * The keyword kinds that carry a number, the `Keyword` variants whose `n` is required. A `Record`, so a numbered kind
+ * the engine adds, or one that stops being numbered, is a compile error here rather than a test that builds `{ kind }`
+ * and the engine's `face` call refusing it ("missing field `n`": Crit in keyword-visuals.cy.tsx, #6181).
+ */
+const NUMBERED_KEYWORD_KINDS: Readonly<Record<Extract<Keyword, { n: number }>["kind"], true>> = {
+  Armor: true,
+  Lucky: true,
+  Brittle: true,
+  "Spell Damage": true,
+  Burn: true,
+  Toxic: true,
+  Woozy: true,
+  Durability: true,
+  Unlucky: true,
+  Crit: true,
+};
+
+/** A keyword of `kind`, with `n` where the kind carries a number: the one builder the web's tests and the component specs share (#6181). */
+export function keywordOf(kind: KeywordKind, n = 2): Keyword {
+  return (Object.hasOwn(NUMBERED_KEYWORD_KINDS, kind) ? { kind, n } : { kind }) as Keyword;
+}
+
 const ALL_KEYWORDS: Keyword[] = [
   { kind: "Taunt" },
   { kind: "Rush" },
@@ -170,6 +194,8 @@ const ALL_KEYWORDS: Keyword[] = [
   { kind: "Durability", n: 2 },
   { kind: "Fragile" },
   { kind: "Unlucky", n: 1 },
+  // Vainglorious's Crit (R5865000).
+  { kind: "Crit", n: 10 },
 ];
 
 export function baseView(over: Partial<PlayerView> = {}): PlayerView {

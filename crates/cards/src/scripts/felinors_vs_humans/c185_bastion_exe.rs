@@ -29,18 +29,13 @@ pub fn script() -> CardScripts {
 // IA #227's tests (R4594007), on this card.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: deal 3 damage.
     const VITAL_KILL: &str = "classic-029"; // Book of Vital Kill: set a hero's health to 13.
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
     const TECH: &str = "classic-040"; // MC Tech: steal a permanent with 5+ enemy permanents.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy the Bastion.
     const SET: &str = "stand-in (1) Trap"; // A textless Trap, for the thief's threshold.
 
     fn guarded(radiant: bool, seed: &str, p2: Value) -> Scenario {

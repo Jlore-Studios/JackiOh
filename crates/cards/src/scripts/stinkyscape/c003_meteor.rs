@@ -42,18 +42,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{degrade_number, filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const METEOR: &str = "stinkyscape-003";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const GENN: &str = "stand-in (4) 14/14 R42/42";
     const JILLIAX: &str = "core-056"; // Jilliax: Divine Shield
-    const FILLER: &str = "core-005";
 
     fn hero_health(s: &Scenario, player: PlayerId) -> i32 {
         s.state().players[player].hero.health

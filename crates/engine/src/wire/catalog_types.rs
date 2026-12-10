@@ -719,6 +719,10 @@ pub enum Keyword {
     Unlucky {
         n: i32,
     },
+    /// R5865000: an X% crit chance.
+    Crit {
+        n: i32,
+    },
 }
 
 string_union! {
@@ -792,6 +796,8 @@ string_union! {
         Fragile = "Fragile",
         /// R5236020: less Lucky on each luck roll (net luck may go below 0).
         Unlucky = "Unlucky",
+        /// R5865000: the crit chance in percent.
+        Crit = "Crit",
     }
 }
 
@@ -857,6 +863,7 @@ impl Keyword {
             Keyword::Durability { .. } => KeywordKind::Durability,
             Keyword::Fragile => KeywordKind::Fragile,
             Keyword::Unlucky { .. } => KeywordKind::Unlucky,
+            Keyword::Crit { .. } => KeywordKind::Crit,
         }
     }
 
@@ -874,6 +881,7 @@ impl Keyword {
             | Keyword::Woozy { n }
             | Keyword::Durability { n }
             | Keyword::Unlucky { n }
+            | Keyword::Crit { n }
             | Keyword::SpellDamage { n } => Some(n),
             Keyword::Temporary { n } => n,
             _ => None,
@@ -931,6 +939,7 @@ impl Keyword {
             KeywordKind::Durability => Keyword::Durability { n },
             KeywordKind::Fragile => Keyword::Fragile,
             KeywordKind::Unlucky => Keyword::Unlucky { n },
+            KeywordKind::Crit => Keyword::Crit { n },
         }
     }
 }

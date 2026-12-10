@@ -14,7 +14,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     #[test]
     fn taunt_both_faces_stats_double() {

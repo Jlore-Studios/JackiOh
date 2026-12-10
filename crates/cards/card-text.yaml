@@ -86,8 +86,8 @@ core-006: # Mana Well
     startOfTurn: Another coin, dearie.
   zh:
     name: 法力之井
-    base: 回合开始时：获得{mana}点法力值。
-    radiant: 回合开始时：获得{mana}点法力值。
+    base: "可交易\n回合开始时：获得{mana}点法力值。"
+    radiant: "可交易\n回合开始时：获得{mana}点法力值。"
 core-007: # Jewelosco Scarab
   flavour: Just a scarab. It clicks, it chitters, and it rolls whatever it finds into a very neat ball.
   voice:
@@ -4210,8 +4210,8 @@ meditative-069: # The Maestro
     activate: Silence! The finale!
   zh:
     name: 指挥大师
-    base: "每当你花费法力值时，在此单位上放置{counters}个瘟疫指示物。\n激活：移除({price})个瘟疫指示物：从你对手的场上、手牌、牌库和墓地中各放逐{exiles}张随机敌方牌。"
-    radiant: "每当你花费法力值时，在此单位上放置{counters}个瘟疫指示物。\n激活：移除({price})个瘟疫指示物：从你对手的场上、手牌、牌库和墓地中各放逐{exiles}张随机敌方牌。"
+    base: "你每花费1点法力值，在此单位上放置{counters}个瘟疫指示物。\n激活：移除({price})个瘟疫指示物：从你对手的场上、手牌、牌库和墓地中各放逐{exiles}张随机敌方牌。"
+    radiant: "你每花费1点法力值，在此单位上放置{counters}个瘟疫指示物。\n激活：移除({price})个瘟疫指示物：从你对手的场上、手牌、牌库和墓地中各放逐{exiles}张随机敌方牌。"
 meditative-070: # I'M WILL BE YOUR DOOM
   flavour: Grammar was never part of the prophecy.
   voice:
@@ -4779,8 +4779,8 @@ meditativeplus-001: # Bob's Plan
       - Trust the plan.
   zh:
     name: 鲍勃的计划
-    base: 将一张随机胜利条件牌置入你的手牌，并附上它的计划：登顶附上大本营；奥特兰疆域附上星际航图；无尽之海一瞥附上无限储备；美学化游戏则发现一张水疗日、车库大甩卖或练腿日。
-    radiant: 将一张随机光辉胜利条件牌置入你的手牌，并附上它的光辉计划：登顶附上光辉大本营；奥特兰疆域附上光辉星际航图；无尽之海一瞥附上光辉无限储备；美学化游戏则发现一张光辉水疗日、光辉车库大甩卖或光辉练腿日。
+    base: 发现一张胜利条件牌。将其同伴牌置入你的手牌。
+    radiant: 发现一张光辉胜利条件牌。将其光辉同伴牌置入你的手牌。
 meditativeplus-001-1: # Base Camp
   flavour: Warm tents, thin air, and two coins for the vending machine at the top.
   voice:
@@ -4821,6 +4821,14 @@ meditativeplus-001-5: # Star Chart
     name: 星际航图
     base: 沿你的星图航行{nodes}个节点，并获得每个节点的奖励。
     radiant: 沿你的星图航行{nodes}个节点，并获得每个节点的奖励。
+meditativeplus-001-6: # Stasis Field
+  flavour: Bob's plan for the singularity is simple. Nobody moves until it is finished.
+  voice:
+    cast: Hold still. Almost done.
+  zh:
+    name: 静滞力场
+    base: 冻结每个敌方单位。为你的每个单位恢复{heal}点生命值。
+    radiant: 冻结每个敌方单位。为你的每个单位恢复{heal}点生命值。
 meditativeplus-002: # NA Tech
   flavour: The best and the worst of the meta, stapled together and sold as a bundle.
   voice:
@@ -6155,8 +6163,8 @@ stinkyscape-077: # Yuma
     hurt: Hey, renegotiate!
   zh:
     name: 尤马
-    base: "飞行\n战吼：在你对手的下个回合开始时，向其发起一次交易：你将手牌中的一张牌交给对方，然后对方从自己的手牌中发现一张牌交给你。"
-    radiant: "幸运1，飞行\n战吼：在你对手的下个回合开始时，向其发起一次交易：你将手牌中的一张牌交给对方，然后对方从自己的手牌中发现一张牌交给你。"
+    base: "飞行，远程\n战吼：在你对手的下个回合开始时，向其发起一次交易：你将手牌中的一张牌交给对方，然后对方从自己的手牌中发现一张牌交给你。"
+    radiant: "幸运1，飞行，远程\n战吼：在你对手的下个回合开始时，向其发起一次交易：你将手牌中的一张牌交给对方，然后对方从自己的手牌中发现一张牌交给你。"
 stinkyscape-078: # Ozark
   flavour: A mining barge that brings its own miners, and bills them rent.
   voice:
@@ -8441,8 +8449,8 @@ stinkyscapeplus-017: # Smoothie
     entersHand: Ooh, what's inside?
   zh:
     name: 奶昔
-    base: 奶昔里有X和Y。当加入你的手牌时，为它随机选择两种水果。
-    radiant: 奶昔里有光辉X和光辉Y。
+    base: 奶昔里有X和Y。当加入你的手牌时，为它随机选择两种水果。过载({mana})。
+    radiant: 奶昔里有光辉X和光辉Y。过载({mana})。
 stinkyscapeplus-018: # Large Smoothie
   flavour: It won't fit in the cupholder, and it won't fit in your stomach either.
   voice:
@@ -8450,8 +8458,8 @@ stinkyscapeplus-018: # Large Smoothie
     entersHand: Extra large, extra fruity.
   zh:
     name: 大杯奶昔
-    base: 奶昔里有X、Y和Z。当加入你的手牌时，为它随机选择三种水果。
-    radiant: 奶昔里有光辉X、光辉Y和光辉Z。
+    base: 奶昔里有X、Y和Z。当加入你的手牌时，为它随机选择三种水果。过载({mana})。
+    radiant: 奶昔里有光辉X、光辉Y和光辉Z。过载({mana})。
 stinkyscapeplus-019: # Normalization Module
   flavour: It strips the sparkle off anything that wanders too close, and calls this fairness.
   voice:
@@ -9185,8 +9193,8 @@ stinkyscapeplus-080: # The Last Voyage
     delayed: Launch the next!
   zh:
     name: 最后的航行
-    base: 放逐你的手牌、牌库、墓地和场上，包括休眠的牌。召唤{starships}艘随机终点星舰。它们无法通过手牌发射。现在发射一艘随机的，并在你的每个回合开始时再发射一艘。
-    radiant: 放逐你的手牌、牌库、墓地、场上以及你对手的场上，包括休眠的牌。召唤{starships}艘随机终点星舰。它们无法通过手牌发射。现在发射一艘随机的，并在你的每个回合结束时再发射一艘。
+    base: 放逐你的手牌、牌库、墓地和场上，包括休眠的牌。召唤{starships}艘随机终点星舰。它们无法通过手牌发射。现在发射你最弱的一艘，并在你的每个回合开始时再发射一艘。
+    radiant: 放逐你的手牌、牌库、墓地、场上以及你对手的场上，包括休眠的牌。召唤{starships}艘随机终点星舰。它们无法通过手牌发射。现在发射你最弱的一艘，并在你的每个回合结束时再发射一艘。
 stinkyscapeplus-081: # Doomsayer
   flavour: He predicts the end every morning. Technically he keeps being early.
   voice:
@@ -9476,8 +9484,8 @@ stinkyscapeplus-106: # Spectre
     hit: Ghost round!
   zh:
     name: 幽灵
-    base: 灵活，巨型，不可摧毁，风怒，远程，穿透
-    radiant: 灵活，巨型，不可摧毁，风怒，远程，穿透
+    base: 巨型，不可摧毁，风怒，远程，穿透
+    radiant: 巨型，不可摧毁，风怒，远程，穿透
 stinkyscapeplus-107: # Fuse
   flavour: Short fuse, long reach, no apologies.
   voice:
@@ -10410,6 +10418,106 @@ stinkyscapeplus-t-terminus-starship-vacuum-psalm: # Vacuum Psalm
     name: 真空圣咏
     base: "飞行，远程\n休眠直到发射。它携带着加农炮mk3、光束炮mk3和高射炮mk3，且无法手动发射。"
     radiant: "飞行，远程\n休眠直到发射。它携带着光辉加农炮mk3、光辉光束炮mk3和光辉高射炮mk3，且无法手动发射。"
+stinkyscapeplus-t-terminus-starship-last-light: # Last Light
+  flavour: Steers by the last star anyone remembers.
+  voice:
+    play: Light the way.
+    attack: Last light, fire!
+    death: Last light fades.
+  zh:
+    name: 最后的光
+    base: "飞行，远程\n休眠直到发射。它携带着导航单元和船体增强器，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉导航单元和光辉船体增强器，且无法手动发射。"
+stinkyscapeplus-t-terminus-starship-ashen-skiff: # Ashen Skiff
+  flavour: Small, patched, and somehow still the fastest way out.
+  voice:
+    play: Skiff away!
+    attack: Skiff strikes!
+    death: Sunk in ash.
+  zh:
+    name: 灰烬小艇
+    base: "飞行，远程\n休眠直到发射。它携带着矿物发射器和修补纳米机器人，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉矿物发射器和光辉修补纳米机器人，且无法手动发射。"
+stinkyscapeplus-t-terminus-starship-final-ferry: # Final Ferry
+  flavour: Every seat faces the window, for the view on the way out.
+  voice:
+    play: Ferry boarding.
+    attack: Ferry fires!
+    death: Ferry's sunk.
+  zh:
+    name: 最终渡船
+    base: "飞行，远程\n休眠直到发射。它携带着星件组装器mk3和太空雷，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉星件组装器mk3和光辉太空雷，且无法手动发射。"
+stinkyscapeplus-t-terminus-starship-dusk-tender: # Dusk Tender
+  flavour: It keeps reality steady, mostly by glaring at it.
+  voice:
+    play: Tender at dusk.
+    attack: Dusk falls.
+    death: Tender down.
+  zh:
+    name: 黄昏补给舰
+    base: "飞行，远程\n休眠直到发射。它携带着现实稳定器和穿甲弹，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉现实稳定器和光辉穿甲弹，且无法手动发射。"
+stinkyscapeplus-t-terminus-starship-cinder-barge: # Cinder Barge
+  flavour: Hauls embers to wherever the fire went.
+  voice:
+    play: Barge afloat.
+    attack: Barge broadside!
+    death: Cinders scatter.
+  zh:
+    name: 余烬驳船
+    base: "飞行，远程\n休眠直到发射。它携带着光束炮mk3和加农炮mk3，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉光束炮mk3和光辉加农炮mk3，且无法手动发射。"
+stinkyscapeplus-t-terminus-starship-grave-horizon: # Grave Horizon
+  flavour: Mines the sky ahead so nothing follows it home.
+  voice:
+    play: Horizon rising.
+    attack: Over the horizon!
+    death: Horizon sets.
+  zh:
+    name: 坟墓地平线
+    base: "飞行，远程\n休眠直到发射。它携带着太空雷发射器和高射炮mk4，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉太空雷发射器和光辉高射炮mk4，且无法手动发射。"
+stinkyscapeplus-t-terminus-starship-long-goodbye: # Long Goodbye
+  flavour: It waves with every gun at once.
+  voice:
+    play: Goodbye, everyone.
+    attack: Long goodbye!
+    death: Goodbye, really.
+  zh:
+    name: 漫长告别
+    base: "飞行，远程\n休眠直到发射。它携带着舷炮待命和加农炮mk4，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉舷炮待命和光辉加农炮mk4，且无法手动发射。"
+stinkyscapeplus-t-terminus-starship-cold-sun: # Cold Sun
+  flavour: Still bright, still lucky, no longer warm.
+  voice:
+    play: Cold sun rises.
+    attack: Sun flare!
+    death: Sun goes dark.
+  zh:
+    name: 寒冷太阳
+    base: "飞行，远程\n休眠直到发射。它携带着机缘制造者和光束炮mk4，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉机缘制造者和光辉光束炮mk4，且无法手动发射。"
+stinkyscapeplus-t-terminus-starship-final-harvest: # Final Harvest
+  flavour: Takes the last ice in the system, and the last word too.
+  voice:
+    play: Reap the last ice.
+    attack: Reap them!
+    death: Harvest's over.
+  zh:
+    name: 最终收获
+    base: "飞行，远程\n休眠直到发射。它携带着采冰机mk4和加农炮mk5，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉采冰机mk4和光辉加农炮mk5，且无法手动发射。"
+stinkyscapeplus-t-terminus-starship-starless-hymn: # Starless Hymn
+  flavour: Sings where no star is left to listen.
+  voice:
+    play: Sing, starless.
+    attack: Hymn of guns!
+    death: Hymn ends.
+  zh:
+    name: 无星圣歌
+    base: "飞行，远程\n休眠直到发射。它携带着特里拉3型和连发炮mk5，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉特里拉3型和光辉连发炮mk5，且无法手动发射。"
 stinkyscapeplus-t-ai-01: # Hallucinated Kiwi
   flavour: It was definitely a kiwi. The kiwi disagrees.
   voice:
@@ -11579,8 +11687,8 @@ felinorsvshumans-100: # Call to Chaos (Felinors vs. Humans Edition)
     cast: Claws or crowns? Roll the dice!
   zh:
     name: 混沌召唤（猫族大战人类版）
-    base: 一个随机效果：召唤{felinors}个具有亡语或复生的随机猫族；召唤{humans}个具有光环的随机人类；使场上、对手手牌和对手牌库中的敌方单位获得脆弱；施放{plagiarized}张随机抄袭牌；用随机光辉猫族填满你的单位区，并用随机人类填满你对手的单位区；用随机光辉人类填满你的单位区，并用随机猫族填满你对手的单位区；在本局对战的剩余时间内，场上、对手手牌、牌库和墓地中的敌方单位和场地法术均为巨型；召唤一个耐久为{durability}的光辉混沌自动售货机；召唤一个猫族魔像和一个人类魔像；施放一张随机混沌召唤。
-    radiant: 三个不同的随机效果，按所列顺序结算：召唤{felinors}个具有亡语或复生的随机猫族；召唤{humans}个具有光环的随机人类；使场上、对手手牌和对手牌库中的敌方单位获得脆弱；施放{plagiarized}张随机抄袭牌；用随机光辉猫族填满你的单位区，并用随机人类填满你对手的单位区；用随机光辉人类填满你的单位区，并用随机猫族填满你对手的单位区；在本局对战的剩余时间内，场上、对手手牌、牌库和墓地中的敌方单位和场地法术均为巨型；召唤一个耐久为{durability}的光辉混沌自动售货机；召唤一个猫族魔像和一个人类魔像；施放一张随机混沌召唤。
+    base: 一个随机效果：召唤{felinors}个具有亡语或复生的随机猫族；召唤{humans}个具有光环的随机人类；使场上、对手手牌和对手牌库中的敌方单位获得脆弱；施放{plagiarized}张随机抄袭牌；用随机光辉猫族填满你的单位区，并用随机人类填满你对手的单位区；用随机光辉人类填满你的单位区，并用随机猫族填满你对手的单位区；使场上和对手手牌中的敌方单位成为巨型；召唤一个耐久为{durability}的光辉混沌自动售货机；召唤一个猫族魔像和一个人类魔像；施放一张随机混沌召唤。
+    radiant: 三个不同的随机效果，按所列顺序结算：召唤{felinors}个具有亡语或复生的随机猫族；召唤{humans}个具有光环的随机人类；使场上、对手手牌和对手牌库中的敌方单位获得脆弱；施放{plagiarized}张随机抄袭牌；用随机光辉猫族填满你的单位区，并用随机人类填满你对手的单位区；用随机光辉人类填满你的单位区，并用随机猫族填满你对手的单位区；使场上和对手手牌中的敌方单位成为巨型；召唤一个耐久为{durability}的光辉混沌自动售货机；召唤一个猫族魔像和一个人类魔像；施放一张随机混沌召唤。
 felinorsvshumans-100-1: # Felinor Golem
   flavour: Built from whiskers, yarn and grudges, it simply refuses to notice humans.
   voice:
@@ -12423,8 +12531,8 @@ felinorsvshumans-176: # Plagiarized: Privilege Escalation
     cast: Admin rights acquired. Thanks.
   zh:
     name: 抄袭：权限提升
-    base: 夺取一个法力值消耗为(2)或更低的敌方单位。
-    radiant: 夺取一个法力值消耗为(3)或更低的敌方单位。
+    base: 夺取一个法力值消耗为(2)或更低的敌方单位。过载({mana})。
+    radiant: 夺取一个法力值消耗为(3)或更低的敌方单位。过载({mana})。
 felinorsvshumans-177: # Plagiarized: Overparameterized
   flavour: One billion knobs. Every unit you own turns one.
   voice:
@@ -13013,8 +13121,8 @@ stinkyscapeplusplus-037: # Splicing Matrix
     hurt: Corrupted strand!
   zh:
     name: 拼接矩阵
-    base: "可交易，星舰部件\n发射时，召唤{matrices}个拼接矩阵。"
-    radiant: "可交易，星舰部件\n发射时，召唤{matrices}个光辉拼接矩阵。"
+    base: "可交易，星舰部件\n发射时，召唤其星舰的{matrices}个复制。"
+    radiant: "可交易，星舰部件\n发射时，召唤其星舰的{matrices}个复制。"
 stinkyscapeplusplus-038: # Chancemaker
   flavour: It rolls the dice for the whole ship and insists the ship asked.
   voice:

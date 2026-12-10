@@ -54,16 +54,17 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
+    use crate::testing::*;
 
     const BODY: &str = "stand-in (1) 2/2";
-    const FILLER: &str = "core-005"; // Stockpile: kept in hand, so no turn ends by itself
 
     /// p1 holds the Judge; each side has a Unit in lanes 1 to 4.
     fn board(radiant: bool) -> Scenario {
+        facing(radiant, json!([BODY, BODY, BODY, BODY]))
+    }
+
+    /// As `board`, p2's field `foes`.
+    fn facing(radiant: bool, foes: Value) -> Scenario {
         scenario(json!({
             "seed": "shadow-judge",
             "p1": {
@@ -74,10 +75,51 @@ mod tests {
             },
             "p2": {
                 "hand": [FILLER],
-                "field": [BODY, BODY, BODY, BODY],
+                "field": foes,
                 "library": filler(6),
             },
         }))
+    }
+
+    /// p1's lane-1 Unit made Dormant with the Judge played into lane 3: sick the turn it awakens, the Judge
+    /// not.
+    fn sick_as_it_awakens(radiant: bool) {
+        let mut s = facing(radiant, json!([]));
+        let own = s.unit_at(P1, 1).id;
+        s.play(ID, json!({ "zone": 3, "targets": pick::id(&own) }));
+        let judge = s.unit_at(P1, 3).id;
+        for _ in 0..4 {
+            s.end_turn();
+        }
+        assert_eq!(s.state().active, P1);
+        assert_eq!(slumber(&s, &own), None, "radiant {radiant}: awake");
+        s.expect_refused(|s| s.attack(own.as_str(), "hero"));
+        s.attack(judge.as_str(), "hero");
+        s.end_turn().end_turn();
+        s.attack(own.as_str(), "hero");
+    }
+
+    #[test]
+    fn r2259000_the_pick_is_summoning_sick_the_turn_it_awakens_and_attacks_the_next_on_both_faces() {
+        for radiant in [false, true] {
+            sick_as_it_awakens(radiant);
+        }
+    }
+
+    #[test]
+    fn an_already_dormant_unit_is_no_pick_on_either_face() {
+        for radiant in [false, true] {
+            let s = facing(radiant, json!([BODY, { "def": BODY, "slumber": { "turns": 1 } }]));
+            let picks = pick::instance_ids(&s.play_targets(ID));
+            assert!(
+                picks.contains(&s.unit_at(P2, 1).id),
+                "radiant {radiant}: the awake one"
+            );
+            assert!(
+                !picks.contains(&s.unit_at(P2, 2).id),
+                "radiant {radiant}: the Dormant one is passed by"
+            );
+        }
     }
 
     fn slumber(s: &Scenario, id: &str) -> Option<i32> {
@@ -147,6 +189,19 @@ mod tests {
             }
             assert_eq!(slumber(&s, &far), None, "two lanes off is no neighbour");
             assert_eq!(slumber(&s, &s.unit_at(P1, 2).id), None, "the Unit across the lane is no neighbour");
+        }
+
+        #[test]
+        fn an_already_dormant_neighbour_is_passed_by_and_keeps_its_count() {
+            let mut s = facing(
+                true,
+                json!([{ "def": BODY, "slumber": { "turns": 1 } }, BODY, BODY]),
+            );
+            let (asleep, target, right) = (s.unit_at(P2, 1).id, s.unit_at(P2, 2).id, s.unit_at(P2, 3).id);
+            s.play(ID, pick::targets(pick::id(&target)));
+            assert_eq!(slumber(&s, &target), Some(2));
+            assert_eq!(slumber(&s, &right), Some(2));
+            assert_eq!(slumber(&s, &asleep), Some(1), "its countdown is not restarted");
         }
 
         #[test]

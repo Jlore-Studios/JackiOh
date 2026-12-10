@@ -60,7 +60,6 @@ import {
   planEntries,
   slamEntries,
   type AnimationEntry,
-  type AnimationQueue,
   type SetPieceClaimer,
 } from "./animations.ts";
 import { NO_HIGHLIGHT, sideView, testid, type BoardControl, type AnimatingMap, type ClickTarget, type Highlight, type HeroAside, type SeatPortraits } from "./contract.ts";
@@ -93,6 +92,7 @@ import { isTyping } from "../replay/ReplayToolbar.tsx";
 import "./animations.css";
 import { useGameAudio, usePickupSound, useVoiceSpeaking } from "../audio/index.ts";
 import { useRootVars, useRootVarValues } from "./rootVars.ts";
+import { useKept } from "./useKept.ts";
 import { useGameStats } from "../stats/useGameStats.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { SidelineStrip } from "../sideline/SidelineStrip.tsx";
@@ -420,7 +420,10 @@ export default function Game({
   // an event is still animating over it (BUILD M5-T4).
   const [shown, setShown] = useState<PlayerView>(view);
   const latest = useRef<PlayerView>(view);
-  latest.current = view;
+  // Declared before every layout effect that reads it, so each reads this render's view.
+  useLayoutEffect(() => {
+    latest.current = view;
+  }, [view]);
   // R4734000: whether this board has shown the game unfinished. The effects layer plays the killing blow and
   // Victory / Defeat only when the shown view goes from no result to one on a mounted board (FxLayer.tsx), and
   // a silent board has no effects layer, so only then does the result wait for them (`GameResult`'s `arrived`).
@@ -451,7 +454,6 @@ export default function Game({
   const [hitStop, setHitStop] = useState(false);
   /** Every entry started since the board last caught up, so one action's pops all stay up until `shown` swaps. */
   const [burst, setBurst] = useState<readonly AnimationEntry[]>([]);
-  const queue = useRef<AnimationQueue | null>(null);
   // #258: the OS preference is followed live, as the queue below follows the setting.
   const osReducesMotion = useOsReducedMotion();
   // #2932: the rail rides the top strip on a phone held upright, when the route asks for it and has one.
@@ -465,7 +467,10 @@ export default function Game({
   const motion = cardMotionLevel(reducedMotion || fx.motion === "reduce", fx.intensity);
   // #3347: the opening deal, while it runs (game/opening.ts). Its effect below sounds the riffle and each card
   // dealt on timers that end with it, and takes the deal's aim off the hands once it is over.
-  const [opening, setOpening] = useState<OpeningPlan | null>(null);
+  // #3347: the first view of a game in the mulligan phase is its opening deal, which has no event to animate.
+  const [opening, setOpening] = useState<OpeningPlan | null>(() =>
+    silent || replay || motion === "still" ? null : planOpening(view, getFxSettings().speed),
+  );
   const openingRuns = useRef(false);
   const endOpening = useCallback((): void => setOpening(null), []);
   useEffect(() => {
@@ -488,15 +493,23 @@ export default function Game({
     };
   }, [opening, endOpening]);
   const hitStopTimer = useRef<number | null>(null);
-  const triggerHitStopMs = useCallback((durationMs: number): void => {
+  /** Ends the hit-stop `durationMs` from now, in place of any end already set. */
+  const endHitStopIn = useCallback((durationMs: number): void => {
     if (durationMs <= 0) return;
     if (hitStopTimer.current !== null) window.clearTimeout(hitStopTimer.current);
-    setHitStop(true);
     hitStopTimer.current = window.setTimeout(() => {
       hitStopTimer.current = null;
       setHitStop(false);
     }, durationMs);
-  }, []);
+  }, [setHitStop]);
+  const triggerHitStopMs = useCallback(
+    (durationMs: number): void => {
+      if (durationMs <= 0) return;
+      setHitStop(true);
+      endHitStopIn(durationMs);
+    },
+    [endHitStopIn, setHitStop],
+  );
   const triggerHitStop = useCallback((amount: number): void => triggerHitStopMs(damageFeel(amount).hitStopMs), [triggerHitStopMs]);
   useEffect(
     () => () => {
@@ -529,9 +542,16 @@ export default function Game({
   // "Reduce motion" makes every duration 0; the queue reads it once, when built, so a change builds
   // a new one. Hit-stop is a visual pause only, never delaying the queue, network, engine or turn
   // clock; reduced motion intentionally keeps it.
+  // The pause starts with the render that puts the damage in flight, and its effect sets its end.
+  const inFlightStopMs = reducedMotion || inFlightDamage === undefined ? 0 : damageFeel(inFlightDamage.amount).hitStopMs;
+  const [stoppedFor, setStoppedFor] = useState(inFlightDamage);
+  if (stoppedFor !== inFlightDamage) {
+    setStoppedFor(inFlightDamage);
+    if (inFlightStopMs > 0) setHitStop(true);
+  }
   useEffect(() => {
-    if (!reducedMotion && inFlightDamage !== undefined) triggerHitStop(inFlightDamage.amount);
-  }, [inFlightDamage, reducedMotion, triggerHitStop]);
+    endHitStopIn(inFlightStopMs);
+  }, [inFlightDamage, inFlightStopMs, endHitStopIn]);
   // #185: a landing Unit's hit-stop falls on its landing beat, after any anticipation (Reduce
   // motion has none, and starts it as the action arrives, below).
   const inFlightSlam = inFlight?.slam;
@@ -555,41 +575,40 @@ export default function Game({
     }, landsAt);
     return () => window.clearTimeout(timer);
   }, [inFlightSlam, inFlightMs, inFlightLead, reducedMotion, triggerHitStopMs]);
-  // #185: a landing Unit's tier comes from the newest view and the catalog, read at each enqueue.
-  const catalog = useContext(CatalogContext);
-  const catalogRef = useRef(catalog);
-  catalogRef.current = catalog;
-  const slamResolver = useMemo(() => createSlamResolver(() => latest.current, () => catalogRef.current), []);
-  // R2722001: a readable Legendary's or Mythic's entrance, and a Mythic's takeover, read at each enqueue.
-  const entranceResolver = useMemo(() => createEntranceResolver(() => catalogRef.current), []);
   /** R2722001: under Reduce motion, the viewer's own Mythic shown still over the board, and the cards already shown so. */
   const [still, setStill] = useState<{ defId: string; instanceId: string; view: PlayerView } | null>(null);
   const stillSeen = useRef(new Set<string>());
   const endStill = useCallback(() => setStill(null), []);
-  const setPieceOfRef = useRef(setPieceOf);
-  setPieceOfRef.current = setPieceOf;
-  const builtFor = useRef(reducedMotion);
-  if (queue.current === null || builtFor.current !== reducedMotion) {
-    builtFor.current = reducedMotion;
-    queue.current = createAnimationQueue({
-      reducedMotion,
-      slamOf: slamResolver,
-      entranceOf: entranceResolver,
-      // R2785000: the Duos teammate's silent board plays no set piece (R2095000).
-      setPieces: !silent,
-      // R2800000: a board clear's hook plays its removals as one wipe, which its set piece claims.
-      // R2785000: a quest's climax claims its entry after a wipe does (SET_PIECES_PER_ACTION stays 1).
-      // R2801000: and a Starship's launch after both.
-      wipeOf: hasSetPiece,
-      // R3338000: a Terminus card's signature run is one entry its set piece claims.
-      signatureOf: signatureRunOf,
-      setPieceOf: (entry) =>  setPieceOfRef.current?.(entry) ?? wipeClaim(entry) ?? signatureClaim(entry) ?? questClaim(entry) ?? starshipClaim(entry) ?? anomalyClaim(entry),
+  // "Reduce motion" builds a new queue (it reads the value once, when built).
+  const runner = useMemo(
+    () =>
+      createAnimationQueue({
+        reducedMotion,
+        // R2785000: the Duos teammate's silent board plays no set piece (R2095000).
+        setPieces: !silent,
+        // R2800000: a board clear's hook plays its removals as one wipe, which its set piece claims.
+        // R2785000: a quest's climax claims its entry after a wipe does (SET_PIECES_PER_ACTION stays 1).
+        // R2801000: and a Starship's launch after both.
+        wipeOf: hasSetPiece,
+        // R3338000: a Terminus card's signature run is one entry its set piece claims.
+        signatureOf: signatureRunOf,
+      }),
+    [reducedMotion, silent],
+  );
+  // #185: a landing Unit's tier comes from the newest view and the catalog, read at each enqueue; R2722001: a
+  // readable Legendary's or Mythic's entrance, and a Mythic's takeover, too. Set before the layout effects below
+  // enqueue or settle, so the queue reads this render's.
+  const catalog = useContext(CatalogContext);
+  useLayoutEffect(() => {
+    runner.configure({
+      slamOf: createSlamResolver(() => view, () => catalog),
+      entranceOf: createEntranceResolver(() => catalog),
+      setPieceOf: (entry) => setPieceOf?.(entry) ?? wipeClaim(entry) ?? signatureClaim(entry) ?? questClaim(entry) ?? starshipClaim(entry) ?? anomalyClaim(entry),
       onSettled: () => {
-        setShown(latest.current);
+        setShown(view);
       },
     });
-  }
-  const runner = queue.current;
+  }, [runner, view, catalog, setPieceOf]);
   // R3497000: the page-visibility source; the page's own unless a test injects one.
   const fallbackVisibility = useMemo(() => defaultVisibility(), []);
   const source = visibility ?? fallbackVisibility;
@@ -626,6 +645,16 @@ export default function Game({
   // pacing reads to hold the AI's next step (SPEC §9.9).
   const speaking = useVoiceSpeaking();
 
+  // A queue rebuilt for a new reduced-motion value starts empty; the one it replaced was reset
+  // below without settling, so the board catches up with it as it renders the new one.
+  const [heardFrom, setHeardFrom] = useState(runner);
+  if (heardFrom !== runner) {
+    setHeardFrom(runner);
+    setAnimating((prev) => (prev.size === 0 ? prev : new Map<string, never>()));
+    setInFlight(null);
+    setBurst((prev) => (prev.length === 0 ? prev : []));
+    setShown(view);
+  }
   // A layout effect declared before the one that enqueues: a passive one would miss the first
   // entry's `data-animating`.
   useLayoutEffect(() => {
@@ -652,14 +681,6 @@ export default function Game({
         }
       }
     });
-    // A queue rebuilt for a new reduced-motion value starts empty; the one it replaced was reset
-    // below without settling, so catch up with it here (a no-op on the first build).
-    if (runner.idle()) {
-      setAnimating((prev) => (prev.size === 0 ? prev : (runner.animating() as Map<string, never>)));
-      setInFlight(null);
-      setBurst((prev) => (prev.length === 0 ? prev : []));
-      setShown(latest.current);
-    }
     return () => {
       stop();
       runner.reset();
@@ -737,12 +758,6 @@ export default function Game({
         ? []
         : newEventsSince(previous.events, view.events);
 
-    // #3347: the first view of a game in the mulligan phase is its opening deal, which has no event to animate.
-    if (previous === null && !silent && !replay) {
-      const plan = planOpening(view, getFxSettings().speed);
-      if (plan !== null && motion !== "still") setOpening(plan);
-    }
-
     if (previous !== null && previous.viewer !== view.viewer) runner.drain();
     // Planned against the view the board is STILL SHOWING, the only board that still has the card
     // an event destroys.
@@ -753,13 +768,13 @@ export default function Game({
           .reduce((amount, event) => Math.max(amount, event.amount), 0);
         triggerHitStop(largest);
         // #185: and the heaviest landing's, from the same capped share the queue would give it.
-        const slams = slamEntries(planEntries(fresh, previous, true), slamResolver, true);
+        const slams = slamEntries(planEntries(fresh, previous, true), createSlamResolver(() => view, () => catalog), true);
         triggerHitStopMs(slams.reduce((ms, entry) => Math.max(ms, entry.slam?.hitStopMs ?? 0), 0));
         // R2722001, R3345000: a public Mythic's entrance under reduced motion shows TakeoverStill with
         // the card's own picture for both seats (hidden play shows nothing, R202). R3337003: a play that
         // lays an Anomaly yields it to the Anomaly's still title card, as its takeover yields to the rift.
         const rifted = new Set(slams.flatMap((entry) => entry.rift?.sourceId ?? []));
-        const mythic = entranceEntries(slams, entranceResolver, { seen: stillSeen.current }).find(
+        const mythic = entranceEntries(slams, createEntranceResolver(() => catalog), { seen: stillSeen.current }).find(
           (entry) => entry.entrance?.tier === "mythic" && entry.entrance.defId !== HIDDEN_ID && !rifted.has(entry.entrance.instanceId),
         )?.entrance;
         if (mythic !== undefined) setStill({ defId: mythic.defId, instanceId: mythic.instanceId, view: previous });
@@ -775,7 +790,7 @@ export default function Game({
       setStill(null);
     }
     if (runner.idle()) setShown(view);
-  }, [view, runner, reducedMotion, triggerHitStop, triggerHitStopMs, slamResolver, entranceResolver, silent, replay, motion, drainWhenHidden, source]);
+  }, [view, runner, reducedMotion, triggerHitStop, triggerHitStopMs, catalog, silent, replay, motion, drainWhenHidden, source]);
 
   // R3497000: a tab that turns visible with steps still queued shows the newest view at once.
   useEffect(() => {
@@ -909,9 +924,12 @@ export default function Game({
     setSelectionKey(shownKey);
     if (interaction.stage !== "idle") setInteraction(IDLE);
   }
-  useEffect(() => {
+  // A result that arrives closes the emote menu.
+  const [resultSeen, setResultSeen] = useState(shown.result);
+  if (resultSeen !== shown.result) {
+    setResultSeen(shown.result);
     if (shown.result !== null) setEmoteMenu(null);
-  }, [shown.result]);
+  }
   const concedeOpen = concedeFor !== null && concedeFor === view.viewer && view.result === null;
   /** Back to the control that opened the dialog, as a dialog should leave the focus (WAI-ARIA APG). */
   const refocusConcede = useCallback(() => {
@@ -966,9 +984,7 @@ export default function Game({
   const movesLeft = useMemo(() => !replay && hasMovesLeft(highlightFor(shown, legal, IDLE)), [replay, shown, legal]);
   // #3633: the highlight the cards were drawn with while it lights the same things, so a new view that
   // only offers its moves later (`legal` held back above) draws no card again (Card.tsx, sameCardProps).
-  const keptHighlight = useRef(computedHighlight);
-  if (keptHighlight.current !== computedHighlight && !sameHighlight(keptHighlight.current, computedHighlight)) keptHighlight.current = computedHighlight;
-  const highlight = keptHighlight.current;
+  const highlight = useKept(computedHighlight, sameHighlight);
   const animated = useMemo(
     () => [...burst, ...lingering].map((entry) => ({ frames: entry.frames, events: entry.events })),
     [burst, lingering],

@@ -1770,7 +1770,7 @@ mod r5717000_sealed_at_rest {
         format!("{server}/{database}{query}")
     }
 
-    /// Before 0109: seeds and a checkpoint in the clear.
+    /// Before 0110: seeds and a checkpoint in the clear.
     const PLAIN_ROWS: &str = "
 insert into auth.users (id, email, email_confirmed_at) values
   ('a5717000-0000-4000-8000-000000000001', 'r5717-1@example.test', now()),

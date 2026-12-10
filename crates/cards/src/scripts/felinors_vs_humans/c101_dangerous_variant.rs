@@ -35,13 +35,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const FILLER: &str = "core-005"; // Stockpile
+    use crate::testing::*;
 
     fn board(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({
@@ -73,6 +67,19 @@ mod tests {
         }
     }
 
+    /// R659: the body it becomes at the start of its controller's turn is a new arrival, summoning sick that
+    /// turn, though the Variant had stood a whole turn.
+    fn the_new_body_is_summoning_sick(radiant: bool) {
+        let mut s = board(radiant, &format!("dangerous-variant-sick-{radiant}"));
+        s.end_turn();
+        let variant = s.unit_at(P1, 1);
+        s.end_turn();
+        let ours = s.unit_at(P1, 1);
+        assert_ne!(ours.id, variant.id, "a new instance");
+        assert_eq!(ours.summoned_turn, Some(s.state().turn), "it entered this turn");
+        assert!(is_sick(s.state(), &ours), "{} is summoning sick", ours.def_id);
+    }
+
     mod base {
         use super::*;
 
@@ -84,6 +91,11 @@ mod tests {
         #[test]
         fn at_the_start_of_your_turn_it_transforms_into_a_random_4_cost_unit() {
             becomes_a_4_cost_unit(false);
+        }
+
+        #[test]
+        fn r659_the_unit_it_becomes_is_summoning_sick_that_turn() {
+            the_new_body_is_summoning_sick(false);
         }
 
         #[test]
@@ -99,6 +111,11 @@ mod tests {
         #[test]
         fn at_the_start_of_your_turn_it_transforms_into_a_random_radiant_4_cost_unit() {
             becomes_a_4_cost_unit(true);
+        }
+
+        #[test]
+        fn r659_the_radiant_unit_it_becomes_is_summoning_sick_that_turn() {
+            the_new_body_is_summoning_sick(true);
         }
 
         #[test]

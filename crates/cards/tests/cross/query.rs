@@ -26,10 +26,7 @@ fn ids_of_defs<'a>(defs: impl IntoIterator<Item = &'a CardDef>) -> Vec<String> {
 }
 
 fn core_indices<'a>(defs: impl IntoIterator<Item = &'a CardDef>) -> Vec<String> {
-    defs.into_iter()
-        .filter(|def| def.set == SetName::Core)
-        .map(|def| def.index.clone())
-        .collect()
+    defs.into_iter().filter(|def| def.set == SetName::Core).map(|def| def.index.clone()).collect()
 }
 
 fn strings(values: &[&str]) -> Vec<String> {
@@ -46,11 +43,7 @@ const CATBOY_MAID: &str = "meditative-102";
 
 /// The ids of `wanted` the catalog holds: a §8.8 card joins from the day its entry lands.
 fn landed(wanted: &[&str]) -> Vec<String> {
-    wanted
-        .iter()
-        .filter(|id| CATALOG.get(**id).is_some())
-        .map(|id| (*id).to_string())
-        .collect()
+    wanted.iter().filter(|id| CATALOG.get(**id).is_some()).map(|id| (*id).to_string()).collect()
 }
 
 /// Every token of the sets that ship, all but Glitch, which is in no pool (R674, R1420).
@@ -75,11 +68,7 @@ fn register() {
 }
 
 fn reversed_catalog() -> CardDefs {
-    CATALOG
-        .iter()
-        .rev()
-        .map(|(id, def)| (id.clone(), def.clone()))
-        .collect()
+    CATALOG.iter().rev().map(|(id, def)| (id.clone(), def.clone())).collect()
 }
 
 fn parse_float(index: &str) -> f64 {
@@ -117,23 +106,15 @@ mod tokens_are_out_of_every_pool_unless_the_card_names_the_token_pool_5_1 {
     #[test]
     fn s5_1_query_tags_token_does_return_them_the_card_named_the_pool_itself() {
         register();
-        assert_eq!(
-            sorted(ids_of_defs(query(&q(json!({ "tags": ["Token"] }))))),
-            sorted(token_ids())
-        );
+        assert_eq!(sorted(ids_of_defs(query(&q(json!({ "tags": ["Token"] }))))), sorted(token_ids()));
     }
 
     #[test]
     fn s5_1_token_true_and_a_pool_named_by_id_reach_tokens_too_token_false_forbids_them() {
         register();
+        assert_eq!(sorted(ids_of_defs(query(&q(json!({ "token": true }))))), sorted(token_ids()));
         assert_eq!(
-            sorted(ids_of_defs(query(&q(json!({ "token": true }))))),
-            sorted(token_ids())
-        );
-        assert_eq!(
-            sorted(ids_of_defs(query(&q(
-                json!({ "defId": ["core-t-rush", "core-t-sheep"] })
-            )))),
+            sorted(ids_of_defs(query(&q(json!({ "defId": ["core-t-rush", "core-t-sheep"] }))))),
             strings(&["core-t-rush", "core-t-sheep"])
         );
         assert_eq!(
@@ -171,10 +152,7 @@ mod r387_exclude_def_id_a_random_pool_never_offers_the_card_that_generated_it_5_
     fn s5_1_exclude_def_id_removes_a_single_card() {
         register();
         // #57 Conjure KY carries the KY tag itself, so without excludeDefId it is in its own pool.
-        assert_eq!(
-            core_indices(query(&q(json!({ "tags": ["KY"] })))),
-            strings(&["31", "51", "57", "82"])
-        );
+        assert_eq!(core_indices(query(&q(json!({ "tags": ["KY"] })))), strings(&["31", "51", "57", "82"]));
         assert_eq!(
             core_indices(query(&q(json!({ "tags": ["KY"], "excludeDefId": "core-057" })))),
             strings(&["31", "51", "82"])
@@ -190,9 +168,7 @@ mod r387_exclude_def_id_a_random_pool_never_offers_the_card_that_generated_it_5_
     fn s5_1_exclude_def_id_removes_every_card_in_a_list() {
         register();
         assert_eq!(
-            core_indices(query(&q(
-                json!({ "tags": ["KY"], "excludeDefId": ["core-057", "core-082"] })
-            ))),
+            core_indices(query(&q(json!({ "tags": ["KY"], "excludeDefId": ["core-057", "core-082"] })))),
             strings(&["31", "51"])
         );
     }
@@ -201,21 +177,15 @@ mod r387_exclude_def_id_a_random_pool_never_offers_the_card_that_generated_it_5_
     fn s5_1_exclude_def_id_composes_with_the_type_rarity_and_cost_filters() {
         register();
         assert_eq!(
-            core_indices(query(&q(
-                json!({ "type": TRAP_TYPES, "excludeDefId": "core-018" })
-            ))),
+            core_indices(query(&q(json!({ "type": TRAP_TYPES, "excludeDefId": "core-018" })))),
             strings(&["41", "60", "71", "85", "96"])
         );
         assert!(
-            !ids_of_defs(query(&q(
-                json!({ "rarity": "Mythic", "excludeDefId": "core-096" })
-            )))
-            .contains(&"core-096".to_string())
+            !ids_of_defs(query(&q(json!({ "rarity": "Mythic", "excludeDefId": "core-096" }))))
+                .contains(&"core-096".to_string())
         );
         assert_eq!(
-            ids_of_defs(query(&q(
-                json!({ "cost": 1, "tags": ["KY"], "excludeDefId": "core-031" })
-            ))),
+            ids_of_defs(query(&q(json!({ "cost": 1, "tags": ["KY"], "excludeDefId": "core-031" })))),
             strings(&[
                 "core-051",
                 "classicplus-041",
@@ -234,10 +204,7 @@ mod r387_exclude_def_id_a_random_pool_never_offers_the_card_that_generated_it_5_
             strings(&["31", "51", "82"])
         );
         assert_eq!(
-            core_indices(pool(
-                "core-082",
-                &q(json!({ "tags": ["KY"], "excludeDefId": "core-057" }))
-            )),
+            core_indices(pool("core-082", &q(json!({ "tags": ["KY"], "excludeDefId": "core-057" })))),
             strings(&["31", "51"])
         );
     }
@@ -253,10 +220,7 @@ mod r387_exclude_def_id_a_random_pool_never_offers_the_card_that_generated_it_5_
             strings(&["51"])
         );
         assert_eq!(
-            core_indices(pool(
-                "core-057",
-                &q(json!({ "tags": ["KY"], "excludeDefId": "core-057" }))
-            )),
+            core_indices(pool("core-057", &q(json!({ "tags": ["KY"], "excludeDefId": "core-057" })))),
             strings(&["31", "51", "82"])
         );
         assert_eq!(
@@ -276,16 +240,10 @@ mod r387_exclude_def_id_a_random_pool_never_offers_the_card_that_generated_it_5_
             ("core-083", json!({ "rarity": "Legendary" })),
             ("core-096", json!({ "rarity": "Mythic" })),
             ("core-067", json!({ "type": TRAP_TYPES })),
-            (
-                "core-054",
-                json!({ "type": "Unit", "costRange": { "min": 3, "max": 4 } }),
-            ),
+            ("core-054", json!({ "type": "Unit", "costRange": { "min": 3, "max": 4 } })),
             ("core-031", json!({ "cost": 1, "tags": ["KY"] })),
             ("core-059", json!({})),
-            (
-                "core-001",
-                json!({ "set": ["Core", "Classic"], "notTags": ["KY"] }),
-            ),
+            ("core-001", json!({ "set": ["Core", "Classic"], "notTags": ["KY"] })),
             ("classicplus-058", json!({ "tags": ["Fruit"] })),
             ("classicplus-023", json!({ "withTokens": true })),
             ("meditative-101", json!({ "luckBased": true })),
@@ -296,10 +254,7 @@ mod r387_exclude_def_id_a_random_pool_never_offers_the_card_that_generated_it_5_
             let pooled = ids_of_defs(pool(own_id, &q(args)));
             assert_eq!(pooled, ids_of_defs(query(&q(by_hand))), "pool({own_id:?}, …)");
             assert!(!pooled.is_empty(), "pool({own_id:?}, …) is empty");
-            assert!(
-                !pooled.contains(&own_id.to_string()),
-                "pool({own_id:?}, …) offers {own_id}"
-            );
+            assert!(!pooled.contains(&own_id.to_string()), "pool({own_id:?}, …) offers {own_id}");
         }
     }
 }
@@ -340,20 +295,15 @@ mod the_ky_pool_57_conjure_ky_core_31_51_82_classic_plus_41_42_62_meditative_34_
             ids_of_defs(query(&q(json!({ "tags": ["KY"], "excludeDefId": "core-057" })))),
             strings(KY_POOL)
         );
-        assert_eq!(
-            ids_of_defs(pool("core-057", &q(json!({ "tags": ["KY"] })))),
-            strings(KY_POOL)
-        );
+        assert_eq!(ids_of_defs(pool("core-057", &q(json!({ "tags": ["KY"] })))), strings(KY_POOL));
     }
 
     #[test]
     fn build_row_51_1_the_ky_pool_excludes_the_ky_tagged_tokens_51_1_and_classic_plus_42_1_and_the_generator_57()
      {
         register();
-        let names: Vec<String> = pool("core-057", &q(json!({ "tags": ["KY"] })))
-            .iter()
-            .map(|def| def.name.clone())
-            .collect();
+        let names: Vec<String> =
+            pool("core-057", &q(json!({ "tags": ["KY"] }))).iter().map(|def| def.name.clone()).collect();
 
         assert_eq!(
             names,
@@ -382,11 +332,7 @@ mod the_ky_pool_57_conjure_ky_core_31_51_82_classic_plus_41_42_62_meditative_34_
         );
         assert!(card_def_by_index(SetName::Core, "51.1").tags.contains(&Tag::Ky)); // it really is in the tag …
         assert!(card_def_by_index(SetName::Core, "51.1").token); // … and it really is a token
-        assert!(
-            card_def_by_index(SetName::ClassicPlus, "42.1")
-                .tags
-                .contains(&Tag::Ky)
-        );
+        assert!(card_def_by_index(SetName::ClassicPlus, "42.1").tags.contains(&Tag::Ky));
         let prime = card_def_by_index(SetName::Meditative, "45.1");
         assert!(prime.tags.contains(&Tag::Ky) && prime.token);
         let kenny = card_def_by_index(SetName::MeditativePlus, "20.1");
@@ -466,10 +412,7 @@ mod the_trap_pool_67_zoomerbin_oomen_s_radiant_face_every_set_s_traps_and_field_
     fn build_row_67_the_query_a_card_script_writes_returns_exactly_those_defs() {
         register();
         assert_eq!(ids_of_defs(trap_query()), strings(TRAP_POOL));
-        assert_eq!(
-            ids_of_defs(pool("core-067", &q(json!({ "type": TRAP_TYPES })))),
-            strings(TRAP_POOL)
-        );
+        assert_eq!(ids_of_defs(pool("core-067", &q(json!({ "type": TRAP_TYPES })))), strings(TRAP_POOL));
     }
 
     #[test]
@@ -550,10 +493,7 @@ mod the_trap_pool_67_zoomerbin_oomen_s_radiant_face_every_set_s_traps_and_field_
             .map(|id| (*id).to_string())
             .collect();
         assert_eq!(ids_of_defs(query(&q(json!({ "type": "Trap" })))), expected);
-        assert_eq!(
-            core_indices(query(&q(json!({ "type": "Trap" })))),
-            strings(&["41", "60", "85", "96"])
-        );
+        assert_eq!(core_indices(query(&q(json!({ "type": "Trap" })))), strings(&["41", "60", "85", "96"]));
     }
 }
 
@@ -720,15 +660,10 @@ mod r35_the_transmogulate_pool_83_every_non_token_legendary_but_83_b2_6 {
     fn r35_the_filter_a_card_script_writes_returns_exactly_that_list() {
         register();
         assert_eq!(
-            ids_of_defs(query(&q(
-                json!({ "rarity": "Legendary", "excludeDefId": "core-083" })
-            ))),
+            ids_of_defs(query(&q(json!({ "rarity": "Legendary", "excludeDefId": "core-083" })))),
             strings(R35_POOL)
         );
-        assert_eq!(
-            ids_of_defs(pool("core-083", &q(json!({ "rarity": "Legendary" })))),
-            strings(R35_POOL)
-        );
+        assert_eq!(ids_of_defs(pool("core-083", &q(json!({ "rarity": "Legendary" })))), strings(R35_POOL));
     }
 
     #[test]
@@ -748,17 +683,11 @@ mod r35_the_transmogulate_pool_83_every_non_token_legendary_but_83_b2_6 {
     fn r35_narrowed_by_type_for_a_board_replacement_with_field_trap_counting_as_trap() {
         register();
         assert_eq!(
-            ids_of_defs(pool(
-                "core-083",
-                &q(json!({ "rarity": "Legendary", "type": TRAP_TYPES }))
-            )),
+            ids_of_defs(pool("core-083", &q(json!({ "rarity": "Legendary", "type": TRAP_TYPES })))),
             strings(&["core-085", "classic-009"])
         );
         assert_eq!(
-            core_indices(pool(
-                "core-083",
-                &q(json!({ "rarity": "Legendary", "type": "Unit" }))
-            )),
+            core_indices(pool("core-083", &q(json!({ "rarity": "Legendary", "type": "Unit" })))),
             strings(&["52", "92"])
         );
     }
@@ -784,11 +713,7 @@ mod r65_pools_and_filters_read_a_definition_s_cost_out_of_play {
             "stinkyscapeplusplus-023",
         ]);
         assert_eq!(
-            ids_of_defs(
-                query(&q(json!({})))
-                    .into_iter()
-                    .filter(|def| def.cost == CardCost::X)
-            ),
+            ids_of_defs(query(&q(json!({}))).into_iter().filter(|def| def.cost == CardCost::X)),
             x_cards
         );
         let cost0 = ids_of_defs(query(&q(json!({ "cost": 0 }))));
@@ -810,14 +735,8 @@ mod r65_pools_and_filters_read_a_definition_s_cost_out_of_play {
             let def = &CATALOG[id];
             assert_eq!(def.cost, CardCost::Embiggen { base: 2, embiggen: 4 }, "{id}");
             assert_eq!(query_cost(def), 2, "{id}");
-            assert!(
-                ids_of_defs(query(&q(json!({ "cost": 2 })))).contains(&id.to_string()),
-                "{id}"
-            );
-            assert!(
-                !ids_of_defs(query(&q(json!({ "cost": 4 })))).contains(&id.to_string()),
-                "{id}"
-            );
+            assert!(ids_of_defs(query(&q(json!({ "cost": 2 })))).contains(&id.to_string()), "{id}");
+            assert!(!ids_of_defs(query(&q(json!({ "cost": 4 })))).contains(&id.to_string()), "{id}");
         }
     }
 
@@ -828,11 +747,7 @@ mod r65_pools_and_filters_read_a_definition_s_cost_out_of_play {
         let bracket0to1 = query(&q(json!({ "costRange": { "min": 0, "max": 1 } })));
         assert_eq!(
             ids_of_defs(bracket0to1.iter().copied()),
-            ids_of_defs(
-                query(&q(json!({})))
-                    .into_iter()
-                    .filter(|def| query_cost(def) <= 1)
-            )
+            ids_of_defs(query(&q(json!({}))).into_iter().filter(|def| query_cost(def) <= 1))
         );
         assert!(ids_of_defs(bracket0to1.iter().copied()).contains(&"core-024".to_string())); // an X card reads as 0
         assert!(
@@ -850,10 +765,7 @@ mod s9_3_r60_pool_order_is_deterministic_so_a_seeded_pick_replays {
         let first = query(&q(json!({ "type": "Unit", "costRange": { "min": 2, "max": 3 } })));
         let second = query(&q(json!({ "type": "Unit", "costRange": { "min": 2, "max": 3 } })));
 
-        assert_eq!(
-            ids_of_defs(first.iter().copied()),
-            ids_of_defs(second.iter().copied())
-        );
+        assert_eq!(ids_of_defs(first.iter().copied()), ids_of_defs(second.iter().copied()));
         assert!(first.len() > 1);
     }
 
@@ -877,10 +789,8 @@ mod s9_3_r60_pool_order_is_deterministic_so_a_seeded_pick_replays {
                 _ => 9.0,
             }
         };
-        let keys: Vec<(f64, f64)> = units
-            .iter()
-            .map(|def| (set_rank(def.set), parse_float(&def.index)))
-            .collect();
+        let keys: Vec<(f64, f64)> =
+            units.iter().map(|def| (set_rank(def.set), parse_float(&def.index))).collect();
 
         assert!(keys.len() > 1);
         let mut in_order = keys.clone();
@@ -891,9 +801,7 @@ mod s9_3_r60_pool_order_is_deterministic_so_a_seeded_pick_replays {
         });
         assert_eq!(keys, in_order);
         assert_eq!(
-            ids_of_defs(query(&q(json!({ "rarity": "Legendary" }))))
-                .first()
-                .map(String::as_str),
+            ids_of_defs(query(&q(json!({ "rarity": "Legendary" })))).first().map(String::as_str),
             Some("core-052")
         );
         let unit_ids = ids_of_defs(units.iter().copied());
@@ -942,11 +850,8 @@ mod r382_the_fruit_pool_holds_the_five_grapes_a_pool_that_takes_every_token_take
     ];
 
     /// Fruit-tagged tokens that are no Grape (R382: only the five Grapes are generated by any Fruit card).
-    const OTHER_FRUIT_TOKENS: &[&str] = &[
-        "stinkyscapeplus-006-1",
-        "stinkyscapeplus-t-ai-01",
-        "stinkyscapeplus-t-ai-02",
-    ];
+    const OTHER_FRUIT_TOKENS: &[&str] =
+        &["stinkyscapeplus-006-1", "stinkyscapeplus-t-ai-01", "stinkyscapeplus-t-ai-02"];
 
     #[test]
     fn r382_a_fruit_pool_is_every_non_token_fruit_card_and_the_five_grapes_the_generating_card_excluded() {
@@ -959,10 +864,7 @@ mod r382_the_fruit_pool_holds_the_five_grapes_a_pool_that_takes_every_token_take
             .map(|def| def.id.clone())
             .filter(|id| id != "classicplus-058")
             .collect();
-        assert_eq!(
-            ids_of_defs(pool("classicplus-058", &q(json!({ "tags": ["Fruit"] })))),
-            expected
-        );
+        assert_eq!(ids_of_defs(pool("classicplus-058", &q(json!({ "tags": ["Fruit"] })))), expected);
         let tokens: Vec<String> = expected
             .iter()
             .filter(|id| CATALOG.get(id.as_str()).is_some_and(|def| def.token))
@@ -972,15 +874,10 @@ mod r382_the_fruit_pool_holds_the_five_grapes_a_pool_that_takes_every_token_take
         let pool_ids = ids_of_defs(pool("classicplus-058", &q(json!({ "tags": ["Fruit"] }))));
         for other in OTHER_FRUIT_TOKENS {
             assert!(
-                CATALOG
-                    .get(*other)
-                    .is_some_and(|def| def.token && def.tags.contains(&Tag::Fruit)),
+                CATALOG.get(*other).is_some_and(|def| def.token && def.tags.contains(&Tag::Fruit)),
                 "{other}"
             );
-            assert!(
-                !pool_ids.contains(&other.to_string()),
-                "{other} is in no Fruit pool"
-            );
+            assert!(!pool_ids.contains(&other.to_string()), "{other} is in no Fruit pool");
         }
         assert!(ids_of_defs(query(&q(json!({ "tags": ["Fruit"] })))).contains(&"core-047".to_string()));
     }
@@ -996,11 +893,8 @@ mod r382_the_fruit_pool_holds_the_five_grapes_a_pool_that_takes_every_token_take
             json!({ "tags": ["KY"] }),
         ] {
             let got = ids_of_defs(query(&q(args.clone())));
-            let reached: Vec<&str> = GRAPES
-                .iter()
-                .copied()
-                .filter(|id| got.contains(&(*id).to_string()))
-                .collect();
+            let reached: Vec<&str> =
+                GRAPES.iter().copied().filter(|id| got.contains(&(*id).to_string())).collect();
             assert_eq!(reached, Vec::<&str>::new(), "{args}");
         }
     }
@@ -1081,25 +975,15 @@ mod r1444_the_luck_based_pool_meditative_101_gachaholic {
         // Training Grounds.
         pool.extend(landed(&["traininggrounds-049"]));
         // Stinkyscape+.
-        pool.extend(landed(&[
-            "stinkyscapeplus-020",
-            "stinkyscapeplus-025",
-            "stinkyscapeplus-055",
-        ]));
+        pool.extend(landed(&["stinkyscapeplus-020", "stinkyscapeplus-025", "stinkyscapeplus-055"]));
         // Felinors vs Humans.
         pool.extend(landed(&["felinorsvshumans-093"]));
         // Stinkyscape++ (R5677000): #18 Ice Miner mk5 and #38 Chancemaker, each Lucky 1.
         pool.extend(landed(&["stinkyscapeplusplus-018", "stinkyscapeplusplus-038"]));
         assert_eq!(ids_of_defs(query(&luck_based())), pool);
-        let expected: Vec<String> = ids_of_defs(
-            CATALOG
-                .values()
-                .filter(|def| set_is_open(def.set) && reads_as_luck_based(def)),
-        );
-        assert_eq!(
-            sorted(ids_of_defs(query(&luck_based()))),
-            sorted(expected.clone())
-        );
+        let expected: Vec<String> =
+            ids_of_defs(CATALOG.values().filter(|def| set_is_open(def.set) && reads_as_luck_based(def)));
+        assert_eq!(sorted(ids_of_defs(query(&luck_based()))), sorted(expected.clone()));
         // #40 Feng Shui rolls none (R3140000); #101 gives Lucky and prints none; C+ #16 flips a coin on its base face.
         assert!(expected.contains(&"classicplus-016".to_string()));
         assert!(expected.contains(&"meditative-036".to_string()));
@@ -1118,11 +1002,7 @@ mod r3140002_conjure_rush_token_plus_flips_a_coin {
         register();
         let def = CATALOG.get("classicplus-016").expect("Conjure Rush Token+");
         assert!(def.base.text.contains("Flip a coin"), "{}", def.base.text);
-        assert!(
-            !def.radiant.text.to_lowercase().contains("flip a coin"),
-            "{}",
-            def.radiant.text
-        );
+        assert!(!def.radiant.text.to_lowercase().contains("flip a coin"), "{}", def.radiant.text);
         assert!(ids_of_defs(query(&luck_based())).contains(&"classicplus-016".to_string()));
     }
 }
@@ -1222,10 +1102,7 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
             "stats": { "attack": 1, "health": 1 },
             "withTokens": true,
         })));
-        assert_eq!(
-            ids_of_defs(ones.into_iter().filter(|def| set_ships(def.set))),
-            expected
-        );
+        assert_eq!(ids_of_defs(ones.into_iter().filter(|def| set_ships(def.set))), expected);
     }
 }
 
@@ -1252,17 +1129,12 @@ mod r1178001_the_embiggen_pool_meditative_plus_23_enormous_elderberry {
             assert_eq!(ids_of_defs(query(&embiggen_cards())), shipped);
         }
         let expected: Vec<String> = ids_of_defs(
-            CATALOG
-                .values()
-                .filter(|def| set_is_open(def.set) && !def.token && is_embiggen_card(def)),
+            CATALOG.values().filter(|def| set_is_open(def.set) && !def.token && is_embiggen_card(def)),
         );
         assert_eq!(sorted(ids_of_defs(query(&embiggen_cards()))), sorted(expected));
         let others = query(&q(json!({ "embiggen": false })));
         assert!(others.iter().all(|def| !is_embiggen_card(def)));
-        assert_eq!(
-            others.len() + query(&embiggen_cards()).len(),
-            query(&q(json!({}))).len()
-        );
+        assert_eq!(others.len() + query(&embiggen_cards()).len(), query(&q(json!({}))).len());
     }
 }
 
@@ -1275,10 +1147,7 @@ mod r1878000_the_starship_piece_pool_stinkyscape_124_jlockeeds_shipbuilding_gran
     fn r1878000_the_starship_piece_pool_is_the_forty_five_stinkyscape_cards_that_print_the_keyword() {
         register();
         // The script's query names its set so it reaches the pieces while held (R1420); not the Dormant Starship, Golem or AI card.
-        assert_eq!(
-            starship_pieces(),
-            q(json!({ "set": "Stinkyscape", "keywords": ["Starship Piece"] }))
-        );
+        assert_eq!(starship_pieces(), q(json!({ "set": "Stinkyscape", "keywords": ["Starship Piece"] })));
         let expected: Vec<String> = [
             38, 40, 43, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 90,
             93, 98, 100, 101, 104, 105, 106, 107, 108, 122, 131, 132, 133, 134, 136, 140, 141, 142, 143, 175,
@@ -1315,10 +1184,8 @@ mod the_named_pools_spec_cards_3804 {
             ("jlockeed", jlockeed_cards()),
             ("prime", prime_cards()),
         ] {
-            let pool = POOLS
-                .iter()
-                .find(|pool| pool.name == name)
-                .unwrap_or_else(|| panic!("POOLS has no {name}"));
+            let pool =
+                POOLS.iter().find(|pool| pool.name == name).unwrap_or_else(|| panic!("POOLS has no {name}"));
             let parts: Vec<(&str, Vec<String>)> = with_pool_shift(0, || (pool.parts)())
                 .into_iter()
                 .map(|(label, members)| (label, ids_of_defs(members)))
@@ -1335,13 +1202,8 @@ mod r5680001_the_miner_pool_reads_the_tag {
     use super::*;
     use jackioh_cards::query::miners;
 
-    const SHIPPED_MINERS: [&str; 5] = [
-        "stinkyscape-062",
-        "stinkyscape-063",
-        "stinkyscape-064",
-        "stinkyscape-065",
-        "stinkyscape-066",
-    ];
+    const SHIPPED_MINERS: [&str; 5] =
+        ["stinkyscape-062", "stinkyscape-063", "stinkyscape-064", "stinkyscape-065", "stinkyscape-066"];
     const SPP_MINERS: [&str; 6] = [
         "stinkyscapeplusplus-013",
         "stinkyscapeplusplus-014",

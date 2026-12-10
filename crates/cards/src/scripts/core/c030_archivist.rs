@@ -75,10 +75,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-    use crate::def_ids;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     fn archivist(library: &[&str], radiant: bool) -> Scenario {
         scenario(json!({ "p1": { "hand": [{ "def": "core-030", "radiant": radiant }], "library": library, "mana": 2 } }))

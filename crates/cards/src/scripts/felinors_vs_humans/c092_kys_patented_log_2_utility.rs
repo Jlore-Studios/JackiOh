@@ -30,10 +30,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::weapon_board;
+    use crate::testing::*;
 
     /// A (4) 5/8 to hold: (3) and 3/4 in binary digits.
     const BIG: &str = "stand-in (4) 5/8";
@@ -116,6 +113,21 @@ mod tests {
             s.expect_stats(theirs.as_str(), json!({ "attack": 3, "health": 4, "maxHealth": 4 }));
             s.expect_stats(mine.as_str(), json!({ "attack": 5, "health": 8, "maxHealth": 8 }));
             assert_eq!((big_price(&s, P1), big_price(&s, P2)), (3, 4));
+        }
+
+        #[test]
+        fn r5237012_two_do_not_stack() {
+            let mut s = weapon_board(
+                "fvh092-two-helpful",
+                json!({ "hand": [{ "def": ID, "radiant": true }, { "def": ID, "radiant": true }, BIG] }),
+                json!({ "hand": [BIG], "field": [BIG_ON_FIELD] }),
+            );
+            let theirs = s.unit_at(P2, 1).id;
+            s.play(ID, json!({}));
+            s.play(ID, json!({}));
+            // 5/8 count as 3/4 once, never as f(f(n)) = 2/3; the (4) as (3), never (2).
+            s.expect_stats(theirs.as_str(), json!({ "attack": 3, "maxHealth": 4 }));
+            assert_eq!(big_price(&s, P1), 3);
         }
     }
 }

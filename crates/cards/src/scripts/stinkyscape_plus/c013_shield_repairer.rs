@@ -1,8 +1,9 @@
 //! SPEC §8.12 S+ #13 Shield Repairer (R1420, R3535000).
 //! Starship Piece is a catalog keyword; Equip was one through v0.6.7k (R4285001): Equipped onto a Unit
-//! it fuses into it (R1086), which then takes the End-of-turn trigger and gains the shield (R1852000).
-//! "Gain Divine Shield" is `grant_keyword`: it gives a spent or absent shield, nothing to a standing
-//! one (§6.1). The faces share the hook; the Radiant face's printed shield is catalog data.
+//! it fuses into it (R1086), which then takes the End-of-turn trigger and gains the shield, the host a
+//! Starship Piece only if it was one (R1852001). "Gain Divine Shield" is `grant_keyword`: it gives a spent
+//! or absent shield, nothing to a standing one (§6.1). The faces share the hook; the Radiant face's printed
+//! shield is catalog data.
 
 use jackioh_engine::prelude::*;
 
@@ -31,11 +32,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{next_turn_of, weapon_board};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const HOST: &str = "stand-in (1) 4/4 R12/12";
     const TOUGH: &str = "stand-in (1) 2/30";

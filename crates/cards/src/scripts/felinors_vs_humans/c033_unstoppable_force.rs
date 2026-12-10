@@ -25,17 +25,13 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
     use crate::stinkyscape_family as fam;
-    use crate::{filler, scenario};
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: the Spell it is immune to
     const VANILLA: &str = "stand-in (1) 4/4";
     const SMALL: &str = "stand-in (1) 1/1";
-    const FILLER: &str = "core-005"; // Stockpile: always playable, so no turn ends by itself.
 
     const PRINTED: i32 = 10;
 

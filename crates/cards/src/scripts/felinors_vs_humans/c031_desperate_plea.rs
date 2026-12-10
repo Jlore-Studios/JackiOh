@@ -48,12 +48,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::weapon_board;
-
-    const FILLER: &str = "core-005"; // Stockpile: each side's spare card (§2.5).
     const VANILLA: &str = "stand-in (1) 4/4";
     const PRINTED: i32 = 9;
 
@@ -139,6 +135,24 @@ mod tests {
     fn r65_armor_does_not_count_toward_the_1_health() {
         let s = plea("fvh031-armor", false, 1, 5);
         assert_eq!(price(&s, &held(&s)), 0);
+    }
+
+    #[test]
+    fn r65_r1563000_a_floats_cost_mod_on_its_0_floors_at_0_and_moves_the_9_on_both_faces() {
+        for radiant in [false, true] {
+            let mut s = plea("fvh031-floor", radiant, 1, 0);
+            let card = held(&s);
+            s.card_mut(&card).cost_mod = -2;
+            assert_eq!(price(&s, &card), 0, "radiant {radiant}: (0) less 2 floors at 0");
+            let mut s = plea("fvh031-floor-more", radiant, 30, 0);
+            let card = held(&s);
+            s.card_mut(&card).cost_mod = -2;
+            assert_eq!(
+                price(&s, &card),
+                PRINTED - 2,
+                "radiant {radiant}: on top of the printed (9)"
+            );
+        }
     }
 
     mod base {

@@ -106,29 +106,17 @@ fn heroic_power_v0_6_14(radiant: bool) -> Script {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const HEROIC: &str = "core-098"; // Heroic Power: a Field Spell, Mythic, tag Quickdraw, Indestructible
-    const RUSH_TOKEN: &str = "core-t-rush";
     const FELINOR_TOKEN: &str = "core-t-felinor";
     const GHOUL_TOKEN: &str = "core-t-ghoul";
 
     const SPARE: &str = "core-053";
     const JAMMED: &str = "core-036";
-    const MENACE: &str = "core-019";
     const FREE: &str = "core-093-1";
     const FILLER_DRAW: &str = "core-005";
     const PILE_ON: &str = "classic-060";
-
-    use crate::js;
-
-    use crate::matches_object;
 
     fn members(script: &Script) -> Vec<&'static str> {
         let mut keys = Vec::new();
@@ -302,7 +290,6 @@ mod tests {
         js(&s.view(seat))
     }
 
-
     mod n98_heroic_power_the_card_r752 {
         use super::*;
 
@@ -408,7 +395,6 @@ mod tests {
             assert_eq!(s.backrow(P1, 1).map(|found| found.id), Some(card.id.clone()));
         }
     }
-
 
     mod n98_heroic_power_cry_discovers_its_power_r3134002 {
         use super::*;
@@ -602,7 +588,6 @@ mod tests {
         }
     }
 
-
     mod n98_heroic_power_costs_1_each_power_an_activate_r752 {
         use super::*;
 
@@ -665,7 +650,6 @@ mod tests {
             ));
         }
     }
-
 
     mod n98_heroic_power_the_powers_r752_r761 {
         use super::*;
@@ -899,7 +883,6 @@ mod tests {
             s.expect_mana(P1, 6);
         }
     }
-
 
     mod n98_heroic_power_the_powers_radiant_r752_r761 {
         use super::*;
@@ -1504,7 +1487,6 @@ mod tests {
             assert_eq!(param_value(s.state(), Some(s.card(HEROIC)), "tapDamage", Default::default()), 2);
         }
     }
-
 
     mod n98_heroic_power_end_times_r3551002 {
         use super::*;

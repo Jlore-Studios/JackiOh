@@ -206,15 +206,11 @@ pub fn script_before_5482() -> CardScripts {
     }
 }
 
+/// The modules' tests (#112.1 to #112.13) fuse them through these helpers (`pub(crate)`).
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{card_def, filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const RECURSION: &str = "felinorsvshumans-112-1";
     const DURABILITY: &str = "felinorsvshumans-112-2";
@@ -226,12 +222,11 @@ mod tests {
     const DEBUFF: &str = "felinorsvshumans-112-12";
     const INDESTRUCTIBLE: &str = "felinorsvshumans-112-13";
 
-    const FILLER: &str = "core-005"; // Stockpile
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const KWZKA: &str = "stinkyscape-037"; // Kwzka
+    const KWZKA: &str = "stinkyscape-037";
     const MANA: i32 = 10;
 
-    fn played(seed: &str, radiant: bool, x: i32) -> Scenario {
+    /// Jilliax played for `x` into zone 1 with 10 mana, Hit Job and a filler kept in hand, its Discover open.
+    pub(crate) fn played(seed: &str, radiant: bool, x: i32) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": {
@@ -248,7 +243,8 @@ mod tests {
         s
     }
 
-    fn fused_with(seed: &str, radiant: bool, x: i32, first: &str, second: &str) -> Scenario {
+    /// `played`, then `first` and `second` picked: the fused card stands in zone 1.
+    pub(crate) fn fused_with(seed: &str, radiant: bool, x: i32, first: &str, second: &str) -> Scenario {
         let mut s = played(seed, radiant, x);
         s.answer(json!(first));
         s.answer(json!(second));
@@ -269,7 +265,8 @@ mod tests {
         sorted(fused_modules(s.state(), &s.unit_at(P1, lane).def_id))
     }
 
-    fn flashed_back(s: &mut Scenario) {
+    /// The fused card in zone 1 destroyed by Hit Job, then played again by its Flashback with 10 mana.
+    pub(crate) fn flashed_back(s: &mut Scenario) {
         let fused = s.unit_at(P1, 1);
         s.play(
             HIT_JOB,
@@ -425,6 +422,11 @@ mod tests {
         }
 
         #[test]
+        fn r5262002_the_fused_card_costs_r77_s_sum_capped_at_4_and_is_no_x_card() {
+            fused_costs(false);
+        }
+
+        #[test]
         fn r5239006_r5262002_a_base_recursion_replay_runs_no_cry() {
             let mut s = fused_with("jilliax-quiet", false, 1, RECURSION, DURABILITY);
             flashed_back(&mut s);
@@ -439,6 +441,22 @@ mod tests {
 
     fn modules_at_card(s: &Scenario, card: &CardInstance) -> Vec<String> {
         sorted(fused_modules(s.state(), &card.def_id))
+    }
+
+    /// R5262002: fused, it costs R77's min(X paid + the modules' printed costs, 4), and no X.
+    fn fused_costs(radiant: bool) {
+        // X 1 + Starpiece (1) + Haywire (1); X 4 + Twin (4) + Heavy (3), capped.
+        for (x, first, second, cost) in [(1, STARPIECE, HAYWIRE, 3), (4, TWIN, HEAVY, 4)] {
+            let s = fused_with(&format!("jilliax-cost-{radiant}-{x}"), radiant, x, first, second);
+            let fused = s.unit_at(P1, 1);
+            let def = def_of(Some(s.state()), &fused.def_id);
+            assert!(
+                matches!(def.cost, CardCost::Fixed(printed) if printed == cost),
+                "X {x}: {:?}",
+                def.cost
+            );
+            assert!(!is_x_cost(s.state(), &fused), "X {x}: no X card");
+        }
     }
 
     mod radiant {
@@ -463,6 +481,40 @@ mod tests {
             let view = s.stats(fused.id.as_str());
             assert!(has_keyword(&view.keywords, KeywordKind::Immutable));
             assert!(has_keyword(&view.keywords, KeywordKind::Reborn));
+        }
+
+        #[test]
+        fn r5262001_r5239005_x_4_offers_the_four_dearest_dearest_first_the_second_without_the_first() {
+            let mut s = played("jilliax-radiant-x4", true, 4);
+            let pending = must(s.state().pending.clone(), "the first Discover");
+            assert_eq!(pending.prompt, RADIANT_PROMPT);
+            let offer = s.prompt_modes();
+            assert_eq!(offer.len(), 4);
+            assert_eq!(
+                sorted(offer[..3].to_vec()),
+                set_of(&[TWIN, VIRAL, PERFECT]),
+                "the three (4) modules first"
+            );
+            assert!(offer[3] == HEAVY || offer[3] == UTILITY, "{offer:?}");
+            s.answer(json!(VIRAL));
+            assert_eq!(sorted(s.prompt_modes()), set_of(&[TWIN, PERFECT, HEAVY, UTILITY]));
+        }
+
+        #[test]
+        fn r1852001_r5262001_starpiece_is_granted_once_fused() {
+            let s = fused_with("jilliax-radiant-starpiece", true, 1, STARPIECE, HAYWIRE);
+            let fused = s.unit_at(P1, 1);
+            assert!(fused.radiant);
+            assert!(has_keyword(
+                &s.stats(fused.id.as_str()).keywords,
+                KeywordKind::StarshipPiece
+            ));
+            assert_eq!(modules_at(&s, 1), set_of(&[STARPIECE, HAYWIRE]));
+        }
+
+        #[test]
+        fn r5262002_the_fused_card_costs_r77_s_sum_capped_at_4_and_is_no_x_card() {
+            fused_costs(true);
         }
 
         #[test]

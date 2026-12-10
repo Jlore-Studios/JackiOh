@@ -375,6 +375,14 @@ fn first_paid(jlore: impl Into<i64>, xp: i64, capped: bool) -> Value {
     })
 }
 
+/// Every practice verification permit, so a claim that reaches its check waits for one.
+async fn every_verify_permit(app: &App) -> tokio::sync::SemaphorePermit<'_> {
+    app.practice_verifications
+        .acquire_many(PRACTICE_VERIFY_CONCURRENCY as u32)
+        .await
+        .expect("the permits are open")
+}
+
 #[tokio::test]
 async fn an_honest_loss_pays_practice_rates() {
     let (app, token) = authed().await;
@@ -1010,11 +1018,7 @@ async fn a_claim_over_the_cap_waits_and_still_pays() {
     assert!(free.is_ok(), "{free:?}");
     let check = started.elapsed();
 
-    let held = app
-        .practice_verifications
-        .acquire_many(PRACTICE_VERIFY_CONCURRENCY as u32)
-        .await
-        .expect("the permits are open");
+    let held = every_verify_permit(&app).await;
     let mut waiting = {
         let (app, token, seed) = (app.clone(), token.clone(), seed.clone());
         tokio::spawn(async move { claim(&app, &token, &seed, "loss", &log).await })
@@ -1044,11 +1048,7 @@ async fn a_claim_whose_caller_stops_waiting_still_pays() {
     let (seed, _) = issue(&app, &token).await;
     let (log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
     let xp = game_xp(GameMode::Practice, human_actions(&log), false);
-    let held = app
-        .practice_verifications
-        .acquire_many(PRACTICE_VERIFY_CONCURRENCY as u32)
-        .await
-        .expect("the permits are open");
+    let held = every_verify_permit(&app).await;
     let waiting = {
         let (app, token, seed) = (app.clone(), token.clone(), seed.clone());
         tokio::spawn(async move { claim(&app, &token, &seed, "loss", &log).await })
@@ -1228,11 +1228,7 @@ async fn r3500001_a_claim_still_being_checked_keeps_its_place_among_the_open_see
         |app: Arc<App>| async move { fake_ref(&app).lock().await.tables.economy.practice_seeds.len() };
 
     // Every claim burns its seed and waits for a verification permit: none settles.
-    let held = app
-        .practice_verifications
-        .acquire_many(PRACTICE_VERIFY_CONCURRENCY as u32)
-        .await
-        .expect("the permits are open");
+    let held = every_verify_permit(&app).await;
     let waiting: Vec<_> = claims
         .into_iter()
         .map(|(seed, log)| {
@@ -1265,11 +1261,7 @@ async fn r3500001_the_sweep_skips_a_claim_whose_settle_is_still_running() {
     let (seed, _) = issue(&app, &token).await;
     let (log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
     let xp = game_xp(GameMode::Practice, human_actions(&log), false);
-    let held = app
-        .practice_verifications
-        .acquire_many(PRACTICE_VERIFY_CONCURRENCY as u32)
-        .await
-        .expect("the permits are open");
+    let held = every_verify_permit(&app).await;
     let waiting = {
         let (app, token, seed) = (app.clone(), token.clone(), seed.clone());
         tokio::spawn(async move { claim(&app, &token, &seed, "loss", &log).await })
@@ -1564,11 +1556,7 @@ async fn r2422000_a_shutdown_waits_for_the_pay_of_a_claim_whose_caller_has_gone(
     let (seed, _) = issue(&app, &token).await;
     let (log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
     let xp = game_xp(GameMode::Practice, human_actions(&log), false);
-    let held = app
-        .practice_verifications
-        .acquire_many(PRACTICE_VERIFY_CONCURRENCY as u32)
-        .await
-        .expect("the permits are open");
+    let held = every_verify_permit(&app).await;
     let waiting = {
         let (app, token, seed) = (app.clone(), token.clone(), seed.clone());
         tokio::spawn(async move { claim(&app, &token, &seed, "loss", &log).await })

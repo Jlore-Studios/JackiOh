@@ -124,15 +124,8 @@ pub fn script_kept_5380() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const FILLER: &str = "core-005"; // Stockpile
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const POOL_SEEDS: u32 = 20;
     const NO_LONGER_PIECES: [&str; 15] = [
         "stinkyscape-068",

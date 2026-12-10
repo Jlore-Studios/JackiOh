@@ -38,29 +38,16 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::def_ids;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const REMOVAL: &str = "classicplus-032";
     const EXECUTE: &str = "classicplus-032-1";
     const BRAWL: &str = "classicplus-032-2";
     const STORM: &str = "classicplus-032-3";
-    const FILLER: &str = "core-005";
     const HIDDEN: &str = "hidden";
 
     fn added(events: &[GameEvent]) -> Vec<(String, String)> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::AddedToHand { def_id, instance_id, .. } => Some((def_id.clone(), instance_id.clone())),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::AddedToHand { def_id, instance_id, .. } => (def_id.clone(), instance_id.clone()))
     }
 
     fn added_defs(events: &[GameEvent]) -> Vec<String> {

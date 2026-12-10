@@ -1,6 +1,6 @@
-//! Meditative+ #23 Enormous Elderberry (SPEC §8.9 row 23, BUILD M11 row M+ 23, R4350000, R1178001).
+//! Meditative+ #23 Enormous Elderberry (SPEC §8.9 row 23, R4350000, R1178001).
 //! `add_random_from_catalog` over the embiggen pool (R1178001: non-token cards of shipped sets that print
-//! two prices), never this card (R387), repeats allowed (R60), the count the Embiggened one's when played so
+//! two prices), never this card (R387), no repeat until the pool runs out (R3563000), the count the Embiggened one's when played so
 //! (R81, `ctx.embiggened`). Each card has no Embiggen premium (R4350000, `noEmbiggenPremium`): its
 //! Embiggened version costs its normal price, read live, so every modifier (R65) moves both alike, under
 //! Mountaintop Garden too (R1181002). A full hand burns the rest (§2.4, R4); R766 takes the mark off a card
@@ -48,9 +48,7 @@ pub fn script_v0_6_8d() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script_v0_6_8d};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const FILLER: &str = "core-008";
 
@@ -219,7 +217,7 @@ mod tests {
         }
 
         #[test]
-        fn embiggened_it_adds_3() {
+        fn r386_embiggened_it_adds_3() {
             let mut s = game("m+023-three", false, 1);
             cast(&mut s, true);
             let got = added(&s);

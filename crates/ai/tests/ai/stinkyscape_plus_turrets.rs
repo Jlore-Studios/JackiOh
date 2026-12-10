@@ -1,7 +1,7 @@
-//! S+ #109 Lancer's tile Discover (issue #3559, R3554005): Lancer's Activate opens a `mode` prompt of
-//! `DISCOVER_OPTIONS` enemy tiles for its controller, and the AI answers it like any other prompt:
-//! `legalActions` lists every tile, the beam scores each through `reduce`, and the decision's reason is
-//! `Prompt`. The random policy and the timeout answer it too, which the card's own tests prove.
+//! S+ #109 Lancer's tile Discover (#3559, R3554005): Lancer's Activate opens a `mode` prompt of
+//! `DISCOVER_OPTIONS` enemy tiles for its controller, and the AI answers it like any other prompt: every tile
+//! is a legal action, the beam scores each through `reduce`, and the reason is `Prompt`. The random policy
+//! and the timeout answer it too, which the card's own tests prove.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;

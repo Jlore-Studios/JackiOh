@@ -176,17 +176,11 @@ pub fn script_v0_6_9l() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TRAP: &str = "core-085"; // Unlicensed Experimentation: a Trap, Legendary (its cost changed in issue #3136)
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const BIG_UNIT: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token: Cry: summon a Rush Token
     const MR_VANILLA: &str = "core-008"; // Mr. Vanilla: no text
 
     /// A Radiant #19 Midrange Menace: 18/18, Taunt, Immutable (§8.1 row 19).
@@ -195,13 +189,9 @@ mod tests {
     }
 
     const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: the unit-token CARD, playable from a hand (§5, #75)
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
     const CALL_TO_ARMS: &str = "core-069"; // Call to Arms: a Spell, "Recruit 3 Units costing 1 or less"
     const MY_PAWN: &str = "core-096"; // My Pawn: a Trap
     const INTERN: &str = "core-071"; // Intern Stimmy: a Field Trap
-    const MENACE: &str = "core-019";
-
-    use crate::js;
 
     #[test]
     fn issue_3136_costs_3_refused_with_2_mana_on_both_faces() {
@@ -698,7 +688,7 @@ mod tests {
     mod n85_unlicensed_experimentation_glows_while_a_fuse_has_somewhere_to_land_r662 {
         use super::*;
 
-        const VANILLA: &str = "core-008"; // Mr. Vanilla
+        const VANILLA: &str = "core-008";
         const MENACE: &str = "core-019"; // Midrange Menace: its Radiant face is Immutable
 
         fn face_of(radiant: bool) -> &'static str {

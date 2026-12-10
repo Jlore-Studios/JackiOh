@@ -56,8 +56,9 @@ pub struct App {
     pub queue_readout: api::queue::KeptReadout,
     /// R672's rematch offers.
     pub rematch_offers: api::rematch::RematchOffers,
-    /// R2092000's co-op Play again offers.
-    pub duos_again_offers: crate::duos::again::DuosAgainOffers,
+    /// R2092000's co-op Play again offers. Behind `Arc` so a Play again create's claim owns them
+    /// onto its own task ([[R6244000]]).
+    pub duos_again_offers: Arc<crate::duos::again::DuosAgainOffers>,
     /// R1523000: the seat ledger, one game per profile; `serve` boots it before the port opens.
     pub seats: crate::seats::Seats,
     /// SPEC S7: the friend requests' and chat's own allowances (B43, B53).
@@ -586,6 +587,12 @@ pub static ROUTES: &[Route] = &[
         "/api/matches/:matchId/series",
         AuthLevel::Active,
         h!(api::series::match_series),
+    ),
+    (
+        "POST",
+        "/api/runs/finished",
+        AuthLevel::Active,
+        h!(crate::runs::post_finished),
     ),
     (
         "GET",
@@ -1258,7 +1265,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
         queue_presence: api::queue::QueuePresence::new(),
         queue_readout: api::queue::KeptReadout::default(),
         rematch_offers: api::rematch::RematchOffers::default(),
-        duos_again_offers: crate::duos::again::DuosAgainOffers::default(),
+        duos_again_offers: Arc::new(crate::duos::again::DuosAgainOffers::default()),
         seats: crate::seats::Seats::default(),
         social: crate::social::Social::default(),
         client_errors: Default::default(),
@@ -1310,6 +1317,16 @@ async fn serve_api(app: Arc<App>, cors: Arc<CorsOptions>, request: Request) -> R
     })
     .await
 }
+
+/// R6003000: the WebSocket paths `router` serves, in the order it routes them. With `ROUTES`, they are
+/// every path the server answers, which `tests/export_routes.rs` writes to apps/edge/src/serverRoutes.ts
+/// so the site Worker starts the container for no other path.
+pub const SOCKET_PATHS: [&str; 4] = [
+    actor::ws_server::WS_PATH,
+    actor::ws_server::WATCH_PATH,
+    actor::ws_server::SOCIAL_PATH,
+    actor::ws_server::WS_DUOS_PATH,
+];
 
 /// SURFACE §11.2: `/ws/match` (SPEC §9.2: one WebSocket per player, on the API's listener) and a
 /// fallback to `api::http::dispatch`, which decides every answer (its order, its wrong-method 404),
@@ -1384,11 +1401,13 @@ pub fn router(app: Arc<App>) -> Router {
         async move { serve_api(app, cors, request).await }
     };
 
+    // R6003000: every socket route is one of `SOCKET_PATHS`, which the site Worker's list is written from.
+    let [ws_path, watch_path, social_path, duos_path] = SOCKET_PATHS;
     Router::new()
-        .route(actor::ws_server::WS_PATH, axum::routing::any(socket))
-        .route(actor::ws_server::WATCH_PATH, axum::routing::any(watch))
-        .route(actor::ws_server::SOCIAL_PATH, axum::routing::any(social_socket))
-        .route(actor::ws_server::WS_DUOS_PATH, axum::routing::any(duos_socket))
+        .route(ws_path, axum::routing::any(socket))
+        .route(watch_path, axum::routing::any(watch))
+        .route(social_path, axum::routing::any(social_socket))
+        .route(duos_path, axum::routing::any(duos_socket))
         .fallback(fallback)
         .layer(axum::middleware::map_response(with_security_headers))
 }
@@ -1633,7 +1652,8 @@ pub async fn serve(env: Env) -> anyhow::Result<()> {
         .await
         .map_err(|error| anyhow!("the seat ledger could not boot: {error}"))?;
 
-    // Whether GitHub takes the `bug_reports.rs` token, which `GET /api/catalog` reports.
+    // Whether GitHub takes the `bug_reports.rs` token: the probe logs `bug.reports.ready` or raises the
+    // alert `bug.reports.refused`.
     let probing = Arc::clone(&app);
     tokio::spawn(async move { probing.bug_reports.probe().await });
 

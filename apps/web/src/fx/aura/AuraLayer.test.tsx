@@ -461,6 +461,23 @@ describe("R3351000 the living game's shared shed order", () => {
     expect(m.layer()).toHaveAttribute("data-aura-motes", "48");
   });
 
+  it("R3351000 a render that keeps the same auras still re-measures them, so a board that moved under them is followed", () => {
+    resetIds();
+    resetShedForTests();
+    const fx = fakeSeams();
+    let measures = 0;
+    fx.seams.measure = () => {
+      measures += 1;
+      return { x: 0, y: 0, width: 100, height: 100 };
+    };
+    const view = board([field("p1", "core-014")], []);
+    const m = mount(view, fx);
+    expect(m.auras()).toHaveLength(1);
+    const measured = measures;
+    m.show(view);
+    expect(measures).toBeGreaterThan(measured);
+  });
+
   it("R3351000 pointer moves below the far auras stage re-render and re-measure nothing", () => {
     resetIds();
     resetShedForTests();

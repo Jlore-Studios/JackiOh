@@ -40,14 +40,11 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use jackioh_engine::query::toxic_on;
-    use jackioh_engine::testkit::*;
-
-    use crate::{hits, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TARGET: &str = "stand-in (1) 0/30";
+    const ARMORED: &str = "stand-in (1) 0/30 Armor 1";
+    const ARMOR: i32 = 1;
 
     const ATTACK: i32 = 2;
     const RADIANT_ATTACK: i32 = 4;
@@ -86,6 +83,19 @@ mod tests {
         s.expect_stats(target.as_str(), json!({ "health": 30 }));
     }
 
+    /// R3540003: the hit turns into Toxic after Armor takes its share.
+    fn its_toxic_lands_after_armor(radiant: bool, attack: i32) {
+        let mut s = weapon_board(
+            "fvh083-armor",
+            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "field": [ARMORED] }),
+        );
+        let target = s.unit_at(P2, 1).id;
+        s.attack(ID, target.as_str());
+        assert_eq!(toxic_on(s.card(target.as_str())), attack - ARMOR);
+        s.expect_stats(target.as_str(), json!({ "health": 30 }));
+    }
+
     mod base {
         use super::*;
 
@@ -97,6 +107,11 @@ mod tests {
         #[test]
         fn r3540003_the_damage_it_deals_is_toxic() {
             its_damage_is_toxic(false, ATTACK);
+        }
+
+        #[test]
+        fn r3540003_its_toxic_lands_after_armor() {
+            its_toxic_lands_after_armor(false, ATTACK);
         }
     }
 
@@ -111,6 +126,11 @@ mod tests {
         #[test]
         fn r3540003_the_damage_it_deals_is_toxic() {
             its_damage_is_toxic(true, RADIANT_ATTACK);
+        }
+
+        #[test]
+        fn r3540003_its_toxic_lands_after_armor() {
+            its_toxic_lands_after_armor(true, RADIANT_ATTACK);
         }
     }
 }

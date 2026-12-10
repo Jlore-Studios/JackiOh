@@ -40,13 +40,14 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
+    use crate::scripts::felinors_vs_humans::c112_jilliax_deluxe::tests::fused_with;
 
     const BODY: &str = "stand-in (1) 3/3";
+    /// FvH #112.4 Starpiece Module, the other module fused in.
+    const STARPIECE: &str = "felinorsvshumans-112-4";
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
@@ -67,8 +68,34 @@ mod tests {
         assert_eq!(stats_at(&s, P1, 1), own, "the Pylon itself");
     }
 
+    /// Fused into FvH #112 Jilliax Deluxe for X 2 beside Starpiece Module: the fused card's other Units have
+    /// +`buff`/+`buff`, the fused card none (`fused_aura`), the enemy's none.
+    fn fused_it_powers_every_other_unit(radiant: bool, buff: i32, fused_stats: (i32, i32)) {
+        let mut s = fused_with(&format!("pylon-fused-{radiant}"), radiant, 2, ID, STARPIECE);
+        for player in [P1, P2] {
+            run_as(
+                &mut s,
+                jackioh_engine::effects::summon(json_as(json!({ "defId": BODY }))),
+                player,
+            );
+        }
+        assert_eq!(
+            stats_at(&s, P1, 1),
+            fused_stats,
+            "the fused card: Jilliax, Pylon and Starpiece summed, unbuffed"
+        );
+        assert_eq!(stats_at(&s, P1, 2), (3 + buff, 3 + buff), "your other Unit");
+        assert_eq!(stats_at(&s, P2, 1), (3, 3), "an enemy Unit");
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn fused_into_jilliax_your_other_units_have_plus_1_plus_1() {
+            // 0/1 + Pylon 1/1 + Starpiece 2/2.
+            fused_it_powers_every_other_unit(false, 1, (3, 4));
+        }
 
         #[test]
         fn r5700001_s10_4_your_other_units_have_plus_1_plus_1_it_is_1_1() {
@@ -85,6 +112,12 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn fused_into_jilliax_your_other_units_have_plus_2_plus_2() {
+            // 0/1 + Radiant Pylon 2/2 + Radiant Starpiece 6/6.
+            fused_it_powers_every_other_unit(true, 2, (8, 9));
+        }
 
         #[test]
         fn r5700001_s10_4_your_other_units_have_plus_2_plus_2_it_is_2_2() {

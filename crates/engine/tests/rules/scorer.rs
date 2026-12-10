@@ -1,8 +1,7 @@
 //! The Zephyrs scorer (SPEC §10.7's scorer bullet, R29, §8 #97; BUILD M3-T7).
 //!
-//! This file pins its own small pool (Core, plus a test's cards from other sets and one unshipped set's), so
-//! each ranking is about a fixed state and pool, never the weights (§10.7: "the weights are engine constants,
-//! tested against fixed states"): tuning SCORER_WEIGHTS without reordering the priorities leaves it green.
+//! Each ranking pins a pool and state, never the weights (§10.7: "the weights are engine constants, tested
+//! against fixed states"): retuning SCORER_WEIGHTS without reordering the priorities leaves it green.
 //! The pool is every shipped set (R1446), read off `SHIPPED_SETS`.
 
 use std::cmp::Ordering;
@@ -14,16 +13,10 @@ use jackioh_engine::subsystems::scorer::{
 };
 use jackioh_engine::testkit::*;
 
-use super::fixtures::harness::{new_game, put as put_with, slot};
+use super::fixtures::harness::{new_game, put_at as put, slot};
 
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
-
-fn put(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
-    put_with(state, def_id, at, json!({}))
-}
-
-// The pinned candidate pool.
 
 fn def(name: &str, args: Value) -> CardDef {
     let index = args["index"].clone();
@@ -85,7 +78,7 @@ fn charger() -> CardDef {
         json!({ "index": "10", "cost": 1, "attack": 4, "health": 4, "keywords": [{ "kind": "Charge" }] }),
     )
 }
-/// The pool's best stats per mana; every priority test's control.
+/// Best stats per mana: every priority test's control.
 const BIG_BODY: &str = "sco-big-body";
 fn big_body() -> CardDef {
     def(
@@ -116,7 +109,7 @@ fn vanilla() -> CardDef {
         json!({ "index": "50", "cost": 1, "attack": 2, "health": 2 }),
     )
 }
-/// A spell: no stats, no machine-readable text, so no score.
+/// A spell: no stats or machine-readable text, so no score.
 const CHEAP_SPELL: &str = "sco-spell";
 fn cheap_spell() -> CardDef {
     def("spell", json!({ "index": "60", "cost": 0, "type": "Spell" }))
@@ -176,7 +169,7 @@ fn unshipped() -> CardDef {
     )
 }
 
-/// A 12-health enemy body only Poisonous answers from printed data (§6.1).
+/// A 12-health enemy body only Poisonous answers, from printed data (§6.1).
 const WALL: &str = "sco-wall";
 fn wall() -> CardDef {
     def(
@@ -206,7 +199,6 @@ fn defs() -> Vec<CardDef> {
     defs
 }
 
-/// A fresh game whose catalog is exactly this pool.
 fn game(seed: &str, extra: &[CardDef]) -> GameState {
     let mut state = new_game(seed, None);
     let mut catalog = CardDefs::new();
@@ -219,8 +211,8 @@ fn game(seed: &str, extra: &[CardDef]) -> GameState {
     state
 }
 
-/// R1446: a 1/1 for 1 per shipped set, all at index 7, off `SHIPPED_SETS`. Ids run against catalog order (the
-/// last set's is lowest), so only the id orders them.
+/// R1446: a 1/1 for 1 per shipped set, all at index 7. Ids run against catalog order (the last set's is
+/// lowest), so only the id orders them.
 fn one_of_each_shipped_set() -> Vec<CardDef> {
     SHIPPED_SETS
         .iter()
@@ -302,7 +294,7 @@ mod the_zephyrs_scorer_r29_m3_t7 {
             assert_eq!(compare_scored(after, before), Ordering::Greater);
         }
 
-        // The comparator orders them, not the catalog's hand-over order.
+        // The comparator orders them, not the catalog.
         let mut shuffled: Vec<Scored> = ranked.clone();
         shuffled.reverse();
         shuffled.sort_by(compare_scored);
@@ -400,7 +392,7 @@ mod the_zephyrs_scorer_r29_m3_t7 {
         assert_eq!(low[0].def.id, HEALER);
         assert_eq!(low[0].priority, ScorePriority::Heal);
 
-        // At exactly 10 the hero is not below 10: the heal is worth only its body.
+        // At exactly 10 the hero is not below 10: the heal is worth its body only.
         state.players.p1.hero.health = SCORER_LOW_HEALTH;
         let fine = rank(&state, P1, &no_options());
         assert!(fine.iter().all(|entry| entry.priority != ScorePriority::Heal));
@@ -412,7 +404,7 @@ mod the_zephyrs_scorer_r29_m3_t7 {
         let state = game("scorer-top-three", &[]);
         let ranked = rank(&state, P1, &no_options());
 
-        // Fixed empty state: nothing lethal, no enemy board, hero at full.
+        // Nothing lethal, no enemy board, hero at full.
         assert!(ranked.iter().all(|entry| entry.priority == ScorePriority::Value));
         assert_eq!(
             scored_ids(&ranked),
@@ -441,7 +433,7 @@ mod the_zephyrs_scorer_r29_m3_t7 {
         let state = game("scorer-radiant", &[]);
 
         assert_eq!(rank(&state, P1, &no_options())[0].def.id, BIG_BODY);
-        // The sleeper is a 0/1 with a 20/20 radiant face: radiant picks put it first (§5.2).
+        // The sleeper, a 0/1 with a 20/20 radiant face, leads radiant picks (§5.2).
         assert_eq!(rank(&state, P1, &radiant_picks())[0].def.id, SLEEPER);
         assert_eq!(
             scored_ids(&top_three(&state, P1, &radiant_picks())),
@@ -487,7 +479,7 @@ mod r1446_the_perfect_pool {
         {
             let _preview = preview_sets(&[SetName::Boss]);
             assert!(in_pool());
-            // A 9/9 for 1, the pool's best stats per mana, ranks first once in.
+            // A 9/9 for 1, the pool's best stats per mana, ranks first.
             assert_eq!(rank(&state, P1, &no_options())[0].def.id, UNSHIPPED);
         }
         assert!(!in_pool());
@@ -496,8 +488,8 @@ mod r1446_the_perfect_pool {
 
     #[test]
     fn r1446_a_card_from_outside_core_ranks_first_when_only_it_enables_lethal() {
-        // A Classic 5/1 Charge for 1. p2 at 5, no boards: the Core 4/4 Charge is 1 short and the 5-cost one
-        // past 4 mana, so only this is lethal.
+        // A Classic 5/1 Charge for 1. p2 at 5, no boards: the Core 4/4 Charge is 1 short, the 5-cost one past
+        // 4 mana, so only this is lethal.
         const CLASSIC_CHARGER: &str = "sco-classic-charger";
         let classic_charger = def(
             "classic-charger",
@@ -522,8 +514,7 @@ mod r1446_the_perfect_pool {
 
     #[test]
     fn r1446_radiant_picks_score_the_radiant_face_of_a_card_of_any_shipped_set() {
-        // A Classic+ 0/1 with a 40/40 Radiant face: low on base, first on radiant picks, past the Core
-        // sleeper's 20/20.
+        // A Classic+ 0/1 with a 40/40 Radiant face: low on base, first on radiant picks, past the Core 20/20.
         const PLUS_SLEEPER: &str = "sco-plus-sleeper";
         let plus_sleeper = def(
             "plus-sleeper",
@@ -564,7 +555,7 @@ mod r1446_the_perfect_pool {
         let mut by_id = order.clone();
         by_id.sort();
         assert_eq!(order, by_id);
-        // …and the catalog handed them over set by set, the other way: not the query's order.
+        // …and the catalog handed them over the other way: not the query's order.
         let handed: Vec<String> = candidate_defs()
             .iter()
             .filter(|entry| entry.id.starts_with("sco-shipped-"))
@@ -575,9 +566,8 @@ mod r1446_the_perfect_pool {
 }
 
 /// R5183000 (issue #5242): the board's hits on the enemy hero, and a Charge candidate's, are one series
-/// against the hero's own Armor, smallest first, each hit it meets wearing 1 off it, as the pipeline does. A
-/// grant's or modifier's Armor stays whole; a Pierce hit neither meets nor wears it. Defs join via `game`,
-/// not `pool`.
+/// against the hero's own Armor, smallest first, each hit it meets wearing 1 off it. A grant's or
+/// modifier's Armor stays whole; a Pierce hit neither meets nor wears it.
 mod r5183000_the_armor_wears_hit_by_hit {
     use super::*;
 
@@ -604,7 +594,7 @@ mod r5183000_the_armor_wears_hit_by_hit {
             json!({ "index": "14", "attack": 0, "health": 1, "keywords": [{ "kind": "Charge" }] }),
         )
     }
-    /// The issue's (4)-cost 4-attack Charge: all 4 of the viewer's mana.
+    /// The issue's (4)-cost 4-attack Charge.
     const COSTLY_CHARGER: &str = "sco-costly-charger";
     fn costly_charger() -> CardDef {
         def(
@@ -641,8 +631,7 @@ mod r5183000_the_armor_wears_hit_by_hit {
     fn r5183000_hits_of_1_and_5_into_3_armor_deal_3_smallest_first() {
         let mut state = game("r5183000-smallest-first", &[one_attack(), five_attack()]);
         state.players.p2.hero.armor = 3;
-        // In board order the 5 goes first (2, then 0); smallest first, the 1 wears the Armor to 2 and the 5
-        // deals 3.
+        // In board order the 5 goes first (2, then 0); smallest first, the 1 wears Armor to 2, the 5 deals 3.
         put(&mut state, FIVE_ATTACK, slot(P1, Row::Units, 1));
         put(&mut state, ONE_ATTACK, slot(P1, Row::Units, 2));
         assert_eq!(projected_board_damage(&state, P1), 3);
@@ -691,7 +680,7 @@ mod r5183000_the_armor_wears_hit_by_hit {
                 state
             };
 
-            // The 2 wears the Armor to 1, and the 4 then deals 3.
+            // The 2 wears the Armor to 1; the 4 deals 3.
             let state = at(3);
             for charger in [CHARGER, COSTLY_CHARGER] {
                 assert_eq!(
@@ -724,7 +713,7 @@ mod r5183000_the_armor_wears_hit_by_hit {
         state.players.p2.hero.armor = 2;
         assert_eq!(priority_of(&state, ZERO_CHARGER), ScorePriority::Lethal);
 
-        // Without a dry run the printed body counts only if it adds to the board's damage; 0 adds nothing.
+        // Without a dry run the printed body counts only if it adds to the board's damage.
         state.phase = Phase::Setup;
         assert_ne!(priority_of(&state, ZERO_CHARGER), ScorePriority::Lethal);
     }

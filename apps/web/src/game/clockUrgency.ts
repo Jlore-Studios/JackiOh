@@ -23,11 +23,16 @@ export type TurnClockUrgency = {
 
 export const NO_URGENCY: TurnClockUrgency = { level: "none", side: null, secondsLeft: null };
 
+/** R439, R6224000: the level of a running clock with `remainingMs` left. */
+export function urgencyLevelFor(remainingMs: number): TurnClockUrgencyLevel {
+  if (remainingMs > TURN_CLOCK_FINAL_MS) return "none";
+  return remainingMs > TURN_CLOCK_LAST_MS ? "final" : "last10";
+}
+
 /** R439: a running turn clock at or under 30 seconds is "final", at or under 10 it is "last10". */
 export function turnClockUrgency(line: ClockLine | null): TurnClockUrgencyLevel {
   if (line === null || line.kind !== "turn" || line.paused || line.remainingMs === null) return "none";
-  if (line.remainingMs > TURN_CLOCK_FINAL_MS) return "none";
-  return line.remainingMs > TURN_CLOCK_LAST_MS ? "final" : "last10";
+  return urgencyLevelFor(line.remainingMs);
 }
 
 /** Whole seconds left, as the readout prints them (rounded up, never negative). */

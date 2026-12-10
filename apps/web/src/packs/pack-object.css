@@ -33,6 +33,11 @@
   width: min(40vw, 12rem);
 }
 
+/* The storefront hero's (#5818): larger than the shelf, under the hero's own name size. */
+.pack-object[data-size="hero"] {
+  width: min(70vw, 15rem);
+}
+
 /* ---------------------------------------------------------------------------- colors per pack --- */
 
 .pack-object[data-pack="Core"] {
@@ -231,6 +236,10 @@
 
 .pack-object[data-size="shelf"] .pack-object__name {
   font-size: 0.8rem;
+}
+
+.pack-object[data-size="hero"] .pack-object__name {
+  font-size: var(--type-2xl);
 }
 
 /* The crimped seals: foil pinched in ridges, the top one the strip that tears off. */

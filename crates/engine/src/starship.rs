@@ -105,6 +105,15 @@ pub fn dormant_starship_of(state: &GameState, player: PlayerId) -> Option<&CardI
     dormant_starships_of(state, player).into_iter().next()
 }
 
+/// R6216004: a Starship's strength, its pieces' printed Costs summed.
+pub fn pieces_mana(state: &GameState, card: &CardInstance) -> i32 {
+    starship_pieces_of(card)
+        .iter()
+        .filter_map(|piece| crate::catalog::find_def(Some(state), &piece.def_id))
+        .map(crate::catalog::query_cost)
+        .sum()
+}
+
 /// R1852005 (#137 Starfleet Commander): `player` has a Dormant Starship.
 pub fn building_a_ship(state: &GameState, player: PlayerId) -> bool {
     dormant_starship_of(state, player).is_some()

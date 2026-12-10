@@ -92,12 +92,8 @@ pub fn script_v0_6_13h() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script_v0_6_13h};
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const FRAGILE: &str = "stand-in (1) 0/1";
     const EQUAL: &str = "stand-in (1) 1/1";
     const WALL: &str = "stand-in (1) 0/3";
@@ -189,6 +185,31 @@ mod tests {
             s.attack(&whelp, s.unit_at(P2, 2));
             assert_eq!(evolved_events(&s), 1);
             s.expect_stats(&whelp, json!({ "attack": 10, "health": 9 }));
+        }
+
+        /// R42: the killer must be this card; an ally's kill beside it evolves nothing, on either face.
+        #[test]
+        fn an_allys_kill_does_not_evolve_it() {
+            crate::register_all();
+            for radiant in [false, true] {
+                let mut s = scenario(json!({
+                    "p1": {
+                        "hand": [VANILLA],
+                        "field": [{ "def": ID, "radiant": radiant }, VANILLA],
+                        "library": crate::filler(4),
+                    },
+                    "p2": { "hand": [VANILLA], "field": [FRAGILE], "library": crate::filler(4) },
+                }));
+                let whelp = s.unit_at(P1, 1);
+                let ally = s.unit_at(P1, 2);
+                let foe = s.unit_at(P2, 1);
+                s.attack(&ally, &foe);
+                s.expect_in_zone(&foe, "graveyard");
+                assert_ne!(s.card(&whelp).evolved, Some(true), "radiant {radiant}");
+                let (attack, health) = if radiant { (4, 2) } else { (2, 1) };
+                s.expect_stats(&whelp, json!({ "attack": attack, "health": health }));
+                assert_eq!(evolved_events(&s), 0, "radiant {radiant}");
+            }
         }
     }
 

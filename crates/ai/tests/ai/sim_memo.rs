@@ -1,7 +1,7 @@
-//! R3575603: a decision keeps the expensive steps it simulated (`SimMemo`, the ones it pays more than a
-//! node for) and answers the same step from the same state again without the engine, as the engine
-//! would answer it, its nonce record rebuilt, and charging the same nodes. Zephyrs (core-097) is an
-//! expensive card: its play ranks every shipped card (R29).
+//! R3575603: a decision keeps the expensive steps it simulated (`SimMemo`, those costing more than a
+//! node) and answers the same step from the same state again without the engine, as the engine would,
+//! its nonce record rebuilt, charging the same nodes. Zephyrs (core-097) is expensive: its play ranks
+//! every shipped card (R29).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -48,7 +48,7 @@ fn r3575603_an_expensive_step_taken_again_is_answered_as_the_engine_answers_it()
     assert_eq!(counter.used() - after_first, after_first, "the same nodes again");
     assert_eq!(counter.sim_memo().map(SimMemo::len), Some(1), "kept once");
 
-    // The same step on a fresh decision's counter at the same count is what the engine answers.
+    // The same step on a fresh counter at the same count is what the engine answers.
     let fresh = create_node_counter(AI_BUDGET.nodes, None);
     for _ in 0..after_first {
         assert!(fresh.take());

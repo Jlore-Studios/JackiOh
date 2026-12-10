@@ -22,7 +22,7 @@ use crate::rules::fixtures::call_to_chaos_meditative::{
 };
 use crate::rules::fixtures::call_to_chaos_plus::{chaos_plus_catalog, core95, immutable, plus, trap};
 use crate::rules::fixtures::harness::{
-    act_ok, events_of_type, ids_of, in_hand, json_of, live, new_game, put, set_library, slot,
+    act_ok, events_of_type, ids_of, in_hand, json_of, live, new_game, put_at, set_library, slot,
 };
 
 fn scripts(cry: Hook) -> CardScripts {
@@ -660,7 +660,7 @@ mod r1242_the_hand_fusion {
         assert_eq!(made.cost_mod, 0);
         assert_eq!(made.cost_override, Some(CHAOS_MED_COST));
         // Copying a field card leaves it there; copying no card is nothing.
-        let unit = put(&mut state, "fx-5", slot(P1, Row::Units, 2), json!({}));
+        let unit = put_at(&mut state, "fx-5", slot(P1, Row::Units, 2));
         run(
             &mut state,
             add_to_hand(AddToHandArgs {
@@ -744,7 +744,7 @@ mod the_other_entries {
     #[test]
     fn entries_jade_and_golem_summon_their_tokens_by_index() {
         let mut state = game("tokens", None, None);
-        put(&mut state, "fx-1", slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
         let jade = run(&mut state, entry("jade"), None);
         let golem = run(&mut state, entry("golem"), None);
         assert_eq!(
@@ -779,10 +779,10 @@ mod the_other_entries {
     #[test]
     fn r1244_every_enemy_permanent_bounced_and_each_that_reached_a_hand_nerfed_once() {
         let mut state = game("bounce", None, None);
-        let unit = put(&mut state, "fx-2", slot(P2, Row::Units, 1), json!({}));
-        let face_down = put(&mut state, &trap.id, slot(P2, Row::Backrow, 1), json!({}));
-        let token = put(&mut state, &GOLEM.id, slot(P2, Row::Units, 2), json!({}));
-        let mine = put(&mut state, "fx-3", slot(P1, Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, "fx-2", slot(P2, Row::Units, 1));
+        let face_down = put_at(&mut state, &trap.id, slot(P2, Row::Backrow, 1));
+        let token = put_at(&mut state, &GOLEM.id, slot(P2, Row::Units, 2));
+        let mine = put_at(&mut state, "fx-3", slot(P1, Row::Units, 1));
         let events = run(&mut state, entry("bounce"), None);
         assert_eq!(
             sorted(strings_of(&field_of(

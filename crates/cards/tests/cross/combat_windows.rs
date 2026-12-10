@@ -9,6 +9,7 @@
 //!  - R220, R212: a declared attack resolves only while it stands as declared (a trap answering a window trap
 //!    fires inside step 4's window, fixtures); ordinary triggers meet the board as it stood when declared.
 
+use jackioh_engine::collect_events;
 use jackioh_engine::testkit::*;
 
 use super::{fixture, register_fixture_script};
@@ -45,10 +46,7 @@ fn setup(opts: Value) -> Scenario {
 }
 
 fn count(s: &Scenario, type_: GameEventType) -> usize {
-    s.events()
-        .iter()
-        .filter(|event| event.event_type() == type_)
-        .count()
+    s.events().iter().filter(|event| event.event_type() == type_).count()
 }
 
 fn exertion_json(s: &Scenario, card: &CardInstance) -> Value {
@@ -59,12 +57,7 @@ fn keyword_kinds(s: &Scenario, card: &CardInstance) -> Vec<String> {
     s.stats(card)
         .keywords
         .iter()
-        .map(|k| {
-            serde_json::to_value(k).unwrap()["kind"]
-                .as_str()
-                .unwrap_or_default()
-                .to_string()
-        })
+        .map(|k| serde_json::to_value(k).unwrap()["kind"].as_str().unwrap_or_default().to_string())
         .collect()
 }
 
@@ -296,10 +289,7 @@ mod s5_1_r44_r152_my_pawn_and_the_ai_turn_it_hands_over {
         assert_eq!(s.state().turn, 11);
         assert_eq!(s.state().active, PlayerId::P1);
         assert!(!s.state().players.p1.ai_turn);
-        assert_eq!(
-            exertion_json(&s, &sorcerer),
-            json!({ "attacked": false, "switched": false })
-        );
+        assert_eq!(exertion_json(&s, &sorcerer), json!({ "attacked": false, "switched": false }));
     }
 
     #[test]
@@ -329,15 +319,7 @@ mod s5_1_r44_r152_my_pawn_and_the_ai_turn_it_hands_over {
         let draws = s
             .events()
             .iter()
-            .filter(|event| {
-                matches!(
-                    event,
-                    GameEvent::Drawn {
-                        player: PlayerId::P1,
-                        ..
-                    }
-                )
-            })
+            .filter(|event| matches!(event, GameEvent::Drawn { player: PlayerId::P1, .. }))
             .count();
         assert_eq!(kills, 1);
         assert_eq!(draws, 2);
@@ -372,13 +354,7 @@ mod s5_1_r44_r152_my_pawn_and_the_ai_turn_it_hands_over {
             .count();
         assert_eq!(vanilla_plays, 1);
         s.expect_health("p2", 5);
-        assert_eq!(
-            s.pile("p1", "library")
-                .iter()
-                .filter(|card| card.def_id == VANILLA)
-                .count(),
-            3
-        );
+        assert_eq!(s.pile("p1", "library").iter().filter(|card| card.def_id == VANILLA).count(), 3);
     }
 }
 
@@ -403,12 +379,7 @@ fn set_trap(s: &mut Scenario, def_id: &str, player: PlayerId, lane: i32) -> Card
     let row = Row::Backrow;
     let state = s.state_mut();
     let mut card = new_instance(state, def_id, player, Zone::Hand { player });
-    if !zones::place_on_field(
-        state,
-        &mut card,
-        ZoneRef { player, row, lane },
-        Default::default(),
-    ) {
+    if !zones::place_on_field(state, &mut card, ZoneRef { player, row, lane }, Default::default()) {
         panic!("could not place {def_id}");
     }
     let live = find_instance_mut(state, &card.id).unwrap_or_else(|| panic!("could not place {def_id}"));
@@ -418,12 +389,9 @@ fn set_trap(s: &mut Scenario, def_id: &str, player: PlayerId, lane: i32) -> Card
 
 fn unforced_declaration(event: &GameEvent) -> Option<(&String, &String)> {
     match event {
-        GameEvent::AttackDeclared {
-            attacker_id,
-            target_id,
-            forced: false,
-            ..
-        } => Some((attacker_id, target_id)),
+        GameEvent::AttackDeclared { attacker_id, target_id, forced: false, .. } => {
+            Some((attacker_id, target_id))
+        }
         _ => None,
     }
 }
@@ -450,16 +418,12 @@ fn vaporize() -> Script {
 fn shatter() -> Script {
     Script {
         triggers: vec![
-            TriggerDef::new(
-                "edge-r6-shatter",
-                &[GameEventType::AttackDeclared],
-                |_ctx, event| match event {
-                    GameEvent::AttackDeclared { target_id, .. } => vec![effects::destroy(json_as(json!({
-                        "target": { "of": "instance", "instanceId": target_id }
-                    })))],
-                    _ => vec![],
-                },
-            )
+            TriggerDef::new("edge-r6-shatter", &[GameEventType::AttackDeclared], |_ctx, event| match event {
+                GameEvent::AttackDeclared { target_id, .. } => vec![effects::destroy(json_as(json!({
+                    "target": { "of": "instance", "instanceId": target_id }
+                })))],
+                _ => vec![],
+            })
             .with_when(|_ctx, event| {
                 unforced_declaration(event).is_some_and(|(_, target_id)| !target_id.starts_with("hero-"))
             }),
@@ -511,11 +475,9 @@ fn defector() -> Script {
 fn swapper() -> Script {
     Script {
         triggers: vec![
-            TriggerDef::new(
-                "edge-r6-swapper",
-                &[GameEventType::AttackDeclared],
-                |_ctx, _event| vec![effects::swap(json_as(json!({ "what": "board" })))],
-            )
+            TriggerDef::new("edge-r6-swapper", &[GameEventType::AttackDeclared], |_ctx, _event| {
+                vec![effects::swap(json_as(json!({ "what": "board" })))]
+            })
             .with_when(|_ctx, event| unforced_declaration(event).is_some()),
         ],
         ..Script::default()
@@ -650,10 +612,7 @@ mod r220_s4_2_step_5_resolves_the_attack_only_as_it_was_declared {
         assert_eq!(s.card(&sorcerer).controller, PlayerId::P2);
         s.expect_health("p2", 20);
         // The attacker changed sides: R171 gives it a fresh exertion for p2, and nothing spends it.
-        assert_eq!(
-            exertion_json(&s, &sorcerer),
-            json!({ "attacked": false, "switched": false })
-        );
+        assert_eq!(exertion_json(&s, &sorcerer), json!({ "attacked": false, "switched": false }));
     }
 
     #[test]
@@ -681,10 +640,7 @@ mod r220_s4_2_step_5_resolves_the_attack_only_as_it_was_declared {
         assert_eq!(s.card(&sorcerer).damage, 0);
         // The attacker stayed p1's, so its exertion stays spent (R44); the changed target has a fresh one (R171).
         assert!(s.card(&sorcerer).exertion.attacked);
-        assert_eq!(
-            exertion_json(&s, &vanilla),
-            json!({ "attacked": false, "switched": false })
-        );
+        assert_eq!(exertion_json(&s, &vanilla), json!({ "attacked": false, "switched": false }));
     }
 
     #[test]
@@ -712,14 +668,8 @@ mod r220_s4_2_step_5_resolves_the_attack_only_as_it_was_declared {
         )));
         assert_eq!(count(&s, GameEventType::Damage), 0);
         s.expect_in_zone(&vanilla, "field");
-        assert_eq!(
-            exertion_json(&s, &sorcerer),
-            json!({ "attacked": false, "switched": false })
-        );
-        assert_eq!(
-            exertion_json(&s, &vanilla),
-            json!({ "attacked": false, "switched": false })
-        );
+        assert_eq!(exertion_json(&s, &sorcerer), json!({ "attacked": false, "switched": false }));
+        assert_eq!(exertion_json(&s, &vanilla), json!({ "attacked": false, "switched": false }));
     }
 
     #[test]
@@ -830,20 +780,14 @@ mod r176_the_hero_my_pawn_projects_is_the_one_the_combat_leaves {
 
 fn fixture_unit(s: &mut Scenario, id: &str, script: Script, stats: AttackHealth) {
     let face = json!({ "attack": stats.attack, "health": stats.health, "keywords": [], "text": id });
-    s.state_mut()
-        .transient_defs
-        .insert(id.to_string(), fixture_def(id, "Unit", face));
+    s.state_mut().transient_defs.insert(id.to_string(), fixture_def(id, "Unit", face));
     register_fixture_script(id, script);
 }
 
 fn place_unit(s: &mut Scenario, def_id: &str, player: PlayerId, lane: i32) -> CardInstance {
     let state = s.state_mut();
     let mut card = new_instance(state, def_id, player, Zone::Hand { player });
-    let slot = ZoneRef {
-        player,
-        row: Row::Units,
-        lane,
-    };
+    let slot = ZoneRef { player, row: Row::Units, lane };
     if !zones::place_on_field(state, &mut card, slot, Default::default()) {
         panic!("could not place {def_id}");
     }
@@ -855,11 +799,9 @@ fn place_unit(s: &mut Scenario, def_id: &str, player: PlayerId, lane: i32) -> Ca
 fn watcher() -> Script {
     Script {
         triggers: vec![
-            TriggerDef::new(
-                "edge-r7-watcher",
-                &[GameEventType::AttackDeclared],
-                |_ctx, _event| vec![effects::draw(json_as(json!({ "count": 1 })))],
-            )
+            TriggerDef::new("edge-r7-watcher", &[GameEventType::AttackDeclared], |_ctx, _event| {
+                vec![effects::draw(json_as(json!({ "count": 1 })))]
+            })
             .with_when(|_ctx, event| unforced_declaration(event).is_some()),
         ],
         ..Script::default()
@@ -869,11 +811,9 @@ fn watcher() -> Script {
 fn caller() -> Script {
     Script {
         triggers: vec![
-            TriggerDef::new(
-                "edge-r7-caller",
-                &[GameEventType::AttackDeclared],
-                |_ctx, _event| vec![effects::summon(json_as(json!({ "defId": "edge-r7-watcher" })))],
-            )
+            TriggerDef::new("edge-r7-caller", &[GameEventType::AttackDeclared], |_ctx, _event| {
+                vec![effects::summon(json_as(json!({ "defId": "edge-r7-watcher" })))]
+            })
             .with_when(|_ctx, event| unforced_declaration(event).is_some()),
         ],
         ..Script::default()
@@ -893,12 +833,7 @@ mod r212_a_declaration_is_answered_as_the_board_stood_when_it_was_declared {
             "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
             "p2": { "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
         }));
-        fixture_unit(
-            &mut s,
-            "edge-r7-watcher",
-            watcher(),
-            AttackHealth { attack: 2, health: 2 },
-        );
+        fixture_unit(&mut s, "edge-r7-watcher", watcher(), AttackHealth { attack: 2, health: 2 });
         fixture(&mut s, "edge-r6-defector", CardType::Trap, defector(), None);
         let watcher_card = place_unit(&mut s, "edge-r7-watcher", PlayerId::P2, 2);
         set_trap(&mut s, "edge-r6-defector", PlayerId::P1, 1);
@@ -909,14 +844,7 @@ mod r212_a_declaration_is_answered_as_the_board_stood_when_it_was_declared {
         s.attack(&sorcerer, &watcher_card);
 
         assert_eq!(s.card(&watcher_card).controller, PlayerId::P1);
-        let drawn: Vec<PlayerId> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Drawn { player, .. } => Some(*player),
-                _ => None,
-            })
-            .collect();
+        let drawn: Vec<PlayerId> = collect_events!(s.events(), GameEvent::Drawn { player, .. } => *player);
         assert_eq!(drawn, [PlayerId::P2]);
         assert_eq!(s.hand("p2").len(), p2_hand + 1);
         assert_eq!(s.hand("p1").len(), p1_hand);
@@ -930,12 +858,7 @@ mod r212_a_declaration_is_answered_as_the_board_stood_when_it_was_declared {
             "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
             "p2": { "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
         }));
-        fixture_unit(
-            &mut s,
-            "edge-r7-watcher",
-            watcher(),
-            AttackHealth { attack: 2, health: 2 },
-        );
+        fixture_unit(&mut s, "edge-r7-watcher", watcher(), AttackHealth { attack: 2, health: 2 });
         fixture(&mut s, "edge-r7-caller", CardType::Trap, caller(), None);
         set_trap(&mut s, "edge-r7-caller", PlayerId::P2, 1);
         let sorcerer = must(s.unit("p1", 1), "p1's Twisted Sorcerer");
@@ -943,10 +866,7 @@ mod r212_a_declaration_is_answered_as_the_board_stood_when_it_was_declared {
 
         s.attack(&sorcerer, "hero");
 
-        assert_eq!(
-            s.unit("p2", 1).map(|c| c.def_id),
-            Some("edge-r7-watcher".to_string())
-        );
+        assert_eq!(s.unit("p2", 1).map(|c| c.def_id), Some("edge-r7-watcher".to_string()));
         assert_eq!(count(&s, GameEventType::Drawn), 0);
         assert_eq!(s.hand("p2").len(), p2_hand);
         s.expect_health("p2", 25);
@@ -1010,17 +930,13 @@ mod r176_a_lifesteal_strike_back_heals_all_it_deals_it_never_tramples {
 fn prick() -> Script {
     Script {
         triggers: vec![
-            TriggerDef::new(
-                "cw8-prick",
-                &[GameEventType::AttackDeclared],
-                |_ctx, event| match event {
-                    GameEvent::AttackDeclared { attacker_id, .. } => vec![effects::damage(json_as(json!({
-                        "to": { "of": "instance", "instanceId": attacker_id },
-                        "amount": 1,
-                    })))],
-                    _ => vec![],
-                },
-            )
+            TriggerDef::new("cw8-prick", &[GameEventType::AttackDeclared], |_ctx, event| match event {
+                GameEvent::AttackDeclared { attacker_id, .. } => vec![effects::damage(json_as(json!({
+                    "to": { "of": "instance", "instanceId": attacker_id },
+                    "amount": 1,
+                })))],
+                _ => vec![],
+            })
             .with_when(|_ctx, event| unforced_declaration(event).is_some()),
         ],
         ..Script::default()
@@ -1056,22 +972,18 @@ fn snap() -> Script {
 fn ask_prick() -> Script {
     Script {
         triggers: vec![
-            TriggerDef::new(
-                "cw8-ask-prick",
-                &[GameEventType::AttackDeclared],
-                |_ctx, event| {
-                    let attacker_id = match event {
-                        GameEvent::AttackDeclared { attacker_id, .. } => attacker_id.clone(),
-                        _ => String::new(),
-                    };
-                    vec![effects::choose_mode(json_as(json!({
-                        "options": ["ok"],
-                        "step": "answered",
-                        "prompt": "cw8-ask-prick: a question",
-                        "data": { "attackerId": attacker_id },
-                    })))]
-                },
-            )
+            TriggerDef::new("cw8-ask-prick", &[GameEventType::AttackDeclared], |_ctx, event| {
+                let attacker_id = match event {
+                    GameEvent::AttackDeclared { attacker_id, .. } => attacker_id.clone(),
+                    _ => String::new(),
+                };
+                vec![effects::choose_mode(json_as(json!({
+                    "options": ["ok"],
+                    "step": "answered",
+                    "prompt": "cw8-ask-prick: a question",
+                    "data": { "attackerId": attacker_id },
+                })))]
+            })
             .with_when(|_ctx, event| unforced_declaration(event).is_some()),
         ],
         resume: [(

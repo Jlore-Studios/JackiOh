@@ -1,4 +1,4 @@
-//! M+ #12 Living Armor Potion (SPEC §8.9 row 12, BUILD M11 row M+ 12, §4.4).
+//! Meditative+ #12 Living Armor Potion (SPEC §8.9 row 12, R384, R5183000, R5183003, R767000).
 //! Activate in main phase (§6.2, R384): base tributes self (C #84); Radiant stays. The Armor is the hero's
 //! to keep (`gain_hero_armor`), which each hit wears (R5183000, R5183003); `script_kept_5183` keeps Core
 //! #98 Armor Up's `heroArmor` modifier expiring nextTurnOf (R757, R767000). Via param (R386).
@@ -63,13 +63,9 @@ pub fn script_kept_5183() -> CardScripts {
 mod tests {
     use super::ID;
     use jackioh_engine::damage::hero_armor_of;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-
-    const STOCKPILE: &str = "core-005";
     const FILLER: &str = "core-010";
-    const MENACE: &str = "core-019";
     const X: &str = "core-020";
 
     fn game(seed: &str, p1: Value, p2: Value) -> Scenario {
@@ -84,6 +80,9 @@ mod tests {
         let potion = s.card(id).id.clone();
         s.activate(potion.as_str(), json!({}));
     }
+
+    mod base {
+        use super::*;
 
     #[test]
     fn activates_the_turn_it_lands_and_is_tributed() {
@@ -125,7 +124,7 @@ mod tests {
 
     #[test]
     fn r5183003_the_kept_script_s_armor_is_gone_at_your_next_start_of_turn() {
-        crate::under_kept(ID, super::script_kept_5183(), || {
+        crate::under_kept(ID, super::super::script_kept_5183(), || {
             let mut s = game("m+012-gone", json!({ "field": [ID], "hand": [STOCKPILE] }), json!({}));
             activate(ID, &mut s);
             assert_eq!(hero_armor_of(s.state(), P1), 5);
@@ -137,13 +136,33 @@ mod tests {
     }
 
     #[test]
-    fn armor_reads_through_param() {
+    fn r386_armor_reads_through_param() {
         // A card in hand, so the turn does not end with the potion gone (§2.5).
         let mut s = game("m+012-param", json!({ "field": [ID], "hand": [FILLER] }), json!({}));
         let potion = s.unit(P1, 1).expect("the potion").id.clone();
         set_param(s.card_mut(&potion), "armor", 3);
         s.activate(potion.as_str(), json!({}));
         assert_eq!(hero_armor_of(s.state(), P1), 3);
+    }
+    }
+
+    mod radiant {
+        use super::*;
+
+    #[test]
+    fn r5183003_radiant_armor_absorbs_a_hit_and_wears() {
+        let mut s = game(
+            "m+012-radiant-hits",
+            json!({ "field": [{ "def": ID, "radiant": true }], "hand": [STOCKPILE] }),
+            json!({ "field": [MENACE] }),
+        );
+        activate(ID, &mut s);
+        assert_eq!(hero_armor_of(s.state(), P1), 5);
+        s.end_turn();
+        assert_eq!(hero_armor_of(s.state(), P1), 5);
+        s.attack(MENACE, "hero");
+        s.expect_health(P1, 26);
+        assert_eq!(hero_armor_of(s.state(), P1), 4, "the hit wore 1 off it");
     }
 
     #[test]
@@ -164,5 +183,6 @@ mod tests {
         activate(ID, &mut s);
         assert_eq!(hero_armor_of(s.state(), P1), 10);
         assert!(s.state().players.p1.mods.is_empty());
+    }
     }
 }

@@ -1,4 +1,4 @@
-//! M+ #17 Dogpile (SPEC §8.9 row 17, BUILD M11 row M+ 17, R381, R1178002). The designer's "Pile On",
+//! Meditative+ #17 Dogpile (SPEC §8.9 row 17, R81, R1180005, R1180006, R381, R1178002). The designer's "Pile On",
 //! renamed because Classic #60 holds the name.
 //! Played: damage to a declared enemy Unit or hero (R81). Hand/deck trigger on cardResolved (R1180005,
 //! §10.5 step 7, R464): casts at the targeted enemy (§6.3 Cast, R70); read via param.
@@ -56,16 +56,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const TRUE_STRIKE: &str = "core-044";
     const TWINSPELL: &str = "core-079";
-    const STOCKPILE: &str = "core-005";
     const BOOK_OF_HEAL: &str = "classic-003";
-    const MENACE: &str = "core-019";
     const TOKEN_MAN: &str = "core-015";
     const FILLER: &str = "core-008";
     const CLONE_MACHINE: &str = "core-033";
@@ -106,8 +100,11 @@ mod tests {
             .collect()
     }
 
+    mod base {
+        use super::*;
+
     #[test]
-    fn played_it_deals_2_to_a_declared_enemy_unit() {
+    fn r1180005_played_it_deals_2_to_a_declared_enemy_unit() {
         let mut s = game("m+017-unit", json!({ "hand": [ID] }), json!({ "field": [MENACE] }));
         let menace = s.unit(P2, 1).expect("the menace");
         s.play(ID, json!({ "targets": pick::instance(&menace) }));
@@ -115,7 +112,7 @@ mod tests {
     }
 
     #[test]
-    fn played_it_deals_2_to_the_enemy_hero() {
+    fn r1180005_played_it_deals_2_to_the_enemy_hero() {
         let mut s = game("m+017-hero", json!({ "hand": [ID] }), json!({}));
         s.play(ID, json!({ "targets": pick::hero(P2) }));
         assert_eq!(health(&s, P2), 28);
@@ -253,31 +250,12 @@ mod tests {
     }
 
     #[test]
-    fn damage_reads_through_param() {
+    fn r386_damage_reads_through_param() {
         let mut s = game("m+017-param", json!({ "hand": [TRUE_STRIKE, ID] }), json!({}));
         let dogpile = s.card(ID).id.clone();
         set_param(s.card_mut(&dogpile), "damage", 3);
         s.play(TRUE_STRIKE, json!({ "targets": pick::hero(P2) }));
         assert_eq!(hits_on(&s, "hero-p2"), vec![4, 3]);
-    }
-
-    #[test]
-    fn radiant_it_deals_4() {
-        let mut s = game(
-            "m+017-radiant",
-            json!({ "hand": [TRUE_STRIKE, { "def": ID, "radiant": true }] }),
-            json!({}),
-        );
-        s.play(TRUE_STRIKE, json!({ "targets": pick::hero(P2) }));
-        assert_eq!(hits_on(&s, "hero-p2"), vec![4, 4]);
-    }
-
-    #[test]
-    fn radiant_played_it_deals_4() {
-        let radiant = json!({ "hand": [{ "def": ID, "radiant": true }] });
-        let mut s = game("m+017-radiant-played", radiant, json!({}));
-        s.play(ID, json!({ "targets": pick::hero(P2) }));
-        assert_eq!(health(&s, P2), 26);
     }
 
     /// R1180006, fuzz seeds 934, 2632, 2995, 5204: Core #33 Unstable Clone Machine shuffles 3 copies of
@@ -304,5 +282,54 @@ mod tests {
         assert_eq!(cast, cap);
         assert!(s.state().result.is_none());
         s.end_turn();
+    }
+    }
+
+    mod radiant {
+        use super::*;
+
+    #[test]
+    fn r1180005_radiant_answered_it_deals_4() {
+        let mut s = game(
+            "m+017-radiant",
+            json!({ "hand": [TRUE_STRIKE, { "def": ID, "radiant": true }] }),
+            json!({}),
+        );
+        s.play(TRUE_STRIKE, json!({ "targets": pick::hero(P2) }));
+        assert_eq!(hits_on(&s, "hero-p2"), vec![4, 4]);
+    }
+
+    #[test]
+    fn r1180005_radiant_answered_from_your_deck_it_deals_4() {
+        let mut s = game(
+            "m+017-radiant-deck",
+            json!({ "hand": [TRUE_STRIKE], "library": [{ "def": ID, "radiant": true }, FILLER, FILLER] }),
+            json!({}),
+        );
+        s.play(TRUE_STRIKE, json!({ "targets": pick::hero(P2) }));
+        assert_eq!(hits_on(&s, "hero-p2"), vec![4, 4]);
+        assert_eq!(dogpiles_in(&s, P1, "library"), 0);
+        assert_eq!(dogpiles_in(&s, P1, "graveyard"), 1);
+    }
+
+    #[test]
+    fn r1180005_radiant_played_it_deals_4() {
+        let radiant = json!({ "hand": [{ "def": ID, "radiant": true }] });
+        let mut s = game("m+017-radiant-played", radiant, json!({}));
+        s.play(ID, json!({ "targets": pick::hero(P2) }));
+        assert_eq!(health(&s, P2), 26);
+    }
+
+    #[test]
+    fn r1180005_radiant_played_it_deals_4_to_a_declared_enemy_unit() {
+        let mut s = game(
+            "m+017-radiant-unit",
+            json!({ "hand": [{ "def": ID, "radiant": true }] }),
+            json!({ "field": [MENACE] }),
+        );
+        let menace = s.unit(P2, 1).expect("the menace");
+        s.play(ID, json!({ "targets": pick::instance(&menace) }));
+        assert_eq!(s.card(&menace.id).damage, 4);
+    }
     }
 }

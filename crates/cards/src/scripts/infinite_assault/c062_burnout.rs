@@ -49,12 +49,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
+    use crate::testing::*;
 
     fn armed(radiant: bool, active: &str, mana: i32) -> Scenario {
         scenario(json!({

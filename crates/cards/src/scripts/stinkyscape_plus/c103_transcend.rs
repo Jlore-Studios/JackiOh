@@ -34,14 +34,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
 
     fn printed(def_id: &str) -> i32 {
         jackioh_engine::catalog::query_cost(catalog::def_of(None, def_id))
@@ -89,6 +84,42 @@ mod tests {
         let new = s.unit(P1, 1).expect("a Unit stands there");
         assert_eq!(printed(&new.def_id), cost + 2);
         assert!(new.radiant, "its face is kept");
+    }
+
+    #[test]
+    fn r3557004_your_backrow_field_spell_is_transformed_and_the_opponents_cards_are_not() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "seed": "transcend-backrow",
+                "p1": {
+                    "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                    "backrow": [MANA_WELL],
+                    "library": filler(3),
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "field": [MENACE], "backrow": [MANA_WELL], "library": filler(4) },
+            }));
+            let mine = s.backrow(P1, 1).expect("setup: p1's Mana Well").id;
+            let cost = cost_of(&s, &mine);
+            let (their_unit, their_well) = (
+                s.unit_at(P2, 1).id,
+                s.backrow(P2, 1).expect("setup: p2's Mana Well").id,
+            );
+            s.play(ID, json!({}));
+            let step = if radiant { 2 } else { 1 };
+            let new = s.backrow(P1, 1).expect("a card stands in the backrow");
+            assert_ne!(new.id, mine, "radiant {radiant}: replaced in place");
+            assert_eq!(printed(&new.def_id), cost + step, "radiant {radiant}");
+            assert_eq!(card_type_of(s.state(), &new), CardType::FieldSpell);
+            // The opponent's side, both rows, is left alone.
+            assert_eq!(s.unit_at(P2, 1).id, their_unit, "radiant {radiant}");
+            assert_eq!(
+                s.backrow(P2, 1).map(|card| card.id),
+                Some(their_well),
+                "radiant {radiant}"
+            );
+        }
     }
 
     fn unit_prices() -> Vec<i32> {

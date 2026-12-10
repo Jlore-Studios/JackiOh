@@ -51,20 +51,15 @@ pub fn script_v0_6_9e() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::filler;
     use crate::stinkyscape_family as fam;
 
     const SPACEMINE: &str = "stinkyscape-049";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const HIT_JOB: &str = "core-016"; // Hit Job
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5)
-    const WARP: &str = "stinkyscape-023"; // Warp Disruptor
+    const WARP: &str = "stinkyscape-023";
     const WARP_ATTACK: i32 = 2;
-    const PILLOW: &str = "core-065-1"; // Spikey Pillow
-    const NETHER: &str = "core-088"; // Twisting Nether
+    const PILLOW: &str = "core-065-1";
 
     fn destroy(s: &mut Scenario, victim: &CardInstance) {
         s.play(HIT_JOB, json!({ "targets": pick::instance(victim) }));
@@ -163,14 +158,7 @@ mod tests {
             let me = s.card(SPACEMINE).clone();
             s.play(NETHER, json!({}));
 
-            let reported: Vec<i32> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Destroyed { instance_id, attack, .. } if *instance_id == me.id => Some(*attack),
-                    _ => None,
-                })
-                .collect();
+            let reported: Vec<i32> = collect_events!(s.events(), GameEvent::Destroyed { instance_id, attack, .. } if *instance_id == me.id => *attack);
             assert_eq!(reported, vec![3], "5 less the Pillow's 2, read before either left the field");
             assert_eq!(hits_from(&s, &me.id), reported);
             s.expect_health(PlayerId::P2, HERO_HEALTH - reported[0]);

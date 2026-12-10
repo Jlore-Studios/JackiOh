@@ -64,20 +64,11 @@ pub fn script() -> CardScripts {
 // R33, R62, R386: the coin is the match rng's next draw as its controller's turn ends, so each case picks a seed whose next coin is the face it needs (`with_coin`).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::def_ids;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const ACE: &str = "classic-065";
     const VANILLA: &str = "core-008";
     const GARY: &str = "core-004";
-    const SHEEPISH: &str = "core-041";
-    const LUNAR: &str = "core-035";
-    const FILLER: &str = "core-005";
 
     #[derive(Clone, Copy, PartialEq, Debug)]
     enum Coin {
@@ -93,8 +84,6 @@ mod tests {
             }
         }
     }
-
-    use crate::js;
 
     fn next_coin(state: &GameState) -> Coin {
         if Rng::new(&state.seed, state.rng_cursor).coin() {
@@ -250,6 +239,49 @@ mod tests {
                     assert!(lucky.contains(seed));
                 }
                 assert!(lucky.len() > plain.len());
+            }
+
+            /// R987, R767000: a game played through v0.5.11r folds Feng Shui under its kept script, "You have
+            /// Luck 1": beside it the Ace's coin at its controller's end of turn flips once more and keeps heads
+            /// (R1440), so a tails and a heads fire it.
+            #[test]
+            fn r987_r767000_a_game_on_v0_5_11r_with_feng_shui_flips_its_coin_once_more() {
+                crate::register_all();
+                const FENG_SHUI: &str = "meditative-040"; // Feng Shui
+                let shipped = crate::shipped_catalog("v0.5.11r").expect("v0.5.11r is carried");
+                jackioh_engine::with_shipped(Some(shipped), || {
+                    let board = |attempt: usize, feng_shui: bool| {
+                        let mut backrow = vec![json!({ "def": ACE, "faceUp": false })];
+                        if feng_shui {
+                            backrow.push(json!(FENG_SHUI));
+                        }
+                        scenario(json!({
+                            "seed": format!("ace-in-the-hole-feng-shui-{attempt}"),
+                            "p1": { "hand": [FILLER], "backrow": backrow, "library": [LUNAR, VANILLA, GARY, VANILLA] },
+                            "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
+                        }))
+                    };
+                    // A seed whose next two coins differ, so keeping heads and keeping tails part.
+                    let attempt = (0..64)
+                        .find(|attempt| {
+                            let state = board(*attempt, true).state().clone();
+                            let mut coins = Rng::new(&state.seed, state.rng_cursor);
+                            coins.coin() != coins.coin()
+                        })
+                        .expect("a seed whose two coins differ");
+                    let roll = |feng_shui: bool| {
+                        let mut s = board(attempt, feng_shui);
+                        s.end_turn();
+                        let raw = rolled(s.events());
+                        assert_eq!(raw.len(), 1);
+                        let GameEvent::Rolled { rolls, .. } = &raw[0] else {
+                            panic!("a rolled event");
+                        };
+                        (rolls[0].faces.len(), rolls[0].heads(), s.count(GameEventType::TrapFired))
+                    };
+                    assert_eq!(roll(true), (2, true, 1));
+                    assert_eq!(roll(false).0, 1);
+                });
             }
 
             #[test]

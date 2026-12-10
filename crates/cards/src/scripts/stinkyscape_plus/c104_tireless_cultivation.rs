@@ -67,14 +67,9 @@ pub fn script_v0_6_3() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
 
     /// A card's printed price, the one a cost-step Transform's pool reads (R3557004).
     fn printed(def_id: &str) -> i32 {
@@ -116,6 +111,51 @@ mod tests {
         s.play(ID, pick::targets(pick::id(&old)));
         let new = s.unit(P2, 1).expect("a Unit stands there");
         assert_eq!(printed(&new.def_id), cost + 2);
+    }
+
+    #[test]
+    fn r3557004_a_backrow_target_of_either_side_is_the_only_card_changed() {
+        crate::register_all();
+        for radiant in [false, true] {
+            for side in [P1, P2] {
+                let mut s = scenario(json!({
+                    "seed": "tireless-backrow",
+                    "p1": {
+                        "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                        "field": ["core-008"],
+                        "backrow": [MANA_WELL],
+                        "library": filler(4),
+                        "mana": 10,
+                    },
+                    "p2": {
+                        "hand": [FILLER],
+                        "field": ["core-008"],
+                        "backrow": [MANA_WELL],
+                        "library": filler(4),
+                    },
+                }));
+                let other = if side == P1 { P2 } else { P1 };
+                let old = s.backrow(side, 1).expect("setup: a Mana Well").id;
+                let cost = cost_of(&s, &old);
+                let untouched = [
+                    s.unit_at(P1, 1).id,
+                    s.unit_at(P2, 1).id,
+                    s.backrow(other, 1).expect("setup: a Mana Well").id,
+                ];
+                s.play(ID, pick::targets(pick::id(&old)));
+                let step = if radiant { 2 } else { 1 };
+                let new = s.backrow(side, 1).expect("a card stands in the backrow");
+                assert_ne!(new.id, old, "radiant {radiant}, {side}: replaced in place");
+                assert_eq!(printed(&new.def_id), cost + step, "radiant {radiant}, {side}");
+                assert_eq!(card_type_of(s.state(), &new), CardType::FieldSpell);
+                let after = [
+                    s.unit_at(P1, 1).id,
+                    s.unit_at(P2, 1).id,
+                    s.backrow(other, 1).expect("the other Mana Well stays").id,
+                ];
+                assert_eq!(after, untouched, "radiant {radiant}, {side}: nothing else");
+            }
+        }
     }
 
     #[test]

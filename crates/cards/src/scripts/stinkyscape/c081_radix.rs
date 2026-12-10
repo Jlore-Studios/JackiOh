@@ -36,16 +36,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::weapon_board;
     use jackioh_engine::effects::EQUIP_PICK_STEP;
     use jackioh_engine::subsystems::activate::activate_actions_for;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile
-    const HIT_JOB: &str = "core-016"; // Hit Job
+    use crate::testing::*;
 
     /// The Rare and the Epic Weapons.
     const RARE: [&str; 6] = [

@@ -8,7 +8,7 @@ use jackioh_server::app::{self, App};
 use jackioh_server::economy::store::{CosmeticGrant, EconomyReason};
 use serde_json::{Value, json};
 
-use crate::support::common::record_store_calls;
+use crate::support::common::{profile_id_of, record_store_calls};
 use crate::support::deps::{call, test_app};
 use crate::support::store::fake;
 
@@ -20,17 +20,6 @@ const PENDING_TOKEN: &str = "e2e-token-pending";
 const CARD: &str = "core-008";
 const FULL_ART: &str = "full-art-mr-vanilla";
 const PLAIN_CARD: &str = "core-002";
-
-async fn profile_id_of(app: &App, user_id: &str) -> String {
-    let mut tx = app.db.begin(None).await.expect("a store transaction");
-    let profile = tx
-        .profiles_get_by_user_id(user_id)
-        .await
-        .expect("profiles.getByUserId")
-        .unwrap_or_else(|| panic!("the fixture account {user_id} has a profile"));
-    tx.commit().await.expect("commit");
-    profile.id
-}
 
 async fn own(app: &App, profile_id: &str, card_id: &str, cosmetic_id: &str) {
     let mut tx = app.db.begin(Some(profile_id)).await.expect("a store transaction");

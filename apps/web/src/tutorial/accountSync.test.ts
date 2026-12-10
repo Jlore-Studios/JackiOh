@@ -18,10 +18,13 @@ import { TUTORIAL_PROGRESS_KEY } from "./config.ts";
 import {
   __resetTutorialProgressForTests,
   isTutorialHidden,
+  markFound,
   markLessonComplete,
+  markLessonLost,
   readTutorialProgress,
   setTutorialHidden,
 } from "./progress.ts";
+import { FIELD_GUIDE } from "./discoveries.ts";
 import { lesson } from "../test/lookups.ts";
 
 const [ONE, TWO, THREE] = [lesson(1).id, lesson(2).id, lesson(3).id];
@@ -249,6 +252,106 @@ describe("R321 the network never blocks the tutorial", () => {
     expect(account.saves.map((save) => save.body.completed)).toEqual([[ONE, TWO]]);
   });
 
+  it("R321 after a failed load, the next change goes up and its answer brings the account's lessons", async () => {
+    const account = fakeAccount({ completed: [TWO] });
+    account.offline = true;
+    const sync = start(account);
+    await sync.settled();
+    account.offline = false;
+    markLessonComplete(ONE);
+    await sync.settled();
+
+    expect(account.saves.map((save) => save.body.completed)).toEqual([[ONE]]);
+    expect(readTutorialProgress().completed).toEqual([ONE, TWO]);
+  });
+
+  it("R321 a change made while a write is out goes up once it answers, and the older answer does not undo it", async () => {
+    const account = fakeAccount();
+    const sync = start(account);
+    await sync.settled();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const save = account.save;
+    account.save = vi.fn(async (token: string, body: TutorialAccountProgress) => {
+      await gate;
+      return save(token, body);
+    });
+    markLessonComplete(ONE);
+    markLessonComplete(TWO);
+    release();
+    await sync.settled();
+
+    expect(account.saves.map((sent) => sent.body.completed)).toEqual([[ONE], [ONE, TWO]]);
+    expect(readTutorialProgress().completed).toEqual([ONE, TWO]);
+  });
+
+  it("R2205002 a Field guide entry found, or a lesson lost, sends nothing to the account", async () => {
+    const account = fakeAccount();
+    const sync = start(account);
+    await sync.settled();
+    markFound(FIELD_GUIDE.slice(0, 1).map((entry) => entry.id));
+    markLessonLost(ONE);
+    await sync.settled();
+
+    expect(account.saves).toEqual([]);
+  });
+
+  it("R321 a sync stopped while a write is out ignores its answer", async () => {
+    const account = fakeAccount({ completed: [TWO] });
+    const sync = start(account);
+    await sync.settled();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const save = account.save;
+    account.save = vi.fn(async (token: string, body: TutorialAccountProgress) => {
+      await gate;
+      return { ...(await save(token, body)), completed: [ONE, TWO, THREE] };
+    });
+    markLessonComplete(ONE);
+    sync.stop();
+    release();
+    await sync.settled();
+
+    expect(account.saves).toHaveLength(1);
+    expect(readTutorialProgress().completed).toEqual([ONE, TWO]);
+  });
+
+  it("R321 a renewed token is used for the next request without loading again", async () => {
+    const account = fakeAccount();
+    let token = "tok-1";
+    const sync = startTutorialAccountSync({ token: () => token, api: account });
+    running.push(sync);
+    await sync.settled();
+    token = "tok-2";
+    markLessonComplete(ONE);
+    await sync.settled();
+
+    expect(account.loads).toEqual(["tok-1"]);
+    expect(account.saves.map((save) => save.token)).toEqual(["tok-2"]);
+  });
+
+  it("R321 another tab's lesson reaches this tab's sync, which sends it only when its account lacks it", async () => {
+    const account = fakeAccount({ completed: [TWO] });
+    const sync = start(account);
+    await sync.settled();
+    const hear = (completed: string[]): void => {
+      const value = JSON.stringify({ v: 1, completed });
+      window.localStorage.setItem(TUTORIAL_PROGRESS_KEY, value);
+      window.dispatchEvent(new StorageEvent("storage", { key: TUTORIAL_PROGRESS_KEY, newValue: value }));
+    };
+    hear([TWO]);
+    await sync.settled();
+    expect(account.saves).toEqual([]);
+    hear([ONE, TWO]);
+    await sync.settled();
+
+    expect(account.saves.map((save) => save.body.completed)).toEqual([[ONE, TWO]]);
+  });
+
   it("R321 a stopped sync ignores the answer in flight and sends nothing more", async () => {
     const account = fakeAccount({ completed: [TWO] });
     const sync = start(account);
@@ -263,6 +366,20 @@ describe("R321 the network never blocks the tutorial", () => {
 });
 
 describe("R321 only an active signed-in account is synced", () => {
+  it("R321 signing out sends nothing, even a change heard before the sync stops", async () => {
+    const account = fakeAccount();
+    let token = "tok-1";
+    const sync = startTutorialAccountSync({ token: () => token, api: account });
+    running.push(sync);
+    await sync.settled();
+    token = "";
+    markLessonComplete(ONE);
+    await sync.settled();
+
+    expect(account.saves).toEqual([]);
+    expect(readTutorialProgress().completed).toEqual([ONE]);
+  });
+
   it("R321 signed out, pending or banned: nothing is requested, and progress stays on the device", async () => {
     const account = fakeAccount({ completed: [TWO] });
     for (const signedOut of [{ kind: "anonymous" }, { kind: "loading" }, { kind: "error", message: "x" }] as Account[]) {

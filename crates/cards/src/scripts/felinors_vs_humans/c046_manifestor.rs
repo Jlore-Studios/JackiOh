@@ -119,12 +119,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const FILLER: &str = "core-005"; // Stockpile: kept in hand, so no turn ends by itself
     const BODY: &str = "stand-in (1) 1/1"; // a Unit filling a zone
 
     fn played(seed: &str, radiant: bool, field: Value, lane: i32) -> Scenario {
@@ -218,6 +214,23 @@ mod tests {
         assert!(crate::card_def(ID).params.is_none());
     }
 
+    #[test]
+    fn r5259000_with_both_zones_beside_it_filled_nothing_is_summoned_asked_or_made_fragile() {
+        for radiant in [false, true] {
+            let field = json!([{ "def": BODY, "lane": 1 }, { "def": BODY, "lane": 3 }]);
+            let s = played("manifestor-none", radiant, field, 2);
+            assert!(s.state().pending.is_none(), "radiant {radiant}: nothing is asked");
+            assert_eq!(s.unit_at(P1, 1).def_id, BODY, "radiant {radiant}");
+            assert_eq!(s.unit_at(P1, 3).def_id, BODY, "radiant {radiant}");
+            for lane in [1, 3] {
+                assert!(
+                    !fragile(&s, &s.unit_at(P1, lane).id),
+                    "radiant {radiant}: lane {lane}"
+                );
+            }
+        }
+    }
+
     mod base {
         use super::*;
 
@@ -266,6 +279,19 @@ mod tests {
             assert!(s.unit_at(P1, 1).radiant && s.unit_at(P1, 3).radiant, "Radiant ones");
             s.answer(pick::id(&left));
             secretly_fragile(&s, &left, &right);
+        }
+
+        #[test]
+        fn r5259000_at_the_edge_one_radiant_unit_is_summoned_and_takes_fragile_with_no_prompt() {
+            let seed = seed_where("manifestor-edge-r", |seed| {
+                grantable(&played(seed, true, json!([]), 5), 4)
+            });
+            let s = played(&seed, true, json!([]), 5);
+            assert!(s.state().pending.is_none(), "nothing is asked");
+            let only = s.unit_at(P1, 4);
+            assert!(only.radiant, "a Radiant one");
+            assert!(fragile(&s, &only.id));
+            assert!(shown(&s, P2, &only.id).contains(&KeywordKind::Fragile));
         }
     }
 }

@@ -56,13 +56,16 @@ export type CardBrowserProps = {
   /** SPEC §9.11, R654: render the compact card statistics block in the detail view. */
   showStats?: boolean;
   /** The screen's `useCardWinRates`: while the "Win %" sort's rates load, or after they failed, a
-   *  notice over the pool says the cards are in cost order (a retry after a failure). */
+   *  notice over the pool says the cards are in cost order (a retry after a failure); once they are in,
+   *  with that sort, each pool card wears its rate (R6124000). */
   winRates?: CardWinRates;
 };
 
 export default function CardBrowser(props: CardBrowserProps): ReactElement {
   const { catalog, pool, filter, onFilter, sort, onSort, ownedControl, ownedUnavailable, tags, sets, showStats } = props;
   const { deck, own, virtual, status, onInspect, detail, onCloseDetail, winRates } = props;
+  // R6124000: the rates that sort the pool, once they are in, are the ones each card wears.
+  const shownRates = sort.key === "winRate" && winRates?.status === "ready" ? (winRates.rates ?? undefined) : undefined;
   const detailDef = detail === null ? undefined : catalog.cards[detail.cardId];
 
   return (
@@ -103,9 +106,9 @@ export default function CardBrowser(props: CardBrowserProps): ReactElement {
           height is whatever the filters above leave, and two rows of cards fill it. */}
       <div className="db-pool-frame">
         {deck === undefined ? (
-          <PoolGrid ids={pool} catalog={catalog} onInspect={onInspect} own={own} virtual={virtual} />
+          <PoolGrid ids={pool} catalog={catalog} onInspect={onInspect} own={own} virtual={virtual} winRates={shownRates} />
         ) : (
-          <PoolGrid ids={pool} catalog={catalog} onInspect={onInspect} virtual={virtual} {...deck} />
+          <PoolGrid ids={pool} catalog={catalog} onInspect={onInspect} virtual={virtual} winRates={shownRates} {...deck} />
         )}
         {pool.length === 0 ? (
           <p className="db-empty" data-testid={DB_EMPTY}>

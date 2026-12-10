@@ -1,4 +1,5 @@
-//! SPEC §8.15 S++ #13 Precision Miner mk4 (R5681001, R5680002): Discover a Resource, gained into the hand.
+//! SPEC §8.15 S++ #13 Precision Miner mk4 (R1852000, R384, R1840002, R5680002, R5681001).
+//! Discover a Resource, gained into the hand.
 
 use jackioh_engine::effects::{
     DiscoverResourceArgs, GainResourcesArgs, discover_resource, discovered_card, gain_resources,
@@ -63,8 +64,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
 
@@ -113,7 +113,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b9_its_activate_discovers_three_resources_and_gains_the_pick() {
+        fn r5681001_its_activate_discovers_three_resources_and_gains_the_pick() {
             let mut s = board("spp-013-pick", false);
             let held = s.hand(P1).len();
             s.activate(ID, json!({}));
@@ -136,7 +136,7 @@ mod tests {
         }
 
         #[test]
-        fn b9_a_second_activate_in_the_turn_is_refused() {
+        fn r384_a_second_activate_in_the_turn_is_refused() {
             let mut s = board("spp-013-once", false);
             s.activate(ID, json!({}));
             let offer = offered(&s, "spp-013-once");
@@ -147,7 +147,7 @@ mod tests {
         }
 
         #[test]
-        fn b9_the_offer_follows_the_resource_rarity_odds() {
+        fn r1840002_the_offer_follows_the_resource_rarity_odds() {
             let (mut commons, mut mythics) = (0, 0);
             for n in 0..ODDS_SEEDS {
                 let seed = format!("spp-013-odds-{n}");
@@ -168,7 +168,7 @@ mod tests {
         }
 
         #[test]
-        fn b11_it_never_offers_a_water_or_a_heavy_water() {
+        fn r5680002_it_never_offers_a_water_or_a_heavy_water() {
             for n in 0..SEEDS {
                 let seed = format!("spp-013-water-{n}");
                 let mut s = board(&seed, false);
@@ -183,7 +183,7 @@ mod tests {
         }
 
         #[test]
-        fn b11_it_never_offers_the_same_resource_twice() {
+        fn r5681001_it_never_offers_the_same_resource_twice() {
             for n in 0..SEEDS {
                 let seed = format!("spp-013-twice-{n}");
                 let mut s = board(&seed, false);
@@ -195,7 +195,7 @@ mod tests {
         }
 
         #[test]
-        fn b16_the_miner_pool_holds_the_six_new_miners_and_not_the_mineral_launcher() {
+        fn r5680001_the_miner_pool_holds_the_six_new_miners_and_not_the_mineral_launcher() {
             crate::register_all();
             for id in NEW_MINERS {
                 assert!(crate::card_def(id).tags.contains(&Tag::Miner), "{id}");
@@ -212,7 +212,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b9_the_pick_is_radiant() {
+        fn the_pick_is_radiant() {
             let mut s = board("spp-013-radiant", true);
             s.activate(ID, json!({}));
             let offer = offered(&s, "spp-013-radiant");
@@ -225,7 +225,7 @@ mod tests {
         }
 
         #[test]
-        fn b11_radiant_it_never_offers_a_water_or_the_same_resource_twice() {
+        fn r5680002_radiant_it_never_offers_a_water_or_the_same_resource_twice() {
             for n in 0..SEEDS {
                 let seed = format!("spp-013-radiant-offer-{n}");
                 let mut s = board(&seed, true);
@@ -241,7 +241,7 @@ mod tests {
         }
 
         #[test]
-        fn b9_radiant_a_second_activate_in_the_turn_is_refused() {
+        fn r384_radiant_a_second_activate_in_the_turn_is_refused() {
             let mut s = board("spp-013-radiant-once", true);
             s.activate(ID, json!({}));
             let offer = offered(&s, "spp-013-radiant-once");

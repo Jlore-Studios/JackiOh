@@ -42,12 +42,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
+    use crate::testing::*;
 
     fn pairing(radiant: bool, seed: &str, others: usize) -> Scenario {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
@@ -60,13 +55,7 @@ mod tests {
     }
 
     fn added(s: &Scenario) -> Vec<CardInstance> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::AddedToHand { player: P1, instance_id, .. } => Some(s.card(instance_id).clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::AddedToHand { player: P1, instance_id, .. } => s.card(instance_id).clone())
     }
 
     #[test]
@@ -124,9 +113,9 @@ mod tests {
             let mut s = pairing(false, "s137-tribute", 0);
             s.play(ID, json!({}));
             let cards = added(&s);
-            assert!(tribute_cost_of(s.state(), &cards[0]) > 0);
-            assert!(tribute_cost_of(s.state(), &cards[1]) > 0);
-            assert!(tribute_cost_of(s.state(), &cards[1]) > tribute_cost_of(s.state(), &cards[0]));
+            // The Automa-δ card prints Tribute 1, the Automa-Ω card Tribute 2 (R5382004).
+            assert_eq!(tribute_cost_of(s.state(), &cards[0]), 1, "the Automa-δ card");
+            assert_eq!(tribute_cost_of(s.state(), &cards[1]), 2, "the Automa-Ω card");
         }
 
         #[test]

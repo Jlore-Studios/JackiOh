@@ -54,17 +54,10 @@ pub fn script_v0_6_8b() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const ENFORCER: &str = "meditative-083";
     const VANILLA: &str = "core-008";
-    const STOCKPILE: &str = "core-005";
-    const FILLER: &str = "core-005";
 
     fn upgraded_for(events: &[GameEvent], id: &str) -> Vec<GameEvent> {
         events

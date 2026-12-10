@@ -76,13 +76,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    /// Stockpile: kept in hand and the deck's filler.
-    const FILLER: &str = "core-005";
     /// Felinor Token: the deck's Felinor.
     const FELINOR: &str = "core-t-felinor";
 
@@ -102,6 +97,29 @@ mod tests {
     fn buffs_of(s: &Scenario, id: &str) -> (i32, i32) {
         let card = s.card(id);
         (card.buffs.attack, card.buffs.health)
+    }
+
+    /// R923: a deck Unit granted the Felinor tag is the one drawn, and it takes the buff.
+    fn a_granted_felinor_tag_counts(radiant: bool, buff: i32) {
+        let mut s = board(radiant, json!([FILLER, VANILLA, FILLER]));
+        let granted = must(
+            s.pile(P1, "library")
+                .into_iter()
+                .find(|card| card.def_id == VANILLA),
+            "the Unit",
+        )
+        .id;
+        s.card_mut(&granted).granted_tags = Some(vec![Tag::Felinor]);
+        s.play(ID, json!({}));
+        s.expect_in_zone(&granted, "hand");
+        assert_eq!(buffs_of(&s, &granted), (buff, buff));
+        assert_eq!(s.last_count("drawn"), 1, "one draw, the granted Felinor's");
+    }
+
+    #[test]
+    fn r923_a_card_granted_the_felinor_tag_is_drawn_and_buffed() {
+        a_granted_felinor_tag_counts(false, 3);
+        a_granted_felinor_tag_counts(true, 9);
     }
 
     mod base {

@@ -37,10 +37,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{upgrade_number, weapon_board};
-    use jackioh_engine::testkit::*;
-
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     /// A target no sweep brings down, and one whose Armor would stop a lot of it.
     const TOUGH: &str = "stand-in (1) 0/60";
@@ -89,6 +86,38 @@ mod tests {
         let attacker = s.unit_at(P2, 3).id;
         s.attack(attacker.as_str(), ID);
         s
+    }
+
+    /// R3554008: the sweep hits enemy Units only; its own neighbours in lanes 2 and 4 take nothing.
+    #[test]
+    fn r3554008_its_own_neighbours_are_undamaged() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = weapon_board(
+                &format!("s107-own-{radiant}"),
+                json!({ "field": [
+                    { "def": TOUGH, "lane": 2 },
+                    { "def": ID, "radiant": radiant, "lane": 3 },
+                    { "def": TOUGH, "lane": 4 },
+                ] }),
+                json!({ "field": five(TOUGH) }),
+            );
+            let target = s.unit_at(P2, 3).id;
+            s.attack(ID, target.as_str());
+            let (lane, beside) = if radiant {
+                (RADIANT_SWEEP_LANE, RADIANT_SWEEP_ADJACENT)
+            } else {
+                (SWEEP_LANE, SWEEP_ADJACENT)
+            };
+            let attack = if radiant { RADIANT_ATTACK } else { ATTACK };
+            assert_eq!(
+                lanes(&s),
+                vec![0, beside * attack, lane * attack, beside * attack, 0],
+                "radiant {radiant}: the sweep lands"
+            );
+            assert_eq!(s.unit_at(P1, 2).damage, 0, "radiant {radiant}");
+            assert_eq!(s.unit_at(P1, 4).damage, 0, "radiant {radiant}");
+        }
     }
 
     mod base {

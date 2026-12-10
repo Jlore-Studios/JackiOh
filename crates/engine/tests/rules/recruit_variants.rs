@@ -14,7 +14,7 @@ use crate::rules::fixtures::generation::{
     field_trap, frozen, hand_card, pile_on, plain_trap, playing, pricy_unit, replayed, x_unit,
 };
 use crate::rules::fixtures::harness::{
-    events_of_type, ids, matches_object, put, set_library, sink_for, slot,
+    events_of_type, ids, matches_object, put_at, set_library, sink_for, slot,
 };
 
 fn run(sink: &mut EngineSink<'_>, effects: Vec<Effect>) {
@@ -192,7 +192,7 @@ mod e25_recruit_n_with_filters_classic_c31_c65 {
         let mut start = playing("recruit-count-full");
         let state = &mut start.state;
         for lane in 1..=5 {
-            put(state, &body.id, slot(P1, Row::Units, lane), json!({}));
+            put_at(state, &body.id, slot(P1, Row::Units, lane));
         }
         let library = ids(set_library(
             state,
@@ -219,14 +219,14 @@ mod e25_recruit_n_with_filters_classic_c31_c65 {
 /// P1's unit row, each lane a `body`.
 fn fill_units(state: &mut GameState) {
     for lane in 1..=5 {
-        put(state, &body.id, slot(P1, Row::Units, lane), json!({}));
+        put_at(state, &body.id, slot(P1, Row::Units, lane));
     }
 }
 
 /// P1's backrow, each lane a `plain_trap`.
 fn fill_backrow(state: &mut GameState) {
     for lane in 1..=5 {
-        put(state, &plain_trap.id, slot(P1, Row::Backrow, lane), json!({}));
+        put_at(state, &plain_trap.id, slot(P1, Row::Backrow, lane));
     }
 }
 
@@ -313,7 +313,7 @@ mod r4238000_a_recruit_takes_the_first_card_that_can_land {
     fn r4238000_a_named_lane_that_is_taken_passes_its_card_over_for_one_whose_row_has_that_lane_open() {
         let mut start = playing("recruit-land-lane");
         let state = &mut start.state;
-        put(state, &body.id, slot(P1, Row::Units, 2), json!({}));
+        put_at(state, &body.id, slot(P1, Row::Units, 2));
         let library = ids(set_library(
             state,
             P1,
@@ -389,9 +389,9 @@ mod r4238000_a_recruit_takes_the_first_card_that_can_land {
         state.players.p1.units[0] = None;
         assert_eq!(takes(state), Some(older.id.clone()));
         // Both rows full: the read names nothing.
-        put(state, &body.id, slot(P1, Row::Units, 1), json!({}));
+        put_at(state, &body.id, slot(P1, Row::Units, 1));
         for lane in 2..=5 {
-            put(state, &plain_trap.id, slot(P1, Row::Backrow, lane), json!({}));
+            put_at(state, &plain_trap.id, slot(P1, Row::Backrow, lane));
         }
         assert_eq!(takes(state), None);
     }
@@ -407,7 +407,7 @@ mod e25_recruit_your_entire_deck_classic_c60 {
         let mut start = playing("recruit-all");
         let state = &mut start.state;
         for lane in 1..=3 {
-            put(state, &body.id, slot(P1, Row::Units, lane), json!({}));
+            put_at(state, &body.id, slot(P1, Row::Units, lane));
         }
         let library = ids(set_library(
             state,

@@ -39,17 +39,15 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::cast_new;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const MULCH: &str = "classicplus-064";
     const FIG: &str = "core-047"; // Fig of Life: a Spell, Fruit
     const GRAPE: &str = "classicplus-065-1"; // Rotten Grape: a Fruit token
     const TREE: &str = "classicplus-063"; // Fruit Tree: no Fruit
     const PRODUCE: &str = "classicplus-068"; // Organic Produce: no Fruit
-    const FILLER: &str = "core-005";
     const SPACEBERRY: &str = "stinkyscapeplus-070"; // Spaceberry: a Fruit cast on draw
 
-    use crate::scenario;
 
     fn hand_cost(s: &Scenario, player: PlayerId) -> i32 {
         let card = s

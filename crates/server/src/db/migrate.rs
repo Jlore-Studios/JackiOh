@@ -437,12 +437,16 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../migrations/0107_card_rollups.sql"),
     ),
     (
-        "0108_sealed_engine_secrets.sql",
-        include_str!("../../migrations/0108_sealed_engine_secrets.sql"),
+        "0108_run_daily.sql",
+        include_str!("../../migrations/0108_run_daily.sql"),
     ),
     (
-        "0109_drop_plain_engine_secrets.sql",
-        include_str!("../../migrations/0109_drop_plain_engine_secrets.sql"),
+        "0109_sealed_engine_secrets.sql",
+        include_str!("../../migrations/0109_sealed_engine_secrets.sql"),
+    ),
+    (
+        "0110_drop_plain_engine_secrets.sql",
+        include_str!("../../migrations/0110_drop_plain_engine_secrets.sql"),
     ),
 ];
 
@@ -538,8 +542,8 @@ async fn locked(client: &mut PgConnection) -> anyhow::Result<Transaction<'_, Pos
 // #5717: a game's seed and checkpoints, sealed at rest (`seal.rs`)
 
 /// R5717002: in this file's transaction and before its statements, the runner seals every plain value into
-/// 0108's columns (`seal_plain_rows`); the file then drops the plain columns.
-pub const SEAL_BEFORE: &str = "0109_drop_plain_engine_secrets.sql";
+/// 0109's columns (`seal_plain_rows`); the file then drops the plain columns.
+pub const SEAL_BEFORE: &str = "0110_drop_plain_engine_secrets.sql";
 
 struct Sealed {
     table: &'static str,
@@ -548,7 +552,7 @@ struct Sealed {
     aad: &'static str,
 }
 
-/// As named once 0109 has run.
+/// As named once 0110 has run.
 const SEALED: [Sealed; 4] = [
     Sealed {
         table: "public.matches",
@@ -588,9 +592,9 @@ async fn sql_rows(
         .map_err(|e| anyhow!(error_message(&e)))
 }
 
-/// R5717002: fills 0108's columns; needs the key only when a row is there to seal.
+/// R5717002: fills 0109's columns; needs the key only when a row is there to seal.
 pub async fn seal_plain_rows(tx: &mut Transaction<'_, Postgres>, keys: &EngineKeys) -> anyhow::Result<()> {
-    // A write between the read and the seal would be lost: writers wait the few ms until 0109 commits.
+    // A write between the read and the seal would be lost: writers wait the few ms until 0110 commits.
     lock_sealed(tx, &SEALED.map(|place| place.table).join(", ")).await?;
     for place in &SEALED {
         let (table, id, plain) = (place.table, place.id, place.column);

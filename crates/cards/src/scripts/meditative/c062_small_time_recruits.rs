@@ -1,5 +1,5 @@
 //! M #62 Small Time Recruits (SPEC §8.8 row 62, R65, R66, R1061, R113).
-//! Three different random Units costing (1) in the deck (X excluded, MD-D17), each a named §2.4 draw
+//! `cards` (2 since #5482, R5482008) different random Units costing (1) in the deck (X excluded, MD-D17), each a named §2.4 draw
 //! (R113's set read once); radiant makes each still in hand Radiant.
 
 use jackioh_engine::prelude::*;
@@ -48,21 +48,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const SMALL: &str = "meditative-062";
-    const FILLER: &str = "core-005";
 
     fn drawn_ids(s: &Scenario) -> Vec<String> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Drawn { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Drawn { instance_id, .. } => instance_id.clone())
     }
 
     #[test]

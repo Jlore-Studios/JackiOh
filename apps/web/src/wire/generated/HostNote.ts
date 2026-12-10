@@ -2,7 +2,4 @@
 import type { ActionAnswer } from "./ActionAnswer";
 import type { PlayerId } from "./PlayerId";
 
-/**
- * Something worth a line in the host's log.
- */
 export type HostNote = { "note": "clockExpired", kind: string, player: PlayerId, } | { "note": "clockRetrying", kind: string, player: PlayerId, inMs: number, } | { "note": "actionRejected", player: PlayerId, actionType: string, reason: string, } | { "note": "botMoveRefused", player: PlayerId, answer: ActionAnswer, };

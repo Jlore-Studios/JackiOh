@@ -1,15 +1,14 @@
-//! `cargo jackioh classify --claims` (#1370, R1370000): a pull request's pending fragments claim
-//! what it does to the cards, no more and no less. The classifier (R1365000) names the families that
-//! play differently; the head's fragments claim them through `cards` and `plays`, and a rule every game
-//! meets through `rule` (R1366000). It fails, naming the family or the fragment, when a family plays
-//! differently and no fragment claims it; when a `plays` claim this change adds names a family stage 2
-//! shows playing as before (an earlier pull request's pending claims stand); when a rule every game
-//! meets (`RULE_MIN_GAMES`, R2455000) goes unclaimed, or a new rule claim has none behind it; and,
-//! R2529000, when a change to the cards' look and a `visual` claim do not match.
+//! `cargo jackioh classify --claims` (#1370, R1370000): a pull request's pending fragments claim what it
+//! does to the cards, no more and no less. The classifier (R1365000) names the families that play
+//! differently; the head's fragments claim them through `cards` and `plays`, and a rule every game meets
+//! through `rule` (R1366000). It fails, naming the family or the fragment, when a family plays differently
+//! and no fragment claims it; when a `plays` claim this change adds names a family stage 2 shows playing as
+//! before; when a rule every game meets (`RULE_MIN_GAMES`, R2455000) goes unclaimed, or a new rule claim has
+//! none behind it; and, R2529000, when a change to the cards' look and a `visual` claim do not match.
 //!
-//! The catalog claims are `patches check`'s (R646): this adds what the catalog diff cannot see, a
-//! changed script or engine rule. CI runs it on every pull request (`.github/workflows/ci.yml`, `rust
-//! (classify)`), with stage 2 against main's build of the base whenever stage 1 left something unchecked.
+//! The catalog claims are `patches check`'s (R646). CI runs this on every pull request
+//! (`.github/workflows/ci.yml`, `rust (classify)`), with stage 2 against main's build of the base whenever
+//! stage 1 left something unchecked.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -22,8 +21,6 @@ use crate::patches::patches_io::{NamedFragment, PendingFragment};
 
 pub(crate) const PENDING_DIR: &str = "crates/cards/patches/pending";
 
-/// The pending fragments `rev` holds, by file name. A file that is no fragment is left to `patches
-/// check`, which names it.
 pub(crate) fn fragments_at(root: &Path, rev: &str) -> Result<Vec<NamedFragment>> {
     let listing = git(
         root,
@@ -53,9 +50,6 @@ fn families<'a>(ids: impl IntoIterator<Item = &'a String>) -> BTreeSet<String> {
     ids.into_iter().map(|id| family(id)).collect()
 }
 
-/// R1370000: every way the fragments at the head disagree with what the change does, or [] when
-/// they agree. `base` is the fragments the base held, so a claim an earlier change made is not
-/// asked again.
 pub(crate) fn problems(
     classification: &Classification,
     head: &[NamedFragment],
@@ -80,8 +74,6 @@ pub(crate) fn problems(
             .find(|named| named.name == name)
             .map(|named| &named.fragment)
     };
-    // R1365000: a check that stopped once the tier was a patch replayed no unforced games, so after a
-    // change to play code it shows no card playing as before and no rule missing.
     let replayed = !classification.unchecked.iter().any(|item| item == "play-code");
     for NamedFragment { name, fragment } in head {
         let before = held(name);
@@ -164,8 +156,7 @@ mod tests {
     }
 
     // R1370000, R1365000: a check that stopped once the tier was a patch played no games for what it
-    // skipped: a skipped script counts as playing differently, and after a change to play code it
-    // never replayed, a `plays` claim of a card with no script change and a new rule claim both stand.
+    // skipped: a skipped script counts as playing differently.
     #[test]
     fn r1370000_claims_the_check_stopped_short_of_stand() {
         let mut stopped = classified(&["core-002"], false, "ran");
@@ -199,7 +190,6 @@ mod tests {
         );
         let fragment = named("speciesist.json", &[], &["core-002"], false);
         assert!(problems(&change, std::slice::from_ref(&fragment), &[]).is_empty());
-        // A token's claim counts for its card, and a catalog claim for its family.
         let token = named("speciesist.json", &["core-002-1"], &[], false);
         assert!(problems(&change, &[token], &[]).is_empty());
     }
@@ -215,7 +205,6 @@ mod tests {
                     .to_string()
             ]
         );
-        // Unconfirmed without stage 2, and a claim an earlier change made is not asked again.
         assert!(
             problems(
                 &classified(&[], false, "skipped"),
@@ -246,8 +235,6 @@ mod tests {
         );
     }
 
-    // R2529000: a change to how cards look is claimed by `visual` exactly when one happened, and a
-    // claim an earlier change left pending is not asked again.
     #[test]
     fn r2529000_a_change_to_how_cards_look_is_claimed_exactly_when_one_happened() {
         let visual = |name: &str| NamedFragment {

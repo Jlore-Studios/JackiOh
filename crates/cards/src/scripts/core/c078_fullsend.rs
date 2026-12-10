@@ -73,26 +73,16 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FULLSEND: &str = "core-078";
 
     const COST_0: &str = "core-010"; // Rapid Replenish: a discount floors at 0 (R65)
     const COST_3: &str = "stand-in (3) Spell";
     const COST_4: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const X_CARD: &str = "core-074"; // Adaptive UI
+    const X_CARD: &str = "core-074";
 
     const LIBRARY: [&str; 4] = ["core-008", "core-008", "core-008", "core-008"];
-
-    use crate::js;
-
-    use crate::matches_object;
 
     fn index_of(found: Option<usize>) -> i64 {
         found.map_or(-1, |index| index as i64)

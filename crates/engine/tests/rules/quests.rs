@@ -11,7 +11,7 @@ use jackioh_engine::wire::PlayerId::{P1, P2};
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::harness::{
-    act_logged, act_ok, events_of_type, in_hand, json_of, live_mut, matches_object, new_game, put,
+    act_logged, act_ok, events_of_type, in_hand, json_of, live_mut, matches_object, new_game, put, put_at,
     set_library, setup_catalog, slot,
 };
 use crate::rules::fixtures::prompt_harness::{answer_keys, open_as, round_trip};
@@ -190,12 +190,7 @@ mod r404_e33_quests_the_first_quest_opens_as_the_card_enters {
     fn r404_a_card_placed_on_the_field_without_a_play_opens_at_the_first_event_or_check_after_it_counting_what_follows()
      {
         let mut state = quest_board("q-placed");
-        let card = put(
-            &mut state,
-            &GOAL_CARDS["draws"].id,
-            slot(P1, Row::Backrow, 1),
-            json!({}),
-        );
+        let card = put_at(&mut state, &GOAL_CARDS["draws"].id, slot(P1, Row::Backrow, 1));
         assert!(quest_memory_of(&card).is_none());
         let ReduceResult {
             state: after, events, ..
@@ -305,7 +300,7 @@ mod e33_quests_each_goal_counted_and_not_counted {
             P1,
             &[plain_id.as_str(), plain_id.as_str(), plain_id.as_str()],
         );
-        put(&mut state, &limiter().id, slot(P1, Row::Backrow, 2), json!({}));
+        put_at(&mut state, &limiter().id, slot(P1, Row::Backrow, 2));
         let Played {
             state: mut s1, card, ..
         } = goal(&mut state, "draws", P1);
@@ -374,14 +369,14 @@ mod e33_quests_each_goal_counted_and_not_counted {
     #[test]
     fn r404_enemy_permanents_destroyed_by_anything_counted_on_the_side_it_died_on_destroyed_controller() {
         let mut state = quest_board("q-kills");
-        let theirs = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
-        let mine = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let theirs = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         // Stolen: p2 owns it, p1 controls it; lent: the reverse.
-        let stolen = put(&mut state, &plain.id, slot(P1, Row::Units, 2), json!({}));
+        let stolen = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         live_mut(&mut state, &stolen).owner = P2;
-        let lent = put(&mut state, &plain.id, slot(P2, Row::Units, 2), json!({}));
+        let lent = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
         live_mut(&mut state, &lent).owner = P1;
-        let token = put(&mut state, RUSH_TOKEN, slot(P2, Row::Units, 3), json!({}));
+        let token = put_at(&mut state, RUSH_TOKEN, slot(P2, Row::Units, 3));
         let Played {
             state: mut s1, card, ..
         } = goal(&mut state, "enemyPermanentsDestroyed", P1);
@@ -455,8 +450,8 @@ mod e33_quests_each_goal_counted_and_not_counted {
     fn r404_damage_to_enemies_damage_your_cards_deal_to_the_enemy_hero_and_enemy_units_never_to_your_side_never_theirs()
      {
         let mut state = quest_board("q-damage");
-        let target = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
-        let mine = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let target = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let Played {
             state: mut s1, card, ..
         } = goal(&mut state, "damageToEnemies", P1);
@@ -477,7 +472,7 @@ mod e33_quests_each_goal_counted_and_not_counted {
     #[test]
     fn r404_r1361_damage_to_enemies_a_hit_armor_takes_whole_is_no_damage_and_counts_for_nothing() {
         let mut state = quest_board("q-damage-armor");
-        let target = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+        let target = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         live_mut(&mut state, &target)
             .granted_keywords
             .push(Keyword::Armor { n: BOLT });
@@ -498,8 +493,8 @@ mod e33_quests_each_goal_counted_and_not_counted {
     fn r404_damage_to_enemies_a_unit_token_that_dies_in_the_combat_still_dealt_its_damage_the_opponents_hits_count_for_nothing()
      {
         let mut state = quest_board("q-damage-token");
-        let token = put(&mut state, RUSH_TOKEN, slot(P1, Row::Units, 1), json!({}));
-        let wall = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+        let token = put_at(&mut state, RUSH_TOKEN, slot(P1, Row::Units, 1));
+        let wall = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         live_mut(&mut state, &wall).damage = 0;
         let Played { state: s1, card, .. } = goal(&mut state, "damageToEnemies", P1);
         // 3/3 Rush Token and 3/3 trade; both die in the post-combat check, before dispatch.
@@ -525,9 +520,9 @@ mod e33_quests_each_goal_counted_and_not_counted {
     fn r404_r11_cards_exiled_either_players_card_entering_an_exile_pile_a_unit_token_ceases_to_exist_instead()
     {
         let mut state = quest_board("q-exile");
-        let theirs = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
-        let mine = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
-        let token = put(&mut state, RUSH_TOKEN, slot(P2, Row::Units, 2), json!({}));
+        let theirs = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let token = put_at(&mut state, RUSH_TOKEN, slot(P2, Row::Units, 2));
         let Played {
             state: mut s1, card, ..
         } = goal(&mut state, "cardsExiled", P1);
@@ -544,9 +539,9 @@ mod e33_quests_each_goal_counted_and_not_counted {
     fn r404_permanents_controlled_read_off_the_board_at_the_state_check_this_card_included_the_opponents_do_not_count()
      {
         let mut state = quest_board("q-board");
-        put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
-        put(&mut state, &plain.id, slot(P2, Row::Units, 2), json!({}));
-        put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
+        put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let Played {
             state: mut s1,
             events,
@@ -568,8 +563,8 @@ mod e33_quests_each_goal_counted_and_not_counted {
     #[test]
     fn r404_unit_totals_your_units_total_attack_and_total_health_at_once_through_the_layers() {
         let mut state = quest_board("q-stats");
-        put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
-        put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+        put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         let Played {
             state: mut s1,
             events,
@@ -587,14 +582,14 @@ mod e33_quests_each_goal_counted_and_not_counted {
     #[test]
     fn r404_units_in_graveyard_units_in_your_graveyard_by_type_a_spell_there_is_not_one() {
         let mut state = quest_board("q-grave");
-        let a = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let a = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let Played {
             state: mut s1, card, ..
         } = goal(&mut state, "unitsInGraveyard", P1);
         let mut first = play_new(&mut s1, &slay().id, P1, &[a.id.as_str()]);
         assert_eq!(first.state.players.p1.graveyard.len(), 2);
         assert_eq!(memory_of(&first.state, &card)["done"], json!([]));
-        let b = put(&mut first.state, &plain.id, slot(P1, Row::Units, 2), json!({}));
+        let b = put_at(&mut first.state, &plain.id, slot(P1, Row::Units, 2));
         let second = play_new(&mut first.state, &slay().id, P1, &[b.id.as_str()]);
         assert_eq!(completed(&second.events, &card), [ONLY_QUEST]);
     }
@@ -652,7 +647,7 @@ mod e33_quests_the_tree_base_face_a_reward_prompt {
     fn r404_a_reward_that_asks_a_question_pauses_survives_a_json_round_trip_and_opens_its_quest_after_the_answer()
      {
         let (mut state, card) = tree_after_first_quest("t-pause");
-        let foe = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+        let foe = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         answer_keys(&mut state, &["mode:ask"]);
         let aim = open_as(&state, PromptKind::Target, P1);
         assert!(
@@ -680,7 +675,7 @@ mod e33_quests_the_tree_base_face_a_reward_prompt {
         let mut state = quest_board("t-waiting");
         let plain_id = plain.id.clone();
         set_library(&mut state, P1, &[plain_id.as_str(); 8]);
-        put(&mut state, &plain_id, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state, &plain_id, slot(P1, Row::Units, 1));
         let Played {
             state: mut s1, card, ..
         } = play_quest_card(&mut state, &tree().id, P1);
@@ -708,7 +703,7 @@ mod e33_quests_the_tree_base_face_a_reward_prompt {
         let (mut state, _card) = tree_after_first_quest("t-their-turn");
         answer_keys(&mut state, &["mode:heal"]);
         in_hand(&mut state, &plain.id, P1, 1);
-        let their_unit = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+        let their_unit = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         let mut turn = end_turn(&state);
         assert_eq!(turn.state.active, P2);
         // p2 destroys its own unit: an enemy permanent of p1's, by anything.
@@ -736,8 +731,8 @@ mod e33_quests_the_tree_base_face_a_reward_prompt {
     {
         let mut state = quest_board("t-aura");
         in_hand(&mut state, &plain.id, P2, 1);
-        let unit = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
-        let card = put(&mut state, &tree().id, slot(P1, Row::Backrow, 1), json!({}));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let card = put_at(&mut state, &tree().id, slot(P1, Row::Backrow, 1));
         live_mut(&mut state, &card).memory.insert(
             "quest".to_string(),
             json!({ "active": ["mana"], "progress": { "mana": 0 }, "done": ["draws", "kill"], "auras": [], "waiting": [] }),
@@ -797,12 +792,12 @@ mod r102_e33_quests_a_fused_quest_card_carries_its_tree {
         let mut state = quest_board("t-fuse-kept");
         let plain_id = plain.id.clone();
         set_library(&mut state, P1, &[plain_id.as_str(); 3]);
-        let card = put(&mut state, &tree().id, slot(P1, Row::Backrow, 1), json!({}));
+        let card = put_at(&mut state, &tree().id, slot(P1, Row::Backrow, 1));
         live_mut(&mut state, &card).memory.insert(
             "quest".to_string(),
             json!({ "active": ["draws"], "progress": { "draws": 1 }, "done": [], "auras": [], "waiting": [] }),
         );
-        let food = put(&mut state, &blank().id, slot(P1, Row::Backrow, 2), json!({}));
+        let food = put_at(&mut state, &blank().id, slot(P1, Row::Backrow, 2));
 
         let fused = fuse_card_onto(&mut state, vec![food], &card).expect("a fusion");
         assert_eq!(
@@ -850,8 +845,8 @@ mod r102_e33_quests_a_fused_quest_card_carries_its_tree {
         let mut state = quest_board("t-fuse-ingredient");
         let plain_id = plain.id.clone();
         set_library(&mut state, P1, &[plain_id.as_str(); 3]);
-        let card = put(&mut state, &tree().id, slot(P1, Row::Backrow, 1), json!({}));
-        let kept = put(&mut state, &blank().id, slot(P1, Row::Backrow, 2), json!({}));
+        let card = put_at(&mut state, &tree().id, slot(P1, Row::Backrow, 1));
+        let kept = put_at(&mut state, &blank().id, slot(P1, Row::Backrow, 2));
 
         let fused = fuse_card_onto(&mut state, vec![card], &kept).expect("a fusion");
         assert_eq!(
@@ -891,9 +886,9 @@ mod e33_quests_the_tree_radiant_face_every_reward_every_path {
     fn r404_a_quest_reached_by_two_paths_opens_once_and_a_reward_two_completed_quests_offer_is_granted_by_each()
      {
         let mut state = quest_board("t-two-paths");
-        let unit = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
-        put(&mut state, &plain.id, slot(P1, Row::Units, 2), json!({}));
-        let foe = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let foe = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         let card = put(
             &mut state,
             &tree().id,
@@ -1048,9 +1043,9 @@ mod r60_e33_the_random_picks_in_too_deeps_rewards_need_effects_random_picks_ts {
         let mut state = quest_board("rp-bless");
         let mut none = play_new(&mut state, &bless().id, P1, &[]);
         assert!(events_of_type(&none.events, GameEventType::Buffed).is_empty());
-        let a = put(&mut none.state, &plain.id, slot(P1, Row::Units, 1), json!({}));
-        let b = put(&mut none.state, &plain.id, slot(P1, Row::Units, 2), json!({}));
-        put(&mut none.state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+        let a = put_at(&mut none.state, &plain.id, slot(P1, Row::Units, 1));
+        let b = put_at(&mut none.state, &plain.id, slot(P1, Row::Units, 2));
+        put_at(&mut none.state, &plain.id, slot(P2, Row::Units, 1));
         let one = play_new(&mut none.state, &bless().id, P1, &[]);
         let buffed = field_of(&one.events, GameEventType::Buffed, "instanceId");
         assert_eq!(buffed.len(), 1);

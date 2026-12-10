@@ -1,7 +1,7 @@
 //! `cargo jackioh agent`: this build's AI as an arena agent, on JSON lines (SURFACE §14.1;
-//! docs/v0.3.0/README.md §8). The training arena's referee (`arena.rs`) spawns `<path> agent` for a
-//! `bin:<path>` seat, which is how a promotion run plays the AI on `main` against the lane's candidate.
-//! One request per stdin line, one answer per stdout line:
+//! docs/v0.3.0/README.md §8). The arena's referee (`arena.rs`) spawns `<path> agent` for a `bin:<path>`
+//! seat, so a promotion run plays the AI on `main` against the lane's candidate. One request per stdin
+//! line, one answer per stdout line:
 //!
 //! ```text
 //! → {"op":"info"}
@@ -13,14 +13,12 @@
 //! → {"op":"quit"}
 //! ```
 //!
-//! The agent never sees the true state: the referee holds it and sends `redact(state, seat)` (R185).
-//! The AI's stream is the referee's to keep: a request names the seed and the cursor to resume it at,
-//! and the answer hands the cursor back, so the referee can fall back to the random policy on the same
-//! stream when the AI has no move (`{"action":null,…}`), and a game played through this protocol is the
-//! game the in-process `self` agent plays. `"verbose":true` (default false) adds the `Decision`'s other
-//! fields, which the referee sets to count decisions off the fallback path and the panics its search
-//! caught (`reason`, `stats.simPanics`, R1489000). An unreadable request or a panicked decision is
-//! answered `{"error":"…"}`, which the referee records as a thrown controller.
+//! The agent never sees the true state: the referee sends `redact(state, seat)` (R185) and keeps the AI's
+//! stream: a request names the seed and cursor to resume at and the answer hands the cursor back, so the
+//! referee can fall back to the random policy on the same stream when the AI has no move
+//! (`{"action":null,…}`). `"verbose":true` (default false) adds the `Decision`'s other fields (`reason`,
+//! `stats.simPanics`, R1489000), which the referee counts. An unreadable request or a panicked decision is
+//! answered `{"error":"…"}`, recorded as a thrown controller.
 
 use std::io::{BufRead, Write};
 
@@ -32,15 +30,14 @@ use jackioh_engine::{ActionBody, GameState, PlayerId, Rng};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-/// This build's generation record (SURFACE §14.3), compiled in: the binary is the AI, so it reports
-/// the generation of the source it was built from, whatever the checkout holds now.
+/// This build's generation record (SURFACE §14.3), compiled in: the binary is the AI.
 const GENERATION_JSON: &str = include_str!("../../ai/generation.json");
 
 /// `cargo jackioh agent` takes no flags: everything it needs arrives on stdin.
 #[derive(clap::Args)]
 pub struct Args {}
 
-/// `info`'s answer: who this agent is, and the shadow ban (R186) its own decks are built without.
+/// `info`'s answer; the shadow ban (R186) its decks are built without.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct AgentInfo {
@@ -49,7 +46,7 @@ pub(crate) struct AgentInfo {
     pub shadow_ban: Vec<String>,
 }
 
-/// One request line. Only `op` is always present; `decide` carries the rest. Unknown keys are ignored.
+/// One request line. Only `op` is always present; unknown keys are ignored.
 #[derive(Deserialize, Debug)]
 #[serde(rename_all = "camelCase")]
 struct Request {
@@ -66,18 +63,16 @@ struct Request {
     verbose: bool,
 }
 
-/// `decide`'s answer. `action` is `null` when the AI had no move.
+/// `decide`'s answer; `action` is `null` when the AI had no move.
 #[derive(Serialize, Debug)]
 #[serde(rename_all = "camelCase")]
 struct DecideAnswer {
     action: Option<ActionBody>,
     rng_cursor: u32,
-    /// Only for a `verbose` request that got a move.
     #[serde(flatten)]
     detail: Option<DecisionDetail>,
 }
 
-/// What a `Decision` holds besides its action.
 #[derive(Serialize, Debug)]
 #[serde(rename_all = "camelCase")]
 struct DecisionDetail {
@@ -86,7 +81,6 @@ struct DecisionDetail {
     stats: SearchStats,
 }
 
-/// Answers requests until `quit` or the end of stdin.
 pub fn run(_args: Args) -> anyhow::Result<()> {
     jackioh_cards::register_all();
     let stdin = std::io::stdin();
@@ -119,7 +113,6 @@ pub fn run(_args: Args) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Writes one answer line and flushes, so the referee never waits on a buffer.
 fn reply(out: &mut impl Write, answer: &Value) -> anyhow::Result<()> {
     serde_json::to_writer(&mut *out, answer).context("agent: writing stdout")?;
     out.write_all(b"\n").context("agent: writing stdout")?;
@@ -127,7 +120,6 @@ fn reply(out: &mut impl Write, answer: &Value) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// `decide`: the AI's move on the state it was sent, from the stream at the cursor it was sent.
 fn answer_decide(request: Request) -> Value {
     let Some(state) = request.state else {
         return json!({ "error": "agent: decide needs a state" });
@@ -163,9 +155,9 @@ fn answer_decide(request: Request) -> Value {
     }
 }
 
-/// The AI's whole decision for `seat` on `state` at `budget`, and the stream after it. `answer_decide`
-/// and the arena's `self` seat pass `AI_GATE_BUDGET`, the browser's own, so a promotion measures the AI
-/// that ships, except in a test that starves it (`ArenaGame::self_budget`, R1489000).
+/// The AI's whole decision for `seat` on `state` at `budget`, and the stream after it. `answer_decide` and
+/// the arena's `self` seat pass `AI_GATE_BUDGET` unless a test starves it (`ArenaGame::self_budget`,
+/// R1489000).
 pub(crate) fn decide_full(
     state: &GameState,
     seat: PlayerId,
@@ -182,8 +174,7 @@ pub(crate) fn decide_full(
     (decision, options.rng)
 }
 
-/// This build's `info`: its generation and lane from the compiled-in `crates/ai/generation.json`, and
-/// its shadow ban's ids, sorted (jackioh_ai's `SHADOW_BAN_IDS`).
+/// This build's `info`: its generation and lane, and its shadow ban's ids, sorted.
 pub(crate) fn own_info() -> AgentInfo {
     let record: Value = serde_json::from_str(GENERATION_JSON).expect("crates/ai/generation.json is not JSON");
     let generation = record
@@ -202,7 +193,6 @@ pub(crate) fn own_info() -> AgentInfo {
     }
 }
 
-/// A caught panic's message.
 pub(crate) use jackioh_ai::panic_message;
 
 #[cfg(test)]
@@ -234,8 +224,7 @@ mod tests {
         assert_eq!(answer["error"], json!("agent: decide needs a state"));
     }
 
-    /// A `decide` request for p2 at the hotseat fixture's mid-game position (entry 11: turn 4, a search),
-    /// as the referee sends it.
+    /// A `decide` for p2 at the hotseat fixture's entry 11 (turn 4, a search), as the referee sends it.
     fn mid_game_request(verbose: bool) -> Request {
         use jackioh_engine::replay::{ReplayInput, fold};
         jackioh_cards::register_all();

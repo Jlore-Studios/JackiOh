@@ -59,7 +59,6 @@ fn r672_r1638000_an_offer_is_refused_before_it_is_recorded_in_the_order_stakes_s
         catalog_current: true,
     };
     assert_eq!(check_offer(&ok), Ok(()));
-    // Only a ranked match can spawn a double-or-nothing, and that is asked before anything else.
     let nothing_holds = OfferFacts {
         stakes: STAKE_DOUBLE,
         ranked: None,
@@ -128,7 +127,6 @@ fn r672_two_equal_offers_make_exactly_one_game_with_the_leans_of_both_seats() {
     assert_eq!(midway, OfferOutcome::Waiting { answered: None });
     assert_eq!(book.seen("m1", P1, END + 3).match_id, None);
     book.made("m1", generation, "g2");
-    // A later offer meets the game already made, and makes no second.
     let third = book.offer("m1", Some(END), P1, STAKE_NORMAL, None, END + 4, "g4");
     assert_eq!(
         third,
@@ -168,7 +166,6 @@ fn r2685000_an_offer_past_the_finished_matchs_window_lapses_and_records_nothing(
         OfferOutcome::Lapsed { answered: None }
     );
     assert!(book.is_empty());
-    // A finished row with no end is outside the window.
     assert_eq!(
         book.offer("m1", None, P1, STAKE_NORMAL, None, END, "g1"),
         OfferOutcome::Lapsed { answered: None }
@@ -178,7 +175,6 @@ fn r2685000_an_offer_past_the_finished_matchs_window_lapses_and_records_nothing(
 
 #[test]
 fn r2685000_an_old_offer_cannot_meet_a_new_one_but_a_game_made_inside_the_window_keeps_its_id() {
-    // A's offer inside the window; B's matching one past it: no game, and A's entry is dropped.
     let mut book = book_with(&[(P1, STAKE_NORMAL)], END + 1);
     let late = END + REMATCH_OFFER_TTL_MS + 1;
     assert_eq!(
@@ -187,7 +183,6 @@ fn r2685000_an_old_offer_cannot_meet_a_new_one_but_a_game_made_inside_the_window
     );
     assert!(book.is_empty());
 
-    // An entry that made a game inside the window still answers where to go.
     let mut made = made_book(END + 1);
     assert_eq!(
         made.offer("m1", Some(END), P1, STAKE_NORMAL, None, late, "g9"),
@@ -213,7 +208,6 @@ fn a_failed_create_clears_the_claim_of_that_entry_only() {
         (seen.you_offered, seen.opponent_offer, seen.match_id),
         (Some(STAKE_NORMAL), Some(STAKE_NORMAL), None)
     );
-    // Another entry's generation does not release it: a re-offer still waits on the create in flight.
     book.release("m1", generation + 1);
     assert_eq!(
         book.offer("m1", Some(END), P1, STAKE_NORMAL, None, END + 3, "g3"),
@@ -221,7 +215,6 @@ fn a_failed_create_clears_the_claim_of_that_entry_only() {
     );
     book.release("m1", generation);
     assert_eq!(book.seen("m1", P1, END + 4).match_id, None);
-    // The seats re-offer and meet again.
     let again = book.offer("m1", Some(END), P1, STAKE_NORMAL, None, END + 4, "g4");
     assert!(matches!(again, OfferOutcome::Claimed { .. }), "{again:?}");
 }
@@ -242,7 +235,6 @@ fn r5296000_a_pair_publishes_no_id_until_made_for_that_generation() {
     book.made("m1", generation, "g2");
     assert_eq!(book.seen("m1", P1, END + 3).match_id.as_deref(), Some("g2"));
     assert_eq!(book.seen("m1", P2, END + 3).match_id.as_deref(), Some("g2"));
-    // The release that follows every create keeps a made game's id.
     book.release("m1", generation);
     assert_eq!(
         book.offer("m1", Some(END), P2, STAKE_NORMAL, None, END + 4, "g4"),
@@ -253,7 +245,7 @@ fn r5296000_a_pair_publishes_no_id_until_made_for_that_generation() {
 }
 
 /// R5296000: an offer landing while a create is in flight records its stakes, answers no id and claims
-/// nothing; once the claim is given back, the seats can meet again.
+/// nothing; once the claim is given back, the seats meet again.
 #[test]
 fn r5296000_an_offer_landing_mid_create_waits_with_no_id_and_claims_nothing() {
     let mut book = book_with(&[(P1, STAKE_NORMAL)], END + 1);
@@ -276,8 +268,8 @@ fn r5296000_an_offer_landing_mid_create_waits_with_no_id_and_claims_nothing() {
     assert!(matches!(again, OfferOutcome::Claimed { .. }), "{again:?}");
 }
 
-/// R5296000: an entry whose create is in flight is kept by the sweep, a read and a late offer past the TTL
-/// and the window, until the host's `made` or `release` names it.
+/// R5296000: the sweep keeps an entry whose create is in flight, past the TTL and the window, until `made` or
+/// `release` names it.
 #[test]
 fn r5296000_an_entry_whose_create_is_in_flight_outlives_the_sweep_a_read_and_a_late_offer() {
     let mut book = book_with(&[(P1, STAKE_NORMAL)], END + 1);
@@ -315,8 +307,8 @@ fn an_entry_whose_latest_offer_is_stale_is_dropped_when_read_but_one_with_a_game
     assert_eq!(made.len(), 1);
 }
 
-/// R2685000: the window runs from the finished match's end to the TTL inclusive: an offer is
-/// still read at the window's last moment, and a read past it drops the unmet entry.
+/// R2685000: the window runs from the finished match's end to the TTL inclusive: an offer is still read at
+/// its last moment, and a read past it drops the unmet entry.
 #[test]
 fn r2685000_an_offer_at_the_windows_end_is_still_read_and_dropped_after() {
     let mut book = book_with(&[(P1, STAKE_NORMAL)], END);
@@ -358,8 +350,8 @@ fn the_book_reads_back_from_json() {
     assert_eq!(back, book);
 }
 
-/// R672, R1372: a seat that offers again is held to its latest offer, its lean among it: the pair's game
-/// is made from the leans of the offers that met (#4550, docs/implicit-states.md §14 O6).
+/// R672, R1372: a seat that offers again is held to its latest offer, lean included; the pair's game is made
+/// from the leans of the offers that met (#4550, docs/implicit-states.md §14 O6).
 #[test]
 fn a_seat_that_offers_again_is_held_to_its_latest_lean() {
     let mut book = RematchBook::default();
@@ -390,8 +382,8 @@ fn a_seat_that_offers_again_is_held_to_its_latest_lean() {
     assert_eq!(leans, (None, Some(LeanPick::Set(SetName::Core))));
 }
 
-/// R2685000: a read past the finished match's window drops an unmet entry, so no offer nothing
-/// can meet is ever shown (#4686, docs/implicit-states.md §14 O10).
+/// R2685000: a read past the window drops an unmet entry, so no unmeetable offer is shown (#4686,
+/// docs/implicit-states.md §14 O10).
 #[test]
 fn r2685000_a_read_past_the_window_drops_an_unmet_offer() {
     let mut book = book_with(&[(P1, STAKE_NORMAL)], END + 5);
@@ -404,9 +396,8 @@ fn r2685000_a_read_past_the_window_drops_an_unmet_offer() {
     assert!(book.is_empty());
 }
 
-/// R3694000: a game the pair made in the window's last moment survives the sweep that runs as the window
-/// ends, so the one status read the result screen makes after its socket closes still finds it (#4550,
-/// docs/implicit-states.md §14 O14).
+/// R3694000: a game made in the window's last moment survives the sweep as it ends, so the result screen's
+/// one status read after its socket closes finds it (#4550, docs/implicit-states.md §14 O14).
 #[test]
 fn r3694000_a_game_claimed_at_the_windows_last_moment_survives_the_sweep_at_its_end() {
     let last = END + REMATCH_OFFER_TTL_MS;
@@ -453,7 +444,6 @@ fn r1989000_a_best_of_1_rematch_swaps_the_seats_with_each_profiles_deck_portrait
             .and_then(|slots| slots.card_back.as_deref()),
         Some("back-alice")
     );
-    // A match that froze no portraits or loadouts replays none.
     let bare = FinishedSeats {
         portraits: None,
         slots: None,
@@ -484,7 +474,6 @@ fn r1372_r924000_an_all_random_rematch_deals_fresh_decks_and_portraits_and_wears
     assert_ne!(first.deck, vec!["b1", "b2"]);
     assert!(first.portrait.is_some() && second.portrait.is_some());
     assert_eq!((first.deck_slots, second.deck_slots), (None, None));
-    // The same seed deals the same decks, and the new p1 leans on the old p2's pick.
     let again = next_seats(&finished(), true, "seed", (Some(LeanPick::Newest), None));
     assert_eq!(
         (first.deck.clone(), second.deck.clone()),

@@ -31,18 +31,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MELTDOWN: &str = "stinkyscape-t-meltdown-layer";
     const CORE_X: &str = "stinkyscape-036";
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
     const STRIKER: &str = "classic-049"; // Anti-Greed Machine: Rush
-    const FILLER: &str = "core-005";
 
     fn alone(radiant: bool) -> (Scenario, String) {
         let s = scenario(json!({

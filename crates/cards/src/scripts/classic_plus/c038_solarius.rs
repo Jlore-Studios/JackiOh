@@ -31,25 +31,14 @@ pub fn script() -> CardScripts {
 mod tests {
     use std::collections::BTreeSet;
 
-    use crate::def_ids;
-    use crate::events_json;
-    use crate::js;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const SOLARIUS: &str = "classicplus-038";
     const PRIME: &str = "classicplus-038-1";
     const BONE_STORM: &str = "classicplus-036-1";
-    const LUNAR_ECLIPSE: &str = "core-035"; // Lunar Eclipse
-    const ECHOES: &str = "core-040"; // Echoes of the Forgotten
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer
-    const HEROIC: &str = "core-098"; // Heroic Power
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FILLER: &str = "core-005";
-
-    use crate::scenario;
+    const LUNAR_ECLIPSE: &str = "core-035";
+    const ECHOES: &str = "core-040";
+    const SORCERER: &str = "core-068";
+    const HEROIC: &str = "core-098";
 
     fn own_library_cards(s: &Scenario) -> Vec<Value> {
         let view = js(&s.view(P1));

@@ -8,7 +8,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-028";
 
-const GARGANTUAR: &str = "stinkyscapeplus-027"; // Gargantuar
+const GARGANTUAR: &str = "stinkyscapeplus-027";
 
 /// "Dormant 1": awakens at its controller's first turn from now (R1839001).
 const DORMANT_TURNS: i32 = 1;
@@ -45,12 +45,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{GARGANTUAR, ID};
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
+    use crate::testing::*;
 
     fn board(radiant: bool, hand: usize, field: Vec<Value>) -> Scenario {
         let mut cards = vec![json!({ "def": ID, "radiant": radiant })];

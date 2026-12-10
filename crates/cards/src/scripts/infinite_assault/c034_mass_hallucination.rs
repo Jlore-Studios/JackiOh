@@ -42,15 +42,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P2;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{HUSK, ID};
-    use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const CHEAP: &str = "core-008"; // Mr. Vanilla
-    const PRICEY: &str = "core-001"; // Big D-fender
+    const CHEAP: &str = "core-008";
+    const PRICEY: &str = "core-001";
 
     fn cast(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

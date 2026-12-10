@@ -853,8 +853,8 @@ export function getTracks(token: string): Promise<TracksResponse> {
 
 export type BoughtPackResponse = { pack: string; jlore: number; unopened: number };
 
-export async function buyPack(token: string, pack: string): Promise<BoughtPackResponse> {
-  const answer = await spendRequest<BoughtPackResponse>("/api/packs/buy", token, { pack });
+export async function buyPack(token: string, pack: string, count = 1): Promise<BoughtPackResponse> {
+  const answer = await spendRequest<BoughtPackResponse>("/api/packs/buy", token, { pack, count });
   rememberRead(token, keptPaths.wallet, { jlore: answer.jlore } satisfies WalletResponse);
   updateCachedRead<PacksResponse>(token, keptPaths.packs, (before) => ({
     ...before,
@@ -1550,8 +1550,8 @@ export type OnlineReplayListing = {
   unavailable?: ReplayRefusal;
 };
 
-/** `GET /api/replays`: one page, newest first, and where the next starts (null on the last). */
-export type OnlineReplayList = { replays: OnlineReplayListing[]; nextOffset: number | null };
+/** `GET /api/replays`: one page, newest first, and the cursor the next starts at (null on the last). */
+export type OnlineReplayList = { replays: OnlineReplayListing[]; nextBefore: string | null };
 
 /**
  * `GET /api/replays/:matchId`. R1834003: with both seats' frozen loadouts (all defaults before
@@ -1568,8 +1568,9 @@ export type OnlineReplaySteps = {
   portraits?: unknown;
 };
 
-export function getReplays(token: string, offset = 0): Promise<OnlineReplayList> {
-  return apiRequest<OnlineReplayList>(`/api/replays?offset=${String(offset)}`, { token });
+export function getReplays(token: string, before?: string | null): Promise<OnlineReplayList> {
+  const query = before === undefined || before === null || before === "" ? "" : `?before=${encodeURIComponent(before)}`;
+  return apiRequest<OnlineReplayList>(`/api/replays${query}`, { token });
 }
 
 /** A page of a replay: 410 `gone` once its log is purged, 422 `replay_unavailable` (with `details.reason`) when this build cannot show it. */

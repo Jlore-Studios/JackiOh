@@ -15,15 +15,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     /// Each dies to the Direwolf's strike and would kill it if it struck back.
     const BITER: &str = "stand-in (1) 9/2";
-    const FILLER: &str = "core-005"; // Stockpile: always playable, so no turn ends by itself.
 
     /// p1 plays the Direwolf into lane 1, facing two Biters.
     fn played(radiant: bool) -> Scenario {

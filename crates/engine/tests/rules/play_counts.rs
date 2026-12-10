@@ -4,9 +4,10 @@
 //! the Spell it copied) and each player's last face-up card played (AI Autocomplete: face-down Traps never
 //! count, AI generated cards are passed over). Casts count (R70); countered plays never (R448).
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{in_hand, new_game, next_nonce, put, slot};
+use crate::rules::fixtures::harness::{in_hand, new_game, next_nonce, put_at, slot};
 use crate::rules::fixtures::play_pipeline_a::{PA, with_play_a};
 
 fn game(seed: &str) -> GameState {
@@ -75,42 +76,34 @@ mod r451_plays_by_type_this_turn_classic_plus_c37 {
     #[test]
     fn r451_counts_each_play_by_the_type_it_was_played_as_and_a_field_trap_is_a_trap() {
         let mut state = game("r451-types");
-        state = play(&state, PlayerId::P1, &PA.field.id, false);
-        state = play(&state, PlayerId::P1, &PA.ping.id, false);
-        state = play(&state, PlayerId::P1, &PA.crier.id, false);
-        state = play(&state, PlayerId::P1, &PA.hidden_trap.id, false);
-        state = play(&state, PlayerId::P1, &PA.hidden_field_trap.id, false);
-        assert_eq!(of_type(&state, PlayerId::P1, &[CardType::Unit]), 1);
-        assert_eq!(of_type(&state, PlayerId::P1, &[CardType::Trap]), 1);
-        assert_eq!(
-            of_type(&state, PlayerId::P1, &[CardType::Trap, CardType::FieldTrap]),
-            2
-        );
+        state = play(&state, P1, &PA.field.id, false);
+        state = play(&state, P1, &PA.ping.id, false);
+        state = play(&state, P1, &PA.crier.id, false);
+        state = play(&state, P1, &PA.hidden_trap.id, false);
+        state = play(&state, P1, &PA.hidden_field_trap.id, false);
+        assert_eq!(of_type(&state, P1, &[CardType::Unit]), 1);
+        assert_eq!(of_type(&state, P1, &[CardType::Trap]), 1);
+        assert_eq!(of_type(&state, P1, &[CardType::Trap, CardType::FieldTrap]), 2);
         let mut non_unit = NON_UNIT.to_vec();
         non_unit.push(CardType::FieldTrap);
-        assert_eq!(of_type(&state, PlayerId::P1, &non_unit), 4);
-        assert_eq!(of_type(&state, PlayerId::P2, &[CardType::Spell]), 0);
+        assert_eq!(of_type(&state, P1, &non_unit), 4);
+        assert_eq!(of_type(&state, P2, &[CardType::Spell]), 0);
     }
 
     #[test]
     fn r451_clears_at_every_start_of_turn_for_both_players() {
-        let mut state = play(&game("r451-reset"), PlayerId::P1, &PA.ping.id, false);
-        assert_eq!(of_type(&state, PlayerId::P1, &[CardType::Spell]), 1);
-        state = reduce_ok(&state, PlayerId::P1, json!({ "type": "endTurn" })).state;
-        assert_eq!(state.active, PlayerId::P2);
-        assert_eq!(of_type(&state, PlayerId::P1, &[CardType::Spell]), 0);
+        let mut state = play(&game("r451-reset"), P1, &PA.ping.id, false);
+        assert_eq!(of_type(&state, P1, &[CardType::Spell]), 1);
+        state = reduce_ok(&state, P1, json!({ "type": "endTurn" })).state;
+        assert_eq!(state.active, P2);
+        assert_eq!(of_type(&state, P1, &[CardType::Spell]), 0);
         assert_eq!(state.players.p1.turn_log.played_by_type, None);
     }
 
     #[test]
     fn r451_r70_a_cast_counts_on_the_turn_it_happens_whoevers_turn_that_is() {
         let mut state = game("r451-cast");
-        let ping = new_instance(
-            &mut state,
-            &PA.ping.id,
-            PlayerId::P2,
-            Zone::Hand { player: PlayerId::P2 },
-        );
+        let ping = new_instance(&mut state, &PA.ping.id, P2, Zone::Hand { player: P2 });
         // The rng from the state's cursor; nothing writes it back.
         let (mut events, mut rng) = events_and_rng(&state);
         {
@@ -118,12 +111,9 @@ mod r451_plays_by_type_this_turn_classic_plus_c37 {
             resolve::cast_card(&mut sink, &ping, CastOptions::default());
             triggers::settle(&mut sink, SettleOptions::default());
         }
-        assert_eq!(state.active, PlayerId::P1);
-        assert_eq!(of_type(&state, PlayerId::P2, &[CardType::Spell]), 1);
-        assert_eq!(
-            query::played_this_game_with_tag(&state, PlayerId::P2, Tag::Book),
-            0
-        );
+        assert_eq!(state.active, P1);
+        assert_eq!(of_type(&state, P2, &[CardType::Spell]), 1);
+        assert_eq!(query::played_this_game_with_tag(&state, P2, Tag::Book), 0);
         assert_eq!(
             query::last_spell_played(&state),
             Some(PlayRecord {
@@ -136,20 +126,12 @@ mod r451_plays_by_type_this_turn_classic_plus_c37 {
     #[test]
     fn r451_r448_a_countered_play_counts_nowhere() {
         let mut state = game("r451-countered");
-        put(
-            &mut state,
-            &PA.counter_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            json!({}),
-        );
-        let after = play(&state, PlayerId::P1, &PA.apple.id, false);
-        assert_eq!(of_type(&after, PlayerId::P1, &[CardType::Spell]), 0);
-        assert_eq!(
-            query::played_this_game_with_tag(&after, PlayerId::P1, Tag::Fruit),
-            0
-        );
+        put_at(&mut state, &PA.counter_trap.id, slot(P2, Row::Backrow, 1));
+        let after = play(&state, P1, &PA.apple.id, false);
+        assert_eq!(of_type(&after, P1, &[CardType::Spell]), 0);
+        assert_eq!(query::played_this_game_with_tag(&after, P1, Tag::Fruit), 0);
         assert_eq!(query::last_spell_played(&after), None);
-        assert_eq!(query::last_face_up_played(&after, PlayerId::P1), None);
+        assert_eq!(query::last_face_up_played(&after, P1), None);
     }
 }
 
@@ -159,29 +141,17 @@ mod r451_plays_by_tag_this_game_classic_plus_c64_ai_scaling_law {
     #[test]
     fn r451_counts_each_tag_of_each_play_and_never_resets() {
         let mut state = game("r451-tags");
-        state = play(&state, PlayerId::P1, &PA.apple.id, false);
-        state = play(&state, PlayerId::P1, &PA.pear.id, false);
-        state = play(&state, PlayerId::P1, &PA.ai_card.id, false);
-        assert_eq!(
-            query::played_this_game_with_tag(&state, PlayerId::P1, Tag::Fruit),
-            2
-        );
-        assert_eq!(query::played_this_game_with_tag(&state, PlayerId::P1, Tag::Ai), 1);
-        assert_eq!(
-            query::played_this_game_with_tag(&state, PlayerId::P1, Tag::Token),
-            1
-        );
-        state = reduce_ok(&state, PlayerId::P1, json!({ "type": "endTurn" })).state;
-        state = reduce_ok(&state, PlayerId::P2, json!({ "type": "endTurn" })).state;
-        assert_eq!(state.active, PlayerId::P1);
-        assert_eq!(
-            query::played_this_game_with_tag(&state, PlayerId::P1, Tag::Fruit),
-            2
-        );
-        assert_eq!(
-            query::played_this_game_with_tag(&state, PlayerId::P2, Tag::Fruit),
-            0
-        );
+        state = play(&state, P1, &PA.apple.id, false);
+        state = play(&state, P1, &PA.pear.id, false);
+        state = play(&state, P1, &PA.ai_card.id, false);
+        assert_eq!(query::played_this_game_with_tag(&state, P1, Tag::Fruit), 2);
+        assert_eq!(query::played_this_game_with_tag(&state, P1, Tag::Ai), 1);
+        assert_eq!(query::played_this_game_with_tag(&state, P1, Tag::Token), 1);
+        state = reduce_ok(&state, P1, json!({ "type": "endTurn" })).state;
+        state = reduce_ok(&state, P2, json!({ "type": "endTurn" })).state;
+        assert_eq!(state.active, P1);
+        assert_eq!(query::played_this_game_with_tag(&state, P1, Tag::Fruit), 2);
+        assert_eq!(query::played_this_game_with_tag(&state, P2, Tag::Fruit), 0);
     }
 }
 
@@ -192,17 +162,17 @@ mod r451_the_last_spell_played_game_wide_classic_c57 {
     fn r451_records_the_last_spell_either_player_played_with_its_face_and_no_other_type_overwrites_it() {
         let mut state = game("r451-last-spell");
         assert_eq!(query::last_spell_played(&state), None);
-        state = play(&state, PlayerId::P1, &PA.bolt.id, true);
+        state = play(&state, P1, &PA.bolt.id, true);
         let bolt = Some(PlayRecord {
             def_id: PA.bolt.id.clone(),
             radiant: true,
         });
         assert_eq!(query::last_spell_played(&state), bolt);
-        state = play(&state, PlayerId::P1, &PA.crier.id, false);
-        state = play(&state, PlayerId::P1, &PA.field.id, false);
+        state = play(&state, P1, &PA.crier.id, false);
+        state = play(&state, P1, &PA.field.id, false);
         assert_eq!(query::last_spell_played(&state), bolt);
-        state = reduce_ok(&state, PlayerId::P1, json!({ "type": "endTurn" })).state;
-        state = play(&state, PlayerId::P2, &PA.ping.id, false);
+        state = reduce_ok(&state, P1, json!({ "type": "endTurn" })).state;
+        state = play(&state, P2, &PA.ping.id, false);
         assert_eq!(
             query::last_spell_played(&state),
             Some(PlayRecord {
@@ -215,8 +185,8 @@ mod r451_the_last_spell_played_game_wide_classic_c57 {
     #[test]
     fn r451_a_played_echo_records_the_spell_it_copied_never_itself_so_it_cant_copy_itself_into_a_loop() {
         let mut state = game("r451-echo");
-        state = play(&state, PlayerId::P1, &PA.bolt.id, true);
-        state = play(&state, PlayerId::P1, &PA.echo_copy.id, false);
+        state = play(&state, P1, &PA.bolt.id, true);
+        state = play(&state, P1, &PA.echo_copy.id, false);
         assert_eq!(
             query::last_spell_played(&state),
             Some(PlayRecord {
@@ -225,7 +195,7 @@ mod r451_the_last_spell_played_game_wide_classic_c57 {
             })
         );
         assert_eq!(
-            query::last_face_up_played(&state, PlayerId::P1),
+            query::last_face_up_played(&state, P1),
             Some(FaceUpRecord {
                 def_id: PA.bolt.id.clone(),
                 radiant: true,
@@ -234,7 +204,7 @@ mod r451_the_last_spell_played_game_wide_classic_c57 {
             })
         );
         // With nothing to copy, it records nothing.
-        let fresh = play(&game("r451-echo-empty"), PlayerId::P1, &PA.echo_copy.id, false);
+        let fresh = play(&game("r451-echo-empty"), P1, &PA.echo_copy.id, false);
         assert_eq!(query::last_spell_played(&fresh), None);
     }
 }
@@ -254,31 +224,31 @@ mod r451_the_last_face_up_card_each_player_played_ai_autocomplete {
     #[test]
     fn r451_records_per_player_traps_set_face_down_and_ai_generated_cards_never_count() {
         let mut state = game("r451-face-up");
-        state = play(&state, PlayerId::P1, &PA.crier.id, false);
+        state = play(&state, P1, &PA.crier.id, false);
         assert_eq!(
-            query::last_face_up_played(&state, PlayerId::P1),
+            query::last_face_up_played(&state, P1),
             face_up(&PA.crier.id, CardType::Unit)
         );
-        state = play(&state, PlayerId::P1, &PA.hidden_trap.id, false);
-        state = play(&state, PlayerId::P1, &PA.hidden_field_trap.id, false);
-        state = play(&state, PlayerId::P1, &PA.ai_card.id, false);
+        state = play(&state, P1, &PA.hidden_trap.id, false);
+        state = play(&state, P1, &PA.hidden_field_trap.id, false);
+        state = play(&state, P1, &PA.ai_card.id, false);
         assert_eq!(
-            query::last_face_up_played(&state, PlayerId::P1),
+            query::last_face_up_played(&state, P1),
             face_up(&PA.crier.id, CardType::Unit)
         );
-        state = play(&state, PlayerId::P1, &PA.field.id, false);
+        state = play(&state, P1, &PA.field.id, false);
         assert_eq!(
-            query::last_face_up_played(&state, PlayerId::P1),
+            query::last_face_up_played(&state, P1),
             face_up(&PA.field.id, CardType::FieldSpell)
         );
-        assert_eq!(query::last_face_up_played(&state, PlayerId::P2), None);
+        assert_eq!(query::last_face_up_played(&state, P2), None);
         // The records are copies: writing one changes nothing.
-        let mut read = query::last_face_up_played(&state, PlayerId::P1);
+        let mut read = query::last_face_up_played(&state, P1);
         if let Some(read) = read.as_mut() {
             read.def_id = "nothing".to_string();
         }
         assert_eq!(
-            query::last_face_up_played(&state, PlayerId::P1).map(|record| record.def_id),
+            query::last_face_up_played(&state, P1).map(|record| record.def_id),
             Some(PA.field.id.clone())
         );
     }
@@ -287,14 +257,14 @@ mod r451_the_last_face_up_card_each_player_played_ai_autocomplete {
     #[test]
     fn r1121000_an_echo_of_an_ai_spell_leaves_the_last_face_up_play_where_it_was() {
         let mut state = game("r1121000-echo-ai");
-        state = play(&state, PlayerId::P1, &PA.crier.id, false);
+        state = play(&state, P1, &PA.crier.id, false);
         assert_eq!(
-            query::last_face_up_played(&state, PlayerId::P1),
+            query::last_face_up_played(&state, P1),
             face_up(&PA.crier.id, CardType::Unit)
         );
-        state = play(&state, PlayerId::P1, &PA.ai_card.id, false);
+        state = play(&state, P1, &PA.ai_card.id, false);
         assert_eq!(
-            query::last_face_up_played(&state, PlayerId::P1),
+            query::last_face_up_played(&state, P1),
             face_up(&PA.crier.id, CardType::Unit)
         );
         assert_eq!(
@@ -304,9 +274,9 @@ mod r451_the_last_face_up_card_each_player_played_ai_autocomplete {
                 radiant: false,
             })
         );
-        state = play(&state, PlayerId::P1, &PA.echo_copy.id, false);
+        state = play(&state, P1, &PA.echo_copy.id, false);
         assert_eq!(
-            query::last_face_up_played(&state, PlayerId::P1),
+            query::last_face_up_played(&state, P1),
             face_up(&PA.crier.id, CardType::Unit)
         );
         assert_eq!(
@@ -321,19 +291,16 @@ mod r451_the_last_face_up_card_each_player_played_ai_autocomplete {
     #[test]
     fn r451_every_record_is_plain_data_it_survives_a_json_round_trip_and_hashes_the_same() {
         let mut state = game("r451-json");
-        state = play(&state, PlayerId::P1, &PA.apple.id, false);
-        state = play(&state, PlayerId::P1, &PA.crier.id, false);
+        state = play(&state, P1, &PA.apple.id, false);
+        state = play(&state, P1, &PA.crier.id, false);
         let round: GameState =
             serde_json::from_value(serde_json::to_value(&state).expect("the state serializes"))
                 .expect("the state parses back");
         assert_eq!(round, state);
         assert_eq!(
-            query::last_face_up_played(&round, PlayerId::P1),
-            query::last_face_up_played(&state, PlayerId::P1)
+            query::last_face_up_played(&round, P1),
+            query::last_face_up_played(&state, P1)
         );
-        assert_eq!(
-            query::played_this_game_with_tag(&round, PlayerId::P1, Tag::Fruit),
-            1
-        );
+        assert_eq!(query::played_this_game_with_tag(&round, P1, Tag::Fruit), 1);
     }
 }

@@ -334,23 +334,14 @@ mod tests {
     use super::*;
     use jackioh_engine::subsystems::activate::activate_actions_for;
     use jackioh_engine::subsystems::ai_policy::policy_actions;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, give_flying, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const TYLANNT: &str = "stinkyscape-006"; // Tylannt
-    const RAPID: &str = "classic-026"; // Rapid Draw
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const PEPTIDES: &str = "meditative-036"; // CN Peptides
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const SHEEPISH: &str = "core-041"; // Sheepish
-    const MUSHROOM: &str = "classicplus-020"; // Mushroom Power
+    const TYLANNT: &str = "stinkyscape-006";
+    const RAPID: &str = "classic-026";
+    const PEPTIDES: &str = "meditative-036";
+    const MUSHROOM: &str = "classicplus-020";
     /// R82: a Spell always affordable, so a turn with it in hand never ends by itself.
-    const ANCHOR: &str = "core-010"; // Rapid Replenish
-    const HIT_JOB: &str = "core-016"; // Hit Job: the removal
+    const ANCHOR: &str = "core-010";
 
     const MODES: [&str; 3] = [OVERWHELM, WOLFS_MAW, IRON_MANDATE];
 
@@ -978,7 +969,6 @@ mod tests {
             });
         }
     }
-
 
     /// R767000: kept for the replays through v0.6.5b.
     mod v0_6_5b {

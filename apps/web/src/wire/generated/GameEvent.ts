@@ -111,7 +111,11 @@ via?: KeywordKind, } | { "type": "damage", sourceId: string | null, targetId: st
  * R2783001: the keyword behind it (Cleave, Trample, First Strike, Pierce), the client's cue, set by
  * the engine, never a card (CLAUDE.md rule 5); hidden with the card (R97).
  */
-via?: KeywordKind, } | { "type": "healthLost", player: PlayerId, amount: number, } | { "type": "healed", targetId: string, amount: number, 
+via?: KeywordKind, 
+/**
+ * R5865000: a critical strike, shown with a "!" after its number. Only `Some(true)`.
+ */
+crit?: boolean, } | { "type": "healthLost", player: PlayerId, amount: number, } | { "type": "healed", targetId: string, amount: number, 
 /**
  * R2783001: the cue (Lifesteal's heal, §4.4 step 8), as on `damage`; hidden with the card (R97).
  */

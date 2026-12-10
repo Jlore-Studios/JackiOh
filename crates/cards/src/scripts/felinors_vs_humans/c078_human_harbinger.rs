@@ -56,17 +56,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const HUMAN: &str = "core-008"; // Mr. Vanilla
+    const HUMAN: &str = "core-008";
     const OTHER: &str = "stand-in (1) 3/3";
-    const KILL: &str = "core-016"; // Hit Job
-    const FILLER: &str = "core-005"; // Stockpile
+    const KILL: &str = "core-016";
 
     fn rally(radiant: bool) -> Scenario {
         scenario(json!({
@@ -96,6 +90,32 @@ mod tests {
         let harbinger = s.card(ID).id.clone();
         s.play(KILL, pick::targets(pick::id(&harbinger)));
         s.expect_in_zone(harbinger.as_str(), "graveyard");
+    }
+
+    /// R172: a Harbinger p2 stole from p1 dies as p2's, so the Prime goes into p2's deck.
+    fn a_stolen_ones_prime_goes_to_the_thief(radiant: bool) {
+        let mut s = scenario(json!({
+            "p1": { "hand": [KILL, FILLER], "library": [FILLER], "mana": 10 },
+            "p2": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }], "library": [FILLER] },
+        }));
+        let harbinger = s.unit_at(P2, 1).id;
+        s.card_mut(&harbinger).owner = P1;
+        s.play(KILL, pick::targets(pick::id(&harbinger)));
+        assert!(primes(&s).is_empty(), "radiant {radiant}: none for its owner");
+        let shuffled: Vec<CardInstance> = s
+            .pile(P2, "library")
+            .into_iter()
+            .filter(|card| card.def_id == PRIME)
+            .collect();
+        let shuffled = nonempty(shuffled, "the Prime in the thief's deck");
+        assert_eq!(shuffled.len(), 1);
+        assert_eq!(shuffled[0].radiant, radiant);
+    }
+
+    #[test]
+    fn r172_a_stolen_ones_prime_goes_into_the_deck_of_the_player_who_controlled_it() {
+        a_stolen_ones_prime_goes_to_the_thief(false);
+        a_stolen_ones_prime_goes_to_the_thief(true);
     }
 
     mod base {
@@ -189,6 +209,17 @@ mod tests {
             s.play(ID, json!({}));
             assert_eq!(stat_line(&s, &human), (before.0 + 4, before.1 + 4));
             assert_eq!(stat_line(&s, ID), own_before);
+        }
+
+        #[test]
+        fn a_granted_human_tag_counts() {
+            let mut s = rally(true);
+            let other = s.unit_at(P1, 2).id;
+            let before = stat_line(&s, &other);
+            s.play(ID, json!({}));
+            let unit = must(find_instance_mut(s.state_mut(), &other), "the non-Human");
+            unit.granted_tags = Some(vec![Tag::Human]);
+            assert_eq!(stat_line(&s, &other), (before.0 + 4, before.1 + 4));
         }
 
         #[test]

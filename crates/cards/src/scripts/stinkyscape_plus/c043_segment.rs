@@ -36,12 +36,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const STRATOS: &str = "stinkyscape-068";
     const ZAPPER: &str = "stinkyscapeplus-143";
@@ -137,6 +132,21 @@ mod tests {
                 assert!(trap_fired_then_cancelled(&s), "attack {lane} countered");
             }
             s.expect_health(P1, HERO_HEALTH);
+        }
+
+        #[test]
+        fn r3550005_radiant_never_its_controllers_own() {
+            crate::register_all();
+            let mut s = segmented(true, "s43-own-radiant", json!([STRATOS, STRATOS]), json!([]));
+            for lane in 1..=2 {
+                let stratos = s.unit(P1, lane).expect("a stratos there").id;
+                s.attack(stratos.as_str(), "hero");
+                assert!(
+                    !s.last_events().iter().any(|event| matches!(event, GameEvent::TrapFired { .. })),
+                    "its controller's own Ranged attack {lane} is never countered"
+                );
+            }
+            s.expect_health(P2, HERO_HEALTH - 6);
         }
     }
 }

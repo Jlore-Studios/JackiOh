@@ -6,7 +6,8 @@
 use crate::config::{GLITCH_OUTCOMES, SETUP_TURN, SYSTEM_CARD_DEF_IDS};
 use crate::script::{Effect, EngineSink};
 use crate::state::{
-    CardInstance, CreateGameOptions, GameState, create_game_for_reset, find_instance_mut, new_instance,
+    CardInstance, CreateGameOptions, GameState, LastBoardEntry, create_game_for_reset, find_instance_mut,
+    new_instance,
 };
 use crate::wire::{
     CardType, GameEvent, GameOverReason, GlitchOutcome, PLAYER_IDS, PerPlayerOpt, PlayerId, Row, Winner, Zone,
@@ -85,35 +86,48 @@ fn place_glitch_boards(state: &mut GameState) {
             .and_then(|boards| boards.get(player))
             .cloned()
             .unwrap_or_default();
-        for entry in entries {
-            if crate::subsystems::fuse::rebuild_fused_def(state, &entry.def_id, player).is_none() {
-                continue;
-            }
-            // Made only once a zone is free.
-            let mut card = new_instance(state, &entry.def_id, player, Zone::Resolving { player });
-            card.radiant = entry.radiant;
-            let card_type = crate::catalog::def_of(Some(state), &entry.def_id).type_;
-            if card_type == CardType::Spell {
-                continue;
-            }
-            let row = if card_type == CardType::Unit {
-                Row::Units
-            } else {
-                Row::Backrow
-            };
-            let Some(slot) = crate::zones::first_free_zone(state, player, row) else {
-                continue;
-            };
-            if !crate::zones::place_on_field(state, &mut card, slot, Default::default()) {
-                continue;
-            }
-            let turn = state.turn;
-            if let Some(placed) = find_instance_mut(state, &card.id) {
-                placed.summoned_turn = Some(turn);
-                if card_type == CardType::FieldSpell {
-                    placed.face_up = Some(true);
-                }
-            }
+        for entry in &entries {
+            place_glitch_entry(state, player, entry);
+        }
+    }
+}
+
+/// R678: one frozen entry onto `player`'s row at its leftmost open zone, or, for a card entering GIGA, its
+/// leftmost open four-zone fit (R3546000, R5966000), as a cast on draw seeks it. Skipped when its def cannot
+/// be rebuilt, it is a Spell or nothing fits: the card is a local until `place_on_field` takes it, so a
+/// skipped one is never in state.
+fn place_glitch_entry(state: &mut GameState, player: PlayerId, entry: &LastBoardEntry) {
+    if crate::subsystems::fuse::rebuild_fused_def(state, &entry.def_id, player).is_none() {
+        return;
+    }
+    // Made before its row is read, so the ids after it stay where they were (§9.3).
+    let mut card = new_instance(state, &entry.def_id, player, Zone::Resolving { player });
+    card.radiant = entry.radiant;
+    let card_type = crate::catalog::def_of(Some(state), &entry.def_id).type_;
+    if card_type == CardType::Spell {
+        return;
+    }
+    let row = if card_type == CardType::Unit {
+        Row::Units
+    } else {
+        Row::Backrow
+    };
+    let slot = if crate::giga::enters_giga(state, &card) {
+        crate::giga::first_anchor(player, row, |slot| crate::zones::is_open(state, slot))
+    } else {
+        crate::zones::first_free_zone(state, player, row)
+    };
+    let Some(slot) = slot else {
+        return;
+    };
+    if !crate::zones::place_on_field(state, &mut card, slot, Default::default()) {
+        return;
+    }
+    let turn = state.turn;
+    if let Some(placed) = find_instance_mut(state, &card.id) {
+        placed.summoned_turn = Some(turn);
+        if card_type == CardType::FieldSpell {
+            placed.face_up = Some(true);
         }
     }
 }

@@ -30,11 +30,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const FILLER: &str = "stand-in (0) Spell";
 
@@ -69,6 +65,27 @@ mod tests {
         s.end_turn();
         s.end_turn();
         assert_eq!(mana(&s), (MAX_MANA + crystals, MAX_MANA + crystals));
+    }
+
+    /// R5148000: played one crystal short of `MANA_CEILING`, the maximum stops there.
+    fn stops_at_the_ceiling(radiant: bool) {
+        let mut s = board(radiant);
+        let side = &mut s.state_mut().players[P1];
+        side.mana.perm_mod += MANA_CEILING - 1 - MAX_MANA;
+        side.mana.max = jackioh_engine::mana::max_mana_for(side);
+        assert_eq!(
+            mana(&s).0,
+            MANA_CEILING - 1,
+            "radiant {radiant}: one short of the ceiling"
+        );
+        s.play(ID, json!({}));
+        assert_eq!(mana(&s).0, MANA_CEILING, "radiant {radiant}");
+    }
+
+    #[test]
+    fn r5148000_the_maximum_never_passes_the_mana_ceiling() {
+        stops_at_the_ceiling(false);
+        stops_at_the_ceiling(true);
     }
 
     mod base {

@@ -3,6 +3,7 @@
 // `classic_plus/c040_appropriations.rs`.
 
 use jackioh_engine::effects::shuffle_random_from_catalog;
+use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{new_game, set_library};
@@ -81,9 +82,9 @@ fn board(seed: &str) -> GameState {
         registry.insert(id, script);
     }
     register_scripts(registry);
-    state.active = PlayerId::P1;
+    state.active = P1;
     state.phase = Phase::Main;
-    set_library(&mut state, PlayerId::P1, &[] as &[&str]);
+    set_library(&mut state, P1, &[] as &[&str]);
     state
 }
 
@@ -98,7 +99,7 @@ mod shuffle_random_from_catalog_e39 {
     fn r60_r387_shuffles_that_many_random_pool_cards_in_never_the_running_cards_own_nor_a_token_each_radiant_and_enchanted()
      {
         let mut state = board("sr-basic");
-        cast_now(&mut state, &shuffler().id, PlayerId::P1, false);
+        cast_now(&mut state, &shuffler().id, P1, false);
         let library = &state.players.p1.library;
         let defs: Vec<String> = library.iter().map(|card| card.def_id.clone()).collect();
         assert_eq!(defs, vec![pages().id, pages().id, pages().id]);
@@ -113,10 +114,10 @@ mod shuffle_random_from_catalog_e39 {
     #[test]
     fn e39_a_card_it_made_is_cast_as_it_is_drawn() {
         let mut state = board("sr-draw");
-        cast_now(&mut state, &shuffler().id, PlayerId::P1, false);
+        cast_now(&mut state, &shuffler().id, P1, false);
         let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
-        draw(&mut sink, PlayerId::P1, 1);
+        draw(&mut sink, P1, 1);
         settle(&mut sink, Default::default());
         assert_eq!(count_of(sink.events, GameEventType::CardPlayed), 3);
         assert_eq!(sink.state.players.p1.library.len(), 0);
@@ -130,12 +131,12 @@ mod shuffle_random_from_catalog_e39 {
             library.push(new_instance(
                 &mut state,
                 &pages().id,
-                PlayerId::P1,
-                Zone::Library { player: PlayerId::P1 },
+                P1,
+                Zone::Library { player: P1 },
             ));
         }
         state.players.p1.library = library;
-        let events = cast_now(&mut state, &shuffler().id, PlayerId::P1, false);
+        let events = cast_now(&mut state, &shuffler().id, P1, false);
         assert_eq!(state.players.p1.library.len() as i32, LIBRARY_CAP);
         assert_eq!(count_of(&events, GameEventType::LibraryOverflow), 2);
     }

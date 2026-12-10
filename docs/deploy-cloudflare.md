@@ -259,7 +259,7 @@ value sealed under a key it does not hold. To rotate it (R5717001), set the new 
 `ENGINE_SECRET_KEY` and the old one as `ENGINE_SECRET_KEYS_OLD` (comma-separated for several) in one
 deploy: the next boot re-seals every value under the new key, and the deploy after that may drop the old
 one. Backups and point-in-time recovery taken before #5717 deployed still hold every seed in the clear
-(migration 0109 rewrites the live tables only): let them age out, or take a fresh one and delete the older. A secret reaches a container when it starts, so after
+(migration 0110 rewrites the live tables only): let them age out, or take a fresh one and delete the older. A secret reaches a container when it starts, so after
 setting one, run **deploy staging** by hand, or **promote production** with **redeploy** ticked.
 
 ### Staging's Access

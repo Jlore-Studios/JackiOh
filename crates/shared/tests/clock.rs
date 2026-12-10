@@ -1,7 +1,6 @@
-//! The match clock (SPEC §9.5, R79, R268, R744, R776000, R1563006, R4848000), pure: these tests moved from
-//! `crates/server`'s actor tests, where they ran on tokio's paused clock, unchanged but for the time
-//! they keep themselves. `Sim` plays the part of a host: it keeps the timers the clock asks for, advances
-//! its own time and tells the clock which came due, in deadline order, as tokio does.
+//! The match clock (SPEC §9.5, R79, R268, R744, R776000, R1563006, R4848000), pure: moved from
+//! `crates/server`'s actor tests (tokio's paused clock). `Sim` plays the host: it keeps the timers the clock
+//! asks for and tells the clock which came due, in deadline order.
 
 use jackioh_engine::PlayerId::{self, P1, P2};
 use jackioh_engine::config::KY_COMPETITION_SECONDS;
@@ -15,14 +14,11 @@ use jackioh_shared::host::clock::{
 use jackioh_shared::host::timer::{Fx, TimerCommand, TimerKey};
 use serde_json::{Value, json};
 
-/// Unit conversion only: R79's durations come from the config below.
 const SECOND: i64 = 1000;
 const MINUTE: i64 = 60 * SECOND;
 
-/// The epoch millisecond a simulated host starts at.
 const EPOCH: i64 = 1_700_000_000_000;
 
-/// A config number as milliseconds' arithmetic wants it, whatever integer type `config.rs` gives it.
 fn int(value: impl Into<i64>) -> i64 {
     value.into()
 }
@@ -32,9 +28,7 @@ struct Sim {
     started_at: i64,
     clock: MatchClock,
     fx: Fx,
-    /// The timers the clock has asked for and not taken back, in the order they were set.
     timers: Vec<(TimerKey, u32, i64)>,
-    /// Every expiry the clock has reported, in order.
     expiries: Vec<ClockExpiry>,
     turn_ms: i64,
     prompt_ms: i64,
@@ -44,7 +38,6 @@ struct Sim {
 }
 
 impl Sim {
-    /// `started_offset_ms`: how long before now the match started.
     fn new(started_offset_ms: i64) -> Sim {
         let started_at = EPOCH - started_offset_ms;
         let mut sim = Sim {
@@ -105,7 +98,6 @@ impl Sim {
         self.take_commands();
     }
 
-    /// Lets `ms` pass: every timer due by then fires, in deadline order.
     fn sleep(&mut self, ms: i64) {
         let until = self.now + ms.max(0);
         loop {
@@ -131,12 +123,10 @@ impl Sim {
         serde_json::to_value(self.clock.snapshot()).expect("MatchClocks serializes")
     }
 
-    /// One deadline of the snapshot (`turnDeadline`, `promptDeadline`), null as `None`.
     fn deadline(&self, key: &str) -> Option<i64> {
         self.snapshot()[key].as_i64()
     }
 
-    /// One seat's grace deadline, null as `None`.
     fn grace(&self, player: PlayerId) -> Option<i64> {
         self.snapshot()["graceDeadline"][player.as_str()].as_i64()
     }
@@ -165,7 +155,7 @@ fn view() -> ClockView {
     }
 }
 
-/// R265: setup, turn 0 with p1 as its placeholder active seat, and these seats still owing.
+/// R265: setup, with these seats owing.
 fn mulligan_window(owed: &[PlayerId]) -> ClockView {
     ClockView {
         turn: 0,
@@ -175,7 +165,6 @@ fn mulligan_window(owed: &[PlayerId]) -> ClockView {
     }
 }
 
-/// R4848000: p1's turn, the prompt `id` open for p2.
 fn asking_p2(id: &str) -> ClockView {
     ClockView {
         pending_for: Some(P2),
@@ -187,7 +176,6 @@ fn asking_p2(id: &str) -> ClockView {
 mod match_clock {
     use super::*;
 
-    /// The timers a call asked the host to set, by key.
     fn sets(commands: &[TimerCommand]) -> Vec<TimerKey> {
         commands
             .iter()
@@ -198,8 +186,7 @@ mod match_clock {
             .collect()
     }
 
-    /// R79, R268: a sync that changes nothing asks for no timer the clock already holds, the turn's or the
-    /// mulligan window's.
+    /// R79, R268: a sync that changes nothing asks for no timer the clock already holds.
     #[test]
     fn r79_a_sync_that_changes_nothing_sets_no_timer_again() {
         let mut h = Sim::new(0);
@@ -213,7 +200,6 @@ mod match_clock {
         assert!(!sets(&m.fx.take()).contains(&TimerKey::Mulligan));
     }
 
-    /// R79: a stopped clock says so.
     #[test]
     fn r79_a_stopped_clock_says_so() {
         let mut h = Sim::new(0);
@@ -241,7 +227,7 @@ mod match_clock {
         h.sleep(h.turn_ms - SECOND);
         assert_eq!(h.expiries, vec![]);
 
-        // R79: "The turn clock belongs to the active player" — the new turn starts from full.
+        // R79: the new turn starts from full.
         h.sync(&ClockView {
             turn: 2,
             active: P2,
@@ -261,7 +247,6 @@ mod match_clock {
         let mut h = Sim::new(0);
         h.sync(&view());
 
-        // Spend most of p1's turn, then a trap fires and asks p2 a question.
         let spent = h.turn_ms - 15 * SECOND;
         h.sleep(spent);
         assert_eq!(h.remaining_for(P1), Some(h.turn_ms - spent));
@@ -273,13 +258,11 @@ mod match_clock {
         assert_eq!(h.deadline("turnDeadline"), None);
         assert_eq!(h.deadline("promptDeadline"), Some(h.now + h.prompt_ms));
 
-        // The prompt outlives what was left of p1's turn: 60 s spent + a 30 s prompt is past the 75 s
-        // turn clock, so an unpaused turn clock would have fired in here.
         h.sleep(h.prompt_ms);
         assert_eq!(h.expiries, vec![ClockExpiry::Prompt { player: P2 }]);
         assert_eq!(h.remaining_for(P1), Some(h.turn_ms - spent));
 
-        // R79: when the pause ends the turn clock resumes with the time it had left, not from full.
+        // R79: when the pause ends the turn clock resumes with the time it had left.
         h.sync(&view());
         assert_eq!(h.deadline("turnDeadline"), Some(h.now + (h.turn_ms - spent)));
         h.sleep(h.turn_ms - spent - 1);
@@ -294,9 +277,8 @@ mod match_clock {
         );
     }
 
-    /// R4848000: a second prompt for the same non-active holder, met with no prompt-less sync between the two,
-    /// is a new question to the clock: it gets 30 s of its own, and only its clock runs out, at its own
-    /// deadline (docs/implicit-states.md §13 T8, which kept the first one's deadline until #4848).
+    /// R4848000: a second prompt for the same non-active holder, with no prompt-less sync between, is a new
+    /// question: 30 s of its own, and only its clock runs out (docs/implicit-states.md §13 T8).
     #[test]
     fn r4848000_a_second_prompt_for_the_same_non_active_holder_gets_its_own_30_seconds() {
         let mut h = Sim::new(0);
@@ -319,7 +301,6 @@ mod match_clock {
         assert_eq!(Some(h.now), second);
     }
 
-    /// R4848000: the same prompt met again keeps its clock: a sync on it asks for no prompt timer.
     #[test]
     fn r4848000_the_same_prompt_synced_again_keeps_its_deadline() {
         let mut h = Sim::new(0);
@@ -331,8 +312,8 @@ mod match_clock {
         assert_eq!(h.deadline("promptDeadline"), first);
     }
 
-    /// R4848000, R776000: a prompt whose clock ran out is not re-armed by a sync on it, only by the retry;
-    /// the next prompt for the same holder gets a fresh 30 s.
+    /// R4848000, R776000: a prompt whose clock ran out is re-armed only by the retry; the next prompt for the
+    /// holder gets a fresh 30 s.
     #[test]
     fn r4848000_a_spent_prompts_clock_waits_for_the_retry_and_the_next_prompt_gets_a_fresh_one() {
         let mut h = Sim::new(0);
@@ -364,8 +345,7 @@ mod match_clock {
     #[test]
     fn does_not_pause_the_turn_clock_for_a_prompt_held_by_the_active_player() {
         let mut h = Sim::new(0);
-        // §2.5: "When the active player's turn clock runs out, their open prompts are answered by the
-        // AI policy and the turn ends" — their own prompt gets no second, shorter deadline.
+        // §2.5: the active player's own prompt gets no second, shorter deadline.
         h.sync(&ClockView {
             pending_for: Some(P1),
             ..view()
@@ -403,17 +383,14 @@ mod match_clock {
         let deadline = h.grace(P1);
         assert_eq!(deadline, Some(h.now + h.grace_ms));
 
-        // Re-arming on flaps would allow stalling; keep original deadline.
         h.sleep(h.grace_ms - SECOND);
         h.start_grace(P1, None);
         assert_eq!(h.grace(P1), deadline);
         assert_eq!(h.expiries, vec![]);
 
-        // It expires at the deadline the *first* drop set, not a second later.
         h.sleep(SECOND);
         assert_eq!(h.expiries, vec![ClockExpiry::Grace { player: P1 }]);
 
-        // An expired grace can be started again.
         h.start_grace(P1, None);
         assert_eq!(h.grace(P1), Some(h.now + h.grace_ms));
     }
@@ -423,7 +400,6 @@ mod match_clock {
      {
         let mut h = Sim::new(0);
 
-        // A deadline the restart left stored is kept, not replaced by a fresh window.
         let stored = h.now + h.grace_ms / 2;
         h.start_grace(P1, Some(stored));
         assert_eq!(h.grace(P1), Some(stored));
@@ -432,11 +408,10 @@ mod match_clock {
         h.sleep(1);
         assert_eq!(h.expiries, vec![ClockExpiry::Grace { player: P1 }]);
 
-        // Stored deadline later than fresh window is held to it (R147); rebuilds never extend grace.
+        // R147: a later stored deadline is held to the fresh window; rebuilds never extend grace.
         h.start_grace(P2, Some(h.now + h.grace_ms * 2));
         assert_eq!(h.grace(P2), Some(h.now + h.grace_ms));
 
-        // One that already ran out while the server was down fires at once.
         h.start_grace(P1, Some(h.now - 1));
         h.sleep(0);
         assert_eq!(h.expiries.last(), Some(&ClockExpiry::Grace { player: P1 }));
@@ -462,7 +437,7 @@ mod match_clock {
         let deadline = h.deadline("turnDeadline");
 
         h.start_grace(P2, None);
-        // §9.5: "The clock keeps running while a player is disconnected."
+        // §9.5: the clock keeps running while a player is disconnected.
         assert_eq!(h.deadline("turnDeadline"), deadline);
 
         h.sleep(h.turn_ms);
@@ -494,7 +469,6 @@ mod match_clock {
         h.sleep(1);
         assert_eq!(h.expiries, vec![ClockExpiry::Ceiling]);
 
-        // Once: a second ceiling's worth fires nothing.
         h.sleep(h.ceiling_ms);
         assert_eq!(h.expiries, vec![ClockExpiry::Ceiling]);
     }
@@ -533,7 +507,6 @@ mod match_clock {
                 "ceilingAt": h.started_at + h.ceiling_ms,
             })
         );
-        // The paused turn clock still reports its banked remainder; the prompt holder reports theirs.
         assert_eq!(h.remaining_for(P1), Some(h.turn_ms - 10 * SECOND));
         assert_eq!(h.remaining_for(P2), Some(h.prompt_ms));
 
@@ -557,7 +530,6 @@ mod match_clock {
         assert_eq!(h.snapshot()["graceDeadline"], json!({ "p1": null, "p2": null }));
         assert_eq!(h.remaining_for(P1), None);
 
-        // A late sync must never re-arm a deadline on a finished match.
         h.sync(&ClockView {
             turn: 2,
             active: P2,
@@ -595,13 +567,11 @@ mod match_clock {
         h.sync(&mulligan_window(&[P1, P2]));
 
         let deadline = h.now + h.mulligan_ms;
-        // One deadline, reported as the prompt deadline both clients render; setup is nobody's turn.
         assert_eq!(h.deadline("promptDeadline"), Some(deadline));
         assert_eq!(h.deadline("turnDeadline"), None);
         assert_eq!(h.remaining_for(P1), Some(h.mulligan_ms));
         assert_eq!(h.remaining_for(P2), Some(h.mulligan_ms));
 
-        // A turn clock's worth of waiting is not what ends it: only the mulligan deadline is armed.
         h.sleep(h.mulligan_ms - 1);
         assert_eq!(h.expiries, vec![]);
         assert_eq!(h.remaining_for(P1), Some(1));
@@ -610,7 +580,6 @@ mod match_clock {
         assert_eq!(h.expiries, vec![ClockExpiry::Mulligan]);
         assert!(h.mulligan_ms < h.turn_ms);
 
-        // Fires once; sync while still open arms nothing new.
         h.sync(&mulligan_window(&[P2]));
         h.sleep(h.mulligan_ms * 2);
         assert_eq!(h.expiries, vec![ClockExpiry::Mulligan]);
@@ -622,7 +591,6 @@ mod match_clock {
         h.sync(&mulligan_window(&[P1, P2]));
         let deadline = h.deadline("promptDeadline");
 
-        // Answering does not give the other seat a fresh window.
         h.sleep(20 * SECOND);
         h.sync(&mulligan_window(&[P1]));
         assert_eq!(h.deadline("promptDeadline"), deadline);
@@ -640,7 +608,6 @@ mod match_clock {
         h.sleep(10 * SECOND);
         h.sync(&mulligan_window(&[P2]));
 
-        // The second answer resolves both and starts turn 1 (R265, §2.1).
         h.sleep(5 * SECOND);
         h.sync(&ClockView {
             turn: 1,
@@ -652,7 +619,6 @@ mod match_clock {
         assert_eq!(h.remaining_for(P1), Some(h.turn_ms));
         assert_eq!(h.remaining_for(P2), None);
 
-        // The mulligan deadline passes with nothing to report, and the turn clock is p1's.
         h.sleep(h.mulligan_ms);
         assert_eq!(h.expiries, vec![]);
         h.sleep(h.turn_ms - h.mulligan_ms);
@@ -663,8 +629,7 @@ mod match_clock {
     fn r268_a_cards_question_during_setup_is_still_timed_by_r79_on_either_side_of_the_window() {
         let mut h = Sim::new(0);
 
-        // A cast-on-draw card in p2's opening deal asks p2 something before the mulligans open (§2.4):
-        // the non-active holder's prompt clock, as R79 has it.
+        // A cast-on-draw card in p2's opening deal asks p2 before the mulligans (§2.4): R79's clock.
         h.sync(&ClockView {
             turn: 0,
             active: P1,
@@ -673,15 +638,12 @@ mod match_clock {
         });
         assert_eq!(h.deadline("promptDeadline"), Some(h.now + h.prompt_ms));
 
-        // Answered, and the window opens: the prompt clock goes and the one mulligan deadline takes over.
         h.sleep(5 * SECOND);
         h.sync(&mulligan_window(&[P1, P2]));
         assert_eq!(h.deadline("promptDeadline"), Some(h.now + h.mulligan_ms));
         h.sleep(h.prompt_ms);
         assert_eq!(h.expiries, vec![]);
 
-        // Both answered, and a replacement draw's cast asks p2 during the resolution (phase still
-        // mulligan, turn 0, nobody owing): R79's prompt clock again, and the mulligan clock is gone.
         h.sync(&ClockView {
             turn: 0,
             active: P1,
@@ -693,10 +655,8 @@ mod match_clock {
         assert_eq!(h.expiries, vec![ClockExpiry::Prompt { player: P2 }]);
     }
 
-    /// R79, R268: a question a card asks the first seat during setup, before the mulligans open, is the active
-    /// player's, so the turn clock times it from full and no prompt clock runs (#4550,
-    /// docs/implicit-states.md §13 T5; R268 calls setup nobody's turn, so which clock should time it is
-    /// unspecified).
+    /// R79, R268: a question a card asks the first seat in setup is the active player's, so the turn clock
+    /// times it from full and no prompt clock runs (#4550, docs/implicit-states.md §13 T5).
     #[test]
     fn a_setup_question_the_first_seat_holds_is_timed_by_its_turn_clock() {
         let mut h = Sim::new(0);
@@ -750,18 +710,15 @@ mod match_clock {
         h.sleep(h.turn_ms);
         assert_eq!(h.expiries, vec![ClockExpiry::Turn { player: P1 }]);
 
-        // One countdown, one timer: a second retry while the first runs changes nothing.
         h.retry(ClockExpiry::Turn { player: P1 }, retry_ms);
         h.retry(ClockExpiry::Turn { player: P1 }, retry_ms);
         assert_eq!(h.deadline("turnDeadline"), Some(h.now + retry_ms));
         h.sleep(retry_ms);
         assert_eq!(h.expiries, vec![ClockExpiry::Turn { player: P1 }; 2]);
 
-        // Nothing re-arms a clock that ran out and was not retried.
         h.sleep(h.turn_ms);
         assert_eq!(h.expiries.len(), 2);
 
-        // The turn passing to p2 cancels a retry that was waiting.
         h.retry(ClockExpiry::Turn { player: P1 }, retry_ms);
         h.sync(&ClockView {
             turn: 2,
@@ -783,7 +740,7 @@ mod match_clock {
 
         h.retry(ClockExpiry::Grace { player: P1 }, retry_ms);
         assert_eq!(h.grace(P1), Some(h.now + retry_ms));
-        // R147: a countdown already running is kept, not moved.
+        // R147: a countdown already running is kept.
         h.retry(ClockExpiry::Grace { player: P1 }, retry_ms * 2);
         assert_eq!(h.grace(P1), Some(h.now + retry_ms));
         h.sleep(retry_ms);
@@ -819,7 +776,6 @@ mod match_clock {
         mulligan.retry(ClockExpiry::Mulligan, retry_ms);
         mulligan.sleep(retry_ms);
         assert_eq!(mulligan.expiries, vec![ClockExpiry::Mulligan; 2]);
-        // The window closing cancels a retry that was waiting.
         mulligan.retry(ClockExpiry::Mulligan, retry_ms);
         mulligan.sync(&view());
         mulligan.sleep(retry_ms);
@@ -835,8 +791,6 @@ mod match_clock {
         ceiling.stop();
     }
 
-    /// A timer the clock gave up (replaced or taken back) reports nothing if the host cannot take it back
-    /// in time.
     #[test]
     fn a_stale_timer_reports_nothing() {
         let mut h = Sim::new(0);
@@ -859,7 +813,7 @@ mod match_clock {
 mod r389_the_match_ceiling_doubled_with_the_turn_cap_patch_v0_2_0_b4_3 {
     use super::*;
 
-    /// B4.3, R389: the engine's turn cap, 30 player-turns each.
+    /// B4.3, R389: the engine's turn cap.
     const PLAYER_TURNS_AT_CAP: i64 = 60;
 
     #[test]
@@ -911,7 +865,6 @@ mod r1563006_the_question_sequence_clock {
         let mut h = Sim::new(0);
         h.sync(&asking(0, "q1"));
         h.sleep(20 * SECOND);
-        // Two right answers later the window is the same one.
         h.sync(&asking(1, "q2"));
         h.sleep(20 * SECOND);
         h.sync(&asking(2, "q3"));
@@ -926,11 +879,9 @@ mod r1563006_the_question_sequence_clock {
         let mut h = Sim::new(0);
         h.sync(&asking(0, "q1"));
         h.sleep(50 * SECOND);
-        // A miss or Stop ends it: no question is open.
         h.sync(&view());
         h.sleep(20 * SECOND);
         assert_eq!(h.expiries, vec![]);
-        // A second Competition, on p1's next turn (inside the turn clock): a fresh window.
         h.sync(&ClockView {
             turn: 3,
             ..asking(0, "q9")
@@ -958,8 +909,8 @@ mod r1563006_the_question_sequence_clock {
         );
     }
 
-    /// R1563006: a sync that repeats the first question keeps its window; a new sequence's first question, met with
-    /// no question-less sync between the two, opens a fresh one.
+    /// R1563006: a sync that repeats the first question keeps its window; a new sequence's first question,
+    /// with no question-less sync between, opens a fresh one.
     #[test]
     fn r1563006_the_same_first_question_keeps_its_window_and_a_new_one_opens_another() {
         let mut h = Sim::new(0);
@@ -969,7 +920,6 @@ mod r1563006_the_question_sequence_clock {
         h.sleep(sequence_ms() - 20 * SECOND);
         assert_eq!(h.expiries, vec![ClockExpiry::Sequence { player: P1 }]);
 
-        // The second window ends 10 seconds after the first would have, inside the turn clock.
         let mut h = Sim::new(0);
         h.sync(&asking(0, "q1"));
         h.sleep(10 * SECOND);
@@ -984,9 +934,8 @@ mod r1563006_the_question_sequence_clock {
         );
     }
 
-    /// R1563006: a question met mid-sequence (its streak past 0) with no window open, as a host made after
-    /// the sequence's first question meets it, opens a full window from then (#4550, docs/implicit-states.md
-    /// §13 T15; what such a host should do is unspecified).
+    /// R1563006: a question met mid-sequence (streak past 0) with no window open opens a full window
+    /// (#4550, docs/implicit-states.md §13 T15).
     #[test]
     fn a_question_met_mid_sequence_with_no_window_opens_a_full_one() {
         let mut h = Sim::new(0);
@@ -1025,8 +974,7 @@ mod r776000_retries {
         int(MATCH_SERVER_ACTION_RETRY_MS)
     }
 
-    /// A retry for the seat whose turn or prompt it is not, or for a mulligan window that has closed, re-arms
-    /// nothing.
+    /// A retry for a seat whose turn or prompt it is not, or a closed mulligan window, re-arms nothing.
     #[test]
     fn r776000_a_retry_for_another_seat_or_a_closed_window_re_arms_nothing() {
         let mut turn = Sim::new(0);
@@ -1052,7 +1000,6 @@ mod r776000_retries {
         assert!(window.timers.iter().all(|(key, _, _)| *key != TimerKey::Mulligan));
     }
 
-    /// R268: a retry runs an expired mulligan window out again, its deadline the retry's.
     #[test]
     fn r268_a_mulligan_retry_sets_the_windows_deadline() {
         let mut window = Sim::new(0);
@@ -1062,7 +1009,6 @@ mod r776000_retries {
         assert_eq!(window.deadline("promptDeadline"), Some(window.now + retry_ms()));
     }
 
-    /// The clock owns its own timers and none of the host's others.
     #[test]
     fn the_clock_owns_its_own_timers_only() {
         assert!(MatchClock::owns(TimerKey::Turn));

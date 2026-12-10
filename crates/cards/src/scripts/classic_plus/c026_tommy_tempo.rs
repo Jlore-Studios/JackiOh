@@ -80,24 +80,14 @@ pub fn script_v0_6_5b() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::js;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TOMMY: &str = "classicplus-026";
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FILLER: &str = "core-008"; // Mr. Vanilla
-    const PANTHER: &str = "core-032"; // Prem Panther
-    const MOTHS: &str = "core-009"; // Moths to the Flame
-    const NOSE: &str = "classic-015"; // Nose Hunter
-    const FREE: &str = "core-010"; // Rapid Replenish
-    const THRIVE: &str = "classic-081"; // The Power to Thrive
+    const FILLER: &str = "core-008";
+    const PANTHER: &str = "core-032";
+    const NOSE: &str = "classic-015";
+    const FREE: &str = "core-010";
+    const THRIVE: &str = "classic-081";
                                         // your hand", which asks for the card (a prompt)
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
 
@@ -116,8 +106,6 @@ mod tests {
     fn tommy_on_field(s: &Scenario) -> Option<CardInstance> {
         (1..=5).find_map(|lane| s.unit(P1, lane).filter(|unit| unit.def_id == TOMMY))
     }
-
-    use crate::unit_or_blank;
 
     fn first_in_hand(s: &Scenario, player: PlayerId) -> String {
         s.hand(player).first().map_or_else(|| FILLER.to_string(), |card| card.id.clone())
@@ -145,8 +133,6 @@ mod tests {
             .position(matches)
             .map_or(-1, |at| i64::try_from(at).unwrap_or(i64::MAX))
     }
-
-    use crate::matches_object;
 
     fn round_trip(state: &GameState) -> GameState {
         serde_json::from_value(js(state)).expect("a state")
@@ -318,6 +304,33 @@ mod tests {
                 assert_eq!(s.state().phase, Phase::Main);
                 // No Cry, so no mana lost.
                 s.expect_mana(P1, 4);
+            }
+
+            #[test]
+            fn r5966000_under_the_lasting_giga_with_no_fit_it_goes_to_the_hand_uncast_and_ends_nothing() {
+                let mut s = drawn_at_start(false, json!({ "field": [MENACE, MENACE, MENACE, MENACE] }));
+                crate::hold_lasting_giga(&mut s, P1);
+                s.end_turn();
+                let tommy = s.hand(P1).into_iter().find(|card| card.def_id == TOMMY);
+                assert!(tommy.is_some());
+                let tommy_id = tommy.map(|card| card.id);
+                assert!(played_event(&s, tommy_id.as_ref()).is_none());
+                assert!(!cut_short(&s));
+                assert_eq!(s.state().active, P1);
+                assert_eq!(s.state().phase, Phase::Main);
+                // No Cry, so no mana lost.
+                s.expect_mana(P1, 4);
+            }
+
+            #[test]
+            fn r5966000_under_the_lasting_giga_with_a_fit_it_is_cast_giga_and_ends_the_turn() {
+                let mut s = drawn_at_start(false, json!({ "field": [MENACE, MENACE, MENACE] }));
+                crate::hold_lasting_giga(&mut s, P1);
+                s.end_turn();
+                let tommy = s.unit(P1, 4).filter(|unit| unit.def_id == TOMMY);
+                assert!(tommy.as_ref().is_some_and(|unit| unit.giga == Some(true)));
+                assert!(cut_short(&s));
+                assert_eq!(s.state().active, P2);
             }
 
             #[test]

@@ -87,20 +87,22 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     const STURDY: &str = "stand-in (1) 1/20";
     const FRAIL: &str = "stand-in (1) 1/4";
-    const FILLER: &str = "core-005"; // Stockpile: keeps a play open.
 
     /// p1 plays Twin Tyrant (`lucky` more Lucky) into lane 1, facing `foes`.
     fn cast(radiant: bool, lucky: i32, foes: Value) -> Scenario {
+        cast_seeded("fvh-93", radiant, lucky, foes)
+    }
+
+    /// `cast` in a game seeded `seed`.
+    fn cast_seeded(seed: &str, radiant: bool, lucky: i32, foes: Value) -> Scenario {
         let mut s = scenario(json!({
-            "seed": "fvh-93",
+            "seed": seed,
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4), "mana": 10 },
             "p2": { "hand": [FILLER], "field": foes, "library": filler(4) },
         }));
@@ -130,11 +132,37 @@ mod tests {
         assert_eq!(crate::hits(s.last_events()).len(), 2, "two hits, no more");
     }
 
+    /// R60: with the hero alone standing, one enemy is hit once.
+    fn hits_the_lone_hero_once(radiant: bool, amount: i32) {
+        let mut s = cast(radiant, 0, json!([]));
+        assert_eq!(
+            crate::hits(s.last_events()),
+            vec![("hero-p2".to_string(), amount)]
+        );
+        s.expect_health(P2, HERO_HEALTH - amount);
+    }
+
     #[test]
     fn r60_with_the_hero_alone_standing_one_enemy_is_hit_once() {
-        let mut s = cast(false, 0, json!([]));
-        assert_eq!(crate::hits(s.last_events()), vec![("hero-p2".to_string(), 4)]);
-        s.expect_health(P2, HERO_HEALTH - 4);
+        hits_the_lone_hero_once(false, 4);
+    }
+
+    /// The enemies each seed's Cry hits, in order, by face, facing three STURDY that no hit destroys.
+    fn pairs_hit(radiant: bool) -> Vec<Vec<String>> {
+        (0..8)
+            .map(|n| {
+                let s = cast_seeded(
+                    &format!("fvh-93-tie-{n}"),
+                    radiant,
+                    0,
+                    json!([STURDY, STURDY, STURDY]),
+                );
+                crate::hits(s.last_events())
+                    .into_iter()
+                    .map(|(id, _)| id)
+                    .collect()
+            })
+            .collect()
     }
 
     mod base {
@@ -162,6 +190,28 @@ mod tests {
         #[test]
         fn r5251000_its_lucky_keeps_the_pair_that_destroys_more() {
             lucky_keeps_the_pair_that_destroys_more(true);
+        }
+
+        #[test]
+        fn r60_with_the_hero_alone_standing_one_enemy_is_hit_once() {
+            hits_the_lone_hero_once(true, 8);
+        }
+
+        /// R5251000: no pair destroys anything, so its Lucky 1 keeps its first draw, the pair the base face's
+        /// one plain draw makes from the same seed.
+        #[test]
+        fn r5251000_on_a_tie_its_lucky_keeps_the_earlier_draw() {
+            let plain = pairs_hit(false);
+            let mut distinct = plain.clone();
+            distinct.sort();
+            distinct.dedup();
+            assert!(distinct.len() > 1, "the seeds draw different pairs: {plain:?}");
+            assert!(plain.iter().all(|pair| pair.len() == 2), "{plain:?}");
+            assert_eq!(
+                pairs_hit(true),
+                plain,
+                "the Radiant face keeps the first draw of each seed"
+            );
         }
     }
 }

@@ -476,9 +476,46 @@ export const DEV_TOOLS_STATUS = "dev-tools-status";
 export const SHOP_PANEL = "shop-panel";
 export const SHOP_WALLET = "shop-wallet";
 
+/** #5819: the Card Packs grid, one tile per shipped pack kind, mirroring the web's `shopTestid`. */
+export const SHOP_GRID = "shop-grid";
+export const SHOP_DETAIL = "shop-detail";
+export const SHOP_DETAIL_OBJECT = "shop-detail-object";
+export const SHOP_DETAIL_ODDS = "shop-detail-odds";
+export const SHOP_QTY = "shop-qty";
+export const SHOP_TOTAL = "shop-total";
+export const SHOP_ASK = "shop-ask";
+export const SHOP_CONFIRM = "shop-confirm";
+export const SHOP_CANCEL = "shop-cancel";
+export const SHOP_BOUGHT = "shop-bought";
+export const SHOP_KEEP_SHOPPING = "shop-keep-shopping";
+
+export function shopTileId(pack: string): string {
+  return `shop-tile-${pack}`;
+}
+
+export function shopPriceId(pack: string): string {
+  return `shop-price-${pack}`;
+}
+
+export function shopHeldId(pack: string): string {
+  return `shop-held-${pack}`;
+}
+
+/** #5818: the storefront frame, and one category tab each, mirroring the web's `storefrontNavTestid`. */
+export const SHOP_STOREFRONT = "shop-screen";
+export const SHOP_CATEGORY_FEATURED = "storefront-tab-featured";
+export const SHOP_CATEGORY_PACKS = "storefront-tab-packs";
+export const SHOP_CATEGORY_COSMETICS = "storefront-tab-cosmetics";
+export const SHOP_CATEGORY_TOKENS = "storefront-tab-tokens";
+
 export function shopBuyId(pack: string): string {
   return `shop-buy-${pack}`;
 }
+
+/** #5821: the Cosmetics category's chase grid and the Tokens category's two cards, mirroring the web's `cosmeticPacksTestid` and `tokenPickerTestid`. */
+export const COSMETIC_CHASE_GRID = "cosmetic-chase-grid";
+export const TOKEN_CARD_CARD = "token-card-card";
+export const TOKEN_COSMETIC_CARD = "token-cosmetic-card";
 
 /** §14.5: a card token held, spent from a locked card's preview in the Collection (R2730000). */
 export const TOKEN_HELD_CARD = "token-held-card";
@@ -507,6 +544,13 @@ export function collectionTokenOfferConfirmId(id: string): string {
 /** §14.3: the packs held, and the scene that opens one (`data-grant` on a slot is `card`, `cosmetic` or `bars`). */
 export function packsOpenId(pack: string): string {
   return `packs-open-${pack}`;
+}
+
+/** #5820: the held-packs tray on `/shop?c=packs`: its entry and one stack per held kind. */
+export const PACKS_TRAY_ENTRY = "packs-tray-entry";
+
+export function packsStackId(pack: string): string {
+  return `packs-stack-${pack}`;
 }
 
 export const PACK_SCENE = "pack-scene";

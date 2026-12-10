@@ -56,12 +56,7 @@ pub fn script_v0_4_9() -> CardScripts {
 // #51.1 KY's Empty Notebook (R11, R50, R60, R1828002, R80).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::def_ids;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const LIBRARY: [&str; 3] = ["core-005", "core-016", "core-010"];
 

@@ -4,7 +4,7 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { readAudioSettings, resetAudioSettingsForTests, writeAudioSettings } from "../audio/settings.ts";
+import { DEFAULT_AUDIO_SETTINGS, readAudioSettings, resetAudioSettingsForTests, writeAudioSettings } from "../audio/settings.ts";
 import {
   DEFAULT_CARD_COSMETICS,
   readCardPicks,
@@ -16,7 +16,7 @@ import {
   writeCosmetics,
 } from "../cards/cosmetics.ts";
 import { DEVICE_CARD_SETTINGS, readCardSettings, writeCardSettings } from "../cards/settings.ts";
-import { getFxSettings, resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
+import { DEFAULT_FX_SETTINGS, getFxSettings, resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
 import type { PlayerSettingsAccountCopy, PlayerSettingsGroup } from "../net/api.ts";
 import type { Account } from "../net/gate.ts";
 import { COSMETIC_KINDS } from "../wire/generated/cosmetics.ts";
@@ -27,14 +27,19 @@ import {
   __resetSettingsSyncForTests,
   readSettingsSyncState,
   requestQueue,
+  retrySettingsSync,
   startSettingsAccountSync,
+  subscribeSettingsSyncState,
   useSettingsAccountSync,
   type SettingsAccountApi,
   type SettingsAccountSync,
 } from "./accountSync.ts";
+import type { SettingsGroup } from "./groups.ts";
 import { __resetSettingsForTests, readSettings, writeSettings } from "./store.ts";
 
 const T0 = 1_800_000_000_000;
+/** How far ahead of the server's clock a fast device's runs. */
+const DAY_AHEAD_MS = 86_400_000;
 let wallClock = T0;
 const now = (): number => wallClock;
 
@@ -55,6 +60,7 @@ function fakeApi(initial: Record<string, PlayerSettingsGroup> = {}): FakeApi {
     fail: false,
     gate: null,
     load: vi.fn(async () => {
+      if (api.gate !== null) await api.gate;
       if (api.fail) throw new Error("offline");
       return { groups: structuredClone(api.account) } satisfies PlayerSettingsAccountCopy;
     }),
@@ -107,6 +113,93 @@ function storedClock(): Record<string, number> {
   return JSON.parse(localStorage.getItem(SETTINGS_SYNC_STORAGE_KEY) ?? "{}") as Record<string, number>;
 }
 
+/**
+ * Holds every request the api answers from now until the returned release. A gate set after this one
+ * holds the requests that come after the release, while this one's go on.
+ */
+function gate(api: FakeApi): () => void {
+  let open: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  api.gate = held;
+  return () => {
+    if (api.gate === held) api.gate = null;
+    open();
+  };
+}
+
+/** The groups the `n`th save (from 0) sent. */
+function sentBy(api: FakeApi, n: number): Record<string, PlayerSettingsGroup> {
+  return (api.save.mock.calls[n] as [string, Record<string, PlayerSettingsGroup>])[1];
+}
+
+/** Fires `event` at `target`, and runs what it starts as far as it goes without waiting on a held request. */
+async function fire(target: EventTarget, event: Event): Promise<void> {
+  await act(async () => {
+    target.dispatchEvent(event);
+    await vi.advanceTimersByTimeAsync(0);
+  });
+}
+
+/** The page goes hidden or is shown again. */
+async function showPage(visibility: DocumentVisibilityState): Promise<void> {
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
+  await fire(document, new Event("visibilitychange"));
+}
+
+/** The phases a listener hears from now on. */
+function heardPhases(): string[] {
+  const heard: string[] = [];
+  subscribeSettingsSyncState(() => {
+    heard.push(readSettingsSyncState().phase);
+  });
+  return heard;
+}
+
+/** A store of the test's own, which counts its listeners and records what it is given. */
+function probeGroup(id: string): { group: SettingsGroup; listening: Set<() => void>; applied: unknown[] } {
+  const listening = new Set<() => void>();
+  const applied: unknown[] = [];
+  const group: SettingsGroup = {
+    id,
+    read: () => ({}),
+    apply: (values) => {
+      applied.push(values);
+    },
+    subscribe: (listener) => {
+      listening.add(listener);
+      return () => {
+        listening.delete(listener);
+      };
+    },
+  };
+  return { group, listening, applied };
+}
+
+type AccountSyncModule = typeof import("./accountSync.ts");
+
+/**
+ * The module as a page load builds it, inside the test that reads it (`vi.resetModules()`): Stryker runs a
+ * mutant of a value built at load only against the tests that load its module (#3518), which the file's own
+ * import is not (`audio/signatureCues.test.ts`).
+ */
+async function freshAccountSync(): Promise<AccountSyncModule> {
+  vi.resetModules();
+  return import("./accountSync.ts");
+}
+
+/** Stops every sync this file started and puts the device back as new, for a test that starts another. */
+function newDevice(): void {
+  for (const sync of started.splice(0)) sync.stop();
+  __resetSettingsSyncForTests();
+  localStorage.clear();
+  __resetSettingsForTests();
+  resetAudioSettingsForTests();
+  resetFxSettingsForTests();
+  resetCosmeticsForTests();
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
   wallClock = T0;
@@ -122,6 +215,8 @@ afterEach(() => {
   cleanup();
   for (const sync of started.splice(0)) sync.stop();
   __resetSettingsSyncForTests();
+  // `showPage`'s own visibility, over jsdom's.
+  Reflect.deleteProperty(document, "visibilityState");
   vi.useRealTimers();
   localStorage.clear();
   __resetSettingsForTests();
@@ -212,6 +307,134 @@ describe("R634 loading: group by group, the newer side wins", () => {
     expect(readAudioSettings().master).toBe(0.4);
     expect(readSettingsSyncState().phase).toBe("error");
     expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it("R634 an answer whose groups are not an object of groups changes nothing here and says so", async () => {
+    for (const groups of [[], "settings"]) {
+      newDevice();
+      // A change made here that the account's copy has not seen: a copy taken as empty would send it up.
+      localStorage.setItem(SETTINGS_SYNC_STORAGE_KEY, JSON.stringify({ audio: T0 - 1_000 }));
+      const api = fakeApi();
+      api.load.mockResolvedValueOnce({ groups } as unknown as PlayerSettingsAccountCopy);
+      start(api);
+      await settleSyncs();
+
+      expect(readSettingsSyncState().phase, JSON.stringify(groups)).toBe("error");
+      expect(api.save, JSON.stringify(groups)).not.toHaveBeenCalled();
+    }
+  });
+
+  it("R634 a malformed group in an answer is passed over, and the well-formed ones come in", async () => {
+    const api = fakeApi();
+    api.load.mockResolvedValueOnce({
+      groups: {
+        audio: { at: T0 - 1_000, values: { master: 0.3 } },
+        gameplay: { at: "soon", values: { dragToPlay: false } },
+        fx: null,
+        cards: { at: T0 - 1_000, values: null },
+        cosmetics: { at: T0 - 1_000, values: "foil-rainbow" },
+      },
+    } as unknown as PlayerSettingsAccountCopy);
+    start(api);
+    await settleSyncs();
+
+    expect(readSettingsSyncState().phase).toBe("saved");
+    expect(readAudioSettings().master).toBe(0.3);
+    expect(readSettings().dragToPlay).toBe(true);
+    expect(readCosmetics()).toEqual(DEFAULT_CARD_COSMETICS);
+    // Only the group that came in has a time here.
+    expect(storedClock()).toEqual({ audio: T0 - 1_000 });
+    expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it("R634 a stored clock that is not JSON, or not an object, is no change made here: the account's copy comes in", async () => {
+    for (const stored of ["{", JSON.stringify([T0])]) {
+      newDevice();
+      localStorage.setItem(SETTINGS_SYNC_STORAGE_KEY, stored);
+      const api = fakeApi({ audio: { at: T0 - 1_000, values: { master: 0.3 } } });
+      start(api);
+      await settleSyncs();
+
+      expect(readAudioSettings().master, stored).toBe(0.3);
+      expect(readSettingsSyncState().phase, stored).toBe("saved");
+      expect(storedClock(), stored).toEqual({ audio: T0 - 1_000 });
+      expect(api.save, stored).not.toHaveBeenCalled();
+    }
+  });
+
+  it("R634 a stored time that is not a whole number of ms after 0 is no change made here", async () => {
+    localStorage.setItem(
+      SETTINGS_SYNC_STORAGE_KEY,
+      JSON.stringify({ audio: T0 + 0.5, gameplay: "soon", fx: 0, cards: -5, cosmetics: 2 ** 53 }),
+    );
+    const api = fakeApi({
+      audio: { at: T0 - 1_000, values: { master: 0.3 } },
+      gameplay: { at: T0 - 1_000, values: { dragToPlay: false } },
+    });
+    start(api);
+    await settleSyncs();
+
+    // Never changed here, so the account's copy comes in, and nothing goes up.
+    expect(readAudioSettings().master).toBe(0.3);
+    expect(readSettings().dragToPlay).toBe(false);
+    expect(api.save).not.toHaveBeenCalled();
+    // And none of the bad times is written back.
+    expect(storedClock()).toEqual({ audio: T0 - 1_000, gameplay: T0 - 1_000 });
+  });
+
+  it("R634 a tie changes nothing: the device keeps its values and sends nothing", async () => {
+    writeAudioSettings({ master: 0.2 });
+    localStorage.setItem(SETTINGS_SYNC_STORAGE_KEY, JSON.stringify({ audio: T0 - 1_000 }));
+    const api = fakeApi({ audio: { at: T0 - 1_000, values: { master: 0.9 } } });
+    start(api);
+    await settleSyncs();
+
+    expect(readAudioSettings().master).toBe(0.2);
+    expect(api.save).not.toHaveBeenCalled();
+    expect(api.account["audio"]).toEqual({ at: T0 - 1_000, values: { master: 0.9 } });
+  });
+
+  it("R634 a group the account holds at time 0 still comes in where this device never changed it", async () => {
+    const api = fakeApi({ audio: { at: 0, values: { master: 0.3 } } });
+    start(api);
+    await settleSyncs();
+
+    expect(readAudioSettings().master).toBe(0.3);
+    expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it("R634 a change made before the account answers is stamped here at once, and loses to a later time there without being sent back", async () => {
+    const api = fakeApi({ audio: { at: T0 + 5_000, values: { master: 0.9 } } });
+    const release = gate(api);
+    start(api);
+    await tick(0);
+    writeAudioSettings({ master: 0.2 });
+    // On the device's clock at once, so a page closed before the answer still knows it.
+    expect(storedClock()).toEqual({ audio: T0 });
+
+    release();
+    await settleSyncs();
+
+    expect(readAudioSettings().master).toBe(0.9);
+    expect(storedClock()).toEqual({ audio: T0 + 5_000 });
+    expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it("R634 one request at a time: an answer that leaves a group owed waits for the next change", async () => {
+    // Changed while signed out on a device a day ahead; the account holds the group at the server's now.
+    writeAudioSettings({ master: 0.2 });
+    localStorage.setItem(SETTINGS_SYNC_STORAGE_KEY, JSON.stringify({ audio: T0 + DAY_AHEAD_MS }));
+    const api = fakeApi();
+    api.account["audio"] = { at: api.serverNow, values: { master: 0.9 } };
+    start(api);
+    await settleSyncs();
+
+    // Sent once; the server's tie kept its own values, so the group is still owed, and waits.
+    expect(api.save).toHaveBeenCalledTimes(1);
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS * 3);
+    expect(api.save).toHaveBeenCalledTimes(1);
+    expect(readAudioSettings().master).toBe(0.2);
+    expect(readSettingsSyncState().phase).toBe("saved");
   });
 });
 
@@ -469,6 +692,191 @@ describe("R634 after the load, each change is sent as it happens", () => {
 
     expect(api.account["audio"]?.values).toMatchObject({ master: 0.8 });
   });
+
+  it("R634 a sync started without a debounce of its own sends a change SETTINGS_SYNC_DEBOUNCE_MS after it", async () => {
+    const api = fakeApi();
+    started.push(startSettingsAccountSync({ token: () => "token", api, now }));
+    await settleSyncs();
+
+    await pass(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS - 1);
+    expect(api.save).not.toHaveBeenCalled();
+    await pass(1);
+    expect(api.save).toHaveBeenCalledTimes(1);
+  });
+
+  it("R634 each change waits the debounce afresh, so a dragged slider is one request", async () => {
+    const api = fakeApi();
+    start(api);
+    await settleSyncs();
+
+    await pass(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS - 1);
+    writeAudioSettings({ master: 0.3 });
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS - 1);
+    expect(api.save).not.toHaveBeenCalled();
+    await pass(1);
+    expect(api.save).toHaveBeenCalledTimes(1);
+    expect(sentBy(api, 0)["audio"]?.values).toMatchObject({ master: 0.3 });
+  });
+
+  it("R634 each request sends only the groups changed since the last one", async () => {
+    const api = fakeApi();
+    start(api);
+    await settleSyncs();
+
+    await pass(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS);
+    setFxSettings({ speed: 2 });
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS);
+
+    expect(api.save).toHaveBeenCalledTimes(2);
+    expect(Object.keys(sentBy(api, 0))).toEqual(["audio"]);
+    expect(Object.keys(sentBy(api, 1))).toEqual(["fx"]);
+  });
+
+  it("R634 a change to a group the account holds at a time ahead of this device's clock is stamped after it, so the account takes it", async () => {
+    const api = fakeApi({ audio: { at: T0 + 5_000, values: { master: 0.9 } } });
+    start(api);
+    await settleSyncs();
+    expect(readAudioSettings().master).toBe(0.9);
+
+    await pass(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS);
+
+    expect(sentBy(api, 0)["audio"]?.at).toBe(T0 + 5_000 + 1);
+    expect(api.account["audio"]?.values).toMatchObject({ master: 0.2 });
+    expect(readAudioSettings().master).toBe(0.2);
+  });
+
+  it("R634 another tab's later change to a group keeps its time on the device's clock", async () => {
+    const api = fakeApi();
+    start(api);
+    await settleSyncs();
+
+    // Another tab changed the effects later than anything here.
+    localStorage.setItem(SETTINGS_SYNC_STORAGE_KEY, JSON.stringify({ ...storedClock(), fx: T0 + 9_000 }));
+    await pass(1_000);
+    writeAudioSettings({ master: 0.2 });
+
+    expect(storedClock()).toEqual({ audio: T0 + 1_000, fx: T0 + 9_000 });
+  });
+
+  it("R634 the answer is reconciled again: a group it leaves out stays owed for the next send, and another device's later group comes in", async () => {
+    const api = fakeApi();
+    start(api);
+    await settleSyncs();
+
+    let answer: () => void = () => undefined;
+    api.save.mockImplementationOnce(async () => {
+      await new Promise<void>((resolve) => {
+        answer = resolve;
+      });
+      return { groups: { fx: { at: T0 + 9_000, values: { speed: 2 } } } } satisfies PlayerSettingsAccountCopy;
+    });
+    await tick(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await tick(SETTINGS_SYNC_DEBOUNCE_MS);
+    expect(api.save).toHaveBeenCalledTimes(1);
+    // The page hides while the request is out, with nothing more owed: nothing is queued behind it.
+    await fire(window, new Event("pagehide"));
+
+    answer();
+    await settleSyncs();
+    expect(readSettingsSyncState().phase).toBe("saved");
+    expect(getFxSettings().speed).toBe(2);
+    expect(api.save).toHaveBeenCalledTimes(1);
+
+    // The audio the answer left out goes with the next send.
+    await fire(window, new Event("pagehide"));
+    await settleSyncs();
+    expect(api.save).toHaveBeenCalledTimes(2);
+    expect(Object.keys(sentBy(api, 1))).toEqual(["audio"]);
+    expect(api.account["audio"]?.values).toMatchObject({ master: 0.2 });
+  });
+});
+
+describe("R634 R1758000 the page hiding, showing and coming back online", () => {
+  it("R634 a page that hides sends what is owed at once, in place of its debounce: a failure there waits for a retry", async () => {
+    const api = fakeApi();
+    start(api);
+    await settleSyncs();
+    api.fail = true;
+
+    await pass(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await fire(window, new Event("pagehide"));
+    expect(api.save).toHaveBeenCalledTimes(1);
+    expect(readSettingsSyncState().phase).toBe("error");
+
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS * 2);
+    expect(api.save).toHaveBeenCalledTimes(1);
+  });
+
+  it("R634 a page that hides before the account's copy ever answered sends and loads nothing", async () => {
+    const api = fakeApi();
+    api.fail = true;
+    start(api);
+    await settleSyncs();
+    expect(readSettingsSyncState().phase).toBe("error");
+
+    await pass(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await fire(window, new Event("pagehide"));
+    await settleSyncs();
+
+    expect(api.load).toHaveBeenCalledTimes(1);
+    expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it("R634 a page that goes hidden sends what is owed at once", async () => {
+    const api = fakeApi();
+    start(api);
+    await settleSyncs();
+
+    await pass(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await showPage("hidden");
+    await settleSyncs();
+
+    expect(api.save).toHaveBeenCalledTimes(1);
+    expect(api.account["audio"]?.values).toMatchObject({ master: 0.2 });
+  });
+
+  it("R1758000 a page shown again after a failed load loads the account's copy at once", async () => {
+    const api = fakeApi({ audio: { at: T0 - 1_000, values: { master: 0.3 } } });
+    api.fail = true;
+    start(api);
+    await settleSyncs();
+    expect(readSettingsSyncState().phase).toBe("error");
+
+    api.fail = false;
+    await showPage("visible");
+    await settleSyncs();
+
+    expect(api.load).toHaveBeenCalledTimes(2);
+    expect(readAudioSettings().master).toBe(0.3);
+    expect(readSettingsSyncState().phase).toBe("saved");
+  });
+
+  it("R634 a page shown or coming online with nothing failed leaves a change to its debounce", async () => {
+    const api = fakeApi();
+    start(api);
+    await settleSyncs();
+
+    await pass(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await showPage("visible");
+    await fire(window, new Event("online"));
+    expect(api.save).not.toHaveBeenCalled();
+
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS);
+    expect(api.save).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("R634 a request that fails is dropped, and the device keeps what it has", () => {
@@ -515,6 +923,44 @@ describe("R634 a request that fails is dropped, and the device keeps what it has
     expect(readSettingsSyncState().phase).toBe("saved");
   });
 
+  it("R634 after a failed first load, the next change loads the account's copy and sends what is owed", async () => {
+    const api = fakeApi({ gameplay: { at: T0 - 100, values: { dragToPlay: false } } });
+    api.fail = true;
+    start(api);
+    await settleSyncs();
+    expect(readSettingsSyncState().phase).toBe("error");
+
+    api.fail = false;
+    await pass(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS - 1);
+    expect(api.load).toHaveBeenCalledTimes(1);
+    await pass(1);
+
+    expect(api.load).toHaveBeenCalledTimes(2);
+    expect(readSettings().dragToPlay).toBe(false);
+    expect(api.save).toHaveBeenCalledTimes(1);
+    expect(api.account["audio"]?.values).toMatchObject({ master: 0.2 });
+    expect(readSettingsSyncState().phase).toBe("saved");
+  });
+
+  it("R634 a change made while the first load is out is sent after its answer, once", async () => {
+    const api = fakeApi();
+    const release = gate(api);
+    start(api);
+    await tick(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await tick(SETTINGS_SYNC_DEBOUNCE_MS * 2);
+    expect(api.save).not.toHaveBeenCalled();
+
+    release();
+    await settleSyncs();
+    expect(api.load).toHaveBeenCalledTimes(1);
+    expect(api.save).toHaveBeenCalledTimes(1);
+    expect(api.account["audio"]?.values).toMatchObject({ master: 0.2 });
+    expect(readSettingsSyncState().phase).toBe("saved");
+  });
+
   it("R634 coming back online sends what a failure left owed", async () => {
     const api = fakeApi();
     start(api);
@@ -533,6 +979,126 @@ describe("R634 a request that fails is dropped, and the device keeps what it has
     });
 
     expect(api.account["audio"]?.values).toMatchObject({ master: 0.5 });
+  });
+
+  it("R1758000 a send that fails after one that went through says so", async () => {
+    const api = fakeApi();
+    start(api);
+    await settleSyncs();
+
+    const release = gate(api);
+    await tick(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await tick(SETTINGS_SYNC_DEBOUNCE_MS);
+    expect(api.save).toHaveBeenCalledTimes(1);
+    // A change while the first is out goes next, and that one fails.
+    writeAudioSettings({ master: 0.3 });
+    await tick(SETTINGS_SYNC_DEBOUNCE_MS);
+    api.save.mockRejectedValueOnce(new Error("offline"));
+    release();
+    await settleSyncs();
+
+    expect(api.save).toHaveBeenCalledTimes(2);
+    expect(readSettingsSyncState().phase).toBe("error");
+    expect(readAudioSettings().master).toBe(0.3);
+  });
+
+  it("R1758000 Try again while a request is out waits for it, then sends what is owed", async () => {
+    const api = fakeApi();
+    const sync = start(api);
+    await settleSyncs();
+
+    const release = gate(api);
+    await tick(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await tick(SETTINGS_SYNC_DEBOUNCE_MS);
+    expect(api.save).toHaveBeenCalledTimes(1);
+    writeAudioSettings({ master: 0.3 });
+    sync.retry();
+    await tick(SETTINGS_SYNC_DEBOUNCE_MS * 2);
+    expect(api.save).toHaveBeenCalledTimes(1);
+
+    release();
+    await settleSyncs();
+    expect(api.save).toHaveBeenCalledTimes(2);
+    expect(api.account["audio"]?.values).toMatchObject({ master: 0.3 });
+  });
+
+  it("R1758000 Try again sends at once in place of a change's debounce, not as well", async () => {
+    const api = fakeApi();
+    const sync = start(api);
+    await settleSyncs();
+    api.fail = true;
+
+    await pass(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS);
+    expect(api.save).toHaveBeenCalledTimes(1);
+    writeAudioSettings({ master: 0.3 });
+    sync.retry();
+    await settleSyncs();
+    expect(api.save).toHaveBeenCalledTimes(2);
+
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS * 2);
+    expect(api.save).toHaveBeenCalledTimes(2);
+    expect(readSettingsSyncState().phase).toBe("error");
+  });
+
+  it("R1758000 Try again with no sync running does nothing", () => {
+    expect(() => {
+      retrySettingsSync();
+    }).not.toThrow();
+    expect(readSettingsSyncState().phase).toBe("signedOut");
+  });
+});
+
+describe("R1758000 the sync's phase, as the settings dialog reads it", () => {
+  it("R1758000 a listener hears each new phase once, and nothing once it unsubscribes", async () => {
+    // A change made while signed out: the load's own send says syncing again, which is no news.
+    localStorage.setItem(SETTINGS_SYNC_STORAGE_KEY, JSON.stringify({ audio: T0 - 1_000 }));
+    const api = fakeApi();
+    const heard: string[] = [];
+    const unsubscribe = subscribeSettingsSyncState(() => {
+      heard.push(readSettingsSyncState().phase);
+    });
+    start(api);
+    await settleSyncs();
+    expect(api.save).toHaveBeenCalledTimes(1);
+    expect(heard).toEqual(["syncing", "saved"]);
+
+    unsubscribe();
+    await pass(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS);
+    expect(api.save).toHaveBeenCalledTimes(2);
+    expect(heard).toEqual(["syncing", "saved"]);
+  });
+
+  it("R1758000 a page load starts with nothing syncing", async () => {
+    const fresh = await freshAccountSync();
+    expect(fresh.readSettingsSyncState()).toEqual({ phase: "signedOut" });
+  });
+
+  it("R634 a page load keeps the device's clock under jackioh.settings.sync.v1", async () => {
+    const fresh = await freshAccountSync();
+    expect(fresh.SETTINGS_SYNC_STORAGE_KEY).toBe("jackioh.settings.sync.v1");
+  });
+
+  it("R634 the default API reads the account's copy with GET /api/settings and sends groups with PUT", async () => {
+    const fresh = await freshAccountSync();
+    const copy = { groups: { audio: { at: T0, values: { master: 0.5 } } } } satisfies PlayerSettingsAccountCopy;
+    const fetch = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ settings: copy }), { status: 200 }));
+    vi.stubGlobal("fetch", fetch);
+    try {
+      await expect(fresh.settingsAccountApi.load("tok")).resolves.toEqual(copy);
+      await expect(fresh.settingsAccountApi.save("tok", copy.groups)).resolves.toEqual(copy);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(fetch.mock.calls.map(([url, init]) => [new URL(url).pathname, init?.method, init?.body])).toEqual([
+      ["/api/settings", "GET", undefined],
+      ["/api/settings", "PUT", JSON.stringify({ groups: copy.groups })],
+    ]);
   });
   it("R634 after a failed load, the next change loads again and sends it", async () => {
     // #5675 (docs/implicit-states.md §22, M4): a change made once the first load has failed, with no
@@ -601,6 +1167,100 @@ describe("R634 a device whose clock runs ahead cannot pin its settings", () => {
     expect(api.account["audio"]?.values).toMatchObject({ master: 0.2 });
     expect(readAudioSettings().master).toBe(0.2);
   });
+
+  /** A device a day ahead changes its audio, and the account answers at its own earlier time with `kept`'s values. */
+  async function answeredEarlierWith(kept: (mine: PlayerSettingsGroup["values"]) => PlayerSettingsGroup["values"]): Promise<FakeApi> {
+    const api = fakeApi();
+    start(api);
+    await settleSyncs();
+    wallClock = T0 + DAY_AHEAD_MS;
+    api.save.mockImplementationOnce(async (_token: string, groups: Record<string, PlayerSettingsGroup>) => ({
+      groups: { audio: { at: api.serverNow, values: kept(groups["audio"]?.values ?? {}) } },
+    }));
+    writeAudioSettings({ master: 0.2 });
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS);
+    expect(api.save).toHaveBeenCalledTimes(1);
+    return api;
+  }
+
+  for (const [kept, other] of [
+    ["one value of its own", (mine: PlayerSettingsGroup["values"]) => ({ ...mine, master: 0.9 })],
+    ["only some of this device's values", (mine: PlayerSettingsGroup["values"]) => Object.fromEntries(Object.entries(mine).filter(([key]) => key !== "station"))],
+  ] as const) {
+    it(`R634 an answer at the server's earlier time with ${kept} keeps the device's time, and the group goes again`, async () => {
+      const api = await answeredEarlierWith(other);
+
+      expect(storedClock()["audio"]).toBe(T0 + DAY_AHEAD_MS);
+      await fire(window, new Event("pagehide"));
+      await settleSyncs();
+      expect(api.save).toHaveBeenCalledTimes(2);
+      expect(sentBy(api, 1)["audio"]).toMatchObject({ at: T0 + DAY_AHEAD_MS, values: { master: 0.2 } });
+    });
+  }
+
+  it("R634 a group changed again while its send is out keeps its own time, so the change goes up rather than tie the server's", async () => {
+    const api = fakeApi();
+    start(api);
+    await settleSyncs();
+    wallClock = T0 + DAY_AHEAD_MS;
+    const release = gate(api);
+    writeAudioSettings({ master: 0.2 });
+    await tick(SETTINGS_SYNC_DEBOUNCE_MS);
+    expect(api.save).toHaveBeenCalledTimes(1);
+
+    await tick(1_000);
+    writeAudioSettings({ master: 0.3 });
+    release();
+    await settleSyncs();
+    expect(api.account["audio"]?.values).toMatchObject({ master: 0.2 });
+    // The server's clock moves on before the change's own send goes out.
+    api.serverNow += 1_000;
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS);
+
+    expect(api.save).toHaveBeenCalledTimes(2);
+    expect(sentBy(api, 1)["audio"]?.at).toBeGreaterThan(api.serverNow);
+    expect(api.account["audio"]?.values).toMatchObject({ master: 0.3 });
+    expect(readAudioSettings().master).toBe(0.3);
+    // The second answer kept this device's values, so the group is held at the server's time and goes no more.
+    expect(storedClock()["audio"]).toBe(api.serverNow);
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS * 5);
+    expect(api.save).toHaveBeenCalledTimes(2);
+  });
+
+  it("R634 another tab's later change made while a send is out keeps its time once the account answers at the time sent", async () => {
+    const api = fakeApi();
+    start(api);
+    await settleSyncs();
+    await tick(1_000);
+    const release = gate(api);
+    writeAudioSettings({ master: 0.2 });
+    await tick(SETTINGS_SYNC_DEBOUNCE_MS);
+    const sentAt = sentBy(api, 0)["audio"]?.at ?? 0;
+
+    // Another tab changes the audio later while the request is out; the account keeps this one's at the time sent.
+    localStorage.setItem(SETTINGS_SYNC_STORAGE_KEY, JSON.stringify({ ...storedClock(), audio: sentAt + 5_000 }));
+    release();
+    await settleSyncs();
+
+    expect(api.account["audio"]?.at).toBe(sentAt);
+    expect(storedClock()["audio"]).toBe(sentAt + 5_000);
+  });
+
+  it("R634 a group held at the server's earlier time still takes another tab's later change", async () => {
+    const api = fakeApi();
+    api.serverNow = T0 + 60_000;
+    start(api);
+    await settleSyncs();
+    wallClock = T0 + DAY_AHEAD_MS;
+    writeAudioSettings({ master: 0.2 });
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS);
+    expect(storedClock()["audio"]).toBe(T0 + 60_000);
+
+    // Another tab changes the audio later still; this one's next change keeps that tab's time.
+    localStorage.setItem(SETTINGS_SYNC_STORAGE_KEY, JSON.stringify({ ...storedClock(), audio: T0 + DAY_AHEAD_MS + 5_000 }));
+    setFxSettings({ speed: 2 });
+    expect(storedClock()["audio"]).toBe(T0 + DAY_AHEAD_MS + 5_000);
+  });
 });
 
 describe("R634 stopping", () => {
@@ -615,6 +1275,102 @@ describe("R634 stopping", () => {
     await pass(SETTINGS_SYNC_DEBOUNCE_MS * 3);
 
     expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it("R634 stop drops the send a change made before it was waiting for", async () => {
+    const api = fakeApi();
+    const sync = start(api);
+    await settleSyncs();
+
+    await pass(1_000);
+    writeAudioSettings({ master: 0.2 });
+    sync.stop();
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS * 3);
+
+    expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it("R634 stop ignores the answer to the load in flight", async () => {
+    const api = fakeApi({ audio: { at: T0 - 1_000, values: { master: 0.3 } } });
+    const release = gate(api);
+    const sync = start(api);
+    await tick(0);
+    sync.stop();
+    release();
+    await settleSyncs();
+
+    expect(readAudioSettings().master).toBe(DEFAULT_AUDIO_SETTINGS.master);
+    expect(storedClock()).toEqual({});
+    expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it("R634 stop ignores the answer to a save in flight", async () => {
+    const api = fakeApi();
+    const sync = start(api);
+    await settleSyncs();
+
+    const release = gate(api);
+    await tick(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await tick(SETTINGS_SYNC_DEBOUNCE_MS);
+    expect(api.save).toHaveBeenCalledTimes(1);
+    expect(readSettingsSyncState().phase).toBe("syncing");
+    // Another device's later change rides the answer.
+    api.account["fx"] = { at: wallClock + 1_000, values: { speed: 2 } };
+    sync.stop();
+    release();
+    await settleSyncs();
+
+    expect(getFxSettings().speed).toBe(DEFAULT_FX_SETTINGS.speed);
+    expect(storedClock()["fx"]).toBeUndefined();
+  });
+
+  it("R1758000 Try again on a stopped sync does nothing", async () => {
+    const api = fakeApi();
+    api.fail = true;
+    const sync = start(api);
+    await settleSyncs();
+    expect(readSettingsSyncState().phase).toBe("error");
+
+    sync.stop();
+    api.fail = false;
+    sync.retry();
+    await settleSyncs();
+    expect(api.load).toHaveBeenCalledTimes(1);
+  });
+
+  it("R634 stop lets go of every store and page listener it took", () => {
+    const probe = probeGroup("probe");
+    const listens = [vi.spyOn(document, "addEventListener"), vi.spyOn(window, "addEventListener")];
+    const unlistens = [vi.spyOn(document, "removeEventListener"), vi.spyOn(window, "removeEventListener")];
+    try {
+      const sync = startSettingsAccountSync({ token: () => "token", api: fakeApi(), groups: [probe.group], now });
+      started.push(sync);
+      expect(probe.listening.size).toBe(1);
+      expect(listens.map((spy) => spy.mock.calls.map(([type]) => type))).toEqual([["visibilitychange"], ["pagehide", "online"]]);
+
+      sync.stop();
+      expect(probe.listening.size).toBe(0);
+      expect(unlistens.map((spy) => spy.mock.calls)).toEqual(listens.map((spy) => spy.mock.calls));
+    } finally {
+      for (const spy of [...listens, ...unlistens]) spy.mockRestore();
+    }
+  });
+
+  it("R634 settled answers only once no request is out", async () => {
+    const api = fakeApi();
+    const release = gate(api);
+    const sync = start(api);
+    let settled = false;
+    void sync.settled().then(() => {
+      settled = true;
+    });
+    await tick(SETTINGS_SYNC_DEBOUNCE_MS);
+    expect(settled).toBe(false);
+
+    release();
+    await settleSyncs();
+    expect(settled).toBe(true);
   });
 });
 
@@ -734,6 +1490,116 @@ describe("R634 the hook: one sync for the page, only for an active account", () 
     expect(vi.getTimerCount(), "the release came due").toBe(0);
     expect(readSettingsSyncState().phase, "and stopped nothing on a page that is gone").toBe("saved");
   });
+
+  it("R634 another profile on the same screen restarts the sync: the old one stops, and the new one loads", async () => {
+    const api = fakeApi();
+    const view = render(<Screen account={ready("p1", "active", "first")} api={api} />);
+    await tick(0);
+    expect(readSettingsSyncState().phase).toBe("saved");
+
+    const heard = heardPhases();
+    view.rerender(<Screen account={ready("p2", "active", "second")} api={api} />);
+    await tick(0);
+    expect(api.load.mock.calls.map(([token]) => token as string)).toEqual(["first", "second"]);
+    expect(heard).toEqual(["signedOut", "syncing", "saved"]);
+
+    // Only the new profile's sync hears a change.
+    await tick(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await tick(SETTINGS_SYNC_DEBOUNCE_MS);
+    expect(api.save).toHaveBeenCalledTimes(1);
+    view.unmount();
+  });
+
+  it("R634 a screen that takes over within the grace brings its own token", async () => {
+    const api = fakeApi();
+    const one = render(<Screen account={ready("p1", "active", "first")} api={api} />);
+    await tick(0);
+    one.unmount();
+    const two = render(<Screen account={ready("p1", "active", "second")} api={api} />);
+    await tick(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await tick(SETTINGS_SYNC_DEBOUNCE_MS);
+
+    expect(api.load.mock.calls.map(([token]) => token as string)).toEqual(["first"]);
+    expect(api.save.mock.calls.map(([token]) => token as string)).toEqual(["second"]);
+    two.unmount();
+  });
+
+  it("R634 each leave starts the grace afresh", async () => {
+    const api = fakeApi();
+    const one = render(<Screen account={ready("p1")} api={api} />);
+    await tick(0);
+    one.unmount();
+    await tick(SETTINGS_SYNC_GRACE_MS / 2);
+    const two = render(<Screen account={ready("p1")} api={api} />);
+    await tick(0);
+    two.unmount();
+
+    // Past the first leave's grace, inside the second's.
+    await tick(SETTINGS_SYNC_GRACE_MS / 2 + 1);
+    expect(readSettingsSyncState().phase).toBe("saved");
+    await tick(SETTINGS_SYNC_GRACE_MS / 2);
+    expect(readSettingsSyncState().phase).toBe("signedOut");
+    expect(api.load).toHaveBeenCalledTimes(1);
+  });
+
+  it("R634 the sync holds while any screen does", async () => {
+    const api = fakeApi();
+    const one = render(<Screen account={ready("p1")} api={api} />);
+    const two = render(<Screen account={ready("p1")} api={api} />);
+    await tick(0);
+    one.unmount();
+    await tick(SETTINGS_SYNC_GRACE_MS * 2);
+    expect(readSettingsSyncState().phase).toBe("saved");
+
+    two.unmount();
+    await tick(SETTINGS_SYNC_GRACE_MS + 1);
+    expect(readSettingsSyncState().phase).toBe("signedOut");
+    expect(api.load).toHaveBeenCalledTimes(1);
+  });
+
+  it("R1758000 a load that fails once its sync has stopped shows no notice", async () => {
+    const api = fakeApi();
+    const release = gate(api);
+    const view = render(<Screen account={ready("p1")} api={api} />);
+    await tick(0);
+    expect(readSettingsSyncState().phase).toBe("syncing");
+    view.unmount();
+    await tick(SETTINGS_SYNC_GRACE_MS + 1);
+    expect(readSettingsSyncState().phase).toBe("signedOut");
+
+    api.fail = true;
+    release();
+    await tick(0);
+    expect(readSettingsSyncState().phase).toBe("signedOut");
+  });
+
+  it("R1758000 a send that fails once its sync has stopped shows no notice", async () => {
+    const api = fakeApi();
+    const view = render(<Screen account={ready("p1")} api={api} />);
+    await tick(0);
+
+    const first = gate(api);
+    await tick(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await tick(SETTINGS_SYNC_DEBOUNCE_MS);
+    writeAudioSettings({ master: 0.3 });
+    await tick(SETTINGS_SYNC_DEBOUNCE_MS);
+    // The change made while the first was out goes next, and is held out in turn.
+    const second = gate(api);
+    first();
+    await tick(0);
+    expect(api.save).toHaveBeenCalledTimes(2);
+
+    view.unmount();
+    await tick(SETTINGS_SYNC_GRACE_MS + 1);
+    expect(readSettingsSyncState().phase).toBe("signedOut");
+    api.fail = true;
+    second();
+    await tick(0);
+    expect(readSettingsSyncState().phase).toBe("signedOut");
+  });
 });
 
 describe("#4015 prototype pollution", () => {
@@ -761,6 +1627,20 @@ describe("#4015 prototype pollution", () => {
 
     expect(storedClock()).toEqual({ gameplay: T0 });
     expect(({} as Record<string, unknown>)["polluted"]).toBeUndefined();
+  });
+
+  it("R634 a __proto__ group in an answer never becomes the copy's prototype, which a group named after a group's own field would read through", async () => {
+    // A group's id is any lower-case slug, `values` among them.
+    const probe = probeGroup("values");
+    const api = fakeApi();
+    api.load.mockResolvedValueOnce(
+      JSON.parse(`{"groups":{"__proto__":{"at":${T0 + 1_000},"values":{"x":1}}}}`) as unknown as PlayerSettingsAccountCopy,
+    );
+    started.push(startSettingsAccountSync({ token: () => "token", api, groups: [probe.group], now }));
+    await settleSyncs();
+
+    expect(probe.applied).toEqual([]);
+    expect(readSettingsSyncState().phase).toBe("saved");
   });
 });
 

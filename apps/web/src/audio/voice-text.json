@@ -2649,6 +2649,9 @@
     "meditativeplus-001-5": {
       "cast": "Course plotted. Two jumps to the edge."
     },
+    "meditativeplus-001-6": {
+      "cast": "Hold still. Almost done."
+    },
     "meditativeplus-002": {
       "cast": [
         "Best and worst, together. Balance achieved.",
@@ -5868,6 +5871,56 @@
       "play": "A hymn nobody can hear.",
       "attack": "Amen, loudly!",
       "death": "Silence. Finally."
+    },
+    "stinkyscapeplus-t-terminus-starship-last-light": {
+      "play": "Light the way.",
+      "attack": "Last light, fire!",
+      "death": "Last light fades."
+    },
+    "stinkyscapeplus-t-terminus-starship-ashen-skiff": {
+      "play": "Skiff away!",
+      "attack": "Skiff strikes!",
+      "death": "Sunk in ash."
+    },
+    "stinkyscapeplus-t-terminus-starship-final-ferry": {
+      "play": "Ferry boarding.",
+      "attack": "Ferry fires!",
+      "death": "Ferry's sunk."
+    },
+    "stinkyscapeplus-t-terminus-starship-dusk-tender": {
+      "play": "Tender at dusk.",
+      "attack": "Dusk falls.",
+      "death": "Tender down."
+    },
+    "stinkyscapeplus-t-terminus-starship-cinder-barge": {
+      "play": "Barge afloat.",
+      "attack": "Barge broadside!",
+      "death": "Cinders scatter."
+    },
+    "stinkyscapeplus-t-terminus-starship-grave-horizon": {
+      "play": "Horizon rising.",
+      "attack": "Over the horizon!",
+      "death": "Horizon sets."
+    },
+    "stinkyscapeplus-t-terminus-starship-long-goodbye": {
+      "play": "Goodbye, everyone.",
+      "attack": "Long goodbye!",
+      "death": "Goodbye, really."
+    },
+    "stinkyscapeplus-t-terminus-starship-cold-sun": {
+      "play": "Cold sun rises.",
+      "attack": "Sun flare!",
+      "death": "Sun goes dark."
+    },
+    "stinkyscapeplus-t-terminus-starship-final-harvest": {
+      "play": "Reap the last ice.",
+      "attack": "Reap them!",
+      "death": "Harvest's over."
+    },
+    "stinkyscapeplus-t-terminus-starship-starless-hymn": {
+      "play": "Sing, starless.",
+      "attack": "Hymn of guns!",
+      "death": "Hymn ends."
     },
     "stinkyscapeplus-t-ai-01": {
       "cast": "I was definitely a kiwi."

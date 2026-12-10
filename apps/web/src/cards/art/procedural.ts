@@ -138,6 +138,7 @@ const STINKYSCAPE_PLUS_REDRAWS: Readonly<Record<string, number>> = {
   "stinkyscapeplus-149": 1,
   "stinkyscapeplus-153": 1,
   "stinkyscapeplus-t-ai-03": 4,
+  "stinkyscapeplus-t-terminus-starship-cinder-barge": 1,
 };
 /**
  * R503, R4577009: the held Infinite Assault cards whose variety stream is drawn again, as the Stinkyscape+ table's are, so

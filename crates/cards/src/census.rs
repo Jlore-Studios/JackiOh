@@ -128,7 +128,7 @@ pub const CENSUS: &[SetCensus] = &[
         segment: "meditativeplus",
         cards: 26,
         shared_cards: &[],
-        card_defined_tokens: &["1.1", "1.2", "1.3", "1.4", "1.5", "16.1", "20.1"],
+        card_defined_tokens: &["1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "16.1", "20.1"],
         shared_tokens: &[],
         rarities: &[
             ("Common", 5),
@@ -225,6 +225,16 @@ pub const CENSUS: &[SetCensus] = &[
             "T-terminus-starship-farthest-shore",
             "T-terminus-starship-nightfall-covenant",
             "T-terminus-starship-vacuum-psalm",
+            "T-terminus-starship-last-light",
+            "T-terminus-starship-ashen-skiff",
+            "T-terminus-starship-final-ferry",
+            "T-terminus-starship-dusk-tender",
+            "T-terminus-starship-cinder-barge",
+            "T-terminus-starship-grave-horizon",
+            "T-terminus-starship-long-goodbye",
+            "T-terminus-starship-cold-sun",
+            "T-terminus-starship-final-harvest",
+            "T-terminus-starship-starless-hymn",
             "T-AI-1",
             "T-AI-2",
             "T-AI-3",
@@ -395,9 +405,9 @@ pub fn tag_count(tag: Tag) -> usize {
         // Felinors vs Humans #23 to #29, the Books (not #30, which prints no tag).
         Tag::Book => 14 + meditative_plus(1) + stinkyscape(1) + felinors_vs_humans(7),
         Tag::Pancake => 10,
-        // Meditative+ #1.1 to #1.5, #1's helpers.
+        // Meditative+ #1.1 to #1.6, #1's helpers.
         // Stinkyscape's ten, T-AI-1 to T-AI-10.
-        Tag::Ai => 10 + meditative_plus(5) + stinkyscape(10) + stinkyscape_plus(7),
+        Tag::Ai => 10 + meditative_plus(6) + stinkyscape(10) + stinkyscape_plus(7),
         // Classic+ #7 and #39. Stinkyscape #40.
         Tag::Plague => 19 + meditative(2) + stinkyscape(1),
         // Meditative #45, #49, #91 and their Primes; Meditative+ #16; Stinkyscape #147; Stinkyscape+ #4;
@@ -454,8 +464,9 @@ pub fn tag_count(tag: Tag) -> usize {
         // to #162; S #89 Spice too (R5524000). S++ T-water, T-heavy-water.
         Tag::Resource => stinkyscape(7) + stinkyscape_plus(1) + stinkyscape_plus_plus(2),
         Tag::Faction => stinkyscape(5),
-        // R3038000: the Dormant Starship, the tag's only card; the Drone Battleships are no Starships.
-        Tag::Starship => stinkyscape(1) + stinkyscape_plus(10),
+        // R3038000: the Dormant Starship, the tag's only card; the Drone Battleships are no Starships. The twenty
+        // Terminus Starships (R6216004).
+        Tag::Starship => stinkyscape(1) + stinkyscape_plus(20),
         // R3535002: the Stinkyscape+ set's family tags (counts from SP6).
         Tag::Mindustrial => stinkyscape_plus(77) + stinkyscape_plus_plus(1),
         Tag::Mineral => stinkyscape_plus(7),

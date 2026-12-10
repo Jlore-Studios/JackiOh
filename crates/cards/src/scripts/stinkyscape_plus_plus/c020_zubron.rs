@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ #20 Zubron (R62, R65, §2.4): start of turn, a Spice (S #89) at (0).
+//! SPEC §8.15 S++ #20 Zubron (R62, R65, §2.4, R6216006): start of turn, a Spice (S #89) at (0).
 
 use jackioh_engine::prelude::*;
 
@@ -29,13 +29,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, merged, scenario};
 
-    const FILLER: &str = "core-005";
     const SPICE: &str = "stinkyscape-089";
     const GROUND: &str = "stand-in (1) 3/3";
     const FLYER: &str = "stand-in (1) 3/3 Flying";
@@ -71,7 +68,7 @@ mod tests {
     }
 
     #[test]
-    fn b41_its_faces_are_2_6_and_4_12_flying_cant_attack() {
+    fn its_faces_are_2_6_and_4_12_flying_cant_attack() {
         for (radiant, attack, health) in [(false, 2, 6), (true, 4, 12)] {
             let mut s = p2_turn_coming(fielded(radiant));
             let zubron = s.unit_at(P1, 1).id;
@@ -86,7 +83,7 @@ mod tests {
     }
 
     #[test]
-    fn b41_at_the_start_of_your_turn_it_adds_one_spice_costing_0() {
+    fn r62_at_the_start_of_your_turn_it_adds_one_spice_costing_0() {
         let mut s = p1_turn_coming(fielded(false));
         s.end_turn();
         assert_eq!(s.state().active, P1);
@@ -97,7 +94,7 @@ mod tests {
     }
 
     #[test]
-    fn b41_radiant_at_the_start_of_your_turn_it_adds_a_radiant_spice_costing_0() {
+    fn r62_radiant_at_the_start_of_your_turn_it_adds_a_radiant_spice_costing_0() {
         let mut s = p1_turn_coming(fielded(true));
         s.end_turn();
         let added = spices(&s, P1);
@@ -107,7 +104,7 @@ mod tests {
     }
 
     #[test]
-    fn b41_nothing_at_the_start_of_the_opponents_turn() {
+    fn r62_nothing_at_the_start_of_the_opponents_turn() {
         let mut s = p2_turn_coming(fielded(false));
         s.end_turn();
         assert_eq!(s.state().active, P2);
@@ -116,7 +113,7 @@ mod tests {
     }
 
     #[test]
-    fn b41_held_in_hand_it_adds_nothing() {
+    fn held_in_hand_it_adds_nothing() {
         let mut s = p1_turn_coming(json!({ "hand": [ID, FILLER] }));
         s.end_turn();
         assert_eq!(s.state().active, P1);
@@ -124,7 +121,7 @@ mod tests {
     }
 
     #[test]
-    fn b41_it_cannot_attack() {
+    fn it_cannot_attack() {
         for radiant in [false, true] {
             let mut s = p2_turn_coming(fielded(radiant));
             let zubron = s.unit_at(P1, 1).id;
@@ -135,7 +132,7 @@ mod tests {
     }
 
     #[test]
-    fn b41_flying_a_unit_without_flying_or_ranged_cannot_attack_it() {
+    fn r783002_flying_a_unit_without_flying_or_ranged_cannot_attack_it() {
         let mut s = p1_turn_coming(fielded(false));
         let zubron = s.unit_at(P1, 1).id;
         let ground = s.unit_at(P2, 1).id;

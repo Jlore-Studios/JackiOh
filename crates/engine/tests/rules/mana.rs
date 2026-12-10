@@ -1,12 +1,13 @@
 //! R65's cost calculation (M1-T6), `canAfford`, and §2.3's mana refresh.
 
+use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{live, live_mut, new_game};
 use crate::rules::fixtures::scripts::{going_long, heroic_power, x_bolt};
 
 fn hand_card(state: &mut GameState, def_id: &str) -> String {
-    let card = new_instance(state, def_id, PlayerId::P1, Zone::Hand { player: PlayerId::P1 });
+    let card = new_instance(state, def_id, P1, Zone::Hand { player: P1 });
     let id = card.id.clone();
     state.players.p1.hand.push(card);
     id
@@ -62,7 +63,7 @@ mod r65_cost_calculation_m1_t6 {
         let unit = hand_card(&mut state, "fx-1");
         add_mod(
             &mut state,
-            PlayerId::P1,
+            P1,
             json!({ "kind": "costDiscount", "amount": 1 }),
             json!({ "until": "thisTurn", "turn": 1 }),
         );
@@ -73,7 +74,7 @@ mod r65_cost_calculation_m1_t6 {
         live_mut(&mut state2, &unit2).cost_mod = 3; // cost 4, so the discount below would otherwise bite
         add_mod(
             &mut state2,
-            PlayerId::P1,
+            P1,
             json!({ "kind": "costDiscount", "amount": 2, "onlyType": "Spell" }),
             json!({ "until": "thisTurn", "turn": 1 }),
         );
@@ -89,7 +90,7 @@ mod r65_cost_calculation_m1_t6 {
         live_mut(&mut state, &id).cost_mod = 3; // printed 1 + 3 = 4
         add_mod(
             &mut state,
-            PlayerId::P1,
+            P1,
             json!({ "kind": "costDiscount", "amount": 1, "minCurrentCost": 4 }),
             json!({ "until": "nextTurnOf", "player": "p1", "fromTurn": 0 }),
         );
@@ -108,13 +109,13 @@ mod r65_cost_calculation_m1_t6 {
         live_mut(&mut state, &id).cost_mod = 4; // printed 1 + 4 = 5
         add_mod(
             &mut state,
-            PlayerId::P1,
+            P1,
             json!({ "kind": "costDiscount", "amount": 1 }),
             json!({ "until": "thisTurn", "turn": 1 }),
         );
         add_mod(
             &mut state,
-            PlayerId::P1,
+            P1,
             json!({ "kind": "costDiscount", "amount": 1, "minCurrentCost": 4 }),
             json!({ "until": "thisTurn", "turn": 1 }),
         );
@@ -132,7 +133,7 @@ mod r65_cost_calculation_m1_t6 {
         live_mut(&mut state, &bolt).cost_mod = -2;
         add_mod(
             &mut state,
-            PlayerId::P1,
+            P1,
             json!({ "kind": "costDiscount", "amount": 2 }),
             json!({ "until": "thisTurn", "turn": 1 }),
         );
@@ -153,7 +154,7 @@ mod r65_cost_calculation_m1_t6 {
         let from_turn = state.turn;
         add_mod(
             &mut state,
-            PlayerId::P1,
+            P1,
             json!({ "kind": "costDiscount", "amount": 1, "minCurrentCost": 4 }),
             json!({ "until": "nextTurnOf", "player": "p1", "fromTurn": from_turn }),
         );

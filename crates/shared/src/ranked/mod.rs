@@ -1,15 +1,14 @@
-//! The ranked ladder's rules (SPEC §9.12, R603–R612), pure: the hidden rating ([`glicko2`], Glicko-2), the
-//! visible ladder ([`ladder`], the Grape tiers, pips, placements, Jlorious), the seasons ([`season`], which
-//! season a build plays in and the soft reset that opens one), one rated game decided as data ([`game`]) and
-//! the integer a leaderboard sorts a rating record by ([`board`]).
+//! The ranked ladder's rules (SPEC §9.12, R603–R612), pure: the hidden rating ([`glicko2`]), the visible
+//! ladder ([`ladder`]: Grape tiers, pips, placements, Jlorious), the seasons ([`season`]: which season a
+//! build plays in, the soft reset that opens one), one rated game decided as data ([`game`]) and the
+//! integer a leaderboard sorts a rating record by ([`board`]).
 //!
 //! The server reads its store, calls these natively and writes what they return (`crates/server`'s
-//! `api/ranked.rs` and `db/`; the leaderboards' queries and the timers stay there). A Roblox host (#2898)
-//! keeps the same records in an OrderedDataStore and a MemoryStore and calls the same code through
-//! `jackioh-wasm-core`'s `ranked` body: [`RankedCall`] in, [`RankedAnswer`] out, both JSON. Every one reads
-//! the time and the season's dates as arguments (README.md, the host contract). There is no decay apart from
-//! the two widenings R609 and R1560000 state: a season's soft reset and an AI promotion each add to a
-//! deviation, once, at the moment they happen.
+//! `api/ranked.rs` and `db/`; the leaderboards' queries and timers stay there). A Roblox host (#2898) keeps
+//! the records in an OrderedDataStore and a MemoryStore and calls the same code through
+//! `jackioh-wasm-core`'s `ranked` body: [`RankedCall`] in, [`RankedAnswer`] out, both JSON. Time and the
+//! season's dates are arguments (README.md, the host contract). There is no decay apart from the two
+//! widenings R609 and R1560000 state: a soft reset and an AI promotion each add to a deviation, once.
 
 pub mod board;
 pub mod game;
@@ -24,9 +23,9 @@ use self::ladder::{PeakBadge, SeasonRank, Standing, VisibleRank, jlorious_order,
 use self::season::{ResetPlayer, Season, SeasonPlan, SoftReset, plan_season, soft_reset};
 
 /// One call of this module as a host makes it through `jackioh-wasm-core`'s `ranked` body: the function and
-/// its arguments as one JSON object, `{ "call": "rateGame", "standings": …, "sides": …, … }`. The host holds the
-/// records (the standings, the seasons) and hands them back on every call; it passes the time in
-/// (`nowMs`, epoch ms). The server calls the functions themselves.
+/// its arguments as one JSON object, `{ "call": "rateGame", "standings": …, "sides": …, … }`. The host holds
+/// the records (standings, seasons), hands them back on every call and passes `nowMs` (epoch ms). The
+/// server calls the functions themselves.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -37,7 +36,6 @@ use self::season::{ResetPlayer, Season, SeasonPlan, SoftReset, plan_season, soft
 pub enum RankedCall {
     /// [`decide`]: one rated game.
     RateGame { game: Box<RateGameInput> },
-    /// [`plan_season`]: the season a build plays in, among the seasons that exist.
     PlanSeason {
         patch_version: String,
         seasons: Vec<Season>,
@@ -46,7 +44,6 @@ pub enum RankedCall {
     },
     /// [`soft_reset`]: the reset of one ladder's rated players.
     SoftReset { players: Vec<ResetPlayer> },
-    /// [`visible_rank`]: what a player is shown as.
     VisibleRank {
         #[serde(default)]
         #[cfg_attr(feature = "ts", ts(optional))]
@@ -57,11 +54,10 @@ pub enum RankedCall {
     },
     /// [`peak_badge`]: a season's best, as the profile's badge shows it.
     PeakBadge { rank: Box<SeasonRank> },
-    /// [`jlorious_order`]: the ids of Jlorious, #1 first, over the standings that count.
+    /// [`jlorious_order`]: Jlorious ids, #1 first.
     JloriousOrder { standings: Vec<Standing> },
 }
 
-/// What a [`RankedCall`] answers, as one JSON object with one key.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -70,17 +66,12 @@ pub enum RankedCall {
 )]
 #[serde(rename_all = "camelCase")]
 pub enum RankedAnswer {
-    /// `rateGame`: the new ratings, rows and records, to write.
     Game(Box<RatedDecision>),
-    /// `planSeason`.
     Season(SeasonPlan),
-    /// `softReset`.
     Reset(SoftReset),
-    /// `visibleRank`.
     Rank(VisibleRank),
     /// `peakBadge`: null for a season whose placements were never finished.
     Badge(Option<PeakBadge>),
-    /// `jloriousOrder`.
     Jlorious(Vec<String>),
 }
 

@@ -85,15 +85,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{DISCARD_NARCOR, ID, NARCOR, RED_NARCOR};
-    use crate::{def_ids, filler, js, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
-    const NETHER: &str = "core-088"; // Twisting Nether
     const REKNITE: &str = "stinkyscape-t-reknite";
 
     fn project(radiant: bool, held: Value) -> Scenario {

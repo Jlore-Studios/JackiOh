@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -49,8 +50,11 @@ var roles = []string{"plan", "build", "fix", "revise", "review", "suggest"}
 
 // optional is the keys `.harness/config.json` may leave out, with their defaults. `identity` is
 // read once at start (`identity.py`); `parse` only checks it.
-var optional = pyjson.New("max_self_check_rounds", 3, "identity", nil,
-	"controller", false, "resolvers", []any{})
+var optional = pyjson.New("identity", nil, "controller", false, "resolvers", []any{})
+
+// RetiredKeys are top-level keys `.harness/config.json` may no longer carry, with why: a stale config fails
+// loudly instead of carrying them (#5783).
+var RetiredKeys = map[string]string{"max_self_check_rounds": "the self-check loop was removed; every change gets its run's own adversarial review"}
 
 func raiseConfig(format string, args ...any) {
 	herr.Raise(&herr.ConfigError{Msg: fmt.Sprintf(format, args...)})
@@ -358,6 +362,11 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 	if len(missing) > 0 {
 		raiseConfig("%s: missing keys %s", ConfigPath, strings.Join(missing, ", "))
 	}
+	for _, key := range slices.Sorted(maps.Keys(RetiredKeys)) {
+		if raw.Has(key) {
+			raiseConfig("%s: %s is retired: %s", ConfigPath, key, RetiredKeys[key])
+		}
+	}
 	if unknown := unknownKeys(raw, required, optional.Keys()); len(unknown) > 0 {
 		raiseConfig("%s: unknown keys %s", ConfigPath, strings.Join(unknown, ", "))
 	}
@@ -387,10 +396,6 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 	}
 	if len(gates) == 0 {
 		raiseConfig("gates: at least one gate is required")
-	}
-	selfChecks := py.MustInt(raw.GetOr("max_self_check_rounds", optional.Get("max_self_check_rounds")))
-	if selfChecks < 1 {
-		raiseConfig("max_self_check_rounds: must be at least 1")
 	}
 	parseIdentity(raw.Get("identity"))
 	repo := env["GITHUB_REPOSITORY"]
@@ -475,7 +480,6 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 		c.Pool = providers.Load(root)
 	}
 	c.Resolvers = resolvers(raw.GetOr("resolvers", optional.Get("resolvers")))
-	c.MaxSelfCheckRounds = selfChecks
 	c.Controller = pyjson.Truthy(raw.GetOr("controller", optional.Get("controller")))
 	c.BotToken = env["BOT_GITHUB_TOKEN"]
 	c.ActionsToken = env["GITHUB_TOKEN"]

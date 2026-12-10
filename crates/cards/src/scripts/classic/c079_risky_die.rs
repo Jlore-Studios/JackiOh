@@ -75,35 +75,17 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-    use crate::def_ids;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const RISKY: &str = "classic-079";
     const MACHINE: &str = "classic-049"; // Anti-Greed Machine: players can't draw more than 1 card each turn.
-    const FILLER: &str = "core-010"; // Rapid Replenish
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const ARMOR: &str = "core-073"; // Anti-oneshot Armor
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const DIVIDEND: &str = "core-024"; // Efficiency Dividend
+    const FILLER: &str = "core-010";
+    const ARMOR: &str = "core-073";
+    const DIVIDEND: &str = "core-024";
     const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus: Cast on draw
-    const HINDER: &str = "core-021"; // Hinder: Cast on draw, discards 1 random card.
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-
-    use crate::scenario;
-
-    use crate::js;
 
     fn drawn_ids(events: &[GameEvent], player: PlayerId) -> Vec<String> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Drawn { player: p, instance_id, .. } if *p == player => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Drawn { player: p, instance_id, .. } if *p == player => instance_id.clone())
     }
 
     fn hand_costs(s: &Scenario) -> IndexMap<String, i64> {

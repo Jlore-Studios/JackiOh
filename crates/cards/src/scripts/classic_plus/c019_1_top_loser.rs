@@ -28,30 +28,20 @@ pub fn script_v0_5_9f() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TOP: &str = "classicplus-019-1";
     const JUNGLE: &str = "classicplus-019-2";
-    const BODY: &str = "core-019"; // Midrange Menace
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
+    const BODY: &str = "core-019";
     const STAND_IN: &str = "stand-in (1) 5/9";
     /// Its 2 leaves the 3/3 at 1, with no Armor to take any of it.
     const WEAK: &str = "stand-in (1) 2/4";
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer
-    const SWITCH_ALL: &str = "core-048"; // 5pek Controller
-    const NETHER: &str = "core-088"; // Twisting Nether
-    const BIG_FELINOR: &str = "core-043"; // Big Felinor
+    const SORCERER: &str = "core-068";
+    const SWITCH_ALL: &str = "core-048";
+    const BIG_FELINOR: &str = "core-043";
     const WHIRLWIND: &str = "classicplus-021";
-    const AURA: &str = "core-046"; // Suppressive Aura
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot
-    const FILLER: &str = "core-005";
+    const AURA: &str = "core-046";
+    const HONEYPOT: &str = "core-060";
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
 
     /// p2's Top Loser in lane 3; p1 is active with the given side.
@@ -87,8 +77,6 @@ mod tests {
             .collect()
     }
 
-    use crate::unit_or_blank;
-
     /// Every `summoned` event for `player`: its instance id and lane.
     fn summoned_for(s: &Scenario, player: PlayerId) -> Vec<(String, i32)> {
         s.events()
@@ -103,13 +91,7 @@ mod tests {
     }
 
     fn attackers(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::AttackDeclared { attacker_id, .. } => Some(attacker_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::AttackDeclared { attacker_id, .. } => attacker_id.clone())
     }
 
     mod c_n19_1_top_loser {
@@ -243,14 +225,7 @@ mod tests {
                     }));
                     let loser = top(&s);
                     s.end_turn();
-                    let attacks: Vec<String> = s
-                        .events()
-                        .iter()
-                        .filter_map(|event| match event {
-                            GameEvent::AttackDeclared { target_id, .. } => Some(target_id.clone()),
-                            _ => None,
-                        })
-                        .collect();
+                    let attacks: Vec<String> = collect_events!(s.events(), GameEvent::AttackDeclared { target_id, .. } => target_id.clone());
                     for target in &attacks {
                         assert_ne!(target, &loser.id);
                     }

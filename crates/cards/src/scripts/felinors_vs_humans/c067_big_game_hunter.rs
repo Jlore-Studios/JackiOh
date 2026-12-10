@@ -48,17 +48,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const BIG: &str = "stand-in (1) 7/7";
     const SMALL: &str = "stand-in (1) 6/6";
     const HUGE: &str = "stand-in (1) 9/1";
-    const FILLER: &str = "core-005"; // Stockpile
 
     fn hunt(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({
@@ -67,8 +61,42 @@ mod tests {
         }))
     }
 
+    const STURDY: &str = "stand-in (1) 7/7 Indestructible";
+
+    /// §10.4: p2's lane 1 a 6/6 buffed to 7 Attack, lane 2 a 7/7 debuffed to 6; Attack read through the
+    /// layers.
+    fn hunt_through_the_layers(radiant: bool) -> (Scenario, String, String) {
+        let mut s = hunt(radiant, json!([]), json!([SMALL, BIG]));
+        let (grown, shrunk) = (s.unit_at(P2, 1).id, s.unit_at(P2, 2).id);
+        s.card_mut(&grown).buffs.attack = 1;
+        s.card_mut(&shrunk).buffs.attack = -1;
+        assert_eq!(
+            (s.stats(grown.as_str()).attack, s.stats(shrunk.as_str()).attack),
+            (7, 6)
+        );
+        (s, grown, shrunk)
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn its_attack_is_read_through_the_layers() {
+            let (mut s, grown, shrunk) = hunt_through_the_layers(false);
+            s.expect_refused(|s| s.play(ID, pick::targets(pick::id(&shrunk))));
+            s.play(ID, pick::targets(pick::id(&grown)));
+            s.expect_in_zone(grown.as_str(), "graveyard");
+            s.expect_in_zone(shrunk.as_str(), "field");
+        }
+
+        #[test]
+        fn an_indestructible_unit_stays() {
+            let mut s = hunt(false, json!([]), json!([STURDY]));
+            let sturdy = s.unit_at(P2, 1).id;
+            s.play(ID, pick::targets(pick::id(&sturdy)));
+            s.expect_in_zone(sturdy.as_str(), "field");
+            s.expect_in_zone(ID, "field");
+        }
 
         #[test]
         fn destroys_the_chosen_enemy_unit_with_7_or_more_attack() {
@@ -131,6 +159,23 @@ mod tests {
             set_param(s.card_mut(ID), "attack", 6);
             s.play(ID, json!({}));
             s.expect_in_zone(small.as_str(), "graveyard");
+        }
+
+        #[test]
+        fn its_attack_is_read_through_the_layers() {
+            let (mut s, grown, shrunk) = hunt_through_the_layers(true);
+            s.play(ID, json!({}));
+            s.expect_in_zone(grown.as_str(), "graveyard");
+            s.expect_in_zone(shrunk.as_str(), "field");
+        }
+
+        #[test]
+        fn an_indestructible_unit_stays() {
+            let mut s = hunt(true, json!([]), json!([STURDY, BIG]));
+            let (sturdy, big) = (s.unit_at(P2, 1).id, s.unit_at(P2, 2).id);
+            s.play(ID, json!({}));
+            s.expect_in_zone(sturdy.as_str(), "field");
+            s.expect_in_zone(big.as_str(), "graveyard");
         }
     }
 }

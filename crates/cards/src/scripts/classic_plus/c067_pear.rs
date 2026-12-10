@@ -38,26 +38,14 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const PEAR: &str = "classicplus-067";
-    const FILLER: &str = "core-005";
-    const MENACE: &str = "core-019";
-    const ME_AND_MR_TOKEN: &str = "core-015"; // Me and Mr Token
+    const ME_AND_MR_TOKEN: &str = "core-015";
     const TRAP: &str = "core-085"; // Unlicensed Experimentation: set face down to fill the backrow
 
-    use crate::js;
-
     fn summoned(s: &Scenario) -> Vec<String> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Summoned { instance_id, .. } => instance_id.clone())
     }
 
     fn pear(radiant: bool, seed: Option<&str>, field: Option<usize>) -> Scenario {

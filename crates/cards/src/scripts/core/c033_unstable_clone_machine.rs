@@ -135,10 +135,7 @@ pub fn script_v0_6_4c() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     fn scn(opts: Value) -> Scenario {
         scenario(opts)

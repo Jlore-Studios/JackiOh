@@ -68,12 +68,7 @@ pub fn script_before_5382() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::play_choices::tribute_cost_of;
-    use jackioh_engine::testkit::*;
-
-    use crate::weapon_board;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FODDER: &str = "stand-in (0) 1/1";
     const VICTIM: &str = "stand-in (0) 1/1";
@@ -164,6 +159,30 @@ mod tests {
             // A forced attack exerts nothing (R53), though the base face Can't attack.
             let exertion = &s.card(hunter.as_str()).exertion;
             assert!(!exertion.attacked && exertion.attacks.unwrap_or(0) == 0, "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r3550000_the_forced_attack_names_only_the_arrival() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = weapon_board(
+                &format!("s72-only-{radiant}"),
+                json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+                json!({ "field": [WALL], "hand": [VICTIM] }),
+            );
+            let hunter = s.unit_at(P1, 1).id;
+            let bystander = s.unit_at(P2, 1).id;
+            s.end_turn();
+            let victim = s.hand(P2).iter().find(|card| card.def_id == VICTIM).unwrap().id.clone();
+            s.play(victim.as_str(), json!({ "zone": 2 }));
+            let forced: Vec<(String, String)> = collect_events!(
+                s.events(),
+                GameEvent::AttackDeclared { attacker_id, target_id, forced: true, .. } =>
+                    (attacker_id.clone(), target_id.clone())
+            );
+            assert_eq!(forced, vec![(hunter.clone(), victim.clone())], "radiant {radiant}");
+            s.expect_stats(bystander.as_str(), json!({ "health": 30 }));
         }
     }
 

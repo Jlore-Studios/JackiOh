@@ -38,15 +38,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const APPLE: &str = "classicplus-059";
     const RUSH: &str = "core-t-rush";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const SOLARIUS: &str = "classicplus-038"; // Solarius: a Unit printing Spell Damage +2
-    const FILLER: &str = "core-005";
-
-    use crate::scenario;
 
     /// The unit's instance id, or "" (which no card answers to).
     fn unit_id(s: &Scenario, player: PlayerId, lane: i32) -> String {

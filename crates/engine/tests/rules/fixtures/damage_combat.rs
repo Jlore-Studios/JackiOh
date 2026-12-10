@@ -1,6 +1,6 @@
 //! Damage and combat fixture cards (docs/classic-sets.md B5 E5–E9, E35, E37, §4.5's backrow Death), each
-//! shaped like its future card (the engine never imports the cards crate). Ids `dc-…` from 4700, clear of
-//! other test files. The action nonce is per-thread (a thread per test).
+//! shaped like its future card (the engine never imports the cards crate). Ids `dc-…` from 4700.
+//! The action nonce is per-thread (a thread per test).
 
 #![expect(
     non_upper_case_globals,
@@ -13,9 +13,10 @@ use jackioh_engine::effects::{
     cancel_attack, damage, damage_all, damage_split, draw, forced_attack_own_hero, heal, set_health, steal,
     transform,
 };
+use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
-use super::harness::{act, act_result, both, new_game, next_action, put, slot};
+use super::harness::{act, act_result, both, new_game, next_action, put_at, slot};
 
 fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     let mut card = json!({
@@ -1255,8 +1256,6 @@ pub static DC_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
     ])
 });
 
-// Harness
-
 pub fn register() {
     let mut defs: CardDefs = registered_catalog().clone();
     for card in DC_DEFS.iter() {
@@ -1283,12 +1282,7 @@ pub fn playing(seed: &str) -> GameState {
         &state,
         json!({ "type": "mulligan", "keep": keep, "playerId": "p2" }),
     );
-    put(
-        &mut state,
-        &log_card.id,
-        slot(PlayerId::P1, Row::Backrow, LOG_LANE),
-        json!({}),
-    );
+    put_at(&mut state, &log_card.id, slot(P1, Row::Backrow, LOG_LANE));
     state
 }
 
@@ -1369,7 +1363,7 @@ pub fn event_types(events: &[GameEvent]) -> Vec<String> {
         .collect()
 }
 
-/// Whether the card is in the player's `pile` (a `ZoneName` or its string).
+/// Whether the card is in the player's `pile`.
 pub fn in_pile(state: &GameState, player: PlayerId, pile: impl ToString, id: &str) -> bool {
     let side = &state.players[player];
     let cards = match pile.to_string().as_str() {

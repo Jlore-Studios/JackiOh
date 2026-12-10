@@ -138,18 +138,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SUMMIT: &str = "meditative-008";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile
-    const TWINSPELL: &str = "core-079"; // Twinspell
-    const TAX: &str = "classic-009"; // Income Tax
+    const TWINSPELL: &str = "core-079";
+    const TAX: &str = "classic-009";
 
     #[derive(Clone, Copy, Default)]
     struct BoardOptions {

@@ -1,17 +1,14 @@
 //! The bot pool's decisions (SPEC §9.12, R1454): how many ladder bots are active, which to retire,
 //! reinstate or make, who grinds, a new bot's identity, its Best-of-1 decks and its Conquest trio. Pure
 //! over plain records: the host reads its store into [`BotRecord`]s (or [`BotFacts`]), asks, and writes
-//! what comes out (the server's `bots/pool.rs`, a Roblox DataStore script); nothing here reads a store,
-//! a clock or the OS.
+//! what comes out; nothing here reads a store, a clock or the OS.
 //!
 //! The pool holds `clamp(BOT_POOL_MIN, BOT_POOL_PER_WEEKLY_ACTIVE × weekly active people, BOT_POOL_MAX)`
-//! active bots, sized at boot and every refresh. An excess retires the youngest, which finish their
-//! match; a shortfall reinstates the latest retired first, so the ladder meets the same faces.
-//! New bots draw strength (R610), persona (R645), schedule, and username (`bots::names`).
-//! Bo1 decks draw from human decklists and random decks (R750000, R1453), each kept only when legal
-//! and dealt again on a new catalog or deck size (R1705001), then the Conquest trio (R641000, R253).
-//! The random decks lean on the win-rate table the host hands the deal, the server's snapshot of its
-//! cached card stats, and on nothing without one (R3049002).
+//! active bots. An excess retires the youngest, which finish their match; a shortfall reinstates the latest
+//! retired first. New bots draw strength (R610), persona (R645), schedule and username (`bots::names`). Bo1
+//! decks draw from human decklists and random decks (R750000, R1453), each kept only when legal and dealt
+//! again on a new catalog or deck size (R1705001), then the Conquest trio (R641000, R253). The random decks
+//! lean on the win-rate table the host hands the deal, and on nothing without one (R3049002).
 
 use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
@@ -34,11 +31,9 @@ use crate::config::{
 };
 use crate::deck::{DeckSlots, FrozenDeck, FrozenTrio};
 
-/// R641000: the name a bot's trio is frozen under. No client reads it: a series shows a player only
-/// which of the opponent's slots have won (R336).
+/// R641000: the name a bot's trio is frozen under. No client reads it (R336).
 const TRIO_NAME: &str = "Conquest";
 
-/// R2778000: the two ladders a bot is rated on.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -51,8 +46,7 @@ pub enum BotLadder {
     Random,
 }
 
-/// R2778000: a bot's two ladders are the ranked ladder's (`ranked::ladder::Ladder`), which the server's store
-/// rows and rated games name, under the names the pool reads; the server converts with `into()`.
+/// R2778000: a bot's two ladders are the ranked ladder's; the server converts with `into()`.
 impl From<crate::ranked::ladder::Ladder> for BotLadder {
     fn from(ladder: crate::ranked::ladder::Ladder) -> Self {
         match ladder {
@@ -63,8 +57,7 @@ impl From<crate::ranked::ladder::Ladder> for BotLadder {
 }
 
 /// R1454: one Best-of-1 deck a ladder bot carries, and the portrait it plays it under (R642).
-/// R1834005: and the slots it wears it with, drawn as a person's deck's (`bots::cosmetics`); absent
-/// on a deck dealt since the bot last drew its loadout, which the pool's next refresh draws.
+/// R1834005: and its slots, absent on a deck dealt since the bot last drew its loadout.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -80,8 +73,8 @@ pub struct BotDeck {
     pub slots: Option<DeckSlots>,
 }
 
-/// R1454: a bot `bots_create` writes: its profile id, its `bots` row and the rating its
-/// `bot_ratings` row starts at (R610), with a new player's deviation and volatility.
+/// R1454: a bot `bots_create` writes: its profile id, its `bots` row and the rating its `bot_ratings` row
+/// starts at (R610).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -104,39 +97,25 @@ pub struct NewBot {
     pub seed_rating: f64,
 }
 
-/// What the pool and the fallback read of a ladder bot (R1454, R1453, R1555000): a host's row of it
-/// implements this, or it is a [`BotFacts`].
+/// What the pool and the fallback read of a ladder bot (R1454, R1453, R1555000); its match is §9.5's.
 pub trait BotRecord {
-    /// The bot's profile, which is also its R610 bot id.
     fn profile_id(&self) -> &str;
-    /// Epoch ms: when its account reads as made.
     fn created_at(&self) -> i64;
     /// Epoch ms it was retired (R1454), or none while it is in the pool.
     fn retired_at(&self) -> Option<i64>;
-    /// R1555000: whether it grinds now.
     fn grinding(&self) -> bool;
-    /// R2778000: its rating on `ladder`.
     fn rating_for(&self, ladder: BotLadder) -> f64;
     /// Its schedule (R1454): on from this hour of the day (UTC) for `active_hours` hours.
     fn active_from_hour(&self) -> i32;
     fn active_hours(&self) -> i32;
-    /// The match it is in, if it is in one (§9.5).
     fn in_match_id(&self) -> Option<&str>;
-    /// Its Best-of-1 decks; empty until the pool deals them.
     fn decks(&self) -> &[BotDeck];
-    /// The catalog version its decks were dealt for, or none before they were.
     fn decks_catalog_version(&self) -> Option<&str>;
-    /// R641000: its Conquest trio, or none until the pool deals it.
     fn trio(&self) -> Option<&FrozenTrio>;
-    /// R641000: the catalog version its trio was dealt for, or none before it was.
     fn trio_catalog_version(&self) -> Option<&str>;
-    /// R1834005: its wardrobe and the picks it wears, drawn by the pool (`bots::cosmetics::redraw`); none
-    /// before the first draw.
     fn cosmetics(&self) -> Option<&BotCosmetics>;
 }
 
-/// A bot as a plain record, for a host that holds no row type of its own (a Roblox script, the
-/// boundary's JSON): the fields [`BotRecord`] reads.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -151,9 +130,7 @@ pub struct BotFacts {
     #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub retired_at: Option<i64>,
     pub grinding: bool,
-    /// Its rating on the Constructed ladder.
     pub rating: f64,
-    /// Its rating on the All Random ladder.
     pub random_rating: f64,
     pub active_from_hour: i32,
     pub active_hours: i32,
@@ -162,15 +139,12 @@ pub struct BotFacts {
     pub decks_catalog_version: Option<String>,
     pub trio: Option<FrozenTrio>,
     pub trio_catalog_version: Option<String>,
-    /// R1834005: its wardrobe and the picks it wears; none before the pool first draws them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub cosmetics: Option<BotCosmetics>,
 }
 
-/// Implements `BotRecord` for a host's row type that holds `BotFacts`'s fields under their names and
-/// types, as `BotFacts` does: one reading of a bot's fields for every host (the server's store row
-/// among them), so no host restates it (R1454).
+/// Implements `BotRecord` for a host's row type that holds `BotFacts`'s fields under their names (R1454).
 #[macro_export]
 macro_rules! bot_record_of_fields {
     ($row:ty) => {
@@ -223,14 +197,12 @@ macro_rules! bot_record_of_fields {
 
 bot_record_of_fields!(BotFacts);
 
-/// R1454: the pool's size for `weekly` people who finished a live game in the last
-/// `BOT_POOL_ACTIVE_WINDOW_DAYS`.
+/// R1454: the pool's size for `weekly` people who finished a live game in `BOT_POOL_ACTIVE_WINDOW_DAYS`.
 pub fn pool_target(weekly: i64) -> usize {
     let wanted = (weekly.max(0) as f64 * BOT_POOL_PER_WEEKLY_ACTIVE).round() as usize;
     wanted.clamp(BOT_POOL_MIN, BOT_POOL_MAX)
 }
 
-/// R1454: what a refresh does to the pool.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -239,16 +211,12 @@ pub fn pool_target(weekly: i64) -> usize {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct PoolChange {
-    /// Active bots to retire, the youngest accounts first.
     pub retire: Vec<String>,
-    /// Retired bots to put back, the most recently retired first.
     pub reinstate: Vec<String>,
-    /// How many new bots to make.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub create: usize,
 }
 
-/// R1454: the change that brings the pool's active bots to `target`.
 pub fn plan_pool<B: BotRecord>(bots: &[B], target: usize) -> PoolChange {
     let mut active: Vec<&B> = bots.iter().filter(|bot| bot.retired_at().is_none()).collect();
     let mut retired: Vec<&B> = bots.iter().filter(|bot| bot.retired_at().is_some()).collect();
@@ -286,9 +254,8 @@ pub fn plan_pool<B: BotRecord>(bots: &[B], target: usize) -> PoolChange {
 }
 
 /// R1555000: active bots that should grind when the reference-rank person exceeds the top bot by
-/// `BOT_GRIND_GAP` (less `BOT_GRIND_HYSTERESIS` while some grind, so it does not flap), taking top
-/// `BOT_GRINDERS` by rating.
-/// R2778000: on `ladder`, its people's ratings against the bots' there; a refresh plans each ladder.
+/// `BOT_GRIND_GAP` (less `BOT_GRIND_HYSTERESIS` while some grind), taking top `BOT_GRINDERS` by rating.
+/// R2778000: on `ladder`, its people's ratings against the bots' there.
 pub fn plan_grind<B: BotRecord>(bots: &[B], people: &[f64], ladder: BotLadder) -> Vec<String> {
     let mut active: Vec<&B> = bots.iter().filter(|bot| bot.retired_at().is_none()).collect();
     active.sort_by(|a, b| {
@@ -322,9 +289,8 @@ pub fn plan_grind<B: BotRecord>(bots: &[B], people: &[f64], ladder: BotLadder) -
         .collect()
 }
 
-/// R1454: a new bot drawn from `seed` (its profile id `profile_id`, made at `now`), and the username
-/// it claims, or none to keep the `Player#n` the store gives it. Its decks are dealt after
-/// (`draw_decks`). `accepts` is the host's judgement of a drawn name (`names::draw_username`).
+/// R1454: a new bot drawn from `seed` (its profile id `profile_id`, made at `now`), and the username it
+/// claims, or none to keep the `Player#n`. `accepts` is the host's judgement of a drawn name.
 pub fn draw_new_bot(
     seed: &str,
     profile_id: &str,
@@ -369,7 +335,6 @@ pub fn draw_new_bot(
     )
 }
 
-/// A collection of exactly the cards of `decks`, which is all a bot needs to own (R1454).
 fn owning<'a>(decks: impl IntoIterator<Item = &'a [String]>) -> IndexMap<String, i32> {
     let mut owned: IndexMap<String, i32> = IndexMap::new();
     for card in decks.into_iter().flatten() {
@@ -378,8 +343,6 @@ fn owning<'a>(decks: impl IntoIterator<Item = &'a [String]>) -> IndexMap<String,
     owned
 }
 
-/// R1454: whether `cards` is a deck a player could queue for Best of 1 on this catalog (§9.4's L2,
-/// L3, L5 and L6), against a collection of the deck's own cards.
 fn deck_is_legal(input: &mut DeckInput, cards: &[String]) -> bool {
     input.deck = LoadoutDeck {
         name: None,
@@ -389,7 +352,6 @@ fn deck_is_legal(input: &mut DeckInput, cards: &[String]) -> bool {
     validator::validate_deck(input).ok
 }
 
-/// The validator's input for one deck on `catalog`, its deck and collection filled in per check.
 fn deck_input(catalog: &CatalogSnapshot) -> DeckInput {
     DeckInput {
         deck: LoadoutDeck {
@@ -401,8 +363,6 @@ fn deck_input(catalog: &CatalogSnapshot) -> DeckInput {
     }
 }
 
-/// R750000: how far a bot of strength index `strength` leans its random decks on winning cards
-/// (`build_ai_deck`'s `strength`), normalized across `BOT_STRENGTHS` seed ratings to [0.0, 1.0].
 pub fn bot_target_strength(strength: usize) -> f64 {
     let Some(own) = BOT_STRENGTHS.get(strength) else {
         return 0.0;
@@ -417,9 +377,8 @@ pub fn bot_target_strength(strength: usize) -> f64 {
 }
 
 /// R1454, R750000: distinct live Best-of-1 human decklists (R1044000) partitioned into `ranked` (at least
-/// `CARD_STATS_MIN_SAMPLE` games, sorted by exact win rate (no float decides it), game count, and
-/// cards) and `unranked`. Lists not of `DECK_SIZE` cards are excluded (R1705001): they fail L2, and
-/// would take every one of `draw_decks`' attempts.
+/// `CARD_STATS_MIN_SAMPLE` games, sorted by exact win rate, game count, and cards) and `unranked`. Lists
+/// not of `DECK_SIZE` cards are excluded (R1705001): they fail L2.
 fn ranked_human_bo1_decklists(lists: &[ListTotal]) -> (Vec<Vec<String>>, Vec<Vec<String>>) {
     let (mut ranked, unranked): (Vec<&ListTotal>, Vec<&ListTotal>) = lists
         .iter()
@@ -437,8 +396,6 @@ fn ranked_human_bo1_decklists(lists: &[ListTotal]) -> (Vec<Vec<String>>, Vec<Vec
     )
 }
 
-/// R750000: ranked lists ordered nearest to the bot's strength percentile (1.0 = best, 0.0 = worst),
-/// ties to the better list; only the share is a float.
 fn by_strength(ranked: Vec<Vec<String>>, strength: f64) -> Vec<Vec<String>> {
     let last = ranked.len().saturating_sub(1) as f64;
     let place = (1.0 - strength.clamp(0.0, 1.0)) * last;
@@ -453,17 +410,15 @@ fn by_strength(ranked: Vec<Vec<String>>, strength: f64) -> Vec<Vec<String>> {
 }
 
 /// `build_ai_deck`'s deal for a ladder bot (#750, R1454): the engine's All Random deal exactly at strength
-/// 0.0, leaning on the cards that win as far as `strength` (0 to 1) says, by `win_rates` (R3049002: the
-/// host's snapshot, none leaning on nothing); `excluded` cards are banned from it (a trio's decks share
-/// none, R253). Reads the registered catalog.
+/// 0.0, leaning on winning cards as far as `strength` says, by `win_rates` (R3049002: none leans on
+/// nothing); `excluded` cards are banned (a trio's decks share none, R253).
 pub fn deal_bot_deck(
     seed: &str,
     excluded: Option<&[String]>,
     strength: f64,
     win_rates: Option<&WinRateTable>,
 ) -> Vec<String> {
-    // R258: `banned: []` is practice's "random deck for a human" (no shadow-ban: R186's list shapes
-    // the AI's own decks, not a player's), and `DECK_SIZE` is the size L2 asks of every deck.
+    // R258: `banned: []` is practice's random deck for a human (R186's list shapes the AI's own decks).
     jackioh_ai::build_ai_deck(
         &mut Rng::new(seed, 0),
         DECK_SIZE,
@@ -481,10 +436,9 @@ pub fn deal_bot_deck(
     )
 }
 
-/// R1454: draws legal Best-of-1 decks for a bot: human lists first, ranked by strength and the rest
-/// shuffled (R750000), then random decks (R1453) leaning on winning cards by strength, by `win_rates`
-/// (R3049002), up to `BOT_DECK_DRAW_ATTEMPTS`. `lists` are live Best-of-1 human decklists (R1044000).
-/// The host registers the catalog the deal reads (`jackioh_cards::register_all`).
+/// R1454: draws legal Best-of-1 decks for a bot: human lists first (R750000), then random decks (R1453)
+/// leaning on winning cards by `win_rates` (R3049002), up to `BOT_DECK_DRAW_ATTEMPTS`. `lists` are live
+/// Best-of-1 human decklists (R1044000).
 pub fn draw_decks(
     seed: &str,
     lists: &[ListTotal],
@@ -520,7 +474,6 @@ pub fn draw_decks(
         if !deck_is_legal(&mut input, &cards) {
             continue;
         }
-        // R1834005: dealt with no slots, which the refresh's cosmetics step draws next.
         decks.push(BotDeck {
             portrait: pick_portrait_from_seed(&format!("{seed}:portrait:{}", decks.len())).to_string(),
             cards,
@@ -530,9 +483,9 @@ pub fn draw_decks(
     decks
 }
 
-/// R641000: draws a Conquest trio from disjoint decks in `own`, filling shortfalls with strength-weighted
-/// random decks excluding used cards (R750000, by `win_rates`, R3049002), portraits from seed (R642). Returns `None` if fewer than
-/// 3 valid decks are found or if the trio fails rules (§9.4, R253): no Conquest until next refresh.
+/// R641000: draws a Conquest trio from disjoint decks in `own`, filling shortfalls with random decks
+/// excluding used cards (R750000, R3049002), portraits from seed (R642). `None` if fewer than 3 valid decks
+/// are found or the trio fails rules (§9.4, R253).
 pub fn draw_trio(
     seed: &str,
     own: &[BotDeck],
@@ -596,7 +549,6 @@ pub fn draw_trio(
         name: format!("Deck {}", slot + 1),
         cards: deck.cards,
         portrait: Some(Some(deck.portrait)),
-        // R1834005: a Best-of-1 deck the trio keeps keeps its slots; a deck dealt for it has none yet.
         slots: deck.slots,
     });
     let (Some(first), Some(second), Some(third)) = (decks.next(), decks.next(), decks.next()) else {
@@ -614,7 +566,6 @@ mod tests {
 
     use super::*;
 
-    /// A Best-of-1 list people took into `games` games and won `wins` of, of `size` cards of its own.
     fn list(name: &str, size: usize, wins: i64, games: i64) -> ListTotal {
         let deck: Vec<String> = (0..size).map(|card| format!("{name}-{card:02}")).collect();
         ListTotal {
@@ -629,9 +580,8 @@ mod tests {
         }
     }
 
-    /// R750000, R1705001: lists of at least CARD_STATS_MIN_SAMPLE games are ranked, the best win rate
-    /// first, in whatever order they come; the rest are unranked; a list not of DECK_SIZE cards is
-    /// neither.
+    /// R750000, R1705001: lists of at least CARD_STATS_MIN_SAMPLE games are ranked; a list not of DECK_SIZE
+    /// cards is neither ranked nor unranked.
     #[test]
     fn r750000_lists_with_their_games_rank_by_win_rate_and_the_rest_stay_unranked() {
         let size = usize::try_from(DECK_SIZE).expect("a deck size");
@@ -654,8 +604,6 @@ mod tests {
         }
     }
 
-    /// R750000: ranked lists are tried nearest the bot's strength first, the strongest bot from the best
-    /// list and the weakest from the worst, a tie going to the better list.
     #[test]
     fn r750000_ranked_lists_are_tried_nearest_the_bots_strength_first() {
         let ranked: Vec<Vec<String>> = (0..5).map(|place| vec![format!("list-{place}")]).collect();

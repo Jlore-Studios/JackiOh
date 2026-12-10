@@ -135,6 +135,8 @@ export function prefetchRoute(path: string): void {
  * R2630001: a gated screen's own code, and the engine's module when the screen calls it, asked for as
  * its gate mounts, beside `/api/auth/me` rather than after it. The player is going there, so saving
  * data does not hold either back, as it holds back a prefetch on intent. Both loads are shared.
+ * R6058000: `EngineGate` asks for the screen's code the same way as it mounts (`engine` false: the
+ * gate itself loads the module), so a screen with no account gate does not wait behind the module.
  */
 export function startScreen(path: string, engine: boolean): void {
   const name = chunkAt(path);

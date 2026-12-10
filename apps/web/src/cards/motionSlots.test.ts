@@ -4,7 +4,7 @@
 
 import { createElement, type ReactElement } from "react";
 import { act, cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { COSMETIC_FOIL_ANIMATED_MAX } from "./constants.ts";
 import { resetShedForTests, setShedLevel, setShedPointer, SHED_AURAS, SHED_FACES, SHED_FULL, SHED_LOOPS, SHED_MOTES, SHED_STILL } from "../fx/shed.ts";
@@ -178,15 +178,16 @@ describe("R3351000 at the faces stage only the face under the pointer keeps movi
 
   it("R3351000 R5390000 a shed to the loops, the still stage, motes or far auras re-renders no face; the faces stage does", () => {
     // #3674: a face reads only whether the stage stills faces, so the stages before it, and the pointer, cost no render.
-    let renders = 0;
+    const rendered = vi.fn();
+    const renders = (): number => rendered.mock.calls.length;
     function Counted({ id }: { id: number }): ReactElement {
-      renders += 1;
+      rendered();
       const holds = useMotionSlot(true, REST_RANK);
       return createElement("span", { "data-id": id, "data-holds": holds ? "true" : "false" });
     }
     const { container } = render(createElement("div", null, [0, 1, 2].map((id) => createElement(Counted, { key: id, id }))));
     expect(holders(container)).toEqual([0, 1, 2]);
-    const settled = renders;
+    const settled = renders();
     for (const stage of [SHED_LOOPS, SHED_STILL, SHED_MOTES, SHED_AURAS]) {
       act(() => {
         setShedLevel(stage);
@@ -195,11 +196,11 @@ describe("R3351000 at the faces stage only the face under the pointer keeps movi
     act(() => {
       setShedPointer({ x: 10, y: 10 });
     });
-    expect(renders).toBe(settled);
+    expect(renders()).toBe(settled);
     act(() => {
       setShedLevel(SHED_FACES);
     });
-    expect(renders).toBeGreaterThan(settled);
+    expect(renders()).toBeGreaterThan(settled);
     expect(holders(container)).toEqual([]);
   });
 
@@ -217,9 +218,10 @@ describe("R3351000 at the faces stage only the face under the pointer keeps movi
 
 describe("R3340000 the page's visibility", () => {
   it("R3340000 usePageVisible follows the document's visibilitychange", () => {
-    let seen = true;
+    const saw = vi.fn<(visible: boolean) => void>();
+    const seen = (): boolean | undefined => saw.mock.lastCall?.[0];
     function Probe(): null {
-      seen = usePageVisible();
+      saw(usePageVisible());
       return null;
     }
     const state = (value: DocumentVisibilityState): void => {
@@ -227,15 +229,15 @@ describe("R3340000 the page's visibility", () => {
       document.dispatchEvent(new Event("visibilitychange"));
     };
     render(createElement(Probe));
-    expect(seen).toBe(true);
+    expect(seen()).toBe(true);
     act(() => {
       state("hidden");
     });
-    expect(seen).toBe(false);
+    expect(seen()).toBe(false);
     act(() => {
       state("visible");
     });
-    expect(seen).toBe(true);
+    expect(seen()).toBe(true);
     delete (document as { visibilityState?: unknown }).visibilityState;
   });
 });

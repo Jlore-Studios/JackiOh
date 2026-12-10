@@ -12,6 +12,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/dashboard"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/fakes"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/plan"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/prompts"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/providers"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
@@ -20,28 +21,30 @@ import (
 )
 
 // The committed Claude accounts plan (and survey, and judge) at their seat's effort and build at `high`, on
-// Opus 5.5 and Sonnet 5.5 alike; a fix and a review keep their own; Muse, with no `build_effort`, builds
-// at its seat's.
+// Opus and Sonnet alike, by the aliases that follow each release (#5846), with Sonnet at `high` on every
+// account; a fix and a review keep their own; Muse, with no `build_effort`, builds at its seat's.
 func TestSurveyOn_PlansAtTheSeatsEffortAndBuildsAtBuildEffort(t *testing.T) {
 	pool := config.Load("", map[string]string{}).Pool
 	claude := pool.Get("claude-3")
 	seats := pool.Seats(claude)
 	opus, sonnet := seats[0], seats[1]
 	assertEqual(t, []string{opus.Model, opus.Effort, sonnet.Model, sonnet.Effort},
-		[]string{"claude-opus-5-5", "xhigh", "claude-sonnet-5-5", "xhigh"})
+		[]string{"opus", "xhigh", "sonnet", "high"})
 	efforts := func(seat *providers.Seat) map[string]string {
 		got := map[string]string{}
-		for _, role := range []string{"plan", "suggest", "judge", "build", "revise", "self_check", "fix", "review"} {
+		for _, role := range []string{"plan", "suggest", "judge", "build", "revise", "fix", "review"} {
 			got[role] = work.RoleEffort(claude, seat, role)
 		}
 		return got
 	}
 	assertEqual(t, efforts(opus), map[string]string{"plan": "xhigh", "suggest": "xhigh", "judge": "xhigh",
-		"build": "high", "revise": "high", "self_check": "high", "fix": "high", "review": "high"})
+		"build": "high", "revise": "high", "fix": "high", "review": "high"})
 	assertEqual(t, efforts(sonnet)["build"], "high")
 	for _, p := range pool.Ordered() {
 		if p.CLI == "claude" {
-			assertEqual(t, p.BuildEffort, "high", p.ID)
+			seats := pool.Seats(p)
+			assertEqual(t, []string{p.BuildEffort, seats[0].Model, seats[1].Model, seats[1].Effort},
+				[]string{"high", "opus", "sonnet", "high"}, p.ID)
 		}
 	}
 	muse := pool.Get("muse-1")
@@ -120,4 +123,34 @@ func TestSurveyOn_TheStatusSaysWhyNoSurveyUsesASpareLane(t *testing.T) {
 	section = strings.Join(dashboard.ExcessSection(ctx, state, waiting.Explain(ctx, state, pyjson.New(), nil, ""),
 		nil, issues), "\n")
 	assertIn(t, "🔍 **No survey either**: 20 suggestions are open, the most (`suggestions.max_open`)", section)
+}
+
+// #5846: a survey runs on compute nothing else would use, so the judge approves unless a suggestion is
+// wrong, already in flight, undoes a decision made on purpose, is the designer's call, or is accessibility
+// work; the rest are the plan's to weigh (the shared rubric). The survey offers every sound improvement for the same reason.
+func TestSurveyOn_TheJudgeLeansToApprove(t *testing.T) {
+	judge, err := prompts.Load("judge", config.PromptsDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertIn(t, "**When in doubt, approve**", judge.Template)
+	assertNotIn(t, "When in doubt, reject", judge.Template)
+	assertIn(t, "give an `auto-rejected` one no weight", judge.Template)
+	// The shared rubric (#5784) rejects five things outright and leaves the rest to the plan.
+	rubric, err := prompts.Load("rubric", config.PromptsDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rejected, weighed, found := strings.Cut(rubric.Template, "## What to weigh, and approve anyway")
+	assertTrue(t, found, "the rubric's weigh section")
+	assertEqual(t, strings.Count(rejected, "\n- **"), 5)
+	for _, weigh := range []string{"hasn't happened", "nobody measured", "nothing acts on yet", "Upkeep for every future change", "Polish only the maintainer sees"} {
+		assertIn(t, weigh, weighed)
+		assertNotIn(t, weigh, rejected)
+	}
+	survey, err := prompts.Load("suggest", config.PromptsDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertIn(t, "small ones included, and don't hold one back", survey.Template)
 }

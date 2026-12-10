@@ -7,9 +7,10 @@
 //! (docs/classic-sets.md B5), the required-target case has its own (`required`, R703). R2975000 (issue #2975)
 //! ends the order with the choices' own costs: `pr-pair` (4701) and pipeline A's Ghost.
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{in_hand, put, slot};
+use crate::rules::fixtures::harness::{in_hand, put, put_at, slot};
 use crate::rules::fixtures::play_pipeline_b::{
     five_unit, grave_spell, grave_unit, lobbyist, pb_playing, three_spell, titan_two,
 };
@@ -145,14 +146,14 @@ mod r979000_an_unplayable_hand_card_says_why {
         put(
             &mut state,
             &lobbyist().id,
-            slot(PlayerId::P2, Row::Units, 1),
+            slot(P2, Row::Units, 1),
             json_as(json!({ "radiant": true })),
         );
-        let three = hand_card(&mut state, &three_spell().id, PlayerId::P1);
+        let three = hand_card(&mut state, &three_spell().id, P1);
 
-        assert!(has_no_plays(&state, PlayerId::P1, &three.id));
+        assert!(has_no_plays(&state, P1, &three.id));
         assert_eq!(
-            reason_of(&state, PlayerId::P1, &three.id),
+            reason_of(&state, P1, &three.id),
             Some("you can't play (3)+ Cost cards now".to_string())
         );
     }
@@ -161,11 +162,11 @@ mod r979000_an_unplayable_hand_card_says_why {
     fn r979000_unaffordable_card_says_its_price() {
         let mut state = playing("r979000-price");
         state.players.p1.mana.current = 0;
-        let five = hand_card(&mut state, &five_unit().id, PlayerId::P1);
+        let five = hand_card(&mut state, &five_unit().id, P1);
 
-        assert!(has_no_plays(&state, PlayerId::P1, &five.id));
+        assert!(has_no_plays(&state, P1, &five.id));
         assert_eq!(
-            reason_of(&state, PlayerId::P1, &five.id),
+            reason_of(&state, P1, &five.id),
             Some("five-unit (pipeline B) costs 5, more than your mana".to_string())
         );
     }
@@ -174,18 +175,13 @@ mod r979000_an_unplayable_hand_card_says_why {
     fn r979000_full_row_says_no_free_zone() {
         let mut state = playing("r979000-zone");
         for lane in 1..=5 {
-            put(
-                &mut state,
-                &grave_unit().id,
-                slot(PlayerId::P1, Row::Units, lane),
-                json!({}),
-            );
+            put_at(&mut state, &grave_unit().id, slot(P1, Row::Units, lane));
         }
-        let sixth = hand_card(&mut state, &grave_unit().id, PlayerId::P1);
+        let sixth = hand_card(&mut state, &grave_unit().id, P1);
 
-        assert!(has_no_plays(&state, PlayerId::P1, &sixth.id));
+        assert!(has_no_plays(&state, P1, &sixth.id));
         assert_eq!(
-            reason_of(&state, PlayerId::P1, &sixth.id),
+            reason_of(&state, P1, &sixth.id),
             Some("no free units zone".to_string())
         );
     }
@@ -193,17 +189,12 @@ mod r979000_an_unplayable_hand_card_says_why {
     #[test]
     fn r979000_tribute_shortfall_says_the_tribute() {
         let mut state = playing("r979000-tribute");
-        put(
-            &mut state,
-            &grave_unit().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let big = hand_card(&mut state, &titan_two().id, PlayerId::P1);
+        put_at(&mut state, &grave_unit().id, slot(P1, Row::Units, 1));
+        let big = hand_card(&mut state, &titan_two().id, P1);
 
-        assert!(has_no_plays(&state, PlayerId::P1, &big.id));
+        assert!(has_no_plays(&state, P1, &big.id));
         assert_eq!(
-            reason_of(&state, PlayerId::P1, &big.id),
+            reason_of(&state, P1, &big.id),
             Some("titan-two (pipeline B) needs Tribute 2".to_string())
         );
     }
@@ -211,11 +202,11 @@ mod r979000_an_unplayable_hand_card_says_why {
     #[test]
     fn r979000_required_target_missing_says_so() {
         let mut state = playing("r979000-target");
-        let zap = hand_card(&mut state, &needed().id, PlayerId::P1);
+        let zap = hand_card(&mut state, &needed().id, P1);
 
-        assert!(has_no_plays(&state, PlayerId::P1, &zap.id));
+        assert!(has_no_plays(&state, P1, &zap.id));
         assert_eq!(
-            reason_of(&state, PlayerId::P1, &zap.id),
+            reason_of(&state, P1, &zap.id),
             Some("needed (playReason) cannot be played without 1 legal target".to_string())
         );
     }
@@ -227,34 +218,29 @@ mod r979000_an_unplayable_hand_card_says_why {
         put(
             &mut state,
             &lobbyist().id,
-            slot(PlayerId::P2, Row::Units, 1),
+            slot(P2, Row::Units, 1),
             json_as(json!({ "radiant": true })),
         );
         state.players.p1.mana.current = 0;
-        let three = hand_card(&mut state, &three_spell().id, PlayerId::P1);
+        let three = hand_card(&mut state, &three_spell().id, P1);
 
-        assert!(has_no_plays(&state, PlayerId::P1, &three.id));
+        assert!(has_no_plays(&state, P1, &three.id));
         assert_eq!(
-            reason_of(&state, PlayerId::P1, &three.id),
+            reason_of(&state, P1, &three.id),
             Some("you can't play (3)+ Cost cards now".to_string())
         );
 
         // A unit the purse cannot meet on a full row says its price, not the row.
         let mut state = playing("r979000-order-price");
         for lane in 1..=5 {
-            put(
-                &mut state,
-                &grave_unit().id,
-                slot(PlayerId::P1, Row::Units, lane),
-                json!({}),
-            );
+            put_at(&mut state, &grave_unit().id, slot(P1, Row::Units, lane));
         }
         state.players.p1.mana.current = 1;
-        let sixth = hand_card(&mut state, &grave_unit().id, PlayerId::P1);
+        let sixth = hand_card(&mut state, &grave_unit().id, P1);
 
-        assert!(has_no_plays(&state, PlayerId::P1, &sixth.id));
+        assert!(has_no_plays(&state, P1, &sixth.id));
         assert_eq!(
-            reason_of(&state, PlayerId::P1, &sixth.id),
+            reason_of(&state, P1, &sixth.id),
             Some("grave-unit (pipeline B) costs 2, more than your mana".to_string())
         );
     }
@@ -265,39 +251,39 @@ mod r979000_an_unplayable_hand_card_says_why {
         put(
             &mut state,
             &lobbyist().id,
-            slot(PlayerId::P2, Row::Units, 1),
+            slot(P2, Row::Units, 1),
             json_as(json!({ "radiant": true })),
         );
-        let three = hand_card(&mut state, &three_spell().id, PlayerId::P1);
-        let cantrip = hand_card(&mut state, &grave_spell().id, PlayerId::P1);
+        let three = hand_card(&mut state, &three_spell().id, P1);
+        let cantrip = hand_card(&mut state, &grave_spell().id, P1);
 
         // A playable card says nothing beside a banned neighbour.
-        assert!(!has_no_plays(&state, PlayerId::P1, &cantrip.id));
-        assert_eq!(reason_of(&state, PlayerId::P1, &cantrip.id), None);
+        assert!(!has_no_plays(&state, P1, &cantrip.id));
+        assert_eq!(reason_of(&state, P1, &cantrip.id), None);
         assert_eq!(
-            reason_of(&state, PlayerId::P1, &three.id),
+            reason_of(&state, P1, &three.id),
             Some("you can't play (3)+ Cost cards now".to_string())
         );
 
         // The opponent's hand is a bare count (R97).
         assert_eq!(
-            view_for(&state, PlayerId::P1).opponent.hand,
+            view_for(&state, P1).opponent.hand,
             HandView::Count {
                 count: state.players.p2.hand.len() as i32
             }
         );
 
         // Its own hand on the other player's turn says nothing.
-        state.active = PlayerId::P2;
-        assert_eq!(reason_of(&state, PlayerId::P1, &three.id), None);
+        state.active = P2;
+        assert_eq!(reason_of(&state, P1, &three.id), None);
 
         // Post-game hands, revealed to both (R434), say nothing either.
-        state.active = PlayerId::P1;
+        state.active = P1;
         state.result = Some(GameResult {
             winner: Winner::P1,
             reason: GameOverReason::HeroDeath,
         });
-        let HandView::Cards(their) = view_for(&state, PlayerId::P2).opponent.hand else {
+        let HandView::Cards(their) = view_for(&state, P2).opponent.hand else {
             panic!("p2 reads p1's revealed hand as cards");
         };
         assert!(
@@ -323,17 +309,10 @@ mod r979000_r2975000_every_listed_choice_refused_says_why {
         register_play_a();
         state.players.p1.hand.clear();
         let placed = (1..=ghosts)
-            .map(|lane| {
-                put(
-                    &mut state,
-                    &PA.ghost.id,
-                    slot(PlayerId::P2, Row::Units, lane),
-                    json!({}),
-                )
-            })
+            .map(|lane| put_at(&mut state, &PA.ghost.id, slot(P2, Row::Units, lane)))
             .collect();
-        let card = hand_card(&mut state, def_id, PlayerId::P1);
-        in_hand(&mut state, &grave_spell().id, PlayerId::P1, others);
+        let card = hand_card(&mut state, def_id, P1);
+        in_hand(&mut state, &grave_spell().id, P1, others);
         (state, card, placed)
     }
 
@@ -350,11 +329,8 @@ mod r979000_r2975000_every_listed_choice_refused_says_why {
     fn r979000_r2975000_two_ghosts_too_dear_together_say_the_discard_as_the_reducer_does() {
         let (state, pair_card, ghosts) = ghosts_and("r2975000-pair", &pair().id, 2, 3);
         let said = "targeting that costs 4 discards, and you hold 3 cards";
-        assert!(has_no_plays(&state, PlayerId::P1, &pair_card.id));
-        assert_eq!(
-            reason_of(&state, PlayerId::P1, &pair_card.id),
-            Some(said.to_string())
-        );
+        assert!(has_no_plays(&state, P1, &pair_card.id));
+        assert_eq!(reason_of(&state, P1, &pair_card.id), Some(said.to_string()));
         let targets: Vec<Value> = ghosts
             .iter()
             .map(|ghost| json!({ "pick": "instance", "instanceId": ghost.id }))
@@ -362,7 +338,7 @@ mod r979000_r2975000_every_listed_choice_refused_says_why {
         let body = json!({ "type": "play", "instanceId": pair_card.id, "targets": targets });
         let refused = reduce(
             &state,
-            &Action::new(json_as(body), PlayerId::P1, "r2975000-pair-play".to_string()),
+            &Action::new(json_as(body), P1, "r2975000-pair-play".to_string()),
         );
         assert_eq!(refused.error.as_deref(), Some(said));
     }
@@ -371,9 +347,9 @@ mod r979000_r2975000_every_listed_choice_refused_says_why {
     fn r979000_r2975000_one_ghost_too_few_cards_pay_for_is_no_legal_target() {
         // R450: the Ghost is no legal target: step 1 refuses the missing target, not the cost.
         let (state, zap, _) = ghosts_and("r2975000-one", &needed().id, 1, 1);
-        assert!(has_no_plays(&state, PlayerId::P1, &zap.id));
+        assert!(has_no_plays(&state, P1, &zap.id));
         assert_eq!(
-            reason_of(&state, PlayerId::P1, &zap.id),
+            reason_of(&state, P1, &zap.id),
             Some("needed (playReason) cannot be played without 1 legal target".to_string())
         );
     }
@@ -381,17 +357,17 @@ mod r979000_r2975000_every_listed_choice_refused_says_why {
     #[test]
     fn r2975000_ghosts_the_hand_can_pay_for_list_the_play_and_say_nothing() {
         let (state, pair_card, _) = ghosts_and("r2975000-paid", &pair().id, 2, 4);
-        assert!(!has_no_plays(&state, PlayerId::P1, &pair_card.id));
-        assert_eq!(reason_of(&state, PlayerId::P1, &pair_card.id), None);
+        assert!(!has_no_plays(&state, P1, &pair_card.id));
+        assert_eq!(reason_of(&state, P1, &pair_card.id), None);
     }
 
     #[test]
     fn r2975000_i13_reports_a_card_that_says_nothing_and_passes_one_that_says_why() {
         let (state, pair_card, _) = ghosts_and("r2975000-i13", &pair().id, 2, 3);
-        let view = view_for(&state, PlayerId::P1);
-        let legal = legal_actions(&state, PlayerId::P1);
+        let view = view_for(&state, P1);
+        let legal = legal_actions(&state, P1);
         assert_eq!(
-            play_reason_violations(&state, PlayerId::P1, &view, &legal),
+            play_reason_violations(&state, P1, &view, &legal),
             Vec::<String>::new()
         );
         // `hidden` runs I13 beside I6 (a hand-built state may trip I6, so filter).
@@ -404,7 +380,7 @@ mod r979000_r2975000_every_listed_choice_refused_says_why {
 
         let mut silent = view.clone();
         set_reason(&mut silent, &pair_card.id, None);
-        let found = play_reason_violations(&state, PlayerId::P1, &silent, &legal);
+        let found = play_reason_violations(&state, P1, &silent, &legal);
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(
             found[0].starts_with("I13 silent card")
@@ -423,7 +399,7 @@ mod r979000_r2975000_every_listed_choice_refused_says_why {
             .clone();
         let mut stray = view.clone();
         set_reason(&mut stray, &filler.id, Some("stray"));
-        let found = play_reason_violations(&state, PlayerId::P1, &stray, &legal);
+        let found = play_reason_violations(&state, P1, &stray, &legal);
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(
             found[0].starts_with("I13 stray reason") && found[0].contains(&filler.id),
@@ -432,14 +408,9 @@ mod r979000_r2975000_every_listed_choice_refused_says_why {
 
         // Off the viewer's turn nothing is asked (R979000's window).
         let mut theirs = state.clone();
-        theirs.active = PlayerId::P2;
+        theirs.active = P2;
         assert_eq!(
-            play_reason_violations(
-                &theirs,
-                PlayerId::P1,
-                &silent,
-                &legal_actions(&theirs, PlayerId::P1)
-            ),
+            play_reason_violations(&theirs, P1, &silent, &legal_actions(&theirs, P1)),
             Vec::<String>::new()
         );
     }

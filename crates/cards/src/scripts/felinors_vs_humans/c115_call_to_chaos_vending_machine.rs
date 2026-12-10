@@ -65,9 +65,7 @@ pub fn script_before_5700() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
+    use crate::testing::*;
 
     /// A textless Spell each seat can always play (§2.5).
     const SPELL: &str = "stand-in (0) Spell";
@@ -112,18 +110,58 @@ mod tests {
         })
     }
 
-    /// One use on `seed` cast one edition of the pool, Radiant when `cast_radiant`, and spent 1 Durability.
-    fn vends_one_edition(seed: &str, radiant: bool, mana: i32, cast_radiant: bool) {
+    /// p1's mana once the use is paid, before the edition is cast: the last report of it before the cast, or
+    /// the `held` it started with.
+    fn mana_after_paying(s: &Scenario, held: i32) -> i32 {
+        s.last_events()
+            .iter()
+            .take_while(|event| !matches!(event, GameEvent::CardPlayed { .. }))
+            .filter_map(|event| match event {
+                GameEvent::ManaChanged { player, current, .. } if *player == P1 => Some(*current),
+                _ => None,
+            })
+            .last()
+            .unwrap_or(held)
+    }
+
+    /// One use on `seed` paid `paid` of the `mana` held, cast one edition of the pool, Radiant when
+    /// `cast_radiant`, and spent 1 Durability: the edition cast.
+    fn vends_one_edition(seed: &str, radiant: bool, mana: i32, paid: i32, cast_radiant: bool) -> String {
         crate::register_all();
         let pool = editions();
         assert!(!pool.iter().any(|id| id == ID), "it prints no Call to Chaos tag");
         let mut s = machine(seed, radiant, mana);
         let card = s.card(ID).id.clone();
         s.activate(&card, json!({}));
+        assert_eq!(mana_after_paying(&s, mana), mana - paid, "{seed}: the price");
         let (instance_id, def_id) = first_cast(&s).unwrap_or_else(|| panic!("{seed}: nothing was cast"));
         assert!(pool.contains(&def_id), "{seed}: {def_id} is no Call to Chaos");
         assert_eq!(s.card(instance_id.as_str()).radiant, cast_radiant, "{seed}: the edition's face");
         assert_eq!(durability_reported(&s, &card), Some(DURABILITY - 1), "{seed}");
+        def_id
+    }
+
+    /// Over `SEEDS` seeds, the editions `vend` cast are not all one: the pick is random.
+    fn vends_at_random(vend: impl Fn(usize) -> String) {
+        let mut cast: Vec<String> = (0..SEEDS).map(vend).collect();
+        cast.sort();
+        cast.dedup();
+        assert!(cast.len() > 1, "the edition changes with the seed: {cast:?}");
+    }
+
+    /// R384: one use a turn; a second, with the mana for it, is refused.
+    fn once_a_turn(radiant: bool) {
+        let mut s = machine(&format!("fvh-115-twice-{radiant}"), radiant, 2 * PRICE);
+        let card = s.card(ID).id.clone();
+        s.activate(&card, json!({}));
+        assert!(first_cast(&s).is_some(), "the first use cast an edition");
+        s.state_mut().players.p1.mana.current = 2 * PRICE;
+        s.expect_refused(|s| s.activate(&card, json!({})));
+        assert_eq!(
+            durability_left(s.state(), s.card(&card)),
+            Some(DURABILITY - 1),
+            "one use spent"
+        );
     }
 
     #[test]
@@ -136,9 +174,12 @@ mod tests {
 
         #[test]
         fn r3869001_r5236000_it_pays_2_and_casts_a_random_call_to_chaos_spending_1_durability() {
-            for n in 0..SEEDS {
-                vends_one_edition(&format!("fvh-115-base-{n}"), false, PRICE, false);
-            }
+            vends_at_random(|n| vends_one_edition(&format!("fvh-115-base-{n}"), false, PRICE, PRICE, false));
+        }
+
+        #[test]
+        fn r384_it_activates_once_a_turn() {
+            once_a_turn(false);
         }
 
         #[test]
@@ -155,9 +196,12 @@ mod tests {
 
         #[test]
         fn r5700051_it_pays_2_and_casts_a_random_call_to_chaos_on_its_radiant_face() {
-            for n in 0..SEEDS {
-                vends_one_edition(&format!("fvh-115-radiant-{n}"), true, PRICE, true);
-            }
+            vends_at_random(|n| vends_one_edition(&format!("fvh-115-radiant-{n}"), true, PRICE, PRICE, true));
+        }
+
+        #[test]
+        fn r384_it_activates_once_a_turn() {
+            once_a_turn(true);
         }
 
         #[test]
@@ -170,9 +214,9 @@ mod tests {
         #[test]
         fn r767000_r5700051_the_script_kept_from_before_issue_5700_casts_a_base_edition_for_nothing() {
             crate::under_kept(ID, script_before_5700(), || {
-                for n in 0..SEEDS {
-                    vends_one_edition(&format!("fvh-115-radiant-kept-{n}"), true, 0, false);
-                }
+                vends_at_random(|n| {
+                    vends_one_edition(&format!("fvh-115-radiant-kept-{n}"), true, 0, 0, false)
+                });
             });
         }
     }

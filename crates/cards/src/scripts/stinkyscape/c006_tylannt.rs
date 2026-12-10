@@ -44,16 +44,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
-    const CALL_TO_ARMS: &str = "core-069"; // Call to Arms
+    const VANILLA: &str = "core-008";
+    const CALL_TO_ARMS: &str = "core-069";
     const IN_TOO_DEEP: &str = "classic-090"; // In Too Deep: its quest 1 opens as it enters
     const JOB_APPLICATION: &str = "stinkyscape-112"; // Job Application: a staged Quest
     const SEND: &str = "send-resume";

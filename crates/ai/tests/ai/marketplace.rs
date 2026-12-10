@@ -1,8 +1,7 @@
-//! The Marketplace in the AI's search (R1853004): `legal_actions` lists a buy, the move order tries it after
-//! the plays, answers and Trades and before End Turn, and the AI answers a turn with one on offer with a
-//! legal action. The opponent's own offers are hidden from the seat (`observe::redact`, R2250002), so they
-//! never steer the decision. The state's Marketplace is written by hand: one Mr. Vanilla offer of the AI's at
-//! 40 Credits, and the AI holds 100.
+//! The Marketplace in the AI's search (R1853004): `legal_actions` lists a buy, tried after the plays,
+//! answers and Trades and before End Turn. The opponent's offers are hidden from the seat
+//! (`observe::redact`, R2250002). The board's Marketplace is written by hand: one Mr. Vanilla offer of
+//! the AI's at 40 Credits, and the AI holds 100.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -15,14 +14,12 @@ const LIBRARY: &[&str] = &[
     "core-008", "core-005", "core-011", "core-019", "core-025", "core-020",
 ];
 
-/// The AI's turn holding a Stockpile, with 100 Credits and a Marketplace offering it one Mr. Vanilla at
-/// `PRICE`; the human's Mr. Vanilla on the field, so the turn has a board to weigh. `theirs` is the
-/// card the human's own offer holds, ahead of the AI's in the Marketplace's list.
+/// The AI's turn holding a Stockpile, 100 Credits and a Marketplace offering it one Mr. Vanilla at `PRICE`;
+/// `theirs` is the human's own offer, ahead of the AI's.
 fn board(seed: &str, theirs: &str) -> GameState {
     priced_board(seed, theirs, PRICE)
 }
 
-/// `board` with the AI's Mr. Vanilla at `price`.
 fn priced_board(seed: &str, theirs: &str, price: i32) -> GameState {
     register_cards();
     let mut state = scenario(json!({
@@ -87,7 +84,6 @@ fn r1853004_the_ai_answers_with_a_legal_action() {
 #[test]
 fn r1853004_r2250002_the_opponents_offers_never_change_the_decision() {
     let a = board("ai-market-hidden", VANILLA);
-    // The same position but for the human's own offer, which the AI cannot see.
     let b = board("ai-market-hidden", "core-019");
     assert_ne!(a.marketplace, b.marketplace);
     for k in ["ai-market-k1", "ai-market-k2", "ai-market-k3"] {
@@ -100,7 +96,6 @@ fn r1853004_r2250002_the_opponents_offers_never_change_the_decision() {
     assert_eq!(redact(&b, AI).marketplace, redact(&a, AI).marketplace);
 }
 
-/// `evaluate(state, AI)` with the AI's weights.
 fn eval(state: &GameState) -> f64 {
     evaluate(state, AI, NextSwing::Enemy, &AI_EVAL)
 }
@@ -116,17 +111,14 @@ fn held_credits_are_worth_what_they_buy_on_the_own_side_only() {
     let mut none = clone(&held);
     none.players[AI].market_credits = None;
     assert!((eval(&held) - eval(&none) - 100.0 * AI_EVAL.market_credit).abs() < 1e-9);
-    // The human's Credits are no part of the AI's side.
     let mut theirs = clone(&held);
     theirs.players[HUMAN].market_credits = Some(100);
     assert_eq!(eval(&theirs), eval(&held));
-    // The frozen baseline prices none.
     let greedy = |state: &GameState| evaluate(state, AI, NextSwing::Enemy, &GREEDY_EVAL);
     assert_eq!(greedy(&held), greedy(&none));
 }
 
-/// A price no card's place in hand is worth at `AI_EVAL.market_credit` a Credit (30 points), all the
-/// Credits the AI holds.
+/// A price no card's place in hand is worth at `AI_EVAL.market_credit` a Credit: all the Credits.
 const OVERPRICED: i32 = 1000;
 
 #[test]
@@ -141,7 +133,7 @@ fn the_ai_keeps_its_credits_over_an_overpriced_offer() {
     }
 }
 
-/// Stinkyscape T-gellium, a Resource (R2250000).
+/// T-gellium, a Resource (R2250000).
 const GELLIUM: &str = "stinkyscape-t-gellium";
 
 #[test]
@@ -161,19 +153,17 @@ fn a_resource_plays_for_its_quote_too() {
     assert!((eval(&played) - eval(&unpaid) - f64::from(quote) * AI_EVAL.market_credit).abs() < 1e-9);
 }
 
-/// Stinkyscape #89 Spice: a (1) Spell that pays its quote in Credits as it is played or discarded, as a
-/// Resource does, and no longer sells from the hand (R4410000).
+/// Stinkyscape #89 Spice: a (1) Spell that pays its quote in Credits as it is played or discarded, no
+/// longer sold from the hand (R4410000).
 const SPICE: &str = "stinkyscape-089";
-/// The Credits the Marketplace quotes Spice at in `spice_board`, its base face's.
 const SPICE_QUOTE: i32 = 8;
-/// The Credits `spice_board`'s Mr. Vanilla asks, a (1) card's (R3047000).
+/// The Credits `spice_board`'s Mr. Vanilla asks (R3047000).
 const SPICE_OFFER_PRICE: i32 = 16;
-/// The Credits the AI holds in `spice_board`: short of the offer alone, enough with Spice's quote paid.
+/// The Credits the AI holds in `spice_board`: short of the offer alone, enough with Spice's quote.
 const SPICE_CREDITS: i32 = SPICE_OFFER_PRICE - SPICE_QUOTE;
 
-/// The AI's turn holding Spice with `mana` mana and `SPICE_CREDITS` Credits; the Marketplace quotes Spice
-/// at `SPICE_QUOTE` and offers the AI one Mr. Vanilla at `SPICE_OFFER_PRICE`. The human's Mr. Vanilla on
-/// the field.
+/// The AI's turn holding Spice with `mana` and `SPICE_CREDITS` Credits; the Marketplace quotes Spice at
+/// `SPICE_QUOTE` and offers one Mr. Vanilla at `SPICE_OFFER_PRICE`.
 fn spice_board(seed: &str, mana: i32) -> GameState {
     register_cards();
     let mut state = scenario(json!({
@@ -206,7 +196,7 @@ fn spice_board(seed: &str, mana: i32) -> GameState {
     state
 }
 
-/// `AI_EVAL` with R4440002's discount off: the weights Spice was priced at before issue #4440.
+/// `AI_EVAL` with R4440002's discount off.
 const UNDISCOUNTED: EvalWeights = EvalWeights {
     credits_card_discount: 0.0,
     ..AI_EVAL
@@ -289,7 +279,6 @@ fn r4410001_the_ai_casts_spice_it_can_afford() {
     }
 }
 
-/// The id of the Spice in the AI's hand on `state`.
 fn spice_in_hand(state: &GameState) -> String {
     state.players[AI]
         .hand
@@ -299,10 +288,8 @@ fn spice_in_hand(state: &GameState) -> String {
         .expect("Spice in hand")
 }
 
-/// R4440002: the AI's turn holding one Vanilla Spice, its Credits kept (R4410000),
-/// with one crystal, the Marketplace open, quoting it `SPICE_QUOTE` and offering the AI nothing, and no
-/// Credits held: its cast is the sale alone, `SPICE_QUOTE` Credits for the card and the crystal. The
-/// human's Mr. Vanilla on the field.
+/// R4440002: the AI's turn holding one Vanilla Spice, one crystal, no Credits, the Marketplace open quoting
+/// it `SPICE_QUOTE` and offering nothing: the cast is the sale alone.
 fn sale_board(seed: &str) -> GameState {
     let mut state = spice_board(seed, 1);
     state.players[AI].market_credits = None;
@@ -325,8 +312,6 @@ fn r4440002_a_spice_cast_for_its_credits_alone_read_as_a_loss_before_the_discoun
         .expect("the Spice's play is listed");
     let out = reduce(&held, &Action::new(play, AI, "ai-market-spice-sale-play"));
     assert_eq!(out.error, None);
-    // Played, the Spice's Cry still opens its Discover; the pick is not the sale's, so the prompt is
-    // dropped unanswered and the cast reads the sale alone.
     let mut cast = out.state;
     cast.pending = None;
     assert_eq!(
@@ -334,8 +319,7 @@ fn r4440002_a_spice_cast_for_its_credits_alone_read_as_a_loss_before_the_discoun
         Some(SPICE_QUOTE),
         "setup: the play pays the quote"
     );
-    // What the line that casts it gains over the line that holds it: the evaluation's move, and the
-    // crystal it spends, which the held line ends the turn with (`unspent_mana`).
+    // What the casting line gains over the holding line: the evaluation's move and the crystal it spends.
     let gain = |w: &EvalWeights| {
         evaluate(&cast, AI, NextSwing::Enemy, w) - evaluate(&held, AI, NextSwing::Enemy, w) + w.unspent_mana
     };

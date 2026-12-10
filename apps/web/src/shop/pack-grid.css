@@ -1,0 +1,127 @@
+/* The Card Packs grid and its product detail (#5819, part of #5816, SPEC §14.3): one tile per
+   shipped pack kind, two to four columns on desktop and one or two on a phone, with even tile
+   heights; the detail's quantity stepper and quick picks; and a bought pack's copy flying into the
+   top bar's held-packs badge (`--shop-fly-x`/`--shop-fly-y`, measured by `PackDetail`; up and right
+   when no badge is drawn). The only keyframes here move transform and opacity,
+   and they sit in the one gate below, as the shelf's flight did: with the system's reduced motion
+   or the settings' Reduce motion on <html> (`data-reduce-motion`) nothing flies (and the component
+   draws no copy then). The flight's length comes from `SHOP_FLY_MS` in shop.ts through
+   `--shop-fly-ms`. Tiles, the stepper and the dialog buttons each clear the 44 px tap area
+   (R2122000): the tile and the quantity buttons set their own minimums, and the dialog's own row
+   keeps its. */
+
+.shop-grid {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  grid-auto-rows: 1fr;
+}
+
+@media (max-width: 600px) {
+  .shop-grid {
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  }
+}
+
+/* A tile: the pack above, its name, its price chip and its held badge pinned to the foot, so every
+   tile in a row stands as tall as its tallest neighbour. */
+.shop-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 44px;
+  padding: var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--pal-brass-500) 30%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--pal-parchment) 5%, transparent);
+  color: inherit;
+  font: inherit;
+  cursor: var(--cursor-glove-point, pointer);
+}
+
+.shop-tile__name {
+  font-weight: 600;
+}
+
+.shop-tile__price {
+  font-variant-numeric: tabular-nums;
+}
+
+.shop-tile__price,
+.shop-tile__badge {
+  margin-top: auto;
+}
+
+.shop-tile__badge {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The product detail's large pack, which the bought copy flies from. */
+.shop-detail__object {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+/* The copy of a bought pack, over the pack it was bought from, invisible until it flies. */
+.shop-fly {
+  position: absolute;
+  top: 0;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+
+.shop-detail__odds {
+  margin: 0;
+}
+
+.shop-detail__total {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The quantity stepper and its quick picks: every button a tap area on its own. */
+.shop-qty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.shop-qty__step,
+.shop-qty__quick {
+  min-width: 44px;
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes shop-pack-fly-up {
+  from {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+
+  to {
+    transform: translate(var(--shop-fly-x, 60%), var(--shop-fly-y, -120%)) scale(0.2);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"]) .shop-tile {
+    transition: transform var(--motion-fast) var(--ease-out);
+  }
+
+  :root:not([data-reduce-motion="true"]) .shop-tile:hover,
+  :root:not([data-reduce-motion="true"]) .shop-tile:focus-visible {
+    transform: translateY(-4px);
+  }
+
+  :root:not([data-reduce-motion="true"]) .shop-fly {
+    will-change: transform, opacity;
+    animation: shop-pack-fly-up var(--shop-fly-ms) var(--ease-in) both;
+  }
+}

@@ -170,6 +170,7 @@
 #  - web runs for everything but what no web test, build or typecheck reads: the server's and the
 #    tools' crates (except each manifest, which every cargo command loads, and the files
 #    the web's tests read there: env.rs, app.rs (whose probe routes apps/edge's config test holds),
+#    config.rs, api/stats.rs (whose load steps it holds, R6165000),
 #    the Dockerfile, tests/deploy/, the practice claim fixture,
 #    tests/fixtures/practice-claim.json, which the worker's claim test plays), every crate's README, the
 #    engine's, the cards', the AI's, the shared crate's tests (its source and data run it: the shared crate's
@@ -207,8 +208,8 @@
 #    Worker), the dev dashboard (apps/admin/: the smoke run boots jackioh-server itself and never serves
 #    it; only the daily dashboard spec builds and previews it, spec 49, whose one dashboard read is
 #    apps/admin/src/testids.ts, #4371), the lint and unit-test configs, and the scripts no build runs (scripts/browse.sh,
-#    scripts/promote-production.sh, scripts/promote-staging.sh, scripts/server-image.sh,
-#    scripts/worktree.sh).
+#    scripts/patches-ship.sh, scripts/promote-production.sh, scripts/promote-staging.sh,
+#    scripts/server-image.sh, scripts/worktree.sh).
 #
 # apps/web/src/net/ci-scope.test.ts holds every line both ways, and holds `web` and `e2e` to every
 # repository path the web's, the Worker's and the dashboard's sources name (apps/web, apps/edge,
@@ -402,6 +403,8 @@ for file in $files; do
       on $RUST
       ;;
     apps/web/src/wire/*) on rust_engine rust_server rust_tools_wasm ;;
+    # export_routes.rs holds the Worker's list of the server's routes to the router (R6003000).
+    apps/edge/src/serverRoutes.ts) on rust_server ;;
     docs/radiant-audit.md | spec/07-tokens.md) on rust_cards ;;
     # §8 is one note a subsection: radiant_stats.rs reads each, and the tools' acceptance test holds its
     # list to the folder.
@@ -429,8 +432,9 @@ for file in $files; do
   case "$file" in
     crates/server/Cargo.toml | crates/tools/Cargo.toml) on web ;;
     crates/server/src/env.rs | crates/server/src/app.rs | crates/server/Dockerfile | crates/server/tests/deploy/* | crates/engine/tests/fixtures/*) on web ;;
-    # apps/edge's alerts.test.ts holds the Worker's alert constants to the server's (#5318).
-    crates/server/src/config.rs) on web ;;
+    # apps/edge's alerts.test.ts holds the Worker's alert constants to the server's (#5318), and its
+    # config.test.ts the loading check's step count to api/stats.rs's (R6165000).
+    crates/server/src/config.rs | crates/server/src/api/stats.rs) on web ;;
     # i18n.test.ts reads the engine's Call to Chaos labels and modifier labels (R711000).
     crates/engine/src/view_for.rs | crates/engine/src/subsystems/*) on web ;;
     crates/server/tests/fixtures/practice-claim.json) on web ;;
@@ -462,7 +466,8 @@ for file in $files; do
     docs/* | spec/* | training/* | reviews/* | analysis/* | infra/*) ;;
     SPEC.md | BUILD.md | REVIEW.md | README.md | ARCHITECTURE-CCG.md | JackiOh_*.md) ;;
     crates/server/Dockerfile | wrangler.jsonc | apps/edge/* | apps/admin/* | eslint.config.js | eslint-suppressions.json | vitest.config.ts) ;;
-    scripts/browse.sh | scripts/promote-production.sh | scripts/promote-staging.sh | scripts/server-image.sh | scripts/worktree.sh) ;;
+    scripts/browse.sh | scripts/patches-ship.sh | scripts/promote-production.sh | scripts/promote-staging.sh | scripts/server-image.sh | \
+      scripts/worktree.sh) ;;
     scripts/fuzz-slice.sh | scripts/comments-go.go) ;;
     crates/tools/src/main.rs | crates/tools/src/replay.rs | crates/tools/src/catalog.rs | crates/tools/src/patches.rs) on e2e ;;
     crates/tools/src/* | crates/tools/fuzz-corpus/* | crates/tools/perf-corpus/*) ;;

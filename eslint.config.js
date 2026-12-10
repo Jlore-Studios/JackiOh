@@ -5,6 +5,33 @@ import reactHooks from "eslint-plugin-react-hooks";
 import regexp from "eslint-plugin-regexp";
 import tseslint from "typescript-eslint";
 
+// In a flat config a later block's options for a rule replace an earlier block's, they do not add
+// to them (#6030): a block that sets a rule another block already sets for the same files restates
+// that block's entries. `src/net/eslint-config.test.ts` (apps/web) lints a line that breaks each
+// `no-restricted-*` entry under every path its block names, so a dropped entry fails there.
+
+// Item 13 of #3897 (#4013).
+const MATH_RANDOM = {
+  object: "Math",
+  property: "random",
+  message: "Nothing unguessable uses Math.random: use crypto.getRandomValues or crypto.randomUUID (#4013).",
+};
+
+// Item 17 of #3897 (#4016).
+const HTML_SINK_PROPERTIES = [
+  {
+    property: "insertAdjacentHTML",
+    message:
+      "No insertAdjacentHTML: render text, not markup, so a player's text cannot become markup (#4016).",
+  },
+  {
+    object: "document",
+    property: "write",
+    message:
+      "No document.write: render text, not markup, so a player's text cannot become markup (#4016).",
+  },
+];
+
 export default defineConfig(
   {
     ignores: [
@@ -90,43 +117,7 @@ export default defineConfig(
     // its value is not a secret.
     files: ["apps/web/src/**/*.{ts,tsx,js}", "apps/edge/**/*.{ts,tsx}", "apps/admin/**/*.{ts,tsx}"],
     rules: {
-      "no-restricted-properties": [
-        "error",
-        {
-          object: "Math",
-          property: "random",
-          message:
-            "Nothing unguessable uses Math.random: use crypto.getRandomValues or crypto.randomUUID (#4013).",
-        },
-      ],
-    },
-  },
-  {
-    // #4013 allowlist: today's `Math.random` uses, each cosmetic or timing, never a secret.
-    files: [
-      // Sound variation and trigger-line picks (R655, R1088): heard, not a secret.
-      "apps/web/src/audio/cues.ts",
-      // Cosmetic trigger-line rng (R1088): heard, not a secret.
-      "apps/web/src/audio/director.ts",
-      // Effect pitch variation (R655): heard, not a secret.
-      "apps/web/src/audio/engine.ts",
-      // Local practice portraits and persona (R642, R645): shown, not a secret.
-      "apps/web/src/practice/emotes.ts",
-      // Reconnect jitter (R1441) delays only, and nonces are per-seat dedup keys (R4013000): neither a secret.
-      "apps/web/src/game/net.ts",
-      // Viewer-local cosmetic outcomes (R3348001): seen only, not a secret.
-      "apps/web/src/game/arena/play.ts",
-      // Reconnect jitter (R1441): timing only, not a secret.
-      "apps/web/src/together/socialSocket.ts",
-      // Reconnect jitter (R1441): timing only, not a secret.
-      "apps/web/src/duos/socket.ts",
-      // Local non-daily run seed (DR2): no opponent, nothing to guess.
-      "apps/web/src/dungeon/seed.ts",
-      // Decorative landing fan deal (R374): layout only, not a secret.
-      "apps/web/src/routes/landing.tsx",
-    ],
-    rules: {
-      "no-restricted-properties": "off",
+      "no-restricted-properties": ["error", MATH_RANDOM],
     },
   },
   {
@@ -162,20 +153,38 @@ export default defineConfig(
             "No new Function: a player's text must never become code (#4016).",
         },
       ],
-      "no-restricted-properties": [
-        "error",
-        {
-          property: "insertAdjacentHTML",
-          message:
-            "No insertAdjacentHTML: render text, not markup, so a player's text cannot become markup (#4016).",
-        },
-        {
-          object: "document",
-          property: "write",
-          message:
-            "No document.write: render text, not markup, so a player's text cannot become markup (#4016).",
-        },
-      ],
+      // This list replaces #4013's for the files both blocks name, so it restates `Math.random` (#6030).
+      "no-restricted-properties": ["error", MATH_RANDOM, ...HTML_SINK_PROPERTIES],
+    },
+  },
+  {
+    // #4013 allowlist: today's `Math.random` uses, each cosmetic or timing, never a secret.
+    files: [
+      // Sound variation and trigger-line picks (R655, R1088): heard, not a secret.
+      "apps/web/src/audio/cues.ts",
+      // Cosmetic trigger-line rng (R1088): heard, not a secret.
+      "apps/web/src/audio/director.ts",
+      // Effect pitch variation (R655): heard, not a secret.
+      "apps/web/src/audio/engine.ts",
+      // Local practice portraits and persona (R642, R645): shown, not a secret.
+      "apps/web/src/practice/emotes.ts",
+      // Reconnect jitter (R1441) delays only, and nonces are per-seat dedup keys (R4013000): neither a secret.
+      "apps/web/src/game/net.ts",
+      // Viewer-local cosmetic outcomes (R3348001): seen only, not a secret.
+      "apps/web/src/game/arena/play.ts",
+      // Reconnect jitter (R1441): timing only, not a secret.
+      "apps/web/src/together/socialSocket.ts",
+      // Reconnect jitter (R1441): timing only, not a secret.
+      "apps/web/src/duos/socket.ts",
+      // Local non-daily run seed (DR2): no opponent, nothing to guess.
+      "apps/web/src/dungeon/seed.ts",
+      // Decorative landing fan deal (R374): layout only, not a secret.
+      "apps/web/src/routes/landing.tsx",
+    ],
+    // It comes after #4016's block, so it keeps that block's raw-HTML sinks and drops only
+    // `Math.random`: a later block's options for a rule replace an earlier one's (#6030).
+    rules: {
+      "no-restricted-properties": ["error", ...HTML_SINK_PROPERTIES],
     },
   },
   {

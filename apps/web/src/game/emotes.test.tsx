@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ReactElement } from "react";
+import { useLayoutEffect, type ReactElement, type RefObject } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { ActionBody, EmoteId, PlayerId, PlayerView, PortraitId } from "@jackioh/shared";
@@ -32,7 +32,7 @@ function EmoteGame(props: {
   view: PlayerView;
   legal: readonly ActionBody[];
   onAction: (body: ActionBody) => void;
-  apiRef: { current: EmotesApi | null };
+  apiRef: RefObject<EmotesApi | null>;
   portraits?: { p1: PortraitId; p2: PortraitId } | null;
   hands?: EmoteHands | null;
   globalMute?: boolean;
@@ -45,7 +45,10 @@ function EmoteGame(props: {
     hands: props.hands,
     globalMute: props.globalMute,
   });
-  props.apiRef.current = emotes;
+  const { apiRef } = props;
+  useLayoutEffect(() => {
+    apiRef.current = emotes;
+  }, [apiRef, emotes]);
   // Wrap `emotes.send` so the test sees the (player, emote) pair while the local echo still runs the real session.
   const send = (player: PlayerId, emote: EmoteId): boolean => {
     props.onSend?.(player, emote);

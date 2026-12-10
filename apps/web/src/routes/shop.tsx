@@ -1,29 +1,33 @@
-// `/shop`: the one place for spending and opening (#1577, #1580, SPEC §14.1, §14.3–§14.6, R1580000). Each
-// panel holds its own reads, and each spend's answer folds into the panels that show it: a buy's into the
-// wallet and the held packs, an opening's into the shelf's count, the pity and the token bars (R3211000).
-// What no answer carries is read once, when the opening scene closes, not once per spend. The
-// client decides nothing (CLAUDE.md rule 7): a refused read says why in its panel. Gated like
-// `/collection` (main.tsx). The page never scrolls: the body scrolls inside the board, as `/collection`'s
-// does (R1579000); the opening scene plays full screen, over everything.
+// `/shop`: the card pack storefront (#5816, #5818, SPEC §14.1, §14.3–§14.6, R1580000). The frame is
+// its own dark storefront (no tavern parchment): a top bar with the way back, the Shop's name, the
+// wallet and the held-packs badge; a four-category tablist driven by `?c=` (`shop/storefront.ts`);
+// the Featured hero for the newest set that ships; the Card Packs grid with its product detail and
+// the held-packs tray into the opening scene; and the Cosmetics and Tokens sections. Each panel holds
+// its own reads, and each spend's answer folds into the panels that show it, all of which stay
+// mounted: a buy's, the hero's or the grid's, into both of their wallets and the held packs, an
+// opening's into the shelf's count, the pity and the token bars (R3211000). What no answer carries is read once, when the opening scene closes, not once per
+// spend. The client decides nothing (CLAUDE.md rule 7): a refused read says why in its panel.
+// Gated like `/collection` (main.tsx). The page never scrolls: the category body scrolls inside the
+// frame (R1579000); the opening scene plays full screen, over everything.
 
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
 import { forgetOwnedCosmetics } from "../cards/ownedFullArt.ts";
 import type { BoughtPackResponse, OpenedCosmeticPackResponse, OpenedPackResponse, OpeningBarsAnswer } from "../net/api.ts";
+import { t } from "../i18n/i18n.ts";
+import { paths, useSearch } from "../net/navigate.ts";
 import PackOpening from "../packs/PackOpening.tsx";
 import CosmeticPacks from "../shop/CosmeticPacks.tsx";
+import FeaturedHero from "../shop/FeaturedHero.tsx";
 import Shop from "../shop/Shop.tsx";
-import TokenPicker from "../shop/TokenPicker.tsx";
 import { shopTestid } from "../shop/shop.ts";
-import { t } from "../i18n/i18n.ts";
-import { paths } from "../net/navigate.ts";
-import { BackLink, followInApp } from "./nav.tsx";
-import { Wordmark } from "./Wordmark.tsx";
+import StorefrontNav from "../shop/StorefrontNav.tsx";
+import StorefrontTopBar from "../shop/StorefrontTopBar.tsx";
+import { shopCategoryOf, type ShopCategory } from "../shop/storefront.ts";
+import TokenPicker from "../shop/TokenPicker.tsx";
+import { followInApp } from "./nav.tsx";
 
-import "../auth/tavern.css";
-import "./account.css";
-import "./purchases.css";
-import "../shop/shop.css";
+import "../shop/storefront.css";
 
 export const shopRouteTestid = {
   purchases: "shop-purchases-link",
@@ -66,24 +70,33 @@ export default function ShopRoute({ token }: { token: string }): ReactElement {
     setBars(answer.bars);
     setTokenReads((before) => before + 1);
   };
+  const category: ShopCategory = shopCategoryOf(useSearch());
   return (
-    <div className="app-shell tavern shop-screen" data-testid={shopTestid.screen}>
-      <BackLink title={t("Shop")} />
-      <section className="panel panel--auth">
-        <Wordmark />
-        <div className="shop-body" data-testid={shopTestid.body}>
-          <Shop token={token} opened={opened} onChanged={setBought} />
-          <PackOpening token={token} bought={bought} onChanged={onOpened} onClosed={onSceneClosed} />
-          <CosmeticPacks token={token} settled={settled} onChanged={onCosmeticChanged} />
-          <TokenPicker token={token} revision={tokenReads} opening={bars} />
-        </div>
-        {/* R1665000: the odds and the pity are on their own page, not in the panels above. */}
-        <p className="shop-purchases-link">
+    <div className="app-shell app-shell--wide shop-storefront one-screen" data-testid={shopTestid.screen}>
+      <StorefrontTopBar token={token} />
+      <StorefrontNav
+        category={category}
+        panels={{
+          featured: <FeaturedHero token={token} bought={bought} onBought={setBought} />,
+          packs: (
+            <>
+              <Shop token={token} bought={bought} opened={opened} onChanged={setBought} />
+              <PackOpening token={token} bought={bought} onChanged={onOpened} onClosed={onSceneClosed} />
+            </>
+          ),
+          cosmetics: <CosmeticPacks token={token} settled={settled} onChanged={onCosmeticChanged} />,
+          tokens: <TokenPicker token={token} revision={tokenReads} opening={bars} />,
+        }}
+      />
+      {/* R1665000: the odds and the pity are on their own page, not in the panels above. A link in
+          running text, exempt from the tap-area measure (R2122000), as it was in the tavern frame. */}
+      <footer className="storefront-foot">
+        <p>
           <a href={paths.purchases} data-testid={shopRouteTestid.purchases} onClick={followInApp(paths.purchases)}>
             {t("Odds & pity")}
           </a>
         </p>
-      </section>
+      </footer>
     </div>
   );
 }

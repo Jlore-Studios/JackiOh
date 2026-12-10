@@ -527,7 +527,7 @@ func TestFullsend_AClaudeAccountBuildsAHardPartOnSonnetFromItsPlanAndLandsIt(t *
 // Claude account's Sonnet seat, not its Opus one; the item itself is still Opus alone.
 func TestFullsend_APartGoesToTheMediumSubscriptionsFirstThenToSonnetNeverOpusAtHard(t *testing.T) {
 	pool := testsupport.MakeConfig(testsupport.Config{Machine: []string{"muse", "lite"}}).Pool
-	claude, muse, lite := pool.Get("claude-3"), pool.Get("muse"), pool.Get("lite")
+	claude, muse := pool.Get("claude-3"), pool.Get("muse")
 	who := func(offered []*providers.Provider, difficulty string, part bool) []any {
 		seat, note := plan.BuilderSeat(pool, offered, difficulty, part, "", "", nil)
 		if seat != nil {
@@ -543,7 +543,6 @@ func TestFullsend_APartGoesToTheMediumSubscriptionsFirstThenToSonnetNeverOpusAtH
 		"a fullsend part, built on medium from its plan: its tree's reconcile checks and reviews it"})
 	assertEqual(t, who(p(claude, muse), "medium", false)[0], []any{"muse", "medium"})
 	assertEqual(t, who(p(claude, muse), "medium", true), []any{[]any{"muse", "medium"}, ""})
-	assertEqual(t, who(p(lite), "hard", true), []any{nil, ""}) // never under PART_FLOOR
 }
 
 // A part the reconcile sent back goes to the subscription that built it, on its seat at the

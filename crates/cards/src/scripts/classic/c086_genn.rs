@@ -18,22 +18,16 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const GENN: &str = "classic-086";
     const SAINTESS: &str = "core-081"; // Radiant Saintess: Death makes Units Radiant
-    const HIT_JOB: &str = "core-016";
-    const STOCKPILE: &str = "core-005";
     const VANILLA: &str = "core-008";
-
-    use crate::scenario;
 
     fn def() -> CardDef {
         crate::register_all();
         crate::card_def(ID)
     }
-
-    use crate::js;
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": spare_library() })

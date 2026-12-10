@@ -56,14 +56,11 @@ pub fn script() -> CardScripts {
 // IA #209's tests, on this card.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const UNIT: &str = "stand-in (1) 3/4";
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
 
     fn cast(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

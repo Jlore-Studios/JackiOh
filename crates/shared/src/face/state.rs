@@ -1,10 +1,8 @@
 //! The per-card states a face draws beside its printed text (SPEC §10.8): Brittle (B3.3, R385), Temporary
-//! (#2437), enchantments (B5 E39), a card in a unit zone as a Unit (B3.1, R383), a card Degrade or Upgrade
-//! changed (B3.4, R386, `tuning.rs`), open quests (Classic #90, B5 E33, R404) and a staged quest's stage
-//! (R1854000). Each is a badge and an inspect-overlay line in the words below (R373, R432: "(N) Cost" the
-//! noun, "costs (N)" the verb), as in a Quest card's rules box (`quest.rs`, R2450000). The rail draws what
-//! ends the card (Brittle, Temporary) first, then what it is doing (the quests), then the rest, all read off
-//! the face (CLAUDE.md rule 7).
+//! (#2437), enchantments (B5 E39), a unit-zone card as a Unit (B3.1, R383), Degrade/Upgrade (B3.4, R386,
+//! `tuning.rs`), open quests (Classic #90, B5 E33, R404), a staged quest's stage (R1854000). Each is a badge
+//! and an inspect line (R373, R432: "(N) Cost" the noun, "costs (N)" the verb; ME-CN, R1301: Chinese faces),
+//! read off the face (CLAUDE.md rule 7); the quest's box is `quest.rs` (R2450000).
 
 use indexmap::IndexMap;
 use jackioh_engine::wire::{
@@ -20,31 +18,28 @@ use super::types::{
 };
 use super::words::Words;
 
-/// #2437: the Temporary badge's glyph, an hourglass in text presentation (U+FE0E), like [`DORMANT_GLYPH`].
+/// #2437: Temporary's glyph; each glyph is in text presentation (U+FE0E).
 const TEMPORARY_GLYPH: &str = "\u{231B}\u{FE0E}";
-/// R1174000: the frost badge's glyph, drawn in text presentation (U+FE0E) so it takes the badge's color.
+/// R1174000: frost.
 const FROZEN_GLYPH: &str = "\u{2744}\u{FE0E}";
-/// R1839000: the Dormant badge's glyph, a crescent moon in text presentation (U+FE0E).
 const DORMANT_GLYPH: &str = "\u{263E}\u{FE0E}";
-/// R1852000: the Starship badge's glyph, a comet in text presentation (U+FE0E).
 const STARSHIP_GLYPH: &str = "\u{2604}\u{FE0E}";
-/// R3536005: the Evolved badge's glyph, a star in text presentation (U+FE0E).
 pub const EVOLVED_GLYPH: &str = "\u{2726}\u{FE0E}";
-/// R3536005, §6.3: what an Evolved card's badge says.
+/// R3536005, §6.3
 pub const EVOLVED_WORDS: &str =
     "Evolved: its Evolve has happened, or happens as it enters the field; it evolves only once";
 
-/// B5 E35, §6.1: what a Berserk unit's badge says.
+/// B5 E35, §6.1
 const BERSERK_WORDS: &str = "Berserk: at the start and end of its controller's turn it attacks its own hero";
-/// R1174000, R2246000, §6.1: what a Frozen unit's badge says.
+/// R1174000, R2246000, §6.1
 const FROZEN_WORDS: &str = "Frozen: can't attack, switch position or use its Activate; it thaws at the end of the turn it could have acted in";
-/// R1848000, R2246000, §6.1: what the badge of a unit Frozen forever says.
+/// R1848000, R2246000, §6.1
 const FROZEN_FOREVER_WORDS: &str =
     "Frozen forever: can't attack, switch position or use its Activate, and never thaws";
-/// R1839000, §6.1: what a Dormant card's badge says when no countdown will wake it.
+/// R1839000, §6.1: no countdown.
 const DORMANT_WORDS: &str =
     "Dormant: it can't attack or be attacked and nothing reaches it, until an effect awakens it";
-/// R1839001: what a Dormant card's badge says on the last turn of its countdown.
+/// R1839001: the last countdown turn.
 const DORMANT_NEXT_TURN_WORDS: &str =
     "Dormant: it awakens at the start of its controller's next turn; until then nothing reaches it";
 
@@ -52,7 +47,7 @@ pub fn brittle_words(words: Words, count: i32) -> String {
     words.say_with("Brittle {n}: crumbles at 0", &[("n", count.to_string())])
 }
 
-/// #2437, R637, R2179001: a Temporary card's badge words, with the count it has left in its owner's hand.
+/// #2437, R637, R2179001: with the count left in its owner's hand.
 pub fn temporary_words(words: Words, count: i32) -> String {
     if count > TEMPORARY_LAST_COUNT {
         return words.say_with(
@@ -69,7 +64,6 @@ pub fn quest_progress(quest: &QuestOpenView) -> String {
 
 /// R404: an open quest in words, "Quest: Draw 2 cards (1/2)"; R1854002: with the cost its play must have.
 pub fn quest_words(words: Words, quest: &QuestOpenView) -> String {
-    // `quest.text` is the engine's English (the view's), looked up as it is displayed.
     let text = words.say(&quest.text);
     let progress = quest_progress(quest);
     match quest.cost {
@@ -84,8 +78,8 @@ pub fn quest_words(words: Words, quest: &QuestOpenView) -> String {
     }
 }
 
-/// R1854000: the stage a staged line stands at — the one open, else the one it hears back with, else the
-/// last done — and its number.
+/// R1854000: a staged line's current stage (the open one, else the one awaiting a return, else the last
+/// done) and its number.
 pub fn current_stage(stages: &[QuestStageView]) -> Option<(&QuestStageView, usize)> {
     let at = stages
         .iter()
@@ -99,8 +93,7 @@ pub fn current_stage(stages: &[QuestStageView]) -> Option<(&QuestStageView, usiz
     Some((&stages[at], at + 1))
 }
 
-/// R1854000, R1854004, R2450000: a stage named, "Stage 2 of 3, Comradery", with the turns left while the line
-/// waits to hear back with it.
+/// R1854000, R1854004, R2450000: "Stage 2 of 3, Comradery", with the turns left while waiting.
 pub fn stage_title(words: Words, number: usize, of: usize, name: &str, wait: Option<i32>) -> String {
     let base = [
         ("n", number.to_string()),
@@ -118,7 +111,6 @@ pub fn stage_title(words: Words, number: usize, of: usize, name: &str, wait: Opt
     }
 }
 
-/// R1854000, R1854004: a staged line in words, off the view's stages alone.
 pub fn stage_words(words: Words, stages: &[QuestStageView]) -> String {
     if !stages.is_empty() && stages.iter().all(|stage| stage.state == QuestStageState::Done) {
         return words.say("Quest complete");
@@ -135,8 +127,7 @@ pub fn stage_words(words: Words, stages: &[QuestStageView]) -> String {
     }
 }
 
-/// E39, R432: an enchantment in a player's words. `radiant` is the face it rides, which Classic #55's swap
-/// reads: a Radiant card becomes a Radiant Book (R671).
+/// E39, R432: an enchantment in words; `radiant` is the face it rides (Classic #55's swap, R671).
 pub fn enchantment_words(words: Words, enchantment: &Enchantment, radiant: bool) -> String {
     match enchantment {
         Enchantment::ReturnAfterResolve { floor } => words.say_with(
@@ -155,7 +146,7 @@ pub fn enchantment_words(words: Words, enchantment: &Enchantment, radiant: bool)
     }
 }
 
-/// R1852000, R1852003, R1852005: a Starship's badge words — the pieces it holds, and whether it has launched.
+/// R1852000, R1852003, R1852005: pieces held, launched or not.
 pub fn starship_words(words: Words, pieces: i32, launched: bool) -> String {
     if launched {
         return words.say_with(
@@ -169,7 +160,7 @@ pub fn starship_words(words: Words, pieces: i32, launched: bool) -> String {
     )
 }
 
-/// R1839000, R1839001: a Dormant card's badge words, with its countdown when it has one.
+/// R1839000, R1839001: with its countdown, if any.
 pub fn dormant_words(words: Words, turns: Option<i32>) -> String {
     match turns {
         None => words.say(DORMANT_WORDS),
@@ -199,8 +190,7 @@ fn enchantment_kind(enchantment: &Enchantment) -> (StateBadgeKind, &'static str)
     }
 }
 
-/// R383: a Field Spell, Trap or Field Trap standing in a unit zone as a Unit, and where an "Animated on your
-/// turn" card goes back to (`UnitView.animated.home`, a backrow lane).
+/// R383: a Field Spell, Trap or Field Trap in a unit zone as a Unit, and an Animated card's return lane.
 pub fn animated_words(words: Words, animated: &AnimatedFace, type_: CardType) -> String {
     match animated.home {
         None => {
@@ -221,7 +211,6 @@ pub fn animated_words(words: Words, animated: &AnimatedFace, type_: CardType) ->
     }
 }
 
-/// An enchantment list with each distinct enchantment once, in order.
 pub fn distinct_enchantments(list: &[Enchantment]) -> Vec<&Enchantment> {
     let mut out: Vec<&Enchantment> = Vec::new();
     for entry in list {
@@ -232,12 +221,10 @@ pub fn distinct_enchantments(list: &[Enchantment]) -> Vec<&Enchantment> {
     out
 }
 
-/// What a face in play says of its states, as `state_badges` reads it.
 pub struct BadgeFacts<'a> {
     pub words: Words,
     pub radiant: bool,
     pub type_: CardType,
-    /// ME-CN, R1301: the face is Chinese.
     pub chinese: bool,
     pub brittle: Option<i32>,
     pub temporary: Option<i32>,
@@ -261,7 +248,6 @@ fn data(pairs: &[(&str, String)]) -> IndexMap<String, String> {
         .collect()
 }
 
-/// Every state badge a face draws, in rail order; empty for a face with none.
 pub fn state_badges(facts: &BadgeFacts<'_>) -> Vec<StateBadge> {
     let words = facts.words;
     let mut badges = Vec::new();
@@ -274,7 +260,7 @@ pub fn state_badges(facts: &BadgeFacts<'_>) -> Vec<StateBadge> {
             data: data(&[("data-brittle", brittle.to_string())]),
         });
     }
-    // #2437: a hand card's Temporary count, beside the moon's pattern (R1839000).
+    // #2437: a hand card's Temporary count (R1839000).
     if let Some(temporary) = facts.temporary {
         badges.push(StateBadge {
             kind: StateBadgeKind::Temporary,
@@ -389,7 +375,6 @@ pub fn state_badges(facts: &BadgeFacts<'_>) -> Vec<StateBadge> {
             )]),
         });
     }
-    // R3536005: an Evolved card, its Evolve behind or ahead of it.
     if facts.evolved {
         badges.push(StateBadge {
             kind: StateBadgeKind::Evolved,
@@ -430,8 +415,7 @@ pub fn state_badges(facts: &BadgeFacts<'_>) -> Vec<StateBadge> {
             ]),
         });
     }
-    // MD-B6, R943: a Created card, made during the game. R2647000: only the inspect state notes list it
-    // (CardStates.tsx draws it on no face).
+    // MD-B6, R943: a Created card; R2647000: only the inspect notes list it.
     if facts.created {
         badges.push(StateBadge {
             kind: StateBadgeKind::Created,
@@ -521,7 +505,7 @@ mod tests {
         .expect("an open quest")
     }
 
-    /// R404, R1854002: an open quest in words, its progress after it, and the cost its play must have where it names one.
+    /// R404, R1854002
     #[test]
     fn r404_an_open_quest_says_its_goal_and_progress() {
         let en = Words::new(Locale::En);
@@ -533,8 +517,7 @@ mod tests {
         );
     }
 
-    /// R1854000: a staged quest's words: complete once every stage is done, else the stage it stands at, and nothing
-    /// for a line with no stages.
+    /// R1854000: a staged quest's words: complete when every stage is done, else its current stage.
     #[test]
     fn r1854000_a_staged_quests_words_are_complete_or_its_stage() {
         let en = Words::new(Locale::En);
@@ -551,7 +534,7 @@ mod tests {
         assert_eq!(stage_words(en, &[]), "");
     }
 
-    /// E39, R432, R671: each enchantment in words, Classic #55's swap a Radiant Book's on a Radiant card.
+    /// E39, R432, R671
     #[test]
     fn r432_each_enchantment_in_words() {
         let en = Words::new(Locale::En);
@@ -580,8 +563,7 @@ mod tests {
         );
     }
 
-    /// R1852003, R1852005, R1839001: a Starship's words before and after it launches, and a Dormant card's
-    /// countdown: none, one turn left, or more.
+    /// R1852003, R1852005, R1839001: Starship words before and after launch; Dormant countdown.
     #[test]
     fn r1839001_a_starships_and_a_dormant_cards_words() {
         let en = Words::new(Locale::En);
@@ -605,7 +587,6 @@ mod tests {
         );
     }
 
-    /// R383: an Animated card's words, standing as a Unit or going back to its lane.
     #[test]
     fn r383_an_animated_cards_words() {
         let en = Words::new(Locale::En);
@@ -619,7 +600,6 @@ mod tests {
         );
     }
 
-    /// E39: each distinct enchantment once, in order; a badge's data is its pairs, by key.
     #[test]
     fn each_enchantment_once_and_a_badges_data_by_key() {
         let list = [

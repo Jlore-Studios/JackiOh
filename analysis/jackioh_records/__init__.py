@@ -383,6 +383,9 @@ PASS2_COLUMNS = {
     "flags": "object",
     "half_flags": "object",
     "status": "str",
+    "first_failure_seed": "str",
+    "first_failure_seat": "str",
+    "first_failure_message": "str",
 }
 
 # The numbers a pass-2 entry carries, as the column they sum into and the key the sweep writes them under.
@@ -413,6 +416,20 @@ def _pass2_entry(tier: str, entry: dict) -> tuple[tuple[str, str, str], dict]:
         for column, name in PASS2_NUMBERS.items()
     }
     return (entry["defId"], tier, face), numbers
+
+
+def _pass2_failure(failure) -> tuple[str, str, str]:
+    """A pass-2 line's `firstFailure` as (seed, seat, message), each "" when there is none or it has no error."""
+    if failure is None:
+        return ("", "", "")
+    if not isinstance(failure, dict):
+        raise ValueError("firstFailure is not an object")
+    error = failure.get("error")
+    if error is None:
+        error = {}
+    if not isinstance(error, dict):
+        raise ValueError("firstFailure's error is not an object")
+    return (failure["seed"], error.get("seat", ""), error.get("message", ""))
 
 
 def _pass2_mean(totals: dict) -> float:
@@ -462,10 +479,16 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
     playable_turns, plays, errors, timeouts, raw_timeouts, eval_delta_sum, eval_delta_count, eval_delta_mean
     (NaN with no plays), losing_plays, flags (what pass 2's numbers raise at ban strength: `error`, `timeout`,
     `neverPlayed`, `selfHarm`, `selfKill`, in the sweep's order), half_flags (the same at half strength,
-    which keeps a card on the watch list) and status: `banned` (a flag), else `watched` (cleared of a ban,
+    which keeps a card on the watch list), status and, for display only, first_failure_seed,
+    first_failure_seat and first_failure_message. Status: `banned` (a flag), else `watched` (cleared of a ban,
     a half flag keeps it watched), else `unswept` (never affordable in these games: no evidence either
     way), else `cleared`. The status reads pass 2 alone; `cargo jackioh sweep --report` over the pass-1
     files too is the verdict of record (a pass-1 error or timeout also bans, pass-1 half flags also watch).
+
+    The three `first_failure_*` columns belong to the line that forced the card and are "" for a filler-only
+    row, a line with no failed game and an older slice: the seed of that line's first game that erred (else
+    its first that timed out) and its first error's seat and message, if it has one, to trace that game.
+    They are display only: no flag and no status reads them, and a message may vary with the clock.
 
     Pass-1 lines are skipped, so the files of a whole sweep may be named together. A blank line is
     skipped; a line that is neither, or a second line forcing a card, tier and face an earlier one forced,
@@ -476,6 +499,7 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
     rules = ai_sweep()
     totals: dict[tuple[str, str, str], dict] = {}
     where: dict[tuple[str, str, str], str] = {}
+    failures: dict[tuple[str, str, str], tuple[str, str, str]] = {}
     for path in paths:
         with open(path, encoding="utf-8") as lines:
             for number, line in enumerate(lines, start=1):
@@ -492,6 +516,7 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
                         raise ValueError("neither a pass-1 nor a pass-2 line")
                     forced, tier = parsed["forced"], parsed["tier"]
                     entries = [_pass2_entry(tier, entry) for entry in parsed["cards"]]
+                    failure = _pass2_failure(parsed.get("firstFailure"))
                 except (KeyError, TypeError, ValueError) as error:
                     raise ValueError(f"{here}: not a sweep result ({error!r})") from error
                 face = next((key[2] for key, _ in entries if key[0] == forced), "base")
@@ -500,6 +525,7 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
                     named = tier if face == "base" else f"{tier} ({face})"
                     raise ValueError(f"{here}: {forced} at {named} is also at {where[key]}")
                 where[key] = here
+                failures[key] = failure
                 for entry_key, numbers in entries:
                     total = totals.setdefault(entry_key, dict.fromkeys(PASS2_NUMBERS, 0))
                     for column, value in numbers.items():
@@ -528,6 +554,13 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
                 "flags": flags,
                 "half_flags": half_flags,
                 "status": status,
+                **dict(
+                    zip(
+                        ("first_failure_seed", "first_failure_seat", "first_failure_message"),
+                        failures.get((card, tier, face), ("", "", "")),
+                        strict=True,
+                    )
+                ),
             }
         )
     return pd.DataFrame(rows, columns=list(PASS2_COLUMNS)).astype(PASS2_COLUMNS)

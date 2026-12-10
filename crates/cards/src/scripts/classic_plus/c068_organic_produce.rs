@@ -48,18 +48,12 @@ pub fn script_v0_6_4c() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const PRODUCE: &str = "classicplus-068";
     const TREE: &str = "classicplus-063"; // Fruit Tree: no Fruit (R1837000).
     const FIG: &str = "core-047"; // Fig of Life: a Spell, Fruit
     const TRAP: &str = "core-041"; // Sheepish: no Fruit tag
-    const FILLER: &str = "core-005";
 
     /// The Fruit query's ids, Organic Produce left out.
     fn fruit_pool() -> Vec<String> {

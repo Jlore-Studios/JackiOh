@@ -28,14 +28,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
+    use crate::testing::*;
 
     const WALL: &str = "stand-in (1) 1/5";
-    /// Stockpile: kept in hand, so no turn ends by itself.
-    const FILLER: &str = "core-005";
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
@@ -83,6 +78,18 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn it_may_be_given_to_an_enemy_unit() {
+            let mut s = board(true);
+            let theirs = s.unit_at(P2, 1).id;
+            s.play(ID, pick::targets(pick::id(&theirs)));
+            assert!(joyful(&s, &theirs));
+            assert!(
+                !joyful(&s, &s.unit_at(P1, 1).id),
+                "the caster's own Unit gets nothing"
+            );
+        }
 
         #[test]
         fn r5237001_holds_through_the_casters_next_turn_and_ends_as_their_second_starts() {

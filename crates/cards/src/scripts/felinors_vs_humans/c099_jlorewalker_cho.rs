@@ -52,12 +52,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
-
-    use crate::weapon_board;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SPELL: &str = "stand-in (0) Spell";
     const UNIT: &str = "stand-in (0) 1/1";
@@ -96,8 +91,57 @@ mod tests {
         s
     }
 
+    /// C+ #21 Whirlwind, which FvH #110 Lord Jakrov's Death casts (R70).
+    const WHIRLWIND: &str = "classicplus-021";
+    const JAKROV: &str = "felinorsvshumans-110";
+
+    /// R70: a Spell cast, not played from the hand, is copied too, Radiant on the Radiant face.
+    fn a_cast_spell_is_copied(radiant: bool) {
+        let mut s = weapon_board(
+            "fvh099-cast",
+            json!({
+                "field": [{ "def": ID, "radiant": radiant }, JAKROV],
+                "hand": [HIT_JOB],
+                "library": [],
+                "mana": 10,
+            }),
+            json!({ "hand": [SPELL], "mana": 10 }),
+        );
+        let jakrov = s.unit_at(P1, 2);
+        s.play(HIT_JOB, pick::targets(pick::instance(&jakrov)));
+        s.expect_in_zone(&jakrov, "graveyard");
+        assert_eq!(
+            copies(&s, WHIRLWIND),
+            [(radiant, true)],
+            "Jakrov's Death cast a Whirlwind"
+        );
+        assert_eq!(copies(&s, HIT_JOB), [(radiant, true)]);
+    }
+
+    /// Two Chos each shuffle a copy of the one Spell.
+    fn two_chos_make_two_copies(radiant: bool) {
+        let cho = json!({ "def": ID, "radiant": radiant });
+        let mut s = weapon_board(
+            "fvh099-two",
+            json!({ "field": [cho.clone(), cho], "hand": [SPELL], "library": [], "mana": 10 }),
+            json!({ "hand": [SPELL], "mana": 10 }),
+        );
+        s.play(SPELL, json!({}));
+        assert_eq!(copies(&s, SPELL), [(radiant, true), (radiant, true)]);
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r70_a_cast_spell_is_copied() {
+            a_cast_spell_is_copied(false);
+        }
+
+        #[test]
+        fn two_chos_each_shuffle_a_copy() {
+            two_chos_make_two_copies(false);
+        }
 
         #[test]
         fn r5260001_your_spell_shuffles_a_copy_with_cast_on_draw_into_your_deck() {
@@ -144,6 +188,16 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r70_a_cast_spell_is_copied_radiant() {
+            a_cast_spell_is_copied(true);
+        }
+
+        #[test]
+        fn two_chos_make_two_radiant_copies() {
+            two_chos_make_two_copies(true);
+        }
 
         #[test]
         fn r5260001_your_spell_shuffles_a_radiant_copy_with_cast_on_draw_into_your_deck() {

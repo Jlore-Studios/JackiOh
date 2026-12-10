@@ -3,7 +3,7 @@
 // open (`inbox/desktop.ts`), this browser's own setting; and a server with no mailer (`emailAvailable` false)
 // offers no email, saying where JackiOh tells the player instead.
 
-import { useEffect, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 
 import { t } from "../i18n/i18n.ts";
 import { desktopOn, desktopSupported, disableDesktop, enableDesktop } from "../inbox/desktop.ts";
@@ -20,6 +20,9 @@ import "./daily.css";
 export function NotificationSettings(): ReactElement {
   const [settings, setSettings] = useState<DailySettings | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloading, setReloading] = useState(false);
+  /** #5925: a read already out when Try again is pressed sends no second one. */
+  const readOut = useRef(false);
   const [pushOn, setPushOn] = useState(false);
   const { busy, error, act } = useAct();
   const [homeScreen] = useState(needsHomeScreen);
@@ -29,16 +32,28 @@ export function NotificationSettings(): ReactElement {
   /** The browser said no when asked for its permission. */
   const [desktopRefused, setDesktopRefused] = useState(false);
 
-  useEffect(() => {
-    let canceled = false;
+  /** #5925: re-reads just the settings; a success shows the toggles and drops the alert. */
+  const reload = useCallback((): void => {
+    if (readOut.current) return;
+    readOut.current = true;
+    setReloading(true);
     attempt(getDailySettings).then(
       (answer) => {
-        if (!canceled) setSettings(answer);
+        setSettings(answer);
+        setLoadError(null);
       },
       (cause: unknown) => {
-        if (!canceled) setLoadError(messageOf(cause));
+        setLoadError(messageOf(cause));
       },
-    );
+    ).finally(() => {
+      readOut.current = false;
+      setReloading(false);
+    });
+  }, []);
+
+  useEffect(() => {
+    let canceled = false;
+    reload();
     pushOnHere().then(
       (on) => {
         if (!canceled) setPushOn(on);
@@ -48,7 +63,7 @@ export function NotificationSettings(): ReactElement {
     return () => {
       canceled = true;
     };
-  }, []);
+  }, [reload]);
 
   const toggleEmail = (on: boolean): void => {
     act(async () => {
@@ -85,9 +100,22 @@ export function NotificationSettings(): ReactElement {
       </h2>
       {settings === null && loadError === null ? <Skeleton variant="rows" label={t("Loading your notification settings…")} /> : null}
       {loadError === null ? null : (
-        <p className="notice" role="alert">
-          {t(loadError)}
-        </p>
+        <>
+          <p className="notice" role="alert">
+            {t(loadError)}
+          </p>
+          <div className="row">
+            <button
+              type="button"
+              className="button-primary"
+              data-testid={dailyTestid.settingsRetry}
+              disabled={reloading}
+              onClick={reload}
+            >
+              {t("Try again")}
+            </button>
+          </div>
+        </>
       )}
       {settings === null ? null : (
         <div className="daily-settings">

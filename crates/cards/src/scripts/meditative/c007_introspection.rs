@@ -97,21 +97,14 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const INTROSPECTION: &str = "meditative-007";
     // A plain 14/14 with no text: Midrange Menace would heal itself to full and hide the heal.
     const GENN: &str = "classic-086";
-    const FODDER: &str = "core-015"; // Me and Mr Token
-    const FILLER: &str = "core-005"; // Stockpile
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const CHEAP: &str = "core-010"; // Rapid Replenish
-    const DIVIDEND: &str = "core-024"; // Efficiency Dividend
+    const FODDER: &str = "core-015";
+    const CHEAP: &str = "core-010";
+    const DIVIDEND: &str = "core-024";
 
     fn mods(s: &Scenario) -> Vec<i32> {
         s.hand(P1).iter().map(|card| card.cost_mod).collect()

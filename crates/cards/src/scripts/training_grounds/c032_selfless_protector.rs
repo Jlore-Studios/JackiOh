@@ -36,15 +36,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
+    const VANILLA: &str = "core-008";
     const WARDED: &str = "stand-in (1) 4/4 Immune to Spells";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const PLAGUE_NUKE: &str = "classic-043"; // Plague Nuke: Destroy all Units.
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself.
 
     fn board(radiant: bool, mine: Value, hand: Value) -> Scenario {
         let mut field = vec![json!({ "def": ID, "radiant": radiant, "lane": 1 })];
@@ -101,14 +97,7 @@ mod tests {
             // Immune to Spells, it stood through the Spell; an Indestructible one would stand too but is
             // Immutable, which keeps the Protector's grant off it (R4353000, R5113000).
             assert!(shielded(&s, &warded), "the immune one stood through the check");
-            let granted: Vec<String> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::KeywordGranted { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let granted: Vec<String> = collect_events!(s.last_events(), GameEvent::KeywordGranted { instance_id, .. } => instance_id.clone());
             assert!(!granted.contains(&dying), "{granted:?}");
         }
 

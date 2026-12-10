@@ -1,7 +1,8 @@
 //! SPEC §8.14 FvH #181 Plagiarized: Social Engineer, a frozen copy of IA #138 (R2195003, R4577000, FV4; §8.13).
 //! A copy, not a re-export, so later IA patches do not move it.
-//! The Cry picks the enemy half of `swapControl` (R4590003): a random enemy Unit on the base face (R60,
-//! `ctx.rng`), the highest Attack on the Radiant face, ties at random. No enemy Unit, nothing happens. Both
+//! The Cry picks the enemy half of `swapControl` (R4590003) among the enemy Units not slumbering
+//! (R1839000): a random one on the base face (R60, `ctx.rng`), the highest Attack on the Radiant face, ties
+//! at random. No enemy Unit, nothing happens. Both
 //! move at once by R15 and are summoning sick (R171).
 
 use jackioh_engine::effects::swap_control;
@@ -52,10 +53,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const WEAK: &str = "stand-in (1) 2/2 R4/4";
     const STRONG: &str = "stand-in (3) 6/6 R12/12";

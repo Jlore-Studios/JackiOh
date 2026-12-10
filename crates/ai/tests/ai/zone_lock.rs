@@ -9,26 +9,22 @@ use super::support::{AI, HUMAN, ai_options, close, is_legal, register_cards, sce
 
 const SHOWDOWN: &str = "meditative-098";
 
-/// A (1) 4/4 with no text.
 const VANILLA: &str = "core-008";
 
 const DECK: [&str; 3] = ["core-008", "core-011", "core-020"];
 
-/// The player's six cards (#5246).
 const SIX: [&str; 6] = [
     "core-019", "core-019", "core-008", "core-011", "core-020", "core-008",
 ];
 
-/// No 1-cost card: a Trade is free (R1838000), so a drawn 1-drop must not decide the spot.
+/// No 1-cost card: a Trade is free (R1838000).
 const LIB: [&str; 3] = ["core-019", "core-020", "core-019"];
 
-/// The evaluation with the Lock term off and every other weight `AI_EVAL`'s.
 const OFF: EvalWeights = EvalWeights {
     enemy_zone_lock: 0.0,
     ..AI_EVAL
 };
 
-/// `n` copies of a (1) Spell, a hand the evaluation reads by its size alone.
 fn hand(n: usize) -> Value {
     json!(vec!["core-005"; n])
 }
@@ -59,12 +55,10 @@ fn eval(state: &GameState, seat: PlayerId, w: &EvalWeights) -> f64 {
     evaluate(state, seat, NextSwing::Enemy, w)
 }
 
-/// The price of one lost play.
 fn lost_play() -> f64 {
     AI_EVAL.enemy_zone_lock * AI_EVAL.next_turn_mana
 }
 
-/// Each side holds a hand, the board is empty and nothing is Locked.
 fn plain() -> GameState {
     board(
         json!({ "hand": hand(2), "library": DECK }),
@@ -73,7 +67,7 @@ fn plain() -> GameState {
 }
 
 /// The AI's turn after it cast Showdown on lane 2 from 1 crystal, against `n` cards. Its unit in lane 1 can
-/// still attack, so the turn does not end by itself (§2.5) and the player draws nothing yet.
+/// still attack, so the turn does not end by itself (§2.5).
 fn after_showdown(n: usize) -> GameState {
     register_cards();
     let mut s = scenario(json!({
@@ -120,7 +114,6 @@ fn r5353000_a_lock_on_an_occupied_zone_loses_no_play() {
         0,
         "only the occupied zones are Locked"
     );
-    // Room in lanes 3, 4 and 5, open in lane 5 alone: two plays expected, one lost.
     assert_eq!(locked_unit_plays(&locked(&b, HUMAN, &[1, 2, 3, 4]), HUMAN), 1);
 }
 
@@ -141,7 +134,6 @@ fn r5353000_a_single_lock_counts_only_when_room_runs_short() {
         );
         locked(&b, HUMAN, &[4])
     };
-    // Room in lanes 4 and 5, open in lane 5 alone.
     assert_eq!(
         locked_unit_plays(&crowded(3), HUMAN),
         1,
@@ -277,8 +269,8 @@ fn r5353000_an_opponent_turn_under_way_is_not_priced() {
     assert_eq!(eval(&under_way, AI, &AI_EVAL), eval(&under_way, AI, &OFF));
 }
 
-/// The decisions of the AI's turn from `s` at both budgets on two seeds, each checked legal, none a
-/// fallback and no simulation panicking; `played` is told whether any decision played `card`.
+/// The decisions of the AI's turn from `s` at both budgets on two seeds, each checked legal, none a fallback
+/// and no simulation panicking; `played` is told whether any decision played `card`.
 fn each_turn(s: &Scenario, card: &str, played: impl Fn(bool, &str)) {
     for budget in [AI_GATE_BUDGET, AI_BUDGET] {
         for seed in ["assault-a", "assault-b"] {

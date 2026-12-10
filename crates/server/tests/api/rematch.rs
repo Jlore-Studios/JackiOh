@@ -22,7 +22,7 @@ use jackioh_server::db::fake::{CallOutcome, FakeTables};
 use jackioh_server::db::store::{DailyGameRow, MatchSeat, QueueMode, StartMatchInput, StoreError};
 use jackioh_shared::host::daily::{DailyBoard, DailyClock};
 
-use crate::support::common::real_decks;
+use crate::support::common::{real_decks, seat_loadout};
 use crate::support::deps::{add_user, call, test_app};
 use crate::support::store::{fake_lock, from, q, to_json};
 
@@ -81,6 +81,17 @@ async fn finished_match(app: &App, id: &str, p1: &str, p2: &str, extra: Value) -
     }
     q!(app, matches_create(&from(row.clone())));
     row
+}
+
+/// A fresh app with the active, 1000-rated `a` and `b` of `names(tag)` and their finished match (its row
+/// `extra` overrides): the app, the two ids, the match id, the two tokens and the row.
+async fn finished_pair(tag: &str, extra: Value) -> (Arc<App>, String, String, String, String, String, Value) {
+    let app = test_app().await;
+    let (a, b, finished) = names(tag);
+    let token_a = active_profile(&app, &a, 1000.0).await;
+    let token_b = active_profile(&app, &b, 1000.0).await;
+    let row = finished_match(&app, &finished, &a, &b, extra).await;
+    (app, a, b, finished, token_a, token_b, row)
 }
 
 async fn paired_tickets(app: &App, match_id: &str, profiles: [&str; 2], mode: &str) {
@@ -314,11 +325,8 @@ mod r672_double_or_nothing {
 
     #[tokio::test(start_paused = true)]
     async fn r672_a_double_from_an_unranked_match_is_refused() {
-        let app = test_app().await;
-        let (a, b, finished) = names("double-unranked");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        active_profile(&app, &b, 1000.0).await;
-        finished_match(&app, &finished, &a, &b, json!({ "ranked": false })).await;
+        let (app, _, _, finished, token_a, _, _) =
+            finished_pair("double-unranked", json!({ "ranked": false })).await;
 
         let (code, body) = offer(&app, &token_a, &finished, STAKE_DOUBLE).await;
         assert_eq!(code, 422);
@@ -335,11 +343,7 @@ mod rematch_offers {
 
     #[tokio::test(start_paused = true)]
     async fn upserts_one_seats_offer_and_reports_both_seats_offers_back() {
-        let app = test_app().await;
-        let (a, b, finished) = names("upserts");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        let token_b = active_profile(&app, &b, 1000.0).await;
-        finished_match(&app, &finished, &a, &b, json!({})).await;
+        let (app, _, _, finished, token_a, token_b, _) = finished_pair("upserts", json!({})).await;
 
         assert_eq!(offer(&app, &token_a, &finished, STAKE_NORMAL).await.1["matchId"], Value::Null);
 
@@ -356,11 +360,7 @@ mod rematch_offers {
     #[tokio::test(start_paused = true)]
     async fn matching_offers_create_exactly_one_match_with_the_finished_decks_a_fresh_seed_and_swapped_seats()
     {
-        let app = test_app().await;
-        let (a, b, finished_id) = names("matching");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        let token_b = active_profile(&app, &b, 1000.0).await;
-        let finished = finished_match(&app, &finished_id, &a, &b, json!({})).await;
+        let (app, a, b, finished_id, token_a, token_b, finished) = finished_pair("matching", json!({})).await;
         paired_tickets(&app, &finished_id, [&a, &b], "bo1").await;
 
         assert_eq!(offer(&app, &token_a, &finished_id, STAKE_NORMAL).await.1["matchId"], Value::Null);
@@ -388,11 +388,7 @@ mod rematch_offers {
 
     #[tokio::test(start_paused = true)]
     async fn the_reaper_sweeps_an_offer_that_made_a_game_once_its_window_has_passed() {
-        let app = test_app().await;
-        let (a, b, finished) = names("swept-made");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        let token_b = active_profile(&app, &b, 1000.0).await;
-        finished_match(&app, &finished, &a, &b, json!({})).await;
+        let (app, a, b, finished, token_a, token_b, _) = finished_pair("swept-made", json!({})).await;
         paired_tickets(&app, &finished, [&a, &b], "bo1").await;
         offer(&app, &token_a, &finished, STAKE_NORMAL).await;
         let (_, created) = offer(&app, &token_b, &finished, STAKE_NORMAL).await;
@@ -414,11 +410,7 @@ mod rematch_offers {
 
     #[tokio::test(start_paused = true)]
     async fn the_reaper_sweeps_an_unanswered_offer_nobody_looks_up_again() {
-        let app = test_app().await;
-        let (a, b, finished) = names("swept-unanswered");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        active_profile(&app, &b, 1000.0).await;
-        finished_match(&app, &finished, &a, &b, json!({})).await;
+        let (app, _, _, finished, token_a, _, _) = finished_pair("swept-unanswered", json!({})).await;
         offer(&app, &token_a, &finished, STAKE_NORMAL).await;
         assert_eq!(rematch_offer_count(&app), 1);
 
@@ -430,11 +422,7 @@ mod rematch_offers {
 
     #[tokio::test(start_paused = true)]
     async fn a_double_or_nothing_both_seats_want_is_ranked_with_stakes_on_its_row() {
-        let app = test_app().await;
-        let (a, b, finished) = names("double-wanted");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        let token_b = active_profile(&app, &b, 1000.0).await;
-        finished_match(&app, &finished, &a, &b, json!({})).await;
+        let (app, a, b, finished, token_a, token_b, _) = finished_pair("double-wanted", json!({})).await;
         paired_tickets(&app, &finished, [&a, &b], "bo1").await;
 
         offer(&app, &token_a, &finished, STAKE_DOUBLE).await;
@@ -447,11 +435,7 @@ mod rematch_offers {
 
     #[tokio::test(start_paused = true)]
     async fn mismatched_stakes_create_nothing() {
-        let app = test_app().await;
-        let (a, b, finished) = names("mismatched");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        let token_b = active_profile(&app, &b, 1000.0).await;
-        finished_match(&app, &finished, &a, &b, json!({})).await;
+        let (app, _, _, finished, token_a, token_b, _) = finished_pair("mismatched", json!({})).await;
 
         assert_eq!(offer(&app, &token_a, &finished, STAKE_NORMAL).await.1["matchId"], Value::Null);
         assert_eq!(offer(&app, &token_b, &finished, STAKE_DOUBLE).await.1["matchId"], Value::Null);
@@ -460,11 +444,8 @@ mod rematch_offers {
 
     #[tokio::test(start_paused = true)]
     async fn an_all_random_rematch_deals_fresh_decks_from_the_new_seed() {
-        let app = test_app().await;
-        let (a, b, finished_id) = names("random-rematch");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        let token_b = active_profile(&app, &b, 1000.0).await;
-        let finished = finished_match(&app, &finished_id, &a, &b, json!({})).await;
+        let (app, a, b, finished_id, token_a, token_b, finished) =
+            finished_pair("random-rematch", json!({})).await;
         paired_tickets(&app, &finished_id, [&a, &b], "random").await;
 
         offer(&app, &token_a, &finished_id, STAKE_NORMAL).await;
@@ -485,11 +466,7 @@ mod rematch_offers {
 
     #[tokio::test(start_paused = true)]
     async fn r1372_an_all_random_rematch_leans_the_deck_of_exactly_the_seat_whose_offer_asked() {
-        let app = test_app().await;
-        let (a, b, finished_id) = names("lean-rematch");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        let token_b = active_profile(&app, &b, 1000.0).await;
-        finished_match(&app, &finished_id, &a, &b, json!({})).await;
+        let (app, a, b, finished_id, token_a, token_b, _) = finished_pair("lean-rematch", json!({})).await;
         paired_tickets(&app, &finished_id, [&a, &b], "random").await;
         // R1372: the death screen learns the rematch's mode, to offer the lean beside All Random only.
         assert_eq!(status(&app, &token_a, &finished_id).await.1["mode"], "random");
@@ -513,11 +490,7 @@ mod rematch_offers {
     #[tokio::test(start_paused = true)]
     async fn r924000_an_all_random_rematch_leans_each_seat_on_the_set_its_latest_offer_picked() {
         use jackioh_engine::SetName;
-        let app = test_app().await;
-        let (a, b, finished_id) = names("pick-rematch");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        let token_b = active_profile(&app, &b, 1000.0).await;
-        finished_match(&app, &finished_id, &a, &b, json!({})).await;
+        let (app, a, b, finished_id, token_a, token_b, _) = finished_pair("pick-rematch", json!({})).await;
         paired_tickets(&app, &finished_id, [&a, &b], "random").await;
 
         let (code, _) = pick_offer(&app, &token_a, &finished_id, "Boss").await;
@@ -540,11 +513,7 @@ mod rematch_offers {
 
     #[tokio::test(start_paused = true)]
     async fn r1372_a_best_of_1_rematch_replays_its_decks_whatever_an_offer_asks() {
-        let app = test_app().await;
-        let (a, b, finished_id) = names("lean-bo1");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        let token_b = active_profile(&app, &b, 1000.0).await;
-        let finished = finished_match(&app, &finished_id, &a, &b, json!({})).await;
+        let (app, a, b, finished_id, token_a, token_b, finished) = finished_pair("lean-bo1", json!({})).await;
         paired_tickets(&app, &finished_id, [&a, &b], "bo1").await;
         assert_eq!(status(&app, &token_a, &finished_id).await.1["mode"], "bo1");
 
@@ -569,11 +538,7 @@ mod rematch_offers {
 
     #[tokio::test(start_paused = true)]
     async fn r2685000_an_offer_outside_the_matchs_window_records_nothing() {
-        let app = test_app().await;
-        let (a, b, finished) = names("r2685-late");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        let token_b = active_profile(&app, &b, 1000.0).await;
-        finished_match(&app, &finished, &a, &b, json!({})).await;
+        let (app, _, _, finished, token_a, token_b, _) = finished_pair("r2685-late", json!({})).await;
 
         // A offered inside the window; one millisecond past it B's offer is the first the server reads: it
         // lapses silently, so no game is made and A's offer is gone.
@@ -601,11 +566,7 @@ mod rematch_offers {
 
     #[tokio::test(start_paused = true)]
     async fn r2685000_mismatched_offers_cannot_extend_the_window_from_the_matchs_end() {
-        let app = test_app().await;
-        let (a, b, finished) = names("r2685-refresh");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        let token_b = active_profile(&app, &b, 1000.0).await;
-        finished_match(&app, &finished, &a, &b, json!({})).await;
+        let (app, a, b, finished, token_a, token_b, _) = finished_pair("r2685-refresh", json!({})).await;
         paired_tickets(&app, &finished, [&a, &b], "bo1").await;
         let minutes = |count: u64| Duration::from_secs(60 * count);
 
@@ -669,11 +630,7 @@ mod rematch_creation_guards {
 
     #[tokio::test(start_paused = true)]
     async fn flags_the_seats_only_once_the_row_exists_which_the_foreign_key_demands() {
-        let app = test_app().await;
-        let (a, b, finished) = names("fk-order");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        let token_b = active_profile(&app, &b, 1000.0).await;
-        finished_match(&app, &finished, &a, &b, json!({})).await;
+        let (app, a, b, finished, token_a, token_b, _) = finished_pair("fk-order", json!({})).await;
         paired_tickets(&app, &finished, [&a, &b], "bo1").await;
 
         offer(&app, &token_a, &finished, STAKE_NORMAL).await;
@@ -700,11 +657,7 @@ mod rematch_creation_guards {
 
     #[tokio::test(start_paused = true)]
     async fn refuses_with_409_when_a_seat_found_another_game_creating_nothing() {
-        let app = test_app().await;
-        let (a, b, finished) = names("seat-taken");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        let token_b = active_profile(&app, &b, 1000.0).await;
-        finished_match(&app, &finished, &a, &b, json!({})).await;
+        let (app, a, b, finished, token_a, token_b, _) = finished_pair("seat-taken", json!({})).await;
         q!(app, profiles_set_in_match(&a, Some("match-elsewhere")));
 
         offer(&app, &token_a, &finished, STAKE_NORMAL).await;
@@ -718,11 +671,7 @@ mod rematch_creation_guards {
 
     #[tokio::test(start_paused = true)]
     async fn a_ranked_rematch_can_itself_spawn_a_double_while_an_unranked_rematch_stays_undoubled() {
-        let app = test_app().await;
-        let (a, b, finished) = names("chained");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        let token_b = active_profile(&app, &b, 1000.0).await;
-        finished_match(&app, &finished, &a, &b, json!({})).await;
+        let (app, a, b, finished, token_a, token_b, _) = finished_pair("chained", json!({})).await;
         paired_tickets(&app, &finished, [&a, &b], "bo1").await;
 
         offer(&app, &token_a, &finished, STAKE_NORMAL).await;
@@ -786,11 +735,8 @@ mod rematch_refusals {
 
     #[tokio::test(start_paused = true)]
     async fn an_unfinished_match_gets_422() {
-        let app = test_app().await;
-        let (a, b, finished) = names("unfinished");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        active_profile(&app, &b, 1000.0).await;
-        finished_match(&app, &finished, &a, &b, json!({ "status": "live", "finishedAt": null })).await;
+        let (app, _, _, finished, token_a, _, _) =
+            finished_pair("unfinished", json!({ "status": "live", "finishedAt": null })).await;
 
         let (code, refused) = offer(&app, &token_a, &finished, STAKE_NORMAL).await;
         assert_eq!(code, 422);
@@ -799,11 +745,7 @@ mod rematch_refusals {
 
     #[tokio::test(start_paused = true)]
     async fn a_series_game_is_refused_whatever_its_status() {
-        let app = test_app().await;
-        let (a, b, finished) = names("series-game");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        active_profile(&app, &b, 1000.0).await;
-        finished_match(&app, &finished, &a, &b, json!({})).await;
+        let (app, a, b, finished, token_a, _, _) = finished_pair("series-game", json!({})).await;
         let trio = |name: &str| {
             json!({
                 "name": name,
@@ -851,11 +793,7 @@ mod rematch_refusals {
 
     #[tokio::test(start_paused = true)]
     async fn a_daily_matchs_status_is_409_daily() {
-        let app = test_app().await;
-        let (a, b, finished) = names("daily-status");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        active_profile(&app, &b, 1000.0).await;
-        finished_match(&app, &finished, &a, &b, json!({})).await;
+        let (app, a, b, finished, token_a, _, _) = finished_pair("daily-status", json!({})).await;
         let now = now_ms();
         q!(
             app,
@@ -885,11 +823,7 @@ mod rematch_refusals {
 
     #[tokio::test(start_paused = true)]
     async fn a_bad_stakes_value_is_a_400() {
-        let app = test_app().await;
-        let (a, b, finished) = names("bad-stakes");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        active_profile(&app, &b, 1000.0).await;
-        finished_match(&app, &finished, &a, &b, json!({})).await;
+        let (app, _, _, finished, token_a, _, _) = finished_pair("bad-stakes", json!({})).await;
 
         let (code, _) = offer(&app, &token_a, &finished, 3).await;
         assert_eq!(code, 400);
@@ -1059,11 +993,7 @@ mod r1442_rematch_signals {
 
     #[tokio::test(start_paused = true)]
     async fn r1442_an_offer_marks_its_seat_offered_and_the_offer_that_makes_the_rematch_accepted() {
-        let app = test_app().await;
-        let (a, b, finished) = names("signals");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        let token_b = active_profile(&app, &b, 1000.0).await;
-        finished_match(&app, &finished, &a, &b, json!({})).await;
+        let (app, a, b, finished, token_a, token_b, _) = finished_pair("signals", json!({})).await;
         paired_tickets(&app, &finished, [&a, &b], "bo1").await;
         {
             let mut data = fake_lock(&app).await;
@@ -1106,11 +1036,7 @@ mod r890000_a_seat_taken_mid_start {
 
     #[tokio::test(start_paused = true)]
     async fn r890000_seat_taken_mid_start_voids_the_rematch() {
-        let app = test_app().await;
-        let (a, b, finished) = names("seat-race");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        let token_b = active_profile(&app, &b, 1000.0).await;
-        finished_match(&app, &finished, &a, &b, json!({})).await;
+        let (app, a, b, finished, token_a, token_b, _) = finished_pair("seat-race", json!({})).await;
         offer(&app, &token_a, &finished, STAKE_NORMAL).await;
 
         // The loser finds another game between the rematch's start and its flags: the second seat claim
@@ -1144,11 +1070,7 @@ mod a_failed_seat_flag_write {
 
     #[tokio::test(start_paused = true)]
     async fn a_failed_seat_flag_write_voids_the_rematch_and_frees_the_offer() {
-        let app = test_app().await;
-        let (a, b, finished) = names("flag-fails");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        let token_b = active_profile(&app, &b, 1000.0).await;
-        finished_match(&app, &finished, &a, &b, json!({})).await;
+        let (app, a, b, finished, token_a, token_b, _) = finished_pair("flag-fails", json!({})).await;
         offer(&app, &token_a, &finished, STAKE_NORMAL).await;
 
         fake_lock(&app).await.on_call = Some(Arc::new(|method: &str| {
@@ -1311,22 +1233,6 @@ mod r1638000_a_rematch_across_a_patch {
 mod r1834002_a_rematch_keeps_the_slots {
     use super::*;
 
-    fn seat(table: &str, field: &str, card_back: &str, foil: &str) -> Value {
-        json!({
-            "table": table,
-            "field": field,
-            "cardBack": card_back,
-            "foil": foil,
-            "finish": "finish-plain",
-            "border": "border-standard",
-            // R3335000: the four Starship kinds, each its default.
-            "starshipHull": "starship-hull-standard",
-            "starshipLivery": "starship-livery-standard",
-            "starshipTrail": "starship-trail-standard",
-            "starshipPieceSkin": "starship-piece-skin-standard",
-        })
-    }
-
     #[tokio::test(start_paused = true)]
     async fn r1834002_a_rematch_keeps_the_slots() {
         let app = test_app().await;
@@ -1339,8 +1245,8 @@ mod r1834002_a_rematch_keeps_the_slots {
             &a,
             &b,
             json!({ "loadouts": [
-                { "seat": seat("table-felt", "field-rain", "card-back-lacquer", "foil-rainbow"), "cards": [] },
-                { "seat": seat("table-tavern", "field-none", "card-back-standard", "foil-none"), "cards": [] },
+                { "seat": seat_loadout("table-felt", "field-rain", "card-back-lacquer", "foil-rainbow"), "cards": [] },
+                { "seat": seat_loadout("table-tavern", "field-none", "card-back-standard", "foil-none"), "cards": [] },
             ] }),
         )
         .await;
@@ -1367,21 +1273,17 @@ mod r1834002_a_rematch_keeps_the_slots {
         // finished seat's nor the account's, but the default.
         assert_eq!(
             rematch["loadouts"][0]["seat"],
-            seat("table-tavern", "field-none", "card-back-standard", "foil-none")
+            seat_loadout("table-tavern", "field-none", "card-back-standard", "foil-none")
         );
         assert_eq!(
             rematch["loadouts"][1]["seat"],
-            seat("table-felt", "field-rain", "card-back-lacquer", "foil-none")
+            seat_loadout("table-felt", "field-rain", "card-back-lacquer", "foil-none")
         );
     }
 
     #[tokio::test(start_paused = true)]
     async fn r1834002_a_rematch_of_a_match_from_before_loadouts_wears_the_accounts_picks() {
-        let app = test_app().await;
-        let (a, b, finished_id) = names("plain-rematch");
-        let token_a = active_profile(&app, &a, 1000.0).await;
-        let token_b = active_profile(&app, &b, 1000.0).await;
-        finished_match(&app, &finished_id, &a, &b, json!({})).await;
+        let (app, a, b, finished_id, token_a, token_b, _) = finished_pair("plain-rematch", json!({})).await;
         paired_tickets(&app, &finished_id, [&a, &b], "bo1").await;
         let (status, body) = request(
             &app,
@@ -1399,7 +1301,7 @@ mod r1834002_a_rematch_keeps_the_slots {
         let rematch = match_row(&app, &rematch_id).await;
         assert_eq!(
             rematch["loadouts"][0]["seat"],
-            seat("table-wood", "field-none", "card-back-standard", "foil-none")
+            seat_loadout("table-wood", "field-none", "card-back-standard", "foil-none")
         );
     }
 }

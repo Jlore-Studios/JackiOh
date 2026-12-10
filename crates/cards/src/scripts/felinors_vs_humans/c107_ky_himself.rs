@@ -28,10 +28,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::{def_ids, weapon_board};
+    use crate::testing::*;
 
     const MINE: &str = "core-005"; // Stockpile: held by p1.
     const THEIRS: &str = "stand-in (0) 1/1";
@@ -49,6 +46,53 @@ mod tests {
 
     fn first_of(s: &Scenario, player: PlayerId, count: usize) -> Vec<String> {
         def_ids(&s.hand(player)).into_iter().take(count).collect()
+    }
+
+    /// R4586008: two full hands change sides whole, nothing burned, the hand cap being a draw's.
+    fn full_hands_swap_without_burning(radiant: bool) {
+        let mut mine = vec![json!({ "def": ID, "radiant": radiant })];
+        mine.extend((1..HAND_CAP).map(|_| json!(MINE)));
+        let theirs: Vec<Value> = (0..HAND_CAP).map(|_| json!(THEIRS)).collect();
+        let mut s = weapon_board("fvh107-full", json!({ "hand": mine }), json!({ "hand": theirs }));
+        s.play(ID, json!({}));
+        assert_eq!(def_ids(&s.hand(P1)), vec![THEIRS; HAND_CAP as usize], "ten over");
+        assert_eq!(
+            def_ids(&s.hand(P2)),
+            vec![MINE; HAND_CAP as usize - 1],
+            "nine back"
+        );
+        assert_eq!(s.count(GameEventType::Burned), 0, "nothing burned");
+    }
+
+    /// R5238013: a card that joins p1's swapped hand after the swap stays with p1 at the end of the turn.
+    fn a_card_drawn_after_the_swap_stays(radiant: bool) {
+        let mut s = swapped(&format!("fvh107-later-{radiant}"), radiant);
+        let before = ids(&s.hand(P1));
+        run_as(
+            &mut s,
+            jackioh_engine::effects::draw(json_as(json!({ "count": 1 }))),
+            P1,
+        );
+        let later = must(
+            s.hand(P1).into_iter().find(|card| !before.contains(&card.id)),
+            "the card drawn after the swap",
+        );
+        s.end_turn();
+        s.expect_in_zone(&later, "hand");
+        let held = s.card(&later);
+        assert_eq!((held.owner, held.controller), (P1, P1), "it stays with p1");
+        assert_eq!(
+            def_ids(&s.hand(P1))
+                .iter()
+                .filter(|id| id.as_str() == MINE)
+                .count(),
+            3,
+            "two back and the draw"
+        );
+        assert!(
+            s.hand(P1).iter().all(|card| card.def_id != THEIRS),
+            "the swapped cards went back"
+        );
     }
 
     mod base {
@@ -83,6 +127,16 @@ mod tests {
             assert_eq!(first_of(&s, P2, 2), vec![THEIRS; 2]);
             assert_eq!(def_ids(&s.hand(P2)).iter().filter(|id| id.as_str() == THEIRS).count(), 2);
         }
+
+        #[test]
+        fn r4586008_full_hands_swap_without_burning() {
+            full_hands_swap_without_burning(false);
+        }
+
+        #[test]
+        fn r5238013_a_card_that_joins_the_hand_later_stays() {
+            a_card_drawn_after_the_swap_stays(false);
+        }
     }
 
     mod radiant {
@@ -116,6 +170,16 @@ mod tests {
             assert_eq!(crate::upgrade_number(&mut s, ID, "discount"), 2);
             s.play(ID, json!({}));
             assert_eq!(s.hand(P1)[0].cost_mod, -2);
+        }
+
+        #[test]
+        fn r4586008_full_hands_swap_without_burning() {
+            full_hands_swap_without_burning(true);
+        }
+
+        #[test]
+        fn r5238013_a_card_that_joins_the_hand_later_stays() {
+            a_card_drawn_after_the_swap_stays(true);
         }
     }
 }

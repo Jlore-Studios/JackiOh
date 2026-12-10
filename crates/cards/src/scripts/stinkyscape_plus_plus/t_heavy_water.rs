@@ -1,4 +1,5 @@
-//! SPEC §8.15 S++ T-heavy-water Heavy Water (R5681002, R5680002): bounce a permanent, (1) more up to (4).
+//! SPEC §8.15 S++ T-heavy-water Heavy Water (R5680002, R5683001, R5683002, R5681002, R6216000).
+//! Bounce a permanent, (1) more up to (4).
 
 use jackioh_engine::effects::{BoardScope, BounceArgs, TargetSpec, adjacent_permanents_to_aimed, bounce};
 use jackioh_engine::prelude::*;
@@ -64,15 +65,15 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
+    use crate::testing::*;
     use jackioh_engine::effects::{GainResourcesArgs, gain_resources};
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
 
     use super::ID;
 
     const WATER: &str = "stinkyscapeplusplus-t-water";
-    const CREDITS: i32 = 11;
-    const RADIANT_CREDITS: i32 = 22;
+    /// R6216000: a sale's draw from its range.
+    const CREDITS: std::ops::RangeInclusive<i32> = 9..=13;
+    const RADIANT_CREDITS: std::ops::RangeInclusive<i32> = 18..=26;
     const RAISE: i32 = 1;
     const CAP: i32 = 4;
     const TWO: &str = "stand-in (2) 2/2";
@@ -131,27 +132,27 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b18_it_bounces_an_enemy_unit_which_then_costs_1_more() {
+        fn r5681002_it_bounces_an_enemy_unit_which_then_costs_1_more() {
             assert_eq!(bounced_cost(TWO), 2 + RAISE);
         }
 
         #[test]
-        fn b18_a_raise_may_reach_4() {
+        fn r5681002_a_raise_may_reach_4() {
             assert_eq!(bounced_cost(THREE), CAP);
         }
 
         #[test]
-        fn b18_a_card_at_4_takes_no_raise() {
+        fn r5681002_a_card_at_4_takes_no_raise() {
             assert_eq!(bounced_cost(FOUR), CAP);
         }
 
         #[test]
-        fn b18_a_card_above_4_takes_no_raise() {
+        fn r5681002_a_card_above_4_takes_no_raise() {
             assert_eq!(bounced_cost(SIX), 6);
         }
 
         #[test]
-        fn b18_it_bounces_an_enemy_face_up_backrow_card() {
+        fn r692_it_bounces_an_enemy_face_up_backrow_card() {
             let mut s = holding(false, json!({}), json!({ "backrow": [face_up(FIELD_SPELL)] }));
             let target = must(s.backrow(P2, 1), "p2's Field Spell");
             s.play(ID, pick::targets(pick::instance(&target)));
@@ -160,7 +161,7 @@ mod tests {
         }
 
         #[test]
-        fn b18_it_bounces_a_friendly_permanent_to_its_owners_hand() {
+        fn r692_it_bounces_a_friendly_permanent_to_its_owners_hand() {
             let mut s = holding(
                 false,
                 json!({ "field": [TWO], "backrow": [face_up(FIELD_SPELL)] }),
@@ -180,7 +181,7 @@ mod tests {
         }
 
         #[test]
-        fn b18_a_face_down_backrow_card_is_refused() {
+        fn r5683001_a_face_down_backrow_card_is_refused() {
             let trap = json!({ "def": TRAP, "faceUp": false });
             let mut s = holding(false, json!({}), json!({ "field": [TWO], "backrow": [trap] }));
             let set = must(s.backrow(P2, 1), "p2's set Trap");
@@ -191,7 +192,7 @@ mod tests {
         }
 
         #[test]
-        fn b18_a_hero_is_refused() {
+        fn r5683001_a_hero_is_refused() {
             let mut s = holding(false, json!({}), json!({ "field": [TWO] }));
             s.expect_refused(|s| s.play(ID, pick::targets(pick::hero(P2))));
             s.expect_refused(|s| s.play(ID, pick::targets(pick::hero(P1))));
@@ -199,7 +200,7 @@ mod tests {
         }
 
         #[test]
-        fn b18_the_permanents_beside_it_stay() {
+        fn the_permanents_beside_it_stay() {
             let backrow = json!([face_up(FIELD_SPELL), face_up(FIELD_SPELL)]);
             let mut s = holding(
                 false,
@@ -215,16 +216,20 @@ mod tests {
         }
 
         #[test]
-        fn b18_played_it_pays_11_credits() {
+        fn r2250001_played_it_pays_9_to_13_credits() {
             let mut s = holding(false, json!({}), json!({ "field": [TWO] }));
             assert_eq!(credits(&s), None);
             let target = s.unit_at(P2, 1);
             s.play(ID, pick::targets(pick::instance(&target)));
-            assert_eq!(credits(&s), Some(CREDITS));
+            assert!(
+                credits(&s).is_some_and(|paid| CREDITS.contains(&paid)),
+                "{:?}",
+                credits(&s)
+            );
         }
 
         #[test]
-        fn b20_heavy_water_never_rolls_over_every_resource() {
+        fn r5680002_heavy_water_never_rolls_over_every_resource() {
             crate::register_all();
             let rolling = jackioh_engine::resources::resource_def_ids();
             assert!(!rolling.is_empty());
@@ -232,7 +237,7 @@ mod tests {
         }
 
         #[test]
-        fn b20_a_gain_over_every_resource_never_gives_a_water_of_either_kind() {
+        fn r5680002_a_gain_over_every_resource_never_gives_a_water_of_either_kind() {
             for n in 0..ROLL_SEEDS {
                 let seed = format!("spp-heavy-roll-{n}");
                 let mut s = crate::weapon_board(&seed, json!({}), json!({}));
@@ -254,7 +259,7 @@ mod tests {
         }
 
         #[test]
-        fn b20_no_miner_mk1_to_mk5_ever_gains_a_heavy_water() {
+        fn r5680002_no_miner_mk1_to_mk5_ever_gains_a_heavy_water() {
             let mut gained = 0;
             for miner in MINERS {
                 for n in 0..ROLL_SEEDS {
@@ -275,7 +280,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b19_it_bounces_the_unit_and_those_beside_it_each_1_more_with_no_cap() {
+        fn r5683002_it_bounces_the_unit_and_those_beside_it_each_1_more_with_no_cap() {
             let mut s = holding(true, json!({}), json!({ "field": [FOUR, SIX, TWO, THREE] }));
             let target = s.unit_at(P2, 2);
             s.play(ID, pick::targets(pick::instance(&target)));
@@ -290,7 +295,7 @@ mod tests {
         }
 
         #[test]
-        fn b19_it_bounces_a_backrow_card_and_those_beside_it_in_its_row() {
+        fn r5683002_it_bounces_a_backrow_card_and_those_beside_it_in_its_row() {
             let row = json!([
                 face_up(FIELD_SPELL),
                 face_up(FIELD_SPELL),
@@ -318,7 +323,7 @@ mod tests {
         }
 
         #[test]
-        fn b19_a_unit_target_leaves_the_backrow_and_the_other_side_alone() {
+        fn a_unit_target_leaves_the_backrow_and_the_other_side_alone() {
             let backrow = json!([face_up(FIELD_SPELL), face_up(FIELD_SPELL)]);
             let mut s = holding(
                 true,
@@ -335,15 +340,19 @@ mod tests {
         }
 
         #[test]
-        fn b19_played_it_pays_22_credits() {
+        fn r2250001_radiant_played_it_pays_18_to_26_credits() {
             let mut s = holding(true, json!({}), json!({ "field": [TWO] }));
             let target = s.unit_at(P2, 1);
             s.play(ID, pick::targets(pick::instance(&target)));
-            assert_eq!(credits(&s), Some(RADIANT_CREDITS));
+            assert!(
+                credits(&s).is_some_and(|paid| RADIANT_CREDITS.contains(&paid)),
+                "{:?}",
+                credits(&s)
+            );
         }
 
         #[test]
-        fn b19_radiant_a_face_down_backrow_card_or_a_hero_is_refused() {
+        fn r5683001_radiant_a_face_down_backrow_card_or_a_hero_is_refused() {
             let trap = json!({ "def": TRAP, "faceUp": false });
             let mut s = holding(true, json!({}), json!({ "field": [TWO], "backrow": [trap] }));
             let set = must(s.backrow(P2, 1), "p2's set Trap");

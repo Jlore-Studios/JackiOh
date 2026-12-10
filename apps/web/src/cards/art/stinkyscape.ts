@@ -240,7 +240,9 @@ export function stinkySubject(defId: string, name: string | undefined, tags: rea
             : "hive";
     return { family: "drone", kind, tier };
   }
-  if (has("Swarm") || lower.includes("swarm")) {
+  // R6216006: bugs are the Swarm's, so only a Swarm card draws them, whatever its name holds (Crawler Swarm, a
+  // Mindustrial machine, draws no wasps).
+  if (has("Swarm")) {
     const kind = lower.includes("hornet") ? "hornet" : lower.includes("wasp") ? "wasp" : "swarm";
     return { family: "swarm", kind, tier };
   }

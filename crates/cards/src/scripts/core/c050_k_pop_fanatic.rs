@@ -172,20 +172,12 @@ pub fn script_v0_3_7b() -> CardScripts {
 // the entry before any start-of-turn trigger (R62).
 #[cfg(test)]
 mod tests {
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const KPOP: &str = "core-050";
     const SEVEN_SEVEN: &str = "core-025";
     const DUELIST: &str = "core-045";
-    const ROCK: &str = "core-066";
     const FILLER: &str = "core-010";
-    const MENACE: &str = "core-019";
     const LIBRARY: [&str; 3] = [SEVEN_SEVEN, "core-008", "core-020"];
 
     fn faces() -> CardScripts {
@@ -221,10 +213,8 @@ mod tests {
         })
     }
 
-    const FLOOD: &str = "core-017";
     const CLONE_MACHINE: &str = "core-033";
     const MIND_CONTROL: &str = "core-049";
-    const FIENDER: &str = "core-092";
     const VANILLA: &str = "core-008";
 
     fn radiant_kpop() -> Value {

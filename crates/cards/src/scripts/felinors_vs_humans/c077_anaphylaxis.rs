@@ -50,12 +50,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    const FILLER: &str = "core-005";
     const FELINOR: &str = "core-t-felinor";
     const WALL: &str = "stand-in (1) 1/5";
 
@@ -77,6 +73,21 @@ mod tests {
             "Anaphylaxis in hand",
         );
         price(s, &card.id)
+    }
+
+    /// R923: a Unit granted the Felinor tag counts as a Felinor for the discount.
+    fn a_granted_felinor_counts(radiant: bool, discounted: i32) {
+        let mut s = board(radiant, json!([WALL]), json!([]));
+        assert_eq!(hand_price(&s), 4, "radiant {radiant}: no Felinor yet");
+        let wall = s.unit_at(P1, 1).id;
+        s.card_mut(&wall).granted_tags = Some(vec![Tag::Felinor]);
+        assert_eq!(hand_price(&s), discounted, "radiant {radiant}");
+    }
+
+    #[test]
+    fn r923_a_unit_granted_the_felinor_tag_counts_on_both_faces() {
+        a_granted_felinor_counts(false, 2);
+        a_granted_felinor_counts(true, 1);
     }
 
     mod base {

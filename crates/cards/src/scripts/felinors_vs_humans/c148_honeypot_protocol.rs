@@ -60,10 +60,7 @@ pub fn script() -> CardScripts {
 // FvH #148 — SPEC §8.14 row 148; IA #154's tests (SPEC §8.13 row 154, R61, R121, R1122, R4591005), on this card.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
+    use crate::testing::*;
 
     const HONEYPOT: &str = "felinorsvshumans-148";
     const DECOY: &str = "infiniteassault-154-1";

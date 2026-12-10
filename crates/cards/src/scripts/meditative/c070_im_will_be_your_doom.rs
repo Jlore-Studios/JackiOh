@@ -29,13 +29,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const DOOM: &str = "meditative-070";
     const READY: &str = "meditative-070-1";
-    const FILLER: &str = "core-005";
 
     #[test]
     fn r1066_cry_summons_a_ready_im_owned_and_controlled_by_the_opponent_leftmost() {

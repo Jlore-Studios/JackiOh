@@ -1,6 +1,6 @@
-//! R4595002: a child whose step made the seat's other hand cards cheaper (Infinite Assault #72
-//! Overclock to Infinity's "Your cards cost (0) this turn") is played on beside the beam's best, so
-//! the plays the discount pays for are searched, though a play that adds a unit outranks it a step in.
+//! R4595002: a child whose step made the seat's other hand cards cheaper (Infinite Assault #72 Overclock to
+//! Infinity's "Your cards cost (0) this turn") is played on beside the beam's best, so the plays the discount
+//! pays for are searched, though a play that adds a unit outranks it a step in.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -45,15 +45,14 @@ fn r4595002_a_beam_one_line_wide_still_plays_on_from_a_discount() {
     );
 }
 
-/// R5224002: FvH #34 Half-True Craft a Card, "Discover 2 cards. Fuse them and add the result to your hand.
-/// It costs (0)." Its worth is the fused card's play, which comes after its two Discovers, so a play that
-/// adds a unit outranks it a step in, as Overclock's does.
+/// R5224002: FvH #34 Half-True Craft a Card ("Discover 2 cards. Fuse them and add the result to your hand. It
+/// costs (0)"): its worth is the fused card's play, after two Discovers, so a play that adds a unit outranks
+/// it a step in, as Overclock's does.
 const HALF_TRUE: &str = "felinorsvshumans-034";
 
 mod half_true_craft_a_card_is_a_discount_r5224002 {
     use super::*;
 
-    /// The AI's turn at 4 crystals, Half-True Craft a Card beside the Menace and the 4/4.
     fn craft_beside_units() -> Scenario {
         register_cards();
         scenario(json!({
@@ -86,7 +85,6 @@ mod half_true_craft_a_card_is_a_discount_r5224002 {
                 .map(|line| line.actions.iter().map(action_key).collect::<Vec<_>>())
                 .collect::<Vec<_>>()
         };
-        // Past the cast and its two answers, the line plays the fused card, which no hand held before.
         let plays_the_fused_card = |line: &Line| {
             matches!(line.actions.first(), Some(ActionBody::Play { instance_id, .. }) if *instance_id == craft)
                 && line.actions.iter().skip(1).any(
@@ -97,13 +95,12 @@ mod half_true_craft_a_card_is_a_discount_r5224002 {
     }
 }
 
-/// R5419001, R5419002, R5419003: Half-True Craft a Card's line, each pick of its Discovers searched and
-/// left the steps to play what it makes, and an answer that hands the seat its fused card read at the
-/// better of holding and playing it.
+/// R5419001, R5419002, R5419003: Half-True Craft a Card's line, each pick of its Discovers searched, left
+/// steps to play what it makes; an answer that hands over its fused card is read at the better of holding and
+/// playing.
 mod each_pick_of_half_true_craft_a_card_is_searched_r5419001 {
     use super::*;
 
-    /// The AI's turn at 4 crystals on `seed`, Half-True Craft a Card beside the Menace and the 4/4.
     fn craft_on(seed: &str) -> Scenario {
         register_cards();
         scenario(json!({
@@ -113,7 +110,6 @@ mod each_pick_of_half_true_craft_a_card_is_searched_r5419001 {
         }))
     }
 
-    /// The seat's answers of its open prompt, by `action_key`.
     fn answers(state: &GameState) -> Vec<ActionBody> {
         let mut answers: Vec<ActionBody> = legal_actions(state, AI)
             .into_iter()
@@ -123,7 +119,6 @@ mod each_pick_of_half_true_craft_a_card_is_searched_r5419001 {
         answers
     }
 
-    /// The card `next`'s hand holds that `before`'s did not.
     fn added<'a>(before: &GameState, next: &'a GameState) -> &'a CardInstance {
         let held = ids(&before.players[AI].hand);
         next.players[AI]
@@ -155,7 +150,6 @@ mod each_pick_of_half_true_craft_a_card_is_searched_r5419001 {
             narrow,
             Prices::NONE,
         );
-        // The first answers of the lines that cast it and answer both its Discovers.
         let tried: IndexSet<String> = lines
             .iter()
             .filter(|line| {
@@ -179,8 +173,8 @@ mod each_pick_of_half_true_craft_a_card_is_searched_r5419001 {
         );
     }
 
-    /// R5419003: on its Radiant face, at a `max_depth` of 4, the cast and its three answers fill the line,
-    /// so only steps the depth does not count leave it the play of the fused card.
+    /// R5419003: on its Radiant face at a `max_depth` of 4, the cast and its three answers fill the line, so
+    /// only steps the depth does not count leave it the fused card's play.
     #[test]
     fn r5419003_a_radiant_half_true_craft_a_cards_answers_leave_its_line_the_play_of_its_fused_card() {
         register_cards();
@@ -300,17 +294,14 @@ mod each_pick_of_half_true_craft_a_card_is_searched_r5419001 {
     }
 }
 
-/// R5419001, R5419003: the room past the beam's width and the free steps go to the answers of a listed
-/// card's own prompts alone. Core #99 Craft a Card, "Discover 2 Units. Fuse them and add the result to your
-/// hand. It costs (0)", is not listed: cast for (0) after Infinite Assault #72 Overclock to Infinity, its
+/// R5419001, R5419003: the room past the beam's width and the free steps go to the answers of a listed card's
+/// own prompts alone. Core #99 Craft a Card is not listed: cast for (0) after Overclock to Infinity, its
 /// Discovers' answers are steps of a discount line like any other.
 mod answers_of_a_card_not_listed_r5419001 {
     use super::*;
 
-    /// Core #99 Craft a Card, which `AI_SEARCH.discount_def_ids` does not list.
     const CRAFT: &str = "core-099";
 
-    /// The AI's turn at 4 crystals, Overclock to Infinity beside Craft a Card, both boards empty.
     fn overclock_beside_craft() -> Scenario {
         register_cards();
         scenario(json!({
@@ -320,13 +311,11 @@ mod answers_of_a_card_not_listed_r5419001 {
         }))
     }
 
-    /// Whether `line` opens with the Overclock, then casts Craft a Card.
     fn crafts_after_overclock(line: &Line, overclock: &str, craft: &str) -> bool {
         matches!(line.actions.first(), Some(ActionBody::Play { instance_id, .. }) if instance_id == overclock)
             && matches!(line.actions.get(1), Some(ActionBody::Play { instance_id, .. }) if instance_id == craft)
     }
 
-    /// Each line's actions, by `action_key`.
     fn keys(lines: &[Line]) -> Vec<Vec<String>> {
         lines
             .iter()
@@ -366,7 +355,6 @@ mod answers_of_a_card_not_listed_r5419001 {
             narrow,
             Prices::NONE,
         );
-        // The first answers of the lines that cast it after the Overclock and answer both its Discovers.
         let tried: IndexSet<String> = lines
             .iter()
             .filter(|line| crafts_after_overclock(line, &overclock, &craft))
@@ -377,7 +365,6 @@ mod answers_of_a_card_not_listed_r5419001 {
                 _ => None,
             })
             .collect();
-        // One line in the beam's width and `discount_lines`' one past it, never `discount_answer_lines`'.
         let kept = narrow.beam_width + AI_SEARCH.discount_lines as usize;
         assert!(
             !tried.is_empty() && tried.len() <= kept,

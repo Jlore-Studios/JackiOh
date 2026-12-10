@@ -297,15 +297,9 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::subsystems::activate::activate_actions_for;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
+    use super::INTERCEPTOR;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005";
     const SEEDS: u32 = 120;
 
     fn setup(seed: &str, radiant: bool, field: Value) -> Scenario {
@@ -675,13 +669,7 @@ mod tests {
             s.play(id.as_str(), json!({}));
             assert_eq!(laid(&s, &ALL_BOARDS), board.code, "it lays the board it holds");
             let named = |events: &[GameEvent]| -> Vec<Option<String>> {
-                events
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::BoardReplaced { player, anomaly } if *player == P1 => Some(anomaly.clone()),
-                        _ => None,
-                    })
-                    .collect()
+                collect_events!(events, GameEvent::BoardReplaced { player, anomaly } if *player == P1 => anomaly.clone())
             };
             let code = Some(board.code.to_string());
             assert_eq!(named(s.last_events()), vec![code.clone()], "{}", board.code);

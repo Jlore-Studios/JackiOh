@@ -5,20 +5,8 @@ import type { CosmeticOpeningLog } from "./CosmeticOpeningLog";
 import type { CosmeticSlot } from "./CosmeticSlot";
 import type { LedgerGrant } from "./LedgerGrant";
 
-/**
- * A cosmetic pack opened: everything to write and to answer.
- */
 export type CosmeticPackOpening = { slots: Array<CosmeticSlot>, 
 /**
- * The Chase Shard bar's points the opening found, so a client fills the bar from here to `shard_bar`.
+ * Chase Shard bar points found at the opening, so a client fills the bar to `shard_bar`.
  */
-shardBefore: number, shardBar: BarState, bars: BarsSettled, 
-/**
- * Every write, in the order to make it: the pack spent, the cards, the cosmetics, the Chase Shard
- * bar's one, then both bars (R1306001, R1306002).
- */
-grants: Array<LedgerGrant>, 
-/**
- * Every row's `ref` (R1306003).
- */
-log: CosmeticOpeningLog, at: number, };
+shardBefore: number, shardBar: BarState, bars: BarsSettled, grants: Array<LedgerGrant>, log: CosmeticOpeningLog, at: number, };

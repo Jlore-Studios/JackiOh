@@ -43,29 +43,23 @@ pub fn script_v0_5_11o() -> CardScripts {
 // C #57: the Radiant Echo is a numbered keyword Degrade and Upgrade move as an X (R386); R545, R546, R547 and R3048000 each have a test.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{script, script_v0_5_11o};
-    use crate::scenario;
 
     const ECHO: &str = "classic-057";
-    const COIN: &str = "core-t-coin"; // The Coin
-    const WILDFIRE: &str = "classic-055"; // Book of Wildfire
-    const GRAND: &str = "classic-072"; // Grand Counterspell
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const RAPID: &str = "core-010"; // Rapid Replenish
-    const ARMOR: &str = "core-073"; // Anti-oneshot Armor
-    const ADAPTIVE: &str = "core-074"; // Adaptive UI
-    const REMINISCE: &str = "core-072"; // Reminisce
+    const COIN: &str = "core-t-coin";
+    const WILDFIRE: &str = "classic-055";
+    const GRAND: &str = "classic-072";
+    const RAPID: &str = "core-010";
+    const ARMOR: &str = "core-073";
+    const ADAPTIVE: &str = "core-074";
+    const REMINISCE: &str = "core-072";
     const DREAM: &str = "core-023"; // Reoccurring Dream: … End of turn: Return this to your hand.
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const PILE_ON: &str = "classic-060"; // Pile On
+    const SUPER_VIRUS: &str = "core-090-1";
+    const PILE_ON: &str = "classic-060";
     /// Pile On with C+ #39 Book Worm fused in, as R179 names it: a Spell, its first ingredient's type.
     const FUSED_PILE_ON: &str = "t-1:classic-060+classicplus-039";
-
-    use crate::js;
 
     fn round_trip(state: &GameState) -> GameState {
         let text = serde_json::to_string(state).expect("the state serializes");

@@ -10,7 +10,7 @@ use crate::rules::fixtures::board_history::{phoenix, register_board_history_fixt
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::field::{banner, playing, spatula, tower, watcher};
 use crate::rules::fixtures::harness::{
-    act, events_of_type, ids_of, input, json_of, live, live_mut, matches_object, put, round_trip,
+    act, events_of_type, ids_of, input, json_of, live, live_mut, matches_object, put_at, round_trip,
     setup_catalog, slot,
 };
 
@@ -58,8 +58,8 @@ mod e29_the_record_r419_r62 {
      {
         let mut state = playing("bh-record");
         assert_eq!(history_turns(&state), Some(vec![1]));
-        put(&mut state, &spatula.id, slot(P1, Row::Backrow, 2), json!({}));
-        let unit = put(&mut state, PLAIN_UNIT, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state, &spatula.id, slot(P1, Row::Backrow, 2));
+        let unit = put_at(&mut state, PLAIN_UNIT, slot(P1, Row::Units, 1));
         live_mut(&mut state, &unit.id).damage = 1;
         state = act(&state, input(json!({ "type": "endTurn", "playerId": "p1" })));
         state = act(&state, input(json!({ "type": "endTurn", "playerId": "p2" })));
@@ -121,10 +121,10 @@ mod e29_the_restore_r419 {
     fn r419_puts_back_cards_from_a_library_a_hand_a_graveyard_and_exile_rebuilds_a_stack_pile_a_backrow_pile_and_a_carried_unit_and_restores_the_locks()
      {
         let mut state = board("bh-restore");
-        let mut from_library = put(&mut state, PLAIN_UNIT, slot(P1, Row::Units, 1), json!({}));
-        let mut from_hand = put(&mut state, "fx-2", slot(P1, Row::Units, 2), json!({}));
-        let mut from_graveyard = put(&mut state, "fx-3", slot(P2, Row::Units, 1), json!({}));
-        let mut from_exile = put(&mut state, "fx-4", slot(P2, Row::Units, 2), json!({}));
+        let mut from_library = put_at(&mut state, PLAIN_UNIT, slot(P1, Row::Units, 1));
+        let mut from_hand = put_at(&mut state, "fx-2", slot(P1, Row::Units, 2));
+        let mut from_graveyard = put_at(&mut state, "fx-3", slot(P2, Row::Units, 1));
+        let mut from_exile = put_at(&mut state, "fx-4", slot(P2, Row::Units, 2));
         let mut top = new_instance(&mut state, "fx-5", P1, Zone::Hand { player: P1 });
         place_on_field(
             &mut state,
@@ -132,7 +132,7 @@ mod e29_the_restore_r419 {
             slot(P1, Row::Units, 1),
             PlaceOnFieldOptions { stack: Some(true) },
         );
-        let carrier = put(&mut state, &tower.id, slot(P1, Row::Backrow, 1), json!({}));
+        let carrier = put_at(&mut state, &tower.id, slot(P1, Row::Backrow, 1));
         let mut carried = new_instance(&mut state, "fx-6", P1, Zone::Hand { player: P1 });
         place_on_field(
             &mut state,
@@ -140,9 +140,9 @@ mod e29_the_restore_r419 {
             slot(P1, Row::Backrow, 1),
             PlaceOnFieldOptions::default(),
         );
-        let trap = put(&mut state, &watcher.id, slot(P2, Row::Backrow, 3), json!({}));
+        let trap = put_at(&mut state, &watcher.id, slot(P2, Row::Backrow, 3));
         // A B5 E21 pile: face-up Field Spell over face-down trap.
-        let under = put(&mut state, &watcher.id, slot(P1, Row::Backrow, 2), json!({}));
+        let under = put_at(&mut state, &watcher.id, slot(P1, Row::Backrow, 2));
         let mut over = new_instance(&mut state, &banner.id, P1, Zone::Hand { player: P1 });
         place_on_field(
             &mut state,
@@ -193,7 +193,7 @@ mod e29_the_restore_r419 {
             card_at(&state, slot(P1, Row::Backrow, 2)).map(|card| card.id.clone()),
             Some(under.id.clone())
         );
-        let newcomer = put(&mut state, "fx-7", slot(P2, Row::Units, 4), json!({}));
+        let newcomer = put_at(&mut state, "fx-7", slot(P2, Row::Units, 4));
         lock_zone(&mut state, slot(P1, Row::Units, 3));
         state.players.p2.locks.units[4] = false;
 
@@ -254,7 +254,7 @@ mod e29_the_restore_r419 {
     fn r227_a_card_that_takes_a_fresh_id_is_renamed_in_the_history_so_a_re_set_trap_goes_back_as_itself_not_as_a_second_copy()
      {
         let mut state = board("bh-rename");
-        let mut trap = put(&mut state, &watcher.id, slot(P1, Row::Backrow, 2), json!({}));
+        let mut trap = put_at(&mut state, &watcher.id, slot(P1, Row::Backrow, 2));
         let first = trap.id.clone();
         record_board_snapshot(&mut state);
         move_to_zone(
@@ -303,7 +303,7 @@ mod e29_the_restore_r419 {
     fn r227_r97_a_card_going_back_face_down_from_a_public_zone_takes_a_fresh_id_its_views_follow_it_by_former_id()
      {
         let mut state = board("bh-fresh");
-        let mut trap = put(&mut state, &watcher.id, slot(P2, Row::Backrow, 1), json!({}));
+        let mut trap = put_at(&mut state, &watcher.id, slot(P2, Row::Backrow, 1));
         record_board_snapshot(&mut state);
         move_to_zone(
             &mut state,
@@ -345,7 +345,7 @@ mod e29_the_restore_r419 {
     fn r566_r227_a_face_up_trap_going_back_face_down_on_its_own_side_takes_a_fresh_id_it_has_entered_and_control_changed_names_it()
      {
         let mut state = board("bh-face-up");
-        let trap = put(&mut state, &watcher.id, slot(P1, Row::Backrow, 2), json!({}));
+        let trap = put_at(&mut state, &watcher.id, slot(P1, Row::Backrow, 2));
         let turn = state.turn;
         live_mut(&mut state, &trap.id).summoned_turn = Some(turn - 2);
         record_board_snapshot(&mut state);
@@ -370,7 +370,7 @@ mod e29_the_restore_r419 {
     fn r566_r385_the_snapshot_holds_a_brittle_count_as_the_turn_began_before_its_tick_and_a_restored_card_takes_that_count()
      {
         let mut state = playing("bh-brittle");
-        let unit = put(&mut state, PLAIN_UNIT, slot(P1, Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, PLAIN_UNIT, slot(P1, Row::Units, 1));
         let turn = state.turn;
         live_mut(&mut state, &unit.id).brittle = Some(BrittleCounter {
             count: 3,
@@ -415,7 +415,7 @@ mod e29_the_restore_r419 {
     fn r566_r386_a_restored_card_takes_the_snapshots_tuning_cost_change_face_and_memory_a_degrade_or_a_make_radiant_made_since_off_the_field_is_undone()
      {
         let mut state = board("bh-tuning");
-        let mut unit = put(&mut state, PLAIN_UNIT, slot(P1, Row::Units, 1), json!({}));
+        let mut unit = put_at(&mut state, PLAIN_UNIT, slot(P1, Row::Units, 1));
         {
             let live = live_mut(&mut state, &unit.id);
             live.tuning = Some(json_as(json!({ "attack": 1 })));
@@ -447,7 +447,7 @@ mod e29_the_restore_r419 {
     fn r566_a_card_mid_play_stays_its_plays_and_its_place_stays_empty_a_unit_it_carried_left_with_no_carrier_goes_to_its_owners_hand()
      {
         let mut state = board("bh-resolving");
-        let mut carrier = put(&mut state, &tower.id, slot(P1, Row::Backrow, 1), json!({}));
+        let mut carrier = put_at(&mut state, &tower.id, slot(P1, Row::Backrow, 1));
         let mut rider = new_instance(&mut state, "fx-6", P1, Zone::Hand { player: P1 });
         place_on_field(
             &mut state,
@@ -493,8 +493,8 @@ mod e29_the_restore_r419 {
     fn r566_a_card_that_stayed_on_its_side_keeps_its_exertion_and_sickness_one_put_back_from_elsewhere_entered_on_this_turn()
      {
         let mut state = board("bh-turn-state");
-        let stayed = put(&mut state, PLAIN_UNIT, slot(P1, Row::Units, 1), json!({}));
-        let mut away = put(&mut state, "fx-2", slot(P1, Row::Units, 2), json!({}));
+        let stayed = put_at(&mut state, PLAIN_UNIT, slot(P1, Row::Units, 1));
+        let mut away = put_at(&mut state, "fx-2", slot(P1, Row::Units, 2));
         record_board_snapshot(&mut state);
         live_mut(&mut state, &stayed.id).exertion = Exertion {
             attacked: true,
@@ -526,7 +526,7 @@ mod r563_e29_held_zones {
     fn r563_a_reborn_unit_whose_zone_a_rollback_let_go_does_not_return_the_snapshots_occupant_stands_there() {
         let mut state = board("bh-reborn");
         state.turn = 2;
-        let mut occupant = put(&mut state, PLAIN_UNIT, slot(P1, Row::Units, 1), json!({}));
+        let mut occupant = put_at(&mut state, PLAIN_UNIT, slot(P1, Row::Units, 1));
         record_board_snapshot(&mut state);
         move_to_zone(
             &mut state,
@@ -534,7 +534,7 @@ mod r563_e29_held_zones {
             OffFieldZone::Hand,
             MoveToZoneOptions::default(),
         );
-        let bird = put(&mut state, &phoenix.id, slot(P1, Row::Units, 1), json!({}));
+        let bird = put_at(&mut state, &phoenix.id, slot(P1, Row::Units, 1));
         live_mut(&mut state, &bird.id).damage = 2;
 
         let mut events: Vec<GameEvent> = Vec::new();
@@ -556,7 +556,7 @@ mod r563_e29_held_zones {
     fn r563_only_a_restored_sides_holds_are_let_go_the_other_sides_reborn_zone_and_animated_cards_home_stay_held()
      {
         let mut state = board("bh-holds");
-        let animated = put(&mut state, &spatula.id, slot(P1, Row::Units, 2), json!({}));
+        let animated = put_at(&mut state, &spatula.id, slot(P1, Row::Units, 2));
         record_board_snapshot(&mut state);
         reserve_home(&mut state, slot(P1, Row::Backrow, 2), &animated.id);
         reserve_zone(&mut state, slot(P1, Row::Units, 3));
@@ -705,7 +705,7 @@ mod r227_e29_a_restore_into_a_void_zone {
                 state.players.p2.hand.push(card);
             }
         }
-        let mut trap = put(&mut state, &watcher.id, slot(P2, Row::Backrow, 3), json!({}));
+        let mut trap = put_at(&mut state, &watcher.id, slot(P2, Row::Backrow, 3));
         record_board_snapshot(&mut state);
         move_to_zone(
             &mut state,

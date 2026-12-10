@@ -21,11 +21,7 @@ fn event(literal: Value) -> GameEvent {
 }
 
 fn backrow_at(g: &Scenario, player: PlayerId, lane: usize, what: &str) -> CardInstance {
-    match g.state().players[player]
-        .backrow
-        .get(lane - 1)
-        .and_then(|card| card.as_ref())
-    {
+    match g.state().players[player].backrow.get(lane - 1).and_then(|card| card.as_ref()) {
         Some(card) => card.clone(),
         None => panic!("setup: {what}"),
     }
@@ -42,20 +38,13 @@ fn record_allowances(state: &GameState, events: &[GameEvent], allowed: &[i32]) {
         .iter()
         .enumerate()
         .filter_map(|(at, event)| match event {
-            GameEvent::AttackDeclared {
-                attacker_id,
-                forced: false,
-                instead_of,
-                ..
-            } => Some((at, instead_of.as_deref().unwrap_or(attacker_id.as_str()))),
+            GameEvent::AttackDeclared { attacker_id, forced: false, instead_of, .. } => {
+                Some((at, instead_of.as_deref().unwrap_or(attacker_id.as_str())))
+            }
             _ => None,
         })
         .collect();
-    assert_eq!(
-        declared.len(),
-        allowed.len(),
-        "setup: one allowance a declaration"
-    );
+    assert_eq!(declared.len(), allowed.len(), "setup: one allowance a declaration");
     let allowances: Vec<AttackAllowance> = declared
         .iter()
         .zip(allowed)
@@ -76,9 +65,8 @@ mod i2_a_windfury_granted_inside_one_action_s_events {
         }));
         let unit = g.unit_at(PlayerId::P1, 1);
         let prey = g.unit_at(PlayerId::P2, 1);
-        find_instance_mut(g.state_mut(), &unit.id)
-            .expect("the unit")
-            .granted_keywords = vec![json_as::<Keyword>(json!({ "kind": "Windfury" }))];
+        find_instance_mut(g.state_mut(), &unit.id).expect("the unit").granted_keywords =
+            vec![json_as::<Keyword>(json!({ "kind": "Windfury" }))];
 
         let mut monitor = create_invariant_monitor(g.state());
         let events = vec![
@@ -127,9 +115,8 @@ mod i2_a_windfury_granted_inside_one_action_s_events {
         let unit = g.unit_at(PlayerId::P1, 1);
         let prey = g.unit_at(PlayerId::P2, 1);
         let add_keywords: Vec<Value> = gained.iter().map(|kind| json!({ "kind": kind })).collect();
-        find_instance_mut(g.state_mut(), &unit.id)
-            .expect("the unit")
-            .tuning = Some(json_as(json!({ "addKeywords": add_keywords })));
+        find_instance_mut(g.state_mut(), &unit.id).expect("the unit").tuning =
+            Some(json_as(json!({ "addKeywords": add_keywords })));
 
         let mut monitor = create_invariant_monitor(g.state());
         let events = vec![
@@ -161,10 +148,7 @@ mod i2_a_windfury_granted_inside_one_action_s_events {
             "added": true,
             "also": [{ "kind": "Windfury" }],
         });
-        assert_eq!(
-            buffed_twice_declared(&["Ranged", "Windfury"], change),
-            no_violations()
-        );
+        assert_eq!(buffed_twice_declared(&["Ranged", "Windfury"], change), no_violations());
     }
 
     #[test]
@@ -233,9 +217,7 @@ mod i2_r5297001_a_unit_stolen_later_under_a_windfury_aura {
         let mut g = scenario(setup);
         let unit = g.unit_at(PlayerId::P2, 1);
         let turn = g.state().turn;
-        find_instance_mut(g.state_mut(), &unit.id)
-            .expect("the stolen Vanilla")
-            .summoned_turn = Some(turn);
+        find_instance_mut(g.state_mut(), &unit.id).expect("the stolen Vanilla").summoned_turn = Some(turn);
         let mut monitor = create_invariant_monitor(g.state());
         let declared = || {
             event(
@@ -285,9 +267,7 @@ mod i2_an_animated_card_back_in_its_backrow_under_a_windfury_aura {
         let prey = g.unit_at(PlayerId::P2, 1);
         let mut monitor = create_invariant_monitor(g.state());
         let turn = g.state().turn;
-        find_instance_mut(g.state_mut(), &waraxe.id)
-            .expect("the Waraxe")
-            .summoned_turn = Some(turn);
+        find_instance_mut(g.state_mut(), &waraxe.id).expect("the Waraxe").summoned_turn = Some(turn);
         let moved = |kind: &str| {
             event(json!({
                 "type": kind, "player": "p1", "instanceId": waraxe.id, "defId": WARAXE,
@@ -431,17 +411,13 @@ mod i2_r1203_a_prime_s_kill_behind_its_joiners {
         let prime = g.unit_at(PlayerId::P1, 1).id;
         let prey = g.unit_at(PlayerId::P2, 1).id;
         if frenzy {
-            find_instance_mut(g.state_mut(), &prime)
-                .expect("the Prime")
-                .granted_keywords = vec![json_as::<Keyword>(json!({ "kind": "Frenzy" }))];
+            find_instance_mut(g.state_mut(), &prime).expect("the Prime").granted_keywords =
+                vec![json_as::<Keyword>(json!({ "kind": "Frenzy" }))];
         }
         let mut monitor = create_invariant_monitor(g.state());
         let mut found = Vec::new();
         for target in std::iter::once(prey.as_str()).chain(then.iter().copied()) {
-            let attack = ActionBody::Attack {
-                attacker_id: prime.clone(),
-                target_id: target.to_string(),
-            };
+            let attack = ActionBody::Attack { attacker_id: prime.clone(), target_id: target.to_string() };
             // `before` reads the Frenzy the Prime begins each attack with (R3543003).
             found.extend(
                 monitor
@@ -500,9 +476,8 @@ mod i2_a_windfury_unit_that_enters_inside_one_action {
         let mut g = scenario(json!({ "p1": { "hand": [VANILLA] } }));
         let card = g.state().players.p1.hand[0].clone();
         if let Some(kind) = gained {
-            find_instance_mut(g.state_mut(), &card.id)
-                .expect("the hand card")
-                .tuning = Some(json_as(json!({ "addKeywords": [{ "kind": kind }] })));
+            find_instance_mut(g.state_mut(), &card.id).expect("the hand card").tuning =
+                Some(json_as(json!({ "addKeywords": [{ "kind": kind }] })));
         }
         (g, card)
     }
@@ -512,10 +487,7 @@ mod i2_a_windfury_unit_that_enters_inside_one_action {
      {
         let (mut g, card) = hand_card(Some("Windfury"));
         let mut monitor = create_invariant_monitor(g.state());
-        assert_eq!(
-            monitor.before(g.state(), PlayerId::P1, &ActionBody::EndTurn),
-            no_violations()
-        );
+        assert_eq!(monitor.before(g.state(), PlayerId::P1, &ActionBody::EndTurn), no_violations());
         g.state_mut().players.p1.hand.clear();
         let events = entered_and_declared_twice(&card);
         record_allowances(g.state(), &events, &[2, 2]);
@@ -527,9 +499,7 @@ mod i2_a_windfury_unit_that_enters_inside_one_action {
         let mut g = scenario(json!({ "p1": { "field": [{ "def": RHINO, "lane": 1 }] } }));
         let rhino = g.unit_at(PlayerId::P1, 1);
         let turn = g.state().turn;
-        find_instance_mut(g.state_mut(), &rhino.id)
-            .expect("the Rhino")
-            .summoned_turn = Some(turn);
+        find_instance_mut(g.state_mut(), &rhino.id).expect("the Rhino").summoned_turn = Some(turn);
         let mut monitor = create_invariant_monitor(g.state());
         let events = entered_and_declared_twice(&rhino);
         assert_eq!(monitor.after(&events, g.state()), no_violations());
@@ -539,10 +509,7 @@ mod i2_a_windfury_unit_that_enters_inside_one_action {
     fn r636_a_unit_with_no_windfury_that_enters_and_declares_twice_in_one_action_is_still_an_extra_attack() {
         let (g, card) = hand_card(None);
         let mut monitor = create_invariant_monitor(g.state());
-        assert_eq!(
-            monitor.before(g.state(), PlayerId::P1, &ActionBody::EndTurn),
-            no_violations()
-        );
+        assert_eq!(monitor.before(g.state(), PlayerId::P1, &ActionBody::EndTurn), no_violations());
         let events = entered_and_declared_twice(&card);
         record_allowances(g.state(), &events, &[1, 1]);
         let found = monitor.after(&events, g.state());
@@ -557,9 +524,7 @@ mod r5646000_i2_reads_each_declaration_s_recorded_allowance {
     const DOME: &str = "stinkyscapeplus-063";
 
     fn has_windfury(g: &Scenario, unit: &CardInstance) -> bool {
-        keywords_of(g.state(), unit)
-            .iter()
-            .any(|keyword| keyword.kind() == KeywordKind::Windfury)
+        keywords_of(g.state(), unit).iter().any(|keyword| keyword.kind() == KeywordKind::Windfury)
     }
 
     fn declared(unit: &CardInstance) -> GameEvent {
@@ -585,14 +550,8 @@ mod r5646000_i2_reads_each_declaration_s_recorded_allowance {
         }));
         let mut unit = g.unit_at(PlayerId::P1, 1);
         let theirs = g.unit_at(PlayerId::P2, 1);
-        assert!(
-            has_windfury(&g, &theirs),
-            "setup: p2's Dome gives p2's Vanilla Windfury"
-        );
-        assert!(
-            !has_windfury(&g, &unit),
-            "setup: p2's Dome gives p1's Vanilla nothing"
-        );
+        assert!(has_windfury(&g, &theirs), "setup: p2's Dome gives p2's Vanilla Windfury");
+        assert!(!has_windfury(&g, &unit), "setup: p2's Dome gives p1's Vanilla nothing");
         let mut monitor = create_invariant_monitor(g.state());
         jackioh_engine::zones::cease_to_exist(g.state_mut(), &mut unit);
         let events = [declared(&unit), declared(&unit), destroyed(&unit)];
@@ -650,12 +609,7 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
             None => panic!("setup: p2 should hold a card in hand"),
         };
         let trap = backrow_at(&g, PlayerId::P2, 1, "p2 should hold a face-down trap in lane 1");
-        Board {
-            g,
-            unit,
-            secret,
-            trap,
-        }
+        Board { g, unit, secret, trap }
     }
 
     fn violations(g: &Scenario, seat: PlayerId, events: &[GameEvent]) -> Vec<String> {
@@ -677,10 +631,7 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
         let Board { g, .. } = board();
         assert_eq!(violations(&g, PlayerId::P1, &[]), no_violations());
         assert_eq!(violations(&g, PlayerId::P2, &[]), no_violations());
-        assert_eq!(
-            create_invariant_monitor(g.state()).hidden(g.state()),
-            no_violations()
-        );
+        assert_eq!(create_invariant_monitor(g.state()).hidden(g.state()), no_violations());
     }
 
     #[test]
@@ -688,43 +639,22 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
         let Board { g, secret, .. } = board();
         let found = violations(&g, PlayerId::P1, &[drawn("p2", &secret.id, &secret.def_id)]);
         assert!(found.iter().all(|message| message.starts_with("I6")), "{found:?}");
-        assert!(
-            found.iter().any(|message| message.contains(&quoted(&secret.id))),
-            "{found:?}"
-        );
-        assert!(
-            found
-                .iter()
-                .any(|message| message.contains(&quoted(&secret.def_id))),
-            "{found:?}"
-        );
+        assert!(found.iter().any(|message| message.contains(&quoted(&secret.id))), "{found:?}");
+        assert!(found.iter().any(|message| message.contains(&quoted(&secret.def_id))), "{found:?}");
     }
 
     #[test]
     fn r97_i6_fires_on_a_hidden_card_s_definition_left_beside_the_sentinel() {
         let Board { g, secret, .. } = board();
         let found = violations(&g, PlayerId::P1, &[drawn("p2", HIDDEN_ID, &secret.def_id)]);
-        assert!(
-            found
-                .iter()
-                .any(|message| message.contains(&quoted(&secret.def_id))),
-            "{found:?}"
-        );
-        assert!(
-            !found.iter().any(|message| message.contains(&quoted(&secret.id))),
-            "{found:?}"
-        );
+        assert!(found.iter().any(|message| message.contains(&quoted(&secret.def_id))), "{found:?}");
+        assert!(!found.iter().any(|message| message.contains(&quoted(&secret.id))), "{found:?}");
     }
 
     #[test]
     fn r97_i6_fires_on_a_hidden_definition_beside_an_id_that_vouches_for_nothing_made_up_a_hero_s_or_another_card_s()
      {
-        let Board {
-            g,
-            unit,
-            secret,
-            trap,
-        } = board();
+        let Board { g, unit, secret, trap } = board();
         for instance_id in ["c900", "hero-p2", unit.id.as_str()] {
             for def_id in [secret.def_id.as_str(), trap.def_id.as_str()] {
                 let found = violations(&g, PlayerId::P1, &[drawn("p2", instance_id, def_id)]);
@@ -748,25 +678,15 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
         }];
         assert_eq!(violations(&g, PlayerId::P1, &[]), no_violations());
         let by_id = violations(&g, PlayerId::P1, &[drawn("p2", "c-former", HIDDEN_ID)]);
-        assert!(
-            by_id.iter().any(|message| message.contains(&quoted("c-former"))),
-            "{by_id:?}"
-        );
+        assert!(by_id.iter().any(|message| message.contains(&quoted("c-former"))), "{by_id:?}");
         let with_def = violations(&g, PlayerId::P1, &[drawn("p2", "c-former", &trap.def_id)]);
-        assert!(
-            with_def
-                .iter()
-                .any(|message| message.contains(&quoted(&trap.def_id))),
-            "{with_def:?}"
-        );
+        assert!(with_def.iter().any(|message| message.contains(&quoted(&trap.def_id))), "{with_def:?}");
     }
 
     #[test]
     fn r419_r227_i6_lets_a_card_rollback_recreated_carry_its_old_id_once_it_reads_though_it_was_transformed_away_unseen()
      {
-        let Board {
-            mut g, unit, trap, ..
-        } = board();
+        let Board { mut g, unit, trap, .. } = board();
         g.state_mut().applied = vec![AppliedAction {
             nonce: "i6-rollback".into(),
             events: vec![
@@ -789,23 +709,14 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
     #[test]
     fn r311_r312_i6_reads_the_seat_s_own_library_only_as_it_was_shown_going_in() {
         let mut g = scenario(json!({ "p1": { "library": [SHEEPISH] } }));
-        assert!(
-            !g.state().players.p1.library.is_empty(),
-            "setup: p1 should hold a library card"
-        );
+        assert!(!g.state().players.p1.library.is_empty(), "setup: p1 should hold a library card");
         let shown = drawn("p1", HIDDEN_ID, SHEEPISH);
-        assert_eq!(
-            violations(&g, PlayerId::P1, std::slice::from_ref(&shown)),
-            no_violations()
-        );
+        assert_eq!(violations(&g, PlayerId::P1, std::slice::from_ref(&shown)), no_violations());
 
         g.state_mut().players.p1.library[0].known_as = None;
         assert_eq!(violations(&g, PlayerId::P1, &[]), no_violations());
         let found = violations(&g, PlayerId::P1, &[shown]);
-        assert!(
-            found.iter().any(|message| message.contains(&quoted(SHEEPISH))),
-            "{found:?}"
-        );
+        assert!(found.iter().any(|message| message.contains(&quoted(SHEEPISH))), "{found:?}");
         let mut listed = view_for(g.state(), PlayerId::P1);
         listed.you.own_library = Some(LibraryView {
             cards: vec![LibraryEntryView {
@@ -822,37 +733,23 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
             &listed,
             &legal_actions(g.state(), PlayerId::P1),
         );
-        assert!(
-            found.iter().any(|message| message.contains(&quoted(SHEEPISH))),
-            "{found:?}"
-        );
+        assert!(found.iter().any(|message| message.contains(&quoted(SHEEPISH))), "{found:?}");
     }
 
     #[test]
     fn r177_i6_lets_a_face_down_trap_through_legal_actions_as_a_bare_target_and_fires_on_a_hidden_hand_card()
     {
-        let Board {
-            g,
-            unit,
-            secret,
-            trap,
-        } = board();
+        let Board { g, unit, secret, trap } = board();
         let view = view_for(g.state(), PlayerId::P1);
         let offer = |target_id: &str| -> Vec<ActionBody> {
-            vec![ActionBody::Attack {
-                attacker_id: unit.id.clone(),
-                target_id: target_id.to_string(),
-            }]
+            vec![ActionBody::Attack { attacker_id: unit.id.clone(), target_id: target_id.to_string() }]
         };
         assert_eq!(
             hidden_information_violations(g.state(), PlayerId::P1, &view, &offer(&trap.id)),
             no_violations()
         );
         let found = hidden_information_violations(g.state(), PlayerId::P1, &view, &offer(&secret.id));
-        assert!(
-            found.iter().any(|message| message.contains("in legalActions")),
-            "{found:?}"
-        );
+        assert!(found.iter().any(|message| message.contains("in legalActions")), "{found:?}");
     }
 
     /// R3777001: p1's view names p2's face-down trap in `hiddenTargets` while #36's play may target it; beside a listing without that play it names a hidden card.
@@ -865,10 +762,7 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
         let trap = backrow_at(&g, PlayerId::P2, 1, "p2 should hold a face-down trap in lane 1");
         let view = view_for(g.state(), PlayerId::P1);
         assert!(
-            view.hidden_targets
-                .iter()
-                .flatten()
-                .any(|hidden| hidden.instance_id == trap.id),
+            view.hidden_targets.iter().flatten().any(|hidden| hidden.instance_id == trap.id),
             "the view names the trap's zone"
         );
         assert_eq!(violations(&g, PlayerId::P1, &[]), no_violations());
@@ -907,16 +801,8 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
         offer_trap(&mut g, &trap.id);
         assert_eq!(violations(&g, PlayerId::P1, &[]), no_violations());
         let found = violations(&g, PlayerId::P1, &[drawn("p2", &trap.id, &trap.def_id)]);
-        assert!(
-            found.iter().any(|message| message.contains(&quoted(&trap.id))),
-            "{found:?}"
-        );
-        assert!(
-            found
-                .iter()
-                .any(|message| message.contains(&quoted(&trap.def_id))),
-            "{found:?}"
-        );
+        assert!(found.iter().any(|message| message.contains(&quoted(&trap.id))), "{found:?}");
+        assert!(found.iter().any(|message| message.contains(&quoted(&trap.def_id))), "{found:?}");
     }
 
     #[test]
@@ -939,12 +825,7 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
             &leaky,
             &legal_actions(g.state(), PlayerId::P1),
         );
-        assert!(
-            found
-                .iter()
-                .any(|message| message.contains(&quoted(&trap.def_id))),
-            "{found:?}"
-        );
+        assert!(found.iter().any(|message| message.contains(&quoted(&trap.def_id))), "{found:?}");
     }
 
     /// p1's own craft prompt offering one recipe (R880); the option key names its definition (§10.8).
@@ -980,10 +861,7 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
         offer_craft(&mut g, &recipe);
         assert_eq!(violations(&g, PlayerId::P1, &[]), no_violations());
         let found = violations(&g, PlayerId::P1, &[drawn("p2", &secret.id, &secret.def_id)]);
-        assert!(
-            found.iter().any(|message| message.contains(&quoted(&secret.id))),
-            "{found:?}"
-        );
+        assert!(found.iter().any(|message| message.contains(&quoted(&secret.id))), "{found:?}");
     }
 
     #[test]
@@ -1010,16 +888,8 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
         };
         assert_eq!(violations(&g, PlayerId::P1, &[]), no_violations());
         let found = violations(&g, PlayerId::P1, &[drawn("p2", &dormant.id, &dormant.def_id)]);
-        assert!(
-            found.iter().any(|message| message.contains(&quoted(&dormant.id))),
-            "{found:?}"
-        );
-        assert!(
-            found
-                .iter()
-                .any(|message| message.contains(&quoted(&dormant.def_id))),
-            "{found:?}"
-        );
+        assert!(found.iter().any(|message| message.contains(&quoted(&dormant.id))), "{found:?}");
+        assert!(found.iter().any(|message| message.contains(&quoted(&dormant.def_id))), "{found:?}");
     }
 
     #[test]
@@ -1083,12 +953,7 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
 
     fn unredacted(g: &Scenario) -> PlayerView {
         let mut view = view_for(g.state(), PlayerId::P1);
-        view.events = g
-            .state()
-            .applied
-            .iter()
-            .flat_map(|entry| entry.events.iter().cloned())
-            .collect();
+        view.events = g.state().applied.iter().flat_map(|entry| entry.events.iter().cloned()).collect();
         view
     }
 
@@ -1118,10 +983,7 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
             ),
             no_violations()
         );
-        assert_eq!(
-            create_invariant_monitor(g.state()).hidden(g.state()),
-            no_violations()
-        );
+        assert_eq!(create_invariant_monitor(g.state()).hidden(g.state()), no_violations());
     }
 
     #[test]
@@ -1150,10 +1012,7 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
             ),
             no_violations()
         );
-        assert_eq!(
-            create_invariant_monitor(g.state()).hidden(g.state()),
-            no_violations()
-        );
+        assert_eq!(create_invariant_monitor(g.state()).hidden(g.state()), no_violations());
     }
 
     #[test]
@@ -1171,12 +1030,7 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
         }];
         cease_to_exist(g.state_mut(), &mut gone.clone());
         let mut view = view_for(g.state(), PlayerId::P1);
-        view.events = g
-            .state()
-            .applied
-            .iter()
-            .flat_map(|entry| entry.events.iter().cloned())
-            .collect();
+        view.events = g.state().applied.iter().flat_map(|entry| entry.events.iter().cloned()).collect();
         let sent = serde_json::to_string(&view.events).expect("events serialize");
         assert!(sent.contains(&gone.id), "{sent}");
         assert_eq!(
@@ -1217,10 +1071,7 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
                 assert!(sent.contains(id.as_str()), "{seat}: {sent}");
             }
         }
-        assert_eq!(
-            create_invariant_monitor(g.state()).hidden(g.state()),
-            no_violations()
-        );
+        assert_eq!(create_invariant_monitor(g.state()).hidden(g.state()), no_violations());
     }
 }
 
@@ -1241,10 +1092,7 @@ mod r1062_fiery_waraxe_reanimated {
         g.end_turn();
         assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
         let waraxe = g.unit(PlayerId::P1, 1).expect("the waraxe").id.clone();
-        let attack = ActionBody::Attack {
-            attacker_id: waraxe.clone(),
-            target_id: "hero-p2".to_string(),
-        };
+        let attack = ActionBody::Attack { attacker_id: waraxe.clone(), target_id: "hero-p2".to_string() };
         assert_eq!(monitor.before(g.state(), PlayerId::P1, &attack), no_violations());
         g.attack(&waraxe, "hero");
         assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
@@ -1282,9 +1130,7 @@ mod r1062_fiery_waraxe_reanimated {
         };
         assert_eq!(nerfed(true), no_violations());
         assert!(
-            nerfed(false)
-                .iter()
-                .any(|found| found.starts_with("I4 entry mismatch")),
+            nerfed(false).iter().any(|found| found.starts_with("I4 entry mismatch")),
             "an animation the state alone shows without the keyword is still an entry"
         );
     }
@@ -1295,9 +1141,7 @@ mod r1062_fiery_waraxe_reanimated {
         let mut g = scenario(json!({ "p1": { "backrow": [{ "def": "meditative-066", "lane": 1 }] } }));
         let card = backrow_at(&g, PlayerId::P1, 1, "p1 should hold the card in backrow zone 1");
         let set_on = g.state().turn;
-        find_instance_mut(g.state_mut(), &card.id)
-            .expect("the card")
-            .summoned_turn = Some(set_on);
+        find_instance_mut(g.state_mut(), &card.id).expect("the card").summoned_turn = Some(set_on);
         let mut monitor = create_invariant_monitor(g.state());
         let set = event(json!({
             "type": "summoned", "player": "p1", "instanceId": card.id, "defId": card.def_id,
@@ -1307,9 +1151,7 @@ mod r1062_fiery_waraxe_reanimated {
 
         let now = set_on + 2;
         g.state_mut().turn = now;
-        find_instance_mut(g.state_mut(), &card.id)
-            .expect("the card")
-            .summoned_turn = Some(now);
+        find_instance_mut(g.state_mut(), &card.id).expect("the card").summoned_turn = Some(now);
         let events = vec![
             event(json!({ "type": "turnStarted", "player": "p1", "turn": now })),
             event(json!({
@@ -1396,20 +1238,14 @@ mod r97_r419_a_fused_token_rolled_back_to_itself_dies_in_the_open {
         assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
         g.play(VANILLA, json!({ "zone": 2 }));
         assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
-        assert!(
-            g.card(&token).def_id.starts_with("t-"),
-            "the token wears the fused definition"
-        );
+        assert!(g.card(&token).def_id.starts_with("t-"), "the token wears the fused definition");
         g.end_turn();
         assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
         g.play(ROLLBACK, json!({ "modes": ["1"] }));
         assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
         assert_eq!(g.card(&token).def_id, RUSH_TOKEN);
         g.attack(token.as_str(), MENACE);
-        assert!(
-            find_instance(g.state(), &token).is_none(),
-            "the token ceased to exist"
-        );
+        assert!(find_instance(g.state(), &token).is_none(), "the token ceased to exist");
         assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
         assert_eq!(monitor.hidden(g.state()), no_violations());
     }
@@ -1438,29 +1274,17 @@ mod i8_an_attack_or_a_switch_reduce_accepts_that_the_list_leaves_out {
     fn i8_is_clean_when_the_list_holds_every_attack_and_switch() {
         let (g, _, _) = board();
         let legal = legal_actions(g.state(), PlayerId::P1);
-        assert_eq!(
-            unlisted_accepted(g.state(), PlayerId::P1, &legal),
-            no_violations()
-        );
-        assert_eq!(
-            create_invariant_monitor(g.state()).unlisted(g.state()),
-            no_violations()
-        );
+        assert_eq!(unlisted_accepted(g.state(), PlayerId::P1, &legal), no_violations());
+        assert_eq!(create_invariant_monitor(g.state()).unlisted(g.state()), no_violations());
     }
 
     #[test]
     fn i8_fires_on_a_switch_reduce_accepts_that_the_list_leaves_out() {
         let (g, unit, _) = board();
-        let left_out = ActionBody::SwitchPosition {
-            instance_id: unit.id.clone(),
-        };
+        let left_out = ActionBody::SwitchPosition { instance_id: unit.id.clone() };
         let found = unlisted_accepted(g.state(), PlayerId::P1, &without(&g, &left_out));
         assert_eq!(found.len(), 1, "{found:?}");
-        assert!(
-            found[0].starts_with("I8 unlisted switch accepted"),
-            "{}",
-            found[0]
-        );
+        assert!(found[0].starts_with("I8 unlisted switch accepted"), "{}", found[0]);
         assert!(found[0].contains(&unit.id), "{}", found[0]);
         assert!(found[0].contains(VANILLA), "{}", found[0]);
         assert!(found[0].contains("§4.1"), "{}", found[0]);
@@ -1469,17 +1293,10 @@ mod i8_an_attack_or_a_switch_reduce_accepts_that_the_list_leaves_out {
     #[test]
     fn i8_fires_on_an_attack_reduce_accepts_that_the_list_leaves_out() {
         let (g, unit, prey) = board();
-        let left_out = ActionBody::Attack {
-            attacker_id: unit.id.clone(),
-            target_id: prey.id.clone(),
-        };
+        let left_out = ActionBody::Attack { attacker_id: unit.id.clone(), target_id: prey.id.clone() };
         let found = unlisted_accepted(g.state(), PlayerId::P1, &without(&g, &left_out));
         assert_eq!(found.len(), 1, "{found:?}");
-        assert!(
-            found[0].starts_with("I8 unlisted attack accepted"),
-            "{}",
-            found[0]
-        );
+        assert!(found[0].starts_with("I8 unlisted attack accepted"), "{}", found[0]);
         assert!(found[0].contains(&unit.id), "{}", found[0]);
         assert!(found[0].contains(&prey.id), "{}", found[0]);
         assert!(found[0].contains(VANILLA), "{}", found[0]);
@@ -1517,10 +1334,7 @@ mod i8_a_play_reduce_accepts_that_the_list_leaves_out {
     fn without_matching(g: &Scenario, pred: impl Fn(&ActionBody) -> bool) -> Vec<ActionBody> {
         let full = legal_actions(g.state(), PlayerId::P1);
         let kept: Vec<ActionBody> = full.iter().filter(|body| !pred(body)).cloned().collect();
-        assert!(
-            kept.len() < full.len(),
-            "the list should hold a matching action to leave out"
-        );
+        assert!(kept.len() < full.len(), "the list should hold a matching action to leave out");
         kept
     }
 
@@ -1547,14 +1361,8 @@ mod i8_a_play_reduce_accepts_that_the_list_leaves_out {
             })
             .collect();
         lanes.sort_unstable();
-        let lane = *lanes
-            .first()
-            .expect("the list should hold a unit lane for the Vanilla");
-        let left_out = ZoneChoice {
-            row: Row::Units,
-            lane,
-            player: None,
-        };
+        let lane = *lanes.first().expect("the list should hold a unit lane for the Vanilla");
+        let left_out = ZoneChoice { row: Row::Units, lane, player: None };
         let legal = without_matching(&g, |body| {
             is_play_of(body, &card.id)
                 && matches!(body, ActionBody::Play { zone: Some(at), .. } if *at == left_out)
@@ -1585,11 +1393,7 @@ mod i8_a_play_reduce_accepts_that_the_list_leaves_out {
         }));
         // Crater Locks the zone its card enters (R1850006), which the setup's placement does not run: play it from the hand.
         let crater = g.card(CRATER).clone();
-        let into_lane_2 = ZoneChoice {
-            row: Row::Backrow,
-            lane: 2,
-            player: None,
-        };
+        let into_lane_2 = ZoneChoice { row: Row::Backrow, lane: 2, player: None };
         let play = g
             .plays_of(&crater)
             .into_iter()
@@ -1600,38 +1404,20 @@ mod i8_a_play_reduce_accepts_that_the_list_leaves_out {
         while g.state().pending.is_some() && answers < 5 {
             let pending = g.state().pending.clone().expect("a prompt is open");
             assert_eq!(pending.player_id, PlayerId::P1, "the prompt is p1's");
-            let key = pending
-                .options
-                .first()
-                .expect("the prompt offers an option")
-                .key
-                .clone();
+            let key = pending.options.first().expect("the prompt offers an option").key.clone();
             g.answer(json!(key));
             answers += 1;
         }
         assert!(g.state().pending.is_none(), "the play should resolve");
         assert!(
-            is_locked(
-                g.state(),
-                ZoneSlot {
-                    player: PlayerId::P1,
-                    row: Row::Backrow,
-                    lane: 2,
-                }
-            ),
+            is_locked(g.state(), ZoneSlot { player: PlayerId::P1, row: Row::Backrow, lane: 2 }),
             "Comet Crash Locks its zone as it enters"
         );
         g.play(VANILLA, json!({ "zone": 1 }));
         g.play(FIENDER, json!({ "zone": 1 }));
         let legal = legal_actions(g.state(), PlayerId::P1);
-        assert_eq!(
-            unlisted_accepted(g.state(), PlayerId::P1, &legal),
-            no_violations()
-        );
-        assert_eq!(
-            create_invariant_monitor(g.state()).unlisted(g.state()),
-            no_violations()
-        );
+        assert_eq!(unlisted_accepted(g.state(), PlayerId::P1, &legal), no_violations());
+        assert_eq!(create_invariant_monitor(g.state()).unlisted(g.state()), no_violations());
     }
 }
 
@@ -1665,64 +1451,34 @@ mod i8_an_activation_reduce_accepts_that_the_list_leaves_out {
     fn i8_is_clean_before_and_after_an_ability_s_one_use_and_on_the_other_turn() {
         let (mut g, ping) = board();
         let legal = legal_actions(g.state(), PlayerId::P1);
-        assert!(
-            legal.contains(&at_enemy_hero(&ping)),
-            "the list should hold the ping"
-        );
-        assert_eq!(
-            unlisted_accepted(g.state(), PlayerId::P1, &legal),
-            no_violations()
-        );
+        assert!(legal.contains(&at_enemy_hero(&ping)), "the list should hold the ping");
+        assert_eq!(unlisted_accepted(g.state(), PlayerId::P1, &legal), no_violations());
 
         g.act(at_enemy_hero(&ping), PlayerId::P1, "activate Ping");
         let legal = legal_actions(g.state(), PlayerId::P1);
-        assert!(
-            !legal.contains(&at_enemy_hero(&ping)),
-            "a once-a-turn ability is spent"
-        );
-        assert_eq!(
-            unlisted_accepted(g.state(), PlayerId::P1, &legal),
-            no_violations()
-        );
+        assert!(!legal.contains(&at_enemy_hero(&ping)), "a once-a-turn ability is spent");
+        assert_eq!(unlisted_accepted(g.state(), PlayerId::P1, &legal), no_violations());
 
         g.end_turn();
-        assert_eq!(
-            create_invariant_monitor(g.state()).unlisted(g.state()),
-            no_violations()
-        );
+        assert_eq!(create_invariant_monitor(g.state()).unlisted(g.state()), no_violations());
     }
 
     #[test]
     fn i8_fires_on_an_activation_and_its_alias_reduce_accepts_that_the_list_leaves_out() {
         let (g, ping) = board();
         let left_out = at_enemy_hero(&ping);
-        let legal: Vec<ActionBody> = legal_actions(g.state(), PlayerId::P1)
-            .into_iter()
-            .filter(|body| *body != left_out)
-            .collect();
+        let legal: Vec<ActionBody> =
+            legal_actions(g.state(), PlayerId::P1).into_iter().filter(|body| *body != left_out).collect();
         let found = unlisted_accepted(g.state(), PlayerId::P1, &legal);
         assert_eq!(found.len(), 2, "{found:?}");
         for message in &found {
-            assert!(
-                message.starts_with("I8 unlisted activation accepted"),
-                "{message}"
-            );
+            assert!(message.starts_with("I8 unlisted activation accepted"), "{message}");
             assert!(message.contains(&ping.id), "{message}");
             assert!(message.contains(PING), "{message}");
             assert!(message.contains("§10.2"), "{message}");
         }
-        assert!(
-            found
-                .iter()
-                .any(|message| message.contains("\"type\":\"activate\"")),
-            "{found:?}"
-        );
-        assert!(
-            found
-                .iter()
-                .any(|message| message.contains("\"type\":\"activatePower\"")),
-            "{found:?}"
-        );
+        assert!(found.iter().any(|message| message.contains("\"type\":\"activate\"")), "{found:?}");
+        assert!(found.iter().any(|message| message.contains("\"type\":\"activatePower\"")), "{found:?}");
     }
 
     #[test]
@@ -1769,10 +1525,7 @@ mod i8_an_activation_reduce_accepts_that_the_list_leaves_out {
             .find(|body| matches!(body, ActionBody::Play { x: Some(_), .. }))
             .expect("the list should hold a play of the X spell")
             .clone();
-        assert!(
-            legal.contains(&at_enemy_hero(&ping)),
-            "the list should hold the ping"
-        );
+        assert!(legal.contains(&at_enemy_hero(&ping)), "the list should hold the ping");
 
         let names = |malformed: &[(&'static str, PlayerId, ActionBody)]| {
             malformed.iter().map(|(name, _, _)| *name).collect::<Vec<_>>()
@@ -1827,48 +1580,30 @@ mod i14_a_listed_action_reduce_refuses {
     }
 
     fn refuses_everything(state: &GameState, _: &Action) -> ReduceResult {
-        ReduceResult {
-            state: state.clone(),
-            events: Vec::new(),
-            error: Some("planted refusal".to_string()),
-        }
+        ReduceResult { state: state.clone(), events: Vec::new(), error: Some("planted refusal".to_string()) }
     }
 
     #[test]
     fn i14_is_clean_when_reduce_accepts_every_listed_action() {
         let g = board();
         assert_eq!(
-            listed_refused(
-                g.state(),
-                PlayerId::P1,
-                &legal_actions(g.state(), PlayerId::P1),
-                reduce
-            ),
+            listed_refused(g.state(), PlayerId::P1, &legal_actions(g.state(), PlayerId::P1), reduce),
             no_violations()
         );
-        assert_eq!(
-            create_invariant_monitor(g.state()).listed(g.state(), reduce),
-            no_violations()
-        );
+        assert_eq!(create_invariant_monitor(g.state()).listed(g.state(), reduce), no_violations());
     }
 
     #[test]
     fn i14_fires_once_on_a_listed_action_reduce_refuses() {
         let g = board();
         let mut legal = legal_actions(g.state(), PlayerId::P1);
-        legal.push(ActionBody::SwitchPosition {
-            instance_id: "i14-no-such-unit".to_string(),
-        });
+        legal.push(ActionBody::SwitchPosition { instance_id: "i14-no-such-unit".to_string() });
         let found = listed_refused(g.state(), PlayerId::P1, &legal, reduce);
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].starts_with("I14 listed action refused"), "{}", found[0]);
         assert!(found[0].contains("i14-no-such-unit"), "{}", found[0]);
         assert!(found[0].contains("switchPosition"), "{}", found[0]);
-        assert!(
-            found[0].contains(&format!("seed {}", g.state().seed)),
-            "{}",
-            found[0]
-        );
+        assert!(found[0].contains(&format!("seed {}", g.state().seed)), "{}", found[0]);
         assert!(found[0].contains("§10.2"), "{}", found[0]);
     }
 
@@ -1891,28 +1626,17 @@ mod i14_a_listed_action_reduce_refuses {
     fn i14_sends_at_most_the_cap_spread_over_a_longer_list() {
         let g = board();
         let legal: Vec<ActionBody> = (0..I14_ACTION_CAP * 3 + 1)
-            .map(|n| ActionBody::SwitchPosition {
-                instance_id: format!("i14-unit-{n}"),
-            })
+            .map(|n| ActionBody::SwitchPosition { instance_id: format!("i14-unit-{n}") })
             .collect();
         let sent = Cell::new(0usize);
-        let found = listed_refused(
-            g.state(),
-            PlayerId::P1,
-            &legal,
-            |state: &GameState, action: &Action| {
-                sent.set(sent.get() + 1);
-                reduce(state, action)
-            },
-        );
+        let found = listed_refused(g.state(), PlayerId::P1, &legal, |state: &GameState, action: &Action| {
+            sent.set(sent.get() + 1);
+            reduce(state, action)
+        });
         assert_eq!(sent.get(), I14_ACTION_CAP);
         assert_eq!(found.len(), I14_ACTION_CAP, "{found:?}");
         let distinct: IndexSet<&String> = found.iter().collect();
-        assert_eq!(
-            distinct.len(),
-            I14_ACTION_CAP,
-            "each finding names its own action"
-        );
+        assert_eq!(distinct.len(), I14_ACTION_CAP, "each finding names its own action");
         let last = legal
             .iter()
             .rposition(|body| {
@@ -1931,15 +1655,11 @@ mod i14_a_listed_action_reduce_refuses {
         let g = board();
         let found = create_invariant_monitor(g.state()).listed(g.state(), refuses_everything);
         assert!(
-            found
-                .iter()
-                .any(|finding| finding.starts_with("I14 listed action refused: p1 sent")),
+            found.iter().any(|finding| finding.starts_with("I14 listed action refused: p1 sent")),
             "{found:?}"
         );
         assert!(
-            found
-                .iter()
-                .any(|finding| finding.starts_with("I14 listed action refused: p2 sent")),
+            found.iter().any(|finding| finding.starts_with("I14 listed action refused: p2 sent")),
             "{found:?}"
         );
     }
@@ -1947,81 +1667,53 @@ mod i14_a_listed_action_reduce_refuses {
     #[test]
     fn i14_branch_reports_unit_token_in_graveyard_on_accepted_branch_action() {
         let g = board();
-        let found = listed_refused(
-            g.state(),
-            PlayerId::P1,
-            &[ActionBody::EndTurn],
-            |state, action| {
-                let mut result = reduce(state, action);
-                let token = new_instance(
-                    &mut result.state,
-                    RUSH_TOKEN,
-                    action.player_id,
-                    Zone::Graveyard {
-                        player: action.player_id,
-                    },
-                );
-                result.state.players[action.player_id].graveyard.push(token);
-                result
-            },
-        );
+        let found = listed_refused(g.state(), PlayerId::P1, &[ActionBody::EndTurn], |state, action| {
+            let mut result = reduce(state, action);
+            let token = new_instance(
+                &mut result.state,
+                RUSH_TOKEN,
+                action.player_id,
+                Zone::Graveyard { player: action.player_id },
+            );
+            result.state.players[action.player_id].graveyard.push(token);
+            result
+        });
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].starts_with("I14 branch: after "), "{}", found[0]);
         assert!(found[0].contains("(listed, not played)"), "{}", found[0]);
         assert!(found[0].contains("I11 unit token in pile:"), "{}", found[0]);
         assert!(found[0].contains("p1"), "{}", found[0]);
-        assert!(
-            found[0].contains(&format!("turn {}", g.state().turn)),
-            "{}",
-            found[0]
-        );
-        assert!(
-            found[0].contains(&format!("seed {}", g.state().seed)),
-            "{}",
-            found[0]
-        );
+        assert!(found[0].contains(&format!("turn {}", g.state().turn)), "{}", found[0]);
+        assert!(found[0].contains(&format!("seed {}", g.state().seed)), "{}", found[0]);
     }
 
     #[test]
     fn i14_branch_reports_orphaned_work_on_accepted_branch_action() {
         let g = board();
-        let found = listed_refused(
-            g.state(),
-            PlayerId::P1,
-            &[ActionBody::EndTurn],
-            |state, action| {
-                let mut result = reduce(state, action);
-                result.state.work.push(WorkItem {
-                    id: "w-planted".to_string(),
-                    seq: 0,
-                    owner: action.player_id,
-                    resume: Resume {
-                        def_id: "core-051".to_string(),
-                        hook: "resume".to_string(),
-                        step: "orphaned".to_string(),
-                        radiant: false,
-                        instance_id: None,
-                        data: indexmap::IndexMap::new(),
-                    },
-                });
-                result
-            },
-        );
+        let found = listed_refused(g.state(), PlayerId::P1, &[ActionBody::EndTurn], |state, action| {
+            let mut result = reduce(state, action);
+            result.state.work.push(WorkItem {
+                id: "w-planted".to_string(),
+                seq: 0,
+                owner: action.player_id,
+                resume: Resume {
+                    def_id: "core-051".to_string(),
+                    hook: "resume".to_string(),
+                    step: "orphaned".to_string(),
+                    radiant: false,
+                    instance_id: None,
+                    data: indexmap::IndexMap::new(),
+                },
+            });
+            result
+        });
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].starts_with("I14 branch: after "), "{}", found[0]);
         assert!(found[0].contains("(listed, not played)"), "{}", found[0]);
         assert!(found[0].contains("I7 orphaned work:"), "{}", found[0]);
         assert!(found[0].contains("p1"), "{}", found[0]);
-        assert!(
-            found[0].contains(&format!("turn {}", g.state().turn)),
-            "{}",
-            found[0]
-        );
-        assert!(
-            found[0].contains(&format!("seed {}", g.state().seed)),
-            "{}",
-            found[0]
-        );
+        assert!(found[0].contains(&format!("turn {}", g.state().turn)), "{}", found[0]);
+        assert!(found[0].contains(&format!("seed {}", g.state().seed)), "{}", found[0]);
     }
 }
 
@@ -2045,10 +1737,7 @@ mod r127_r436_a_call_to_chaos_cry_run_out_of_a_graveyard {
         let mut buried = fused.clone();
         buried.zone = Zone::Graveyard { player: PlayerId::P1 };
         state.players.p1.graveyard.push(buried);
-        g.play(
-            REWIND,
-            json!({ "targets": [{ "pick": "instance", "instanceId": fused.id }] }),
-        );
+        g.play(REWIND, json!({ "targets": [{ "pick": "instance", "instanceId": fused.id }] }));
         assert!(
             g.last_events().iter().any(|event| matches!(
                 event,
@@ -2058,10 +1747,7 @@ mod r127_r436_a_call_to_chaos_cry_run_out_of_a_graveyard {
             "the Cry rolled with no card: {:?}",
             g.last_events()
         );
-        assert_eq!(
-            create_invariant_monitor(g.state()).hidden(g.state()),
-            no_violations()
-        );
+        assert_eq!(create_invariant_monitor(g.state()).hidden(g.state()), no_violations());
     }
 }
 
@@ -2091,11 +1777,9 @@ mod r1122_r2285002_a_redirected_classic_golem_that_kills_its_new_defender {
 
     fn killed_and_survived(g: &Scenario, golem: &str, ally: &str) -> Option<String> {
         let made = g.last_events().iter().find_map(|event| match event {
-            GameEvent::Transformed {
-                instance_id,
-                new_instance_id,
-                ..
-            } if *instance_id == ally => Some(new_instance_id.clone()),
+            GameEvent::Transformed { instance_id, new_instance_id, .. } if *instance_id == ally => {
+                Some(new_instance_id.clone())
+            }
             _ => None,
         })?;
         let killed = g.last_events().iter().any(|event| {
@@ -2133,10 +1817,7 @@ mod r1122_r2285002_a_redirected_classic_golem_that_kills_its_new_defender {
             g.last_events()
         );
         assert!(killed_and_survived(&g, &golem, &ally).is_some());
-        assert!(
-            !g.card(golem.as_str()).exertion.attacked,
-            "R2285002: it may attack again"
-        );
+        assert!(!g.card(golem.as_str()).exertion.attacked, "R2285002: it may attack again");
         assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
     }
 }
@@ -2172,26 +1853,18 @@ mod r1200_i8_an_activation_left_with_no_pick_while_a_mayor_acts {
         let (g, lab) = board();
         let legal = legal_actions(g.state(), PlayerId::P1);
         assert!(legal.contains(&fuse(&lab)), "{legal:?}");
-        assert_eq!(
-            unlisted_accepted(g.state(), PlayerId::P1, &legal),
-            no_violations()
-        );
+        assert_eq!(unlisted_accepted(g.state(), PlayerId::P1, &legal), no_violations());
     }
 
     #[test]
     fn r1200_i8_still_fires_on_that_activation_and_its_alias_when_the_list_leaves_it_out() {
         let (g, lab) = board();
-        let legal: Vec<ActionBody> = legal_actions(g.state(), PlayerId::P1)
-            .into_iter()
-            .filter(|body| *body != fuse(&lab))
-            .collect();
+        let legal: Vec<ActionBody> =
+            legal_actions(g.state(), PlayerId::P1).into_iter().filter(|body| *body != fuse(&lab)).collect();
         let found = unlisted_accepted(g.state(), PlayerId::P1, &legal);
         assert_eq!(found.len(), 2, "{found:?}");
         for message in &found {
-            assert!(
-                message.starts_with("I8 unlisted activation accepted"),
-                "{message}"
-            );
+            assert!(message.starts_with("I8 unlisted activation accepted"), "{message}");
             assert!(message.contains(&lab.id), "{message}");
         }
     }
@@ -2227,20 +1900,14 @@ mod r1829000_a_card_uncovered_beneath_a_stack {
     }
 
     fn entry_mismatches(found: &[String]) -> Vec<&String> {
-        found
-            .iter()
-            .filter(|message| message.starts_with("I4 entry mismatch"))
-            .collect()
+        found.iter().filter(|message| message.starts_with("I4 entry mismatch")).collect()
     }
 
     #[test]
     fn r1829000_i4_stays_clean_as_a_unit_uncovered_on_a_later_turn_enters_again() {
         let (mut g, mut monitor, vanilla, fiender, _) = covered_on_an_earlier_turn();
 
-        g.play(
-            HIT_JOB,
-            json!({ "targets": [{ "pick": "instance", "instanceId": fiender.id }] }),
-        );
+        g.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": fiender.id }] }));
 
         assert_eq!(g.unit_at(PlayerId::P1, 1).id, vanilla.id);
         assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
@@ -2249,13 +1916,8 @@ mod r1829000_a_card_uncovered_beneath_a_stack {
     #[test]
     fn r1829000_i4_fires_on_an_uncovered_unit_left_with_the_turn_it_was_played() {
         let (mut g, mut monitor, vanilla, fiender, played_on) = covered_on_an_earlier_turn();
-        g.play(
-            HIT_JOB,
-            json!({ "targets": [{ "pick": "instance", "instanceId": fiender.id }] }),
-        );
-        find_instance_mut(g.state_mut(), &vanilla.id)
-            .expect("the Vanilla")
-            .summoned_turn = Some(played_on);
+        g.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": fiender.id }] }));
+        find_instance_mut(g.state_mut(), &vanilla.id).expect("the Vanilla").summoned_turn = Some(played_on);
 
         let found = monitor.after(g.last_events(), g.state());
 
@@ -2270,9 +1932,7 @@ mod r1829000_a_card_uncovered_beneath_a_stack {
         let (mut g, mut monitor, vanilla, fiender, played_on) = covered_on_an_earlier_turn();
         let mut gone = fiender.clone();
         jackioh_engine::zones::cease_to_exist(g.state_mut(), &mut gone);
-        find_instance_mut(g.state_mut(), &vanilla.id)
-            .expect("the Vanilla")
-            .summoned_turn = Some(played_on);
+        find_instance_mut(g.state_mut(), &vanilla.id).expect("the Vanilla").summoned_turn = Some(played_on);
         let fused = event(json!({
             "type": "fused", "instanceIds": [fiender.id, vanilla.id], "resultInstanceId": vanilla.id,
             "defId": vanilla.def_id,
@@ -2285,9 +1945,7 @@ mod r1829000_a_card_uncovered_beneath_a_stack {
     fn r1829000_i4_takes_the_turn_of_a_unit_a_play_may_have_covered_and_uncovered_inside_one_action() {
         let (mut g, monitor, _, fiender, _) = covered_on_an_earlier_turn();
         let now = g.state().turn;
-        find_instance_mut(g.state_mut(), &fiender.id)
-            .expect("the Fiender")
-            .summoned_turn = Some(now);
+        find_instance_mut(g.state_mut(), &fiender.id).expect("the Fiender").summoned_turn = Some(now);
         let announced = |lane: i32| {
             event(json!({
                 "type": "cardAnnounced", "player": "p1", "instanceId": "a-stack-card", "defId": FIENDER,
@@ -2310,9 +1968,7 @@ mod r1829000_a_card_uncovered_beneath_a_stack {
         use jackioh_engine::wire::RotationDirection;
         let (mut g, monitor, _, fiender, _) = covered_on_an_earlier_turn();
         let now = g.state().turn;
-        find_instance_mut(g.state_mut(), &fiender.id)
-            .expect("the Fiender")
-            .summoned_turn = Some(now);
+        find_instance_mut(g.state_mut(), &fiender.id).expect("the Fiender").summoned_turn = Some(now);
         let (from, direction) = [RotationDirection::Left, RotationDirection::Right]
             .into_iter()
             .flat_map(|direction| (2..=5).map(move |lane| (lane, direction)))
@@ -2339,9 +1995,7 @@ mod r1829000_a_card_uncovered_beneath_a_stack {
         let rotated = event(json!({ "type": "rotated", "direction": direction }));
 
         assert_eq!(
-            monitor
-                .clone()
-                .after(&[announced.clone(), played.clone(), rotated], g.state()),
+            monitor.clone().after(&[announced.clone(), played.clone(), rotated], g.state()),
             no_violations()
         );
         let found = monitor.clone().after(&[announced, played], g.state());
@@ -2357,9 +2011,8 @@ mod r1829000_a_card_uncovered_beneath_a_stack {
         g.end_turn();
         let uncovered_on = g.state().turn;
         assert!(uncovered_on > summoned_on);
-        find_instance_mut(g.state_mut(), &fiender.id)
-            .expect("the Fiender")
-            .summoned_turn = Some(uncovered_on);
+        find_instance_mut(g.state_mut(), &fiender.id).expect("the Fiender").summoned_turn =
+            Some(uncovered_on);
         let summoned = event(json!({
             "type": "summoned", "player": "p1", "instanceId": fiender.id, "defId": FIENDER,
             "row": "units", "lane": 2,
@@ -2388,10 +2041,7 @@ mod r1869002_i2_a_kill_credit {
     const MR_TOKEN: &str = "core-015";
 
     fn attack(attacker: &str, target: &str) -> ActionBody {
-        ActionBody::Attack {
-            attacker_id: attacker.to_string(),
-            target_id: target.to_string(),
-        }
+        ActionBody::Attack { attacker_id: attacker.to_string(), target_id: target.to_string() }
     }
 
     #[test]
@@ -2405,9 +2055,7 @@ mod r1869002_i2_a_kill_credit {
         // The setup's cards enter as the shadow begins (p2's, so no sickness is read on p1's turn).
         let turn = g.state().turn;
         for id in [&prey, &next] {
-            find_instance_mut(g.state_mut(), id)
-                .expect("p2's Vanilla")
-                .summoned_turn = Some(turn);
+            find_instance_mut(g.state_mut(), id).expect("p2's Vanilla").summoned_turn = Some(turn);
         }
         let mut monitor = create_invariant_monitor(g.state());
         monitor.enter(&prey);
@@ -2428,10 +2076,7 @@ mod r1869002_i2_a_kill_credit {
         g.attack(tmack.as_str(), next.as_str());
         assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
 
-        assert_eq!(
-            monitor.before(g.state(), PlayerId::P1, &ActionBody::EndTurn),
-            no_violations()
-        );
+        assert_eq!(monitor.before(g.state(), PlayerId::P1, &ActionBody::EndTurn), no_violations());
         g.end_turn();
         assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
     }
@@ -2450,9 +2095,7 @@ mod r1869002_i2_a_kill_credit {
         let second = g.unit_at(PlayerId::P2, 2).id;
         let turn = g.state().turn;
         for id in [&eater, &first, &second] {
-            find_instance_mut(g.state_mut(), id)
-                .expect("a Fender or the Eater")
-                .summoned_turn = Some(turn);
+            find_instance_mut(g.state_mut(), id).expect("a Fender or the Eater").summoned_turn = Some(turn);
         }
         let mut monitor = create_invariant_monitor(g.state());
         monitor.enter(&eater);
@@ -2461,16 +2104,9 @@ mod r1869002_i2_a_kill_credit {
 
         for target in [&first, &second, &first] {
             let declared = attack(&eater, target);
-            assert_eq!(
-                monitor.before(g.state(), PlayerId::P1, &declared),
-                no_violations()
-            );
+            assert_eq!(monitor.before(g.state(), PlayerId::P1, &declared), no_violations());
             g.attack(eater.as_str(), target.as_str());
-            assert_eq!(
-                monitor.after(g.last_events(), g.state()),
-                no_violations(),
-                "attack on {target}"
-            );
+            assert_eq!(monitor.after(g.last_events(), g.state()), no_violations(), "attack on {target}");
         }
         assert!(!g.card(eater.as_str()).exertion.attacked);
     }
@@ -2484,9 +2120,8 @@ mod r1869002_i2_a_kill_credit {
         let tmack = g.unit_at(PlayerId::P1, 1);
         let first = g.unit_at(PlayerId::P2, 1);
         let second = g.unit_at(PlayerId::P2, 2);
-        find_instance_mut(g.state_mut(), &tmack.id)
-            .expect("Tmack Trav")
-            .granted_keywords = vec![json_as::<Keyword>(json!({ "kind": "Windfury" }))];
+        find_instance_mut(g.state_mut(), &tmack.id).expect("Tmack Trav").granted_keywords =
+            vec![json_as::<Keyword>(json!({ "kind": "Windfury" }))];
         let mut monitor = create_invariant_monitor(g.state());
         // Read between actions, as the fuzz does, for Windfury (R636).
         monitor.before(g.state(), PlayerId::P1, &ActionBody::EndTurn);
@@ -2531,15 +2166,11 @@ mod r1869002_i2_a_kill_credit {
         }));
         let attacker = g.unit_at(PlayerId::P1, 1);
         let prey = g.unit_at(PlayerId::P2, 1);
-        find_instance_mut(g.state_mut(), &attacker.id)
-            .expect("the Vanilla")
-            .granted_keywords = vec![json_as::<Keyword>(json!({ "kind": "Frenzy" }))];
+        find_instance_mut(g.state_mut(), &attacker.id).expect("the Vanilla").granted_keywords =
+            vec![json_as::<Keyword>(json!({ "kind": "Frenzy" }))];
         let mut monitor = create_invariant_monitor(g.state());
         monitor.before(g.state(), PlayerId::P1, &ActionBody::EndTurn);
-        find_instance_mut(g.state_mut(), &attacker.id)
-            .expect("the Vanilla")
-            .granted_keywords
-            .clear();
+        find_instance_mut(g.state_mut(), &attacker.id).expect("the Vanilla").granted_keywords.clear();
         let declared = |target: &str| {
             event(
                 json!({ "type": "attackDeclared", "attackerId": attacker.id, "targetId": target, "forced": false }),
@@ -2565,9 +2196,8 @@ mod r1869002_i2_a_kill_credit {
         let mut g = scenario(json!({ "p1": { "field": [{ "def": VANILLA, "lane": 1 }] } }));
         let unit = g.unit_at(PlayerId::P1, 1).id;
         let mut monitor = create_invariant_monitor(g.state());
-        find_instance_mut(g.state_mut(), &unit)
-            .expect("the Vanilla")
-            .granted_keywords = vec![json_as::<Keyword>(json!({ "kind": "Windfury" }))];
+        find_instance_mut(g.state_mut(), &unit).expect("the Vanilla").granted_keywords =
+            vec![json_as::<Keyword>(json!({ "kind": "Windfury" }))];
         let declared = || {
             event(
                 json!({ "type": "attackDeclared", "attackerId": unit, "targetId": "hero-p2", "forced": false }),
@@ -2576,10 +2206,7 @@ mod r1869002_i2_a_kill_credit {
         let fused = event(json!({
             "type": "fused", "instanceIds": ["c-gone", unit], "resultInstanceId": unit, "defId": VANILLA,
         }));
-        assert_eq!(
-            monitor.after(&[fused, declared(), declared()], g.state()),
-            no_violations()
-        );
+        assert_eq!(monitor.after(&[fused, declared(), declared()], g.state()), no_violations());
     }
 
     /// R636: a fusion drawing its keywords as it fuses (M #65's Aura) and gone by the action's end took them with its memory.
@@ -2634,9 +2261,7 @@ mod r1869002_i2_a_kill_credit {
         card.summoned_turn = Some(turn);
         let reborn = find_instance(g.state(), &corvette).expect("the Corvette");
         assert!(
-            !keywords_of(g.state(), reborn)
-                .iter()
-                .any(|k| k.kind() == KeywordKind::Windfury),
+            !keywords_of(g.state(), reborn).iter().any(|k| k.kind() == KeywordKind::Windfury),
             "setup: the reborn Corvette's draw holds no Windfury"
         );
         let mut monitor = create_invariant_monitor(g.state());
@@ -2658,13 +2283,7 @@ mod r1869002_i2_a_kill_credit {
             "type": "destroyed", "instanceId": corvette, "defId": DRONE_CORVETTE, "owner": "p1", "controller": "p1",
             "attack": 8, "maxHealth": 8,
         }));
-        let events = [
-            summoned(None),
-            declared(),
-            declared(),
-            destroyed,
-            summoned(Some("Reborn")),
-        ];
+        let events = [summoned(None), declared(), declared(), destroyed, summoned(Some("Reborn"))];
         record_allowances(g.state(), &events, &[2, 2]);
         assert_eq!(monitor.after(&events, g.state()), no_violations());
         let found = monitor.after(&[declared(), declared()], g.state());
@@ -2681,9 +2300,7 @@ mod r1869002_i2_a_kill_credit {
         let mut g = scenario(json!({ "p1": { "field": [{ "def": def, "lane": 1 }] } }));
         let back = g.unit_at(PlayerId::P1, 1).id;
         let turn = g.state().turn;
-        find_instance_mut(g.state_mut(), &back)
-            .expect("the returned body")
-            .summoned_turn = Some(turn);
+        find_instance_mut(g.state_mut(), &back).expect("the returned body").summoned_turn = Some(turn);
         let mut monitor = create_invariant_monitor(g.state());
         let summoned = |via: Option<&str>| {
             event(json!({
@@ -2810,9 +2427,7 @@ mod r1869002_i2_a_kill_credit {
         let prey = g.unit_at(PlayerId::P2, 1);
         let mut monitor = create_invariant_monitor(g.state());
         monitor.before(g.state(), PlayerId::P1, &ActionBody::EndTurn);
-        find_instance_mut(g.state_mut(), &tmack.id)
-            .expect("Tmack Trav")
-            .summoned_turn = None;
+        find_instance_mut(g.state_mut(), &tmack.id).expect("Tmack Trav").summoned_turn = None;
         let mut paused = g.state().clone();
         paused.pending = Some(json_as(json!({
             "id": "q1", "playerId": "p1", "kind": "mode", "prompt": "Choose", "options": [],
@@ -2833,12 +2448,7 @@ mod r1869002_i2_a_kill_credit {
             })),
         ];
         let found = monitor.after(&events, &paused);
-        assert!(
-            !found
-                .iter()
-                .any(|message| message.starts_with("I4 entry mismatch")),
-            "{found:?}"
-        );
+        assert!(!found.iter().any(|message| message.starts_with("I4 entry mismatch")), "{found:?}");
     }
 
     #[test]
@@ -2873,26 +2483,15 @@ mod r678_a_glitch_s_boards_are_entered {
         let turn = g.state().turn;
         let placed = {
             let state = g.state_mut();
-            let mut card = new_instance(
-                &mut *state,
-                VANILLA,
-                PlayerId::P1,
-                Zone::Resolving { player: PlayerId::P1 },
-            );
+            let mut card =
+                new_instance(&mut *state, VANILLA, PlayerId::P1, Zone::Resolving { player: PlayerId::P1 });
             let slot = jackioh_engine::zones::ZoneSlot {
                 player: PlayerId::P1,
                 row: jackioh_engine::wire::Row::Units,
                 lane: 1,
             };
-            assert!(jackioh_engine::zones::place_on_field(
-                state,
-                &mut card,
-                slot,
-                Default::default()
-            ));
-            find_instance_mut(state, &card.id)
-                .expect("the placed card")
-                .summoned_turn = Some(turn);
+            assert!(jackioh_engine::zones::place_on_field(state, &mut card, slot, Default::default()));
+            find_instance_mut(state, &card.id).expect("the placed card").summoned_turn = Some(turn);
             card.id
         };
         let glitched = event(json!({ "type": "glitched", "player": "p2", "outcome": "boards" }));
@@ -2950,24 +2549,14 @@ mod r1279000_opponent_held_prompt_off_turn {
     impl Watched {
         fn new(g: Scenario) -> Watched {
             let monitor = create_invariant_monitor(g.state());
-            Watched {
-                g,
-                monitor,
-                found: Vec::new(),
-                off_turn_prompts: 0,
-            }
+            Watched { g, monitor, found: Vec::new(), off_turn_prompts: 0 }
         }
 
         fn act(&mut self, step: impl FnOnce(&mut Scenario)) {
             step(&mut self.g);
-            self.found
-                .extend(self.monitor.after(self.g.last_events(), self.g.state()));
+            self.found.extend(self.monitor.after(self.g.last_events(), self.g.state()));
             let state = self.g.state();
-            if state
-                .pending
-                .as_ref()
-                .is_some_and(|pending| pending.player_id != state.active)
-            {
+            if state.pending.as_ref().is_some_and(|pending| pending.player_id != state.active) {
                 self.off_turn_prompts += 1;
             }
         }
@@ -3081,10 +2670,7 @@ mod r1279000_opponent_held_prompt_off_turn {
         let drawn = reduce(g.state(), &Action::new(play, PlayerId::P1, "drawn"));
         assert_eq!(drawn.error, None);
         assert!(drawn.state.pending.is_none());
-        assert_eq!(
-            monitor.clone().after(&drawn.events, &drawn.state),
-            Vec::<String>::new()
-        );
+        assert_eq!(monitor.clone().after(&drawn.events, &drawn.state), Vec::<String>::new());
         holding_off_turn(|| {
             g.play(&card.id, json!({}));
         });
@@ -3097,21 +2683,9 @@ mod r1279000_opponent_held_prompt_off_turn {
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].starts_with("I10 prompt off turn:"), "{}", found[0]);
         assert!(found[0].contains(&card.id), "names the card: {}", found[0]);
-        assert!(
-            found[0].contains(FIXTURE_ASKER),
-            "names its definition: {}",
-            found[0]
-        );
-        assert!(
-            found[0].contains(&format!("on turn {}", g.state().turn)),
-            "names the turn: {}",
-            found[0]
-        );
-        assert!(
-            found[0].contains("(§10.6, R1279000, R5710000)"),
-            "cites the ruling: {}",
-            found[0]
-        );
+        assert!(found[0].contains(FIXTURE_ASKER), "names its definition: {}", found[0]);
+        assert!(found[0].contains(&format!("on turn {}", g.state().turn)), "names the turn: {}", found[0]);
+        assert!(found[0].contains("(§10.6, R1279000, R5710000)"), "cites the ruling: {}", found[0]);
     }
 
     fn assert_one_i10(w: &Watched, def_id: &str) {
@@ -3175,13 +2749,9 @@ mod r1279000_opponent_held_prompt_off_turn {
         assert_eq!(w.g.state().active, PlayerId::P2);
         assert_ne!(w.holder(), Some(PlayerId::P1), "p1 is asked nothing on p2's turn");
         assert!(
-            w.g.last_events().iter().any(|event| matches!(
-                event,
-                GameEvent::PromptAnswered {
-                    player: PlayerId::P1,
-                    ..
-                }
-            )),
+            w.g.last_events()
+                .iter()
+                .any(|event| matches!(event, GameEvent::PromptAnswered { player: PlayerId::P1, .. })),
             "the reward was drawn for p1: {:?}",
             w.g.last_events()
         );
@@ -3197,11 +2767,7 @@ mod r1279000_opponent_held_prompt_off_turn {
             w.act(|g| {
                 g.play(PICKLE, json!({}));
             });
-            assert_eq!(
-                w.holder(),
-                None,
-                "{caster}'s Pickle asks nothing while the opponent is not active"
-            );
+            assert_eq!(w.holder(), None, "{caster}'s Pickle asks nothing while the opponent is not active");
             w.act(|g| {
                 g.end_turn();
             });
@@ -3318,40 +2884,16 @@ mod i16_every_card_s_record_agrees_with_the_pile_that_holds_it {
         g.end_turn();
         g.end_turn();
         assert_eq!(g.state().active, PlayerId::P1);
-        assert_eq!(
-            (g.card(&stolen).controller, g.card(&stolen).owner),
-            (PlayerId::P1, PlayerId::P2)
-        );
-        let stacked = ZoneSlot {
-            player: PlayerId::P2,
-            row: Row::Units,
-            lane: 2,
-        };
+        assert_eq!((g.card(&stolen).controller, g.card(&stolen).owner), (PlayerId::P1, PlayerId::P2));
+        let stacked = ZoneSlot { player: PlayerId::P2, row: Row::Units, lane: 2 };
         assert_eq!(beneath_at(g.state(), stacked).len(), 1);
         assert_eq!(g.card(TICKETED).controller, PlayerId::P2);
-        let pile = ZoneSlot {
-            player: PlayerId::P1,
-            row: Row::Backrow,
-            lane: 3,
-        };
+        let pile = ZoneSlot { player: PlayerId::P1, row: Row::Backrow, lane: 3 };
         assert_eq!(beneath_at(g.state(), pile).len(), 1);
-        let tower = ZoneSlot {
-            player: PlayerId::P1,
-            row: Row::Backrow,
-            lane: 2,
-        };
-        let mut rider = new_instance(
-            g.state_mut(),
-            VANILLA,
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
-        assert!(place_on_field(
-            g.state_mut(),
-            &mut rider,
-            tower,
-            PlaceOnFieldOptions::default()
-        ));
+        let tower = ZoneSlot { player: PlayerId::P1, row: Row::Backrow, lane: 2 };
+        let mut rider =
+            new_instance(g.state_mut(), VANILLA, PlayerId::P1, Zone::Hand { player: PlayerId::P1 });
+        assert!(place_on_field(g.state_mut(), &mut rider, tower, PlaceOnFieldOptions::default()));
         assert!(carried_at(g.state(), tower).is_some());
         let in_hand = g.card(VANILLA).id.clone();
         let buffed = g.card_mut(&in_hand);
@@ -3371,11 +2913,7 @@ mod i16_every_card_s_record_agrees_with_the_pile_that_holds_it {
         g.card_mut(&stolen).controller = PlayerId::P2;
         let found = i16(&g);
         assert_eq!(found.len(), 1, "{found:?}");
-        assert!(
-            found[0].contains(&stolen.id) && found[0].contains("controller drift"),
-            "{}",
-            found[0]
-        );
+        assert!(found[0].contains(&stolen.id) && found[0].contains("controller drift"), "{}", found[0]);
     }
 }
 
@@ -3457,10 +2995,8 @@ mod i19_the_board_sweeps_of_s_plus_78_to_81 {
             "p1": { "hand": [ECHO], "mana": 4, "field": [dormant(1)], "library": library() },
             "p2": { "library": library() },
         }));
-        echo.state_mut().last_spell = Some(jackioh_engine::state::PlayRecord {
-            def_id: VOYAGE.to_string(),
-            radiant: false,
-        });
+        echo.state_mut().last_spell =
+            Some(jackioh_engine::state::PlayRecord { def_id: VOYAGE.to_string(), radiant: false });
         swept(echo, PlayerId::P1, 1, |s| {
             s.play(ECHO, json!({}));
         });
@@ -3480,11 +3016,8 @@ mod i21_every_spell_passes_a_unit_immune_to_spells_by {
     const IMMUNE_LANE: i32 = 2;
 
     fn spell_faces() -> Vec<(String, bool)> {
-        let mut ids: Vec<&String> = jackioh_cards::CATALOG
-            .iter()
-            .filter(|(_, def)| set_ships(def.set))
-            .map(|(id, _)| id)
-            .collect();
+        let mut ids: Vec<&String> =
+            jackioh_cards::CATALOG.iter().filter(|(_, def)| set_ships(def.set)).map(|(id, _)| id).collect();
         ids.sort();
         ids.into_iter()
             .flat_map(|id| {
@@ -3556,8 +3089,7 @@ mod i21_every_spell_passes_a_unit_immune_to_spells_by {
         matches!(card.zone, Zone::Field { .. }).then(|| {
             let mut view = unit_view(state, card);
             if lasting_giga {
-                view.keywords
-                    .retain(|keyword| keyword.kind() != KeywordKind::Giga);
+                view.keywords.retain(|keyword| keyword.kind() != KeywordKind::Giga);
             }
             (card.controller, card.zone.clone(), view)
         })
@@ -3577,14 +3109,10 @@ mod i21_every_spell_passes_a_unit_immune_to_spells_by {
         scripts: &IndexMap<String, CardScripts>,
     ) -> bool {
         let others = events.iter().any(|event| match event {
-            GameEvent::HookResolving {
-                source_id, def_id, ..
-            } => !is_spell(state, def_id, source_id),
+            GameEvent::HookResolving { source_id, def_id, .. } => !is_spell(state, def_id, source_id),
             GameEvent::TrapFired { .. }
             | GameEvent::AttackDeclared { .. }
-            | GameEvent::Swapped {
-                what: SwapWhat::Board,
-            }
+            | GameEvent::Swapped { what: SwapWhat::Board }
             | GameEvent::Rotated { .. }
             | GameEvent::RolledBack { .. }
             | GameEvent::AutopilotEngaged { .. }
@@ -3614,11 +3142,7 @@ mod i21_every_spell_passes_a_unit_immune_to_spells_by {
         jackioh_cards::register_all();
         let scripts = jackioh_cards::scripts_of();
         let faces = spell_faces();
-        assert!(
-            faces.len() > 300,
-            "the sweep reads the catalog's Spells: {}",
-            faces.len()
-        );
+        assert!(faces.len() > 300, "the sweep reads the catalog's Spells: {}", faces.len());
         let mut failures: Vec<String> = Vec::new();
         for (spell, radiant) in &faces {
             let face = if *radiant { "Radiant" } else { "base" };
@@ -3636,17 +3160,13 @@ mod i21_every_spell_passes_a_unit_immune_to_spells_by {
                 )
                 .collect();
             if plays.is_empty() {
-                failures.push(format!(
-                    "{spell} ({face}): no play of it is listed on the sweep's board"
-                ));
+                failures.push(format!("{spell} ({face}): no play of it is listed on the sweep's board"));
                 continue;
             }
             let spread: Vec<&ActionBody> = if plays.len() <= I14_ACTION_CAP {
                 plays.iter().collect()
             } else {
-                (0..I14_ACTION_CAP)
-                    .map(|k| &plays[k * plays.len() / I14_ACTION_CAP])
-                    .collect()
+                (0..I14_ACTION_CAP).map(|k| &plays[k * plays.len() / I14_ACTION_CAP]).collect()
             };
             for play in spread {
                 let mut state = base.clone();
@@ -3656,10 +3176,7 @@ mod i21_every_spell_passes_a_unit_immune_to_spells_by {
                 for n in 0..=ANSWER_CAP {
                     let kept: Vec<_> = immune.iter().map(|id| held(&state, id)).collect();
                     monitor.before(&state, player, &body);
-                    let result = reduce(
-                        &state,
-                        &Action::new(body.clone(), player, format!("i21-sweep-{n}")),
-                    );
+                    let result = reduce(&state, &Action::new(body.clone(), player, format!("i21-sweep-{n}")));
                     if result.error.is_some() {
                         break;
                     }
@@ -3738,10 +3255,7 @@ mod r4508004_a_lane_the_board_loses_takes_an_immune_unit_with_it {
     }
 
     fn exiled(s: &Scenario, id: &str) -> bool {
-        s.state().players[PlayerId::P2]
-            .exile
-            .iter()
-            .any(|card| card.id == id)
+        s.state().players[PlayerId::P2].exile.iter().any(|card| card.id == id)
     }
 
     #[test]
@@ -3800,17 +3314,10 @@ mod r4508004_a_lane_the_board_loses_takes_an_immune_unit_with_it {
         ];
         // The run record the engine would keep, read off its marker (R5432000).
         push_stream(RunStream::from_markers(&state.seed, &events));
-        let found: Vec<String> = monitor
-            .after(&events, &state)
-            .into_iter()
-            .filter(|finding| finding.starts_with("I21"))
-            .collect();
+        let found: Vec<String> =
+            monitor.after(&events, &state).into_iter().filter(|finding| finding.starts_with("I21")).collect();
         assert_eq!(found.len(), 1, "{found:?}");
-        assert!(
-            found[0].contains(&id) && found[0].contains(GLIMPSE),
-            "{}",
-            found[0]
-        );
+        assert!(found[0].contains(&id) && found[0].contains(GLIMPSE), "{}", found[0]);
     }
 }
 
@@ -3847,11 +3354,7 @@ mod r4577008_the_black_hole_s_turn_end_pull_is_no_spell_s_reach {
         let mut monitor = create_invariant_monitor(state);
         monitor.before(state, state.active, &ActionBody::EndTurn);
         push_stream(RunStream::from_markers(&state.seed, events).with_spans(inner));
-        monitor
-            .after(events, state)
-            .into_iter()
-            .filter(|finding| finding.starts_with("I21"))
-            .collect()
+        monitor.after(events, state).into_iter().filter(|finding| finding.starts_with("I21")).collect()
     }
 
     #[test]
@@ -3872,10 +3375,7 @@ mod r4577008_the_black_hole_s_turn_end_pull_is_no_spell_s_reach {
         );
         assert!(floated, "Drone Core VII's Float ran at the turn's end");
         assert!(
-            s.state().players[PlayerId::P1]
-                .exile
-                .iter()
-                .any(|card| card.id == id),
+            s.state().players[PlayerId::P1].exile.iter().any(|card| card.id == id),
             "the hole's pull swallows lane 2"
         );
     }
@@ -3885,11 +3385,9 @@ mod r4577008_the_black_hole_s_turn_end_pull_is_no_spell_s_reach {
         // One lane from the hole on the side whose turn ended the pull swallows it; two away it only steps, and at the end of
         // p1's turn p2's Unit is not pulled, so a Spell's exile of either is a reach. A standing trigger at the turn's end
         // (Float) opens no run I21 reads, R62's tail following with no marker (R4599007).
-        for (lane, side, owner, reach) in [
-            (2, "p1", PlayerId::P1, false),
-            (1, "p1", PlayerId::P1, true),
-            (2, "p2", PlayerId::P2, true),
-        ] {
+        for (lane, side, owner, reach) in
+            [(2, "p1", PlayerId::P1, false), (1, "p1", PlayerId::P1, true), (2, "p2", PlayerId::P2, true)]
+        {
             let library = json!([VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA]);
             let mut setup = json!({
                 "p1": { "hand": [HOLE], "mana": 10, "library": library },
@@ -3997,15 +3495,7 @@ mod r4609000_every_text_rewriting_card_leaves_an_immutable_card_as_it_is {
             .collect()
     }
 
-    type Text = (
-        ZoneName,
-        String,
-        bool,
-        Option<Tuning>,
-        Option<i32>,
-        Option<AttackHealth>,
-        Option<Value>,
-    );
+    type Text = (ZoneName, String, bool, Option<Tuning>, Option<i32>, Option<AttackHealth>, Option<Value>);
 
     fn text_of(state: &GameState, id: &str) -> Option<Text> {
         let card = find_instance(state, id)?;
@@ -4051,10 +3541,7 @@ mod r4609000_every_text_rewriting_card_leaves_an_immutable_card_as_it_is {
         for n in 0..=ANSWER_CAP {
             let kept: Vec<Option<Text>> = ids.iter().map(|id| text_of(&state, id)).collect();
             monitor.before(&state, player, &body);
-            let result = reduce(
-                &state,
-                &Action::new(body.clone(), player, format!("i23-sweep-{n}")),
-            );
+            let result = reduce(&state, &Action::new(body.clone(), player, format!("i23-sweep-{n}")));
             if result.error.is_some() {
                 return None;
             }
@@ -4107,11 +3594,7 @@ mod r4609000_every_text_rewriting_card_leaves_an_immutable_card_as_it_is {
     fn r4609000_every_text_rewriting_card_on_both_faces_leaves_the_immutable_stand_ins_as_they_are() {
         jackioh_cards::register_all();
         let faces = faces();
-        assert!(
-            faces.len() > 100,
-            "the sweep reads the cards that rewrite text: {}",
-            faces.len()
-        );
+        assert!(faces.len() > 100, "the sweep reads the cards that rewrite text: {}", faces.len());
         let mut failures: Vec<String> = Vec::new();
         let mut unplayed: Vec<(String, bool)> = Vec::new();
         for (id, radiant) in &faces {
@@ -4157,10 +3640,8 @@ mod r4609000_every_text_rewriting_card_leaves_an_immutable_card_as_it_is {
             }
         }
         assert_eq!(failures, no_violations());
-        let listed: Vec<(String, bool)> = UNPLAYED
-            .iter()
-            .map(|(id, radiant, _)| (id.to_string(), *radiant))
-            .collect();
+        let listed: Vec<(String, bool)> =
+            UNPLAYED.iter().map(|(id, radiant, _)| (id.to_string(), *radiant)).collect();
         assert_eq!(unplayed, listed, "the faces the sweep's board lists no play of");
     }
 }
@@ -4188,14 +3669,12 @@ mod r4601000_a_standing_exile_aura_s_exile_is_no_spell_s_reach {
             event(json!({ "type": "exiled", "instanceId": id, "defId": IMMUNE, "owner": "p1" })),
         ];
         let board = [RunSpan::game(1..2, GameStep::StateCheck)];
-        push_stream(
-            RunStream::from_markers(&after.seed, &events).with_spans(if by_the_board { &board } else { &[] }),
-        );
-        monitor
-            .after(&events, after)
-            .into_iter()
-            .filter(|finding| finding.starts_with("I21"))
-            .collect()
+        push_stream(RunStream::from_markers(&after.seed, &events).with_spans(if by_the_board {
+            &board
+        } else {
+            &[]
+        }));
+        monitor.after(&events, after).into_iter().filter(|finding| finding.starts_with("I21")).collect()
     }
 
     #[test]
@@ -4217,10 +3696,7 @@ mod r4601000_a_standing_exile_aura_s_exile_is_no_spell_s_reach {
                 .is_none_or(|card| !matches!(card.zone, Zone::Field { .. })),
             "the stand-in's id names nothing on the field after the step"
         );
-        assert_eq!(
-            i21_of(before.state(), with_scornboi.state(), &id, true),
-            no_violations()
-        );
+        assert_eq!(i21_of(before.state(), with_scornboi.state(), &id, true), no_violations());
         let without = scenario(json!({
             "active": "p2",
             "p1": { "library": library },
@@ -4272,17 +3748,13 @@ mod r4599004_an_exile_aura_arriving_in_the_step_is_the_board_s {
                 "lane": 2,
             })));
         }
-        events.push(event(
-            json!({ "type": "exiled", "instanceId": id, "defId": IMMUNE, "owner": "p1" }),
-        ));
+        events.push(event(json!({ "type": "exiled", "instanceId": id, "defId": IMMUNE, "owner": "p1" })));
         let check = [RunSpan::game(2..3, GameStep::StateCheck)];
-        push_stream(
-            RunStream::from_markers(&after.state().seed, &events).with_spans(if arrives {
-                &check
-            } else {
-                &[]
-            }),
-        );
+        push_stream(RunStream::from_markers(&after.state().seed, &events).with_spans(if arrives {
+            &check
+        } else {
+            &[]
+        }));
         monitor
             .after(&events, after.state())
             .into_iter()
@@ -4308,12 +3780,8 @@ mod r5262000_i16_a_giga_granted_in_a_graveyard {
         p2[pile] = json!([VANILLA]);
         let mut g = scenario(json!({ "p2": p2 }));
         let id = g.pile(PlayerId::P2, pile)[0].id.clone();
-        find_instance_mut(g.state_mut(), &id)
-            .expect("the graveyard card")
-            .granted_keywords = granted
-            .iter()
-            .map(|kind| json_as::<Keyword>(json!({ "kind": kind })))
-            .collect();
+        find_instance_mut(g.state_mut(), &id).expect("the graveyard card").granted_keywords =
+            granted.iter().map(|kind| json_as::<Keyword>(json!({ "kind": kind }))).collect();
         let mut monitor = create_invariant_monitor(g.state());
         monitor.after(&[], g.state())
     }

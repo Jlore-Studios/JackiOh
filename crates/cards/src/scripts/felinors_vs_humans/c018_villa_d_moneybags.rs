@@ -51,16 +51,14 @@ pub fn script_before_5691() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, MIN_COST, script_before_5691};
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{next_turn_of, weapon_board};
-
-    const FILLER: &str = "core-005"; // Stockpile: each side's spare card (§2.5).
     /// The Moneybags' own price (R5691005; (4) since R5482008 until issue #5691).
     const COST: i32 = 3;
     /// Its Overload, the declared `mana` (R5691004).
     const OVERLOAD: i32 = 3;
+    /// A seat's mana cap below `MAX_MANA` (R181).
+    const HANDICAP_CAP: i32 = 2;
 
     /// p1 holds only the Moneybags, with `mana` current mana.
     fn moneybags(seed: &str, radiant: bool, mana: i32) -> Scenario {
@@ -133,6 +131,59 @@ mod tests {
             s.play(ID, json!({}));
             assert_eq!(s.state().players[P1].mana_cap_bonus, Some(3));
             expect_added(&s, 3, false);
+        }
+    }
+
+    /// R5237003: p1's seat capped at `HANDICAP_CAP`, so the cap rises from there.
+    fn handicapped_cap_rises(radiant: bool, raise: i32) {
+        let mut s = moneybags("fvh018-handicap", radiant, MAX_MANA);
+        s.state_mut().players.p1.handicap = Some(Handicap {
+            mana_cap: HANDICAP_CAP,
+            ..HUMAN_HANDICAP
+        });
+        s.play(ID, json!({}));
+        assert_eq!(
+            jackioh_engine::mana::mana_cap_of(&s.state().players.p1),
+            HANDICAP_CAP + raise
+        );
+        let maxes = maxes(&mut s, 3);
+        assert_eq!(
+            maxes.last(),
+            Some(&(HANDICAP_CAP + raise)),
+            "radiant {radiant}: {maxes:?}"
+        );
+    }
+
+    /// R440: the opponent's view names none of the cards added; p1's names each.
+    fn hidden_from_the_opponent(radiant: bool) {
+        let mut s = moneybags("fvh018-hidden", radiant, MAX_MANA);
+        s.play(ID, json!({}));
+        let theirs = js(&s.view(P2)).to_string();
+        let mine = js(&s.view(P1)).to_string();
+        for card in nonempty(s.hand(P1), "the added cards") {
+            assert!(
+                !theirs.contains(&card.def_id),
+                "radiant {radiant}: p2 sees {}",
+                card.def_id
+            );
+            assert!(
+                mine.contains(&card.def_id),
+                "radiant {radiant}: p1 sees {}",
+                card.def_id
+            );
+        }
+    }
+
+    #[test]
+    fn r5237003_a_handicapped_seats_cap_rises_from_its_own_on_both_faces() {
+        handicapped_cap_rises(false, 2);
+        handicapped_cap_rises(true, 4);
+    }
+
+    #[test]
+    fn r440_the_added_cards_are_hidden_from_the_opponent_on_both_faces() {
+        for radiant in [false, true] {
+            hidden_from_the_opponent(radiant);
         }
     }
 

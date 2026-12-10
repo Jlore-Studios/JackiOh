@@ -51,12 +51,7 @@ pub fn script_before_5888() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
+    use crate::testing::*;
 
     fn game(seed: &str, radiant: bool) -> Scenario {
         scenario(json!({
@@ -182,6 +177,25 @@ mod tests {
             let s = deck_board("animosity-deck-none", false, 0);
             assert!(in_library(&s));
             assert!(added(&s).is_empty());
+        }
+
+        #[test]
+        fn r3569007_the_opponents_exile_counts_nothing() {
+            crate::register_all();
+            for radiant in [false, true] {
+                let exile: Vec<&str> = std::iter::repeat_n(FILLER, 8).collect();
+                let mut s = scenario(json!({
+                    "seed": format!("animosity-deck-enemy-exile-{radiant}"),
+                    "p1": {
+                        "hand": [FILLER],
+                        "library": [FILLER, FILLER, { "def": ID, "radiant": radiant }, FILLER],
+                    },
+                    "p2": { "hand": [FILLER], "library": filler(4), "exile": exile },
+                }));
+                s.end_turn();
+                assert!(in_library(&s), "radiant {radiant}: p2's eight exiled cards cast nothing");
+                assert!(added(&s).is_empty(), "radiant {radiant}");
+            }
         }
 
         #[test]

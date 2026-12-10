@@ -37,25 +37,15 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::def_ids;
+    use crate::testing::*;
 
     const CHAIN: &str = "classicplus-t-ai-04";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const RAPID: &str = "core-010"; // Rapid Replenish
-    const D_FENDER: &str = "core-001"; // Big D-fender
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const ADAPTIVE_UI: &str = "core-074"; // Adaptive UI
+    const RAPID: &str = "core-010";
+    const D_FENDER: &str = "core-001";
+    const ADAPTIVE_UI: &str = "core-074";
     const HINDER: &str = "core-021"; // Hinder: cast on draw; base face discards at random, no prompt (R431, R682)
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12"; // the spare in hand
     const PALANTIR: &str = "classic-004"; // Palantir: the opponent can't draw more than 1 card a turn
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    use crate::js;
 
     fn chain(library: Value, radiant_face: bool, hand: Option<Vec<Value>>) -> Scenario {
         crate::register_all();

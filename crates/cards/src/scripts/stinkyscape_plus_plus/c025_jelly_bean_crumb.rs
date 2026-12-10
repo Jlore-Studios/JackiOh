@@ -1,4 +1,5 @@
-//! Jelly Bean Crumb (S++ #25): make a declared hand card of `costLimit` or less Radiant.
+//! SPEC §8.15 S++ #25 Jelly Bean Crumb (R65, R81, R5685001).
+//! Make a declared hand card of `costLimit` or less Radiant.
 
 use jackioh_engine::prelude::*;
 
@@ -30,11 +31,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     const ZERO: &str = "stand-in (0) Spell";
     const ONE: &str = "stand-in (1) Spell";
@@ -67,7 +66,7 @@ mod tests {
     }
 
     #[test]
-    fn b34_it_is_a_jelly_bean_spell() {
+    fn it_is_a_jelly_bean_spell() {
         let def = crate::card_def(ID);
         assert_eq!(def.type_, CardType::Spell);
         assert!(def.tags.contains(&Tag::JellyBean));
@@ -77,7 +76,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b34_it_makes_a_declared_1_cost_card_in_your_hand_radiant() {
+        fn r65_it_makes_a_declared_1_cost_card_in_your_hand_radiant() {
             let mut s = crumb(false, &[ONE, TWO], &[]);
             let one = held(&s, P1, ONE);
             assert!(declarable(&s).contains(&one));
@@ -87,7 +86,7 @@ mod tests {
         }
 
         #[test]
-        fn b34_a_0_cost_card_too() {
+        fn r65_a_0_cost_card_too() {
             let mut s = crumb(false, &[ZERO], &[]);
             let zero = held(&s, P1, ZERO);
             s.play(ID, json!({ "targets": pick::id(&zero) }));
@@ -95,7 +94,7 @@ mod tests {
         }
 
         #[test]
-        fn b34_the_other_hand_cards_stay_as_they_were() {
+        fn the_other_hand_cards_stay_as_they_were() {
             let mut s = crumb(false, &[ONE, ZERO, TWO], &[]);
             let one = held(&s, P1, ONE);
             s.play(ID, json!({ "targets": pick::id(&one) }));
@@ -109,7 +108,7 @@ mod tests {
         }
 
         #[test]
-        fn b34_a_2_cost_card_cannot_be_declared() {
+        fn r81_a_2_cost_card_cannot_be_declared() {
             let mut s = crumb(false, &[ONE, TWO], &[]);
             let two = held(&s, P1, TWO);
             assert!(!declarable(&s).contains(&two));
@@ -118,7 +117,7 @@ mod tests {
         }
 
         #[test]
-        fn b34_a_card_in_the_opponents_hand_cannot_be_declared() {
+        fn r81_a_card_in_the_opponents_hand_cannot_be_declared() {
             let mut s = crumb(false, &[ONE], &[ONE]);
             let theirs = held(&s, P2, ONE);
             assert!(!declarable(&s).contains(&theirs));
@@ -127,7 +126,7 @@ mod tests {
         }
 
         #[test]
-        fn b34_with_no_card_at_or_under_its_limit_it_cannot_be_played() {
+        fn r81_with_no_card_at_or_under_its_limit_it_cannot_be_played() {
             let mut s = crumb(false, &[TWO, THREE], &[]);
             assert!(!s.can_play(ID));
             s.expect_refused(|s| s.play(ID, json!({})));
@@ -135,7 +134,7 @@ mod tests {
         }
 
         #[test]
-        fn b34_reads_its_cost_limit_param() {
+        fn reads_its_cost_limit_param() {
             let mut s = crumb(false, &[THREE], &[]);
             set_param(s.card_mut(ID), "costLimit", 3);
             let three = held(&s, P1, THREE);
@@ -148,7 +147,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b34_it_makes_a_declared_2_cost_card_in_your_hand_radiant() {
+        fn r65_it_makes_a_declared_2_cost_card_in_your_hand_radiant() {
             let mut s = crumb(true, &[TWO, THREE], &[]);
             let two = held(&s, P1, TWO);
             assert!(declarable(&s).contains(&two));
@@ -157,7 +156,7 @@ mod tests {
         }
 
         #[test]
-        fn b34_a_3_cost_card_cannot_be_declared() {
+        fn r81_a_3_cost_card_cannot_be_declared() {
             let mut s = crumb(true, &[TWO, THREE], &[]);
             let three = held(&s, P1, THREE);
             assert!(!declarable(&s).contains(&three));

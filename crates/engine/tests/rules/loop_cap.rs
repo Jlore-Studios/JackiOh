@@ -1,18 +1,16 @@
 //! The loop cap (SPEC §10.3, R3925000): an interaction's resolution loop stops at `RESOLUTION_EVENT_CAP`
 //! events, drops the rest and says `loopCapped`; the dead are collected text off, and the game goes on.
 //!
-//! Fixtures (`lc-`, from 9250): statecheck.rs's `endless` (Death: summon itself at 0/0), `endless-hit`
-//! (also hits the enemy hero), a Cry for each, `dusk` (its end of turn hits the enemy hero), and the
-//! pinger: "Whenever the enemy hero takes damage, deal 1 to it", stopping at health 1, holding at each
-//! `stops` and asking at each `asks` health (its answer pings on). `Tally` reads a chain's event count
-//! off small runs, so no test hard-codes one.
+//! Fixtures (`lc-`, from 9250) are documented where defined. The pinger: "Whenever the enemy hero takes
+//! damage, deal 1 to it", stopping at health 1, holding at each `stops` and asking at each `asks` health
+//! (its answer pings on). `Tally` reads a chain's event count off small runs, so no test hard-codes one.
 
 use jackioh_engine::effects::{choose_mode, damage, gain_hero_armor, summon};
 use jackioh_engine::loop_cap;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{Bench, act_ok, both, in_hand, new_game, put, slot};
+use crate::rules::fixtures::harness::{Bench, act_ok, both, in_hand, new_game, put_at, slot};
 
 fn def(name: &str, type_: &str, index: u32, attack: i32, health: i32) -> CardDef {
     let mut face = json!({ "keywords": [], "text": name });
@@ -89,7 +87,6 @@ fn summon_dead(def_id: String) -> Effect {
 /// The pinger's answer goes on pinging.
 const GO_ON: &str = "go-on";
 
-/// Registers the fixtures with the pinger's `stops` and `asks`.
 fn register(stops: Vec<i32>, asks: Vec<i32>) {
     let mut catalog = registered_catalog().clone();
     for card in [
@@ -198,20 +195,20 @@ fn board(seed: &str, stops: Vec<i32>, asks: Vec<i32>, enemy_health: i32) -> Game
     state.phase = Phase::Main;
     state.players.p1.mana.current = 4;
     state.players.p2.hero.health = enemy_health;
-    put(&mut state, "fx-21", slot(P2, Row::Units, 5), json!({}));
+    put_at(&mut state, "fx-21", slot(P2, Row::Units, 5));
     state
 }
 
 fn chain_board(seed: &str, stops: Vec<i32>, asks: Vec<i32>, enemy_health: i32) -> GameState {
     let mut state = board(seed, stops, asks, enemy_health);
-    put(&mut state, &pinger().id, slot(P1, Row::Units, 1), json!({}));
+    put_at(&mut state, &pinger().id, slot(P1, Row::Units, 1));
     state
 }
 
 /// `chain_board` plus `dusk`, so p1's End turn starts the chain.
 fn dusk_board(seed: &str, asks: Vec<i32>, enemy_health: i32) -> GameState {
     let mut state = chain_board(seed, vec![], asks, enemy_health);
-    put(&mut state, &dusk().id, slot(P1, Row::Units, 2), json!({}));
+    put_at(&mut state, &dusk().id, slot(P1, Row::Units, 2));
     state
 }
 
@@ -230,7 +227,7 @@ fn capped_events(events: &[GameEvent]) -> Vec<GameEvent> {
         .collect()
 }
 
-/// Where the lone `loopCapped`, naming `player`, stands.
+/// Where the lone `loopCapped` naming `player` stands.
 fn the_cap(events: &[GameEvent], player: PlayerId) -> usize {
     assert_eq!(
         capped_events(events),
@@ -645,7 +642,6 @@ impl Tally {
         }
     }
 
-    /// The links of a chain about `events` long.
     fn links_for(&self, events: usize) -> i32 {
         ((events - self.base) / self.per_link) as i32
     }

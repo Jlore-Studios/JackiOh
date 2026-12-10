@@ -1,8 +1,7 @@
 //! B3.4, R386; R1320: face marks present Degrade and Upgrade as Nerf and Buff while verdict data keeps the
-//! engine's words. Compare `tuning` and `params` with the public catalog only (SPEC §10.8; CLAUDE.md
-//! rule 7). Stats and keywords use their player-facing direction, declared numbers `better` (B3.4
-//! rule 5); constants set outright are neither better nor worse. `filled_text` fills a text as the
-//! engine's `fill_params` does.
+//! engine's words. Compare `tuning` and `params` with the public catalog only (SPEC §10.8; CLAUDE.md rule 7).
+//! Stats and keywords use their player-facing direction, declared numbers `better` (B3.4 rule 5); constants
+//! set outright are neither better nor worse. `filled_text` fills a text as the engine's `fill_params` does.
 
 use indexmap::IndexMap;
 use jackioh_engine::params::tuned_value;
@@ -16,10 +15,8 @@ use super::words::Words;
 /// §6.3: a numbered keyword or X is better higher, except these, which are better lower.
 const LESS_IS_BETTER: [&str; 1] = ["Tribute"];
 
-/// The minus sign the catalog prints ("−3/−3"), not a hyphen.
 pub const MINUS: &str = "\u{2212}";
 
-/// A number in a face's text that the view says moved off its printed value, by character offsets.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TunedRange {
     pub start: usize,
@@ -41,7 +38,6 @@ fn params_of(def: Option<&CardDef>) -> &[Param] {
     def.and_then(|def| def.params.as_deref()).unwrap_or(&[])
 }
 
-/// The glyph each verdict is drawn with, so a mark never rests on color alone.
 fn verdict_glyph(verdict: TuneVerdict) -> &'static str {
     match verdict {
         TuneVerdict::Upgraded => "▲",
@@ -50,7 +46,7 @@ fn verdict_glyph(verdict: TuneVerdict) -> &'static str {
     }
 }
 
-/// The word each verdict is printed with (the ribbon, the mark's title): Buffed and Nerfed (R1320).
+/// The word each verdict is printed with: Buffed and Nerfed (R1320).
 pub fn verdict_word(verdict: TuneVerdict) -> &'static str {
     match verdict {
         TuneVerdict::Upgraded => "Buffed",
@@ -79,7 +75,6 @@ fn verdict_of(changes: &[TuneChange]) -> TuneVerdict {
     }
 }
 
-/// A declared number's key in words: "drawLimit" is "Draw limit", in the reader's language.
 fn key_words(words: Words, key: &str) -> String {
     let mut spaced = String::new();
     let chars: Vec<char> = key.chars().collect();
@@ -109,7 +104,6 @@ fn signed(delta: i32) -> String {
     }
 }
 
-/// One change in a player's words: "+2 Attack", "Gained Rush", "Damage 2 → 3".
 pub fn change_words(words: Words, change: &TuneChange) -> String {
     match change {
         TuneChange::Stat { stat, delta, .. } => {
@@ -139,8 +133,8 @@ pub fn change_words(words: Words, change: &TuneChange) -> String {
     }
 }
 
-/// B3.4, R386: what changed on a card, from its view's `tuning` and `params` against its printed face.
-/// `None` when nothing did: no tuning, and every declared number at its printed value.
+/// B3.4, R386: what changed on a card, from its view's `tuning` and `params` against its printed face. `None`
+/// when nothing did.
 pub fn face_tuning(
     words: Words,
     def: Option<&CardDef>,
@@ -266,13 +260,12 @@ pub fn tuned_title(words: Words, way: Way, printed: i32) -> String {
     words.say_with(english, &[("printed", printed.to_string())])
 }
 
-/// The keys of every `{key}` and `{key|singular|plural}` in `text`, left to right: what the long descriptions' check
-/// (R5693000, `long.rs`) holds against a card's declared numbers.
+/// The keys of every `{key}` and `{key|singular|plural}` in `text`, left to right, which the long
+/// descriptions' check (R5693000, `long.rs`) holds against a card's declared numbers.
 pub fn placeholder_keys(text: &str) -> Vec<&str> {
     placeholders(text).into_iter().map(|found| found.key).collect()
 }
 
-/// One `{key}` or `{key|singular|plural}` in a text: its byte range, the key and the agreeing words.
 struct Placeholder<'t> {
     start: usize,
     end: usize,
@@ -280,8 +273,8 @@ struct Placeholder<'t> {
     words: Option<(&'t str, &'t str)>,
 }
 
-/// Every placeholder of `text`, left to right and never overlapping (B3.4 rule 5, R482). The search goes on from
-/// just after each brace: no `{` stands inside a placeholder, so the next one found starts past its end.
+/// Every placeholder of `text`, left to right and never overlapping (B3.4 rule 5, R482): no `{` stands inside
+/// a placeholder, so the search goes on from just after each brace.
 fn placeholders(text: &str) -> Vec<Placeholder<'_>> {
     let bytes = text.as_bytes();
     let mut found = Vec::new();
@@ -336,15 +329,14 @@ fn placeholders(text: &str) -> Vec<Placeholder<'_>> {
 }
 
 /// A text with its `{key}`s filled in as `fillParams` fills them, and where each number the view moved off
-/// its printed value stands in the result (the digits alone), by character offsets. `values` is
-/// `CardView.params`.
+/// its printed value stands in the result (the digits alone), by character offsets.
 pub fn filled_text_of(
     def: &CardDef,
     text: &str,
     radiant: bool,
     values: Option<&IndexMap<String, i32>>,
 ) -> (String, Vec<TunedRange>) {
-    // A definition with no numbers fills none: each placeholder is kept whole, so the text comes back as it is.
+    // A definition with no numbers fills none: each placeholder is kept whole.
     let params = def.params.as_deref().unwrap_or(&[]);
     let mut out = String::new();
     let mut length = 0;
@@ -389,7 +381,6 @@ pub fn filled_text_of(
     (out, tuned)
 }
 
-/// A face's text with its `{key}` numbers filled in (B3.4 rule 5): printed values, or `values` in play.
 pub fn filled_text(
     def: &CardDef,
     radiant: bool,
@@ -403,9 +394,8 @@ pub fn filled_text(
     filled_text_of(def, text, radiant, values)
 }
 
-/// R5049000: the numbers a face fills a fused text with: the card's tuning, and the view's numbers by key
-/// (`CardView.params`, `CopiedTextView.params`) for the face it stands on; `chinese` for a text joined from
-/// the parts' Chinese templates (`chinese_def`, R1301), which fill as their English does.
+/// R5049000: the numbers a face fills a fused text with: the card's tuning, and the view's numbers by key;
+/// `chinese` for a text joined from the parts' Chinese templates (`chinese_def`, R1301).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct LiveNumbers<'a> {
     pub tuning: Option<&'a Tuning>,
@@ -414,14 +404,14 @@ pub struct LiveNumbers<'a> {
     pub chinese: bool,
 }
 
-/// R5049000: `def`, a fused definition that declares no numbers (R77), with each part's `{key}`s filled with that
-/// part's own numbers (R102) on the face it went in on (R469, R4334000). The first part to declare a key prints
-/// the view's number for it on the face the card stands on, as the engine reads it (`params_view` keeps the first
-/// declaration of each key); a later one its own declaration, as the card's tuning moves it (`params::tuned_value`,
-/// the formula the view's numbers come from): two parts that declare one key, a Smoothie's Fig of Life and All
-/// Purpose Apple, each print their own. A face whose text is not its parts' joined as the Fuse joins them
-/// (`fuse.rs` `fused_face`), in Chinese with `live.chinese` (R1301) or in English, is left as it is; `None` for a definition that declares numbers or is no fusion, and
-/// for one holding a part `lookup` cannot find.
+/// R5049000: `def`, a fused definition that declares no numbers (R77), with each part's `{key}`s filled with
+/// that part's own numbers (R102) on the face it went in on (R469, R4334000). The first part to declare a key
+/// prints the view's number for it on the face the card stands on, as the engine reads it (`params_view`
+/// keeps the first declaration of each key); a later one its own declaration, as the card's tuning moves it
+/// (`params::tuned_value`): two parts that declare one key, a Smoothie's Fig of Life and All Purpose Apple,
+/// each print their own. A face whose text is not its parts' joined as the Fuse joins them (`fuse.rs`
+/// `fused_face`), in Chinese with `live.chinese` (R1301) or in English, is left as it is; `None` for a
+/// definition that declares numbers or is no fusion, and for one holding a part `lookup` cannot find.
 pub fn with_part_numbers(
     def: &CardDef,
     lookup: &dyn Fn(&str) -> Option<CardDef>,
@@ -488,8 +478,8 @@ pub fn with_part_numbers(
     Some(out)
 }
 
-/// R5049000, R5050000: `text` (one of `part`'s, or its Chinese template) filled with `part`'s own numbers on the face
-/// `radiant` names, as `tuning` moves them.
+/// R5049000, R5050000: `text` (one of `part`'s, or its Chinese template) filled with `part`'s own numbers on
+/// the face `radiant` names, as `tuning` moves them.
 fn own_numbers_text(part: &CardDef, text: &str, radiant: bool, tuning: Option<&Tuning>) -> String {
     let values: IndexMap<String, i32> = part
         .params
@@ -502,8 +492,8 @@ fn own_numbers_text(part: &CardDef, text: &str, radiant: bool, tuning: Option<&T
 
 /// R5050000: `def`, a unit holding gear (`fused.rs` `equipped_of`), printed as `host`, the card the gear was
 /// equipped into: the host's name, and on each face its text filled with its own numbers (R5049000) and its
-/// keywords, so what the gear lends reads as gained; its id, cost, stats and tags stay the fusion's. `forced` is
-/// R469's mark on the host, which puts its Radiant face on both forms.
+/// keywords, so what the gear lends reads as gained; its id, cost, stats and tags stay the fusion's. `forced`
+/// is R469's mark on the host, which puts its Radiant face on both forms.
 pub fn as_host(def: &CardDef, host: &CardDef, forced: bool, tuning: Option<&Tuning>) -> CardDef {
     let mut out = def.clone();
     out.name = host.name.clone();
@@ -515,7 +505,6 @@ pub fn as_host(def: &CardDef, host: &CardDef, forced: bool, tuning: Option<&Tuni
     out
 }
 
-/// `fillParams` over a text of its own (a Chinese template, a copier's sentence): `def`'s declared numbers.
 pub fn fill_params_text(
     def: &CardDef,
     text: &str,
@@ -599,14 +588,13 @@ mod tests {
         );
     }
 
-    /// R1320: each verdict's glyph, so a mark never rests on color alone.
     #[test]
     fn r1320_each_verdict_has_its_glyph() {
         let glyphs = [TuneVerdict::Upgraded, TuneVerdict::Degraded, TuneVerdict::Tuned].map(verdict_glyph);
         assert_eq!(glyphs, ["▲", "▼", "◆"]);
     }
 
-    /// B3.4: a declared number's key in words, a space before each capital that follows a small letter or a digit.
+    /// B3.4: a declared number's key in words, a space before each capital after a small letter or a digit.
     #[test]
     fn a_keys_words_space_each_capital_after_a_small_letter_or_a_digit() {
         let en = Words::new(Locale::En);
@@ -616,8 +604,8 @@ mod tests {
         assert_eq!(key_words(en, "HP"), "Hp");
     }
 
-    /// R386: a Buff on attack moves the attack pip alone; a number set outright that the card declares is no set
-    /// change, one it does not declare is; a number printed 0 that the view moved up is better.
+    /// R386: a Buff on attack moves the attack pip alone; a number set outright that the card declares is no
+    /// set change, one it does not declare is; a number printed 0 that the view moved up is better.
     #[test]
     fn r386_the_pips_the_sets_and_a_number_printed_zero() {
         let en = Words::new(Locale::En);
@@ -648,7 +636,6 @@ mod tests {
         ));
     }
 
-    /// R386, R432: a moved number's title says which way it moved and the printed number.
     #[test]
     fn r386_a_moved_numbers_title_says_which_way() {
         let en = Words::new(Locale::En);
@@ -656,7 +643,6 @@ mod tests {
         assert_eq!(tuned_title(en, Way::Worse, 2), "Worse than printed: 2");
     }
 
-    /// B3.4 rule 5: a brace with no key after it is no placeholder, and the one after it still is.
     #[test]
     fn a_brace_with_no_key_is_no_placeholder() {
         let found: Vec<(usize, usize, &str)> = placeholders("{1} {a}")
@@ -667,8 +653,7 @@ mod tests {
     }
 
     /// R386: a moved number's offsets count the words before it, a placeholder the card does not declare kept
-    /// whole and a number with its agreeing word; one moved below its printed value is worse, and one printed 0
-    /// moved up is better.
+    /// whole; one moved below its printed value is worse, one printed 0 moved up is better.
     #[test]
     fn r386_a_moved_numbers_offsets_count_the_words_before_it() {
         let card = def("{other} {draw|card|cards}, then {damage}.");

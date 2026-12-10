@@ -1,9 +1,8 @@
-//! The leaderboard's sort key (`src/ranked/board.rs`, SPEC §9.12, R608, R612, R1436, R3074001, R3290000; #3105): the
-//! integer on each rating record orders a ladder as the public leaderboard lists it, so a store that sorts
-//! integers lists the same players in the same order. The oracle below is the listing the server's
-//! `leaderboard` makes (`crates/server/src/api/ranked.rs`), written out: Jlorious first by hidden rating,
-//! then each Grape tier from Mythic down by ladder position, a tie by profile id. The server's own tests
-//! hold the same order against its real leaderboard (`tests/api/ranked.rs`).
+//! The leaderboard's sort key (`src/ranked/board.rs`, SPEC §9.12, R608, R612, R1436, R3074001, R3290000;
+//! #3105): the integer on each rating record orders a ladder as the public leaderboard lists it, so a store
+//! that sorts integers lists the same players in the same order. The oracle below is the server's
+//! `leaderboard` listing (`crates/server/src/api/ranked.rs`) written out; the server's own tests hold the
+//! same order against its real leaderboard (`tests/api/ranked.rs`).
 
 use jackioh_shared::config::{
     JLORIOUS_SIZE, SORT_KEY_GRAPE_BASE, SORT_KEY_JLORIOUS_BASE, SORT_KEY_RATING_BITS,
@@ -32,7 +31,6 @@ fn banned(mut standing: SeasonStanding) -> SeasonStanding {
     standing
 }
 
-/// A small deterministic generator: the tests draw ladders and ratings from it.
 struct Draw(u64);
 
 impl Draw {
@@ -48,10 +46,9 @@ impl Draw {
     }
 }
 
-/// The ids the public leaderboard lists, in the order it lists them (R612): Jlorious #1 first, then each Grape
-/// tier from Mythic down, a tier's players by ladder position and a tie by profile id (R1436). A player still
-/// in their placements is counted, not listed, and on a strict server so is a hand-set rating (R3074001);
-/// a banned account is neither counted nor listed (R3290000).
+/// The ids the public leaderboard lists, in order (R612): Jlorious #1 first, then each Grape tier from Mythic
+/// down, by ladder position and a tie by profile id (R1436). A player still placing is counted, not listed,
+/// and on a strict server so is a hand-set rating (R3074001); a banned account is neither (R3290000).
 fn board_order(standings: &[SeasonStanding], strict: bool) -> Vec<String> {
     let jlorious = jlorious_order(&standings_of(standings, strict));
     let mut order: Vec<String> = jlorious.clone();
@@ -89,8 +86,8 @@ fn key_order(standings: &[SeasonStanding], strict: bool) -> Vec<String> {
     keyed.into_iter().map(|(_, id)| id.to_string()).collect()
 }
 
-/// A ladder of `count` players: most placed anywhere, a good share in Mythic Grape, some with equal ratings
-/// and equal positions (ties), some bots, some hand-set, some still in their placements.
+/// A ladder of `count` players: mostly placed, many in Mythic Grape, with ties, bots, hand-set ratings and
+/// some still placing.
 fn ladder_of(seed: u64, count: usize) -> Vec<SeasonStanding> {
     let mut draw = Draw(seed);
     (0..count)
@@ -102,7 +99,6 @@ fn ladder_of(seed: u64, count: usize) -> Vec<SeasonStanding> {
                 _ if mythic => Some(tier_bottom(4) + draw.below(PIPS_PER_TIER as u64) as i32),
                 _ => Some(draw.below((LADDER_TOP + 1) as u64) as i32),
             };
-            // Ratings on a coarse grid, so some are exactly equal: the board breaks that tie by id.
             let rating = 800.0 + draw.below(1_600) as f64 * 0.25;
             standing(&id, ladder, rating, draw.below(9) == 0, draw.below(11) == 0)
         })
@@ -113,7 +109,6 @@ fn ladder_of(seed: u64, count: usize) -> Vec<SeasonStanding> {
 fn r612_the_sort_keys_order_is_the_leaderboards_on_a_ladder_of_hundreds() {
     for seed in 1..=12_u64 {
         for strict in [false, true] {
-            // 400 players, a third of them in Mythic Grape: past `JLORIOUS_SIZE`, so Jlorious is a cut.
             let standings = ladder_of(seed * 7_919, 400);
             let board = board_order(&standings, strict);
             assert!(
@@ -145,7 +140,6 @@ fn r612_the_sort_keys_order_is_the_leaderboards_on_small_ladders_and_ties() {
             );
         }
     }
-    // Equal ratings and equal positions are told apart by profile id, in Jlorious and out of it.
     let tied = vec![
         standing("b", Some(tier_bottom(4)), 1500.0, false, false),
         standing("a", Some(tier_bottom(4)), 1500.0, false, false),
@@ -180,7 +174,6 @@ fn r3074001_a_hand_set_rating_is_off_a_strict_servers_board_and_on_a_lax_ones() 
     assert_eq!(sort_key(&hand_set, false, true), 0);
     assert_eq!(sort_key(&hand_set, true, true), 0);
     assert!(sort_key(&hand_set, false, false) > 0);
-    // And a player still in their placements is counted, not listed.
     assert_eq!(
         sort_key(&standing("r", None, 1000.0, false, false), false, false),
         0
@@ -199,20 +192,16 @@ fn r3290000_a_banned_standing_neither_counts_nor_lists_and_bots_and_hand_set_rat
         assert_eq!(sort_key(&gone, false, strict), 0, "strict {strict}");
         assert!(standings_of(&[gone], strict).is_empty(), "strict {strict}");
 
-        // A bot counts toward nothing but is listed, as before.
         let bot = standing("bot", Some(tier_bottom(2)), 2500.0, true, false);
         assert!(!counts(&bot, strict) && listed(&bot, strict), "strict {strict}");
-        // A hand-set rating is off a strict server's board and on a lax one's, as before.
         let hand_set = standing("h", Some(tier_bottom(2)), 2500.0, false, true);
         assert_eq!(counts(&hand_set, strict), !strict);
         assert_eq!(listed(&hand_set, strict), !strict);
-        // A plain person counts and is listed.
         let person = standing("p", Some(tier_bottom(2)), 2500.0, false, false);
         assert!(
             counts(&person, strict) && listed(&person, strict),
             "strict {strict}"
         );
-        // A banned hand-set rating or bot is off the board on a lax server too.
         let both = banned(standing("both", Some(tier_bottom(2)), 2500.0, false, true));
         assert!(
             !counts(&both, strict) && !listed(&both, strict),
@@ -292,26 +281,22 @@ fn r3290000_the_sort_keys_order_is_the_leaderboards_with_banned_accounts_off_it(
 
 #[test]
 fn r608_a_key_fits_53_bits_rises_with_the_rating_and_the_ladder_and_clamps_the_extremes() {
-    // The key is exact in a Luau number: under 2^53.
     let top = standing("t", Some(tier_bottom(4)), f64::MAX, false, false);
     assert!(sort_key(&top, true, false) < 1 << 51);
     let bottom = standing("t", Some(tier_bottom(4)), f64::NEG_INFINITY, false, false);
     assert_eq!(sort_key(&bottom, true, false), SORT_KEY_JLORIOUS_BASE);
     let not_a_number = standing("t", Some(tier_bottom(4)), f64::NAN, false, false);
     assert_eq!(sort_key(&not_a_number, true, false), SORT_KEY_JLORIOUS_BASE);
-    // Every Grape key is under every Jlorious key, and rises with the ladder.
     let grape: Vec<i64> = (0..=LADDER_TOP)
         .map(|ladder| sort_key(&standing("g", Some(ladder), 5000.0, false, false), false, false))
         .collect();
     assert!(grape.windows(2).all(|pair| pair[0] < pair[1]));
     assert_eq!(grape[0], SORT_KEY_GRAPE_BASE);
     assert!(grape[grape.len() - 1] < SORT_KEY_JLORIOUS_BASE);
-    // Ratings further apart than the key's resolution are told apart, in order.
     let resolution = 1.0 / (1_u64 << SORT_KEY_RATING_BITS) as f64;
     let low = standing("l", Some(tier_bottom(4)), 1500.0, false, false);
     let high = standing("h", Some(tier_bottom(4)), 1500.0 + 4.0 * resolution, false, false);
     assert!(sort_key(&low, true, false) < sort_key(&high, true, false));
-    // The key of a standing without a position is not on the board, whatever Jlorious would say.
     assert_eq!(
         sort_key(&standing("u", None, 1500.0, false, false), true, false),
         0

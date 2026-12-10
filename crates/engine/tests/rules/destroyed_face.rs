@@ -2,8 +2,8 @@
 //! (C+ #12.8 Frostspatula remembers kills by definition and face, R409). Absent on a base face: nothing else
 //! changes.
 
+use jackioh_engine::testkit::PlayerId::P2;
 use jackioh_engine::testkit::*;
-use jackioh_engine::wire::PlayerId::P2;
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::field::playing;

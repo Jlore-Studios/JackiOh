@@ -94,33 +94,20 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const MELON: &str = "meditative-004";
-    const GIFT: &str = "meditative-006"; // Me no Likey
-    const CUTS: &str = "meditative-005"; // Death by 1000 cuts
-    const DISRUPTOR: &str = "meditative-001"; // Disruptive Disruptor
-    const INTROSPECTION: &str = "meditative-007"; // Introspection
-    const FISHING: &str = "meditative-021"; // API Key Fishing
-    const FILLER: &str = "core-005"; // Stockpile
-    const CHEAP: &str = "core-010"; // Rapid Replenish
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const BIG: &str = "classic-060"; // Pile On
-    const DIVIDEND: &str = "core-024"; // Efficiency Dividend
+    const GIFT: &str = "meditative-006";
+    const CUTS: &str = "meditative-005";
+    const DISRUPTOR: &str = "meditative-001";
+    const INTROSPECTION: &str = "meditative-007";
+    const FISHING: &str = "meditative-021";
+    const CHEAP: &str = "core-010";
+    const BIG: &str = "classic-060";
+    const DIVIDEND: &str = "core-024";
 
     fn drawn_defs(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Drawn { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Drawn { def_id, .. } => def_id.clone())
     }
 
     mod meditative_004 {

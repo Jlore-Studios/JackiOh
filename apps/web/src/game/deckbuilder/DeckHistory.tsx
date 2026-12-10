@@ -103,11 +103,18 @@ export default function DeckHistory({
   const [refusal, setRefusal] = useState<string | null>(null);
 
   // Each open reads the list again: a save since the last look may have kept a version.
+  const asking = open ? { store, deckId } : null;
+  const [asked, setAsked] = useState<{ store: typeof store; deckId: string } | null>(null);
+  if (asking?.store !== asked?.store || asking?.deckId !== asked?.deckId) {
+    setAsked(asking);
+    if (asking !== null) {
+      setListing({ kind: "loading" });
+      setRefusal(null);
+    }
+  }
   useEffect(() => {
     if (!open) return undefined;
     let canceled = false;
-    setListing({ kind: "loading" });
-    setRefusal(null);
     void store.deckVersions(deckId).then((result) => {
       if (canceled) return;
       setListing(result.ok ? { kind: "ready", versions: result.versions } : { kind: "failed", message: result.message });

@@ -69,15 +69,10 @@ pub fn script_before_5382() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{hits, next_turn_of, weapon_board};
     use jackioh_engine::subsystems::ai_policy::policy_actions;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const ARMORED: &str = "stand-in (0) 40/60 Armor 5";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
     fn vela_on(radiant: bool, lane: i32, p2: Value) -> Scenario {
         weapon_board(
@@ -113,6 +108,22 @@ mod tests {
     }
 
     #[test]
+    fn r5718000_each_enemy_tile_names_its_zone_so_it_is_picked_on_the_board() {
+        let mut s = vela_on(false, 1, json!({}));
+        s.activate(ID, json!({ "ability": "line" }));
+        let Some(PendingView::ForYou(pending)) = s.view(P1).pending else {
+            panic!("the tile prompt is open for its user");
+        };
+        assert_eq!(pending.options.len(), 10);
+        for option in &pending.options {
+            let (x, y) = option.key["mode:".len()..].split_once(',').expect("an x,y tile");
+            let row = if y == "2" { Row::Units } else { Row::Backrow };
+            let lane = x.parse::<i32>().expect("a column") + 1;
+            assert_eq!(option.at, Some(BoardPlace::zone(P2, row, lane)), "{}", option.key);
+        }
+    }
+
+    #[test]
     fn r3554005_every_enemy_tile_is_offered_and_the_line_hits_with_pierce() {
         for radiant in [false, true] {
             let mut s = vela_on(radiant, 1, json!({ "field": [{ "def": ARMORED, "lane": 3 }] }));
@@ -143,6 +154,19 @@ mod tests {
         let dealt: Vec<(String, i32)> = hits(s.last_events());
         assert!(dealt.contains(&(first.clone(), 8)));
         assert!(dealt.contains(&(second.clone(), 8)), "the Cleave hit");
+    }
+
+    /// R3554005: only the Radiant face Cleaves; the base face's line hits the Unit on it and no neighbour.
+    #[test]
+    fn r3554005_the_base_face_does_not_cleave() {
+        crate::register_all();
+        let mut s = vela_on(false, 1, json!({ "field": [VANILLA, VANILLA, VANILLA] }));
+        let first = s.unit_at(P2, 1).id;
+        let second = s.unit_at(P2, 2).id;
+        s.activate(ID, json!({ "ability": "line" }));
+        pick_tile(&mut s, 0, 2);
+        assert_eq!(hits(s.last_events()), vec![(first, 8)], "the line's Unit alone");
+        assert_eq!(s.card(&second).damage, 0, "its lane-2 neighbour is untouched");
     }
 
     #[test]

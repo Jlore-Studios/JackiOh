@@ -50,12 +50,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     /// A textless Spell each seat can always play (§2.5).
     const SPELL: &str = "stand-in (0) Spell";
@@ -146,6 +141,18 @@ mod tests {
             s.activate(ID, json!({ "targets": pick::instance(&armored) }));
             s.expect_stats(&armored, json!({ "health": 7 - RADIANT_DAMAGE }));
             s.expect_mana(P1, MANA - COST - PRICE);
+        }
+
+        #[test]
+        fn r384_r81_once_a_turn_at_any_unit_its_own_sides_included() {
+            let mut s = played(true);
+            let friend = s.card(FRIEND).clone();
+            s.state_mut().players[P1].mana.current = PRICE * 2;
+            s.activate(ID, json!({ "targets": pick::instance(&friend) }));
+            s.expect_in_zone(&friend, "graveyard");
+            s.expect_refused(|s| s.activate(ID, json!({ "targets": pick::hero(P2) })));
+            s.expect_health(P2, HERO);
+            s.expect_mana(P1, PRICE);
         }
     }
 }

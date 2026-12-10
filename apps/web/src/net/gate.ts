@@ -9,7 +9,7 @@ import {
   AUTH_SESSION_RENEWAL_FLOOR_SECONDS,
 } from "@jackioh/server-config";
 import { sessionIdFromToken, subjectFromToken } from "../auth/redirect.ts";
-import { ApiRequestError, getMe, retryAfterMsOf, type MeResponse } from "./api.ts";
+import { ApiRequestError, apiRequest, getMe, retryAfterMsOf, type MeResponse, type RequestOptions } from "./api.ts";
 import { AuthError, authConfig, refreshSession, revokeSession, sessionNearExpiry } from "./auth.ts";
 import { cachedRead, forgetRead, freshRead, keepRead } from "./readCache.ts";
 import {
@@ -280,6 +280,11 @@ export async function withSession<T>(call: (token: string) => Promise<T>): Promi
   const answer = await callWithRenewal(session.accessToken, call);
   if (answer.kind === "ok") return answer.value;
   throw new ApiRequestError(401, SIGNED_OUT);
+}
+
+/** `path` as the signed-in account (`withSession`); the token goes last, so no option replaces it. */
+export function sessionRequest<T>(path: string, options: Omit<RequestOptions, "token"> = {}): Promise<T> {
+  return withSession((token) => apiRequest<T>(path, { ...options, token }));
 }
 
 /** Two tokens of the same provider session (a renewal rotated it), when both name one. */

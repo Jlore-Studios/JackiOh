@@ -37,7 +37,7 @@ fn golem() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // One script: the Radiant face's +10/+10 is its declared `buff`, read off the running face.
+    // One script: the Radiant face's +8/+8 is its declared `buff`, read off the running face (R6216000).
     let base = golem();
     let radiant = base.clone();
     CardScripts { base, radiant }
@@ -45,18 +45,16 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const FILLER: &str = "core-005"; // Stockpile
     const ALLY: &str = "stand-in (1) 2/2";
     const OTHER: &str = "stand-in (1) 2/2";
     const WALL: &str = "stand-in (1) 3/9";
-    const BUFF: i32 = 5;
-    const RADIANT_BUFF: i32 = 10;
+    /// R6216000: +4/+4 (Radiant +8/+8) since issue #6216.
+    const BUFF: i32 = 4;
+    const RADIANT_BUFF: i32 = 8;
     const HEALTH: i32 = 4;
 
     /// p1: the Golem in lane 1, a Human ALLY in lane 2, an untagged OTHER in lane 3; p2: a Human in lane 1.
@@ -103,11 +101,71 @@ mod tests {
         assert_eq!(s.stats(golem.id.as_str()).health, health, "Immune to Felinors");
     }
 
+    /// p2's Felinor attacks the Golem: it deals the Golem nothing and takes the Golem's strike back.
+    fn a_felinor_attacking_it_deals_it_nothing(radiant: bool, health: i32) {
+        let mut s = scenario(json!({
+            "active": "p2",
+            "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }], "library": filler(6) },
+            "p2": { "hand": [FILLER], "field": [WALL], "library": filler(6) },
+        }));
+        let wall = s.unit_at(P2, 1);
+        s.card_mut(wall.id.as_str()).granted_tags = Some(vec![Tag::Felinor]);
+        let golem = s.unit_at(P1, 1).id;
+        s.attack(&wall, golem.as_str());
+        assert_eq!(
+            s.stats(golem.as_str()).health,
+            health,
+            "radiant {radiant}: Immune to Felinors"
+        );
+        assert!(
+            s.stats(wall.id.as_str()).health < 9,
+            "radiant {radiant}: it strikes back"
+        );
+    }
+
+    /// R5237010: a card carrying Felinor may not aim at it; a Unit beside it is aimed at still.
+    fn a_felinor_card_may_not_aim_at_it(radiant: bool) {
+        let mut s = scenario(json!({
+            "active": "p2",
+            "p1": {
+                "hand": [FILLER],
+                "field": [{ "def": WALL, "lane": 1 }, { "def": ID, "lane": 2, "radiant": radiant }],
+                "library": filler(6),
+            },
+            "p2": { "hand": [HIT_JOB, FILLER], "mana": 10, "library": filler(6) },
+        }));
+        s.card_mut(HIT_JOB).granted_tags = Some(vec![Tag::Felinor]);
+        let (wall, golem) = (s.unit_at(P1, 1), s.unit_at(P1, 2));
+        let targets = s.play_targets(HIT_JOB);
+        assert!(
+            targets.contains(&Selection::Instance { instance_id: wall.id }),
+            "{targets:?}"
+        );
+        assert!(
+            !targets.contains(&Selection::Instance {
+                instance_id: golem.id
+            }),
+            "{targets:?}"
+        );
+    }
+
+    #[test]
+    fn r5237010_a_felinor_attacking_it_deals_it_nothing_on_both_faces() {
+        a_felinor_attacking_it_deals_it_nothing(false, HEALTH);
+        a_felinor_attacking_it_deals_it_nothing(true, 2 * HEALTH);
+    }
+
+    #[test]
+    fn r5237010_a_felinor_card_may_not_aim_at_it_on_both_faces() {
+        a_felinor_card_may_not_aim_at_it(false);
+        a_felinor_card_may_not_aim_at_it(true);
+    }
+
     mod base {
         use super::*;
 
         #[test]
-        fn s10_4_your_other_humans_have_plus_5_plus_5() {
+        fn s10_4_your_other_humans_have_plus_4_plus_4() {
             aura_gives(false, BUFF, (HEALTH, HEALTH));
         }
 
@@ -137,7 +195,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn s10_4_your_other_humans_have_plus_10_plus_10() {
+        fn s10_4_your_other_humans_have_plus_8_plus_8() {
             aura_gives(true, RADIANT_BUFF, (2 * HEALTH, 2 * HEALTH));
         }
 

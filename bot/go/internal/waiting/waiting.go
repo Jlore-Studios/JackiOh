@@ -29,7 +29,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/spotcheck"
 )
 
-var TierWords = map[string]string{"weak": "any model", "medium": "a medium or strong model", "strong": "a strong model"}
+var TierWords = map[string]string{"medium": "a medium or strong model", "strong": "a strong model"}
 
 var DifficultyMark = map[string]string{"medium": "🟡", "hard": "🔴", "unrated": "⚪"}
 

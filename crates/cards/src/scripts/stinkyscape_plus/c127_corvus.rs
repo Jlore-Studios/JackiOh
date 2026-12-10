@@ -70,14 +70,9 @@ pub fn script_before_5382() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{hits, next_turn_of, weapon_board};
     use jackioh_engine::subsystems::ai_policy::policy_actions;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const ARMORED: &str = "stand-in (0) 40/90 Armor 5";
 
     fn corvus_on(radiant: bool, lane: i32, p2: Value) -> Scenario {
@@ -146,6 +141,19 @@ mod tests {
         let dealt = hits(s.last_events());
         assert!(dealt.contains(&(first, 80)));
         assert!(dealt.contains(&(second, 80)), "the Cleave hit");
+    }
+
+    /// R3554005: only the Radiant face Cleaves; the base face's line hits the Unit on it and no neighbour.
+    #[test]
+    fn r3554005_the_base_face_does_not_cleave() {
+        crate::register_all();
+        let mut s = corvus_on(false, 1, json!({ "field": [VANILLA, VANILLA, VANILLA] }));
+        let first = s.unit_at(P2, 1).id;
+        let second = s.unit_at(P2, 2).id;
+        s.activate(ID, json!({ "ability": "line" }));
+        pick_tile(&mut s, 0, 2);
+        assert_eq!(hits(s.last_events()), vec![(first, 80)], "the line's Unit alone");
+        assert_eq!(s.card(&second).damage, 0, "its lane-2 neighbour is untouched");
     }
 
     #[test]

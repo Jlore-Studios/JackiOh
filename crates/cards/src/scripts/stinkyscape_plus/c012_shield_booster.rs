@@ -1,6 +1,7 @@
 //! SPEC §8.12 S+ #12 Shield Booster (R1420, R3535000).
 //! Every word is a catalog keyword the engine plays, so there is nothing to run. Played onto a Unit it
-//! fuses into it (R1086), which gains the Divine Shield (R1852000, §6.1). It prints Armor 1, Radiant Armor 2.
+//! fuses into it (R1086), which gains the Divine Shield (§6.1), the host a Starship Piece only if it was one
+//! (R1852001). It prints Armor 1, Radiant Armor 2.
 
 use jackioh_engine::prelude::*;
 
@@ -17,12 +18,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::weapon_board;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
     use jackioh_engine::wire::armor_of;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const HOST: &str = "stand-in (1) 4/4 R12/12";
     const POKER: &str = "stand-in (1) 2/30";

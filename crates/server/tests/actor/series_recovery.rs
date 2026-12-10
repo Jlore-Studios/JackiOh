@@ -18,7 +18,7 @@ use jackioh_server::db::store::SeriesRow;
 use jackioh_server::ranked::glicko2::{Glicko, rate_game_scored};
 use jackioh_shared::series::{game_ended, pick_deck};
 
-use crate::support::common::event_of;
+use crate::support::common::JsonLogs;
 use crate::support::deps::{TestAppOptions, add_user, call, test_app, test_app_with};
 use crate::support::engine::playable;
 use crate::support::store::{advance_and_yield, fail_on, fake, from, stop_failing, store, table, to_json};
@@ -47,52 +47,6 @@ struct Clock {
 impl Clock {
     fn now(&self) -> i64 {
         self.base_ms + i64::try_from(self.at.elapsed().as_millis()).expect("milliseconds fit")
-    }
-}
-
-#[derive(Clone, Default)]
-struct Logs(Arc<std::sync::Mutex<Vec<u8>>>);
-
-struct LogWriter(Arc<std::sync::Mutex<Vec<u8>>>);
-
-impl std::io::Write for LogWriter {
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        self.0.lock().expect("the log buffer").extend_from_slice(bytes);
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
-impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Logs {
-    type Writer = LogWriter;
-
-    fn make_writer(&'a self) -> LogWriter {
-        LogWriter(Arc::clone(&self.0))
-    }
-}
-
-impl Logs {
-    fn record() -> (Logs, tracing::subscriber::DefaultGuard) {
-        let logs = Logs::default();
-        let subscriber = tracing_subscriber::fmt()
-            .json()
-            .flatten_event(true)
-            .with_max_level(tracing::Level::TRACE)
-            .with_writer(logs.clone())
-            .finish();
-        let guard = crate::support::deps::set_log_default(subscriber);
-        (logs, guard)
-    }
-
-    fn has(&self, event: &str) -> bool {
-        let bytes = self.0.lock().expect("the log buffer").clone();
-        String::from_utf8_lossy(&bytes)
-            .lines()
-            .filter_map(|line| serde_json::from_str::<Value>(line).ok())
-            .any(|entry| event_of(&entry) == Some(event))
     }
 }
 
@@ -377,7 +331,7 @@ mod r263_a_series_survives_a_restart {
 
     #[tokio::test(start_paused = true)]
     async fn r263_a_restart_between_both_picks_and_the_match_start_heals_itself_in_the_new_process() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let mut a = boot(None).await;
         begin(&mut a).await;
         fail_on(&a.app, "matches.create", "the process exited").await;
@@ -673,7 +627,7 @@ mod r263_every_write_is_a_compare_and_set {
 
     #[tokio::test(start_paused = true)]
     async fn r263_a_series_game_the_store_says_has_ended_with_no_result_is_reported_never_replayed() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let mut a = boot(None).await;
         begin(&mut a).await;
         pick_both(&a, [0, 0]).await;

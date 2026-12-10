@@ -9,7 +9,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   EDGE_CACHED_READ,
+  PLAY_RATES_EDGE_FRESH_SECONDS,
   STATS_CACHED_READ,
+  STATS_EDGE_FRESH_SECONDS,
+  STATS_EDGE_KEEP_SECONDS,
+  STATS_LOAD_STEPS,
   DAILY_SWEEP_CRON,
   forServer,
   HEALTH_PATH,
@@ -144,11 +148,29 @@ describe("#4011 nothing in front caches /api/*", () => {
     expect(routing).not.toMatch(/\bcaches\b/);
     // #4713: the catalog read it may keep is a versioned catalog, never /api/catalog or anything else.
     expect(EDGE_CACHED_READ.source).toBe(String.raw`^\/api\/catalog\/[^/]+$`);
-    // #5365: the stats reads it may keep are the six public ones, never loading, player, players or ci.
+    // #5365, #6128: the stats reads it may keep are the six public ones and the players list (R6128000),
+    // never loading, player or ci.
     expect(STATS_CACHED_READ.source).toBe(
-      String.raw`^\/api\/stats\/(?:cards(?:\/[^/]+)?|games|versions|play-rates|hall-of-fame)$`,
+      String.raw`^\/api\/stats\/(?:cards(?:\/[^/]+)?|games|versions|play-rates|hall-of-fame|players)$`,
     );
     expect(`${index}\n${routing}`).not.toMatch(/cacheTtl|cacheEverything/i);
+  });
+
+  it("R5365000 #6005 holds the statistics' edge lifetimes to how long the server keeps them", () => {
+    const config = readFileSync(join(ROOT, "crates/server/src/config.rs"), "utf8");
+    const seconds = (name: string): number =>
+      Number(new RegExp(`pub const ${name}: i64 = ([0-9_]+);`, "u").exec(config)?.[1]?.replaceAll("_", ""));
+    expect(STATS_EDGE_FRESH_SECONDS).toBe(seconds("CARD_STATS_CACHE_TTL_SECONDS"));
+    expect(PLAY_RATES_EDGE_FRESH_SECONDS).toBe(seconds("PLAY_RATES_REFRESH_SECONDS"));
+    // The browser's own lifetime stays the shorter, and the cache holds a copy past both.
+    expect(seconds("CARD_STATS_MAX_AGE_SECONDS")).toBeLessThan(STATS_EDGE_FRESH_SECONDS);
+    expect(STATS_EDGE_KEEP_SECONDS).toBeGreaterThan(STATS_EDGE_FRESH_SECONDS);
+  });
+
+  it("R6165000 answers a sleeping server's loading check with the server's own step count", () => {
+    const stats = readFileSync(join(ROOT, "crates/server/src/api/stats.rs"), "utf8");
+    expect(stats).toContain("const LOAD_STEPS: u32 = LoadStep::Snapshot as u32;");
+    expect(STATS_LOAD_STEPS).toBe(Number(/\bSnapshot = (\d+),/u.exec(stats)?.[1]));
   });
 
   it("gives /api/* no rule in public/_headers", () => {

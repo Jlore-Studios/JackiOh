@@ -44,6 +44,7 @@ pub mod loadout;
 pub mod lobby;
 pub mod loops;
 pub mod notifications;
+pub mod runs;
 pub use jackioh_shared::ranked;
 // A live game's seed and checkpoints, sealed at rest (#5717, R5717000).
 pub mod seal;

@@ -92,14 +92,8 @@ mod tests {
     use super::{ID, TERMINUS_CARDS_V0_6_3B, script_v0_6_3b};
     use jackioh_engine::config::{DISCOVER_OPTIONS, HAND_CAP};
     use jackioh_engine::effects::WIN_ON_PLAY_KEY;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const FILLER: &str = "core-005"; // Stockpile
     const PLAYABLE: [&str; 5] = [
         "stinkyscape-004-3",
         "stinkyscape-004-1",

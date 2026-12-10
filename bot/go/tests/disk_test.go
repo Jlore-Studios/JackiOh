@@ -1,4 +1,4 @@
-// test_disk.py: the bot machine's disk (harness/disk.py, bot/machine/clean.sh): a job's
+// test_disk.py: the bot machine's disk (harness/disk.py, bot/archive/aws-machine/clean.sh): a job's
 // readings, the room it makes, the refusal under the floor, the pause on a full disk, and the
 // one issue for people.
 package tests
@@ -347,7 +347,7 @@ func TestDisk_AJobOnGithubsRunnersReportsNothing(t *testing.T) {
 // clean.sh, run as it runs on the machine: as the user, in a home of its own. Skipped as root,
 // as the Python's class is.
 
-var diskScript = filepath.Join(testsupport.Root, "bot", "machine", "clean.sh")
+var diskScript = filepath.Join(testsupport.Root, "bot", "archive", "aws-machine", "clean.sh")
 
 type diskClean struct {
 	t                *testing.T
@@ -524,11 +524,11 @@ func TestDisk_WhenItCannotTellWhichJobsRunItLeavesTheirFilesAlone(t *testing.T) 
 
 func TestDisk_SetupInstallsItAsTheHookAndTheTimer(t *testing.T) {
 	newDiskClean(t) // the class's skip
-	setup := readText(t, filepath.Join(testsupport.Root, "bot", "machine", "setup.sh"))
+	setup := readText(t, filepath.Join(testsupport.Root, "bot", "archive", "aws-machine", "setup.sh"))
 	assertIn(t, `install -m 755 "$here/clean.sh" /usr/local/bin/night-vm-clean.sh`, setup)
 	assertIn(t, "/usr/local/bin/night-vm-clean.sh --job || true", setup)
 	assertIn(t, "night-vm-disk.timer", setup)
 	assertIn(t, "OnUnitActiveSec=10min", setup)
-	onMachine := readText(t, filepath.Join(testsupport.Root, "bot", "machine", "on-machine.sh"))
+	onMachine := readText(t, filepath.Join(testsupport.Root, "bot", "archive", "aws-machine", "on-machine.sh"))
 	assertIn(t, `tar czf - -C "$(dirname "$script")"`, onMachine)
 }

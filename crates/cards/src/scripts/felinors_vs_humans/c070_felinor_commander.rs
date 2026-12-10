@@ -55,14 +55,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const FELINOR: &str = "core-t-felinor"; // Felinor Token: no text
     const HUMAN: &str = "core-008"; // Mr. Vanilla: no Felinor
-    const FILLER: &str = "core-005"; // Stockpile
 
     fn played(radiant: bool, field: Value) -> Scenario {
         let mut s = scenario(json!({
@@ -122,6 +118,18 @@ mod tests {
         assert_eq!(next_refresh(&s), -4, "Overload (4)");
     }
 
+    #[test]
+    fn r3563000_no_felinor_repeats_while_the_pool_lasts() {
+        for radiant in [false, true] {
+            let s = played(radiant, json!([]));
+            let units = nonempty(summoned(&s), "the Felinors the fill summoned");
+            let mut defs: Vec<String> = units.iter().map(|unit| unit.def_id.clone()).collect();
+            defs.sort();
+            defs.dedup();
+            assert_eq!(defs.len(), units.len(), "radiant {radiant}: {defs:?}");
+        }
+    }
+
     mod base {
         use super::*;
 
@@ -159,6 +167,13 @@ mod tests {
         #[test]
         fn r1080_its_cry_fills_the_board_with_random_radiant_felinor_units_and_overloads_4() {
             fills_the_board_with_felinor_units(true);
+        }
+
+        #[test]
+        fn r4353021_a_full_board_fills_nothing_and_still_overloads() {
+            let s = played(true, json!([HUMAN, HUMAN, HUMAN, HUMAN]));
+            assert!(summoned(&s).is_empty());
+            assert_eq!(next_refresh(&s), -4);
         }
 
         #[test]

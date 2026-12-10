@@ -107,33 +107,19 @@ pub fn script_v0_4_4b() -> CardScripts {
 // with fewer tokens use C+ #69 Buff Billy.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const OUTBREAK: &str = "classic-039";
-    const SLIME: &str = "classic-027"; // Pestilent Slime
-    const CHALICE: &str = "classic-087"; // Plague Chalice
-    const BILLY: &str = "classicplus-069"; // Buff Billy
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const PAWN: &str = "core-096"; // My Pawn
-    const GROOM: &str = "classicplus-002"; // Groom Shroom
-    const FILLER: &str = "core-005";
+    const SLIME: &str = "classic-027";
+    const CHALICE: &str = "classic-087";
+    const BILLY: &str = "classicplus-069";
+    const PAWN: &str = "core-096";
+    const GROOM: &str = "classicplus-002";
     const ANCHOR: &str = "core-010";
     const X: &str = "core-020";
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
     fn stolen_ids(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::ControlChanged { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::ControlChanged { instance_id, .. } => instance_id.clone())
     }
 
     fn drawn(s: &Scenario) -> usize {

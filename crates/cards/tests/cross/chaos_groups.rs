@@ -35,47 +35,22 @@ fn r5698000_every_call_to_chaos_table_has_one_other_entry_and_at_most_one_golem_
         .map(|(id, _)| id.as_str())
         .collect();
     tagged.sort_unstable();
-    let mut named: Vec<&str> = CATALOG
-        .keys()
-        .map(String::as_str)
-        .filter(|id| chaos_table_of(id).is_some())
-        .collect();
+    let mut named: Vec<&str> =
+        CATALOG.keys().map(String::as_str).filter(|id| chaos_table_of(id).is_some()).collect();
     named.sort_unstable();
     assert_eq!(tagged, named);
     for id in &tagged {
-        assert_eq!(
-            places(id, ChaosGroup::Other).len(),
-            1,
-            "{id}: one Other Call to Chaos"
-        );
-        assert!(
-            places(id, ChaosGroup::Golem).len() <= 1,
-            "{id}: at most one Golem"
-        );
-        assert!(
-            places(id, ChaosGroup::More).len() <= 1,
-            "{id}: at most one More Call to Chaos"
-        );
+        assert_eq!(places(id, ChaosGroup::Other).len(), 1, "{id}: one Other Call to Chaos");
+        assert!(places(id, ChaosGroup::Golem).len() <= 1, "{id}: at most one Golem");
+        assert!(places(id, ChaosGroup::More).len() <= 1, "{id}: at most one More Call to Chaos");
     }
     let mut editions: Vec<&str> = EDITIONS.iter().map(|(id, ..)| *id).collect();
     editions.sort_unstable();
     assert_eq!(tagged, editions);
     for (id, golem, more, unique) in EDITIONS {
-        assert_eq!(
-            places(id, ChaosGroup::Golem),
-            Vec::from_iter(golem),
-            "{id}'s Golem"
-        );
-        assert_eq!(
-            places(id, ChaosGroup::More),
-            Vec::from_iter(more),
-            "{id}'s More Call to Chaos"
-        );
+        assert_eq!(places(id, ChaosGroup::Golem), Vec::from_iter(golem), "{id}'s Golem");
+        assert_eq!(places(id, ChaosGroup::More), Vec::from_iter(more), "{id}'s More Call to Chaos");
         assert_eq!(places(id, ChaosGroup::Other), [9], "{id}'s Other Call to Chaos");
-        assert_eq!(
-            places(id, ChaosGroup::Unique).len(),
-            unique,
-            "{id}'s Unique entries"
-        );
+        assert_eq!(places(id, ChaosGroup::Unique).len(), unique, "{id}'s Unique entries");
     }
 }

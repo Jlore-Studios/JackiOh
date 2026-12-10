@@ -3,20 +3,8 @@ import type { GameOverReason } from "./GameOverReason";
 import type { PlayerId } from "./PlayerId";
 import type { Winner } from "./Winner";
 
-export type SeriesGame = { 
+export type SeriesGame = { gameNo: number, matchId: string, slots: [number, number], 
 /**
- * 1-based.
+ * The side that was the match's `p1` (R335).
  */
-gameNo: number, matchId: string, 
-/**
- * The trio slot each side played, index 0 being series `p1`.
- */
-slots: [number, number], 
-/**
- * Which side went first — was the match's `p1` (R335: odd games p1, even games p2).
- */
-first: PlayerId, 
-/**
- * Null while the game is being played.
- */
-winner: Winner | null, reason: GameOverReason | null, };
+first: PlayerId, winner: Winner | null, reason: GameOverReason | null, };

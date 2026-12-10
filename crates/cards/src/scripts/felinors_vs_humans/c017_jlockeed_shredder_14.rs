@@ -30,15 +30,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{FOUR_TIMES, ID};
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, hits, scenario};
+    use crate::testing::*;
 
     /// Four passes of either face leave it standing, so Pierce has no overkill to carry.
     const WALL: &str = "stand-in (1) 0/40";
     const VANILLA: &str = "stand-in (1) 4/4";
-    const FILLER: &str = "core-005"; // Stockpile: each side's spare card (§2.5).
 
     /// p1's Shredder out, two enemy WALLs across.
     fn shredder_board(radiant: bool) -> Scenario {
@@ -124,6 +120,17 @@ mod tests {
             let mut s = shredder_board(true);
             s.end_turn();
             expect_four_passes(&mut s, 4);
+        }
+
+        #[test]
+        fn r62_the_opponents_end_of_turn_is_silent() {
+            let mut s = scenario(json!({
+                "p1": { "field": [VANILLA], "hand": [FILLER], "library": filler(2) },
+                "p2": { "field": [{ "def": ID, "radiant": true }], "hand": [FILLER], "library": filler(2) },
+            }));
+            s.end_turn();
+            assert!(hits(s.last_events()).is_empty());
+            s.expect_health(P1, 30);
         }
 
         #[test]

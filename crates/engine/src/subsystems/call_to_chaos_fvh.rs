@@ -3,7 +3,8 @@
 //! (CLAUDE.md rule 9).
 //!
 //! Pools: every set's non-token cards, held sets too (`CATALOG_SETS`, as R3570000's); each summon its own
-//! draw (R60), fewer with fewer zones (R129), no Cry (R1). `_before_5700`: before R5700060.
+//! draw (R60), fewer with fewer zones (R129), no Cry (R1). `_before_5700`: before R5700060; `_before_6216`:
+//! before R6216003.
 
 use serde_json::{Value, json};
 
@@ -160,9 +161,49 @@ fn build_radiant_humans() -> Effect {
     entry("radiantHumans", |_ctx| fill_both_boards(Tag::Human, Tag::Felinor))
 }
 
-/// 7. R5700060: the enemy's `GigaUnitsAndFieldSpells`; a top grows in place, lane order, units first (R5359000),
-///    unless it or what it would cover is a Unit this Spell cannot reach (R5700061).
+/// R5359000, R5700061: each enemy GIGA top it can reach grows in place, Bouncing what it covers.
+fn grow_enemy_tops(ctx: &mut EffectContext<'_>) {
+    let enemy = ctx.controller.opponent();
+    let slots = [(Row::Units, UNIT_ZONES), (Row::Backrow, BACKROW_ZONES)]
+        .into_iter()
+        .flat_map(|(row, zones)| {
+            (1..=zones).map(move |lane| ZoneSlot {
+                player: enemy,
+                row,
+                lane,
+            })
+        });
+    let source = ctx.self_.clone();
+    for slot in slots {
+        let Some(id) = card_at(ctx.sink.state, slot).map(|card| card.id.clone()) else {
+            continue;
+        };
+        // R5700061: a top this Spell cannot reach, or whose growth would Bounce one, stays its size.
+        let state = &*ctx.sink.state;
+        let passed = |card: &CardInstance| spell_cannot_reach(state, source.as_ref(), card);
+        let blocked = find_instance(state, &id).is_some_and(passed)
+            || kept_giga_growth(state, &id).is_some_and(|(_, covers)| covers.iter().any(passed));
+        if !blocked {
+            grow_kept_giga(&mut ctx.sink, &id);
+        }
+    }
+}
+
+/// 7. R6216003: enemy Units on the field and in hand gain GIGA, then the field ones grow.
 fn build_giga() -> Effect {
+    entry("giga", |_ctx| {
+        vec![
+            crate::effects::grant_keyword_cards(json_as(json!({
+                "scope": { "side": "enemy", "zones": ["field", "hand"], "types": ["Unit"] },
+                "keyword": Keyword::Giga,
+            }))),
+            Effect::new("callToChaosFvh:growGiga", grow_enemy_tops),
+        ]
+    })
+}
+
+/// 7. R5700060, before R6216003.
+fn build_giga_before_6216() -> Effect {
     entry("giga", |_ctx| {
         vec![Effect::new("callToChaosFvh:lastingGiga", |ctx| {
             let enemy = ctx.controller.opponent();
@@ -174,29 +215,7 @@ fn build_giga() -> Effect {
             {
                 add_modifier(&mut ctx.sink, enemy, ModifierExpiry::Never, kind);
             }
-            let slots = [(Row::Units, UNIT_ZONES), (Row::Backrow, BACKROW_ZONES)]
-                .into_iter()
-                .flat_map(|(row, zones)| {
-                    (1..=zones).map(move |lane| ZoneSlot {
-                        player: enemy,
-                        row,
-                        lane,
-                    })
-                });
-            let source = ctx.self_.clone();
-            for slot in slots {
-                let Some(id) = card_at(ctx.sink.state, slot).map(|card| card.id.clone()) else {
-                    continue;
-                };
-                // R5700061: a top this Spell cannot reach, or whose growth would Bounce one, stays its size.
-                let state = &*ctx.sink.state;
-                let passed = |card: &CardInstance| spell_cannot_reach(state, source.as_ref(), card);
-                let blocked = find_instance(state, &id).is_some_and(passed)
-                    || kept_giga_growth(state, &id).is_some_and(|(_, covers)| covers.iter().any(passed));
-                if !blocked {
-                    grow_kept_giga(&mut ctx.sink, &id);
-                }
-            }
+            grow_enemy_tops(ctx);
         })]
     })
 }
@@ -311,8 +330,72 @@ pub const CHAOS_FVH_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "giga",
         group: ChaosGroup::Unique,
-        label: "For the rest of the game, enemy Units and Field Spells on the field, in their hand, deck and graveyard are GIGA",
+        label: "Make enemy Units on the field and in their hand GIGA",
         build: build_giga,
+    },
+    ChaosEffectDef {
+        name: "vendingMachine",
+        group: ChaosGroup::More,
+        label: "Summon a Radiant Chaos Vending Machine with Durability 2",
+        build: build_vending_machine,
+    },
+    ChaosEffectDef {
+        name: "golems",
+        group: ChaosGroup::Golem,
+        label: "Summon a Felinor Golem and a Human Golem",
+        build: build_golems,
+    },
+    ChaosEffectDef {
+        name: "recast",
+        group: ChaosGroup::Other,
+        label: "Cast a random Call to Chaos",
+        build: build_recast,
+    },
+];
+
+/// R767000: the table before R6216003, entry 7 lasting.
+pub const CHAOS_FVH_EFFECTS_BEFORE_6216: &[ChaosEffectDef] = &[
+    ChaosEffectDef {
+        name: "felinors",
+        group: ChaosGroup::Unique,
+        label: "Summon 5 random Felinors with Death or Reborn",
+        build: build_felinors,
+    },
+    ChaosEffectDef {
+        name: "humans",
+        group: ChaosGroup::Unique,
+        label: "Summon 5 random Humans with an Aura",
+        build: build_humans,
+    },
+    ChaosEffectDef {
+        name: "fragile",
+        group: ChaosGroup::Unique,
+        label: "Give enemy Units on the field, in their hand and in their deck Fragile",
+        build: build_fragile,
+    },
+    ChaosEffectDef {
+        name: "plagiarized",
+        group: ChaosGroup::Unique,
+        label: "Cast 5 random Plagiarized cards",
+        build: build_plagiarized,
+    },
+    ChaosEffectDef {
+        name: "radiantFelinors",
+        group: ChaosGroup::Unique,
+        label: "Fill your board with random Radiant Felinors and your opponent's with random Humans",
+        build: build_radiant_felinors,
+    },
+    ChaosEffectDef {
+        name: "radiantHumans",
+        group: ChaosGroup::Unique,
+        label: "Fill your board with random Radiant Humans and your opponent's with random Felinors",
+        build: build_radiant_humans,
+    },
+    ChaosEffectDef {
+        name: "giga",
+        group: ChaosGroup::Unique,
+        label: "For the rest of the game, enemy Units and Field Spells on the field, in their hand, deck and graveyard are GIGA",
+        build: build_giga_before_6216,
     },
     ChaosEffectDef {
         name: "vendingMachine",

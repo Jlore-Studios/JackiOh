@@ -45,15 +45,11 @@ pub fn script() -> CardScripts {
 // lane 2; p2 is active and attacks.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::{merged, upgrade_number};
 
     const RUNES: &str = super::ID;
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     /// A Divine Shield attacker (#5888 gave Core #3 Right-house defender "Can't attack").
     const SHIELDED: &str = "stand-in (1) 1/1 Divine Shield";

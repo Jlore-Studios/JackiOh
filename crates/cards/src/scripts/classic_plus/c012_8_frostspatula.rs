@@ -116,33 +116,18 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SPATULA: &str = "classicplus-012-8";
-    const TOKENS: &str = "core-015"; // Me and Mr Token
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const RUSH: &str = "core-t-rush"; // Rush Token
-    const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed
-    const POWDER: &str = "classicplus-012-4"; // Powder Spray
-    const MOTHER: &str = "classicplus-012"; // The Mother Pancake
-    const SURGERY: &str = "core-063"; // Plastic Surgery
-    const WASTES: &str = "classicplus-012-6"; // Frozen Wastes
-    const FIENDER: &str = "core-092"; // Felinor Fiender
-    const MROW: &str = "core-086"; // "Miss" Mrow
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const FILLER: &str = "core-005";
+    const TOKENS: &str = "core-015";
+    const RUSH: &str = "core-t-rush";
+    const MAGIC_JAMMED: &str = "core-036";
+    const POWDER: &str = "classicplus-012-4";
+    const MOTHER: &str = "classicplus-012";
+    const SURGERY: &str = "core-063";
+    const WASTES: &str = "classicplus-012-6";
+    const MROW: &str = "core-086";
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
-
-    use crate::scenario;
-
-    use crate::js;
-
-    use crate::merged;
-
-    use crate::matches_object;
 
     fn played(radiant: bool, lane: i32, p1: Value, p2: Value) -> Scenario {
         let mut s = scenario(json!({

@@ -2,8 +2,8 @@
 import type { PlayedCard } from "./PlayedCard";
 
 /**
- * What one seat did in a finished game, as the quests count it: the public facts of the game
- * the engine's `summarize_game` reads off its log (R376), and the attacks its log holds.
+ * What one seat did in a finished game, as the quests count it: the public facts the engine's
+ * `summarize_game` reads off its log (R376), and the attacks its log holds.
  */
 export type GameTally = { played: Array<PlayedCard>, trapsFired: number, attacks: number, 
 /**

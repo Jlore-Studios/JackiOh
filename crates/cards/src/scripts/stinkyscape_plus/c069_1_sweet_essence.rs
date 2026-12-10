@@ -43,12 +43,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
     /// A (2) neighbour with no text.
     const NEIGHBOUR: &str = "stand-in (2) 1/1 R2/2";
 
@@ -110,5 +108,66 @@ mod tests {
         let s = holding("r3558001-essence-radiant-left", false, true);
         assert!(!neighbour(&s).radiant, "only a leftmost Essence lends Radiance");
         assert_eq!(price(&s), 1);
+    }
+
+    /// p1's hand of `size`: (2) neighbours with the Essence (`radiant` its face) at index `essence_at`.
+    fn hand_of(seed: &str, size: usize, essence_at: usize, radiant: bool) -> Scenario {
+        let hand: Vec<Value> = (0..size)
+            .map(|at| {
+                if at == essence_at {
+                    json!({ "def": ID, "radiant": radiant })
+                } else {
+                    json!(NEIGHBOUR)
+                }
+            })
+            .collect();
+        scenario(json!({
+            "seed": seed,
+            "p1": { "hand": hand, "library": filler(4) },
+            "p2": { "hand": ["core-005"], "library": filler(4) },
+        }))
+    }
+
+    /// Each hand card's (Radiant, price), the Essence's own as `None`, in hand order.
+    fn lent(s: &Scenario) -> Vec<Option<(bool, i32)>> {
+        let cost = |card: &CardInstance| effective_cost(s.state(), card, Default::default());
+        s.hand(P1)
+            .iter()
+            .map(|card| (card.def_id != ID).then(|| (card.radiant, cost(card))))
+            .collect()
+    }
+
+    #[test]
+    fn r3558001_leftmost_only_its_right_neighbour_is_lent_in_hands_of_3_and_4() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let price = if radiant { 1 } else { 2 };
+            for size in [3, 4] {
+                let s = hand_of(&format!("r3558001-essence-leftmost-{size}-{radiant}"), size, 0, radiant);
+                let mut expected = vec![None, Some((true, price))];
+                expected.resize(size, Some((false, 2)));
+                assert_eq!(lent(&s), expected, "radiant {radiant}, a hand of {size}");
+            }
+        }
+    }
+
+    #[test]
+    fn r3558001_radiant_not_leftmost_only_its_left_neighbour_is_cheaper_in_hands_of_3_and_4() {
+        crate::register_all();
+        for (size, essence_at) in [(3, 1), (4, 2)] {
+            let s = hand_of(&format!("r3558001-essence-inner-{size}"), size, essence_at, true);
+            let expected: Vec<Option<(bool, i32)>> = (0..size)
+                .map(|at| {
+                    if at == essence_at {
+                        None
+                    } else if at + 1 == essence_at {
+                        Some((false, 1))
+                    } else {
+                        Some((false, 2))
+                    }
+                })
+                .collect();
+            assert_eq!(lent(&s), expected, "a hand of {size}, the Essence at {essence_at}");
+        }
     }
 }

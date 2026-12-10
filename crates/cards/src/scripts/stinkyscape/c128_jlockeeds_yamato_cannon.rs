@@ -32,17 +32,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const CANNON: &str = "stinkyscape-128";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const FILLER: &str = "core-005";
 
     fn played(radiant: bool, embiggened: bool) -> Scenario {
         let mut s = scenario(json!({

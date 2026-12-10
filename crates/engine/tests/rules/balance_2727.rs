@@ -10,7 +10,7 @@ use jackioh_engine::zones::is_locked;
 
 use super::fixtures::catalog::spell_def;
 use super::fixtures::harness::{
-    act, act_result, apply_now, both, events_of_type, live, put, set_library, slot,
+    act, act_result, apply_now, both, events_of_type, live, put_at, set_library, slot,
 };
 use super::fixtures::keywords_783::{
     cloak_units, cloaked_unit, crater_field, crater_trap, crater_unit, plain_spell, plain_unit,
@@ -198,7 +198,7 @@ fn tuning_adds(state: &GameState, id: &str, kind: KeywordKind) -> bool {
 
 /// p1's "Aura: The Units in your hand have Cloaked." face-up in backrow zone 1.
 fn lend_cloaked(state: &mut GameState) -> CardInstance {
-    let lender = put(state, &cloak_units().id, slot(P1, Row::Backrow, 1), json!({}));
+    let lender = put_at(state, &cloak_units().id, slot(P1, Row::Backrow, 1));
     if let Some(card) = find_instance_mut(state, &lender.id) {
         card.face_up = Some(true);
     }
@@ -301,13 +301,8 @@ mod r2727000_a_buff_in_a_hand_may_give_cloaked {
             &[plain_unit().id, plain_spell().id, quiet_field().id],
         );
         let field = [
-            put(&mut state, &plain_unit().id, slot(P1, Row::Units, 1), json!({})),
-            put(
-                &mut state,
-                &quiet_field().id,
-                slot(P1, Row::Backrow, 2),
-                json!({}),
-            ),
+            put_at(&mut state, &plain_unit().id, slot(P1, Row::Units, 1)),
+            put_at(&mut state, &quiet_field().id, slot(P1, Row::Backrow, 2)),
         ];
         for card in &field {
             for tuned in tuned_each(&state, &card.id, TuneDirection::Upgrade) {
@@ -571,13 +566,8 @@ mod r2727001_a_buff_in_a_hand_may_take_crater_off {
         let mut state = playing("r2727001-deck-field");
         let deck = set_library(&mut state, P1, &[crater_unit().id, crater_trap().id]);
         let mut cards = vec![
-            put(&mut state, &crater_unit().id, slot(P1, Row::Units, 1), json!({})),
-            put(
-                &mut state,
-                &crater_field().id,
-                slot(P1, Row::Backrow, 2),
-                json!({}),
-            ),
+            put_at(&mut state, &crater_unit().id, slot(P1, Row::Units, 1)),
+            put_at(&mut state, &crater_field().id, slot(P1, Row::Backrow, 2)),
         ];
         let held = in_hand(&mut state, &crater_unit().id, P1);
         for card in &cards {

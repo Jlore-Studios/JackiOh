@@ -59,17 +59,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SHIELD: &str = "stinkyscape-t-ai-04";
     const ATTACKER: &str = "core-008";
     const VANILLA: &str = "core-001";
-    const FILLER: &str = "core-005";
 
     fn set(radiant: bool) -> Scenario {
         scenario(json!({

@@ -181,6 +181,7 @@ function Scene({ children }: { children: ReactNode }): ReactElement {
       <button type="button" data-testid="outside">
         outside
       </button>
+      <ol data-testid="beside" />
     </div>
   );
 }
@@ -511,7 +512,7 @@ describe("closing the preview, and one overlay at a time (B23)", () => {
     },
     { name: "a window blur", key: "b23-blur", close: () => fireEvent.blur(window) },
     {
-      name: "a scroll anywhere in the page",
+      name: "a scroll of a box that holds the card",
       key: "b23-scroll",
       // `scroll` does not bubble: only a capturing listener sees one fired on an inner region.
       close: () => fireEvent.scroll(screen.getByTestId("scroller")),
@@ -523,6 +524,14 @@ describe("closing the preview, and one overlay at a time (B23)", () => {
       expect(screen.queryByTestId(INSPECT_HOVER)).toBeNull();
     });
   }
+
+  it("R5815000 a scroll of a box beside the card (the log keeping its newest line in view) leaves the preview open", () => {
+    openPreview("r5815000-beside");
+    fireEvent.scroll(screen.getByTestId("beside"));
+    expect(screen.getByTestId(INSPECT_HOVER)).toBeInTheDocument();
+    fireEvent.scroll(document);
+    expect(screen.queryByTestId(INSPECT_HOVER)).toBeNull();
+  });
 
   it("B23 the page turning hidden closes the preview", () => {
     openPreview("b23-hidden");

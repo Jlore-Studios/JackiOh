@@ -31,13 +31,13 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const INGREDIENTS: [&str; 2] = ["stinkyscapeplus-111", "stinkyscapeplus-116"];
     const FODDER: &str = "stand-in (0) 1/1";
     const WALL: &str = "stand-in (0) 40/60"; // strikes back for 40: only Ranged saves an attacker
-    const ARMORED: &str = "stand-in (0) 40/60 Armor 5";
+    const ARMORED: &str = "stand-in (0) 40/60 Armor 3";
+    const ARMOR: i32 = 3;
     const ATTACK: [i32; 2] = [5, 10];
     const HEALTH: [i32; 2] = [3, 6];
 
@@ -80,19 +80,17 @@ mod tests {
         }
     }
 
-    /// The base face's hit meets the Armor (Pierce is Radiant's alone); both burn.
+    /// The base face's hit meets the Armor (Pierce is Radiant's alone); each face burns its own number.
     #[test]
-    fn r3565003_r5382004_only_the_radiant_face_pierces_and_both_burn_1_per_hit() {
+    fn r3565003_r5382004_only_the_radiant_face_pierces_and_each_face_burns_its_own_per_hit() {
         for radiant in [false, true] {
             let mut s = on_field(radiant, json!([ARMORED]));
             let wall = s.unit_at(P2, 1).id;
             s.attack(ID, wall.as_str());
             let hit = ATTACK[usize::from(radiant)];
-            let dealt = if radiant { hit } else { (hit - 5).max(0) };
+            let dealt = if radiant { hit } else { hit - ARMOR };
             assert_eq!(s.stats(wall.as_str()).health, 60 - dealt, "radiant {radiant}");
-            if dealt > 0 {
-                assert_eq!(burn_of(&s, wall.as_str()), burns(radiant), "radiant {radiant}");
-            }
+            assert_eq!(burn_of(&s, wall.as_str()), burns(radiant), "radiant {radiant}");
         }
     }
 
@@ -169,6 +167,13 @@ mod tests {
             s.attack(ranged.as_str(), ID);
             let left = s.unit(P1, 1).map_or(0, |unit| s.stats(&unit).health);
             assert!(left < HEALTH[usize::from(radiant)], "radiant {radiant}: the Ranged attacker reached it");
+            // A Flying attacker reaches it too.
+            let mut s = on_field(radiant, json!(["stand-in (0) 9/9 Flying"]));
+            s.end_turn();
+            let flier = s.unit_at(P2, 1).id;
+            s.attack(flier.as_str(), ID);
+            let left = s.unit(P1, 1).map_or(0, |unit| s.stats(&unit).health);
+            assert!(left < HEALTH[usize::from(radiant)], "radiant {radiant}: the Flying attacker reached it");
         }
     }
 

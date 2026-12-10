@@ -56,13 +56,10 @@ pub fn script_before_5482() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::subsystems::ai_policy::choose_action;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
     const BODY: &str = "stand-in (1) 1/3";
     const TRAP: &str = "stand-in (1) Trap";
 
@@ -100,6 +97,21 @@ mod tests {
             .into_iter()
             .filter(|action| matches!(action, ActionBody::Answer { .. }))
             .count()
+    }
+
+    #[test]
+    fn r5718000_the_lane_pick_names_each_lane_so_it_is_made_on_the_board() {
+        let mut s = board(true, "c078-places", vec![], vec![]);
+        s.play(ID, json!({}));
+        let Some(PendingView::ForYou(pending)) = s.view(P1).pending else {
+            panic!("the lane prompt is open for its caster");
+        };
+        let lanes: Vec<(String, Option<BoardPlace>)> =
+            pending.options.iter().map(|option| (option.key.clone(), option.at.clone())).collect();
+        let expected: Vec<(String, Option<BoardPlace>)> =
+            SLASH_LANES.iter().map(|lane| (format!("mode:{lane}"), Some(BoardPlace::lane(*lane)))).collect();
+        assert_eq!(lanes, expected);
+        assert!(matches!(s.view(P2).pending, Some(PendingView::Elsewhere(_))), "the other seat sees no places");
     }
 
     #[test]
@@ -170,7 +182,6 @@ mod tests {
     }
 
     const NUKE: &str = "classic-043"; // Plague Nuke: destroys all Units
-    const STOCKPILE: &str = "core-005"; // Stockpile
 
     /// R5482003, R5482004: p1 slashed lane 3 on face `radiant` and holds `spell`; p1's body is in lane 1
     /// (Left), p2's in lanes 2 (Left) and 4 (Right), p2 holds a Plague Nuke.

@@ -70,18 +70,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MOTHS: &str = "core-009"; // Moths to the Flame
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token: Cry: Summon a Rush Token.
+    const VANILLA: &str = "core-008";
     const CALL_TO_ARMS: &str = "core-069"; // Call to Arms: Recruit 3 Units costing 1 or less.
-    const DEFENDER: &str = "core-003"; // Right-house defender: Taunt, Divine Shield, Reborn
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself.
     const ZAO_GAO: &str = "core-080"; // Zao Gao: discard 2 random cards, summon 2 Rush Tokens
-    const RUSH_TOKEN: &str = "core-t-rush";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
 
     /// p1, active with 10 mana, has a Knife Juggler (`radiant` its face) in lane 5 and `hand`; p2 has a

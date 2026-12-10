@@ -573,6 +573,16 @@ mod r1852003_the_launch {
     use super::*;
 
     #[test]
+    fn r1852003_only_a_launched_starship_reads_as_launched() {
+        let mut s = built_ship(json!([ignition.id]), None);
+        let ship = ship_of(&s, P1);
+        assert!(!is_launched_starship(s.card(&ship.id)));
+        assert!(!is_launched_starship(s.card(id_at(&s, P2, 1))));
+        s.play(ignition.id.as_str(), json!({}));
+        assert!(is_launched_starship(s.card(&ship.id)));
+    }
+
+    #[test]
     fn r1852003_activate_4_launches_it_its_cries_fire_with_their_prompts_then_its_when_launched() {
         let mut s = built_ship(json!([]), None);
         let ship = ship_of(&s, P1);
@@ -1069,6 +1079,37 @@ mod r3038000_the_starship_tag {
 
 mod r1852005_the_memory_and_building_a_ship {
     use super::*;
+
+    #[test]
+    fn r1852005_a_hull_starts_an_empty_memory_only_arriving_from_off_the_field_as_a_unit_and_keeps_one_it_holds()
+     {
+        let mut s = board("p1", json!([]), json!([]), json!([]), json!([]));
+        let at = Zone::Field {
+            player: P1,
+            row: Row::Units,
+            lane: 1,
+        };
+        let arriving = new_instance(s.state_mut(), &hull.id, P1, at);
+        let started = |card: &CardInstance, from_off_field: bool, as_unit: bool| {
+            let mut card = card.clone();
+            start_starship_on_field(s.state(), &mut card, from_off_field, as_unit);
+            card.starship
+        };
+        assert_eq!(started(&arriving, true, true), Some(StarshipMemory::default()));
+        // R638: a move within the field starts none, nor does an arrival as anything but a Unit.
+        assert_eq!(started(&arriving, false, true), None);
+        assert_eq!(started(&arriving, true, false), None);
+        let memory = StarshipMemory {
+            pieces: vec![StarshipPieceRecord {
+                def_id: booster.id.clone(),
+                radiant: None,
+            }],
+            ..StarshipMemory::default()
+        };
+        let mut holding = arriving.clone();
+        holding.starship = Some(memory.clone());
+        assert_eq!(started(&holding, true, true), Some(memory));
+    }
 
     #[test]
     fn r1852005_the_starship_remembers_its_pieces_and_a_card_reads_them_after_the_launch() {

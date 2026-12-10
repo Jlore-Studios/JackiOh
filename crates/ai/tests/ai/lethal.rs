@@ -1,8 +1,5 @@
-//! The lethal solver's two walks (lethal.rs, SPEC §9.9): a depth-first walk in move order for
-//! AI_SEARCH.lethalQuickNodes nodes, then a best-first walk by `ready_gap` on the rest of the allowance.
-//! The board below is one the depth-first walk alone cannot solve in 150 nodes: the cheap targeted
-//! spells beside its Lava Golem put hundreds of lines ahead of the Golem's tributes in move order. The
-//! best-first walk ranks those tributes by what they leave the attackers, and finds the lethal.
+//! The lethal solver's two walks (lethal.rs, SPEC §9.9): a depth-first walk for AI_SEARCH.lethalQuickNodes
+//! nodes, then a best-first walk by `ready_gap`. The board below defeats the first walk alone in 150 nodes.
 
 use indexmap::IndexSet;
 use jackioh_ai::{
@@ -22,9 +19,8 @@ use super::support::{
 };
 
 /// p1 (the AI), 4 crystals, holds a Radiant Lava Golem and two cheap spells; p2 is at 10 behind two Taunts.
-/// The lethal: the Golem tributes both enemy Taunts and one of p1's two smaller units, then the 4-mana 7/7
-/// (Pointmaster, a 7/1 until issue #3136, is a 6/1 now) and the other hit the face for 10 or more. The Golem is Radiant because the base face paid with
-/// opposing units is summoned for the opponent (R360), where its Taunt would wall the face again.
+/// The Golem tributes both Taunts and one smaller unit, then the 7/7 and the other hit the face for 10.
+/// Radiant, because the base face paid with opposing units is summoned for the opponent (R360).
 fn wide() -> Value {
     json!({
         "p1": { "hand": [{ "def": "core-055", "radiant": true }, "core-035", "core-031"], "mana": 4, "field": ["core-025", "core-008", "core-011"] },
@@ -43,7 +39,6 @@ fn wide_board() -> GameState {
     scenario(options).state().clone()
 }
 
-/// The one instance of `defId` that `player` controls, in hand or on the field.
 fn mine(state: &GameState, player: PlayerId, def_id: &str) -> CardInstance {
     let found: Vec<&CardInstance> = every_card(state)
         .into_iter()
@@ -61,14 +56,11 @@ fn worlds(state: &GameState, seed: &str, count: usize) -> Vec<GameState> {
         .collect()
 }
 
-/// The engine's refusal of an attack that only its Taunt wall stops (§4.2 step 3, the last test
-/// `why_cannot_attack` makes).
+/// The engine's refusal of an attack only its Taunt wall stops (§4.2 step 3).
 const TAUNT_WALL: &str = "a Taunt unit must be attacked first";
 
-/// The reference ready_gap must agree with: the attackers are the units `legal_actions` lists an
-/// attack for. Whether one may hit the hero is asked of the engine's whole test, since `legal_actions`
-/// lists no hero attack behind a Taunt: the hero is refused for nothing but the Taunt wall.
-/// `hero_ineligible_attacks` pins the numbers by hand (#1823).
+/// The reference ready_gap must agree with: the attackers are the units `legal_actions` lists an attack
+/// for; the hero is asked of the engine (`hero_ineligible_attacks`, #1823).
 fn ready_gap_by_legal_actions(state: &GameState, seat: PlayerId) -> f64 {
     if let Some(result) = state.result {
         return if result.winner == Winner::from(seat) {
@@ -96,7 +88,7 @@ fn ready_gap_by_legal_actions(state: &GameState, seat: PlayerId) -> f64 {
                 Ok(()) => true,
                 Err(refused) => refused.message == TAUNT_WALL,
             };
-            // R636: once per attack the unit has left this turn.
+            // R636: once per attack left this turn.
             let spent = unit.exertion.attacks.unwrap_or(i32::from(unit.exertion.attacked));
             for _ in spent..attacks_per_turn(state, unit) {
                 attacks.push((unit, attack, may_hit_hero));
@@ -107,9 +99,7 @@ fn ready_gap_by_legal_actions(state: &GameState, seat: PlayerId) -> f64 {
 }
 
 /// p1 (the AI) holds Silence (0 mana, "Vanilla a Unit.") beside a 4-mana 7/7 and Mr. Vanilla 4/4; p2
-/// stands behind Midrange Menace, a 9/9 Taunt, at 10 health. Silence on the Taunt and both attacks to the
-/// face win; Silence on an own unit reaches a position that differs only in which unit is Vanilla. Both
-/// sides hold a library, so ending the turn decks nobody out.
+/// stands behind Midrange Menace, a 9/9 Taunt, at 10 health.
 fn silence_board() -> Value {
     json!({
         "p1": { "hand": ["classicplus-009"], "field": ["core-025", "core-008"], "library": ["core-008", "core-011"] },
@@ -117,8 +107,7 @@ fn silence_board() -> Value {
     })
 }
 
-/// `legal_actions` by `action_key`, each play's lane blanked: `search_signature` leaves a unit's lane
-/// out, so the two lanes `candidate_actions` keeps for one play stay one position.
+/// `legal_actions` by `action_key`, each play's lane blanked (`search_signature` ignores it).
 fn moves_but_lanes(state: &GameState, seat: PlayerId) -> Vec<String> {
     legal_actions(state, seat)
         .into_iter()
@@ -131,7 +120,6 @@ fn moves_but_lanes(state: &GameState, seat: PlayerId) -> Vec<String> {
         .collect()
 }
 
-/// Plays `line` on `state` through `simulate`; panics on a refusal.
 fn play_out(state: &GameState, line: &[ActionBody]) -> GameState {
     let per_action = 1 + AI_SEARCH.max_auto_answers as usize * AI_SEARCH.max_auto_answer_options as usize;
     let counter = create_node_counter(line.len() * per_action, None);
@@ -192,10 +180,8 @@ mod the_lethal_solvers_walks {
         let mut states: Vec<GameState> = vec![wide_board()];
         states.extend(random_policy_states("lethal-ready-gap", 3, 600));
         states.extend(random_policy_states("lethal-ready-gap-2", 5, 600));
-        // The third and fourth series and the second played match keep the coverage floor below honest.
         states.extend(random_policy_states("lethal-ready-gap-3", 3, 600));
         states.extend(random_policy_states("lethal-ready-gap-4", 3, 600));
-        // The two played matches only collect states, so they decide at TEST_BUDGET, not the gate's.
         for game_index in [1, 2] {
             let mut config = game_config(Matchup::AiVsGreedy, game_index, TEST_BUDGET, AI_GATE.seed_series);
             config.max_actions = Some(150);
@@ -264,8 +250,7 @@ mod the_lethal_solvers_walks {
 
     #[test]
     fn the_depth_first_walk_alone_does_not_find_it_within_the_same_allowance() {
-        // lethalQuickNodes at the whole allowance is the solver before the best-first walk existed. If a
-        // change to move order let it find this line, the board would no longer test the second walk.
+        // At the whole allowance this is the solver without the best-first walk.
         let dets = worlds(&wide_board(), "lethal-wide", 2);
         let counter = create_node_counter(AI_BUDGET.nodes, None);
         assert!(
@@ -307,9 +292,8 @@ mod the_lethal_solvers_walks {
         assert!(counter.used() < AI_SEARCH.lethal_quick_nodes as usize);
     }
 
-    /// R4807000: the AI holds only #97 Zephrys, an `AI_SEARCH.expensive_def_ids` card whose play costs
-    /// more than the depth-first walk's slice, against a hero at 3. That walk skips the play, and the
-    /// best-first walk proves the lethal on the rest of the allowance (Zephrys, C #69, its play, the attack).
+    /// R4807000: the AI holds only #97 Zephrys, an `AI_SEARCH.expensive_def_ids` card whose play costs more
+    /// than the depth-first slice, against a hero at 3: only the best-first walk proves the lethal.
     #[test]
     fn r4807000_a_step_the_quick_slice_cannot_pay_for_leaves_the_rest_of_the_allowance_to_the_second_walk() {
         register_cards();
@@ -322,14 +306,12 @@ mod the_lethal_solvers_walks {
         .clone();
         let limit = AI_BUDGET.lethal_nodes;
 
-        // With no depth-first stage the lethal is proved well inside the allowance.
         let counter = create_node_counter(limit, None);
         let second_walk =
             find_lethal_with_quick_nodes(std::slice::from_ref(&state), AI, &counter, limit, 0, Prices::NONE);
         assert!(second_walk.is_some(), "the best-first walk proves it");
         assert!(counter.used() < limit);
 
-        // The solver as `decide`, `lethal_hint` and `unstoppable_lethal` call it.
         let counter = create_node_counter(limit, None);
         let found = find_lethal(std::slice::from_ref(&state), AI, &counter, limit, Prices::NONE);
         let Some(line) = found else {
@@ -346,7 +328,6 @@ mod the_lethal_solvers_walks {
             "the line starts with the Zephrys play"
         );
 
-        // `play_out`'s counter is too small to pay the Zephrys play's surcharge.
         let replay = create_node_counter(limit, None);
         let mut current = state.clone();
         for action in &line {
@@ -358,8 +339,6 @@ mod the_lethal_solvers_walks {
         assert_eq!(current.result.and_then(|result| result.winner.player()), Some(AI));
     }
 
-    /// p1 (the AI) on turn 9 with `def_id` in Defense Position, on the field since before this turn;
-    /// p2 at 4 health with no unit, so no Taunt. Both sides hold a library.
     fn in_defense_at_4(def_id: &str) -> GameState {
         register_cards();
         scenario(json!({
@@ -375,7 +354,7 @@ mod the_lethal_solvers_walks {
 
     #[test]
     fn switches_a_deft_unit_out_of_defense_position_and_attacks_the_hero_for_lethal() {
-        // R49: Deft Duelist's switch to Attack spends only its switch, so its 4 still reaches the hero.
+        // R49: Deft Duelist's switch to Attack spends only its switch, so its 4 reaches the hero.
         let state = in_defense_at_4("core-045");
         let duelist = mine(&state, AI, "core-045");
         let dets = worlds(&state, "lethal-deft", 2);
@@ -555,8 +534,6 @@ mod the_positions_the_search_merges {
         assert_eq!(ready_gap(&once, AI), 10.0);
         assert_eq!(ready_gap(&once, AI), ready_gap_by_legal_actions(&once, AI));
 
-        // Both swings in one line: `simulate` numbers its actions from its counter, so a second call
-        // from `once` would repeat the first swing's action id.
         let twice = play_out(&fresh, &[swing.clone(), swing]);
         assert_eq!(twice.players[HUMAN].hero.health, 10);
         assert_eq!(ready_gap(&twice, AI), 10.0);
@@ -566,7 +543,6 @@ mod the_positions_the_search_merges {
 mod duos_life_r964000 {
     use super::*;
 
-    /// `state` with p2 a Duos seat at its health and a full 20 pool, `spent` or not.
     fn with_pool(state: &GameState, spent: bool) -> GameState {
         let mut out = state.clone();
         out.players[HUMAN].duos = Some(DuosLife {
@@ -600,11 +576,9 @@ mod duos_life_r964000 {
     }
 }
 
-/// R1965000 (issue #1965): C #90 In Too Deep's reward L lets the AI play cards from its graveyard
-/// (R454), so a (0) Spell there can be played again and again: C #37 Last Hurrah, M #62 Small Time
-/// Recruits and The Coin. The best-first walk proves the board's lethal behind replays of the Spells,
-/// which `decide`, planning again after each action, would replay without end; it plays the line
-/// trimmed to the actions it needs (`trim_lethal`).
+/// R1965000: C #90 In Too Deep's reward L lets the AI play cards from its graveyard (R454), so a (0) Spell
+/// there can be replayed; `decide` would replay it without end, so the best-first walk plays the line
+/// trimmed to what it needs (`trim_lethal`).
 mod free_replays_r1965000 {
     use super::*;
     use std::cell::Cell;
@@ -616,16 +590,15 @@ mod free_replays_r1965000 {
     const LAST_HURRAH: &str = "classic-037";
     const SMALL_TIME_RECRUITS: &str = "meditative-062";
     const COIN: &str = "core-t-coin";
-    /// Meditative+ #1.1 Base Camp, a (0) Spell token: two Coins to its player's hand.
+    /// Meditative+ #1.1 Base Camp, a (0) Spell token: two Coins.
     const BASE_CAMP: &str = "meditativeplus-001-1";
-    /// Meditative+ #17 Dogpile, (1): 2 damage to an enemy, and casts another Dogpile in hand at it.
+    /// Meditative+ #17 Dogpile, (1): 2 damage to an enemy, and casts another Dogpile at it.
     const DOGPILE: &str = "meditativeplus-017";
     const SPECIESIST: &str = "stand-in (2) 4/1 R8/2";
     const SEVEN_SEVEN: &str = "core-025";
     const FELINOR_TOKEN: &str = "core-t-felinor";
     const STOCKPILE: &str = "core-005";
 
-    /// In Too Deep's line as quest 9 leaves it, with reward L held.
     fn hold_reward_l(s: &mut Scenario) {
         let itd = s.card(IN_TOO_DEEP).id.clone();
         find_instance_mut(s.state_mut(), &itd)
@@ -637,7 +610,6 @@ mod free_replays_r1965000 {
             );
     }
 
-    /// The board above, with `graveyard` in p1's graveyard.
     fn board(graveyard: &[&str]) -> GameState {
         register_cards();
         let mut s = scenario(json!({
@@ -667,7 +639,6 @@ mod free_replays_r1965000 {
         play_ai_turn(start, AI, &mut ai)
     }
 
-    /// How many of the turn's actions play `id`.
     fn plays_made(turn: &AiTurnResult, id: &str) -> usize {
         turn.actions
             .iter()
@@ -675,7 +646,6 @@ mod free_replays_r1965000 {
             .count()
     }
 
-    /// Who won when the turn stopped, if anyone did.
     fn winner(turn: &AiTurnResult) -> Option<PlayerId> {
         turn.state
             .result
@@ -683,7 +653,6 @@ mod free_replays_r1965000 {
             .and_then(|result| result.winner.player())
     }
 
-    /// Three worlds of `state` for the solver, as `decide` makes them.
     fn worlds(state: &GameState, seed: &str) -> Vec<GameState> {
         let public = redact(state, AI);
         let mut rng = create_rng(seed, 0);
@@ -692,8 +661,6 @@ mod free_replays_r1965000 {
             .collect()
     }
 
-    /// The AI's turn on `board(graveyard)`: it wins this turn, inside play_ai_turn's ceiling, and plays
-    /// none of the graveyard's cards, which the lethal does not need, though each is offered.
     fn wins_without_replaying(graveyard: &[&str]) {
         let start = board(graveyard);
         let turn = ai_turn(&start);
@@ -774,7 +741,6 @@ mod free_replays_r1965000 {
             attacker_id: mine(&start, AI, SEVEN_SEVEN).id,
             target_id: format!("hero-{HUMAN}"),
         };
-        // No suffix of the line wins without the clear, so only the pass over its inner steps drops the Coin.
         let counter = create_node_counter(AI_BUDGET.nodes, None);
         assert_eq!(
             trim_lethal(
@@ -788,13 +754,9 @@ mod free_replays_r1965000 {
         );
     }
 
-    /// The decisions a clock-stopped turn below may take before it must have ended.
     const CLOCKED_DECISIONS: usize = 30;
 
-    /// A clock that stops a decision inside the trim (a slow device under the practice clock, a ladder
-    /// bot's acting clock) leaves no proved lethal: the decision ends the turn, never playing the untrimmed
-    /// line's Coin, which a clock stopping each decision at the same point would play at every one. Every
-    /// stop to the unhurried decision's last node is tried, so the trim's window is among them.
+    /// A clock that stops a decision inside the trim leaves no proved lethal.
     #[test]
     fn r1965000_a_clock_that_stops_the_trim_plays_no_coin_and_the_turn_ends() {
         let start = board(&[COIN]);
@@ -842,9 +804,8 @@ mod free_replays_r1965000 {
         }
     }
 
-    /// A replay the lethal does need is kept: Base Camp, already played this turn and back in the
-    /// graveyard, adds two Coins at no cost, and a Coin's mana pays for a Dogpile, which casts the other
-    /// at the enemy hero for 4. Every step is needed, so the trim keeps them all.
+    /// A replay the lethal needs is kept: Base Camp adds two Coins, one pays for a Dogpile, which casts the
+    /// other at the enemy hero for 4.
     #[test]
     fn r1965000_a_replay_the_lethal_needs_is_found_and_kept() {
         register_cards();
@@ -893,8 +854,6 @@ mod free_replays_r1965000 {
 mod hero_ineligible_attacks {
     use super::*;
 
-    /// p1 (the AI) on turn 9 with `field` ready on the field, p2 at 10 health with `enemy` on its field.
-    /// Both sides hold a library.
     fn board(seed: &str, field: Value, enemy: Value) -> GameState {
         register_cards();
         scenario(json!({
@@ -908,7 +867,6 @@ mod hero_ineligible_attacks {
         .clone()
     }
 
-    /// `state` with the AI's `def_id` summoned this turn: `scenario` places no unit summoning sick.
     fn fresh(state: &GameState, def_id: &str) -> GameState {
         let mut out = state.clone();
         let id = mine(&out, AI, def_id).id;
@@ -921,7 +879,7 @@ mod hero_ineligible_attacks {
     fn a_fresh_rush_unit_with_a_unit_to_attack_leaves_the_gap_at_the_heros_health() {
         let ready = board("lethal-fresh-rush", json!(["classic-076"]), json!(["core-008"]));
         assert_eq!(ready_gap(&ready, AI), 6.0);
-        // §6.1: on its summon turn Rush lets it attack units only, so nothing reaches the hero.
+        // §6.1: Rush on its summon turn.
         let sick = fresh(&ready, "classic-076");
         assert_eq!(ready_gap(&sick, AI), 10.0);
         assert_eq!(ready_gap_by_legal_actions(&sick, AI), 10.0);
@@ -947,30 +905,28 @@ mod hero_ineligible_attacks {
         let sick = fresh(&ready, "core-032");
         assert_eq!(ready_gap(&sick, AI), 7.0);
         assert_eq!(ready_gap_by_legal_actions(&sick, AI), 7.0);
-        // R3937000: next turn the smallest attacker that destroys Tommy Tempo (a 2/2 since issue #5482) alone,
-        // Tempo Timmy's 3, breaks it first and Prem Panther's 5 goes face.
+        // R3937000: the smallest attacker that destroys Tommy Tempo (Timmy's 3) goes first; Panther's 5 face.
         assert_eq!(face_threat(&sick, AI), 5);
     }
 }
 
-/// R4806000: a lethal that stands only in the second lane the solver tries a play in (SPEC §9.9): Core
-/// #45 Deft Duelist (4/3 Charge) in hand, the enemy hero at 4. `candidate_actions` offers the play in two
-/// lanes, the losing one first; both reach one `search_signature`, which reads no lane.
+/// R4806000: a lethal standing only in the second lane the solver tries a play in (SPEC §9.9): Core #45
+/// Deft Duelist (4/3 Charge) in hand, the enemy hero at 4. `candidate_actions` offers the play in two
+/// lanes, the losing one first; both reach one `search_signature`.
 mod lane_placements {
     use super::*;
     use jackioh_ai::lethal_hint;
 
     const DUELIST: &str = "core-045";
-    /// Core #1 Big D-fender, a 0/7: fills an AI lane and deals nothing.
+    /// Core #1 Big D-fender, a 0/7.
     const WALL: &str = "core-001";
-    /// Core #19 Midrange Menace, a 9/9 Taunt.
     const MENACE: &str = "core-019";
     /// S #157 The Gauntlet: the middle three lanes' Units attack only each other (R1849005).
     const GAUNTLET: &str = "stinkyscape-157";
-    /// R3554003: the lane the slash voids; lanes 1 and 2 are the Left half, 4 and 5 the Right.
+    /// R3554003: the lane the slash voids; 1-2 are the Left half, 4-5 the Right.
     const SLASH_LANE: i32 = 3;
 
-    /// The Taunt in the enemy's lane 2 walls the Left half alone; the Duelist's lanes are 2 and 4.
+    /// The Taunt in the enemy's lane 2 walls the Left half; the Duelist's lanes are 2 and 4.
     fn slashed_board() -> GameState {
         register_cards();
         let mut s = scenario(json!({
@@ -982,7 +938,6 @@ mod lane_placements {
         s.state().clone()
     }
 
-    /// The AI's The Gauntlet, its 0/7s in lanes 1 to 3: the Duelist's lanes are 4 (inside) and 5 (outside).
     fn gauntlet_board() -> GameState {
         register_cards();
         scenario(json!({
@@ -999,7 +954,6 @@ mod lane_placements {
         .clone()
     }
 
-    /// The Duelist's plays `candidate_actions` offers, in move order, each with its lane.
     fn duelist_plays(state: &GameState) -> Vec<(i32, ActionBody)> {
         let duelist = mine(state, AI, DUELIST).id;
         candidate_actions(state, AI, Prices::NONE)
@@ -1015,8 +969,7 @@ mod lane_placements {
             .collect()
     }
 
-    /// Offered in `losing` then `winning`; `losing` leaves no hero attack, `winning` and the attack win;
-    /// the solver finds that line on this one world, and the hint lights.
+    /// Offered in `losing` then `winning`; `losing` leaves no hero attack, `winning` and the attack win.
     fn finds_the_lethal_in_the_second_lane(state: &GameState, losing: i32, winning: i32) {
         let plays = duelist_plays(state);
         assert_eq!(

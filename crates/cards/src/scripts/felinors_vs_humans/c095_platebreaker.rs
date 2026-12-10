@@ -29,17 +29,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const ALLY: &str = "stand-in (1) 3/3";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
-    const KILL: &str = "core-016"; // Hit Job
-    const FILLER: &str = "core-005"; // Stockpile
+    const KILL: &str = "core-016";
 
     fn pierces(s: &Scenario, card: &str) -> bool {
         s.stats(card)
@@ -66,6 +60,34 @@ mod tests {
         s.attack(ally.as_str(), "hero");
         let after = hero_of(s.state(), P2);
         (before.health - after.health, before.armor - after.armor)
+    }
+
+    const ARMORED: &str = "stand-in (4) 7/7 Armor 7";
+    /// KY's Math Equation: 1 damage to a target at its first play.
+    const MATH: &str = "core-031";
+    /// Explosive Runes: 3 damage to all enemies when an enemy Unit attacks your hero.
+    const RUNES: &str = "traininggrounds-013";
+
+    /// R346: a resolving Spell and a springing Trap of yours pierce, so an Armor 7 Unit takes every point.
+    fn your_spell_and_trap_pierce(radiant: bool) {
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [{ "def": ID, "radiant": radiant }, MATH, FILLER],
+                "backrow": [{ "def": RUNES, "faceUp": false, "lane": 2 }],
+                "mana": 10,
+                "library": filler(4),
+            },
+            "p2": { "hand": [FILLER], "field": [ALLY, ARMORED], "library": filler(4) },
+        }));
+        s.play(ID, json!({}));
+        let armored = s.unit_at(P2, 2).id;
+        s.play(MATH, pick::targets(pick::id(&armored)));
+        s.expect_stats(armored.as_str(), json!({ "health": 7 - 1 }));
+        s.end_turn();
+        let attacker = s.unit_at(P2, 1).id;
+        s.attack(attacker.as_str(), "hero");
+        s.expect_in_zone(RUNES, "graveyard");
+        s.expect_stats(armored.as_str(), json!({ "health": 7 - 1 - 3 }));
     }
 
     fn kill_platebreaker(s: &mut Scenario) {
@@ -96,6 +118,11 @@ mod tests {
             s.play(ID, json!({}));
             let shown = s.stats(s.unit_at(P1, 1).id.as_str()).attack;
             assert_eq!(strike_the_hero(&mut s), (shown, 0));
+        }
+
+        #[test]
+        fn r346_your_spell_and_your_trap_pierce() {
+            your_spell_and_trap_pierce(false);
         }
 
         #[test]
@@ -142,6 +169,11 @@ mod tests {
             assert!(pierces(&s, &later));
             let shown = s.stats(ally.as_str()).attack;
             assert_eq!(strike_the_hero(&mut s), (shown, 0));
+        }
+
+        #[test]
+        fn r346_your_spell_and_your_trap_pierce() {
+            your_spell_and_trap_pierce(true);
         }
 
         #[test]

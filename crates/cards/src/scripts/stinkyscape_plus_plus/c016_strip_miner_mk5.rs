@@ -1,4 +1,5 @@
-//! SPEC §8.15 S++ #16 Strip Miner mk5 (R5382003, R5236020): gain `resources` Resources at its net luck.
+//! SPEC §8.15 S++ #16 Strip Miner mk5 (R1751000, R5236020, R5680002, R5382003).
+//! Gain `resources` Resources at its net luck.
 
 use jackioh_engine::effects::{GainResourcesArgs, gain_lucky_resources};
 use jackioh_engine::prelude::*;
@@ -45,8 +46,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
 
@@ -99,7 +99,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b13_each_use_gains_three_random_resources_twice_a_turn() {
+        fn r1751000_each_use_gains_three_random_resources_twice_a_turn() {
             let mut s = board("spp-016-gain", false);
             for use_ in 1..=USES {
                 s.activate(ID, json!({}));
@@ -110,7 +110,7 @@ mod tests {
         }
 
         #[test]
-        fn b13_a_third_activate_in_the_turn_is_refused() {
+        fn r1751000_a_third_activate_in_the_turn_is_refused() {
             let mut s = board("spp-016-third", false);
             for _ in 0..USES {
                 s.activate(ID, json!({}));
@@ -120,7 +120,7 @@ mod tests {
         }
 
         #[test]
-        fn b13_the_count_reads_its_resources_number() {
+        fn the_count_reads_its_resources_number() {
             let mut s = board("spp-016-tuned", false);
             set_param(s.card_mut(ID), "resources", TUNED);
             s.activate(ID, json!({}));
@@ -128,7 +128,7 @@ mod tests {
         }
 
         #[test]
-        fn b13_unlucky_1_keeps_the_commoner_of_two_rolls() {
+        fn r5236020_unlucky_1_keeps_the_commoner_of_two_rolls() {
             let (unlucky, even) = with_unique_draws(false, || {
                 let (mut unlucky, mut even) = (0, 0);
                 for n in 0..LUCK_SEEDS {
@@ -152,7 +152,7 @@ mod tests {
         }
 
         #[test]
-        fn b13_it_never_gains_a_water_or_a_heavy_water() {
+        fn r5680002_it_never_gains_a_water_or_a_heavy_water() {
             for n in 0..SEEDS {
                 let seed = format!("spp-016-water-{n}");
                 let mut s = board(&seed, false);
@@ -165,7 +165,7 @@ mod tests {
         }
 
         #[test]
-        fn b16_it_carries_the_miner_tag_and_the_miner_pool_holds_it() {
+        fn r5680001_it_carries_the_miner_tag_and_the_miner_pool_holds_it() {
             crate::register_all();
             assert!(crate::card_def(ID).tags.contains(&Tag::Miner));
             let miners = crate::query::pool_ids(&crate::query::miners());
@@ -177,7 +177,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b13_it_gains_radiant_resources_three_a_use() {
+        fn it_gains_radiant_resources_three_a_use() {
             let mut s = board("spp-016-radiant", true);
             for use_ in 1..=USES {
                 s.activate(ID, json!({}));
@@ -188,13 +188,36 @@ mod tests {
         }
 
         #[test]
-        fn b13_radiant_a_third_activate_in_the_turn_is_refused() {
+        fn r1751000_radiant_a_third_activate_in_the_turn_is_refused() {
             let mut s = board("spp-016-radiant-third", true);
             for _ in 0..USES {
                 s.activate(ID, json!({}));
             }
             s.expect_refused_with(|s| s.activate(ID, json!({})), "used 2 times this turn");
             assert_eq!(gained(&s).len(), USES * GAINED);
+        }
+
+        #[test]
+        fn r5236020_radiant_it_still_rolls_at_net_luck_minus_1() {
+            let (unlucky, even) = with_unique_draws(false, || {
+                let (mut unlucky, mut even) = (0, 0);
+                for n in 0..LUCK_SEEDS {
+                    let seed = format!("spp-016-radiant-luck-{n}");
+                    let mut s = board(&seed, true);
+                    assert_eq!(net_luck(&s), NET_LUCK);
+                    s.activate(ID, json!({}));
+                    unlucky += commons(&s);
+                    let mut s = board(&seed, true);
+                    crate::give_lucky(&mut s, ID, 1);
+                    s.activate(ID, json!({}));
+                    even += commons(&s);
+                }
+                (unlucky, even)
+            });
+            assert!(
+                unlucky > even,
+                "{unlucky} Commons at net luck -1, {even} at net luck 0"
+            );
         }
     }
 }

@@ -83,12 +83,7 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::script_v0_5_11o;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     /// The card the Field Spell ADDED, told apart from the card the same start of turn DREW (a draw also
     /// emits `addedToHand`, but after its own `drawn` event, engine/src/draw.rs).

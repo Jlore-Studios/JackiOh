@@ -5,17 +5,26 @@
 //! gains their text (R4440006), no fusion, at its own price; played, it does each Fruit's effect in turn,
 //! each asking its own targets (R77), and plays no Fruit; the Radiant face's go in Radiant (R469).
 //! `script_v0_6_11d` fused them; `history::large_smoothie_before_5560` drew the whole pool, built there
-//! so this script's code lines stay Simple (R767000).
+//! so this script's code lines stay Simple (R767000). R6216002: it Overloads by its declared `mana`
+//! (`overloading_smoothie`); `script_before_6216` none (R767000).
 
 use jackioh_engine::prelude::*;
 
-use super::c017_smoothie::{simplest_smoothie, smoothie_v0_6_11d};
+use super::c017_smoothie::{overloading_smoothie, simplest_smoothie, smoothie_v0_6_11d};
 
 pub const ID: &str = "stinkyscapeplus-018";
 
 pub(crate) const FRUITS: i32 = 3;
 
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: overloading_smoothie(FRUITS, false),
+        radiant: overloading_smoothie(FRUITS, true),
+    }
+}
+
+/// R767000: before issue #6216 it had no Overload (R6216002); `KEPT_SCRIPTS` keeps it.
+pub fn script_before_6216() -> CardScripts {
     CardScripts {
         base: simplest_smoothie(FRUITS, false),
         radiant: simplest_smoothie(FRUITS, true),
@@ -33,8 +42,8 @@ pub fn script_v0_6_11d() -> CardScripts {
 // S+ #18 Large Smoothie — SPEC §8.12 row 18 (R3558003, R3566001, R4440006).
 #[cfg(test)]
 mod tests {
+    use crate::testing::*;
     use jackioh_engine::subsystems::fuse::fused_ingredients;
-    use jackioh_engine::testkit::*;
 
     use super::ID;
     use crate::scripts::stinkyscape_plus::c017_smoothie::tests::{
@@ -81,6 +90,11 @@ mod tests {
         for fruit in &fruits {
             assert!(text.contains(&crate::card_def(fruit).radiant.text), "{fruit}");
         }
+    }
+
+    #[test]
+    fn r6216002_it_overloads_2_filled_or_not_and_the_kept_script_none() {
+        crate::scripts::stinkyscape_plus::c017_smoothie::tests::overloads(ID, 2, super::script_before_6216());
     }
 
     #[test]

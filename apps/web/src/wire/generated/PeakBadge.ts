@@ -2,7 +2,4 @@
 import type { GrapeTier } from "./GrapeTier";
 import type { RankTier } from "./RankTier";
 
-/**
- * A season's best, as the profile's badge shows it (R607): a Jlorious position or a Grape division.
- */
 export type PeakBadge = { seasonId?: string | null, tier: RankTier, placementsPlayed?: number | null, placementGames?: number | null, position?: number | null, division?: number | null, pips?: number | null, pipsPerDivision?: number | null, floor?: GrapeTier | null, };

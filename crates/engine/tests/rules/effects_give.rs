@@ -3,11 +3,12 @@
 //! leaves the rest unknown to its owner (R310).
 
 use jackioh_engine::effects::{draw_from_opponent, give_from_hand, take_from_library};
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::harness::{
-    Bench, act, act_logged, events_of_type, ids, in_hand, live, live_mut, put, set_library, slot,
+    Bench, act, act_logged, events_of_type, ids, in_hand, live, live_mut, put_at, set_library, slot,
 };
 use crate::rules::fixtures::prompt_harness::{
     answer_keys, board, cast_now, expect_replays, hand_card, open_as, replayable, round_trip,
@@ -84,59 +85,55 @@ mod e16_e2_a_card_out_of_the_other_player_s_deck_classic_plus_12_3 {
      {
         let mut state = board("fluffy");
         // A copy: the harness hands back the library array itself, which the steal splices.
-        let library = set_library(
-            &mut state,
-            PlayerId::P2,
-            &[glitch().id, plain.id.clone(), glitch().id],
-        );
-        set_library(&mut state, PlayerId::P1, std::slice::from_ref(&plain.id));
-        assert_eq!(unknown_in_own_library(&state, PlayerId::P2), Some(0));
-        let events = cast_now(&mut state, &fluffy_grip().id, PlayerId::P1, false).events;
+        let library = set_library(&mut state, P2, &[glitch().id, plain.id.clone(), glitch().id]);
+        set_library(&mut state, P1, std::slice::from_ref(&plain.id));
+        assert_eq!(unknown_in_own_library(&state, P2), Some(0));
+        let events = cast_now(&mut state, &fluffy_grip().id, P1, false).events;
         state.applied.push(AppliedAction {
             nonce: "fluffy".to_string(),
             events,
         });
 
         let taken = library[1].clone();
-        assert_eq!(ids(&state.players[PlayerId::P1].hand), vec![taken.id.clone()]);
-        assert_eq!(live(&state, &taken.id).owner, PlayerId::P1);
-        assert_eq!(live(&state, &taken.id).controller, PlayerId::P1);
+        assert_eq!(ids(&state.players[P1].hand), vec![taken.id.clone()]);
+        assert_eq!(live(&state, &taken.id).owner, P1);
+        assert_eq!(live(&state, &taken.id).controller, P1);
         assert_eq!(
             effective_cost(&state, &live(&state, &taken.id), Default::default()),
             0
         );
         assert_eq!(live(&state, &taken.id).known_as, None);
         assert_eq!(
-            ids(&state.players[PlayerId::P2].library),
+            ids(&state.players[P2].library),
             vec![library[0].id.clone(), library[2].id.clone()]
         );
 
         // `stolen`: the taker reads it; its old owner, who never saw their deck, only that a card left.
         assert_eq!(
-            stolen_seen_by(&state, PlayerId::P1),
+            stolen_seen_by(&state, P1),
             vec![
                 json!({ "type": "stolen", "instanceId": taken.id, "defId": plain.id, "from": "p2", "to": "p1", "zone": "library" })
             ]
         );
         assert_eq!(
-            stolen_seen_by(&state, PlayerId::P2),
+            stolen_seen_by(&state, P2),
             vec![
                 json!({ "type": "stolen", "instanceId": HIDDEN_ID, "defId": HIDDEN_ID, "from": "p2", "to": "p1", "zone": "library" })
             ]
         );
-        let theirs = serde_json::to_string(&view_for(&state, PlayerId::P2).events).expect("events serialize");
+        let theirs = serde_json::to_string(&view_for(&state, P2).events).expect("events serialize");
         assert!(!theirs.contains(&taken.id));
         // R466: p2's list would have named the card by what it stopped listing; the rest is unknown now.
         assert_eq!(
-            view_for(&state, PlayerId::P2).you.own_library,
+            view_for(&state, P2).you.own_library,
             Some(LibraryView {
                 cards: vec![],
                 unknown: 2
             })
         );
-        assert_eq!(unknown_in_own_library(&state, PlayerId::P1), Some(0));
+        assert_eq!(unknown_in_own_library(&state, P1), Some(0));
         assert_eq!(
-            view_for(&state, PlayerId::P1)
+            view_for(&state, P1)
                 .you
                 .own_library
                 .map(|library| library.cards.len()),
@@ -145,11 +142,11 @@ mod e16_e2_a_card_out_of_the_other_player_s_deck_classic_plus_12_3 {
 
         // Played later it is public: the old event reads for both (R97: judged by where it is now).
         let mut played = live(&state, &taken.id).clone();
-        played.zone = Zone::Graveyard { player: PlayerId::P1 };
-        state.players[PlayerId::P1].hand = vec![];
-        state.players[PlayerId::P1].graveyard.push(played);
+        played.zone = Zone::Graveyard { player: P1 };
+        state.players[P1].hand = vec![];
+        state.players[P1].graveyard.push(played);
         assert_eq!(
-            event_instance_ids(&stolen_seen_by(&state, PlayerId::P2)).first(),
+            event_instance_ids(&stolen_seen_by(&state, P2)).first(),
             Some(&json!(taken.id))
         );
     }
@@ -157,48 +154,45 @@ mod e16_e2_a_card_out_of_the_other_player_s_deck_classic_plus_12_3 {
     #[test]
     fn e16_radiant_makes_the_taken_card_radiant_with_no_unit_in_the_deck_nothing_is_taken() {
         let mut state = board("fluffy-radiant");
-        set_library(&mut state, PlayerId::P2, std::slice::from_ref(&plain.id));
-        cast_now(&mut state, &fluffy_grip().id, PlayerId::P1, true);
+        set_library(&mut state, P2, std::slice::from_ref(&plain.id));
+        cast_now(&mut state, &fluffy_grip().id, P1, true);
         assert_eq!(
-            state.players[PlayerId::P1].hand.first().map(|card| card.radiant),
+            state.players[P1].hand.first().map(|card| card.radiant),
             Some(true)
         );
         assert_eq!(
-            state.players[PlayerId::P1]
-                .hand
-                .first()
-                .and_then(|card| card.cost_override),
+            state.players[P1].hand.first().and_then(|card| card.cost_override),
             Some(0)
         );
 
         let mut empty = board("fluffy-none");
-        set_library(&mut empty, PlayerId::P2, &[glitch().id, glitch().id]);
-        let events = cast_now(&mut empty, &fluffy_grip().id, PlayerId::P1, false);
-        assert_eq!(empty.players[PlayerId::P1].hand, Vec::<CardInstance>::new());
+        set_library(&mut empty, P2, &[glitch().id, glitch().id]);
+        let events = cast_now(&mut empty, &fluffy_grip().id, P1, false);
+        assert_eq!(empty.players[P1].hand, Vec::<CardInstance>::new());
         assert!(events_of_type(&events, GameEventType::Stolen).is_empty());
-        assert_eq!(unknown_in_own_library(&empty, PlayerId::P2), Some(0));
+        assert_eq!(unknown_in_own_library(&empty, P2), Some(0));
     }
 
     #[test]
     fn r218_e16_a_unit_token_card_never_leaves_a_library_for_a_hand_this_way() {
         let mut state = board("fluffy-token");
-        set_library(&mut state, PlayerId::P2, &["fx-token-rush".to_string()]);
-        cast_now(&mut state, &fluffy_grip().id, PlayerId::P1, false);
-        assert_eq!(state.players[PlayerId::P1].hand, Vec::<CardInstance>::new());
-        assert_eq!(state.players[PlayerId::P2].library.len(), 1);
+        set_library(&mut state, P2, &["fx-token-rush".to_string()]);
+        cast_now(&mut state, &fluffy_grip().id, P1, false);
+        assert_eq!(state.players[P1].hand, Vec::<CardInstance>::new());
+        assert_eq!(state.players[P2].library.len(), 1);
     }
 
     #[test]
     fn e2_the_taker_s_hand_cap_burns_a_taken_card_into_the_taker_s_graveyard_and_no_price_rides_it_there() {
         let mut state = board("fluffy-burn");
-        in_hand(&mut state, &plain.id, PlayerId::P1, HAND_CAP);
-        let card = set_library(&mut state, PlayerId::P2, std::slice::from_ref(&plain.id))
+        in_hand(&mut state, &plain.id, P1, HAND_CAP);
+        let card = set_library(&mut state, P2, std::slice::from_ref(&plain.id))
             .into_iter()
             .next()
             .expect("the card");
-        let events = cast_now(&mut state, &fluffy_grip().id, PlayerId::P1, false);
-        assert_eq!(ids(&state.players[PlayerId::P1].graveyard), vec![card.id.clone()]);
-        assert_eq!(live(&state, &card.id).owner, PlayerId::P1);
+        let events = cast_now(&mut state, &fluffy_grip().id, P1, false);
+        assert_eq!(ids(&state.players[P1].graveyard), vec![card.id.clone()]);
+        assert_eq!(live(&state, &card.id).owner, P1);
         assert_eq!(live(&state, &card.id).cost_override, None);
         assert_eq!(
             pluck(&events_of_type(&events, GameEventType::Burned), "owner"),
@@ -213,7 +207,7 @@ mod e16_e2_a_card_out_of_the_other_player_s_deck_classic_plus_12_3 {
         let mut log = dealt.log;
         let decks = dealt.decks;
         let mut state = dealt.state;
-        let played = hand_card(&state, PlayerId::P1, &qd).id.clone();
+        let played = hand_card(&state, P1, &qd).id.clone();
         state = act_logged(
             &state,
             json!({ "type": "play", "playerId": "p1", "instanceId": played }),
@@ -221,10 +215,10 @@ mod e16_e2_a_card_out_of_the_other_player_s_deck_classic_plus_12_3 {
         )
         .state;
         assert!(
-            state.players[PlayerId::P1]
+            state.players[P1]
                 .hand
                 .iter()
-                .any(|card| card.owner == PlayerId::P1 && card.cost_override == Some(0))
+                .any(|card| card.owner == P1 && card.cost_override == Some(0))
         );
         expect_replays("fluffy-replay", &decks, &log, &state);
     }
@@ -235,21 +229,16 @@ mod e16_cards_handed_from_one_hand_to_the_other_classic_9 {
 
     fn taxed(seed: &str, radiant: bool) -> GameState {
         let mut state = board(seed);
-        let trap = put(
-            &mut state,
-            &income_tax().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            json!({}),
-        );
+        let trap = put_at(&mut state, &income_tax().id, slot(P1, Row::Backrow, 2));
         live_mut(&mut state, &trap.id).radiant = radiant;
-        in_hand(&mut state, &plain.id, PlayerId::P2, 2);
-        in_hand(&mut state, &grunt().id, PlayerId::P2, 1);
-        set_library(&mut state, PlayerId::P2, &[glitch().id, plain.id.clone()]);
-        state.active = PlayerId::P2;
+        in_hand(&mut state, &plain.id, P2, 2);
+        in_hand(&mut state, &grunt().id, P2, 1);
+        set_library(&mut state, P2, &[glitch().id, plain.id.clone()]);
+        state.active = P2;
         let mut sink = Bench::new(&state);
         {
             let mut engine = sink.sink(&mut state);
-            jackioh_engine::draw::draw(&mut engine, PlayerId::P2, 1);
+            jackioh_engine::draw::draw(&mut engine, P2, 1);
             settle(&mut engine, Default::default());
         }
         state.rng_cursor = sink.rng.cursor();
@@ -264,8 +253,8 @@ mod e16_cards_handed_from_one_hand_to_the_other_classic_9 {
     fn r466_the_other_player_keeps_one_card_of_their_choice_and_gives_the_rest_a_victim_who_lost_a_card_from_their_own_hand_reads_it()
      {
         let mut state = taxed("tax", false);
-        let pending = open_as(&state, PromptKind::Hand, PlayerId::P2);
-        let hand = state.players[PlayerId::P2].hand.clone();
+        let pending = open_as(&state, PromptKind::Hand, P2);
+        let hand = state.players[P2].hand.clone();
         assert_eq!(
             pending
                 .options
@@ -279,10 +268,10 @@ mod e16_cards_handed_from_one_hand_to_the_other_classic_9 {
         assert_eq!(pending.min, 1);
         assert_eq!(pending.max, 1);
         assert_eq!(
-            view_for(&state, PlayerId::P1).pending,
+            view_for(&state, P1).pending,
             Some(PendingView::Elsewhere(PendingElsewhereView {
                 for_you: false,
-                pending_for: PlayerId::P2,
+                pending_for: P2,
                 option_count: None,
             }))
         );
@@ -298,22 +287,22 @@ mod e16_cards_handed_from_one_hand_to_the_other_classic_9 {
             events: answered.events,
         });
 
-        assert_eq!(ids(&state.players[PlayerId::P2].hand), vec![kept.id.clone()]);
+        assert_eq!(ids(&state.players[P2].hand), vec![kept.id.clone()]);
         let given: Vec<CardInstance> = hand.iter().filter(|card| card.id != kept.id).cloned().collect();
-        assert_eq!(ids(&state.players[PlayerId::P1].hand), ids(&given));
+        assert_eq!(ids(&state.players[P1].hand), ids(&given));
         for card in &given {
-            assert_eq!(live(&state, &card.id).owner, PlayerId::P1);
-            assert_eq!(live(&state, &card.id).controller, PlayerId::P1);
+            assert_eq!(live(&state, &card.id).owner, P1);
+            assert_eq!(live(&state, &card.id).controller, P1);
         }
         // A card out of a hand reads to its old and new holder (R466).
-        for viewer in [PlayerId::P1, PlayerId::P2] {
+        for viewer in [P1, P2] {
             assert_eq!(
                 event_instance_ids(&stolen_seen_by(&state, viewer)),
                 given.iter().map(|card| json!(card.id)).collect::<Vec<_>>()
             );
         }
         assert_eq!(
-            state.players[PlayerId::P1]
+            state.players[P1]
                 .graveyard
                 .iter()
                 .map(|card| card.def_id.clone())
@@ -325,10 +314,10 @@ mod e16_cards_handed_from_one_hand_to_the_other_classic_9 {
     #[test]
     fn e16_radiant_the_cards_handed_over_cost_1_less_in_the_taker_s_hand() {
         let mut state = taxed("tax-radiant", true);
-        let kept = state.players[PlayerId::P2].hand[0].clone();
+        let kept = state.players[P2].hand[0].clone();
         answer_keys(&mut state, &[format!("instance:{}", kept.id).as_str()]);
         assert_eq!(
-            state.players[PlayerId::P1]
+            state.players[P1]
                 .hand
                 .iter()
                 .map(|card| card.cost_mod)
@@ -341,7 +330,7 @@ mod e16_cards_handed_from_one_hand_to_the_other_classic_9 {
     #[test]
     fn r1140_give_from_hand_by_ids_in_hand_order() {
         let mut state = board("give-ids");
-        let theirs = in_hand(&mut state, &plain.id, PlayerId::P2, 3);
+        let theirs = in_hand(&mut state, &plain.id, P2, 3);
         // Out of hand order, one id in no hand.
         run(
             &mut state,
@@ -349,36 +338,36 @@ mod e16_cards_handed_from_one_hand_to_the_other_classic_9 {
                 "from": "enemy",
                 "ids": [theirs[2].id.clone(), "c-nowhere", theirs[0].id.clone()],
             }))),
-            PlayerId::P1,
+            P1,
         );
         assert_eq!(
-            ids(&state.players[PlayerId::P1].hand),
+            ids(&state.players[P1].hand),
             vec![theirs[0].id.clone(), theirs[2].id.clone()]
         );
-        assert_eq!(ids(&state.players[PlayerId::P2].hand), vec![theirs[1].id.clone()]);
-        for card in &state.players[PlayerId::P1].hand {
-            assert_eq!((card.owner, card.controller), (PlayerId::P1, PlayerId::P1));
+        assert_eq!(ids(&state.players[P2].hand), vec![theirs[1].id.clone()]);
+        for card in &state.players[P1].hand {
+            assert_eq!((card.owner, card.controller), (P1, P1));
         }
     }
 
     #[test]
     fn e16_cards_may_be_given_the_other_way_and_at_random() {
         let mut state = board("give-away");
-        let mine = in_hand(&mut state, &plain.id, PlayerId::P1, 3);
+        let mine = in_hand(&mut state, &plain.id, P1, 3);
         run(
             &mut state,
             give_from_hand(json_as(json!({ "from": "self", "cards": "random", "count": 2 }))),
-            PlayerId::P1,
+            P1,
         );
-        assert_eq!(state.players[PlayerId::P1].hand.len(), 1);
-        assert_eq!(state.players[PlayerId::P2].hand.len(), 2);
-        for card in &state.players[PlayerId::P2].hand {
+        assert_eq!(state.players[P1].hand.len(), 1);
+        assert_eq!(state.players[P2].hand.len(), 2);
+        for card in &state.players[P2].hand {
             assert!(ids(&mine).contains(&card.id));
-            assert_eq!(card.owner, PlayerId::P2);
+            assert_eq!(card.owner, P2);
         }
         // p1 held them, p2 holds them: both read the `stolen` events.
         assert!(
-            event_instance_ids(&stolen_seen_by(&state, PlayerId::P1))
+            event_instance_ids(&stolen_seen_by(&state, P1))
                 .iter()
                 .all(|id| *id != json!(HIDDEN_ID))
         );
@@ -391,18 +380,14 @@ mod e16_a_draw_from_the_other_player_s_deck_classic_58 {
     #[test]
     fn e16_it_is_a_draw_of_the_drawer_s_own_from_the_bottom_of_their_deck() {
         let mut state = board("resources");
-        let library = set_library(
-            &mut state,
-            PlayerId::P2,
-            &[glitch().id, grunt().id, plain.id.clone()],
-        );
+        let library = set_library(&mut state, P2, &[glitch().id, grunt().id, plain.id.clone()]);
         let drawn_before = state.counters.drawn;
-        let events = run(&mut state, draw_from_opponent(Default::default()), PlayerId::P1);
+        let events = run(&mut state, draw_from_opponent(Default::default()), P1);
         let bottom = library[2].clone();
-        assert_eq!(ids(&state.players[PlayerId::P1].hand), vec![bottom.id.clone()]);
-        assert_eq!(live(&state, &bottom.id).owner, PlayerId::P1);
+        assert_eq!(ids(&state.players[P1].hand), vec![bottom.id.clone()]);
+        assert_eq!(live(&state, &bottom.id).owner, P1);
         assert_eq!(
-            ids(&state.players[PlayerId::P2].library),
+            ids(&state.players[P2].library),
             vec![library[0].id.clone(), library[1].id.clone()]
         );
         assert_eq!(state.counters.drawn, drawn_before + 1);
@@ -411,17 +396,17 @@ mod e16_a_draw_from_the_other_player_s_deck_classic_58 {
             json!([{ "type": "drawn", "player": "p1", "instanceId": bottom.id, "defId": plain.id, "turnDraw": 1 }])
         );
         // The drawer reads it; the deck's owner reads that p1 drew, never what (R466).
-        let theirs = view_for(&state, PlayerId::P2).events;
+        let theirs = view_for(&state, P2).events;
         assert_eq!(
             pluck(&events_of_type(&theirs, GameEventType::Drawn), "instanceId").first(),
             Some(&json!(HIDDEN_ID))
         );
         assert_eq!(
-            event_instance_ids(&stolen_seen_by(&state, PlayerId::P2)).first(),
+            event_instance_ids(&stolen_seen_by(&state, P2)).first(),
             Some(&json!(HIDDEN_ID))
         );
         assert_eq!(
-            view_for(&state, PlayerId::P2).you.own_library,
+            view_for(&state, P2).you.own_library,
             Some(LibraryView {
                 cards: vec![],
                 unknown: 2
@@ -432,38 +417,26 @@ mod e16_a_draw_from_the_other_player_s_deck_classic_58 {
     #[test]
     fn e16_an_empty_enemy_deck_gives_nothing_and_fatigue_to_nobody() {
         let mut state = board("resources-empty");
-        state.players[PlayerId::P2].library = vec![];
-        let events = run(&mut state, draw_from_opponent(Default::default()), PlayerId::P1);
+        state.players[P2].library = vec![];
+        let events = run(&mut state, draw_from_opponent(Default::default()), P1);
         assert_eq!(events, Vec::<GameEvent>::new());
-        assert_eq!(state.players[PlayerId::P1].fatigue_count, 0);
-        assert_eq!(state.players[PlayerId::P2].fatigue_count, 0);
-        assert_eq!(state.players[PlayerId::P1].hero.health, HERO_HEALTH);
+        assert_eq!(state.players[P1].fatigue_count, 0);
+        assert_eq!(state.players[P2].fatigue_count, 0);
+        assert_eq!(state.players[P1].hero.health, HERO_HEALTH);
         let mut sink = Bench::new(&state);
-        assert!(
-            draw_from_library_of(
-                &mut sink.sink(&mut state),
-                PlayerId::P1,
-                PlayerId::P2,
-                Default::default()
-            )
-            .is_none()
-        );
+        assert!(draw_from_library_of(&mut sink.sink(&mut state), P1, P2, Default::default()).is_none());
     }
 
     #[test]
     fn r58_e16_a_cast_on_draw_card_drawn_from_their_deck_is_cast_for_the_drawer() {
         let mut state = board("resources-cast");
-        set_library(
-            &mut state,
-            PlayerId::P2,
-            &[plain.id.clone(), cast_on_draw_marker().id],
-        );
-        run(&mut state, draw_from_opponent(Default::default()), PlayerId::P1);
+        set_library(&mut state, P2, &[plain.id.clone(), cast_on_draw_marker().id]);
+        run(&mut state, draw_from_opponent(Default::default()), P1);
         // The marker's Cry hits its caster's enemy: p2, whose deck it came from.
-        assert_eq!(state.players[PlayerId::P2].hero.health, HERO_HEALTH - 2);
-        assert_eq!(state.players[PlayerId::P1].hero.health, HERO_HEALTH);
+        assert_eq!(state.players[P2].hero.health, HERO_HEALTH - 2);
+        assert_eq!(state.players[P1].hero.health, HERO_HEALTH);
         assert_eq!(
-            state.players[PlayerId::P1]
+            state.players[P1]
                 .graveyard
                 .iter()
                 .map(|card| card.def_id.clone())
@@ -475,42 +448,33 @@ mod e16_a_draw_from_the_other_player_s_deck_classic_58 {
     #[test]
     fn r4_e16_the_drawer_s_hand_cap_burns_a_card_drawn_from_their_deck_into_the_drawer_s_graveyard() {
         let mut state = board("resources-burn");
-        in_hand(&mut state, &plain.id, PlayerId::P1, HAND_CAP);
-        let card = set_library(&mut state, PlayerId::P2, &[grunt().id])
+        in_hand(&mut state, &plain.id, P1, HAND_CAP);
+        let card = set_library(&mut state, P2, &[grunt().id])
             .into_iter()
             .next()
             .expect("the card");
         run(
             &mut state,
             draw_from_opponent(json_as(json!({ "end": "top" }))),
-            PlayerId::P1,
+            P1,
         );
-        assert_eq!(ids(&state.players[PlayerId::P1].graveyard), vec![card.id.clone()]);
-        assert_eq!(state.players[PlayerId::P2].graveyard, Vec::<CardInstance>::new());
+        assert_eq!(ids(&state.players[P1].graveyard), vec![card.id.clone()]);
+        assert_eq!(state.players[P2].graveyard, Vec::<CardInstance>::new());
     }
 
     #[test]
     fn e16_common_resources_draws_at_its_controller_s_start_of_turn() {
         let mut state = board("resources-turn");
-        put(
-            &mut state,
-            &common_resources().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        set_library(&mut state, PlayerId::P1, &[plain.id.clone(), plain.id.clone()]);
-        let theirs = set_library(
-            &mut state,
-            PlayerId::P2,
-            &[plain.id.clone(), grunt().id, glitch().id],
-        );
-        state.active = PlayerId::P2;
+        put_at(&mut state, &common_resources().id, slot(P1, Row::Backrow, 1));
+        set_library(&mut state, P1, &[plain.id.clone(), plain.id.clone()]);
+        let theirs = set_library(&mut state, P2, &[plain.id.clone(), grunt().id, glitch().id]);
+        state.active = P2;
         state = act(&state, json!({ "type": "endTurn", "playerId": "p2" }));
-        assert_eq!(state.active, PlayerId::P1);
+        assert_eq!(state.active, P1);
         // Their bottom card, and p1's own turn draw.
-        assert!(ids(&state.players[PlayerId::P1].hand).contains(&theirs[2].id));
-        assert_eq!(state.players[PlayerId::P1].hand.len(), 2);
-        assert_eq!(state.players[PlayerId::P2].library.len(), 2);
+        assert!(ids(&state.players[P1].hand).contains(&theirs[2].id));
+        assert_eq!(state.players[P1].hand.len(), 2);
+        assert_eq!(state.players[P2].library.len(), 2);
     }
 }
 
@@ -521,30 +485,15 @@ mod r466_a_card_taken_off_the_field {
     fn r466_a_face_up_card_reads_to_both_a_face_down_one_to_whoever_controlled_it_neither_once_hidden_from_them_now()
      {
         let mut state = board("field-steal");
-        let face_up = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let own_trap = put(
-            &mut state,
-            &income_tax().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            json!({}),
-        );
+        let face_up = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let own_trap = put_at(&mut state, &income_tax().id, slot(P2, Row::Backrow, 1));
         // p2's trap, taken over by p1 earlier (R33: the controller reads a face-down trap, not its owner).
-        let taken_trap = put(
-            &mut state,
-            &income_tax().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            json!({}),
-        );
-        live_mut(&mut state, &taken_trap.id).owner = PlayerId::P2;
+        let taken_trap = put_at(&mut state, &income_tax().id, slot(P1, Row::Backrow, 2));
+        live_mut(&mut state, &taken_trap.id).owner = P2;
         let mut sink = Bench::new(&state);
         for id in [&face_up.id, &own_trap.id, &taken_trap.id] {
             let card = live(&state, id).clone();
-            take_into_hand(&mut sink.sink(&mut state), &card, PlayerId::P1);
+            take_into_hand(&mut sink.sink(&mut state), &card, P1);
         }
         state.applied.push(AppliedAction {
             nonce: "field-steal".to_string(),
@@ -558,12 +507,12 @@ mod r466_a_card_taken_off_the_field {
             vec![json!(["p1", "p2"]), json!(["p2"]), json!(["p1"])]
         );
         assert_eq!(
-            event_instance_ids(&stolen_seen_by(&state, PlayerId::P1)),
+            event_instance_ids(&stolen_seen_by(&state, P1)),
             vec![json!(face_up.id), json!(own_trap.id), json!(taken_trap.id)]
         );
         // p2 knows the unit and its own trap it lost; of p1's face-down trap, only that a card left.
         assert_eq!(
-            event_instance_ids(&stolen_seen_by(&state, PlayerId::P2)),
+            event_instance_ids(&stolen_seen_by(&state, P2)),
             vec![json!(face_up.id), json!(own_trap.id), json!(HIDDEN_ID)]
         );
     }
@@ -575,16 +524,11 @@ mod e2_e16_the_change_of_owner_itself {
     #[test]
     fn e2_a_card_that_has_ceased_to_exist_is_not_taken() {
         let mut state = board("gone");
-        let card = new_instance(
-            &mut state,
-            &plain.id,
-            PlayerId::P2,
-            Zone::Gone { player: PlayerId::P2 },
-        );
+        let card = new_instance(&mut state, &plain.id, P2, Zone::Gone { player: P2 });
         let mut sink = Bench::new(&state);
-        assert!(take_into_hand(&mut sink.sink(&mut state), &card, PlayerId::P1).is_none());
-        assert!(!change_owner(&mut sink.sink(&mut state), &card, PlayerId::P1));
-        assert_eq!(card.owner, PlayerId::P2);
+        assert!(take_into_hand(&mut sink.sink(&mut state), &card, P1).is_none());
+        assert!(!change_owner(&mut sink.sink(&mut state), &card, P1));
+        assert_eq!(card.owner, P2);
         assert!(find_instance(&state, &card.id).is_none());
         assert_eq!(sink.events, Vec::<GameEvent>::new());
     }
@@ -593,52 +537,42 @@ mod e2_e16_the_change_of_owner_itself {
     fn r466_a_stolen_card_reads_to_whoever_could_read_it_where_it_was_taken_or_can_read_it_now_the_stack_and_public_piles_to_both()
      {
         let mut state = board("public");
-        let resolving = new_instance(
-            &mut state,
-            &glitch().id,
-            PlayerId::P2,
-            Zone::Resolving { player: PlayerId::P2 },
-        );
-        state.players[PlayerId::P2].resolving.push(resolving.clone());
-        let dead = new_instance(
-            &mut state,
-            &plain.id,
-            PlayerId::P2,
-            Zone::Graveyard { player: PlayerId::P2 },
-        );
-        state.players[PlayerId::P2].graveyard.push(dead.clone());
+        let resolving = new_instance(&mut state, &glitch().id, P2, Zone::Resolving { player: P2 });
+        state.players[P2].resolving.push(resolving.clone());
+        let dead = new_instance(&mut state, &plain.id, P2, Zone::Graveyard { player: P2 });
+        state.players[P2].graveyard.push(dead.clone());
         let mut sink = Bench::new(&state);
-        take_into_hand(&mut sink.sink(&mut state), &resolving, PlayerId::P1);
-        take_into_hand(&mut sink.sink(&mut state), &dead, PlayerId::P1);
+        take_into_hand(&mut sink.sink(&mut state), &resolving, P1);
+        take_into_hand(&mut sink.sink(&mut state), &dead, P1);
         state.applied.push(AppliedAction {
             nonce: "public".to_string(),
             events: sink.events.clone(),
         });
         assert_eq!(
-            ids(&state.players[PlayerId::P1].hand),
+            ids(&state.players[P1].hand),
             vec![resolving.id.clone(), dead.id.clone()]
         );
-        for viewer in [PlayerId::P1, PlayerId::P2] {
+        for viewer in [P1, P2] {
             assert_eq!(
                 event_instance_ids(&stolen_seen_by(&state, viewer)),
                 vec![json!(resolving.id), json!(dead.id)]
             );
         }
         // The event carries who could read the card where it was taken; no view forwards it.
-        for viewer in [PlayerId::P1, PlayerId::P2] {
+        for viewer in [P1, P2] {
             let events = serde_json::to_string(&view_for(&state, viewer).events).expect("events serialize");
             assert!(!events.contains("readableFrom"));
         }
         // Reversed: p2 takes p1's top card, the rest of p1's deck turning unknown to p1.
-        set_library(&mut state, PlayerId::P1, &[plain.id.clone(), grunt().id]);
-        let own = state.players[PlayerId::P1].library[0].clone();
+        set_library(&mut state, P1, &[plain.id.clone(), grunt().id]);
+        let own = state.players[P1].library[0].clone();
         run(
             &mut state,
             take_from_library(json_as(json!({ "from": "enemy", "pick": "top" }))),
-            PlayerId::P2,
+            P2,
         );
-        assert_eq!(live(&state, &own.id).owner, PlayerId::P2);
-        assert_eq!(unknown_in_own_library(&state, PlayerId::P1), Some(1));
+        assert_eq!(live(&state, &own.id).owner, P2);
+        assert_eq!(unknown_in_own_library(&state, P1), Some(1));
     }
 }
 
@@ -648,7 +582,7 @@ mod e16_and_e3_a_draw_from_the_other_player_s_deck_is_the_drawer_s_draw_for_thei
     #[test]
     fn e3_a_draw_past_the_drawer_s_limit_takes_no_card_from_the_other_deck_draw_limited_and_nothing_moves() {
         let mut state = board("resources-limited");
-        let library = set_library(&mut state, PlayerId::P2, &[grunt().id, plain.id.clone()]);
+        let library = set_library(&mut state, P2, &[grunt().id, plain.id.clone()]);
         // p2's permanent limits p1 to 1 draw a turn (B5 E3); p1 has drawn once.
         let limiter_id = "give-limiter";
         let mut catalog = registered_catalog().clone();
@@ -679,25 +613,20 @@ mod e16_and_e3_a_draw_from_the_other_player_s_deck_is_the_drawer_s_draw_for_thei
             },
         );
         register_scripts(registry);
-        put(
-            &mut state,
-            limiter_id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        state.players[PlayerId::P1].draws = Some(DrawCount {
+        put_at(&mut state, limiter_id, slot(P2, Row::Units, 1));
+        state.players[P1].draws = Some(DrawCount {
             turn: state.turn,
             count: 1,
         });
 
-        let events = run(&mut state, draw_from_opponent(Default::default()), PlayerId::P1);
+        let events = run(&mut state, draw_from_opponent(Default::default()), P1);
         assert_eq!(
             serde_json::to_value(events_of_type(&events, GameEventType::DrawLimited))
                 .expect("events serialize"),
             json!([{ "type": "drawLimited", "player": "p1" }])
         );
-        assert_eq!(ids(&state.players[PlayerId::P2].library), ids(&library));
-        assert_eq!(live(&state, &library[1].id).owner, PlayerId::P2);
-        assert_eq!(state.players[PlayerId::P1].hand.len(), 0);
+        assert_eq!(ids(&state.players[P2].library), ids(&library));
+        assert_eq!(live(&state, &library[1].id).owner, P2);
+        assert_eq!(state.players[P1].hand.len(), 0);
     }
 }

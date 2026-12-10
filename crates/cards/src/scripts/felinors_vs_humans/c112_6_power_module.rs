@@ -29,11 +29,13 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{card_def, filler, scenario};
+    use crate::scripts::felinors_vs_humans::c112_jilliax_deluxe::tests::fused_with;
+
+    /// FvH #112.4 Starpiece Module, the other module fused in.
+    const STARPIECE: &str = "felinorsvshumans-112-4";
 
     fn doubled(radiant: bool) -> (i32, i32) {
         let mut s = scenario(json!({
@@ -44,6 +46,42 @@ mod tests {
         s.end_turn();
         let view = unit_view(s.state(), &s.unit_at(P1, 1));
         (view.attack, view.health)
+    }
+
+    /// Fused into FvH #112 Jilliax Deluxe for X 2 beside Starpiece Module, "this" is the fused card: its
+    /// Attack doubles at the start of your next turn.
+    fn fused_it_doubles_the_fused_card_s_attack(radiant: bool, attack: i32) {
+        let mut s = fused_with(&format!("power-fused-{radiant}"), radiant, 2, ID, STARPIECE);
+        let fused = s.unit_at(P1, 1);
+        assert_eq!(
+            unit_view(s.state(), &fused).attack,
+            attack,
+            "Jilliax, Power and Starpiece summed"
+        );
+        s.end_turn();
+        assert_eq!(
+            unit_view(s.state(), s.card(&fused)).attack,
+            attack,
+            "not at the opponent's start of turn"
+        );
+        s.end_turn();
+        assert_eq!(
+            unit_view(s.state(), s.card(&fused)).attack,
+            2 * attack,
+            "doubled at yours"
+        );
+    }
+
+    #[test]
+    fn r62_fused_into_jilliax_the_base_face_doubles_the_fused_card_s_attack() {
+        // 0/1 + Power 1/3 + Starpiece 2/2.
+        fused_it_doubles_the_fused_card_s_attack(false, 3);
+    }
+
+    #[test]
+    fn r62_fused_into_jilliax_the_radiant_face_doubles_the_fused_card_s_attack() {
+        // 0/1 + Radiant Power 2/6 + Radiant Starpiece 6/6.
+        fused_it_doubles_the_fused_card_s_attack(true, 8);
     }
 
     #[test]

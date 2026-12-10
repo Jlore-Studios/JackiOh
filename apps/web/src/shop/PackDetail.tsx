@@ -1,0 +1,296 @@
+// The Card Packs product detail (#5819, part of #5816, SPEC §14.3): a pack's large `PackObject`,
+// its name, what's inside in plain words, a link to "Odds & pity" on `/purchases`, a quantity
+// capped by the server's `PACKS_BUY_MAX` and by what the wallet covers, and a Buy that asks first
+// in an `alertdialog` (R2683000's question pattern). THE SERVER DECIDES (CLAUDE.md rule 7): the price
+// and the wallet are the caller's reads, and a refusal shows the server's words through `t()`
+// (R711000) with nothing moved. ONE SPEND AT A TIME (R2378000): while any spend of the tab is out
+// (`net/spending.ts`) Buy and Confirm wait, and a press sends nothing. The answer folds nowhere
+// here: `onBought` hands it to the caller (R3211000), which moves the wallet and the held counts.
+
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactElement } from "react";
+
+import { PACK_FLOOR_RARITY, PACK_SLOTS } from "@jackioh/server-config";
+
+import { PHONE_SHEET_QUERY } from "../breakpoints.ts";
+import { useReducedMotion } from "../economy/FillBar.tsx";
+import "../economy/spend.css";
+import { Dialog } from "../game/Dialog.tsx";
+import { queryList, subscribeTo } from "../game/mediaQuery.ts";
+import { t } from "../i18n/i18n.ts";
+import { buyPack, type BoughtPackResponse } from "../net/api.ts";
+import { messageOf } from "../net/errors.ts";
+import { navigate, paths } from "../net/navigate.ts";
+import { spendOutNow, useSpendOut } from "../net/spending.ts";
+import { openTray } from "../packs/HeldPacksTray.tsx";
+import PackObject from "../packs/PackObject.tsx";
+import { packName, packTestid } from "../packs/packs.ts";
+import { followInApp } from "../routes/nav.tsx";
+import { SHOP_FLY_MS, buyCap, clampCount, shopTestid, shortfallOf } from "./shop.ts";
+import { shopPath } from "./storefront.ts";
+import { storefrontTopBarTestid } from "./StorefrontTopBar.tsx";
+import "./pack-grid.css";
+
+/** The quick picks beside the stepper: always drawn, waiting past the cap. */
+const QUICK_PICKS: readonly number[] = [1, 5, 10];
+
+function subscribeSheet(onChange: () => void): () => void {
+  return subscribeTo(PHONE_SHEET_QUERY, onChange);
+}
+
+/** Whether the detail draws as a sheet; a host with no `matchMedia` (a test's jsdom) takes the dialog. */
+function readSheet(): boolean {
+  return queryList(PHONE_SHEET_QUERY)?.matches === true;
+}
+
+export default function PackDetail({
+  token,
+  pack,
+  price,
+  walletJlore,
+  onBought,
+  onClose,
+}: {
+  token: string;
+  pack: string;
+  /** The server's price of one pack, the caller's read. */
+  price: number;
+  /** The wallet's Jlore, the caller's read. */
+  walletJlore: number;
+  /** The buy's answer, to fold into the wallet and the held packs (R3211000). */
+  onBought: (bought: BoughtPackResponse) => void;
+  onClose: () => void;
+}): ReactElement {
+  const cap = buyCap(walletJlore, price);
+  // The wanted count; the wallet may cover less, so what the detail sells is the want pinned in the cap.
+  const [wanted, setWanted] = useState(1);
+  const qty = clampCount(wanted, cap);
+  // `detail` draws the pack, `ask` the question over it, `bought` what the answer left.
+  const [phase, setPhase] = useState<"detail" | "ask" | "bought">("detail");
+  const [busy, setBusy] = useState(false);
+  // The count the last Confirm sent: the answer lowers the wallet, and with it `qty`, before the
+  // confirmation draws, so the confirmation names what was bought, not what the wallet now covers.
+  const [boughtCount, setBoughtCount] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  // How many buys this mounting answered: a new count mounts a new flying copy.
+  const [flights, setFlights] = useState(0);
+  const spendOut = useSpendOut();
+  const reduced = useReducedMotion();
+  const sheet = useSyncExternalStore(subscribeSheet, readSheet, () => false);
+  // Cancel and Escape hand the question back to Buy, wherever the focus has moved since.
+  const buyRef = useRef<HTMLButtonElement | null>(null);
+  // The flying copy, aimed at the top bar's held-packs badge once it is drawn.
+  const flyRef = useRef<HTMLSpanElement | null>(null);
+
+  // #5816: the bought pack flies into the top bar's held-packs counter. The badge is measured when
+  // the copy mounts (the answer has just drawn it); with no badge on screen the stylesheet's own
+  // path up and to the right stands.
+  useLayoutEffect(() => {
+    const copy = flyRef.current;
+    const badge = document.querySelector(`[data-testid="${storefrontTopBarTestid.badge}"]`);
+    if (copy === null || !(badge instanceof HTMLElement)) return;
+    const from = copy.getBoundingClientRect();
+    const to = badge.getBoundingClientRect();
+    copy.style.setProperty("--shop-fly-x", `${String(to.left + to.width / 2 - from.left)}px`);
+    copy.style.setProperty("--shop-fly-y", `${String(to.top + to.height / 2 - from.top)}px`);
+  }, [flights]);
+
+  const total = price * qty;
+  const short = shortfallOf(total, walletJlore);
+
+  const ask = (): void => {
+    if (busy || spendOutNow()) return;
+    setError(null);
+    setPhase("ask");
+  };
+
+  const cancel = (): void => {
+    setPhase("detail");
+    buyRef.current?.focus();
+  };
+
+  // The spend is checked before the question closes, so a Confirm met by a spend out keeps the question.
+  const confirm = (): void => {
+    if (busy || spendOutNow()) return;
+    setBusy(true);
+    const count = qty;
+    buyPack(token, pack, count).then(
+      (bought) => {
+        setBoughtCount(count);
+        setFlights((before) => before + 1);
+        onBought(bought);
+        setPhase("bought");
+      },
+      (cause: unknown) => {
+        setError(messageOf(cause));
+        setPhase("detail");
+      },
+    ).finally(() => {
+      setBusy(false);
+    });
+  };
+
+  const openNow = (): void => {
+    onClose();
+    // The held-packs tray (#5820) lives in the Card Packs category, so a buy from the Featured hero
+    // goes there first (a no-op already there); the tray brings the bought pack forward with its
+    // Open button, and the focus follows to that Open, else the tray's entry, falling back to the
+    // tile when no tray is mounted.
+    navigate(shopPath("packs"), { replace: true });
+    openTray(pack);
+    window.setTimeout(() => {
+      for (const id of [packTestid.open(pack), packTestid.trayEntry, shopTestid.tile(pack)]) {
+        const target = document.querySelector(`[data-testid="${id}"]`);
+        if (target instanceof HTMLElement) {
+          target.focus();
+          return;
+        }
+      }
+    }, 0);
+  };
+
+  return (
+    <>
+      <Dialog
+        role="dialog"
+        testid={shopTestid.detail}
+        title={packName(pack)}
+        description={t("{slots} cards, at least one {floor} or better", {
+          slots: PACK_SLOTS,
+          floor: t(PACK_FLOOR_RARITY),
+        })}
+        onClose={onClose}
+        sheet={sheet}
+        actions={[]}
+      >
+        <div className="shop-detail__object">
+          <PackObject pack={pack} size="hero" state={busy ? "pressed" : "idle"} testid={shopTestid.detailObject} />
+          {flights === 0 || reduced ? null : (
+            <span
+              key={flights}
+              ref={flyRef}
+              className="shop-fly"
+              aria-hidden="true"
+              data-testid={shopTestid.fly(pack)}
+              style={{ "--shop-fly-ms": `${String(SHOP_FLY_MS)}ms` } as CSSProperties}
+            >
+              <PackObject pack={pack} size="hero" />
+            </span>
+          )}
+        </div>
+        <p className="shop-detail__odds">
+          <a href={paths.purchases} data-testid={shopTestid.detailOdds} onClick={followInApp(paths.purchases)}>
+            {t("Odds & pity")}
+          </a>
+        </p>
+        <div className="shop-qty" role="group" aria-label={t("How many packs")}>
+          <button
+            type="button"
+            className="shop-qty__step"
+            data-testid={shopTestid.dec}
+            aria-label={t("One fewer pack")}
+            disabled={qty <= 1}
+            onClick={() => {
+              setWanted(clampCount(qty - 1, cap));
+            }}
+          >
+            −
+          </button>
+          <output data-testid={shopTestid.qty}>{qty}</output>
+          <button
+            type="button"
+            className="shop-qty__step"
+            data-testid={shopTestid.inc}
+            aria-label={t("One more pack")}
+            disabled={qty >= Math.max(cap, 1)}
+            onClick={() => {
+              setWanted(clampCount(qty + 1, cap));
+            }}
+          >
+            +
+          </button>
+          {QUICK_PICKS.map((pick) => (
+            <button
+              key={pick}
+              type="button"
+              className="shop-qty__quick"
+              data-testid={shopTestid.quick(pick)}
+              disabled={pick > cap}
+              aria-pressed={qty === pick}
+              onClick={() => {
+                setWanted(clampCount(pick, cap));
+              }}
+            >
+              {pick}
+            </button>
+          ))}
+        </div>
+        <p className="shop-detail__total" data-testid={shopTestid.total}>
+          {t("{price} Jlore", { price: total })}
+        </p>
+        {short > 0 ? (
+          <p className="notice" data-testid={shopTestid.shortfall(pack)}>
+            {t("Short by {shortfall} Jlore", { shortfall: short })}
+          </p>
+        ) : null}
+        <div className="account-actions">
+          <button
+            ref={buyRef}
+            type="button"
+            className="spend-wait"
+            data-testid={shopTestid.buy(pack)}
+            disabled={short > 0 || busy || spendOut}
+            aria-busy={spendOut && short === 0}
+            onClick={ask}
+          >
+            {busy ? t("Buying…") : t("Buy")}
+          </button>
+        </div>
+        {error === null ? null : (
+          <p className="notice" role="alert" data-testid={shopTestid.detailError}>
+            {t(error)}
+          </p>
+        )}
+      </Dialog>
+      {phase === "ask" ? (
+        <Dialog
+          role="alertdialog"
+          testid={shopTestid.ask}
+          title={t("Buy {count} × {pack} for {total} Jlore?", {
+            count: qty,
+            pack: packName(pack),
+            total,
+          })}
+          onClose={cancel}
+          sheet={sheet}
+          cancel={{ label: t("Cancel"), kind: "secondary", testid: shopTestid.cancel }}
+          actions={[
+            {
+              label: t("Confirm"),
+              kind: "primary",
+              onClick: confirm,
+              testid: shopTestid.confirm,
+              disabled: busy || spendOut,
+            },
+          ]}
+        />
+      ) : null}
+      {phase === "bought" ? (
+        <Dialog
+          role="dialog"
+          testid={shopTestid.bought}
+          title={t("Bought!")}
+          description={t("{count} × {pack} added to your unopened packs.", {
+            count: boughtCount,
+            pack: packName(pack),
+          })}
+          onClose={onClose}
+          sheet={sheet}
+          actions={[
+            { label: t("Keep shopping"), kind: "secondary", onClick: onClose, testid: shopTestid.keepShopping },
+            { label: t("Open now"), kind: "primary", onClick: openNow, testid: shopTestid.openNow },
+          ]}
+        />
+      ) : null}
+    </>
+  );
+}

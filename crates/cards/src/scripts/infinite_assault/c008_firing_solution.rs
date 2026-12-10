@@ -51,10 +51,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use jackioh_engine::catalog::def_of;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     fn board(radiant: bool, enemy: &str, seed: &str) -> Scenario {
         scenario(json!({

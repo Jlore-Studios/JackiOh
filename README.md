@@ -13,7 +13,7 @@ one screen, play online, or practice against the AI.
 | [`REVIEW.md`](REVIEW.md) | The audit procedure |
 | [`CLAUDE.md`](CLAUDE.md) | How the codebase is laid out, the rules every change follows, and the commands |
 | [`bot/README.md`](bot/README.md) | The night bot that builds issues while nobody is awake |
-| [`bot/machine/README.md`](bot/machine/README.md) | The two AWS boxes the bot ran on until the project's credits ran out (#5779) |
+| [`bot/archive/aws-machine/README.md`](bot/archive/aws-machine/README.md) | The two AWS boxes the bot ran on until the project's credits ran out (#5779) |
 
 ## How it is built
 

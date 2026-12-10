@@ -1,5 +1,6 @@
-# Supabase: Authentication's Site URL, Redirect URLs, provider linking and password, email-change and
-# refresh-token settings of each site's project, and nothing else.
+# Supabase: Authentication's Site URL, Redirect URLs, leaked-password check, manual identity
+# linking (R3025000), password, email-change and refresh-token settings of each site's project,
+# and nothing else.
 # The schema belongs to the migrations, which `jackioh-server release` applies, and the keys are
 # secrets (the Workers' `wrangler secret put` values, apps/edge/README.md).
 #

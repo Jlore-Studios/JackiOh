@@ -1,9 +1,8 @@
-//! Random-policy map walks with illegal-action probes (§15.5, §15.7, §15.8): whole runs from
-//! fixed seeds that also fire one illegal action per step, a misclick or a future screen's bad
-//! call. Fights are stubbed as synthetic `FightOver` reports written directly, so the test needs
-//! no AI search and stays deterministic from the run seed and cursor. Every illegal probe must
-//! return `Err`; every accepted walk step must keep the run invariants and the saved file must
-//! still `run_fold` back to the live run.
+//! Random-policy map walks with illegal-action probes (§15.5, §15.7, §15.8): whole runs from fixed seeds
+//! that fire one illegal action per step, a misclick or a future screen's bad call. Fights are stubbed as
+//! synthetic `FightOver` reports, so no AI search runs and the test is deterministic from the run seed and
+//! cursor. Every probe must return `Err`; every accepted step must keep the run invariants and the saved
+//! file must `run_fold` back to the live run.
 
 use super::*;
 use crate::config::{MAP_FUZZ_DAILY_SEEDS, MAP_FUZZ_SEEDS, WALK_MAX_STEPS, WALK_TRIES, WALK_WAY_ON_PERCENT};
@@ -12,10 +11,9 @@ use crate::invariants::check_run_invariants;
 use crate::walk_tests::{free_action, random_action, walk_setup};
 use jackioh_engine::rng::Rng;
 
-/// One action the phase must refuse: a step no path reaches, a leave for no shop, a pack or a
-/// take out of turn, a kept card from outside the pack, an extraction past the end (or of the
-/// last card), a buy, removal or leveling past the end, a campfire removal of the wrong count,
-/// an event option past the end, or a blessing past the end of the offers.
+/// One action the phase must refuse: a step no path reaches, a leave for no shop, an out-of-turn pack or
+/// take, a kept card outside the pack, an extraction past the end (or of the last card), a buy, removal or
+/// leveling past the end, a wrong-count campfire removal, an event option or blessing past the end.
 fn illegal_action(state: &RunState, content: &RunContent, rng: &mut Rng) -> RunAction {
     match &state.phase {
         RunPhase::Map => {
@@ -76,9 +74,8 @@ fn illegal_action(state: &RunState, content: &RunContent, rng: &mut Rng) -> RunA
     }
 }
 
-/// One whole run on `content`: at each step fire one illegal probe (each must be refused),
-/// then take the walk's way on (each acceptance keeps the invariants and the log so far folds
-/// back to the live state). No phase is a dead end; the walk is bounded.
+/// One whole run on `content`: each step fires one illegal probe (refused), then takes the walk's way on
+/// (the invariants hold and the log so far folds to the live state). No dead end; the walk is bounded.
 fn drive(content: &RunContent, tag: &str, n: usize) {
     let mut rng = Rng::new(&format!("mapfuzz-4247-{tag}-{n}"), 0);
     let (setup, unlocks) = walk_setup("mapfuzz-4247", tag, n, content, &mut rng);
@@ -132,10 +129,8 @@ fn drive(content: &RunContent, tag: &str, n: usize) {
     }
 }
 
-/// The catalog seeds the fast test walks: fixed seeds whose keeps fill the deck to the cap,
-/// so an uncapped keep overfills it and turns the test red. Found by scanning 0..300 with the
-/// cap commented out (about one seed in fourteen overfills); all ten pass on the capped code,
-/// like `map_tests`' pinned seeds for rare branches.
+/// The catalog seeds the fast test walks: fixed seeds whose keeps fill the deck to the cap, so an uncapped
+/// keep overfills it and fails the test (scanned over 0..300 with the cap off: about one seed in fourteen).
 const MAP_FUZZ_CATALOG_SEEDS: [usize; MAP_FUZZ_SEEDS] = [19, 50, 65, 86, 100, 114, 119, 125, 149, 153];
 
 #[test]

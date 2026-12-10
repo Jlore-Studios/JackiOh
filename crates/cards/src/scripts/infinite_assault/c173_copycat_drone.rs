@@ -42,13 +42,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const FILLER: &str = "core-005";
-    const TARGET_UNIT: &str = "core-019"; // Midrange Menace
+    const TARGET_UNIT: &str = "core-019";
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({

@@ -1,9 +1,7 @@
-//! R2575000 (issue #2575): the practice AI's budget, doubled to 1,200 nodes and 300 lethal nodes in
-//! the search shape of before, and what follows it.
+//! R2575000 (issue #2575): the practice AI's budget, doubled to 1,200 nodes and 300 lethal nodes.
 //! R4802000 (issue #4802): a decision keeps to its caller's own budget on a state that is not fat, and a
 //! budget field at any value overflows nothing.
-//! R4791000 (issue #4791): a beam its budget cut short ends its open lines' turns before they are
-//! scored.
+//! R4791000 (issue #4791): a beam its budget cut short ends its open lines' turns before they are scored.
 
 use jackioh_ai::{
     AI_BUDGET, AI_GATE_BUDGET, AI_SEARCH, Decision, DecisionReason, LETHAL_HINT_DETERMINIZATIONS,
@@ -45,7 +43,7 @@ fn r2575000_a_fat_state_scales_from_the_600_nodes_of_before() {
 }
 
 /// R4802000: a mid-game board well under `AI_SEARCH.fat_reference`'s width (12 cards, 7 candidates), with
-/// no lethal on it.
+/// no lethal.
 fn narrow_board() -> GameState {
     register_cards();
     scenario(json!({
@@ -64,8 +62,8 @@ fn decided(state: &GameState, budget: SearchBudget) -> Decision {
 }
 
 /// The nodes the lethal solver spent on `narrow_board` under `budget`: with `max_depth` 0 the beam takes
-/// none, so a decision's nodes are its prices' and the solver's, and the prices' are what the same
-/// decision spends with `lethal_nodes` 0.
+/// none, so a decision's nodes are its prices' and the solver's, the prices' being what `lethal_nodes` 0
+/// spends.
 fn solver_nodes(budget: SearchBudget) -> usize {
     let state = narrow_board();
     let no_beam = SearchBudget {
@@ -192,13 +190,11 @@ fn r4802000_a_budget_field_at_its_largest_value_does_not_overflow() {
     assert!(failed.is_empty(), "{failed:#?}");
 }
 
-/// R4791000: a card nobody can cast, so the libraries' draws change nothing.
 const INERT: &str = "stand-in (9) 1/1";
-/// R4791000: the one-drop whose line leaves two crystals unspent, and which the enemy's 3/5 kills.
 const FOUR_ONE: &str = "stand-in (1) 4/1";
 
-/// R4791000: turn 5's three crystals, a (1) 4/1 and a (3) 2/4 in hand, and the enemy's (4) 3/5 on the
-/// field, which survives the 4/1 and kills it in the opponent's reply.
+/// R4791000: turn 5's three crystals, a (1) 4/1 and a (3) 2/4 in hand, and the enemy's (4) 3/5 on the field,
+/// which survives the 4/1 and kills it in the opponent's reply.
 fn cut_board() -> GameState {
     register_cards();
     scenario(json!({
@@ -210,8 +206,8 @@ fn cut_board() -> GameState {
     .clone()
 }
 
-/// R4791000: the decision on `state` at `nodes`, one sampled world and a lethal solver of 4 nodes, so
-/// that 20 and 25 nodes cut the beam at its first depth and 30 do not.
+/// R4791000: the decision on `state` at `nodes`, one sampled world and a lethal solver of 4 nodes, so that
+/// 20 and 25 nodes cut the beam at its first depth and 30 do not.
 fn cut_decision(state: &GameState, nodes: usize) -> Decision {
     let budget = SearchBudget {
         nodes,
@@ -280,7 +276,6 @@ fn r4791000_a_decision_whose_beam_is_not_cut_spends_the_nodes_it_did() {
     for nodes in [30, 40, 80, AI_BUDGET.nodes] {
         let decision = cut_decision(&state, nodes);
         assert_eq!(js(decision.stats.stopped_by), json!("exhausted"), "{nodes} nodes");
-        // Measured on the tree before R4791000.
         assert_eq!(decision.stats.nodes, 29, "{nodes} nodes");
         assert_eq!(decision.stats.replied, 6, "{nodes} nodes");
     }
@@ -307,7 +302,6 @@ fn r4791000_a_beam_cut_mid_depth_files_no_line_twice() {
             continue;
         }
         cuts += 1;
-        // A line the beam finished expanding filed its End turn; filed again, it takes a second place.
         for line in &lines {
             let mut ended = line.actions.clone();
             ended.push(ActionBody::EndTurn);

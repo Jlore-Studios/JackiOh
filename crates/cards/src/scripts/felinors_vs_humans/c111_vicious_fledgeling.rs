@@ -83,14 +83,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const FILLER: &str = "core-005"; // Stockpile
     const SPONGE: &str = "stand-in (1) 0/30";
 
     fn board(radiant: bool, theirs: Value) -> Scenario {
@@ -136,8 +130,87 @@ mod tests {
         }
     }
 
+    /// S+ #3 High Evolutionary: "Your evolutions trigger twice" (R3536003).
+    const HIGH_EVOLUTIONARY: &str = "stinkyscapeplus-003";
+
+    /// Every Discover open now answered with its first option, until none is open: the keywords gained.
+    fn pick_all(s: &mut Scenario) -> Vec<String> {
+        let mut picked: Vec<String> = Vec::new();
+        while s.state().pending.is_some() {
+            picked.push(pick_first(s));
+        }
+        picked
+    }
+
+    /// R5261003: a forced attack on the enemy hero, its owner's turn or not, evolves it as a declared one does.
+    fn a_forced_attack_on_the_hero_evolves_it(radiant: bool) {
+        let mut s = board(radiant, json!([]));
+        let fledgeling = s.unit_at(P1, 1);
+        let attacker = TargetSpec::Instance {
+            instance_id: fledgeling.id.clone(),
+        };
+        let forced = jackioh_engine::effects::forced_attack_random(ForcedAttackRandomArgs {
+            attacker,
+            among: None,
+            times: None,
+        });
+        let events = run_as(&mut s, forced, P1);
+        let attacks: Vec<bool> = collect_events!(events, GameEvent::AttackDeclared { attacker_id, target_id, forced, .. } if *attacker_id == fledgeling.id && target_id == "hero-p2" => *forced);
+        assert_eq!(attacks, vec![true], "one forced attack, on the enemy hero");
+        let evolved = events
+            .iter()
+            .filter(|event| event.event_type() == GameEventType::Evolved)
+            .count();
+        assert_eq!(evolved, 1, "it evolved");
+        let picked = pick_all(&mut s);
+        assert_eq!(picked.len(), if radiant { 2 } else { 1 });
+        for keyword in nonempty(picked, "the keywords gained") {
+            assert!(has(&s, &fledgeling, &keyword), "it gained {keyword}");
+        }
+    }
+
+    /// R3536003: under "your evolutions trigger twice" it evolves once and its Evolve text runs twice, each
+    /// run its own Discover (two each on the Radiant face).
+    fn the_multiplier_runs_its_evolve_text_twice(radiant: bool) {
+        let mut s = scenario(json!({
+            "seed": "vicious-fledgeling-twice",
+            "p1": {
+                "field": [{ "def": ID, "lane": 1, "radiant": radiant }, { "def": HIGH_EVOLUTIONARY, "lane": 2 }],
+                "hand": [FILLER],
+                "library": filler(6),
+            },
+            "p2": { "hand": [FILLER], "library": filler(6) },
+        }));
+        let fledgeling = s.unit_at(P1, 1);
+        s.attack(&fledgeling, "hero");
+        let picked = pick_all(&mut s);
+        assert_eq!(s.count(GameEventType::Evolved), 1, "one evolution");
+        assert_eq!(picked.len(), if radiant { 4 } else { 2 }, "{picked:?}");
+        let mut distinct = picked.clone();
+        distinct.sort();
+        distinct.dedup();
+        assert_eq!(
+            distinct.len(),
+            picked.len(),
+            "no keyword it holds is offered again: {picked:?}"
+        );
+        for keyword in nonempty(picked, "the keywords gained") {
+            assert!(has(&s, &fledgeling, &keyword), "it gained {keyword}");
+        }
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r5261003_a_forced_attack_on_the_enemy_hero_evolves_it_too() {
+            a_forced_attack_on_the_hero_evolves_it(false);
+        }
+
+        #[test]
+        fn r3536003_your_evolutions_trigger_twice_runs_its_evolve_text_twice() {
+            the_multiplier_runs_its_evolve_text_twice(false);
+        }
 
         #[test]
         fn declares_no_tuned_numbers() {
@@ -200,6 +273,39 @@ mod tests {
             assert!(has(&s, &fledgeling, &first));
             assert!(has(&s, &fledgeling, &second), "it gained both");
             assert!(s.state().pending.is_none(), "two Discovers in all");
+        }
+
+        #[test]
+        fn r5261003_a_forced_attack_on_the_enemy_hero_evolves_it_too() {
+            a_forced_attack_on_the_hero_evolves_it(true);
+        }
+
+        #[test]
+        fn r3536003_your_evolutions_trigger_twice_runs_its_evolve_text_twice() {
+            the_multiplier_runs_its_evolve_text_twice(true);
+        }
+
+        #[test]
+        fn r5236030_endless_evolve_it_evolves_again_after_each_attack_on_the_hero() {
+            let mut s = board(true, json!([]));
+            let fledgeling = s.unit_at(P1, 1);
+            s.attack(&fledgeling, "hero");
+            let first = pick_all(&mut s);
+            assert_eq!(first.len(), 2, "two Discovers on the Radiant face");
+            s.end_turn();
+            s.end_turn();
+            s.attack(&fledgeling, "hero");
+            assert_eq!(s.count(GameEventType::Evolved), 2, "it evolved a second time");
+            let modes = keyword_offer(&s);
+            assert!(
+                first.iter().all(|keyword| !modes.contains(keyword)),
+                "what it gained is not offered again"
+            );
+            let second = pick_all(&mut s);
+            assert_eq!(second.len(), 2, "two Discovers again");
+            for keyword in nonempty([first, second].concat(), "the keywords gained") {
+                assert!(has(&s, &fledgeling, &keyword), "it holds {keyword}");
+            }
         }
 
         #[test]

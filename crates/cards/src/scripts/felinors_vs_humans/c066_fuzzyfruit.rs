@@ -42,12 +42,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{FELINOR_COST, ID};
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const FILLER: &str = "core-005"; // Stockpile
     const VANILLA: &str = "stand-in (1) 4/4";
 
     fn board(radiant: bool, seed: &str, field: Value) -> Scenario {
@@ -124,6 +120,15 @@ mod tests {
         #[test]
         fn r5263001_summons_a_random_1_cost_felinor_not_radiant_and_gives_it_plus_2_plus_2() {
             summons_a_one_cost_felinor_with_its_buff(true, 2);
+        }
+
+        #[test]
+        fn a_full_unit_row_summons_and_buffs_nothing() {
+            let field = json!([VANILLA, VANILLA, VANILLA, VANILLA, VANILLA]);
+            let mut s = board(true, "fuzzyfruit-full", field);
+            s.play(ID, json!({}));
+            assert!(summoned(&s).is_empty());
+            assert_eq!(s.last_count(GameEventType::Buffed), 0);
         }
     }
 }

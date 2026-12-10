@@ -50,16 +50,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const SHELL: &str = "classicplus-012-5";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
-    const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed
-    const FILLER: &str = "core-005";
+    const MAGIC_JAMMED: &str = "core-036";
 
     fn shell(radiant: bool) -> Scenario {
         let mut s = scenario(json!({

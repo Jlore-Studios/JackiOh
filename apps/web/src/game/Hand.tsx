@@ -127,9 +127,7 @@ export default function Hand(props: HandProps): ReactElement {
 
   // The card left the hand (played, discarded, stolen): forget it, so that the same instance
   // coming back later does not come back lifted.
-  useEffect(() => {
-    if (tapped !== null && !tappedInHand) setTapped(null);
-  }, [tapped, tappedInHand]);
+  if (tapped !== null && !tappedInHand) setTapped(null);
 
   // A press anywhere outside this hand lowers the tapped card. Capture phase on `window`, so a
   // press the board or a prompt swallows still counts, and so does one dispatched at the document.

@@ -42,12 +42,9 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use jackioh_engine::catalog::def_of;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const SEED_DRONE: &str = "infiniteassault-001"; // Seed Drone
+    const SEED_DRONE: &str = "infiniteassault-001";
     const BIG: &str = "stand-in (4) 4/4";
     // Stockpile: always a play open, so no turn ends itself while the new Unit is Dormant (R4816000).
     const FILLER: &str = "core-005";

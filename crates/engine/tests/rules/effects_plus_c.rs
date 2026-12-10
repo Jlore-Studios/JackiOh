@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use jackioh_engine::catalog::registered_catalog;
@@ -16,7 +17,7 @@ use jackioh_engine::scripts::registered_scripts;
 use jackioh_engine::state::{CardInstance, GameState, find_instance_mut};
 use jackioh_engine::view_for::view_for;
 
-use super::fixtures::harness::{act_ok, both, in_hand, new_game, put, slot};
+use super::fixtures::harness::{act_ok, both, in_hand, new_game, put_at, slot};
 
 fn def(name: &str, type_: &str, index: i32, extra: Value) -> CardDef {
     let face = json!({ "keywords": [], "text": name });
@@ -194,7 +195,7 @@ fn local_scripts() -> IndexMap<String, CardScripts> {
 
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
-    for player_id in [PlayerId::P1, PlayerId::P2] {
+    for player_id in [P1, P2] {
         let keep: Vec<String> = state.players[player_id]
             .hand
             .iter()
@@ -214,7 +215,7 @@ fn playing(seed: &str) -> GameState {
     let mut scripts = registered_scripts().clone();
     scripts.extend(local_scripts());
     register_scripts(scripts);
-    for player_id in [PlayerId::P1, PlayerId::P2] {
+    for player_id in [P1, P2] {
         state.players[player_id].hand = Vec::new();
     }
     state
@@ -235,14 +236,14 @@ fn stormed<T>(
     let mut state = playing(seed);
     let built = setup(&mut state);
     let def_id = options.def_id.unwrap_or_else(|| storm().id);
-    let card = in_hand(&mut state, &def_id, PlayerId::P1, 1)
+    let card = in_hand(&mut state, &def_id, P1, 1)
         .into_iter()
         .next()
         .expect("the storm");
     find_instance_mut(&mut state, &card.id)
         .expect("the storm")
         .radiant = options.radiant;
-    in_hand(&mut state, &plain().id, PlayerId::P1, 1);
+    in_hand(&mut state, &plain().id, P1, 1);
     let played = act_ok(
         &state,
         json!({ "type": "play", "instanceId": card.id, "playerId": "p1" }),
@@ -306,8 +307,8 @@ mod r59_damage_rounds_until_death_each_round_checks_state_and_the_storm_stops_af
         let ((small, big), played) = stormed(
             "pcv-basic",
             |s| {
-                let small = put(s, &body3().id, slot(PlayerId::P2, Row::Units, 1), json!({}));
-                let big = put(s, &body5().id, slot(PlayerId::P1, Row::Units, 1), json!({}));
+                let small = put_at(s, &body3().id, slot(P2, Row::Units, 1));
+                let big = put_at(s, &body5().id, slot(P1, Row::Units, 1));
                 (small, big)
             },
             StormOptions::default(),
@@ -315,7 +316,7 @@ mod r59_damage_rounds_until_death_each_round_checks_state_and_the_storm_stops_af
         assert_eq!(hits_to(&played.events, &small), vec![1, 1, 1]);
         assert_eq!(hits_to(&played.events, &big), vec![1, 1, 1]);
         assert_eq!(deaths(&played.events), vec![body3().id]);
-        assert_eq!(top_of(&played.state, PlayerId::P1, 1).map(|c| c.damage), Some(3));
+        assert_eq!(top_of(&played.state, P1, 1).map(|c| c.damage), Some(3));
     }
 
     #[test]
@@ -324,8 +325,8 @@ mod r59_damage_rounds_until_death_each_round_checks_state_and_the_storm_stops_af
         let (small, played) = stormed(
             "pcv-order",
             |s| {
-                let small = put(s, &body3().id, slot(PlayerId::P2, Row::Units, 1), json!({}));
-                put(s, &body5().id, slot(PlayerId::P1, Row::Units, 1), json!({}));
+                let small = put_at(s, &body3().id, slot(P2, Row::Units, 1));
+                put_at(s, &body5().id, slot(P1, Row::Units, 1));
                 small
             },
             StormOptions::default(),
@@ -348,8 +349,8 @@ mod r59_damage_rounds_until_death_each_round_checks_state_and_the_storm_stops_af
         let (shield, played) = stormed(
             "pcv-shield",
             |s| {
-                let shield = put(s, &shielded().id, slot(PlayerId::P2, Row::Units, 1), json!({}));
-                put(s, &body5().id, slot(PlayerId::P1, Row::Units, 1), json!({}));
+                let shield = put_at(s, &shielded().id, slot(P2, Row::Units, 1));
+                put_at(s, &body5().id, slot(P1, Row::Units, 1));
                 shield
             },
             StormOptions::default(),
@@ -365,8 +366,8 @@ mod r59_damage_rounds_until_death_each_round_checks_state_and_the_storm_stops_af
         let ((), played) = stormed(
             "pcv-walls",
             |s| {
-                put(s, &armored().id, slot(PlayerId::P2, Row::Units, 1), json!({}));
-                put(s, &unbreakable().id, slot(PlayerId::P1, Row::Units, 1), json!({}));
+                put_at(s, &armored().id, slot(P2, Row::Units, 1));
+                put_at(s, &unbreakable().id, slot(P1, Row::Units, 1));
             },
             StormOptions::default(),
         );
@@ -380,14 +381,14 @@ mod r59_damage_rounds_until_death_each_round_checks_state_and_the_storm_stops_af
         let (counter, played) = stormed(
             "pcv-cap",
             |s| {
-                put(s, &unbreakable().id, slot(PlayerId::P2, Row::Units, 1), json!({}));
-                put(s, &tank().id, slot(PlayerId::P1, Row::Units, 1), json!({}))
+                put_at(s, &unbreakable().id, slot(P2, Row::Units, 1));
+                put_at(s, &tank().id, slot(P1, Row::Units, 1))
             },
             StormOptions::default(),
         );
         assert_eq!(rounds_run(&played.events, &counter), BLADE_STORM_ROUNDS as usize);
         assert_eq!(
-            top_of(&played.state, PlayerId::P1, 1).map(|c| c.damage),
+            top_of(&played.state, P1, 1).map(|c| c.damage),
             Some(BLADE_STORM_ROUNDS)
         );
         assert_eq!(deaths(&played.events), Vec::<String>::new());
@@ -397,7 +398,7 @@ mod r59_damage_rounds_until_death_each_round_checks_state_and_the_storm_stops_af
     fn r59_the_cap_is_the_callers_a_three_round_storm_stops_after_three() {
         let (counter, played) = stormed(
             "pcv-short",
-            |s| put(s, &tank().id, slot(PlayerId::P1, Row::Units, 1), json!({})),
+            |s| put_at(s, &tank().id, slot(P1, Row::Units, 1)),
             StormOptions {
                 def_id: Some(short_storm().id),
                 ..Default::default()
@@ -411,8 +412,8 @@ mod r59_damage_rounds_until_death_each_round_checks_state_and_the_storm_stops_af
         let ((back, wall), played) = stormed(
             "pcv-reborn",
             |s| {
-                let back = put(s, &reborn().id, slot(PlayerId::P2, Row::Units, 1), json!({}));
-                let wall = put(s, &tank().id, slot(PlayerId::P1, Row::Units, 1), json!({}));
+                let back = put_at(s, &reborn().id, slot(P2, Row::Units, 1));
+                let wall = put_at(s, &tank().id, slot(P1, Row::Units, 1));
                 (back, wall)
             },
             StormOptions::default(),
@@ -421,7 +422,7 @@ mod r59_damage_rounds_until_death_each_round_checks_state_and_the_storm_stops_af
         assert_eq!(deaths(&played.events), vec![reborn().id]);
         assert_eq!(rounds_run(&played.events, &wall), 2);
         assert_eq!(
-            top_of(&played.state, PlayerId::P2, 1).map(|c| c.def_id.clone()),
+            top_of(&played.state, P2, 1).map(|c| c.def_id.clone()),
             Some(reborn().id)
         );
     }
@@ -432,7 +433,7 @@ mod r59_damage_rounds_until_death_each_round_checks_state_and_the_storm_stops_af
         assert_eq!(count_of(&empty.events, "damage"), 0);
         let (proof, played) = stormed(
             "pcv-proof",
-            |s| put(s, &spellproof().id, slot(PlayerId::P2, Row::Units, 1), json!({})),
+            |s| put_at(s, &spellproof().id, slot(P2, Row::Units, 1)),
             StormOptions::default(),
         );
         assert_eq!(hits_to(&played.events, &proof), Vec::<i32>::new());
@@ -444,13 +445,8 @@ mod r59_damage_rounds_until_death_each_round_checks_state_and_the_storm_stops_af
         let (target, played) = stormed(
             "pcv-spell-damage",
             |s| {
-                put(
-                    s,
-                    &spell_damage().id,
-                    slot(PlayerId::P1, Row::Units, 1),
-                    json!({}),
-                );
-                put(s, &body5().id, slot(PlayerId::P2, Row::Units, 1), json!({}))
+                put_at(s, &spell_damage().id, slot(P1, Row::Units, 1));
+                put_at(s, &body5().id, slot(P2, Row::Units, 1))
             },
             StormOptions::default(),
         );
@@ -462,8 +458,8 @@ mod r59_damage_rounds_until_death_each_round_checks_state_and_the_storm_stops_af
         let (mine, played) = stormed(
             "pcv-radiant",
             |s| {
-                let mine = put(s, &body5().id, slot(PlayerId::P1, Row::Units, 1), json!({}));
-                put(s, &body3().id, slot(PlayerId::P2, Row::Units, 1), json!({}));
+                let mine = put_at(s, &body5().id, slot(P1, Row::Units, 1));
+                put_at(s, &body3().id, slot(P2, Row::Units, 1));
                 mine
             },
             StormOptions {
@@ -481,24 +477,18 @@ mod r59_damage_rounds_until_death_each_round_checks_state_and_the_storm_stops_af
         let (wall, played) = stormed(
             "pcv-ask",
             |s| {
-                put(
-                    s,
-                    &ask_on_death().id,
-                    slot(PlayerId::P2, Row::Units, 1),
-                    json!({}),
-                );
-                put(s, &tank().id, slot(PlayerId::P1, Row::Units, 1), json!({}))
+                put_at(s, &ask_on_death().id, slot(P2, Row::Units, 1));
+                put_at(s, &tank().id, slot(P1, Row::Units, 1))
             },
             StormOptions::default(),
         );
         assert!(played.state.pending.is_none());
-        assert!(played.events.iter().any(|event| matches!(
-            event,
-            GameEvent::PromptAnswered {
-                player: PlayerId::P2,
-                ..
-            }
-        )));
+        assert!(
+            played
+                .events
+                .iter()
+                .any(|event| matches!(event, GameEvent::PromptAnswered { player: P2, .. }))
+        );
         assert_eq!(
             rounds_run(&played.events, &wall),
             1,
@@ -509,21 +499,9 @@ mod r59_damage_rounds_until_death_each_round_checks_state_and_the_storm_stops_af
     #[test]
     fn s9_3_a_storm_replays_to_the_same_hash_from_a_json_copy() {
         let mut state = playing("pcv-replay");
-        put(
-            &mut state,
-            &body3().id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        put(
-            &mut state,
-            &armored().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let card = in_hand(&mut state, &storm().id, PlayerId::P1, 1)
-            .into_iter()
-            .next();
+        put_at(&mut state, &body3().id, slot(P2, Row::Units, 1));
+        put_at(&mut state, &armored().id, slot(P1, Row::Units, 1));
+        let card = in_hand(&mut state, &storm().id, P1, 1).into_iter().next();
         let action: Action = json_as(json!({
             "type": "play",
             "instanceId": card.map(|c| c.id).unwrap_or_default(),
@@ -543,15 +521,10 @@ mod r23_choose_from_hands_where_only_the_cards_it_admits_are_offered {
 
     fn at_end_of_turn(seed: &str, hand: &[String]) -> (Vec<CardInstance>, ReduceResult) {
         let mut state = playing(seed);
-        put(
-            &mut state,
-            &picker().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
+        put_at(&mut state, &picker().id, slot(P1, Row::Backrow, 1));
         let held: Vec<CardInstance> = hand
             .iter()
-            .flat_map(|def_id| in_hand(&mut state, def_id, PlayerId::P1, 1))
+            .flat_map(|def_id| in_hand(&mut state, def_id, P1, 1))
             .collect();
         let ended = act_ok(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         (held, ended)
@@ -572,8 +545,7 @@ mod r23_choose_from_hands_where_only_the_cards_it_admits_are_offered {
                 .map(|card| format!("instance:{}", card.id))
                 .collect::<Vec<_>>()
         );
-        let theirs =
-            serde_json::to_string(&view_for(&state, PlayerId::P2).pending).expect("a view serializes");
+        let theirs = serde_json::to_string(&view_for(&state, P2).pending).expect("a view serializes");
         assert!(!theirs.contains(held.get(1).map_or("none", |card| card.id.as_str())));
     }
 

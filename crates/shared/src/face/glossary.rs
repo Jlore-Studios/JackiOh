@@ -1,33 +1,27 @@
 //! The keyword glossary, and rules text as tokens: plain text, and glossary terms the face prints in
 //! bold (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface B "Tokenizer"; R2098000, R5722000 for the tooltips).
 //!
-//! Every `rule` is reviewed data in a player's words (#133, `data/glossary.json`); each entry names its
-//! spec `section` (§6.1 unit keywords, §6.2 triggers, §6.3 verbs, §5.2 Radiant) and, if the spec row is
-//! spelled differently, its `row`. `label` is what the tokenizer matches, case-sensitively; `aliases` are
-//! other spellings.
+//! Every `rule` is reviewed data in a player's words (#133, `data/glossary.json`); each entry names its spec
+//! `section` (§6.1 unit keywords, §6.2 triggers, §6.3 verbs, §5.2 Radiant) and, if the spec row is spelled
+//! differently, its `row`. `label` is what the tokenizer matches; `aliases` are other spellings.
 //!
-//! A row with `"tip": false` is a term whose label says what it does: it is matched and prints bold like
-//! any other, but has no tooltip and no glossary line. `entry` still returns it, with `tip` false, and
-//! `glossary_for` leaves it out (R5722000).
+//! A `"tip": false` row is a term whose label says what it does: matched and bold, but with no tooltip and
+//! no glossary line. `entry` returns it with `tip` false; `glossary_for` leaves it out (R5722000).
 //!
-//! Matching is case-sensitive and longest-first over every label and alias, and over the plain
-//! spellings, which match like terms but print plain (R910000: "your exile" is the pile), only at a word
-//! boundary (so "Locking" and "taunt" stay plain). A match extends over a following ` <digits|X|♾️>` and
-//! then a `:`, so "Cry:", "Armor 2", "Combo 2:" and "Activate ♾️:" (R384) are each one term.
+//! Matching is case-sensitive and longest-first over labels, aliases and plain spellings (which match like
+//! terms but print plain, R910000), at a word boundary only ("Locking", "taunt" stay plain). A match extends
+//! over a following ` <digits|X|♾️>` and then a `:`: "Cry:", "Armor 2", "Combo 2:", "Activate ♾️:" (R384).
 //!
-//! Some rules carry a ruling a player reads in them: Flashback's play spends it, so a card is flashed back once
-//! (R783013, upheld by R3039001); Starship is a tag since #3038, which the Starship term names, while the
-//! keyword kind stays for the shipped snapshots (R3038000, R3038001), so the term keeps its §6.1 row; Dormant is
-//! a status no effect reaches until the card awakens (R1839000), and never again once it has (R3039000). "Start
-//! of game" is no term: Heroic Power's Cry took its place, so no card prints it and its §6.2 row is rules-only
-//! (R3134002).
+//! Rules a player reads a ruling in: Flashback's play spends it (R783013, upheld by R3039001); Starship is a
+//! tag since #3038 but the keyword kind stays for shipped snapshots (R3038000, R3038001), so its term keeps
+//! its §6.1 row; Dormant is a status no effect reaches until the card awakens (R1839000), never again after
+//! (R3039000). "Start of game" is no term: Heroic Power's Cry took its place (R3134002).
 
 use jackioh_engine::wire::{Enchantment, KeywordKind};
 
 use super::data::{CHINESE_GLOSSARY, GLOSSARY, GlossaryRow, PATTERNS, find};
 use super::types::{FaceTuning, GlossaryEntry, TuneChange, Way};
 
-/// The row of the glossary a term names, in English.
 pub fn row_of(id: &str) -> Option<&'static GlossaryRow> {
     GLOSSARY.iter().find(|row| row.id == id)
 }
@@ -43,12 +37,11 @@ fn entry_of(row: &GlossaryRow) -> GlossaryEntry {
     }
 }
 
-/// The glossary entry for a term, in English.
 pub fn entry(id: &str) -> Option<GlossaryEntry> {
     row_of(id).map(entry_of)
 }
 
-/// ME-CN, R1301: the entry with its label and rule in Chinese (R1303's table), or as it is where the table has none.
+/// ME-CN, R1301: the entry with its label and rule in Chinese (R1303's table), or as is where it has none.
 pub fn chinese_entry(entry: GlossaryEntry) -> GlossaryEntry {
     match find(CHINESE_GLOSSARY, &entry.id) {
         Some((label, rule)) => GlossaryEntry {
@@ -60,7 +53,6 @@ pub fn chinese_entry(entry: GlossaryEntry) -> GlossaryEntry {
     }
 }
 
-/// A piece of rules text: plain words, or a glossary term.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Token {
     Text(String),
@@ -71,8 +63,7 @@ fn is_word_char(c: Option<&char>) -> bool {
     c.is_some_and(|c| c.is_ascii_alphanumeric())
 }
 
-/// ` 3`, ` 10`, ` X` or ` ♾️` (Activate's "any number of times", with or without its emoji selector),
-/// ending at a word boundary: how many characters of `rest` it takes.
+/// ` 3`, ` 10`, ` X` or ` ♾️` (Activate's "any number of times", with or without its emoji selector).
 fn number_suffix(rest: &[char]) -> Option<usize> {
     if rest.first() != Some(&' ') {
         return None;
@@ -95,7 +86,6 @@ fn number_suffix(rest: &[char]) -> Option<usize> {
     }
 }
 
-/// How many characters `spelling` takes at `at`, if `text` spells it there.
 fn spelled_at(text: &[char], at: usize, spelling: &str) -> Option<usize> {
     let mut i = at;
     for c in spelling.chars() {
@@ -107,7 +97,6 @@ fn spelled_at(text: &[char], at: usize, spelling: &str) -> Option<usize> {
     Some(i - at)
 }
 
-/// The match at `start`: a term, or a plain spelling (`term` None) that the caller prints as text.
 fn match_at(text: &[char], start: usize) -> Option<(usize, Option<&'static str>)> {
     if start > 0 && is_word_char(text.get(start - 1)) {
         return None;
@@ -134,7 +123,6 @@ fn match_at(text: &[char], start: usize) -> Option<(usize, Option<&'static str>)
     None
 }
 
-/// `text` as tokens: plain words and terms, the terms in bold.
 pub fn tokenize(text: &[char]) -> Vec<Token> {
     let mut tokens = Vec::new();
     let mut plain = String::new();
@@ -167,7 +155,6 @@ pub fn tokenize(text: &[char]) -> Vec<Token> {
     tokens
 }
 
-/// Distinct terms in order of first appearance.
 pub fn terms_in(text: &[char]) -> Vec<&'static str> {
     let mut seen: Vec<&'static str> = Vec::new();
     for token in tokenize(text) {
@@ -180,9 +167,8 @@ pub fn terms_in(text: &[char]) -> Vec<&'static str> {
     seen
 }
 
-/// The terms a face in play's states name, so its badges are explained beside it: a Brittle count (R385), a
-/// Buff's or a Nerf's changes and the keywords they added (R386, R1320), Cast on draw riding the card (E39),
-/// and a card standing as a Unit (R383).
+/// The terms a face in play's states name: a Brittle count (R385), a Buff's or Nerf's changes and keywords
+/// (R386, R1320), Cast on draw (E39), a Unit (R383).
 pub fn state_terms(
     brittle: Option<i32>,
     tuning: Option<&FaceTuning>,
@@ -239,9 +225,8 @@ fn way_of(change: &TuneChange) -> Option<Way> {
     }
 }
 
-/// The entries a face names: its text's terms, then its keywords, then its states'. ME-CN, R1301: a Chinese
-/// face's terms are found in its English text, and each entry reads in Chinese (R1303's table). R5722000: a
-/// term whose `tip` is false prints bold but has no line here.
+/// The entries a face names: text terms, keywords, states'. ME-CN, R1301: a Chinese face's terms are found
+/// in its English text and read in Chinese (R1303). R5722000: a term whose `tip` is false has no line here.
 pub fn glossary_for(
     text: &[char],
     keywords: &[KeywordKind],
@@ -308,8 +293,7 @@ mod tests {
         );
     }
 
-    /// R384: a term's number is X too, and Activate's "any number of times" is ♾ with or without its emoji
-    /// selector, at the end of the text as anywhere.
+    /// R384: a term's number is X too, and Activate's ♾ takes either emoji selector.
     #[test]
     fn r384_a_term_takes_an_x_or_a_bare_infinity_sign() {
         assert_eq!(tokens("Armor X"), vec![term("Armor X", "Armor")]);
@@ -329,7 +313,7 @@ mod tests {
         assert_eq!(tokens("AntiTaunt"), vec![Token::Text("AntiTaunt".into())]);
     }
 
-    /// ME-CN, R1301, R1303: a term's entry in Chinese takes its label and its rule from the terms table.
+    /// ME-CN, R1301, R1303: a Chinese entry takes its label and rule from the terms table.
     #[test]
     fn r1303_a_chinese_entry_takes_the_tables_label_and_rule() {
         let taunt = chinese_entry(entry("Taunt").expect("Taunt"));
@@ -339,7 +323,6 @@ mod tests {
         );
     }
 
-    /// A tuning of `changes` alone, its words blank: only its changes reach the badges' terms.
     fn tuning(changes: Vec<TuneChange>) -> FaceTuning {
         FaceTuning {
             verdict: crate::face::types::TuneVerdict::Tuned,
@@ -355,8 +338,7 @@ mod tests {
         }
     }
 
-    /// R386, R1320: a face in play explains a Buff where a change made it better and a Nerf where one made it
-    /// worse, both where it has both, and neither for a number set outright.
+    /// R386, R1320: a Buff where a change made it better, a Nerf where worse, both where both.
     #[test]
     fn r386_a_better_change_names_buff_a_worse_one_nerf_and_a_set_number_neither() {
         let stat = |way| TuneChange::Stat {

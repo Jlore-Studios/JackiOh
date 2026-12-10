@@ -9,17 +9,12 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::field::{flush, playing, tower};
-use crate::rules::fixtures::harness::{act_result, by, in_hand, input, live, put, sink_for, slot};
+use crate::rules::fixtures::harness::{act_result, by, in_hand, input, live, put_at, sink_for, slot};
 
 /// p1 plays a plain body onto a Tower in backrow lane 2: the state after and the carried Unit.
 fn carried(seed: &str) -> (GameState, CardInstance) {
     let mut state = playing(seed);
-    put(
-        &mut state,
-        &tower.id,
-        slot(P1, Row::Backrow, 2),
-        Default::default(),
-    );
+    put_at(&mut state, &tower.id, slot(P1, Row::Backrow, 2));
     let card = in_hand(&mut state, &plain.id, P1, 1)
         .into_iter()
         .next()
@@ -86,7 +81,7 @@ mod r53_r446_a_carried_unit_is_out_of_a_random_forced_attack {
     #[test]
     fn it_is_never_drawn_as_the_target_and_with_nothing_else_to_attack_no_roll_is_spent() {
         let (mut state, rider) = carried("carried-random-target");
-        let striker = put(&mut state, &plain.id, slot(P2, Row::Units, 3), Default::default());
+        let striker = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
         assert!(random_attack_targets(&state, &striker, json_as(json!("enemyUnits"))).is_empty());
         assert_eq!(
             random_attack_targets(&state, &striker, json_as(json!("enemies"))),
@@ -106,7 +101,7 @@ mod r53_r446_a_carried_unit_is_out_of_a_random_forced_attack {
     #[test]
     fn carried_it_draws_no_target_of_its_own() {
         let (mut state, rider) = carried("carried-random-attacker");
-        put(&mut state, &plain.id, slot(P2, Row::Units, 3), Default::default());
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
         assert!(
             random_attack_targets(&state, &live(&state, &rider.id), json_as(json!("enemies"))).is_empty()
         );

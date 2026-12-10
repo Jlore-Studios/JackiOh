@@ -9,7 +9,7 @@ use jackioh_engine::resolve::{HookOptions, apply_effects, make_context};
 use jackioh_engine::testkit::*;
 
 use super::fixtures::copied_text::{CT, register_copied_text};
-use super::fixtures::harness::{act, in_hand, put, slot};
+use super::fixtures::harness::{act, in_hand, put_at, slot};
 use super::fixtures::play_gate::{dummy, gated, gated_cloaked, gated_echo, plain_spell, register_play_gate};
 use super::fixtures::prompt_harness::board;
 
@@ -63,7 +63,7 @@ fn play_reason(state: &GameState, id: &str) -> Option<String> {
 
 /// An enemy Unit in p2's units lane 1, as every gate here wants.
 fn enemy_unit(state: &mut GameState) -> CardInstance {
-    put(state, &dummy().id, slot(P2, Row::Units, 1), json!({}))
+    put_at(state, &dummy().id, slot(P2, Row::Units, 1))
 }
 
 #[test]
@@ -71,7 +71,7 @@ fn r1851000_a_gate_that_does_not_hold_is_neither_offered_nor_accepted_and_the_vi
     let mut state = playing("r1851000-gate");
     let card = in_hand(&mut state, &gated().id, P1, 1).remove(0);
     // A friendly Unit does not count.
-    put(&mut state, &dummy().id, slot(P1, Row::Units, 1), json!({}));
+    put_at(&mut state, &dummy().id, slot(P1, Row::Units, 1));
 
     assert!(play_choices::play_choice_combinations(&state, P1, &card, None).is_empty());
     assert!(!offers(&state, &card.id));

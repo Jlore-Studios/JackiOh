@@ -85,34 +85,20 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ids;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const LAG: &str = "classic-025";
-    const REPLENISH: &str = "core-010"; // Rapid Replenish
-    const INFINITE: &str = "core-075"; // Infinite Reserves
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
+    const REPLENISH: &str = "core-010";
+    const INFINITE: &str = "core-075";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const SHEEPISH: &str = "core-041"; // Sheepish
-    const BREAD: &str = "core-018"; // Bread and Butter
-    const STATE_OF_GAME: &str = "classic-041"; // State of the Game
-    const IN_TOO_DEEP: &str = "classic-090"; // In Too Deep
-    const DIVIDEND: &str = "core-024"; // Efficiency Dividend
-    const BILLY: &str = "classicplus-069"; // Buff Billy
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
+    const BREAD: &str = "core-018";
+    const STATE_OF_GAME: &str = "classic-041";
+    const IN_TOO_DEEP: &str = "classic-090";
+    const DIVIDEND: &str = "core-024";
+    const BILLY: &str = "classicplus-069";
     const TWO_TRAP: &str = "classic-052"; // Final Gambit: answers nothing these tests do
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const MANA_WELL: &str = "core-006"; // Mana Well
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const TOE_CRACKER: &str = "classic-006"; // Cloaked Toe Cracker
-    const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token
+    const TOE_CRACKER: &str = "classic-006";
 
     fn lag_board(radiant_face: bool) -> Scenario {
         scenario(json!({

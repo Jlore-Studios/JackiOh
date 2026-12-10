@@ -47,27 +47,14 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SHEEOPLE: &str = "classic-082";
-    const ROCK: &str = "core-066"; // The Rock
-    const GOLEM: &str = "core-055"; // Lava Golem
-    const CUBE: &str = "core-022"; // Carnivorous Cube
-    const TURTINATOR: &str = "classic-021"; // Turtinator
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const FLOOD: &str = "core-017"; // Flood
-    const COLLATERAL: &str = "core-034"; // Collateral Damage
-    const FILLER: &str = "core-005"; // Stockpile
-    const ANCHOR: &str = "core-010"; // Rapid Replenish
+    const GOLEM: &str = "core-055";
+    const CUBE: &str = "core-022";
+    const TURTINATOR: &str = "classic-021";
+    const ANCHOR: &str = "core-010";
     const X: &str = "core-020"; // Pointmaster: library filler
-
-    use crate::scenario;
-
-    use crate::js;
 
     fn lib(n: usize) -> Vec<&'static str> {
         vec![X; n]
@@ -108,6 +95,22 @@ mod tests {
         let tuning = tuning_of(rock);
         tuning.x = Some(add_step(tuning.x.as_ref(), "Tribute", 1));
         s.card(&id).clone()
+    }
+
+    /// R101: the worth its static flag holds is the declared `worth` param, never `draw`, though both
+    /// read 2 and 3 today.
+    #[test]
+    fn r101_its_worth_is_the_param_declared_worth() {
+        crate::register_all();
+        let worth = super::worth();
+        assert_eq!(worth.key, "worth");
+        let declared = crate::card_def(SHEEOPLE)
+            .params
+            .iter()
+            .flatten()
+            .find(|entry| entry.key == "worth")
+            .map(|entry| (entry.base, entry.radiant));
+        assert_eq!(Some((worth.base, worth.radiant)), declared);
     }
 
     mod base {

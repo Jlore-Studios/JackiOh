@@ -7,8 +7,7 @@ import type { Span } from "./Span";
  */
 export type RichText = { full: string, spans: Array<Span>, 
 /**
- * The same words as `spans` with no card reference in them, for a client that cannot find the cards
- * `spans` names (a name it cannot link is plain text, and a term inside it is bold again). Absent when
- * `spans` holds no reference.
+ * The same words as `spans` with no card reference, for a client that cannot find the cards `spans`
+ * names. Absent when `spans` holds no reference.
  */
 unlinked?: Array<Span>, };

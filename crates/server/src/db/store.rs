@@ -627,6 +627,14 @@ pub struct ReplayRow {
     pub actions: i64,
 }
 
+/// R768: a `GET /api/replays` page's edge, the last shown row's end time and match id; the next page
+/// holds the rows strictly below it in `(ended_at desc, id desc)` order.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReplayCursor {
+    pub ended_at: i64,
+    pub id: String,
+}
+
 /// R768: a row of `GET /api/replays` and `GET /api/friends/recent`, in one query; a fold reads
 /// `replays_get`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -1325,6 +1333,16 @@ pub struct ConsentRow {
     pub terms: Vec<TermsAcceptanceRow>,
 }
 
+/// #6128: what `GET /api/auth/me` reads of its own profile (`Tx::me_reads`): its unfinished series, its
+/// consent, whether it holds an open queue ticket and its live co-op match.
+#[derive(Clone, Debug)]
+pub struct MeReads {
+    pub series: Option<SeriesRow>,
+    pub consent: ConsentRow,
+    pub queued: bool,
+    pub duos_match_id: Option<String>,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct FavoriteCard {
@@ -1955,14 +1973,15 @@ impl Tx<'_> {
     }
 
     /// The finished matches with a result and an unpurged log `profile_id` sat in, newest ended first (the
-    /// id breaks ties), `limit` from `offset`, with `matches_mode_of`'s answer, in one query.
+    /// id breaks ties), at most `limit` rows strictly below `before` (`None` starts at the top), with
+    /// `matches_mode_of`'s answer, in one query.
     pub async fn replays_list_with_modes(
         &mut self,
         profile_id: &str,
         limit: i64,
-        offset: i64,
+        before: Option<ReplayCursor>,
     ) -> StoreResult<Vec<ReplayListRow>> {
-        dispatch!(self, replays_list_with_modes(profile_id, limit, offset))
+        dispatch!(self, replays_list_with_modes(profile_id, limit, before))
     }
 
     // rooms
@@ -2568,6 +2587,24 @@ impl Tx<'_> {
     /// A row with neither when nothing is stored.
     pub async fn consent_get(&mut self, profile_id: &str) -> StoreResult<ConsentRow> {
         dispatch!(self, consent_get(profile_id))
+    }
+
+    /// #6128: `series_active_for`, `consent_get`, `tickets_open_for_profile` (is there one) and
+    /// `duos_matches_live_for` for one profile, in one statement on Postgres (`pg::me_reads`), so
+    /// `GET /api/auth/me` waits on one round trip for them, not five. The fake, and a profile id that is
+    /// no uuid, read them one by one.
+    pub async fn me_reads(&mut self, profile_id: &str) -> StoreResult<MeReads> {
+        if let Tx::Pg(t) = self
+            && crate::auth::is_uuid(profile_id)
+        {
+            return pg::me_reads(t, profile_id).await;
+        }
+        Ok(MeReads {
+            series: self.series_active_for(profile_id).await?,
+            consent: self.consent_get(profile_id).await?,
+            queued: self.tickets_open_for_profile(profile_id).await?.is_some(),
+            duos_match_id: self.duos_matches_live_for(profile_id).await?,
+        })
     }
 
     /// R757000: the first record stands.

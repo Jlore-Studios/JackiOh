@@ -60,12 +60,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{DRONE, ID};
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const ESCORT: &str = "infiniteassault-010-1"; // Drone Escort
+    const ESCORT: &str = "infiniteassault-010-1";
 
     fn turn_starts(radiant: bool, field: Value) -> Scenario {
         let mut s = scenario(json!({

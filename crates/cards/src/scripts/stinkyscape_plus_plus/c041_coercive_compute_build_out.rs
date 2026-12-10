@@ -1,4 +1,5 @@
-//! Coercive Compute Build Out (S++ #41): Cast on draw, a GIGA Crater Datacenter; base Overloads.
+//! SPEC §8.15 S++ #41 Coercive Compute Build Out (R4693000, R4751000, R5684001).
+//! Cast on draw, a GIGA Crater Datacenter; base Overloads.
 
 use jackioh_engine::prelude::*;
 
@@ -40,14 +41,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     const DATACENTER: &str = "classicplus-078";
-    const FILLER: &str = "core-005";
     const OVERLOAD: i32 = 2;
 
     fn on_top(radiant: bool) -> Scenario {
@@ -95,12 +93,12 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b26_drawn_it_summons_a_claudes_datacenter_with_giga_and_crater() {
+        fn drawn_it_summons_a_claudes_datacenter_with_giga_and_crater() {
             summoned_with_giga_and_crater(&drawn(false));
         }
 
         #[test]
-        fn b26_the_datacenters_crater_locks_the_zone_it_lands_in() {
+        fn r4693000_the_datacenters_crater_locks_the_zone_it_lands_in() {
             let s = drawn(false);
             let landed = datacenter(&s);
             let Zone::Field { row, lane, .. } = &landed.zone else {
@@ -117,14 +115,14 @@ mod tests {
         }
 
         #[test]
-        fn b26_it_is_cast_as_it_is_drawn_and_never_reaches_the_hand() {
+        fn it_is_cast_as_it_is_drawn_and_never_reaches_the_hand() {
             let mut s = drawn(false);
             assert!(!crate::def_ids(&s.hand(P1)).contains(&ID.to_string()));
             s.expect_in_zone(ID, "graveyard");
         }
 
         #[test]
-        fn b26_it_overloads_2_so_the_casters_next_turn_has_2_less_mana() {
+        fn r4751000_it_overloads_2_so_the_casters_next_turn_has_2_less_mana() {
             let mut s = drawn(false);
             assert_eq!(s.state().players.p1.mana.next_turn_mod, -OVERLOAD);
             crate::next_turn_of(&mut s, P1);
@@ -133,23 +131,23 @@ mod tests {
         }
 
         #[test]
-        fn b26_the_overload_is_the_casters_alone() {
+        fn r4751000_the_overload_is_the_casters_alone() {
             let s = drawn(false);
             assert_eq!(s.state().players.p2.mana.next_turn_mod, 0);
         }
 
         #[test]
-        fn b26_the_base_datacenter_is_not_radiant() {
+        fn the_base_datacenter_is_not_radiant() {
             assert!(!datacenter(&drawn(false)).radiant);
         }
 
         #[test]
-        fn b26_nothing_is_summoned_on_the_opponents_side() {
+        fn nothing_is_summoned_on_the_opponents_side() {
             assert!(datacenter_of(&drawn(false), P2).is_none());
         }
 
         #[test]
-        fn b26_reads_its_mana_param() {
+        fn reads_its_mana_param() {
             let mut s = on_top(false);
             set_param(s.card_mut(ID), "mana", 1);
             crate::next_turn_of(&mut s, P1);
@@ -161,14 +159,14 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b26_drawn_it_summons_a_radiant_datacenter_with_giga_and_crater() {
+        fn drawn_it_summons_a_radiant_datacenter_with_giga_and_crater() {
             let s = drawn(true);
             summoned_with_giga_and_crater(&s);
             assert!(datacenter(&s).radiant);
         }
 
         #[test]
-        fn b26_it_overloads_nothing_and_the_next_turn_is_whole() {
+        fn r4751000_it_overloads_nothing_and_the_next_turn_is_whole() {
             let mut s = drawn(true);
             assert_eq!(s.state().players.p1.mana.next_turn_mod, 0);
             crate::next_turn_of(&mut s, P1);

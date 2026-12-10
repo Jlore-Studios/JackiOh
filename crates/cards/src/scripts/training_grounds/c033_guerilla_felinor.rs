@@ -22,19 +22,13 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const GUERILLA: &str = super::ID;
     const BIG: &str = "stand-in (3) 14/7 R42/14";
     const FRAIL: &str = "stand-in (1) 5/2 R15/6";
     const SUN: &str = "traininggrounds-006"; // Chosen by the Sun: Divine Shield
     const MOON: &str = "traininggrounds-007"; // Chosen by the Moon: Taunt, Armor 3
-    const FILLER: &str = "core-005";
 
     fn guerilla(radiant: bool, theirs: Value) -> Scenario {
         let mut s = scenario(json!({

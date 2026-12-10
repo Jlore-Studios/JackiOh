@@ -74,14 +74,15 @@ fn summon_at_threshold() -> TriggerDef {
     })
 }
 
-/// R195: in hand, on your turn, whether your next Spell, Field Spell or Trap would summon it (R688, R5380002).
+/// R195: in hand, on your turn, whether your next Spell, Field Spell or Trap would summon it (R688, R5380002):
+/// its whole fit as it stands in hand, a GIGA's four zones (R5966000).
 fn next_play_summons(c: ConditionContext<'_>) -> bool {
     if c.zone != ConditionZone::Hand || !c.your_turn {
         return false;
     }
     let threshold = param(&c, "threshold");
     played_this_turn_of_type(c.state, c.controller, NON_UNIT) == threshold - 1
-        && first_entry_zone(c.state, c.controller, Row::Units).is_some()
+        && card_summon_lands(c.state, c.controller, c.self_)
 }
 
 /// R2476000: in hand, the count `reaches_threshold` reads; on the field, the pool its end of turn casts from.
@@ -172,32 +173,19 @@ pub fn script_v0_6_3() -> CardScripts {
 mod tests {
     use std::collections::BTreeSet;
 
-    use crate::events_json;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const WARDRUM: &str = "classicplus-037";
-    const REPLENISH: &str = "core-010"; // Rapid Replenish
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const LUNAR: &str = "core-035"; // Lunar Eclipse
-    const BONE_STORM: &str = "classicplus-036-1"; // Bone Storm
-    const SHEEPISH: &str = "core-041"; // Sheepish
-    const BREAD: &str = "core-018"; // Bread and Butter
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019";
+    const REPLENISH: &str = "core-010";
+    const BONE_STORM: &str = "classicplus-036-1";
+    const BREAD: &str = "core-018";
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
-    const TIMMY: &str = "core-011"; // Tempo Timmy
-    const FOREVER: &str = "classicplus-014"; // Forever&
-    const SPATULA: &str = "classicplus-012-8"; // Frostspatula
+    const TIMMY: &str = "core-011";
+    const FOREVER: &str = "classicplus-014";
+    const SPATULA: &str = "classicplus-012-8";
     const FILLER: &str = STOCKPILE;
 
     const LIBRARY: [&str; 8] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
-
-    use crate::scenario;
 
     fn hand(s: &Scenario, def_id: &str) -> String {
         match s.hand(P1).into_iter().find(|held| held.def_id == def_id) {
@@ -834,5 +822,38 @@ mod tests {
             assert_eq!(crate::preview_seen(&s, P1, &drum), pool, "radiant {radiant}");
             assert_eq!(crate::preview_seen(&s, P2, &drum), pool, "radiant {radiant}");
         }
+    }
+
+    /// p1 holds Wardrum and three Spells beside `menaces` Units, then FvH #100's lasting GIGA (R5700060).
+    fn drumming_under_giga(menaces: usize) -> Scenario {
+        let field: Vec<Value> = (0..menaces).map(|_| json!(MENACE)).collect();
+        let mut s = scenario(json!({
+            "p1": { "hand": [WARDRUM, REPLENISH, REPLENISH, REPLENISH], "field": field, "library": LIBRARY },
+            "p2": { "hand": [FILLER] },
+        }));
+        crate::hold_lasting_giga(&mut s, P1);
+        s
+    }
+
+    #[test]
+    fn r5966000_under_the_lasting_giga_with_no_fit_it_does_not_glow_and_stays_in_hand() {
+        let mut s = drumming_under_giga(4);
+        play_from_hand(&mut s, REPLENISH, json!({}));
+        play_from_hand(&mut s, REPLENISH, json!({}));
+        assert!(!glows(&s));
+        play_from_hand(&mut s, REPLENISH, json!({}));
+        assert_eq!(wardrum_in(&s), ZoneName::Hand);
+    }
+
+    #[test]
+    fn r5966000_with_a_fit_it_glows_and_lands_giga() {
+        let mut s = drumming_under_giga(3);
+        play_from_hand(&mut s, REPLENISH, json!({}));
+        play_from_hand(&mut s, REPLENISH, json!({}));
+        assert!(glows(&s));
+        play_from_hand(&mut s, REPLENISH, json!({}));
+        let drum = s.unit_at(P1, 4);
+        assert_eq!(drum.def_id, WARDRUM);
+        assert_eq!(drum.giga, Some(true));
     }
 }

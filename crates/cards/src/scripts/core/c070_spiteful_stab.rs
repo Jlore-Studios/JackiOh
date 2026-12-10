@@ -88,11 +88,7 @@ pub fn script_v0_6_6h() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const STAB: &str = "core-070"; // Spiteful Stab: a Spell
     const SPONGE: &str = "core-019"; // Midrange Menace: no Armor: a target that survives

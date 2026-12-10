@@ -7,6 +7,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useId,
@@ -102,26 +103,26 @@ function LiveTerm({ entry, mode, children }: { entry: GlossaryEntry; mode: "poin
   const pressed = useRef(false);
   const [anchor, setAnchor] = useState<Rect | null>(null);
 
-  const clearHover = (): void => {
+  const clearHover = useCallback((): void => {
     if (hoverTimer.current !== null) clearTimeout(hoverTimer.current);
     hoverTimer.current = null;
-  };
-  const endPress = (): void => {
+  }, []);
+  const endPress = useCallback((): void => {
     const pending = press.current;
     if (pending === null) return;
     press.current = null;
     clearTimeout(pending.timer);
     pending.release();
-  };
+  }, []);
   const open = (): void => {
     const element = ref.current;
     if (element !== null && element.isConnected) setAnchor(rectOf(element));
   };
-  const close = (): void => {
+  const close = useCallback((): void => {
     clearHover();
     endPress();
     setAnchor(null);
-  };
+  }, [clearHover, endPress]);
 
   useEffect(() => () => {
     if (hoverTimer.current !== null) clearTimeout(hoverTimer.current);
@@ -159,7 +160,7 @@ function LiveTerm({ entry, mode, children }: { entry: GlossaryEntry; mode: "poin
       window.removeEventListener("scroll", onMove, true);
       window.removeEventListener("resize", onMove);
     };
-  }, [isOpen]);
+  }, [isOpen, close]);
 
   const startPress = (event: ReactPointerEvent<HTMLElement>): void => {
     const startX = event.clientX;

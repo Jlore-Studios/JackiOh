@@ -78,11 +78,7 @@ pub fn script_before_5700() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script_before_5700};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const CARDS: usize = 1;
     const RADIANT_CARDS: usize = 3;
@@ -129,17 +125,60 @@ mod tests {
             .filter(|card| has_flashback(s.state(), card))
             .map(|card| card.id.clone())
             .collect();
-        let mut buffed: Vec<String> = s
-            .last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Upgraded { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let mut buffed: Vec<String> = collect_events!(s.last_events(), GameEvent::Upgraded { instance_id, .. } => instance_id.clone());
         given.sort();
         buffed.sort();
         (given, buffed)
+    }
+
+    /// Spirit Lash: a graveyard card printing Flashback already.
+    const LASH: &str = "meditativeplus-005";
+
+    /// R4154202: beside a card printing Flashback, the leftmost play gives it to the one Unit lacking it, and
+    /// only that one is buffed.
+    fn a_card_holding_flashback_is_passed_by(radiant: bool) {
+        let mut s = board(radiant, 2, vec![LASH, LASH, LASH, DEAD_UNIT, LASH, LASH]);
+        let dead = must(
+            s.pile(P1, "graveyard")
+                .into_iter()
+                .find(|card| card.def_id == DEAD_UNIT),
+            "the Unit",
+        )
+        .id;
+        play_at(&mut s, 0);
+        assert!(has_flashback(s.state(), s.card(&dead)), "radiant {radiant}");
+        let buffed: Vec<String> =
+            collect_events!(s.last_events(), GameEvent::Upgraded { instance_id, .. } => instance_id.clone());
+        assert_eq!(buffed, [dead], "radiant {radiant}: only the one that lacked it");
+    }
+
+    #[test]
+    fn r4154202_a_card_already_holding_flashback_is_passed_by() {
+        a_card_holding_flashback_is_passed_by(false);
+        a_card_holding_flashback_is_passed_by(true);
+    }
+
+    /// R70: p1's turn draws Hinder, which casts itself on draw from no hand place.
+    fn a_cast_never_counts(radiant: bool) {
+        let mut s = weapon_board(
+            "fvh060-2-cast",
+            json!({
+                "backrow": [{ "def": ID, "radiant": radiant }],
+                "hand": [UNIT],
+                "graveyard": [DEAD, DEAD],
+                "library": [HINDER, FILLER, FILLER, FILLER],
+            }),
+            json!({ "hand": [UNIT, FILLER], "library": filler(4) }),
+        );
+        next_turn_of(&mut s, P1);
+        s.expect_in_zone(HINDER, "graveyard");
+        assert_eq!(with_flashback(&s), 0, "radiant {radiant}");
+    }
+
+    #[test]
+    fn r70_a_card_cast_on_draw_never_counts() {
+        a_cast_never_counts(false);
+        a_cast_never_counts(true);
     }
 
     #[test]
@@ -217,6 +256,15 @@ mod tests {
             for card in nonempty(s.pile(P1, "graveyard"), "p1's graveyard cards") {
                 assert!(has_flashback(s.state(), &card));
             }
+        }
+
+        #[test]
+        fn r4154202_the_flashback_offers_the_card_from_the_graveyard() {
+            let mut s = tools_out(true, 2, 1);
+            play_at(&mut s, 0);
+            let dead = must(s.pile(P1, "graveyard").first().cloned(), "the graveyard card");
+            assert!(has_flashback(s.state(), &dead));
+            assert!(s.can_play(&dead));
         }
 
         #[test]

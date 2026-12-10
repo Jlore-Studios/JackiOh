@@ -64,15 +64,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
-    const BODY: &str = "core-019"; // Midrange Menace
+    const BODY: &str = "core-019";
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
@@ -141,6 +137,18 @@ mod tests {
         s.play(ID, pick::targets(pick::id(&enemy)));
         s.end_turn().end_turn().end_turn();
         assert_eq!(changes(s.last_events(), &enemy, "degraded"), 5);
+    }
+
+    #[test]
+    fn the_radiant_face_buffs_an_own_unit_five_times_and_nerfs_it_never() {
+        crate::register_all();
+        let mut s = board(true);
+        let own = s.unit_at(P1, 1).id;
+        s.play(ID, pick::targets(pick::id(&own)));
+        s.end_turn().end_turn().end_turn().end_turn();
+        assert_eq!(slumber(&s, &own), None);
+        assert_eq!(changes(s.last_events(), &own, "upgraded"), 5);
+        assert_eq!(changes(s.last_events(), &own, "degraded"), 0);
     }
 
     #[test]

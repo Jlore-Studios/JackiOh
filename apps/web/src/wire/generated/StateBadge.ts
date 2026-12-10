@@ -5,20 +5,4 @@ import type { StateBadgeKind } from "./StateBadgeKind";
 /**
  * A per-card state a face draws beside its printed text (SPEC §10.8): a badge and an inspect line.
  */
-export type StateBadge = { kind: StateBadgeKind, 
-/**
- * What the badge shows: a count or a glyph; null for an icon alone.
- */
-text: string | null, 
-/**
- * The icon drawn under the text, when the badge has one.
- */
-icon: BadgeIcon | null, 
-/**
- * The tooltip, the accessible name and the inspect overlay's line.
- */
-words: string, 
-/**
- * `data-*` values the badge carries for tests and styles.
- */
-data: { [key in string]: string }, };
+export type StateBadge = { kind: StateBadgeKind, text: string | null, icon: BadgeIcon | null, words: string, data: { [key in string]: string }, };

@@ -177,19 +177,13 @@ pub fn script_v0_5_9f() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const UNLEASHED: &str = "meditative-049-1";
     const DATACENTERS: &str = "classicplus-078";
     const GLITCH: &str = "classic-018";
     const GIRLFRIEND: &str = "meditative-049-3";
     const VIRUS: &str = "meditative-049-2";
-    const FILLER: &str = "core-005";
 
     fn holding(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({

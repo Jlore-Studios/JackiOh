@@ -65,14 +65,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{HAT_DEATH, ID};
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
+    use crate::testing::*;
 
     const WALL: &str = "stand-in (1) 1/5";
-    /// Stockpile: kept in hand, so no turn ends by itself.
-    const FILLER: &str = "core-005";
     /// Hit Job: the removal.
     const KILL: &str = "core-016";
 
@@ -176,6 +171,33 @@ mod tests {
         #[test]
         fn r5653000_on_an_immutable_unit_it_gives_neither_the_buff_nor_the_death() {
             passes_an_immutable_unit_by(true);
+        }
+
+        #[test]
+        fn r1107_an_enemy_units_radiant_hat_goes_to_the_enemys_hand() {
+            let mut s = board(true, 1);
+            let theirs = s.unit_at(P2, 1).id;
+            hat(&mut s, &theirs);
+            s.expect_stats(&theirs, json!({ "attack": 4, "health": 8 }));
+            kill(&mut s, &theirs);
+            let added = hats_in_hand(&s, P2);
+            assert_eq!(added.len(), 1, "the controller it dies under gets the Hat");
+            assert!(added[0].radiant, "a Radiant one");
+            assert!(hats_in_hand(&s, P1).is_empty());
+        }
+
+        #[test]
+        fn r5252000_two_radiant_hats_on_one_unit_are_two_grants_and_its_death_adds_two_radiant_hats() {
+            let mut s = board(true, 2);
+            let wall = s.unit_at(P1, 1).id;
+            hat(&mut s, &wall);
+            hat(&mut s, &wall);
+            s.expect_stats(&wall, json!({ "attack": 7, "health": 11 }));
+            assert_eq!(hats_worn(&s, &wall), 2, "each Hat is a grant of its own");
+            kill(&mut s, &wall);
+            let added = hats_in_hand(&s, P1);
+            assert_eq!(added.len(), 2, "one Hat back for each Hat worn");
+            assert!(added.iter().all(|card| card.radiant), "Radiant ones");
         }
 
         #[test]

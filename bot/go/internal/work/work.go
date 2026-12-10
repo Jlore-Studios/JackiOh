@@ -9,10 +9,7 @@
 // `own_review_run` (the night bot's) that review is a run of its own: a build or revision builds, runs the
 // checks, fixes the ones it turned red, and stops (`ChainsReview`), and the change's own review run, the next
 // run on the same subscription, reviews the head it pushed in fresh adversarial sessions with the pull
-// request's CI (`ci.go`), and fixes what it finds in the same run (`OwnReview`). A builder whose seat has
-// `self_check` checks its own change before any review: a self check by a fresh session of the same model, and
-// on findings a fix and the checks and the self check again, up to `max_self_check_rounds`. A clean self check
-// is never an approval. A run whose subscription has no seat of at least medium to review in the run ends with
+// request's CI (`ci.go`), and fixes what it finds in the same run (`OwnReview`). A run whose subscription has no seat of at least medium to review in the run ends with
 // the change built, for a review run to judge.
 //
 // A fullsend part (#505, `plan["onto"]`) is one builder pass from its tree's branch and nothing more
@@ -181,13 +178,6 @@ var DifficultyRule = "" +
 	"Torn between the two, take the harder: rate **hard**. A medium item is planned, built and\n" +
 	"approved by a medium model (Muse, Gemini, GPT or Sonnet); a hard one by Opus alone."
 
-// SelfCheckContext is SELF_CHECK_CONTEXT.
-var SelfCheckContext = "This is a self check, not a review. You are the same model that built\n" +
-	"this change, in a fresh session, and nothing you say here approves it: an independent " +
-	"reviewer\njudges it afterwards. Adversarially find every reason your own change should not " +
-	"ship, as that\nreviewer would, and report each as a blocking finding. Self check {n} of at " +
-	"most {cap}."
-
 // SettingsFiles is SETTINGS_FILES.
 var SettingsFiles = []string{".claude/settings.json", ".claude/settings.local.json", ".mcp.json"}
 
@@ -332,7 +322,6 @@ type Worker struct {
 	BuildSeat  *providers.Seat
 	ReviewSeat *providers.Seat
 	PlanSeat   *providers.Seat
-	SelfCheck  bool
 	MainSeat   *providers.Seat
 	// Switchable: the seats this run may move its builder between (`_switch`): the account's own seats, when they
 	// span more than one tier.
@@ -463,7 +452,6 @@ func NewWorker(cfg *config.Config, plan *pyjson.Object, runner any, repoDir stri
 		x.ReviewSeat = x.seat(seats, "review")
 	}
 	x.PlanSeat = x.seat(seats, "plan")
-	x.SelfCheck = seats != nil && seats.Truthy("self_check")
 	x.MainSeat = main
 	own := cfg.Pool.Seats(x.Provider)
 	tiers := map[string]bool{}
@@ -492,8 +480,7 @@ func NewWorker(cfg *config.Config, plan *pyjson.Object, runner any, repoDir stri
 		"family", x.Provider.Family,
 		"seats", pyjson.New("plan", seatDict(x.PlanSeat),
 			"build", x.BuildSeat.ToDict(),
-			"review", seatDict(x.ReviewSeat),
-			"self_check", x.SelfCheck),
+			"review", seatDict(x.ReviewSeat)),
 		"switches", []any{},
 		"steps", []any{},
 	)
@@ -534,7 +521,7 @@ func (x *Worker) seat(seats *pyjson.Object, role string) *providers.Seat {
 
 // SeatFor is work.Worker.seat_for.
 // RoleEffort is the effort a call in `role` runs at on `seat`: a fix at the subscription's `fix_effort`, a
-// review at its `review_effort` (`high` with none), the builder's own calls (build, revise, the self check) at
+// review at its `review_effort` (`high` with none), the builder's own calls (build and revise) at
 // its `build_effort` (#5841), and the rest (plans, surveys, the judge) at the seat's own effort.
 func RoleEffort(provider *providers.Provider, seat *providers.Seat, role string) string {
 	switch {
@@ -549,7 +536,7 @@ func RoleEffort(provider *providers.Provider, seat *providers.Seat, role string)
 }
 
 // BuilderRoles are the calls `build_effort` sets (#5841): the builder's, which follow a plan.
-var BuilderRoles = []string{"build", "revise", "self_check"}
+var BuilderRoles = []string{"build", "revise"}
 
 func (x *Worker) SeatFor(role string) *providers.Seat {
 	switch role {
@@ -573,7 +560,7 @@ func (x *Worker) SeatFor(role string) *providers.Seat {
 		}
 		return x.MainSeat
 	}
-	return x.BuildSeat // build, fix, revise, and the builder's own self check
+	return x.BuildSeat // build, fix and revise
 }
 
 // CyclesCap is in-run review verdict rounds for this item's difficulty (#725): 3 for a medium item, then it

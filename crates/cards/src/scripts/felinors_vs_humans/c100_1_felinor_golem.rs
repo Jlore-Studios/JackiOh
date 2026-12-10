@@ -48,13 +48,10 @@ pub fn script() -> CardScripts {
 mod tests {
     use jackioh_engine::effects::ALLURE_MARK;
     use jackioh_engine::marks::marks_on;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{card_def, filler, next_turn_of, scenario};
 
-    const FILLER: &str = "core-005"; // Stockpile
     /// A sturdy Unit that strikes back; a test gives it a tag.
     const WALL: &str = "stand-in (1) 3/9";
     const HEALTH: i32 = 4;
@@ -83,6 +80,55 @@ mod tests {
 
     fn health_of(s: &Scenario, card: &CardInstance) -> i32 {
         s.stats(card.id.as_str()).health
+    }
+
+    /// R5262003: the Unit it attacks is Allured and stolen at its controller's next turn.
+    fn the_unit_it_attacks_is_stolen(radiant: bool) {
+        let mut s = board(radiant, json!([{ "def": WALL, "lane": 2 }]), "p1");
+        let golem = s.unit_at(P1, 2);
+        let target = s.unit_at(P2, 2);
+        s.attack(&golem, &target);
+        assert!(allured(&s, &target));
+        next_turn_of(&mut s, P1);
+        assert_eq!(s.card(target.id.as_str()).controller, P1);
+        assert!(!allured(&s, &target));
+    }
+
+    /// R5262003: the Unit that attacks it is Allured and stolen at the Golem's controller's next turn.
+    fn the_unit_that_attacks_it_is_stolen(radiant: bool) {
+        let mut s = board(radiant, json!([{ "def": WALL, "lane": 2 }]), "p2");
+        let golem = s.unit_at(P1, 2);
+        let attacker = s.unit_at(P2, 2);
+        s.attack(&attacker, &golem);
+        assert!(allured(&s, &attacker));
+        next_turn_of(&mut s, P1);
+        assert_eq!(s.card(attacker.id.as_str()).controller, P1);
+    }
+
+    /// R5237010: a card carrying Human may not aim at it; a Unit beside it is aimed at still.
+    fn a_human_card_may_not_aim_at_it(radiant: bool) {
+        let mut s = scenario(json!({
+            "active": "p2",
+            "p1": {
+                "hand": [FILLER],
+                "field": [{ "def": WALL, "lane": 1 }, { "def": ID, "lane": 2, "radiant": radiant }],
+                "library": filler(6),
+            },
+            "p2": { "hand": [HIT_JOB, FILLER], "mana": 10, "library": filler(6) },
+        }));
+        s.card_mut(HIT_JOB).granted_tags = Some(vec![Tag::Human]);
+        let (wall, golem) = (s.unit_at(P1, 1), s.unit_at(P1, 2));
+        let targets = s.play_targets(HIT_JOB);
+        assert!(
+            targets.contains(&Selection::Instance { instance_id: wall.id }),
+            "{targets:?}"
+        );
+        assert!(
+            !targets.contains(&Selection::Instance {
+                instance_id: golem.id
+            }),
+            "{targets:?}"
+        );
     }
 
     #[test]
@@ -128,25 +174,17 @@ mod tests {
 
         #[test]
         fn r5262003_the_unit_it_attacks_is_allured_and_stolen_at_your_next_turn() {
-            let mut s = board(false, json!([{ "def": WALL, "lane": 2 }]), "p1");
-            let golem = s.unit_at(P1, 2);
-            let target = s.unit_at(P2, 2);
-            s.attack(&golem, &target);
-            assert!(allured(&s, &target));
-            next_turn_of(&mut s, P1);
-            assert_eq!(s.card(target.id.as_str()).controller, P1);
-            assert!(!allured(&s, &target));
+            the_unit_it_attacks_is_stolen(false);
         }
 
         #[test]
         fn r5262003_the_unit_that_attacks_it_is_allured() {
-            let mut s = board(false, json!([{ "def": WALL, "lane": 2 }]), "p2");
-            let golem = s.unit_at(P1, 2);
-            let attacker = s.unit_at(P2, 2);
-            s.attack(&attacker, &golem);
-            assert!(allured(&s, &attacker));
-            next_turn_of(&mut s, P1);
-            assert_eq!(s.card(attacker.id.as_str()).controller, P1);
+            the_unit_that_attacks_it_is_stolen(false);
+        }
+
+        #[test]
+        fn r5237010_a_human_card_may_not_aim_at_it() {
+            a_human_card_may_not_aim_at_it(false);
         }
     }
 
@@ -180,6 +218,21 @@ mod tests {
             assert!(health_of(&s, &left) < 30 && health_of(&s, &right) < 30, "Cleave reached both sides");
             assert!(allured(&s, &target));
             assert!(!allured(&s, &left) && !allured(&s, &right));
+        }
+
+        #[test]
+        fn r5262003_the_unit_it_attacks_is_allured_and_stolen_at_your_next_turn() {
+            the_unit_it_attacks_is_stolen(true);
+        }
+
+        #[test]
+        fn r5262003_the_unit_that_attacks_it_is_allured() {
+            the_unit_that_attacks_it_is_stolen(true);
+        }
+
+        #[test]
+        fn r5237010_a_human_card_may_not_aim_at_it() {
+            a_human_card_may_not_aim_at_it(true);
         }
     }
 }

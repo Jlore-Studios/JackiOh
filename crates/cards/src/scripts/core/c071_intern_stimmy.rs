@@ -48,13 +48,7 @@ pub fn script() -> CardScripts {
 // Cry, R1); both sides keep a playable card (§2.5/R82).
 #[cfg(test)]
 mod tests {
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     fn setup(opts: Value) -> Scenario {
         scenario(opts)

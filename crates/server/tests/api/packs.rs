@@ -1,12 +1,11 @@
 //! Buying and opening card packs (`src/economy/packs.rs`, SPEC §14.1, §14.3).
 //! Rulings: R1301002 (cosmetics drop), R1313000 (full art), R1827000 (portraits), R2378000 (spend
-//! serialization), R3212000 (Open all).
+//! serialization), R3212000 (Open all), R5817000 (buying several packs in one spend).
 
 use std::sync::{Arc, Mutex};
 
 use indexmap::IndexMap;
 use serde_json::{Value, json};
-use tokio::sync::watch;
 
 use jackioh_engine::wire::PrintedRarity;
 use jackioh_engine::{CardDefs, SetName};
@@ -16,10 +15,9 @@ use jackioh_server::app::{self, App};
 use jackioh_server::config::{
     CARD_TIER_WEIGHTS, CARD_TOKEN_BAR_SIZE, COSMETIC_TIER_WEIGHTS, COSMETIC_TOKEN_BAR_SIZE_EPIC,
     COSMETIC_TOKEN_BAR_SIZE_LEGENDARY, COSMETIC_TOKEN_BAR_SIZE_RARE, CosmeticTokenStep,
-    ECONOMY_SPENDS_RUNNING_MAX, ECONOMY_SPENDS_WAITING_MAX, GLOBAL_COSMETIC_FLOOR_RARITY,
-    GLOBAL_COSMETIC_ROLL_WEIGHT, GLOBAL_PACK_NAME, LEVEL_SKIP_WEIGHT, PACK_FLOOR_RARITY, PACK_PRICE_JLORE,
-    PACK_SLOTS, PACKS_OPEN_ALL_MAX, PITY_EPIC_PACKS, PITY_LEGENDARY_PACKS, PITY_MYTHIC_PACKS,
-    SPEND_BUSY_RETRY_AFTER_MS, TIER_WEIGHT_TOTAL,
+    ECONOMY_SPENDS_RUNNING_MAX, GLOBAL_COSMETIC_FLOOR_RARITY, GLOBAL_COSMETIC_ROLL_WEIGHT, GLOBAL_PACK_NAME,
+    LEVEL_SKIP_WEIGHT, PACK_FLOOR_RARITY, PACK_PRICE_JLORE, PACK_SLOTS, PACKS_BUY_MAX, PACKS_OPEN_ALL_MAX,
+    PITY_EPIC_PACKS, PITY_LEGENDARY_PACKS, PITY_MYTHIC_PACKS, TIER_WEIGHT_TOTAL,
 };
 use jackioh_server::cosmetics::{
     Cosmetic, CosmeticKind, CosmeticRarity, global_cosmetics, pack_cosmetics, portrait_of, shipped,
@@ -28,7 +26,6 @@ use jackioh_server::db::store::CollectionEntry;
 use jackioh_server::economy::grants::PACK_GRANT_REASON;
 use jackioh_server::economy::idempotency::Spent;
 use jackioh_server::economy::packs::{OpenedPack, OpenedPacks, open_pack_once, open_packs_once};
-use jackioh_server::economy::spend_slots::SPEND_BUSY_MESSAGE;
 use jackioh_server::economy::store::{
     Counter, CounterGrant, EconomyReason, InventoryItem, JloreGrant, JloreReason,
 };
@@ -39,7 +36,9 @@ use jackioh_shared::economy::roll::{
 };
 use jackioh_shared::economy::tiers::{card_odds, cosmetic_odds};
 
-use crate::support::common::{PROFILE, everything, price, to};
+use crate::support::common::{
+    PROFILE, assert_busy, everything, full, held, hold_turns, price, to, until_claims,
+};
 use crate::support::deps::{add_user, call, call_with_key, empty_test_app};
 use crate::support::store::{fail_on, fake, stop_failing, uuid};
 
@@ -151,13 +150,6 @@ async fn holdings(app: &App) -> Holdings {
             mythic: pity(counter(app, Counter::PityMythic).await),
         },
     }
-}
-
-async fn held(app: &App, item: InventoryItem, key: &str) -> i64 {
-    let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
-    let inventory = tx.economy_inventory_get(PROFILE).await.expect("the inventory");
-    tx.commit().await.expect("the commit");
-    inventory.iter().find(|entry| entry.item == item && entry.key == key).map_or(0, |entry| entry.count)
 }
 
 fn foil(id: &str, rarity: CosmeticRarity) -> Cosmetic {
@@ -278,6 +270,93 @@ async fn buying_with_a_short_wallet_is_refused_and_changes_nothing() {
     assert_eq!((status, body["error"]["code"].clone()), (409, json!("conflict")), "{body}");
     assert_eq!(everything(&app).await, before);
     assert_eq!(before["state"]["jlore"], json!(price() - 1));
+}
+
+/// R5817000: a buy of N packs debits N times the price and writes N pack rows: one Jlore row of the
+/// total plus one `+1` inventory row per pack, exactly as N single buys would.
+#[tokio::test]
+async fn r5817000_a_buy_of_n_packs_debits_n_times_the_price_and_writes_n_pack_rows() {
+    let (app, token) = setup().await;
+    fund(&app, 3 * price()).await;
+    let (status, _, body) =
+        call(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": "Core", "count": 3 })).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body, json!({ "pack": "Core", "jlore": 0, "unopened": 3 }));
+
+    let state = everything(&app).await["state"].clone();
+    assert_eq!(state["jlore"], json!(0));
+    assert_eq!(state["inventory"], json!([{ "item": "set_pack", "key": "Core", "count": 3 }]));
+    let spends: Vec<(i64, Value, Value)> = state["ledger"]["jlore"]
+        .as_array()
+        .expect("the Jlore rows")
+        .iter()
+        .filter(|row| row["reason"] == json!("pack_purchase"))
+        .map(|row| (row["delta"].as_i64().unwrap_or(0), row["reference"].clone(), row["dev"].clone()))
+        .collect();
+    assert_eq!(spends, vec![(-3 * price(), json!("Core"), json!(false))]);
+    let packs: Vec<(Value, Value, Value)> = state["ledger"]["inventory"]
+        .as_array()
+        .expect("the inventory rows")
+        .iter()
+        .filter(|row| row["reason"] == json!("pack_purchase"))
+        .map(|row| (row["key"].clone(), row["delta"].clone(), row["reason"].clone()))
+        .collect();
+    assert_eq!(
+        packs,
+        vec![
+            (json!("Core"), json!(1), json!("pack_purchase")),
+            (json!("Core"), json!(1), json!("pack_purchase")),
+            (json!("Core"), json!(1), json!("pack_purchase")),
+        ]
+    );
+
+    // `count: 1` answers exactly what no `count` answers.
+    let (app, token) = setup().await;
+    fund(&app, price()).await;
+    let (status, _, omitted) =
+        call(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": "Core" })).await;
+    assert_eq!(status, 200, "{omitted}");
+    let (app, token) = setup().await;
+    fund(&app, price()).await;
+    let (status, _, one) =
+        call(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": "Core", "count": 1 })).await;
+    assert_eq!(status, 200, "{one}");
+    assert_eq!(one, omitted);
+}
+
+/// R5817000: a count of zero, past `PACKS_BUY_MAX`, or no whole number is a 400 and writes nothing.
+#[tokio::test]
+async fn r5817000_a_buy_of_zero_or_past_the_max_is_a_bad_request_and_writes_nothing() {
+    let (app, token) = setup().await;
+    fund(&app, 3 * price()).await;
+    let before = everything(&app).await;
+    for count in [json!(0), json!(PACKS_BUY_MAX + 1), json!(1.5), json!(-1), json!("3")] {
+        let (status, _, body) =
+            call(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": "Core", "count": count }))
+                .await;
+        assert_eq!((status, body["error"]["code"].clone()), (400, json!("bad_request")), "{body}");
+    }
+    assert_eq!(everything(&app).await, before);
+}
+
+/// R5817000: a wallet short of the whole spend is refused with 409 and changes nothing, even short by
+/// one pack's price.
+#[tokio::test]
+async fn r5817000_a_buy_short_by_one_packs_price_is_refused_and_writes_nothing() {
+    let (app, token) = setup().await;
+    fund(&app, 2 * price()).await;
+    let before = everything(&app).await;
+    let (status, _, body) =
+        call(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": "Core", "count": 3 })).await;
+    assert_eq!((status, body["error"]["code"].clone()), (409, json!("conflict")), "{body}");
+    assert_eq!(everything(&app).await, before);
+
+    fund(&app, price() - 1).await;
+    let before = everything(&app).await;
+    let (status, _, body) =
+        call(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": "Core", "count": 3 })).await;
+    assert_eq!((status, body["error"]["code"].clone()), (409, json!("conflict")), "{body}");
+    assert_eq!(everything(&app).await, before);
 }
 
 // Opening (§14.3, §14.4)
@@ -1264,45 +1343,47 @@ async fn r2124000_the_same_key_twice_opens_one_pack_and_answers_the_same_slots()
     assert_eq!(held(&app, InventoryItem::SetPack, "Core").await, 1);
 }
 
+#[tokio::test]
+async fn r2124000_a_refused_keyed_buy_keeps_nothing_and_its_key_buys_once_funded() {
+    let (app, token) = setup().await;
+    let key = uuid(2124005);
+    let buy = || call_with_key(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": "Core" }), &key);
+
+    let (status, _, refused) = buy().await;
+    assert_eq!((status, refused["error"]["code"].clone()), (409, json!("conflict")), "{refused}");
+    assert_eq!(keys_held(&app).await, 0, "a refusal keeps no answer");
+    fund(&app, price()).await;
+    let (first_status, _, first) = buy().await;
+    assert_eq!(first_status, 200, "{first}");
+    let (again_status, _, again) = buy().await;
+    assert_eq!((again_status, again), (200, first));
+    assert_eq!(purchases(&everything(&app).await), 1);
+    assert_eq!(keys_held(&app).await, 1);
+}
+
+#[tokio::test]
+async fn r2124000_a_keyed_open_that_fails_keeps_nothing_and_its_retry_opens_once() {
+    let (app, token) = setup().await;
+    buy(&app, &token, "Core").await;
+    let key = uuid(2124006);
+    let open =
+        || call_with_key(&app, "POST", "/api/packs/open", Some(&token), json!({ "pack": "Core" }), &key);
+
+    fail_on(&app, "economy.counters.grant", "injected fault").await;
+    let (status, _, failed) = open().await;
+    stop_failing(&app).await;
+    assert_eq!(status, 500, "{failed}");
+    assert_eq!(keys_held(&app).await, 0, "a failure keeps no answer");
+    assert_eq!(held(&app, InventoryItem::SetPack, "Core").await, 1);
+    let (first_status, _, first) = open().await;
+    assert_eq!(first_status, 200, "{first}");
+    let (again_status, _, again) = open().await;
+    assert_eq!((again_status, again), (200, first));
+    assert_eq!(held(&app, InventoryItem::SetPack, "Core").await, 0);
+    assert_eq!(keys_held(&app).await, 1);
+}
+
 // R2378000: an account runs one spend at a time, the rest waiting their turn
-
-const YIELDS: usize = 1_000;
-
-async fn until_claims(app: &App, profile_id: &str, claims: usize) {
-    for _ in 0..YIELDS {
-        if app.spends.claims(profile_id) == claims {
-            return;
-        }
-        tokio::task::yield_now().await;
-    }
-    panic!("{profile_id} has {} spends, not {claims}", app.spends.claims(profile_id));
-}
-
-/// `count` spends of `profile_id`'s own, running or waiting their turn, each held until the sender this
-/// answers is dropped.
-async fn hold_turns(app: &Arc<App>, profile_id: &'static str, count: usize) -> watch::Sender<()> {
-    let (release, held) = watch::channel(());
-    for _ in 0..count {
-        let (app, mut held) = (Arc::clone(app), held.clone());
-        tokio::spawn(async move {
-            let _turn = app.spends.claim(profile_id).await;
-            held.changed().await.ok();
-        });
-    }
-    until_claims(app, profile_id, count).await;
-    release
-}
-
-fn full() -> usize {
-    ECONOMY_SPENDS_RUNNING_MAX + ECONOMY_SPENDS_WAITING_MAX
-}
-
-fn assert_busy(status: u16, body: &Value) {
-    assert_eq!(status, 429, "{body}");
-    assert_eq!(body["error"]["code"], json!("rate_limited"), "{body}");
-    assert_eq!(body["error"]["message"], json!(SPEND_BUSY_MESSAGE), "{body}");
-    assert_eq!(body["error"]["details"]["retryAfterMs"], json!(SPEND_BUSY_RETRY_AFTER_MS), "{body}");
-}
 
 fn spawn_spend(
     app: &Arc<App>,

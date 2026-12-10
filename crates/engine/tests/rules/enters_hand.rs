@@ -7,7 +7,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::combat::plain;
-use crate::rules::fixtures::harness::{in_hand, live, put, run_as_p1 as run, set_library, slot};
+use crate::rules::fixtures::harness::{in_hand, live, put_at, run_as_p1 as run, set_library, slot};
 use crate::rules::fixtures::instance_data::{
     bottle, greeter, instance_game, instance_main_phase as game, opener,
 };
@@ -41,7 +41,7 @@ mod r925_enters_hand_md_b18 {
         assert!(is_chinese(&state, &added.id));
 
         let mut state = game("enters-bounce");
-        let fielded = put(&mut state, &greeter.id, slot(P1, Row::Units, 1), json!({}));
+        let fielded = put_at(&mut state, &greeter.id, slot(P1, Row::Units, 1));
         assert!(!is_chinese(&state, &fielded.id));
         run(
             &mut state,

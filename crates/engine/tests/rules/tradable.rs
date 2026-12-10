@@ -8,7 +8,7 @@
 
 use jackioh_engine::testkit::*;
 
-use super::fixtures::harness::{in_hand, put, slot, types_of};
+use super::fixtures::harness::{in_hand, put_at, slot, types_of};
 use super::fixtures::prompt_harness::board;
 use super::fixtures::tradable::{
     FIXTURE_TRADES, lender, no_draws, plain_unit, register_tradable, tradable_spell, trade_watcher,
@@ -217,7 +217,7 @@ fn r1838000_a_card_given_tradable_in_the_hand_is_tradable() {
 #[test]
 fn r4821001_a_unit_token_card_lent_tradable_has_no_trade_listed_refused_or_viewed() {
     let (mut state, _spell, _unit) = holding("r4821001-token");
-    put(&mut state, &lender().id, slot(P1, Row::Backrow, 1), json!({}));
+    put_at(&mut state, &lender().id, slot(P1, Row::Backrow, 1));
     let token = in_hand(&mut state, "fx-token-rush", P1, 1).remove(0).id;
     let card = find_instance(&state, &token).expect("the token card in hand");
     assert!(is_tradable(&state, card), "the aura lends it Tradable");
@@ -331,7 +331,7 @@ fn r1838002_the_trades_draw_is_a_draw_and_the_trade_no_play() {
 
     // A draw limit stops the trade's draw too (R457): the card stays in the deck.
     let (mut limited, spell, _unit) = holding("r1838002-limited");
-    put(&mut limited, &no_draws().id, slot(P1, Row::Backrow, 1), json!({}));
+    put_at(&mut limited, &no_draws().id, slot(P1, Row::Backrow, 1));
     let hand = limited.players.p1.hand.len();
     let out = trade(&limited, P1, &spell, "t1");
     assert_eq!(out.error, None, "a draw limit does not refuse the Trade");
@@ -399,14 +399,14 @@ fn r1864002_an_aura_lends_tradable_to_its_controllers_hand_while_it_acts() {
 
     // A lender on p2's side lends p1's hand nothing.
     let mut across = state.clone();
-    put(&mut across, &lender().id, slot(P2, Row::Backrow, 1), json!({}));
+    put_at(&mut across, &lender().id, slot(P2, Row::Backrow, 1));
     assert!(!is_tradable_now(&across, &unit));
     assert!(
         is_tradable_now(&across, &theirs),
         "it lends its own controller's hand"
     );
 
-    put(&mut state, &lender().id, slot(P1, Row::Backrow, 1), json!({}));
+    put_at(&mut state, &lender().id, slot(P1, Row::Backrow, 1));
     assert!(is_tradable_now(&state, &unit), "lent by the aura while it acts");
     assert!(trades_listed(&state, P1).contains(&unit));
     assert!(
@@ -419,12 +419,7 @@ fn r1864002_an_aura_lends_tradable_to_its_controllers_hand_while_it_acts() {
 #[test]
 fn r1864003_a_trigger_on_traded_is_handed_the_card_the_trade_put_into_the_deck() {
     let (mut state, spell, _unit) = holding("r1864003-handed");
-    put(
-        &mut state,
-        &trade_watcher().id,
-        slot(P1, Row::Backrow, 1),
-        json!({}),
-    );
+    put_at(&mut state, &trade_watcher().id, slot(P1, Row::Backrow, 1));
     let out = trade(&state, P1, &spell, "t1");
     assert_eq!(out.error, None);
     assert!(
@@ -444,7 +439,7 @@ fn r1864004_a_card_acting_on_the_field_gives_trades_a_turn_the_most_holding() {
     let (mut state, spell, _unit) = holding("r1864004-given");
     let second = in_hand(&mut state, &tradable_spell().id, P1, 1).remove(0).id;
     let third = in_hand(&mut state, &tradable_spell().id, P1, 1).remove(0).id;
-    put(&mut state, &two_trades().id, slot(P1, Row::Backrow, 1), json!({}));
+    put_at(&mut state, &two_trades().id, slot(P1, Row::Backrow, 1));
     assert_eq!(trades_per_turn_of(&state, P1), FIXTURE_TRADES);
     assert_eq!(
         trades_per_turn_of(&state, P2),
@@ -454,12 +449,7 @@ fn r1864004_a_card_acting_on_the_field_gives_trades_a_turn_the_most_holding() {
 
     // A second one changes nothing: the most holds, never a sum.
     let mut doubled = state.clone();
-    put(
-        &mut doubled,
-        &two_trades().id,
-        slot(P1, Row::Backrow, 2),
-        json!({}),
-    );
+    put_at(&mut doubled, &two_trades().id, slot(P1, Row::Backrow, 2));
     assert_eq!(trades_per_turn_of(&doubled, P1), FIXTURE_TRADES);
 
     // A larger figure of the player's own wins.
@@ -506,7 +496,7 @@ fn r2574000_view_marks_every_hand_card_of_the_viewer_passed_as_tradable() {
         "a card given Tradable has tradable: true"
     );
 
-    put(&mut state, &lender().id, slot(P1, Row::Backrow, 1), json!({}));
+    put_at(&mut state, &lender().id, slot(P1, Row::Backrow, 1));
     let view_aura = view_for(&state, P1);
     let c_spell = hand_card(&view_aura, &spell);
     let c_unit = hand_card(&view_aura, &unit);

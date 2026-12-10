@@ -86,12 +86,7 @@ mod tests {
         compile_crafted_scripts, craft_id, craft_presets, craft_preview, recipe_loc, recipe_points, roll_offer,
         validate_recipe, whole_palette,
     };
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const NINE_FILLERS: [&str; 9] = [
         "core-001", "core-002", "core-003", "core-004", "core-008", "core-011", "core-012",

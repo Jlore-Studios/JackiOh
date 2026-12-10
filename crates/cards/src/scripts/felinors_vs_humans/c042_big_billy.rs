@@ -55,13 +55,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const BODY: &str = "stand-in (1) 4/4";
-    const FILLER: &str = "core-005"; // Stockpile: kept in hand, so no turn ends by itself
 
     fn board(radiant: bool, own: Value, theirs: Value) -> Scenario {
         scenario(json!({
@@ -189,6 +185,15 @@ mod tests {
             let billy = played(&mut s, P1, 5);
             s.expect_in_zone(&own, "graveyard");
             s.expect_stats(billy.as_str(), json!({ "attack": 12, "health": 12 }));
+        }
+
+        #[test]
+        fn r1748000_the_shrink_reads_through_param() {
+            let mut s = board(true, json!([]), json!([]));
+            let shrink = crate::upgrade_number(&mut s, ID, "shrink");
+            assert_eq!(shrink, 2, "a smaller shrink is the better one");
+            let billy = played(&mut s, P2, 2);
+            s.expect_stats(billy.as_str(), json!({ "attack": shrink, "health": shrink }));
         }
     }
 }

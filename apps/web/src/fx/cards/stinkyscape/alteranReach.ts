@@ -29,6 +29,7 @@
 // read for its `player` alone ("hidden" on the other seat); a fleeing is public. Each beat starts inside its
 // entry and ends within FX_MAX_TAIL_MS of it (R200).
 
+import { opponentOf } from "@jackioh/shared";
 import type { GameEvent, PlayerId, PlayerView } from "@jackioh/shared";
 
 import { locateInstance } from "../../../game/animations.ts";
@@ -38,7 +39,7 @@ import { frac, raysCue, ringCue, shakeCues, tid } from "../../build.ts";
 import { motifBurst, motifRing, motifShot } from "../../motifs/build.ts";
 import type { FxCue, FxPlay, FxPoint } from "../../types.ts";
 import { ENTRANCE_TRAUMA, FOOT, type CardRecipe, type Entrance } from "../recipe.ts";
-import { backTo, entranceSpec, entranceTimes, otherPlayer, pileOf, sigSpec } from "./signature.ts";
+import { backTo, entranceSpec, entranceTimes, pileOf, sigSpec } from "./signature.ts";
 
 const ALTERAN_REACH = "stinkyscape-148";
 
@@ -141,7 +142,7 @@ export function starscapeJumpFixture(_view: PlayerView, instanceId: string, play
 export const edgeFlee: CardRecipe = (event, p, play) => {
   const T = TIMING.edgeFlee;
   const hero = tid(testid.hero(sideOf(p.view, play.player)));
-  const other = tid(testid.hero(sideOf(p.view, otherPlayer(play.player))));
+  const other = tid(testid.hero(sideOf(p.view, opponentOf(play.player))));
   const grey = sigSpec(p, play, GREY);
   if (event.type === "cardPlayed" && event.instanceId === play.instanceId) {
     // The white light as its takeover's hold ends.

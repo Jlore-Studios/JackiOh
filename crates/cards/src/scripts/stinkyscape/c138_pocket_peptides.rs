@@ -97,17 +97,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{CN_PEPTIDES, ID};
 
-    const FILLER: &str = "core-005"; // Stockpile
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MOTHS: &str = "core-009"; // Moths to the Flame
     const GENN: &str = "stand-in (4) 14/14 R42/42";
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer
+    const SORCERER: &str = "core-068";
 
     fn trapped(seed: &str, radiant: bool, hand: Value, field: Value) -> Scenario {
         let mut cards = vec![json!(FILLER)];
@@ -231,14 +226,7 @@ mod tests {
             assert!(fired(&s));
             // Three Radiant casts (Lucky 1: each coin rolls twice, R1440), one at each Unit.
             assert_eq!(peptides_cast(&s), vec![true; 3]);
-            let aimed: Vec<Vec<String>> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::CardAnnounced { def_id, targets, .. } if def_id == CN_PEPTIDES => Some(targets.clone()),
-                    _ => None,
-                })
-                .collect();
+            let aimed: Vec<Vec<String>> = collect_events!(s.last_events(), GameEvent::CardAnnounced { def_id, targets, .. } if def_id == CN_PEPTIDES => targets.clone());
             assert_eq!(aimed, lanes);
             assert!(s.state().pending.is_none());
         }

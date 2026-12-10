@@ -65,9 +65,7 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::script_v0_5_11o;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     /// Big Felinor waits in p1's hand; #21 Hinder keeps the turn alive (R82).
     fn board(indestructible_enemy: bool, radiant_felinor: bool) -> Scenario {
@@ -93,13 +91,9 @@ mod tests {
         s.unit(player, lane).map(|card| card.def_id)
     }
 
-    const POINTMASTER: &str = "core-020"; // Pointmaster
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const SEVEN_SEVEN: &str = "core-025"; // 4-mana 7/7
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const ROCK: &str = "core-066"; // The Rock
+    const POINTMASTER: &str = "core-020";
+    const SEVEN_SEVEN: &str = "core-025";
     const FELINOR_TOKEN: &str = "core-t-felinor";
-    const HINDER: &str = "core-021"; // Hinder
 
     /// Three non-Felinor Units of p1's and four of p2's, a Felinor on each side; Big Felinor in p1's hand.
     fn wide_board(seed: &str, radiant: bool, enemy: [&str; 4]) -> Scenario {
@@ -135,13 +129,7 @@ mod tests {
     }
 
     fn destroyed_ids(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Destroyed { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Destroyed { instance_id, .. } => instance_id.clone())
     }
 
     mod base {

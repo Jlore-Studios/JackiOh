@@ -37,22 +37,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use crate::def_ids;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const GRIP: &str = "classicplus-012-3";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const ROCK: &str = "core-066"; // The Rock
-    const LUNAR: &str = "core-035"; // Lunar Eclipse
-    const FILLER: &str = "core-005"; // Stockpile
-    const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token
-
-    use crate::merged;
-
-    use crate::matches_object;
 
     fn grip(radiant: bool, p2_library: Value, p1: Value, seed: Option<&str>) -> Scenario {
         crate::register_all();

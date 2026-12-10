@@ -179,25 +179,12 @@ pub fn script_v0_3_7b() -> CardScripts {
 // R3135002, R3996201, R4154105, R4666000).
 #[cfg(test)]
 mod tests {
-    use crate::events_json;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const APPROPRIATIONS: &str = "classicplus-040";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const ECLIPSE: &str = "core-035"; // Lunar Eclipse
-    const FILLER: &str = "core-005";
-    const FIENDER: &str = "core-092"; // Felinor Fiender
-
-    use crate::scenario;
-
-    use crate::merged;
+    const ECLIPSE: &str = "core-035";
 
     fn appropriations(radiant: bool, p1: Value, p2: Value) -> Scenario {
         scenario(json!({

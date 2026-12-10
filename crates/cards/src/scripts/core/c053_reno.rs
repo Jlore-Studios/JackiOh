@@ -40,9 +40,7 @@ pub fn script() -> CardScripts {
 // R195's glow: both answers of the hook are checked in condition_active.rs (README §5).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     fn heals_in_last_step(s: &Scenario) -> usize {
         s.last_events().iter().filter(|event| event.event_type().as_str() == "healed").count()

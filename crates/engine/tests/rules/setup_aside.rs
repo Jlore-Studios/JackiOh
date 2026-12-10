@@ -7,6 +7,7 @@
 // Quickdraw Field Spell, `fx-dual` is both.
 
 use jackioh_engine::effects::choose_mode;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::vanilla_deck;
@@ -151,7 +152,7 @@ fn answer_both(state: &GameState, keep: PerPlayerOpt<Vec<String>>) -> Answered {
     let mut events = Vec::new();
     let mut log = Vec::new();
     let mut next = state.clone();
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         let kept = keep.get(player).cloned().unwrap_or_else(|| {
             next.players[player]
                 .hand
@@ -213,7 +214,7 @@ fn defs_of(cards: &[CardInstance]) -> Vec<String> {
 
 /// Each event `p1` is shown, as `type` or `type:player`.
 fn viewed_types(state: &GameState) -> Vec<String> {
-    view_for(state, PlayerId::P1)
+    view_for(state, P1)
         .events
         .iter()
         .map(|event| {
@@ -228,11 +229,11 @@ fn viewed_types(state: &GameState) -> Vec<String> {
 }
 
 fn opponent_hand(state: &GameState) -> Value {
-    serde_json::to_value(&view_for(state, PlayerId::P1).opponent.hand).unwrap()
+    serde_json::to_value(&view_for(state, P1).opponent.hand).unwrap()
 }
 
 fn opponent_library_count(state: &GameState) -> i32 {
-    view_for(state, PlayerId::P1).opponent.library_count
+    view_for(state, P1).opponent.library_count
 }
 
 fn drawn_by(events: &[GameEvent], player: PlayerId) -> Vec<(String, String)> {
@@ -267,7 +268,7 @@ mod r635_cast_on_draw_cards_sit_out_the_deal_and_are_shuffled_in_after_the_mulli
             let returned = ids_of(&side.hand);
             let answered = answer_both(state, keep_p1(vec![]));
             let dealt = before_turn_one(&answered.events);
-            let replacements = drawn_by(&dealt, PlayerId::P1);
+            let replacements = drawn_by(&dealt, P1);
             assert_eq!(replacements.len(), returned.len());
             assert!(replacements.iter().all(|(_, def_id)| !is_cod(def_id)));
             assert_eq!(count(&dealt, GameEventType::CardPlayed), 0);
@@ -446,15 +447,12 @@ mod r748_a_hand_the_other_cards_cannot_fill_takes_cast_on_draw_cards_cast_at_the
 
         assert_eq!(hand.len() as i32, OPENING_DRAW[0]);
         assert!(defs_of(hand).iter().all(|d| is_cod(d)));
-        assert_eq!(
-            drawn_by(&begun.events, PlayerId::P1).len() as i32,
-            OPENING_DRAW[0]
-        );
+        assert_eq!(drawn_by(&begun.events, P1).len() as i32, OPENING_DRAW[0]);
         assert_eq!(state.players.p1.library.len() as i32, size - hand.len() as i32);
         assert_eq!(state.players.p1.fatigue_count, 0);
         assert_eq!(count(&begun.events, GameEventType::Fatigue), 0);
         assert_eq!(count(&begun.events, GameEventType::CardPlayed), 0);
-        let offered: Option<Vec<String>> = mulligan_prompt_for(state, PlayerId::P1)
+        let offered: Option<Vec<String>> = mulligan_prompt_for(state, P1)
             .map(|prompt| prompt.options.iter().map(|option| option.key.clone()).collect());
         assert_eq!(offered, Some(ids_of(hand)));
 
@@ -464,7 +462,7 @@ mod r748_a_hand_the_other_cards_cannot_fill_takes_cast_on_draw_cards_cast_at_the
             count(&before_turn_one(&answered.events), GameEventType::Fatigue),
             0
         );
-        assert!(drawn_by(&before_turn_one(&answered.events), PlayerId::P1).is_empty());
+        assert!(drawn_by(&before_turn_one(&answered.events), P1).is_empty());
         // Turn 1's draw casts the other seventeen, and the draw after the last finds the library empty.
         let from = answered
             .events
@@ -495,12 +493,7 @@ mod r748_a_hand_the_other_cards_cannot_fill_takes_cast_on_draw_cards_cast_at_the
         // cap and two, all cast-on-draw.
         let more = OPENING_DRAW[0] + CAST_ON_DRAW_CHAIN_CAP + 2 - DECK_SIZE;
         for def_id in (1..=more).map(cod) {
-            let card = new_instance(
-                &mut game,
-                &def_id,
-                PlayerId::P1,
-                Zone::Library { player: PlayerId::P1 },
-            );
+            let card = new_instance(&mut game, &def_id, P1, Zone::Library { player: P1 });
             game.players.p1.library.push(card);
         }
         let begun = begin_game(&game);
@@ -590,7 +583,7 @@ mod r748_a_hand_the_other_cards_cannot_fill_takes_cast_on_draw_cards_cast_at_the
 
         let answered = answer_both(state, keep_p1(vec![]));
         let dealt = before_turn_one(&answered.events);
-        let replacements = drawn_by(&dealt, PlayerId::P1);
+        let replacements = drawn_by(&dealt, P1);
         assert_eq!(replacements.len() as i32, OPENING_DRAW[0]);
         let filled: Vec<String> = replacements
             .iter()
@@ -623,7 +616,7 @@ mod r748_a_hand_the_other_cards_cannot_fill_takes_cast_on_draw_cards_cast_at_the
         );
         let dealt = before_turn_one(&answered.events);
         // The replacement is another, uncast; the returned one is shuffled back, not cast.
-        let replacement = drawn_by(&dealt, PlayerId::P2);
+        let replacement = drawn_by(&dealt, P2);
         assert_eq!(replacement.len(), 1);
         assert!(is_cod(&replacement[0].1));
         assert!(dealt.iter().any(|event| matches!(
@@ -666,7 +659,7 @@ mod r748_a_hand_the_other_cards_cannot_fill_takes_cast_on_draw_cards_cast_at_the
         let answered = answer_both(&begun.state, keep_all());
         let pending = answered.state.pending.clone().expect("a prompt");
         assert_eq!(pending.kind, PromptKind::Mode);
-        assert_eq!(pending.player_id, PlayerId::P1);
+        assert_eq!(pending.player_id, P1);
         assert_eq!(answered.state.turn, 0);
         assert_eq!(count(&answered.events, GameEventType::TurnStarted), 0);
         // A paused setup is plain data (R113).
@@ -727,8 +720,8 @@ mod r640_a_quickdraw_card_replaces_one_of_the_opening_draws {
             assert_eq!(quick_in(&p2.library), 1);
             assert_eq!(p1.library.len() as i32, DECK_SIZE - 3);
             assert_eq!(p2.library.len() as i32, DECK_SIZE - 4);
-            assert_eq!(drawn_by(&begun.events, PlayerId::P1).len(), 3);
-            assert_eq!(drawn_by(&begun.events, PlayerId::P2).len(), 4);
+            assert_eq!(drawn_by(&begun.events, P1).len(), 3);
+            assert_eq!(drawn_by(&begun.events, P2).len(), 4);
             assert_eq!(count(&begun.events, GameEventType::Burned), 0);
             let mut defs = defs_of(&p1.hand);
             defs.sort();
@@ -812,7 +805,7 @@ mod r640_a_quickdraw_card_replaces_one_of_the_opening_draws {
                 .map(|card| card.id.clone())
                 .collect();
             let answered = answer_both(&begun.state, keep_p1(vec![]));
-            let replacements = drawn_by(&before_turn_one(&answered.events), PlayerId::P1);
+            let replacements = drawn_by(&before_turn_one(&answered.events), P1);
             assert_eq!(replacements.len() as i32, OPENING_DRAW[0]);
             for (instance_id, def_id) in &replacements {
                 if is_qd(def_id) && !dealt.contains(instance_id) {

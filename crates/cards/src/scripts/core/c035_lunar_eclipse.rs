@@ -50,9 +50,7 @@ pub fn script() -> CardScripts {
 // #16 Hit Job costs (3): at full price p1 is left with 0 mana, with the discount 1 (2 Radiant).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     fn scn(opts: Value) -> Scenario {
         scenario(opts)

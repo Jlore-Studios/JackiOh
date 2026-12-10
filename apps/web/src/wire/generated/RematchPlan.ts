@@ -3,24 +3,4 @@
 /**
  * R639000: post-match behavior in ranked play (R672).
  */
-export type RematchPlan = { 
-/**
- * How long it stays on the match, present for a rematch, from the game's end.
- */
-lingerMs: number, 
-/**
- * Whether it offers a rematch itself.
- */
-offers: boolean, 
-/**
- * Whether it meets a rematch the person offers while it is there.
- */
-accepts: boolean, 
-/**
- * How long after the game's end it offers.
- */
-offerAfterMs: number, 
-/**
- * How long after a person's offer it meets it.
- */
-replyMs: number, };
+export type RematchPlan = { lingerMs: number, offers: boolean, accepts: boolean, offerAfterMs: number, replyMs: number, };

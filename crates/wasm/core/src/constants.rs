@@ -1,26 +1,21 @@
-//! `constants`: every number a client reads, as one JSON object, so a host takes them from the module
-//! and restates none (CLAUDE.md rule 9).
+//! `constants`: every number a client reads, as one flat JSON object, so a host takes them from the module
+//! and restates none (CLAUDE.md rule 9). Its keys are:
 //!
-//! The object is flat. Its keys are:
-//!
-//! - the AI's five, `AI_BUDGET`, `AI_GATE_BUDGET`, `SHADOW_BAN_IDS`, `FIXTURE_BANNED_IDS` and
-//!   `AI_DECK`, which `apps/web/src/wasm/index.ts`'s `aiConstants()` reads;
+//! - the AI's five, `AI_BUDGET`, `AI_GATE_BUDGET`, `SHADOW_BAN_IDS`, `FIXTURE_BANNED_IDS` and `AI_DECK`
+//!   (`apps/web/src/wasm/index.ts`'s `aiConstants()`);
 //! - `RUN`, the dungeon run's numbers (`jackioh_run::run_constants`, as `run_constants` answers);
-//! - each constant of `apps/web/src/wire/engineConfig.ts` under its own name, so `DECK_SIZE` is
-//!   `constants.DECK_SIZE` as it is in the web. The names are the list that
-//!   `crates/engine/tests/export_config.rs` writes that file from; this module's test holds the two
-//!   to each other;
-//! - each constant of `jackioh_shared::config` (the shared logic's, `crates/shared/README.md`'s host
-//!   contract, #3098) under its own name, `SERIES_WINS_NEEDED` and the economy's drop tables and token bars
-//!   (#3104) among them. A later shared module's
-//!   numbers join them here, and this module's test holds the list to that file.
+//! - each constant of `apps/web/src/wire/engineConfig.ts` under its own name, as the web has it; the list is
+//!   the one `crates/engine/tests/export_config.rs` writes that file from, and this module's test holds the
+//!   two to each other;
+//! - each constant of `jackioh_shared::config` (`crates/shared/README.md`'s host contract, #3098; the
+//!   economy's drop tables and token bars, #3104, among them). A later shared module's numbers join them,
+//!   and this module's test holds the list to that file.
 
 use serde::Serialize;
 use serde_json::{Map, Value};
 
 use crate::to_json;
 
-/// Adds one key, refusing a name given twice.
 fn put<T: Serialize + ?Sized>(all: &mut Map<String, Value>, name: &str, value: &T) -> Result<(), String> {
     let value = serde_json::to_value(value).map_err(|error| format!("{name} does not serialize: {error}"))?;
     if all.insert(name.to_owned(), value).is_some() {
@@ -29,16 +24,14 @@ fn put<T: Serialize + ?Sized>(all: &mut Map<String, Value>, name: &str, value: &
     Ok(())
 }
 
-/// Adds each named constant of `jackioh_engine::config` under its Rust name.
 macro_rules! put_engine {
     ($all:ident; $($name:ident),+ $(,)?) => {
         $( put(&mut $all, stringify!($name), &jackioh_engine::config::$name)?; )+
     };
 }
 
-/// Calls `$callback` with `$args` and then the name of every `pub const` of `jackioh_shared::config`, in
-/// the order that file holds them: the one list `constants` and its test both read, which the test holds
-/// to the file.
+/// Calls `$callback` with `$args` and then the name of every `pub const` of `jackioh_shared::config`, in file
+/// order: the one list `constants` and its test both read, which the test holds to the file.
 macro_rules! shared_constants {
     ($callback:ident ($($args:tt)*)) => {
         $callback!(
@@ -115,44 +108,42 @@ macro_rules! shared_constants {
     };
 }
 
-/// Adds each named constant of `jackioh_shared::config` under its Rust name.
 macro_rules! put_shared {
     ($all:ident; $($name:ident),+ $(,)?) => {
         $( put(&mut $all, stringify!($name), &jackioh_shared::config::$name)?; )+
     };
 }
 
-/// `{ AI_BUDGET, AI_GATE_BUDGET, SHADOW_BAN_IDS, FIXTURE_BANNED_IDS, AI_DECK, RUN, …engineConfig.ts }`:
-/// every rules, AI and run number a client reads, for practice, the tutorial harness, the "More cards
-/// from the newest set" toggle (`AI_DECK.leanMinShare`, R1370), the screens and their tests.
-/// `FIXTURE_BANNED_IDS` is the frozen fixture pool (issue #1113), `SHADOW_BAN_IDS` as it stood when the
-/// fixtures were dealt.
+/// Every rules, AI and run number a client reads (the keys above), for practice, the tutorial harness, the
+/// lean toggle (`AI_DECK.leanMinShare`, R1370), the screens and their tests.
+/// `FIXTURE_BANNED_IDS` is the frozen fixture pool (#1113), `SHADOW_BAN_IDS` as it stood when it was dealt,
+/// and `FIXTURE_GATED_SETS` the sets it never deals from (R5678004).
 pub fn constants() -> Result<String, String> {
     let mut all = Map::new();
     put(&mut all, "AI_BUDGET", &jackioh_ai::AI_BUDGET)?;
     put(&mut all, "AI_GATE_BUDGET", &jackioh_ai::AI_GATE_BUDGET)?;
     put(&mut all, "SHADOW_BAN_IDS", &jackioh_ai::SHADOW_BAN_IDS)?;
     put(&mut all, "FIXTURE_BANNED_IDS", &jackioh_ai::FIXTURE_BANNED_IDS)?;
+    put(&mut all, "FIXTURE_GATED_SETS", &jackioh_ai::fixture_gated_sets())?;
     put(&mut all, "AI_DECK", &jackioh_ai::AI_DECK)?;
     put(&mut all, "RUN", &jackioh_run::run_constants())?;
     put_engine!(
         all;
-        AI_DIFFICULTY, AI_TUTORIAL, COIN_DEF_ID, CRAFT_ADJECTIVES, CRAFT_HAT_PRICES, CRAFT_KEYWORD_PRICES,
+        AI_DIFFICULTY, AI_TUTORIAL, BACKROW_ZONES, COIN_DEF_ID, CRAFT_ADJECTIVES, CRAFT_HAT_PRICES,
+        CRAFT_KEYWORD_PRICES,
         CRAFT_MAX_EFFECTS, CRAFT_MAX_N, CRAFT_NOUNS, CRAFT_RETIRED_VERBS, CRAFT_VERB_PRICES, DECK_SIZE,
         DIFFICULTIES, DRAWS_PER_TURN, DUOS_HUMAN_TEAM, DUOS_OWN_HEALTH, DUOS_PASS_CAP, DUOS_PASS_COST,
         DUOS_POOL_HEALTH, DUOS_POOL_HEALTH_HARD, EARLIER_DECK_SIZE, EMOTE_COOLDOWN_MS, EMOTE_HAND_SIZE,
-        EMOTE_HAND_VOICE, EMOTE_WINDOW_MAX, EMOTE_WINDOW_MS, GLITCH_DEF_ID, HERO_HEALTH, HUMAN_HANDICAP,
-        KY_COMPETITION_SECONDS, LIBRARY_CAP, LOADOUT_DECKS, LOSER_DRAWS_REASONS, MAX_COPIES, MAX_MANA,
+        EMOTE_HAND_VOICE, EMOTE_WINDOW_MAX, EMOTE_WINDOW_MS, GLITCH_DEF_ID, HAND_CAP, HERO_HEALTH, HUMAN_HANDICAP,
+        KY_COMPETITION_SECONDS, LIBRARY_CAP, LOADOUT_DECKS, LOSER_DRAWS_REASONS, MAX_COPIES, MAX_MANA, OPENING_DRAW,
         PROMPT_CARD_OPTION_LIMIT, RANDOM_ATTACK_TARGET, REPLAY_CHECKPOINT_EVERY, REPLAY_PAGE_STEPS, ROLL_HEADS,
         ROLL_TAILS, SANDBOX_ARMOR_MAX, SANDBOX_DRAW_MAX, SANDBOX_HERO_HEALTH_MAX, SANDBOX_MANA_MAX, STARSHIP_NAMES,
         TRIBAL_TAGS, TURN_CAP_PLAYER_TURNS, TUTORIAL_BARRED_RARITIES, TUTORIAL_CARD_SET, TUTORIAL_HUMAN,
-        VERSIONS_SCHEME, VOTE_TALLY_SIZE,
+        UNIT_ZONES, VERSIONS_SCHEME, VOTE_TALLY_SIZE,
     );
-    // R1420, R3114000: the sets that ship, read from the set table, which `engineConfig.ts` holds
-    // beside the config constants.
+    // R1420, R3114000: the sets that ship, which `engineConfig.ts` holds beside the config constants.
     put(&mut all, "SHIPPED_SETS", &jackioh_engine::SHIPPED_SETS)?;
-    // R674, R1857001, R5497000: the cards only a rule makes, which `engineConfig.ts` holds beside the
-    // config constants.
+    // R674, R1857001, R5497000: the cards only a rule makes, held in `engineConfig.ts` likewise.
     put(&mut all, "RULE_MADE_DEF_IDS", &jackioh_engine::RULE_MADE_DEF_IDS)?;
     shared_constants!(put_shared(all;));
     to_json(&Value::Object(all))
@@ -165,12 +156,12 @@ mod tests {
 
     use super::*;
 
-    /// The AI and run keys, which `engineConfig.ts` does not hold.
-    const BEYOND_ENGINE_CONFIG: [&str; 6] = [
+    const BEYOND_ENGINE_CONFIG: [&str; 7] = [
         "AI_BUDGET",
         "AI_GATE_BUDGET",
         "SHADOW_BAN_IDS",
         "FIXTURE_BANNED_IDS",
+        "FIXTURE_GATED_SETS",
         "AI_DECK",
         "RUN",
     ];
@@ -182,7 +173,6 @@ mod tests {
         }
     }
 
-    /// Each `export const NAME[: type] = JSON;` line of the generated file: the name and the JSON.
     fn engine_config_lines() -> Vec<(String, Value)> {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../apps/web/src/wire/engineConfig.ts");
         let text =
@@ -203,7 +193,6 @@ mod tests {
             .collect()
     }
 
-    /// The name of each `pub const` of `crates/shared/src/config.rs`, read off the source.
     fn shared_config_names() -> Vec<String> {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../shared/src/config.rs");
         let text =
@@ -240,8 +229,7 @@ mod tests {
         );
     }
 
-    /// The shared logic's numbers (#3098, #3101), by the names its `config.rs` and the server's hold them
-    /// under.
+    /// The shared logic's numbers (#3098, #3101), by the names `config.rs` and the server hold them under.
     #[test]
     fn constants_carry_the_shared_logics_numbers() {
         let all = object();
@@ -276,6 +264,10 @@ mod tests {
             (
                 "FIXTURE_BANNED_IDS",
                 serde_json::to_value(jackioh_ai::FIXTURE_BANNED_IDS),
+            ),
+            (
+                "FIXTURE_GATED_SETS",
+                serde_json::to_value(jackioh_ai::fixture_gated_sets()),
             ),
             ("AI_DECK", serde_json::to_value(jackioh_ai::AI_DECK)),
             ("RUN", serde_json::to_value(jackioh_run::run_constants())),

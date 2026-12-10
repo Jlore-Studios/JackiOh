@@ -33,34 +33,19 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const WHIRLWIND: &str = "classicplus-021";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const SHIELDED: &str = "core-056"; // Jilliax
-    const BODY: &str = "core-019"; // Midrange Menace
-    const ONE: &str = "core-003"; // Right-house defender
-    const SOLARIUS: &str = "classicplus-038"; // Solarius
-    const TOP_LOSER: &str = "classicplus-019-1"; // Top Loser
-    const FILLER: &str = "core-005";
+    const SHIELDED: &str = "core-056";
+    const BODY: &str = "core-019";
+    const ONE: &str = "core-003";
+    const TOP_LOSER: &str = "classicplus-019-1";
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
 
     fn hits(s: &Scenario) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { amount, .. } => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { amount, .. } => *amount)
     }
-
-    use crate::unit_or_blank;
 
     fn has_keyword(s: &Scenario, card: &str, kind: KeywordKind) -> bool {
         s.stats(card).keywords.iter().any(|keyword| keyword.kind() == kind)

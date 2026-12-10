@@ -1,4 +1,4 @@
-//! Meditative+ #22 Mountaintop Garden (SPEC §8.9 row 22, BUILD M11 row M+ 22, R1181002, R1178001, R1563004,
+//! Meditative+ #22 Mountaintop Garden (SPEC §8.9 row 22, R1181002, R1178001, R1563004,
 //! R3140001).
 //! Cry (`script_v0_5_11o` has none): one `add_random_from_catalog` over the embiggen pool (R1178001:
 //! non-token cards of shipped sets that print two prices), never this card (R387), as printed on the base
@@ -67,9 +67,7 @@ mod tests {
     use jackioh_engine::CardDefs;
     use jackioh_engine::damage::hero_armor_of;
     use jackioh_engine::effects::cast_new;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     /// Core #84 Going Long.
     const GOING_LONG: &str = "core-084";
@@ -313,7 +311,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn the_premium_is_1_so_the_dearer_price_is_3() {
+        fn r386_the_premium_is_1_so_the_dearer_price_is_3() {
             let mut s = game(
                 "m+022-radiant",
                 json!({ "hand": [GOING_LONG, FILLER], "backrow": [garden_at(1, true)] }),

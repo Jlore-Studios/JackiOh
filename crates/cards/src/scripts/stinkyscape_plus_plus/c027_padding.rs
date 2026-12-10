@@ -12,13 +12,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{def_ids, filler, scenario};
 
-    const FILLER: &str = "core-005";
     const HIT_JOB: &str = "core-016";
     const FOE: &str = "stand-in (1) 1/1";
 
@@ -37,7 +34,7 @@ mod tests {
     }
 
     #[test]
-    fn b43_its_faces_are_2_2_and_4_4_with_starship_piece_alone() {
+    fn its_faces_are_2_2_and_4_4_with_starship_piece_alone() {
         for (radiant, size) in [(false, 2), (true, 4)] {
             let mut s = holding(radiant);
             s.play(ID, json!({ "zone": 1 }));
@@ -48,7 +45,7 @@ mod tests {
     }
 
     #[test]
-    fn b43_each_face_costs_0_so_it_plays_with_no_mana() {
+    fn each_face_costs_0_so_it_plays_with_no_mana() {
         for radiant in [false, true] {
             let mut s = holding(radiant);
             s.state_mut().players[P1].mana.current = 0;
@@ -59,7 +56,7 @@ mod tests {
     }
 
     #[test]
-    fn b43_played_it_cannot_attack_that_turn() {
+    fn played_it_cannot_attack_that_turn() {
         let mut s = holding(false);
         s.play(ID, json!({ "zone": 1 }));
         let piece = s.unit_at(P1, 1).id;
@@ -69,7 +66,7 @@ mod tests {
     }
 
     #[test]
-    fn b43_played_it_does_nothing_but_enter() {
+    fn played_it_does_nothing_but_enter() {
         let mut s = holding(false);
         let hero = s.state().players[P2].hero.health;
         s.play(ID, json!({ "zone": 1 }));
@@ -81,7 +78,7 @@ mod tests {
     }
 
     #[test]
-    fn b43_dying_it_fuses_into_its_owners_dormant_starship() {
+    fn r1852000_dying_it_fuses_into_its_owners_dormant_starship() {
         let mut s = scenario(json!({
             "seed": "padding-fuse",
             "p1": { "field": [ID], "hand": [HIT_JOB, FILLER], "library": filler(4), "mana": 10 },

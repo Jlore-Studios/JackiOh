@@ -27,19 +27,11 @@ pub fn script() -> CardScripts {
 // Each side holds a hand card (no auto-end) and a library card (no fatigue, §2.4, §2.5).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     /// The last step's `damage` events as `(targetId, amount)`.
     fn hits(s: &Scenario) -> Vec<(String, i32)> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } => Some((target_id.clone(), *amount)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Damage { target_id, amount, .. } => (target_id.clone(), *amount))
     }
 
     fn shredder_board(radiant: bool) -> Scenario {

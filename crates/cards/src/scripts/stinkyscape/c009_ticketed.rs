@@ -83,32 +83,27 @@ pub fn script_v0_6_12c() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
 
-    const FILLER: &str = "core-005"; // Stockpile: held, so no turn ends by itself
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const LAR: &str = "classicplus-076"; // Brother Lar: has a Death
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer
-    const ARMOR: &str = "core-073"; // Anti-oneshot Armor
-    const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: a unit token
-    const JAMMED: &str = "core-036"; // Magic Jammed
-    const COLLATERAL: &str = "core-034"; // Collateral Damage
+    const SORCERER: &str = "core-068";
+    const ARMOR: &str = "core-073";
+    const JAMMED: &str = "core-036";
     const TRAP: &str = "core-041"; // Sheepish: a Trap, to set face-down
-    const CORE_SYSTEM: &str = "stinkyscape-117"; // Core System
+    const CORE_SYSTEM: &str = "stinkyscape-117";
     const PAWN: &str = "core-096"; // My Pawn: a Trap that fires only on a lethal attack, never on a play
-    const PLAGUE_NUKE: &str = "classic-043"; // Plague Nuke
-    const GUY_ATT: &str = "classicplus-005"; // Guy Att
-    const FIRE: &str = "classicplus-t-ai-06"; // Datacenter Fire
+    const PLAGUE_NUKE: &str = "classic-043";
+    const GUY_ATT: &str = "classicplus-005";
+    const FIRE: &str = "classicplus-t-ai-06";
     const CLEAVER: &str = "stand-in (1) 4/9 Cleave";
-    const BEAN: &str = "traininggrounds-027"; // Hopeful Jelly Bean
+    const BEAN: &str = "traininggrounds-027";
     const LASER_DRILL: &str = "stinkyscapeplus-053"; // Laser Drill: a GIGA Field Spell
     const LLM: &str = "stinkyscapeplus-t-ai-04"; // Jlockeed Large Language Model: a GIGA Unit token
     const LOCKDOWN: &str = "classic-084"; // Lockdown: a Crater Field Spell, Locked in its zone
     const MAYOR: &str = "meditative-086"; // Mayor Medinamogger: targets drawn at random
-    const BRINGER: &str = "classic-076"; // Plague Bringer
+    const BRINGER: &str = "classic-076";
 
     fn board(radiant: bool, hand: Value, field: Value, backrow: Value) -> Scenario {
         let mut cards = vec![json!({ "def": ID, "radiant": radiant }), json!(FILLER)];

@@ -59,13 +59,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{def_ids, ids, run_as, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
     const DURABILITY: i32 = 3;
     /// Seeds a random replacement is drawn under.
     const SEEDS: usize = 8;

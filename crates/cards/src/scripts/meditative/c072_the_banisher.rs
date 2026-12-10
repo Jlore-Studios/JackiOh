@@ -35,15 +35,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const BIG: &str = "core-043";
-    const MENACE: &str = "core-019";
 
     fn banisher_game() -> Scenario {
         scenario(json!({
@@ -217,14 +211,7 @@ mod tests {
         let banisher = s.unit(P1, 1).unwrap().id;
         let middle = s.unit(P2, 2).unwrap().id;
         s.attack(&banisher, &middle);
-        let exiled: Vec<String> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Exiled { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let exiled: Vec<String> = collect_events!(s.events(), GameEvent::Exiled { instance_id, .. } => instance_id.clone());
         assert_eq!(exiled.len(), 3, "the hit and both cleaves exiled: {exiled:?}");
     }
 }

@@ -253,7 +253,7 @@ function Card(props: CardProps): ReactElement {
   // The preview opens only while the panel's "Hover previews" is on too (useInspectTrigger.tsx).
   const panelHover = useSetting("hoverPreviews");
   const form = formOf(card, unit, props.type);
-  // #2932: hooks run on every render, backs included. Not cached: a test swaps `matchMedia`.
+  // #2932: hooks run on every render, backs included; the list is kept per query (#6062).
   const portrait = usePhonePortrait();
   const offFace = props.onField === true && portrait;
   const acting = useActingSeat();

@@ -192,19 +192,12 @@ pub fn script_v0_6_9c() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const TYLANNT: &str = "stinkyscape-006"; // Tylannt
+    const TYLANNT: &str = "stinkyscape-006";
     const WARDRUM: &str = "classicplus-037"; // Wardrum: an Acclaimed Unit
     const JELLY: &str = "core-026"; // Glowy Jelly Bean: makes a card Radiant
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const MIND_CONTROL: &str = "core-049"; // Snom Bunny Mind Control
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
+    const MIND_CONTROL: &str = "core-049";
     const CORE_SYSTEM: &str = "stinkyscape-117"; // Core System: bounces all permanents
 
     const MANA: i32 = 20;
@@ -279,13 +272,7 @@ mod tests {
 
     /// By the last step.
     fn added(s: &Scenario) -> Vec<CardInstance> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::AddedToHand { player: P1, instance_id, .. } => Some(s.card(instance_id).clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::AddedToHand { player: P1, instance_id, .. } => s.card(instance_id).clone())
     }
 
     fn stage(s: &Scenario) -> Option<u32> {
@@ -363,14 +350,7 @@ mod tests {
         let wardrum = s.hand(P1).into_iter().find(|card| card.def_id == WARDRUM).expect("Wardrum").id;
         s.play(JELLY, json!({ "targets": pick::id(&wardrum) }));
         assert_eq!(stage(&s), Some(COMRADERY));
-        let summoned: Vec<String> = s
-            .last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { player: P1, def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let summoned: Vec<String> = collect_events!(s.last_events(), GameEvent::Summoned { player: P1, def_id, .. } => def_id.clone());
         assert_eq!(summoned.len(), 1, "{summoned:?}");
         let def = crate::card_def(&summoned[0]);
         assert!(def.tags.contains(&Tag::Acclaimed) && def.type_ == CardType::Unit, "{}", def.id);
@@ -412,7 +392,7 @@ mod tests {
         assert_eq!(stage(&s), Some(VAULTS));
     }
 
-    const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed
+    const MAGIC_JAMMED: &str = "core-036";
 
     /// Stage 2, then two Tylannts given Cloaked, set face-down into backrow lanes 2 and 3 (no Cry, R3806000)
     /// and jammed before they reveal.

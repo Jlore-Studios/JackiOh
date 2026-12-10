@@ -2,10 +2,11 @@
 // A view comes from JSON.parse, so a clone is how a test hands one in: it equals the old view and shares nothing.
 
 import type { CardView, GameEvent, PlayerView, UnitView } from "@jackioh/shared";
+import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { card, fullBoardView, withEvents } from "../test/fixtures.ts";
-import { shareEqual, shareView } from "./shareView.ts";
+import { shareEqual, shareView, useSharedView } from "./shareView.ts";
 
 /** What the wasm module and a socket hand the client: the same data, as new objects. */
 function clone<T>(value: T): T {
@@ -211,5 +212,23 @@ describe("#3609 shareView", () => {
     unitOf(next, 0).health = 99;
     shareView(prev, next);
     expect(prev).toEqual(before);
+  });
+});
+
+describe("#3609 useSharedView", () => {
+  it("draws one object per incoming view, however often it renders, and shares what a new one left unchanged", () => {
+    const first = fullBoardView();
+    const { result, rerender } = renderHook(({ incoming }) => useSharedView(incoming), { initialProps: { incoming: first } });
+    const drawn = result.current;
+    rerender({ incoming: first });
+    expect(result.current, "a render with no new view changes nothing").toBe(drawn);
+
+    const next = clone(withEvents(first, [MANA]));
+    rerender({ incoming: next });
+    expect(result.current).not.toBe(drawn);
+    expect(result.current.you, "the unchanged side is the one drawn before").toBe(drawn.you);
+    const shared = result.current;
+    rerender({ incoming: next });
+    expect(result.current, "and stays one object while the view does").toBe(shared);
   });
 });

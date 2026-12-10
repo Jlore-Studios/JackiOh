@@ -1,30 +1,19 @@
-//! The retention purge: rows nothing reads any more are deleted once they are old, so the privacy policy
-//! can state how long each is kept (windows: `config.rs`). Not in SPEC, and no R-row (SURFACE §11.2:
-//! `api::retention::run_purge(app)`, boot + hourly).
+//! The retention purge (SURFACE §11.2: `api::retention::run_purge(app)`, boot + hourly; no R-row): rows
+//! nothing reads any more are deleted once old, so the privacy policy can say how long each is kept
+//! (windows: `config.rs`). In Postgres it is one call to `app.purge_expired_rows` (migrations 0013, 0029,
+//! 0041). It deletes:
 //!
-//!  - `code_attempts`; the limits that read them look back `CODE_ATTEMPT_WINDOW_SECONDS` at most.
-//!  - a finished match's action log. Its replay then answers 410 `expired` (`api::replays`) and a finished
-//!    daily game opens as its stored result (`daily::games`, §9.13, R3934000); the result row, and so the
-//!    rating history, is kept.
-//!  - a finished match's play telemetry (R1442).
-//!  - a chat message, with its reports (SPEC S7, B53).
-//!  - a finished co-op match's action log (§13.9); its row (seed, decks, result) is kept.
-//!  - a game record's detail, once folded into the card statistics' totals (R1044001); its id, source,
-//!    mode, patch and time are kept.
-//!  - a spend's idempotency key and kept answer (R2124000).
-//!  - an expired private lobby, started or not (SPEC §9.5, §13.9, R3730004). Reads already answer 404 for it.
-//!  - a replay share whose match holds no action-log row, in a step right after the purge (`purge_shares`,
-//!    R4390001).
-//!  - a cancelled queue ticket (left, unheard from for `QUEUE_TICKET_STALE_MS`, or cleared at a match end)
-//!    in a step of its own (`purge_tickets`, R4446000). A queued ticket and a claimed one stay.
-//!  - a shipped version's card totals once it falls before the run the statistics' snapshot keeps as filed:
-//!    rolled up into one row per play version and a thin row of its breakdowns, then deleted, right after
-//!    the records are folded and refiled (`api::stats::roll_up_totals`, R5368000). No figure changes but
-//!    a dev account's older patch's swing figures and choices, which the ruling names.
-//!
-//! In Postgres it is one call to `app.purge_expired_rows` (migration 0013, with 0029's third cutoff and
-//! 0041's fourth). A practice seed is a step of its own, after the sweep of unsettled claims: every
-//! account's lapsed unclaimed or settled seeds (`api::practice::purge_lapsed`, R4317001).
+//!  - `code_attempts` past `CODE_ATTEMPT_WINDOW_SECONDS`;
+//!  - a finished match's action log (its replay then answers 410, a daily game opens as its result: §9.13,
+//!    R3934000) and play telemetry (R1442); its result row is kept;
+//!  - a chat message and its reports (SPEC S7, B53);
+//!  - a finished co-op match's action log (§13.9);
+//!  - a game record's detail once folded into the totals (R1044001);
+//!  - a spend's idempotency key (R2124000);
+//!  - an expired private lobby (§9.5, §13.9, R3730004);
+//!  - in steps of their own: orphaned replay shares (`purge_shares`, R4390001), cancelled queue tickets
+//!    (`purge_tickets`, R4446000), lapsed practice seeds (`api::practice::purge_lapsed`, R4317001), and an
+//!    old version's card totals, rolled up first (`api::stats::roll_up_totals`, R5368000).
 
 use std::sync::Arc;
 use std::time::Duration;

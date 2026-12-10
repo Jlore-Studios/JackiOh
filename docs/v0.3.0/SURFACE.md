@@ -365,6 +365,9 @@ for state, views and events; the server's tests prove it for REST and WebSocket 
   `crates/server/tests/export_config.rs` writes `apps/web/src/wire/serverConfig.ts` (every constant of
   `apps/server/src/config.ts` that a file under `apps/web/src` or `e2e/` imports today; part 18 lists
   them). Each line is `export const NAME = <JSON value>;`. Same diff check.
+- **The site Worker's list of the server's routes is generated** (R6003000): `crates/server/tests/export_routes.rs`
+  writes `apps/edge/src/serverRoutes.ts` from the router's `ROUTES` and `SOCKET_PATHS`, and fails when the
+  committed file differs, so the Worker never wakes the server for a path it does not route.
 
 ### 5.2 The state hash
 
@@ -817,7 +820,7 @@ keeps behind its opaque `EngineState` brand.
     // call ∈ validateDeck | validateTrio | validateLoadout | checkDeckDraft | checkTrioDraft | checkImportRoom | trioConflicts | normalizeName;
     // the input and output are those TS functions' argument and result, as JSON
 #[wasm_bindgen] pub fn constants() -> String;
-    // one flat object of every rules, AI and run number a client reads (#3093): AI_BUDGET, AI_GATE_BUDGET, SHADOW_BAN_IDS, FIXTURE_BANNED_IDS, AI_DECK (practice, the tutorial harness, the lean toggle, R1370, and their tests),
+    // one flat object of every rules, AI and run number a client reads (#3093): AI_BUDGET, AI_GATE_BUDGET, SHADOW_BAN_IDS, FIXTURE_BANNED_IDS, FIXTURE_GATED_SETS, AI_DECK (practice, the tutorial harness, the lean toggle, R1370, and their tests),
     // RUN (run_constants's object) and each constant of engineConfig.ts (§5.1) under its own name (DECK_SIZE, …), so a host that is not the web restates none (CLAUDE.md rule 9)
 #[wasm_bindgen] pub fn find_instance(state_json: &str, instance_id: &str) -> String;  // CardInstance JSON or "null" (state.rs's find_instance)
 #[wasm_bindgen] pub fn combat_forecast(state_json: &str, seat: &str) -> String;      // R3100000: CombatForecast { attacks: AttackForecast[], lethal } (query.rs's combat_forecast): what each attack `seat` may declare would do, as the board shows it, for the tutorial's coach; the browser and C modules bind it
@@ -960,6 +963,7 @@ db/fake.rs     (part 20) ← src/api/memory-stores.ts + e2e-store.ts: one free f
 db/migrate.rs  (part 20) ← src/db/migrate.ts
 cli/<x>.rs     (part 20) ← src/db/{seed-catalog,mint-code,seed-accounts,season-start,card-stats,import-dev-records}.ts
 daily/<x>.rs   (#3727, SPEC §9.13) daily games over plain HTTPS, no actor: games (read, act, settle, list), invites (challenges, seeks), notify (sweep, email, settings), webpush (RFC 8291, RFC 8292)
+runs.rs        (#6027, R6027000) POST /api/runs/finished: a finished Dungeon run's or Assault attempt's count in run_daily, and its store (pg and fake)
 ```
 
 A daily game's boundary (#3727) is plain HTTPS, so a client with no socket and no engine (a Roblox
@@ -1410,3 +1414,4 @@ Holes the Wave 2 reconcilers found, each settled once and applied to the code (`
 - **§9.11, a Call to Chaos entry's statistics group (issue #5698, R5698000):** `ChaosEffectDef` gains `group: ChaosGroup` (`Golem`, `More`, `Other`, `Unique`, serialized camelCase), set on every entry of every table, the engine's and Scape's (S #151); `Script` gains `chaos_table: Option<&'static [ChaosEffectDef]>`, set by each edition's script on both faces and dropped by a fusion, which `subsystems::chaos_table_of` reads from the registry; `wire::stats::rolled_figures` takes the card's id and a table lookup, and `RolledFigures` gains `relevant`, `group` and `unique`. No game reads any of it, so old games hash the same.
 - **§9.11, a card's traits on /stats (issue #5694, R5694000–R5694002):** `catalog` gains `is_x_cost_card`, `is_choose_one_card`, `rolls_a_die`, `rolls_dice_or_coins`, `casts_call_to_chaos` and `has_several_outcomes`; `wire::stats` gains `CardTrait` (`xCost`, `embiggen`, `chooseOne`, `callToChaos`, `diceAndCoins`, `multipleOutcomes`, `oneOutcome`, `choices`, `outputs`, `outcomes`; the web's generated `CardTrait.ts`) and `card_traits`, a definition's text traits. `GET /api/stats/cards`'s card and Created rows gain `traits`, the text's and the card's Extended stats sections', and its `cost` filter takes `x`, which lists the X-cost cards and moves them off every number. No game reads any of it, so old games hash the same.
 - **§4.1 / §9.9, a Unit's own kept sickness read ahead (issue #5745, R5745000):** `combat::stays_sick`, the part of `is_sick` a card's text keeps (R5237004), is now `pub`, so the AI reads it for a side's next turn. No state, view or wire shape changes; every game plays and hashes as before.
+- **§3.2 / §6.3, a summon's whole fit (issue #5966, R5966000):** the prelude re-exports `giga::summon_lands_for` (a fresh definition's fit, a GIGA's four zones when it would enter GIGA), `giga::card_summon_lands` (a card's own, as it stands) and `giga::pool_summon_lands` (a random pool's, before any draw), which the summoning Activates, Bear Honeypot and Wardrum's glow now read; `draw::room_to_cast` asks for a GIGA fit of a Unit that would enter GIGA. No state, view or wire shape changes; without FvH #100's lasting GIGA every game plays and hashes as before.

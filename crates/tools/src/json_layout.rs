@@ -1,15 +1,13 @@
-//! R5289000: the card data JSON laid out a record per line. `layout(json, depth)` writes the JSON text
-//! `json` so that each container nested less than `depth` deep opens and closes on lines of its own, with
-//! each of its members on a line of its own (`"key": value`, two spaces a level), when it is the root
-//! and not empty, or when it holds an object or an array; any other container, every record at `depth`
-//! among them, is written compact on its member's line. So `"unset": [...]` in a delta, which holds only
-//! strings, stays on one line. The text ends with a newline.
+//! R5289000: the card data JSON laid out a record per line. `layout(json, depth)` writes `json` so that
+//! each container nested less than `depth` deep opens and closes on lines of its own, one member per line
+//! (`"key": value`, two spaces a level), when it is the root and not empty, or holds an object or an array;
+//! any other container, every record at `depth` among them, is compact on its member's line. So
+//! `"unset": [...]` in a delta, holding only strings, stays on one line. The text ends with a newline.
 //!
-//! Only white space outside strings changes, so the value and key order are kept: every number,
-//! escape and key is copied as the input wrote it. `apps/web/scripts/json-layout.mjs` is its copy for
-//! the voice manifest, which a JavaScript script writes; its test holds the two to the same bytes.
-//! `crates/tools/tests/export_card_text.rs` includes this file by `#[path]`, so it holds `layout` and
-//! its private helpers alone.
+//! Only white space outside strings changes: numbers, escapes and keys are copied as written.
+//! `apps/web/scripts/json-layout.mjs` is its copy for the voice manifest; its test holds the two to the same
+//! bytes. `crates/tools/tests/export_card_text.rs` includes this file by `#[path]`, so it holds `layout`
+//! and its private helpers alone.
 
 const INDENT: &str = "  ";
 
@@ -29,7 +27,6 @@ fn closes(token: &str) -> bool {
     matches!(token, "}" | "]")
 }
 
-/// Each mark, each string whole (its escapes kept), each other literal; white space dropped.
 fn tokens(json: &str) -> Vec<&str> {
     let mut tokens = Vec::new();
     let mut chars = json.char_indices().peekable();
@@ -69,11 +66,9 @@ fn new_line(out: &mut String, level: usize) {
     out.push_str(&INDENT.repeat(level));
 }
 
-/// `json` laid out a record per line, its records `depth` levels down (the module's rule).
 pub fn layout(json: &str, depth: usize) -> String {
     let list = tokens(json);
     let mut out = String::with_capacity(json.len());
-    // For each container open at this token, whether it is laid out a member per line.
     let mut open: Vec<bool> = Vec::new();
     for (at, token) in list.iter().enumerate() {
         let rest = &list[at + 1..];

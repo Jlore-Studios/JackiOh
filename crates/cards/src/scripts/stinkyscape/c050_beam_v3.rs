@@ -122,14 +122,10 @@ pub fn script_v0_5_11() -> CardScripts {
 mod tests {
     use super::*;
     use crate::stinkyscape_family as fam;
-    use crate::{built_starship, launch_starship, weapon_board};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const DAMAGE: i32 = 2;
     const RADIANT_DAMAGE: i32 = 4;
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
     /// R3291000: an ability's id, and its `printed_on` card and face.
     type Sourced = (String, Option<(String, Option<bool>)>);

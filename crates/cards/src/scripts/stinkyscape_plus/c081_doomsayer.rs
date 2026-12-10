@@ -33,12 +33,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, next_turn_of, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
     const UNIT: &str = "stand-in (1) 2/3";
 
     fn game(seed: &str, radiant: bool) -> Scenario {
@@ -107,6 +103,31 @@ mod tests {
             );
             assert!(added(&s).is_empty());
         }
+
+        #[test]
+        fn r3539002_a_dormant_card_on_its_side_is_exiled_with_the_board() {
+            crate::register_all();
+            for radiant in [false, true] {
+                let mut s = scenario(json!({
+                    "seed": "doomsayer-dormant",
+                    "p1": {
+                        "field": [{ "def": ID, "radiant": radiant }, { "def": UNIT, "slumber": {} }],
+                        "library": filler(10),
+                    },
+                    "p2": { "field": [UNIT], "library": filler(10) },
+                }));
+                for player in [P1, P2] {
+                    s.state_mut().players[player].auto_end_turn = Some(false);
+                }
+                let dormant = s.unit_at(P1, 2);
+                assert!(dormant.slumber.is_some(), "setup: the second Unit is Dormant");
+                next_turn_of(&mut s, P1);
+                // Dormant is no shelter: it goes to exile with the rest of the board, not to the graveyard.
+                s.expect_in_zone(&dormant, "exile");
+                assert!(s.unit(P1, 2).is_none(), "radiant {radiant}");
+                assert!(s.pile(P1, "graveyard").is_empty(), "radiant {radiant}");
+            }
+        }
     }
 
     mod radiant {
@@ -126,6 +147,18 @@ mod tests {
                 assert!(pool.contains(&made[0].def_id));
                 assert!(made[0].radiant, "seed {n}: {} is Radiant", made[0].def_id);
             }
+        }
+
+        #[test]
+        fn radiant_doomsayer_exiles_only_its_own_side() {
+            crate::register_all();
+            let mut s = game("doomsayer-radiant-sides", true);
+            let theirs = s.unit_at(P2, 1).id;
+            next_turn_of(&mut s, P1);
+            assert!((1..=5).all(|lane| s.unit(P1, lane).is_none()));
+            // The enemy's Unit stays where it stood, and nothing of theirs went to exile.
+            assert_eq!(s.unit_at(P2, 1).id, theirs);
+            assert!(s.pile(P2, "exile").is_empty());
         }
     }
 }

@@ -1,4 +1,5 @@
-//! Circle Back Next Q (S++ #9): face-up permanents go Dormant.
+//! SPEC §8.15 S++ #9 Circle Back Next Q (R3556000).
+//! Face-up permanents go Dormant.
 
 use jackioh_engine::prelude::*;
 
@@ -29,11 +30,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     const UNIT: &str = "stand-in (1) 2/2";
     const FIELD_SPELL: &str = "stand-in (2) Field Spell";
@@ -81,7 +80,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b23_every_unit_and_face_up_permanent_on_both_sides_goes_dormant_for_3_turns() {
+        fn r3556000_every_unit_and_face_up_permanent_on_both_sides_goes_dormant_for_3_turns() {
             let s = cast(false);
             for player in [P1, P2] {
                 for card in permanents(&s, player) {
@@ -92,7 +91,7 @@ mod tests {
         }
 
         #[test]
-        fn b23_face_down_cards_are_passed_by() {
+        fn r3556000_face_down_cards_are_passed_by() {
             let s = cast(false);
             for player in [P1, P2] {
                 assert!(
@@ -103,7 +102,7 @@ mod tests {
         }
 
         #[test]
-        fn b23_a_unit_wakes_at_its_controllers_third_turn_start() {
+        fn a_unit_wakes_at_its_controllers_third_turn_start() {
             let mut s = cast(false);
             let theirs = s.unit_at(P2, 1).id;
             for _ in 0..TURNS {
@@ -113,7 +112,7 @@ mod tests {
         }
 
         #[test]
-        fn b23_it_does_not_wake_before_its_controllers_third_turn_start() {
+        fn it_does_not_wake_before_its_controllers_third_turn_start() {
             let mut s = cast(false);
             let theirs = s.unit_at(P2, 1).id;
             for _ in 0..TURNS - 1 {
@@ -125,14 +124,14 @@ mod tests {
         }
 
         #[test]
-        fn b23_a_card_dormant_already_keeps_its_countdown() {
+        fn r3556000_a_card_dormant_already_keeps_its_countdown() {
             let mut s = board(false, json!({ "def": UNIT, "slumber": { "turns": 1 } }));
             s.play(ID, json!({}));
             assert_eq!(slumber_turns_of(&s.unit_at(P2, 1)), Some(1));
         }
 
         #[test]
-        fn b23_reads_its_turns_param() {
+        fn reads_its_turns_param() {
             let mut s = board(false, json!(UNIT));
             set_param(s.card_mut(ID), "turns", 2);
             s.play(ID, json!({}));
@@ -148,7 +147,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b23_only_the_enemys_units_and_face_up_permanents_go_dormant() {
+        fn r3556000_only_the_enemys_units_and_face_up_permanents_go_dormant() {
             let s = cast(true);
             for card in permanents(&s, P2) {
                 let def_id = &card.def_id;
@@ -157,7 +156,7 @@ mod tests {
         }
 
         #[test]
-        fn b23_your_own_units_and_permanents_stay_awake() {
+        fn your_own_units_and_permanents_stay_awake() {
             let s = cast(true);
             for card in permanents(&s, P1) {
                 let def_id = &card.def_id;
@@ -166,7 +165,7 @@ mod tests {
         }
 
         #[test]
-        fn b23_face_down_enemy_cards_are_passed_by() {
+        fn r3556000_face_down_enemy_cards_are_passed_by() {
             let s = cast(true);
             assert!(!is_slumbering(&set_trap(&s, P2)));
         }

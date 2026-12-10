@@ -23,19 +23,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const FILLER: &str = "core-005"; // Stockpile
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FREEBIE: &str = "core-010"; // Rapid Replenish
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const FLOOD: &str = "core-017"; // Flood
+    const FREEBIE: &str = "core-010";
 
     /// p1 plays Yuma beside a vanilla Unit, holding `mine`, p2 holding `theirs`, then ends the turn.
     fn offered(radiant: bool, seed: &str, mine: Value, theirs: Value) -> Scenario {
@@ -123,10 +113,20 @@ mod tests {
         let me = s.card(ID).clone();
         assert!(!has_keyword(&s.stats(&me).keywords, KeywordKind::StarshipPiece));
         // The testkit's `pick` named in full: this module's own `pick` answers prompts.
-        s.play(HIT_JOB, json!({ "targets": jackioh_engine::testkit::pick::instance(&me) }));
+        s.play(
+            HIT_JOB,
+            json!({ "targets": jackioh_engine::testkit::pick::instance(&me) }),
+        );
         s.expect_in_zone(&me, "graveyard");
-        assert!(dormant_starship_of(s.state(), P1).is_none(), "no Dormant Starship");
-        assert!(!s.events().iter().any(|event| matches!(event, GameEvent::StarshipFused { .. })));
+        assert!(
+            dormant_starship_of(s.state(), P1).is_none(),
+            "no Dormant Starship"
+        );
+        assert!(
+            !s.events()
+                .iter()
+                .any(|event| matches!(event, GameEvent::StarshipFused { .. }))
+        );
     }
 
     #[test]
@@ -139,7 +139,7 @@ mod tests {
     }
 
     #[test]
-    fn r1877001_radiant_is_a_2_6_with_lucky_1_carried_into_the_offer() {
+    fn r1877001_r6216000_radiant_is_a_4_6_with_lucky_1_carried_into_the_offer() {
         let mut s = scenario(json!({
             "seed": "yuma-radiant",
             "p1": { "hand": [{ "def": ID, "radiant": true }, FILLER], "field": [VANILLA], "library": filler(8), "mana": 10 },
@@ -148,7 +148,7 @@ mod tests {
         s.play(ID, json!({ "zone": 2 }));
         let me = s.unit(P1, 2).expect("Yuma").id;
         let stats = s.stats(me.as_str());
-        assert_eq!((stats.attack, stats.health), (2, 6));
+        assert_eq!((stats.attack, stats.health), (4, 6));
         assert_eq!(lucky_on(s.state(), s.card(me.as_str())), 1);
         assert_eq!(
             s.state().delayed[0].resume.data.get(TRADE_OFFER_LUCKY_KEY),
@@ -158,7 +158,11 @@ mod tests {
         let s = offered(false, "yuma-base", json!([FILLER]), json!([VANILLA]));
         assert!(
             s.state().pending.is_some()
-                && !s.state().delayed.iter().any(|offer| offer.resume.data.contains_key(TRADE_OFFER_LUCKY_KEY)),
+                && !s
+                    .state()
+                    .delayed
+                    .iter()
+                    .any(|offer| offer.resume.data.contains_key(TRADE_OFFER_LUCKY_KEY)),
             "the base face carries none"
         );
     }

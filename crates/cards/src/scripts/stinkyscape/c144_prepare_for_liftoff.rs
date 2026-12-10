@@ -56,15 +56,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use crate::launch_starship;
     use jackioh_engine::prelude::{STARSHIP_LAUNCH_COST, dormant_starship_of, launch_cost, starship_pieces_of};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
     use jackioh_engine::{is_tradable, trades_left};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds
-    const HIT_JOB: &str = "core-016"; // Hit Job
     const FEELINGS: &str = "classic-032"; // Felinor Feelings: steals an enemy Unit
     const COMMANDER: &str = "stinkyscape-137"; // Starfleet Commander: launches the Starship
 

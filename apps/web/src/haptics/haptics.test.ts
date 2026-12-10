@@ -15,6 +15,7 @@ import {
   sharedHaptics,
   resetTapHapticsForTests,
   tapHaptic,
+  vibrationSupported,
 } from "./haptics.ts";
 import {
   DEFAULT_HAPTICS_SETTINGS,
@@ -83,6 +84,17 @@ describe("R669 haptics", () => {
     expect(() => {
       createHaptics({ vibrate: null }).onEvent(played("p1"), view);
     }).not.toThrow();
+  });
+
+  it("R6125000 the rope moment buzzes its short pattern through the shared gates", () => {
+    const vibrate = vi.fn((_pattern: number[]) => true);
+    const haptics = createHaptics({ vibrate, now: () => 1000, reducedMotion: () => false });
+    haptics.moment("rope");
+    expect(vibrate.mock.calls).toEqual([[[...HAPTIC_PATTERNS.rope]]]);
+    expect(HAPTIC_PATTERNS.rope).toHaveLength(1);
+    writeHapticsSettings({ vibration: false });
+    createHaptics({ vibrate, now: () => 5000, reducedMotion: () => false }).moment("rope");
+    expect(vibrate).toHaveBeenCalledTimes(1);
   });
 
   it("R669 a vibrate that throws is swallowed", () => {
@@ -394,5 +406,37 @@ describe("R3346000 a heavy play's buzz", () => {
     expect(() => {
       createHaptics({ vibrate: null }).onEvent(playedFor("p2", 9), view);
     }).not.toThrow();
+  });
+});
+
+describe("vibrationSupported", () => {
+  it("returns false where navigator.vibrate is missing", () => {
+    const descriptor = Object.getOwnPropertyDescriptor(navigator, "vibrate");
+    if ("vibrate" in navigator) Reflect.deleteProperty(navigator, "vibrate");
+    if ("vibrate" in navigator) Object.defineProperty(navigator, "vibrate", { configurable: true, value: undefined });
+    try {
+      expect(vibrationSupported()).toBe(false);
+    } finally {
+      if ("vibrate" in navigator) Reflect.deleteProperty(navigator, "vibrate");
+      if (descriptor !== undefined) Object.defineProperty(navigator, "vibrate", descriptor);
+    }
+  });
+
+  it("returns true where navigator.vibrate is a function", () => {
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vi.fn(() => true) });
+    try {
+      expect(vibrationSupported()).toBe(true);
+    } finally {
+      Reflect.deleteProperty(navigator, "vibrate");
+    }
+  });
+
+  it("returns false where navigator is undefined", () => {
+    try {
+      vi.stubGlobal("navigator", undefined);
+      expect(vibrationSupported()).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

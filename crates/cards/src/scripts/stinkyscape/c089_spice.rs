@@ -60,16 +60,13 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::{cast, discard_random, gain_market_credits};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{card_def, filler, run_as, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
     const OPENING_CREDITS: i32 = 10;
     /// A Rare Resource, for comparing ranges (R1861000).
-    const GELLIUM: &str = "stinkyscape-t-gellium"; // Gellium
+    const GELLIUM: &str = "stinkyscape-t-gellium";
 
     fn spice(seed: &str, radiant: bool) -> Scenario {
         scenario(json!({

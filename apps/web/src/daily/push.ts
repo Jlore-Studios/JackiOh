@@ -100,16 +100,18 @@ export async function disablePush(): Promise<void> {
 }
 
 /**
- * At sign-out, before the session goes: the server forgets this device's subscription (sent with the
- * session's token, outliving the page), and the browser drops it. A failure changes nothing: the server
- * also drops a subscription its push service says is gone.
+ * At sign-out, before the session goes: the browser drops this device's subscription, and the returned
+ * sender has the server forget it with the token sign-out is about to revoke (renewed first when expired,
+ * R194), outliving the page. A failure changes nothing: the server also drops one its push service says is gone.
  */
-export function forgetPushOnSignOut(token: string): void {
+export function forgetPushOnSignOut(): (token: string) => void {
   const endpoint = getStored(DAILY_PUSH_ENDPOINT_KEY);
-  if (endpoint === null) return;
+  if (endpoint === null) return () => undefined;
   removeStored(DAILY_PUSH_ENDPOINT_KEY);
-  void deletePushSubscriptionAs(token, endpoint).catch(() => undefined);
   void currentSubscription()
     .then((subscription) => subscription?.unsubscribe())
     .catch(() => undefined);
+  return (token) => {
+    void deletePushSubscriptionAs(token, endpoint).catch(() => undefined);
+  };
 }

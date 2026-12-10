@@ -1,13 +1,13 @@
 //! The combat-only reads in the AI's trade checks (#1094): the move order's winning trades
-//! (`candidate_actions`) and the opponent's reply (`simulate_reply`) read a combat the way
-//! `resolve_combat` does (SPEC §4.3–§4.4): the attacker's strike on a Unit adds the board's combat-only
-//! attack bonus and its Poisonous (`attack_mod_for`; M #52 Economic Anxiety, R1120) and is multiplied
-//! across its own lane (`lane_multiplier_for`; M #97.5 Bunker, R1283), and the strike back is the
-//! defender's attack times its own multiplier, never bonused.
+//! (`candidate_actions`) and the opponent's reply (`simulate_reply`) read a combat as `resolve_combat` does
+//! (SPEC §4.3–§4.4): the attacker's strike on a Unit adds the board's combat-only attack bonus and its
+//! Poisonous (`attack_mod_for`; M #52 Economic Anxiety, R1120) and is multiplied across its own lane
+//! (`lane_multiplier_for`; M #97.5 Bunker, R1283), and the strike back is the defender's attack times its
+//! own multiplier, never bonused.
 //!
-//! The cards: Mr. Vanilla 4/4 Human, Big Felinor 3/10 Felinor, Genn 14/14 untagged, Economic Anxiety
-//! (+3 while attacking a Unit that shares no tag; Radiant: the controller's Units only, with
-//! Poisonous) and Bunker 5/10, Armor 3, Can't attack, First Strike, 3× on the Unit across its lane.
+//! The cards: Mr. Vanilla 4/4 Human, Big Felinor 3/10 Felinor, Genn 14/14 untagged, Economic Anxiety (+3
+//! while attacking a Unit sharing no tag; Radiant: the controller's Units only, with Poisonous) and Bunker
+//! 5/10, Armor 3, Can't attack, First Strike, 3× on the Unit across its lane.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -26,7 +26,6 @@ fn board(setup: Value) -> GameState {
     scenario(setup).state().clone()
 }
 
-/// Turns `player`'s Economic Anxiety to its Radiant face (`SideSetup.backrow` takes no `radiant`).
 fn make_radiant(state: &mut GameState, player: PlayerId) {
     let id = state.players[player]
         .backrow
@@ -41,7 +40,6 @@ fn make_radiant(state: &mut GameState, player: PlayerId) {
 mod move_order {
     use super::*;
 
-    /// Where `candidate_actions` puts the AI's attack on the enemy's only unit and its first play.
     fn places(state: &GameState) -> (usize, usize) {
         let target = active_units_of(state, HUMAN)[0].id.clone();
         let actions = candidate_actions(state, AI, Prices::NONE);
@@ -56,9 +54,9 @@ mod move_order {
         (attack, play)
     }
 
-    /// Big Felinor into Mr. Vanilla, Economic Anxiety in the AI's backrow when `anxiety`: a Felinor
-    /// and a Human share no tag, so the bonus makes the 3 a 6 that kills, and the strike back of 4
-    /// leaves the 3/10 standing.
+    /// Big Felinor into Mr. Vanilla, Economic Anxiety in the AI's backrow when `anxiety`: a Felinor and a
+    /// Human share no tag, so the bonus makes the 3 a 6 that kills, and the strike back of 4 leaves the
+    /// 3/10 standing.
     fn felinor_into_vanilla(anxiety: bool) -> GameState {
         let backrow: Vec<&str> = if anxiety { vec![ANXIETY] } else { vec![] };
         board(json!({
@@ -80,9 +78,8 @@ mod move_order {
         assert!(attack > play, "the chip at {attack}, the first play at {play}");
     }
 
-    /// Mr. Vanilla into Big Felinor behind Economic Anxiety: 4 + 3 is short of the 3/10's health,
-    /// so only the Radiant face's Poisonous makes it a kill; the strike back of 3 leaves the 4/4
-    /// standing either way.
+    /// Mr. Vanilla into Big Felinor behind Economic Anxiety: 4 + 3 is short of the 3/10's health, so only the
+    /// Radiant face's Poisonous kills; the strike back of 3 leaves the 4/4 standing either way.
     #[test]
     fn the_radiant_faces_poisonous_makes_a_kill_ahead_of_the_plays() {
         for (radiant, ahead) in [(true, true), (false, false)] {
@@ -103,8 +100,8 @@ mod move_order {
         }
     }
 
-    /// Genn into the enemy's Bunker in lane 1: 14 − 3 kills the 5/10 from any lane, and Genn
-    /// survives the Bunker's 5 back from another lane but not its 15 across its own.
+    /// Genn into the enemy's Bunker in lane 1: 14 − 3 kills the 5/10 from any lane, and Genn survives the
+    /// Bunker's 5 back from another lane but not its 15 across its own.
     #[test]
     fn a_trade_into_a_bunkers_lane_strike_waits_behind_the_plays() {
         for (lane, ahead) in [(1, false), (2, true)] {
@@ -128,7 +125,6 @@ mod reply {
 
     const TURN: i32 = 9;
 
-    /// p1's turn 9 with vanilla libraries on both sides, ended through the reducer: p2's turn 10.
     fn handed_over(p1: Value, p2: Value) -> GameState {
         register_cards();
         let mut options =
@@ -153,8 +149,8 @@ mod reply {
     }
 
     /// The AI's Mr. Vanilla behind its Economic Anxiety, facing Big Felinor: the base face bonuses the
-    /// enemy's attacker too, so its 3 + 3 kills the 4/4 and survives the 4 back, worth more than 3 to
-    /// the face; the Radiant face bonuses only its controller's Units, so the enemy goes face.
+    /// enemy's attacker too, so its 3 + 3 kills the 4/4 and survives the 4 back; the Radiant face bonuses
+    /// only its controller's Units, so the enemy goes face.
     #[test]
     fn the_reply_takes_the_kill_the_base_bonus_gives_the_enemy_and_not_the_radiant_one() {
         for (radiant, kills) in [(false, true), (true, false)] {
@@ -172,8 +168,8 @@ mod reply {
         }
     }
 
-    /// The AI's Bunker in Defense Position (its Taunt and Armor 4, §4.1) in lane 1, facing Genn in
-    /// lane `genn_lane`: 14 − 4 kills the 5/10, so the Taunt leaves Genn that one attack.
+    /// The AI's Bunker in Defense Position (its Taunt and Armor 4, §4.1) in lane 1, facing Genn in lane
+    /// `genn_lane`: 14 − 4 kills the 5/10, so the Taunt leaves Genn that one attack.
     fn genn_at_a_bunker(genn_lane: i32) -> GameState {
         handed_over(
             json!({ "field": [{ "def": BUNKER, "lane": 1, "position": "DEF" }] }),
@@ -181,8 +177,8 @@ mod reply {
         )
     }
 
-    /// Across its lane the Bunker strikes first for 5 × 3 = 15 and Genn falls before it lands: the
-    /// trade is a loss, so the reply ends its turn instead.
+    /// Across its lane the Bunker strikes first for 5 × 3 = 15 and Genn falls before it lands: a loss, so the
+    /// reply ends its turn instead.
     #[test]
     fn the_reply_does_not_walk_into_a_bunkers_lane_strike() {
         let after = reply(&genn_at_a_bunker(1));

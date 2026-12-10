@@ -52,16 +52,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::filler;
     use crate::stinkyscape_family as fam;
 
     const AMPLIFIER: &str = "stinkyscape-038";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const CLEAVER: &str = "classic-073"; // Nurse Cleaver
+    const CLEAVER: &str = "classic-073";
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5)
 
     fn buffed_on(s: &Scenario, id: &str) -> usize {

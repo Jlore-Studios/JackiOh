@@ -68,19 +68,14 @@ pub fn script_v0_6_9j() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::*;
     use jackioh_engine::testkit::{Scenario, cursor_where};
 
-    use crate::{filler, scenario, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const TYLANNT: &str = "stinkyscape-006"; // Tylannt
+    const TYLANNT: &str = "stinkyscape-006";
     const CHEAP: &str = "stand-in (1) 1/1";
     const DEAR: &str = "stand-in (5) 5/5";
-    const HIT_JOB: &str = "core-016"; // Hit Job
     /// A Field Spell printing Dormant (R3556000).
-    const DOME: &str = "stinkyscapeplus-063"; // Overdrive Dome
+    const DOME: &str = "stinkyscapeplus-063";
 
     fn death_takes(seed: &str, radiant: bool, enemies: Value) -> Option<String> {
         let mut s = weapon_board(
@@ -226,7 +221,7 @@ mod tests {
     /// No card gives Luck since R3140000, so Feng Shui's kept v0.5.11r script lends it.
     #[test]
     fn r3567005_its_controllers_luck_draws_again_and_keeps_the_dearer_permanent() {
-        const FENG_SHUI: &str = "meditative-040"; // Feng Shui
+        const FENG_SHUI: &str = "meditative-040";
         crate::under_kept(FENG_SHUI, crate::scripts::meditative::c040_feng_shui::script_v0_5_11o(), || {
             let taken = death_takes_drawing(false, json!([FENG_SHUI]), [CHEAP, DEAR], (0, 1));
             assert_eq!(taken, Some(DEAR.to_string()), "the second draw, the dearer, is kept");

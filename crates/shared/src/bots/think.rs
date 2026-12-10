@@ -1,7 +1,7 @@
 //! How long a ladder bot thinks before a move (SPEC §9.12, R1452, R639000): a human-paced wait drawn from
 //! R1442's fitted think times for the kind of move, scaled by the bot's speed and bounded by its acting
-//! clock (R79). The match host's machine draws it (`host/duel.rs`) from the bot's own timing stream when
-//! the host answers a `decide` with the move, and sets the timer that plays it; nothing here sleeps.
+//! clock (R79). The match host's machine draws it (`host/duel.rs`) from the bot's own timing stream;
+//! nothing here sleeps.
 
 use jackioh_engine::{ActionType, Rng};
 
@@ -13,8 +13,8 @@ use crate::config::{
     THINK_LETHAL_SHIFT, THINK_TIME_FITS, ThinkTimeFit, ThinkTimePrior,
 };
 
-/// R639000: parameters for drawing think time: action kind, first-in-turn flag,
-/// legal action count (R1442), and lethal status.
+/// R639000: parameters for drawing think time: action kind, first-in-turn flag, legal action count
+/// (R1442), and lethal status.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ThinkFor {
     pub action_kind: ActionType,
@@ -23,7 +23,7 @@ pub struct ThinkFor {
     pub lethal: bool,
 }
 
-/// R1452, R639000: model parameters for think-time distribution (fits, priors, complexity slope, lethal shift).
+/// R1452, R639000: model parameters for think-time distribution.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ThinkModel<'a> {
     pub fits: &'a [ThinkTimeFit],
@@ -51,9 +51,9 @@ pub fn decision_deadline_ms(clock_left_ms: Option<i64>) -> i64 {
     }
 }
 
-/// R1452, R639000: draws think time in ms from log-normal fits/priors adjusted for action complexity
-/// and lethal status. Scaled by bot speed and clamped within `[BOT_THINK_MIN_MS, BOT_THINK_MAX_MS]`
-/// and remaining clock less `BOT_CLOCK_MARGIN_MS`.
+/// R1452, R639000: draws think time in ms from log-normal fits/priors adjusted for action complexity and
+/// lethal status, scaled by bot speed and clamped within `[BOT_THINK_MIN_MS, BOT_THINK_MAX_MS]` and the
+/// remaining clock less `BOT_CLOCK_MARGIN_MS`.
 pub fn think_ms(
     rng: &mut Rng,
     think: &ThinkFor,

@@ -160,7 +160,7 @@ pub async fn keep<T: Serialize>(
     Ok(())
 }
 
-/// R2124000: deletes every key written `IDEMPOTENCY_KEY_TTL_HOURS` ago or more, in one transaction;
+/// R2124000: deletes every key written more than `IDEMPOTENCY_KEY_TTL_HOURS` ago, in one transaction;
 /// answers how many. The retention loop runs it.
 pub async fn sweep_expired(app: &App) -> Result<u64, StoreError> {
     let mut tx = app.db.begin(None).await?;

@@ -37,14 +37,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{DRONE, ID};
-    use crate::scenario;
 
     const PRIME: &str = "infiniteassault-235"; // The Prime Generator: a Commander, no Drone.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     fn summon_stats(s: &Scenario) -> Vec<(i32, i32, bool)> {
         s.state().players[P1]

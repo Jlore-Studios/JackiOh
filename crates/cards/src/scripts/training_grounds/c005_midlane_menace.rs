@@ -35,16 +35,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MENACE: &str = super::ID;
-    const BODY: &str = "core-008"; // Mr. Vanilla
-    const FILLER: &str = "core-005";
+    const BODY: &str = "core-008";
 
     fn menace(radiant: bool) -> Scenario {
         scenario(json!({

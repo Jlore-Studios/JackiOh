@@ -1,9 +1,10 @@
 //! SPEC §8.12 S+ #133 Great Paperclip Theory III (§6.3; R169, R275, R1420, R1863000, R3535000, R3565002, R5355001).
 //! Adds Daglare (S+ #133.1, the fusion of Dagger and Flare) and sets one `watch_first_plays` on its caster over
-//! the rungs (0) to (3): Daglare, Macizon, Fortnith and Sceptumbra (S+ #133.1 to #133.5, R3565002). The first
-//! time they play each, the next one up is added (R1863000). Radiant adds a Radiant Daglare (R3565002, R5355001)
-//! and every rung is Radiant. The watch's badge is the face's text (R169). "Radiant … cost card" does not
-//! narrow which plays count (R3565002; a watch only a Radiant play answers is rejected, R275).
+//! the rungs (0) to (3): Daglare, Macizon, Fortnith and Sceptumbra (S+ #133.1 to #133.4, R3565002). The first
+//! time they play each, the next one up is added, Reignclipse (S+ #133.5) last (R1863000). Radiant adds a
+//! Radiant Daglare (R3565002, R5355001) and every rung is Radiant. The watch's badge is the face's text
+//! (R169). "Radiant … cost card" does not narrow which plays count (R3565002; a watch only a Radiant play
+//! answers is rejected, R275).
 
 use jackioh_engine::effects::{WatchFirstPlaysArgs, watch_first_plays};
 use jackioh_engine::prelude::*;
@@ -67,12 +68,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
+    use crate::testing::*;
 
     fn setup(hand: Value) -> Scenario {
         let mut cards = hand.as_array().cloned().unwrap_or_default();

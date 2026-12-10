@@ -1,6 +1,5 @@
-//! The ladder bots' JSON boundary (`jackioh-wasm-core`'s `bots(call)` and `bot_decide`, #3103): every
-//! call answers what the function it names answers, over the plain records a host without row types hands
-//! over, and the bot seat's decision runs from the machine as JSON.
+//! The ladder bots' JSON boundary (`jackioh-wasm-core`'s `bots(call)` and `bot_decide`, #3103): every call
+//! answers what the function it names answers, over plain records, and the bot seat's decision runs as JSON.
 
 use std::collections::BTreeSet;
 
@@ -59,7 +58,6 @@ fn ticket(id: &str, mode: BotMode, rating: f64) -> TicketFacts {
     }
 }
 
-/// A call as a host sends it: through JSON and back.
 fn over_json(call: &BotCall) -> BotCall {
     serde_json::from_str(&serde_json::to_string(call).expect("a call serializes")).expect("a call reads back")
 }
@@ -100,7 +98,6 @@ fn the_pool_calls_answer_what_the_functions_they_name_answer() {
             ids: plan_grind(&bots, &[2000.0, 1900.0, 1850.0], BotLadder::Constructed)
         }
     );
-    // A new bot is the same draw the server's refresh makes, and its username is the host's to give.
     let call = BotCall::NewBot {
         seed: "s".to_string(),
         profile_id: "p".to_string(),
@@ -114,8 +111,8 @@ fn the_pool_calls_answer_what_the_functions_they_name_answer() {
     assert!(drawn.active_hours >= BOT_ACTIVE_HOURS_MIN);
 }
 
-/// R3049002: the deal calls lean on the win-rate table a host hands them (`winRates`), as the server's
-/// refresh hands its snapshot of the cached card stats, and on nothing when it hands none.
+/// R3049002: the deal calls lean on the win-rate table a host hands them (`winRates`), and on nothing when
+/// it hands none.
 #[test]
 fn r3049002_the_deal_calls_lean_on_the_win_rate_table_they_are_handed() {
     jackioh_cards::register_all();
@@ -124,7 +121,6 @@ fn r3049002_the_deal_calls_lean_on_the_win_rate_table_they_are_handed() {
         cards: jackioh_cards::CATALOG.clone(),
         banned: Some(Vec::new()),
     };
-    // Every other deckable card wins nine games in ten, the rest one in ten, over many games.
     let table = WinRateTable {
         patch: "test".to_string(),
         source: WinRateSource::Live,
@@ -154,7 +150,6 @@ fn r3049002_the_deal_calls_lean_on_the_win_rate_table_they_are_handed() {
             decks: leaned.clone()
         }
     );
-    // A host that hands none is not sent a key, and the deal leans on nothing.
     let none = BotCall::DrawDecks {
         seed: "lean".to_string(),
         lists: Vec::new(),
@@ -176,7 +171,6 @@ fn r3049002_the_deal_calls_lean_on_the_win_rate_table_they_are_handed() {
     assert_eq!(unleaned, draw_decks("lean", &[], &catalog, 1.0, None));
     assert_eq!(unleaned, draw_decks("lean", &[], &catalog, 0.0, None));
     assert_ne!(unleaned, leaned, "the table moved the deal");
-    // The trio's deals lean the same way.
     let trio = BotCall::DrawTrio {
         seed: "lean".to_string(),
         own: Vec::new(),
@@ -207,7 +201,6 @@ fn r3103000_the_fallback_calls_pair_a_ticket_when_it_is_due_and_a_bot_that_is_no
         now,
         hidden,
     };
-    // Hidden, a ticket waits its fallback time (15 to 40 s) before a bot may pair with it.
     assert_eq!(
         apply(over_json(&call(NOW, true))),
         BotAnswer::Due {
@@ -222,10 +215,9 @@ fn r3103000_the_fallback_calls_pair_a_ticket_when_it_is_due_and_a_bot_that_is_no
         ))),
         BotAnswer::Due { due: true }
     );
-    // R3103000: not hidden, every ticket is due the moment it is queued.
+    // R3103000: not hidden, every ticket is due at once.
     assert_eq!(apply(over_json(&call(NOW, false))), BotAnswer::Due { due: true });
 
-    // The pairing: the bot closest in rating, on schedule, free and not recent.
     let mut bots = vec![bot("far", 900.0), bot("near", 1480.0), bot("busy", 1500.0)];
     bots[2].in_match_id = Some("m".to_string());
     for bot in &mut bots {
@@ -306,8 +298,7 @@ fn the_kickoff_calls_count_the_matches_between_bots_and_the_gap_since_the_last()
     assert!(bot_match_gap_passed(&games, NOW + gap));
 }
 
-/// R1453: a hidden bot pairs with a ticket once that ticket has waited its own fallback time, drawn
-/// from its id, and not a millisecond before.
+/// R1453: a hidden bot pairs with a ticket once it has waited its fallback time, drawn from its id.
 #[test]
 fn r1453_a_tickets_fallback_time_is_its_own_drawn_from_its_id() {
     let ids = ["ticket-1", "ticket-2", "ticket-3", "ticket-4", "ticket-5"];
@@ -336,8 +327,7 @@ fn r1453_a_tickets_fallback_time_is_its_own_drawn_from_its_id() {
 /// game between two bots holds the gap before the next, never one with a person.
 #[test]
 fn r1555000_a_busy_bot_is_not_chosen_and_only_a_game_between_bots_holds_the_gap() {
-    // A bot rated at the ticket, in a match: so the ticket is not above every bot (R1555000's grinder
-    // rule), and no free bot is closer than "near".
+    // A bot rated at the ticket, in a match: the ticket is not above every bot (R1555000's grinder rule).
     let mut bots = vec![bot("far", 900.0), bot("near", 1480.0), bot("playing", 1500.0)];
     bots[2].in_match_id = Some("m".to_string());
     let choose = |busy: Vec<String>| {
@@ -395,13 +385,11 @@ fn r1555000_a_busy_bot_is_not_chosen_and_only_a_game_between_bots_holds_the_gap(
 /// Unit conversion, not configuration: an hour in milliseconds.
 const HOUR: i64 = 3_600_000;
 
-/// `n` distinct card ids: the checks below read a deck's size, not its cards.
 fn cards(n: usize) -> Vec<String> {
     (0..n).map(|k| format!("card-{k}")).collect()
 }
 
-/// R1453: a ticket's fallback time is a whole number of seconds from BOT_FALLBACK_MIN_SECONDS to
-/// BOT_FALLBACK_MAX_SECONDS: each of them is drawn for some ticket, and none outside.
+/// R1453: a ticket's fallback is whole seconds from BOT_FALLBACK_MIN_SECONDS to BOT_FALLBACK_MAX_SECONDS.
 #[test]
 fn r1453_a_fallback_time_is_drawn_from_the_min_to_the_max_seconds_both_included() {
     let drawn: BTreeSet<i64> = (0..2_000)
@@ -411,8 +399,7 @@ fn r1453_a_fallback_time_is_drawn_from_the_min_to_the_max_seconds_both_included(
     assert_eq!(drawn, every);
 }
 
-/// R1454: a bot's schedule reads the hour of the day in UTC: each hour by its number, the next day's
-/// as this one's, and the last millisecond before the epoch as the day's last hour.
+/// R1454: a bot's schedule reads the hour of the day in UTC.
 #[test]
 fn r1454_hour_of_is_the_utc_hour_of_the_day() {
     for hour in 0..BOT_HOURS_PER_DAY {
@@ -520,8 +507,7 @@ fn r1555000_above_every_bot_only_a_grinder_within_the_fair_gap_pairs() {
     assert_eq!(choose(&[closer]), None);
 }
 
-/// R1453: of the bots that may pair, the ticket takes the one closest in rating, above it or below, in
-/// whatever order the bots come; a recent opponent is passed over for the next closest.
+/// R1453: a ticket takes the closest-rated bot that may pair, above or below; a recent opponent is skipped.
 #[test]
 fn r1453_the_closest_rated_bot_pairs_and_a_recent_opponent_is_passed_over() {
     let above = bot("above", 1550.0);
@@ -543,8 +529,7 @@ fn r1453_the_closest_rated_bot_pairs_and_a_recent_opponent_is_passed_over() {
     assert_eq!(choose(&both, &["above".to_string()]), Some("below".to_string()));
 }
 
-/// A bot that may play a match between bots (R1705001): Best-of-1 decks of DECK_SIZE cards dealt for
-/// the catalog "v".
+/// A bot that may play a match between bots (R1705001): Best-of-1 decks of DECK_SIZE cards for catalog "v".
 fn decked(id: &str, rating: f64) -> BotFacts {
     let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
     BotFacts {
@@ -558,7 +543,6 @@ fn decked(id: &str, rating: f64) -> BotFacts {
     }
 }
 
-/// The ids of the two bots `choose_bot_pair` seats, the grinder first, for catalog "v" at NOW's hour.
 fn pair_of(bots: &[BotFacts], recent: &[(&str, &[&str])], busy: &[&str]) -> Option<(String, String)> {
     let recent: IndexMap<String, Vec<String>> = recent
         .iter()
@@ -573,9 +557,8 @@ fn ids(grinder: &str, opponent: &str) -> Option<(String, String)> {
     Some((grinder.to_string(), opponent.to_string()))
 }
 
-/// R1555000: a match between bots seats a grinder with the ready bot closest to it in rating, above it
-/// or below and wherever it stands among the bots: never the grinder itself, and never a bot it faced
-/// recently while another is ready.
+/// R1555000: a match between bots seats a grinder with the closest-rated ready bot, never itself or a recent
+/// opponent while another is ready.
 #[test]
 fn r1555000_a_grinder_meets_the_closest_ready_bot_it_has_not_faced() {
     let bots = [
@@ -595,9 +578,8 @@ fn r1555000_a_grinder_meets_the_closest_ready_bot_it_has_not_faced() {
     assert_eq!(pair_of(&bots, &[], &[]), ids("grinder", "faced"));
 }
 
-/// R1555000, R1454, R1705001: a match between bots seats only ready bots: not retired, on their hours,
-/// in no match, not busy, and holding decks for the catalog. Each bot at the grinder's own rating
-/// fails one of these, so the grinder meets the one far below it that fails none.
+/// R1555000, R1454, R1705001: a match between bots seats only ready bots: not retired, on their hours, in no
+/// match, not busy, holding decks for the catalog.
 #[test]
 fn r1555000_a_match_between_bots_seats_only_ready_bots() {
     let hour = hour_of(NOW);
@@ -610,7 +592,6 @@ fn r1555000_a_match_between_bots_seats_only_ready_bots() {
             retired_at: Some(NOW - 1),
             ..decked("retired", 1500.0)
         },
-        // On only for the hour after this one.
         BotFacts {
             active_from_hour: (hour + 1).rem_euclid(BOT_HOURS_PER_DAY),
             active_hours: 1,
@@ -695,13 +676,11 @@ fn the_bot_seats_decision_runs_from_the_machine_as_json() {
         host: Box::new(host),
         request,
     };
-    // The call is JSON for a host with no Rust types; the answer is the choice the machine is fed back.
     let json = serde_json::to_string(&call).expect("a decide call serializes");
     let read: DecideCall = serde_json::from_str(&json).expect("a decide call reads back");
     let choice = decide(&read, None, None).expect("a bot plays at p2");
     assert!(choice.body.is_some(), "{choice:?}");
     assert_eq!(decide(&call, None, None), Some(choice));
-    // Nobody to decide for at p1.
     let nobody = DecideCall {
         request: DecideRequest {
             home: P1,
@@ -714,8 +693,8 @@ fn the_bot_seats_decision_runs_from_the_machine_as_json() {
 
 #[test]
 fn r1834005_the_cosmetics_calls_answer_what_the_functions_they_name_answer() {
-    // A cosmetic that enough people own, long enough: the Mythic card back that drops, and the Jlorious one,
-    // which no bot may wear however widely owned (R2755000).
+    // A cosmetic enough people own, long enough: the Mythic card back that drops, and the Jlorious one,
+    // which no bot may wear (R2755000).
     let long_ago = NOW - (BOT_COSMETIC_MIN_AGE_DAYS + 30) * MS_PER_DAY;
     let widely = |cosmetic: &str| CosmeticOwners {
         cosmetic_id: cosmetic.to_string(),
@@ -734,7 +713,6 @@ fn r1834005_the_cosmetics_calls_answer_what_the_functions_they_name_answer() {
     assert_eq!(holdings, eligible(registry(), &owners, NOW));
     assert_eq!(holdings, vec![("card-back-nebula".to_string(), None)]);
 
-    // A bot that has dealt its decks and has not been dressed draws everything, as the server's refresh does.
     let deck = |first: usize| BotDeck {
         cards: (first..first + 30).map(|n| format!("core-{n:03}")).collect(),
         portrait: "vanilla".to_string(),
@@ -769,7 +747,7 @@ fn r1834005_the_cosmetics_calls_answer_what_the_functions_they_name_answer() {
             .is_some_and(|decks| decks.iter().all(|deck| deck.slots.is_some()))
     );
 
-    // Dressed and nothing due: no draw. The draw is its own JSON, so a host keeps it as it was handed back.
+    // Dressed and nothing due: no draw; the draw is its own JSON, so a host keeps it as handed back.
     let mut dressed = undressed.clone();
     dressed.cosmetics = Some(drawn.cosmetics);
     dressed.decks = vec![BotDeck {

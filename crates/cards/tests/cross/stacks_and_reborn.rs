@@ -8,6 +8,7 @@
 //!    R153), so it answers neither the death that uncovered it nor the play resolving when it resumed.
 //!    Kept against the one removal that uncovered it.
 
+use jackioh_engine::collect_events;
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
@@ -28,13 +29,7 @@ fn unit_id(g: &Scenario, player: PlayerId, lane: i32) -> Option<String> {
 }
 
 fn destroyed_ids(g: &Scenario) -> Vec<String> {
-    g.events()
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Destroyed { instance_id, .. } => Some(instance_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(g.events(), GameEvent::Destroyed { instance_id, .. } => instance_id.clone())
 }
 
 fn hits_from(events: &[GameEvent], source: &str) -> Vec<GameEvent> {
@@ -66,20 +61,11 @@ fn fixture_def(id: &str, type_: CardType, face: Value) -> CardDef {
 }
 
 fn place_on_p1_side(g: &mut Scenario, id: &str, lane: i32) -> CardInstance {
-    let mut card = new_instance(
-        g.state_mut(),
-        id,
-        PlayerId::P1,
-        Zone::Hand { player: PlayerId::P1 },
-    );
+    let mut card = new_instance(g.state_mut(), id, PlayerId::P1, Zone::Hand { player: PlayerId::P1 });
     if !place_on_field(
         g.state_mut(),
         &mut card,
-        ZoneSlot {
-            player: PlayerId::P1,
-            row: Row::Units,
-            lane,
-        },
+        ZoneSlot { player: PlayerId::P1, row: Row::Units, lane },
         Default::default(),
     ) {
         panic!("could not place the watcher");
@@ -218,9 +204,7 @@ mod r175_a_token_summoned_x_x_comes_back_through_reborn_as_that_x_x {
 fn place_watcher(g: &mut Scenario, id: &str, lane: i32, on: GameEventType) -> CardInstance {
     let script = Script {
         triggers: vec![TriggerDef::new(format!("{id}:on-{on}"), &[on], |_ctx, _event| {
-            vec![effects::damage(json_as(
-                json!({ "to": { "of": "enemyHero" }, "amount": 1 }),
-            ))]
+            vec![effects::damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 1 })))]
         })],
         ..Script::default()
     };
@@ -273,12 +257,7 @@ mod r212_r119_a_card_that_resumes_on_top_of_its_pile_did_not_see_what_uncovered_
             "p1": { "hand": [FIENDER, HIT_JOB], "mana": MANA_FOR_FIENDER_AND_HIT_JOB },
             "p2": { "field": ["core-011"], "health": 20 },
         }));
-        let watcher = place_watcher(
-            &mut g,
-            "fixture:r10-resolve-watcher",
-            1,
-            GameEventType::CardResolved,
-        );
+        let watcher = place_watcher(&mut g, "fixture:r10-resolve-watcher", 1, GameEventType::CardResolved);
         let fiender = g.card(FIENDER).clone();
         g.play(&fiender.id, json!({ "zone": 1 }));
         assert_eq!(g.state().players.p2.hero.health, 20);
@@ -295,27 +274,21 @@ mod r212_r119_a_card_that_resumes_on_top_of_its_pile_did_not_see_what_uncovered_
 
 fn place_hit_watcher(g: &mut Scenario, id: &str, lane: i32) -> CardInstance {
     let script = Script {
-        triggers: vec![TriggerDef::new(
-            format!("{id}:on-damage"),
-            &[GameEventType::Damage],
-            |ctx, event| {
-                let self_id = ctx.self_.as_ref().map(|card| card.id.clone());
-                let another = match event {
-                    GameEvent::Damage { source_id, .. } => match (source_id, &self_id) {
-                        (Some(source), Some(own)) => source != own,
-                        _ => true,
-                    },
-                    _ => false,
-                };
-                if another {
-                    vec![effects::damage(json_as(
-                        json!({ "to": { "of": "enemyHero" }, "amount": 1 }),
-                    ))]
-                } else {
-                    vec![]
-                }
-            },
-        )],
+        triggers: vec![TriggerDef::new(format!("{id}:on-damage"), &[GameEventType::Damage], |ctx, event| {
+            let self_id = ctx.self_.as_ref().map(|card| card.id.clone());
+            let another = match event {
+                GameEvent::Damage { source_id, .. } => match (source_id, &self_id) {
+                    (Some(source), Some(own)) => source != own,
+                    _ => true,
+                },
+                _ => false,
+            };
+            if another {
+                vec![effects::damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 1 })))]
+            } else {
+                vec![]
+            }
+        })],
         ..Script::default()
     };
     let face = json!({
@@ -336,18 +309,10 @@ fn spell_in_hand(g: &mut Scenario, id: &str, cry: Option<Hook>) -> CardInstance 
     g.state_mut().transient_defs.insert(id.to_string(), def);
     let script = match cry {
         None => Script::default(),
-        Some(cry) => Script {
-            cry: Some(cry),
-            ..Script::default()
-        },
+        Some(cry) => Script { cry: Some(cry), ..Script::default() },
     };
     register_fixture_script(id, script);
-    let card = new_instance(
-        g.state_mut(),
-        id,
-        PlayerId::P1,
-        Zone::Hand { player: PlayerId::P1 },
-    );
+    let card = new_instance(g.state_mut(), id, PlayerId::P1, Zone::Hand { player: PlayerId::P1 });
     g.state_mut().players.p1.hand.push(card.clone());
     card
 }

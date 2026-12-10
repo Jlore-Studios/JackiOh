@@ -1,5 +1,5 @@
-//! SPEC §9.11, §12, R378: AI development run. Two AI pilots on spec resources, dealt as All Random,
-//! filed as a development record. Small budget for tests; `cargo jackioh stats` plays full.
+//! SPEC §9.11, §12, R378: AI development run. Two AI pilots on spec resources, dealt as All Random, filed as
+//! a development record. Small budget for tests; `cargo jackioh stats` plays full.
 
 use jackioh_ai::{
     AI_BUDGET, AI_DEV_RUN, AiDeckOptions, DevRunOptions, MatchHooks, SearchBudget, SeatController,
@@ -29,7 +29,6 @@ const QUICK: SearchBudget = SearchBudget {
 const GENERATION_JSON: &str = include_str!("../../generation.json");
 const HAND_HISTORY: &str = include_str!("../../../../training/history/hand.jsonl");
 
-/// Every field named holds its value, read as the wire writes it.
 fn assert_matches_object(record: &GameRecord, fields: serde_json::Value) {
     let written = serde_json::to_value(record).expect("a record serializes");
     for (key, value) in fields.as_object().expect("an object literal") {
@@ -81,8 +80,8 @@ mod the_ais_development_run_9_11 {
 
     #[test]
     fn r2777003_no_development_game_gives_either_seat_a_medium_or_hard_handicap() {
-        // The card figures count only Easy and ladder games: a development game's seats play on a
-        // person's resources, the Easy tier's (R180), forced runs included.
+        // The card figures count only Easy and ladder games: a development game's seats play on the Easy
+        // tier's resources (R180), forced runs included.
         register_cards();
         for n in 1..=4 {
             assert!(dev_game_config(n, AI_DEV_RUN.series, None).handicaps.is_none());
@@ -114,7 +113,6 @@ mod the_ais_development_run_9_11 {
                 ai_generation: generation,
             })
         );
-        // With no commit, no build: the record reads as one written before builds were filed.
         let plain = dev_game_record(
             1,
             &DevRunOptions {
@@ -139,8 +137,8 @@ mod the_ais_development_run_9_11 {
             .find(|line| !line.trim().is_empty())
             .expect("hand.jsonl holds a line");
         let line: serde_json::Value = serde_json::from_str(last).expect("hand.jsonl's last line parses");
-        // `shadowBan` is left out: sweep.yml rewrites it in generation.json alone, so the history line
-        // keeps the 0 it was written with, as learn.jsonl keeps its 17.
+        // `shadowBan` is left out: sweep.yml rewrites it in generation.json alone, so the history keeps its
+        // 0.
         for key in [
             "generation",
             "lane",
@@ -173,18 +171,15 @@ mod the_ais_development_run_9_11 {
         for (seat, summary) in record.game.seats.iter() {
             let rows = summary.swing_turns.as_ref().expect("each seat carries its rows");
             assert!(!rows.is_empty(), "{seat:?} took a turn");
-            // One row per turn the seat took, in the order taken.
             assert!(
                 rows.windows(2).all(|pair| pair[0].turn < pair[1].turn),
                 "{rows:?}"
             );
             turns.extend(rows.iter().map(|row| row.turn));
         }
-        // No turn is two seats', and the game's counter ends at or past every row.
         turns.sort_unstable();
         assert!(turns.windows(2).all(|pair| pair[0] < pair[1]), "{turns:?}");
         assert!(turns.last().is_some_and(|turn| *turn <= record.game.turns));
-        // Seeded: the same game writes the same rows.
         assert_eq!(dev_game_record(1, &options), Some(record));
     }
 
@@ -217,8 +212,7 @@ mod the_ais_development_run_9_11 {
                     "pilots": { "p1": "ai", "p2": "ai" },
                 }),
             );
-            // The game half is the engine's own reading of the game the AI played, with the AI's turn
-            // rows beside it (R4552000).
+            // The game half is the engine's reading of the game the AI played, with its turn rows (R4552000).
             let played = play_match(&config, &mut MatchHooks::default());
             let args = json_as::<FoldArgs>(json!({
                 "seed": config.seed,
@@ -236,10 +230,7 @@ mod the_ais_development_run_9_11 {
             );
             assert_eq!(record.game.seats.p1.deck, config.decks.0);
         }
-        // Seeded: the same game is the same record.
         assert_eq!(dev_game_record(1, &options), records[0]);
-        // The next patch's run on the same seeds files other records, so an import adds them rather
-        // than skipping them as games it has already loaded.
         let next_patch = dev_game_record(
             1,
             &DevRunOptions {
@@ -261,7 +252,6 @@ mod the_ais_development_run_9_11 {
             records[0].as_ref().map(|record| record.id.clone())
         );
 
-        // R378: a live query reads none of them; a development query reads both.
         let finished: Vec<GameRecord> = records.into_iter().flatten().collect();
         assert_eq!(card_stats(&finished, &DEFAULT_CARD_STATS_FILTER).games, 0);
         let dev = CardStatsFilter {
@@ -305,7 +295,7 @@ mod the_ais_development_run_9_11 {
                     "game {n}: a deck is not {DECK_SIZE} distinct deck-legal cards"
                 );
             }
-            // R258's deal with the card banned: the other seat's deck whole, the holder's but for one slot.
+            // R258's deal with the card banned: the other seat's deck whole, the holder's but one slot.
             let seat_of = |seat: &str| {
                 build_ai_deck(
                     &mut create_rng(&format!("{}:{seat}-deck", config.seed), 0),
@@ -323,7 +313,6 @@ mod the_ais_development_run_9_11 {
                 .collect();
             assert_eq!(replaced.len(), 1, "game {n}");
             assert_eq!(holder[replaced[0]], FORCED, "game {n}");
-            // Only the decks differ from a plain run's game.
             assert_eq!(config.seed, plain.seed);
             assert_eq!(config.controllers, plain.controllers);
             assert_eq!(config.handicaps, plain.handicaps);

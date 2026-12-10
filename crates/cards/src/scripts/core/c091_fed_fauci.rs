@@ -86,17 +86,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FAUCI: &str = "core-091";
-    const POSTDOC: &str = "core-061"; // Prejudiced Postdoc
-    const SOURCERER: &str = "core-068"; // Twisted Sorcerer
-    const GARY: &str = "core-004"; // Gary the Gambler
+    const POSTDOC: &str = "core-061";
+    const SOURCERER: &str = "core-068";
+    const GARY: &str = "core-004";
 
     fn plague_on(s: &Scenario, card: &CardInstance) -> i32 {
         s.card(card).counters.plague.unwrap_or(0)

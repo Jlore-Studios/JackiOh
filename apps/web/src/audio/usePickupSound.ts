@@ -2,7 +2,7 @@
 // legal attacker). A client cue, nothing sent (rule 7); reads only the viewer's own units (R203). Never throws.
 // Plays through the board's scope (R5633000), so it cuts when the board leaves; a silent board (R2095000) plays nothing.
 
-import { useCallback, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 
 import type { PlayerView } from "@jackioh/shared";
 
@@ -10,7 +10,9 @@ import type { AudioScope } from "./types.ts";
 
 export function usePickupSound(view: PlayerView, scope: AudioScope | null): (attackerId: string) => void {
   const viewRef = useRef(view);
-  viewRef.current = view;
+  useLayoutEffect(() => {
+    viewRef.current = view;
+  }, [view]);
   return useCallback(
     (attackerId: string) => {
       if (scope === null) return;

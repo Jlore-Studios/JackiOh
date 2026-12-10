@@ -6,7 +6,7 @@
 #
 # The model job runs where its subscription's `runs_on` says: GitHub's ubuntu-latest, or that
 # subscription's own runner on the bot's machine (night-vm-<id>, one Linux user each, holding
-# only its own login; bot/machine/README.md). The machine starts itself when such a job queues
+# only its own login; bot/archive/aws-machine/README.md). The machine starts itself when such a job queues
 # and powers off when idle. gate, plan and deliver always run on GitHub's runners.
 #
 # gate starts nothing unless there is work a free subscription can take; it no longer waits
@@ -320,7 +320,7 @@ jobs:
         run: git -C "$GITHUB_WORKSPACE" worktree prune 2>/dev/null || true
 
       # On the machine, the job's temporary files go in RUNNER_TEMP, which is emptied when the
-      # job ends, not in the /tmp every subscription's jobs share (bot/machine/README.md, Disk).
+      # job ends, not in the /tmp every subscription's jobs share (bot/archive/aws-machine/README.md, Disk).
       # Its Rust builds keep no incremental cache and no debug info: each job builds in a fresh
       # worktree that goes when it ends, so both only fill the shared disk (the cards' tests build
       # 5.2 GB with them, 0.55 GB without; four card jobs at once filled it on 2026-10-09, #590).
@@ -357,7 +357,7 @@ jobs:
           PLAN_REF: ${{ inputs.plan_ref }}
         run: harness plan-fetch --ref "$PLAN_REF" --out "$RUNNER_TEMP/plan/plan.json" --check
 
-      # On GitHub's runners only: the machine has its own (bot/machine/setup.sh).
+      # On GitHub's runners only: the machine has its own (bot/archive/aws-machine/setup.sh).
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         if: startsWith(env.PLAN_RUNS_ON, 'ubuntu-')
 

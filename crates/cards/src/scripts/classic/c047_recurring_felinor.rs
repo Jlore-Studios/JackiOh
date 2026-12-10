@@ -77,25 +77,15 @@ pub fn script_v0_5_9f() -> CardScripts {
 // Traps only (R68) and follows R97 in the opponent's view; radiant cost 0 via `param()` (R386).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FELINOR: &str = "classic-047";
     const ACQUISITION: &str = "classic-034";
     const GAMBIT: &str = "classic-052";
     const REWIND: &str = "classic-054";
-    const SHEEPISH: &str = "core-041"; // Sheepish
-    const BREAD: &str = "core-018"; // Bread and Butter
+    const BREAD: &str = "core-018";
     const VANILLA: &str = "core-008";
     const GARY: &str = "core-004";
-    const LUNAR: &str = "core-035";
-    const FILLER: &str = "core-005";
-
-    use crate::js;
 
     fn sheepish_fires(felinor: Value, p1_hand: Vec<&str>) -> Scenario {
         let mut s = scenario(json!({
@@ -126,14 +116,7 @@ mod tests {
                 s.play(FELINOR, json!({}));
                 s.expect_mana(P1, 2);
                 assert_eq!(cards_played_this_turn(s.state(), P1), 2);
-                let played: Vec<String> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::CardPlayed { def_id, .. } => Some(def_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let played: Vec<String> = collect_events!(s.events(), GameEvent::CardPlayed { def_id, .. } => def_id.clone());
                 assert_eq!(played, vec![FELINOR, ACQUISITION]);
 
                 assert!(s.state().pending.is_none());
@@ -206,14 +189,7 @@ mod tests {
                     "p2": { "hand": [FILLER], "library": [FILLER] },
                 }));
                 s.end_turn();
-                let again: Vec<Option<bool>> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::TrapFired { again, .. } => Some(*again),
-                        _ => None,
-                    })
-                    .collect();
+                let again: Vec<Option<bool>> = collect_events!(s.events(), GameEvent::TrapFired { again, .. } => *again);
                 assert_eq!(again, vec![Some(true)], "Bread and Butter fires again, as a plain trigger");
                 s.expect_in_zone(FELINOR, "graveyard");
             }

@@ -1,4 +1,5 @@
-//! Research Station (S++ #22): two Activates, add a Scanning Probe mk1 or mk2; one Durability.
+//! SPEC §8.15 S++ #22 Research Station (R384, R5236000, R5236002).
+//! Two Activates, add a Scanning Probe mk1 or mk2; one Durability.
 
 use jackioh_engine::prelude::*;
 
@@ -58,11 +59,9 @@ pub fn script() -> CardScripts {
 mod tests {
     use jackioh_engine::effects::refresh_activates;
     use jackioh_engine::prelude::durability_left;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     const MK1: &str = "stinkyscape-166";
     const MK2: &str = "stinkyscape-167";
@@ -117,7 +116,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b32_its_two_activates_add_a_scanning_probe_mk1_and_a_scanning_probe_mk2() {
+        fn its_two_activates_add_a_scanning_probe_mk1_and_a_scanning_probe_mk2() {
             let mut s = station(false);
             let mut added = crate::def_ids(&both_used(&mut s));
             added.sort();
@@ -125,7 +124,7 @@ mod tests {
         }
 
         #[test]
-        fn b32_each_activate_is_once_a_turn() {
+        fn r384_each_activate_is_once_a_turn() {
             let mut s = station(false);
             let first = abilities(&s)[0].clone();
             assert_eq!(use_ability(&mut s, &first).len(), 1);
@@ -138,7 +137,7 @@ mod tests {
         }
 
         #[test]
-        fn b32_durability_4_is_shared_and_at_0_it_goes_to_the_graveyard() {
+        fn r5236002_durability_4_is_shared_and_at_0_it_goes_to_the_graveyard() {
             let mut s = station(false);
             let card = s.card(ID).clone();
             both_used(&mut s);
@@ -148,7 +147,7 @@ mod tests {
         }
 
         #[test]
-        fn b32_after_three_uses_it_stays_with_one_durability_left() {
+        fn r5236000_after_three_uses_it_stays_with_one_durability_left() {
             let mut s = station(false);
             let card = s.card(ID).clone();
             both_used(&mut s);
@@ -160,7 +159,7 @@ mod tests {
         }
 
         #[test]
-        fn b32_used_up_it_offers_no_activate() {
+        fn r5236000_used_up_it_offers_no_activate() {
             let mut s = station(false);
             both_used(&mut s);
             crate::run_as(&mut s, refresh_activates(), P1);
@@ -173,7 +172,7 @@ mod tests {
         }
 
         #[test]
-        fn b32_the_base_faces_probes_are_not_radiant() {
+        fn the_base_faces_probes_are_not_radiant() {
             let mut s = station(false);
             for card in nonempty(both_used(&mut s), "the added probes") {
                 let def_id = &card.def_id;
@@ -182,7 +181,7 @@ mod tests {
         }
 
         #[test]
-        fn b32_nothing_reaches_the_opponents_hand() {
+        fn nothing_reaches_the_opponents_hand() {
             let mut s = station(false);
             both_used(&mut s);
             assert!(s.hand(P2).is_empty());
@@ -193,7 +192,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b32_its_activates_add_radiant_probes() {
+        fn its_activates_add_radiant_probes() {
             let mut s = station(true);
             let added = both_used(&mut s);
             let mut kinds = crate::def_ids(&added);

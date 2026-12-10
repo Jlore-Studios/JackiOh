@@ -217,9 +217,8 @@ func TestWaiting_TheDifficultyLegendNamesEachTiersModels(t *testing.T) {
 	w := newWaitingQueue()
 	legend := dashboard.DifficultyLegend(w.ctx.Cfg.Pool)
 	assertIn(t, "🔴 **hard**: a strong model only (Opus)", legend)
-	assertIn(t, "a medium or strong model (muse, agy, gpt, Sonnet, then Opus)", legend)
+	assertIn(t, "a medium or strong model (muse, agy, gpt, Sonnet, lite, then Opus)", legend)
 	assertNotIn(t, "easy", legend)
-	assertNotIn(t, "lite", legend)
 	assertIn(t, "the run's own reviewer's approval at its tier ships a change, and one it did not approve "+
 		"goes to a review run, on another subscription than the builder's first", legend)
 }

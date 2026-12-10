@@ -47,18 +47,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const RAY: &str = "stinkyscape-001";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005";
     const IMMUNE: &str = "classicplus-019-1"; // Top Loser: Radiant: Immune to Spells.
-    const ROCK: &str = "core-066"; // The Rock: Indestructible; Radiant also Immutable.
 
     fn frozen(s: &Scenario, card: &CardInstance) -> bool {
         s.card(card).frozen.is_some()

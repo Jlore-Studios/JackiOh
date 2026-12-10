@@ -56,15 +56,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P2;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
-    const VICTIM: &str = "core-008"; // Mr. Vanilla
+    const VICTIM: &str = "core-008";
     const IMMUNE: &str = "infiniteassault-235"; // The Prime Generator: Immune to Spells.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     fn cast(radiant: bool, seed: &str, p2_field: Value, lane: i32) -> Scenario {
         let mut s = scenario(json!({

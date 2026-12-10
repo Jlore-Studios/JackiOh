@@ -3,7 +3,6 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use tokio::sync::watch;
 
 use jackioh_engine::SetName;
 use jackioh_server::api::collection::{GrantInput, grant_cards, grant_entire_catalog, owned_map};
@@ -12,7 +11,6 @@ use jackioh_server::app::{self, App};
 use jackioh_server::config::{
     CARD_TOKEN_BAR_SIZE, COSMETIC_TOKEN_BAR_SIZE_EPIC, COSMETIC_TOKEN_BAR_SIZE_LEGENDARY,
     COSMETIC_TOKEN_BAR_SIZE_PACK, COSMETIC_TOKEN_BAR_SIZE_RARE, COSMETIC_TOKEN_CYCLE,
-    ECONOMY_SPENDS_RUNNING_MAX, ECONOMY_SPENDS_WAITING_MAX, SPEND_BUSY_RETRY_AFTER_MS,
 };
 use jackioh_server::cosmetics::{
     AUGMENT_ANIMATED_ID, AUGMENT_SIGNATURE_ID, Cosmetic, CosmeticKind, CosmeticRarity, FLEET_CAPSTONE,
@@ -24,7 +22,6 @@ use jackioh_server::cosmetics::{
 };
 use jackioh_server::db::store::CollectionEntry;
 use jackioh_server::economy::idempotency::{RequestKey, Spent};
-use jackioh_server::economy::spend_slots::SPEND_BUSY_MESSAGE;
 use jackioh_server::economy::store::{
     CosmeticGrant, Counter, CounterGrant, EconomyLedger, EconomyReason, InventoryItem,
 };
@@ -35,7 +32,10 @@ use crate::support::deps::{add_user, call, call_with_key, empty_test_app};
 use crate::support::store::{fake, uuid};
 
 use super::packs::open_pack;
-use crate::support::common::{PROFILE, everything, grant_item, price, three_cards, to};
+use crate::support::common::{
+    PROFILE, assert_busy, everything, full, grant_item, held, hold_turns, poster, price, three_cards, to,
+    until_claims,
+};
 
 const USER: &str = "u1";
 
@@ -118,13 +118,6 @@ async fn set_counter(app: &App, counter: Counter, value: i64) {
     .expect("the grant")
     .expect("a grant the counter takes");
     tx.commit().await.expect("the commit");
-}
-
-async fn held(app: &App, item: InventoryItem, key: &str) -> i64 {
-    let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
-    let inventory = tx.economy_inventory_get(PROFILE).await.expect("the inventory");
-    tx.commit().await.expect("the commit");
-    inventory.iter().find(|entry| entry.item == item && entry.key == key).map_or(0, |entry| entry.count)
 }
 
 async fn ledger(app: &App) -> EconomyLedger {
@@ -529,14 +522,7 @@ async fn r1833000_a_rare_token_buys_foil_sunburst_not_table_marble_and_no_token_
     own(&app, &cards[..1]).await;
     grant_item(&app, InventoryItem::CosmeticToken, "Rare", 2).await;
     grant_item(&app, InventoryItem::CosmeticToken, "Epic", 2).await;
-    let redeem = |body: Value| {
-        let (app, token) = (app.clone(), token.clone());
-        async move {
-            let (status, _, answer) =
-                call(&app, "POST", "/api/tokens/redeem-cosmetic", Some(&token), body).await;
-            (status, answer)
-        }
-    };
+    let redeem = poster(&app, &token, "/api/tokens/redeem-cosmetic");
     let owned = |ledger: &EconomyLedger, card_id: Option<&str>, cosmetic_id: &str| {
         ledger.cosmetics.iter().any(|row| row.card_id.as_deref() == card_id && row.cosmetic_id == cosmetic_id)
     };
@@ -889,43 +875,6 @@ async fn r2124000_the_same_key_twice_redeems_one_cosmetic_token() {
 
 // R2378000: an account runs one spend at a time, the rest waiting their turn
 
-const YIELDS: usize = 1_000;
-
-async fn until_claims(app: &App, profile_id: &str, claims: usize) {
-    for _ in 0..YIELDS {
-        if app.spends.claims(profile_id) == claims {
-            return;
-        }
-        tokio::task::yield_now().await;
-    }
-    panic!("{profile_id} has {} spends, not {claims}", app.spends.claims(profile_id));
-}
-
-/// `count` spends of `profile_id`'s, held until the returned sender drops.
-async fn hold_turns(app: &Arc<App>, profile_id: &'static str, count: usize) -> watch::Sender<()> {
-    let (release, held) = watch::channel(());
-    for _ in 0..count {
-        let (app, mut held) = (Arc::clone(app), held.clone());
-        tokio::spawn(async move {
-            let _turn = app.spends.claim(profile_id).await;
-            held.changed().await.ok();
-        });
-    }
-    until_claims(app, profile_id, count).await;
-    release
-}
-
-fn full() -> usize {
-    ECONOMY_SPENDS_RUNNING_MAX + ECONOMY_SPENDS_WAITING_MAX
-}
-
-fn assert_busy(status: u16, body: &Value) {
-    assert_eq!(status, 429, "{body}");
-    assert_eq!(body["error"]["code"], json!("rate_limited"), "{body}");
-    assert_eq!(body["error"]["message"], json!(SPEND_BUSY_MESSAGE), "{body}");
-    assert_eq!(body["error"]["details"]["retryAfterMs"], json!(SPEND_BUSY_RETRY_AFTER_MS), "{body}");
-}
-
 #[tokio::test]
 async fn r2378000_a_redemption_sent_past_the_waiting_ones_is_refused_at_once_and_writes_nothing() {
     let (app, token) = setup().await;
@@ -961,14 +910,7 @@ async fn r2655000_r2725001_a_token_refuses_an_unoffered_card_and_a_retired_full_
     grant_item(&app, InventoryItem::CosmeticToken, "Rare", 1).await;
     grant_item(&app, InventoryItem::CosmeticToken, "Epic", 1).await;
     grant_item(&app, InventoryItem::CosmeticToken, "Legendary", 1).await;
-    let redeem = |body: Value| {
-        let (app, token) = (app.clone(), token.clone());
-        async move {
-            let (status, _, answer) =
-                call(&app, "POST", "/api/tokens/redeem-cosmetic", Some(&token), body).await;
-            (status, answer)
-        }
-    };
+    let redeem = poster(&app, &token, "/api/tokens/redeem-cosmetic");
     let before = everything(&app).await;
 
     // R2725000: the retired full arts, and (R3015000) augments, are a 400.
@@ -1062,14 +1004,7 @@ async fn r2715000_r2725002_an_epic_token_buys_the_default_animated_level_unless_
     own(&app, &[card.clone(), other.clone()]).await;
     grant_item(&app, InventoryItem::CosmeticToken, "Rare", 1).await;
     grant_item(&app, InventoryItem::CosmeticToken, "Epic", 2).await;
-    let redeem = |body: Value| {
-        let (app, token) = (app.clone(), token.clone());
-        async move {
-            let (status, _, answer) =
-                call(&app, "POST", "/api/tokens/redeem-cosmetic", Some(&token), body).await;
-            (status, answer)
-        }
-    };
+    let redeem = poster(&app, &token, "/api/tokens/redeem-cosmetic");
 
     // R3015000: the retired Animated augment is a 400; its Epic replacement is above a Rare token.
     let before = everything(&app).await;
@@ -1115,14 +1050,7 @@ async fn r2940000_a_token_refuses_a_version_not_offered() {
     own(&app, &[card.clone(), bare.clone()]).await;
     grant_item(&app, InventoryItem::CosmeticToken, "Rare", 3).await;
     grant_item(&app, InventoryItem::CosmeticToken, "Legendary", 1).await;
-    let redeem = |body: Value| {
-        let (app, token) = (app.clone(), token.clone());
-        async move {
-            let (status, _, answer) =
-                call(&app, "POST", "/api/tokens/redeem-cosmetic", Some(&token), body).await;
-            (status, answer)
-        }
-    };
+    let redeem = poster(&app, &token, "/api/tokens/redeem-cosmetic");
     let before = everything(&app).await;
     for (cosmetic, tier) in
         [(VERSION_ALT_ART_ID, "Rare"), (VERSION_SKETCH_ID, "Rare"), (VERSION_ALT_FULL_ART_ID, "Legendary")]
@@ -1170,14 +1098,7 @@ async fn r2942000_an_epic_token_refuses_a_version_not_offered() {
     let bare = "core-002".to_string();
     own(&app, &[card.clone(), bare.clone()]).await;
     grant_item(&app, InventoryItem::CosmeticToken, "Epic", 3).await;
-    let redeem = |body: Value| {
-        let (app, token) = (app.clone(), token.clone());
-        async move {
-            let (status, _, answer) =
-                call(&app, "POST", "/api/tokens/redeem-cosmetic", Some(&token), body).await;
-            (status, answer)
-        }
-    };
+    let redeem = poster(&app, &token, "/api/tokens/redeem-cosmetic");
     let part_three = [VERSION_EXTENDED_ART_ID, VERSION_PIXEL_ID, VERSION_COMIC_ID];
     let before = everything(&app).await;
     for cosmetic in part_three {
@@ -1215,14 +1136,7 @@ async fn r2943000_a_legendary_token_refuses_a_version_not_offered() {
     let bare = "core-002".to_string();
     own(&app, &[card.clone(), bare.clone()]).await;
     grant_item(&app, InventoryItem::CosmeticToken, "Legendary", 2).await;
-    let redeem = |body: Value| {
-        let (app, token) = (app.clone(), token.clone());
-        async move {
-            let (status, _, answer) =
-                call(&app, "POST", "/api/tokens/redeem-cosmetic", Some(&token), body).await;
-            (status, answer)
-        }
-    };
+    let redeem = poster(&app, &token, "/api/tokens/redeem-cosmetic");
     let part_four = [VERSION_SET_SHOWCASE_ID, VERSION_OUT_OF_FRAME_ID];
     let before = everything(&app).await;
     for cosmetic in part_four {
@@ -1260,14 +1174,7 @@ async fn r2944000_no_token_buys_a_mythic_version_and_none_where_not_offered() {
     let bare = "core-002".to_string();
     own(&app, &[card.clone(), bare.clone()]).await;
     grant_item(&app, InventoryItem::CosmeticToken, "Legendary", 2).await;
-    let redeem = |body: Value| {
-        let (app, token) = (app.clone(), token.clone());
-        async move {
-            let (status, _, answer) =
-                call(&app, "POST", "/api/tokens/redeem-cosmetic", Some(&token), body).await;
-            (status, answer)
-        }
-    };
+    let redeem = poster(&app, &token, "/api/tokens/redeem-cosmetic");
     let part_five = [VERSION_IMMERSIVE_ID, VERSION_PRISMATIC_ID];
     let before = everything(&app).await;
     for cosmetic in part_five {
@@ -1303,14 +1210,7 @@ async fn r3017000_a_token_buys_a_part_six_level_only_where_offered() {
     own(&app, &[card.clone(), bare.clone()]).await;
     grant_item(&app, InventoryItem::CosmeticToken, "Rare", 1).await;
     grant_item(&app, InventoryItem::CosmeticToken, "Epic", 1).await;
-    let redeem = |body: Value| {
-        let (app, token) = (app.clone(), token.clone());
-        async move {
-            let (status, _, answer) =
-                call(&app, "POST", "/api/tokens/redeem-cosmetic", Some(&token), body).await;
-            (status, answer)
-        }
-    };
+    let redeem = poster(&app, &token, "/api/tokens/redeem-cosmetic");
     let night_animated = "version-night-animated";
     let before = everything(&app).await;
     for (cosmetic, tier) in [
@@ -1353,15 +1253,8 @@ async fn r3015004_a_token_buys_only_the_next_level() {
     grant_item(&app, InventoryItem::CosmeticToken, "Rare", 1).await;
     grant_item(&app, InventoryItem::CosmeticToken, "Epic", 1).await;
     grant_item(&app, InventoryItem::CosmeticToken, "Legendary", 2).await;
-    let redeem = |tier: &str, id: &str| {
-        let (app, token) = (app.clone(), token.clone());
-        let body = json!({ "token": tier, "cosmeticId": id, "cardId": card });
-        async move {
-            let (status, _, answer) =
-                call(&app, "POST", "/api/tokens/redeem-cosmetic", Some(&token), body).await;
-            (status, answer)
-        }
-    };
+    let post = poster(&app, &token, "/api/tokens/redeem-cosmetic");
+    let redeem = |tier: &str, id: &str| post(json!({ "token": tier, "cosmeticId": id, "cardId": card }));
     let skip = (400, json!("that level needs every level below it owned first"));
     let (full_art, animated) = ("version-sketch-full-art", "version-sketch-full-art-animated");
     for (tier, bought, refused) in [
@@ -1394,15 +1287,8 @@ async fn r3343000_a_token_refuses_a_default_look_and_buys_the_level_above_it_wit
     own(&app, std::slice::from_ref(&card)).await;
     grant_item(&app, InventoryItem::CosmeticToken, "Epic", 1).await;
     grant_item(&app, InventoryItem::CosmeticToken, "Legendary", 1).await;
-    let redeem = |tier: &str, id: &str| {
-        let (app, token) = (app.clone(), token.clone());
-        let body = json!({ "token": tier, "cosmeticId": id, "cardId": card });
-        async move {
-            let (status, _, answer) =
-                call(&app, "POST", "/api/tokens/redeem-cosmetic", Some(&token), body).await;
-            (status, answer)
-        }
-    };
+    let post = poster(&app, &token, "/api/tokens/redeem-cosmetic");
+    let redeem = |tier: &str, id: &str| post(json!({ "token": tier, "cosmeticId": id, "cardId": card }));
     let before = everything(&app).await;
     let (status, answer) = redeem("Epic", VERSION_EXTENDED_ART_ID).await;
     assert_eq!(

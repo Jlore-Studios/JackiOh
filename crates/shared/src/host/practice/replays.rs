@@ -1,8 +1,8 @@
-//! The finished games a host keeps (R768, R767000, R768000): which of them this build can fold, how one
-//! is opened and paged, and the seat the human played at each step. The store is the host's: every call
-//! takes what it read (the kept games, the verdicts of the ones opened) and the machine keeps nothing
-//! between calls. A host that opens a game keeps the `ReplayOpen` it was answered with, which holds the
-//! folded checkpoints, and hands it back for the next page (the browser's worker holds the last few).
+//! The finished games a host keeps (R768, R767000, R768000): which this build can fold, how one is
+//! opened and paged, and the human's seat at each step. The store is the host's: every call takes what it
+//! read and the machine keeps nothing between calls. A host that opens a game keeps the `ReplayOpen` it
+//! was answered with (the folded checkpoints) and hands it back for the next page (the browser's worker
+//! holds the last few).
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -16,7 +16,7 @@ use super::deal::deal;
 use super::host::{catalog_of, replay_input};
 use super::types::{PracticeReplay, PracticeReplayListing};
 
-/// R768: what the host learned of a kept game when it opened it: `None` when it folds, else part 1's
+/// R768: what the host learned of a kept game when it opened it: `None` when it folds, else the
 /// refusal. The list reads it, since listing folds no game.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
@@ -30,16 +30,15 @@ pub struct ReplayVerdict {
     pub refusal: Option<ReplayRefusal>,
 }
 
-/// R768, R767000: whether this build can fold a kept game: one played on its own catalog version (`build`),
-/// or on a version it carries when the game kept its setup (dealing it again would read this build's
-/// catalog).
+/// R768, R767000: whether this build can fold a kept game: one on its own catalog version (`build`), or
+/// on a version it carries when the game kept its setup (else dealing it reads this build's catalog).
 pub fn foldable(replay: &PracticeReplay, build: &str) -> bool {
     let catalog = catalog_of(&replay.catalog, replay.versions);
     catalog == build || (replay.setup.is_some() && jackioh_engine::catalog_for(&catalog, build).is_ok())
 }
 
-/// R768: no kept game is folded to be listed (newest first); one unopened is listed unavailable only
-/// when this build cannot fold its catalog version (R767000).
+/// R768: no kept game is folded to be listed (newest first); an unopened one is unavailable only when
+/// this build cannot fold its catalog version (R767000).
 pub fn list_replays(
     replays: &[PracticeReplay],
     verdicts: &[ReplayVerdict],
@@ -65,8 +64,8 @@ pub fn list_replays(
         .collect()
 }
 
-/// R768, R767000: the setup a kept game folds from: the one it kept, else (a game kept before setups
-/// were, on this build's catalog only) the setup its config deals.
+/// R768, R767000: the setup a kept game folds from: the one it kept, else (a game kept before setups,
+/// on this build's catalog only) the setup its config deals.
 fn fold_options(replay: &PracticeReplay) -> Result<CreateGameOptions, String> {
     let Some(setup) = &replay.setup else {
         return Ok(deal(&replay.config)?.options);
@@ -85,8 +84,8 @@ fn fold_options(replay: &PracticeReplay) -> Result<CreateGameOptions, String> {
 }
 
 /// R768: a kept game folded once and checked against its catalog and hash. Refused before any deck is
-/// dealt when this build cannot fold its catalog (another catalog may lack a preset the config names);
-/// a setup that no longer deals no longer folds.
+/// dealt when this build cannot fold its catalog (another may lack a preset the config names), or the
+/// setup no longer deals.
 pub fn open_replay(replay: &PracticeReplay, build: &str) -> ReplayOpen {
     if !foldable(replay, build) {
         return ReplayOpen::Refused {
@@ -96,8 +95,8 @@ pub fn open_replay(replay: &PracticeReplay, build: &str) -> ReplayOpen {
     let catalog = catalog_of(&replay.catalog, replay.versions);
     let opened = catch_unwind(AssertUnwindSafe(|| -> Result<ReplayOpen, String> {
         let options = fold_options(replay)?;
-        // The setup is checked first, under the catalog the game was played on (R767000): the engine
-        // would panic on a deck its seat's handicap does not allow.
+        // The setup is checked first, under the game's catalog (R767000): the engine would panic on a deck
+        // its seat's handicap does not allow.
         let shipped = jackioh_engine::catalog_for(&catalog, build).ok().flatten();
         jackioh_engine::with_shipped(shipped, || {
             jackioh_engine::validate_setup(
@@ -125,8 +124,8 @@ pub fn open_replay(replay: &PracticeReplay, build: &str) -> ReplayOpen {
     }
 }
 
-/// R677, R768: the seat the human played at step `from` of a kept game, and for how many steps up to
-/// `count`, so a page stops where a Glitch swap moved the human. The last step's is the one it ended in.
+/// R677, R768: the human's seat at step `from` of a kept game and for how many steps up to `count`, so a
+/// page stops where a Glitch swap moved the human. The last step's is the one it ended in.
 pub fn replay_seat_run(log: &[Action], end_seat: PlayerId, from: usize, count: usize) -> (PlayerId, usize) {
     let seat_at = |step: usize| match log.get(step) {
         None => end_seat,
@@ -141,8 +140,7 @@ pub fn replay_seat_run(log: &[Action], end_seat: PlayerId, from: usize, count: u
     (seat, run)
 }
 
-/// What a replay request is answered with: the open (for the host to keep for the next page) and the
-/// page, or why there is none.
+/// What a replay request is answered with: the open (for the host to keep) and the page, or why none.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -174,8 +172,7 @@ pub enum ReplayPageResult {
     Refused { message: String },
 }
 
-/// R768: steps `from`, … (`count` of them) of a kept game, `open` being what an earlier call answered
-/// (`None`: fold the game now).
+/// R768: steps `from`, … (`count`) of a kept game; `open` is an earlier answer (`None`: fold now).
 pub fn page_replay(
     replay: &PracticeReplay,
     open: Option<ReplayOpen>,

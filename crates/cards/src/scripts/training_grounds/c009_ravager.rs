@@ -35,13 +35,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MOTHS: &str = "core-009"; // Moths to the Flame
-    const DEFENDER: &str = "core-003"; // Right-house defender: Taunt, Divine Shield, Reborn
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself.
+    const VANILLA: &str = "core-008";
 
     /// p1 has a Ravager (`radiant` its face) in lane 1, not summoning sick; p2 has `theirs`.
     fn board(radiant: bool, theirs: Value) -> Scenario {

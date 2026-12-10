@@ -51,17 +51,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const POLYMORPH: &str = "meditative-024"; // Polymorph
+    const POLYMORPH: &str = "meditative-024";
     const SPELL: &str = "stand-in (0) Spell";
     const OTHER: &str = "stand-in (1) 3/3";
-    const FILLER: &str = "core-005"; // Stockpile
 
     fn evolved(s: &Scenario) -> bool {
         s.card(ID).evolved == Some(true)
@@ -109,6 +103,24 @@ mod tests {
         }
 
         #[test]
+        fn r3536000_a_second_transform_evolves_it_no_more() {
+            let mut s = scenario(json!({
+                "p1": { "field": [ID, OTHER], "hand": [POLYMORPH, POLYMORPH, FILLER], "mana": 10 },
+                "p2": { "field": [OTHER, OTHER], "hand": [FILLER] },
+            }));
+            let (first, second) = (s.unit_at(P2, 1).id, s.unit_at(P2, 2).id);
+            let polymorphs: Vec<CardInstance> = s
+                .hand(P1)
+                .into_iter()
+                .filter(|card| card.def_id == POLYMORPH)
+                .collect();
+            s.play(&polymorphs[0], pick::targets(pick::id(&first)));
+            assert!(evolved(&s));
+            s.play(&polymorphs[1], pick::targets(pick::id(&second)));
+            assert_eq!(s.count(GameEventType::Evolved), 1, "it evolves once");
+        }
+
+        #[test]
         fn no_transform_no_evolve() {
             let mut s = watching();
             s.play(SPELL, json!({}));
@@ -135,6 +147,37 @@ mod tests {
             s.end_turn().end_turn();
             assert_eq!(enemy_units(&s), 0);
             assert_eq!(active_units_of(s.state(), P1).len(), 3);
+        }
+
+        #[test]
+        fn r3536000_it_evolves_once_however_many_state_checks_follow() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": ID, "radiant": true }, SPELL, FILLER], "library": filler(4) },
+                "p2": { "field": [OTHER], "hand": [FILLER], "library": filler(4) },
+            }));
+            s.play(ID, json!({}));
+            s.play(SPELL, json!({}));
+            s.end_turn().end_turn();
+            assert_eq!(s.count(GameEventType::Evolved), 1, "it evolves once");
+        }
+
+        #[test]
+        fn summoned_it_evolves_at_the_next_state_check() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [SPELL, FILLER] },
+                "p2": { "field": [OTHER], "hand": [FILLER] },
+            }));
+            run_as(
+                &mut s,
+                summon(json_as(json!({ "defId": ID, "radiant": true }))),
+                P1,
+            );
+            s.expect_in_zone(ID, "field");
+            s.play(SPELL, json!({}));
+            assert!(evolved(&s));
+            assert!(is_felinor(&s));
+            s.end_turn().end_turn();
+            assert_eq!(enemy_units(&s), 0, "the Allure stole the enemy Unit");
         }
     }
 }

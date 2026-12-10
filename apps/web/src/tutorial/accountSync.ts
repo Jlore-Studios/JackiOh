@@ -63,6 +63,7 @@ export function startTutorialAccountSync(options: {
 
   /** One PUT, if the device holds something the account (as far as this page knows) lacks. */
   const sendIfLacking = async (): Promise<void> => {
+    if (options.token() === "") return; // R321, R294: signed out, nothing is sent.
     const device = readTutorialProgress();
     if (known === null ? device.completed.length === 0 && device.hiddenChoice === null : !accountLacks(known, device)) {
       return;

@@ -37,7 +37,7 @@ func Spare(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, forced bool) [
 	}
 	var found []SpareLanes
 	for _, p := range pool.Ordered() {
-		best := pool.BestSeat(p, "medium") // a weak seat takes no work since #2748
+		best := pool.BestSeat(p, "medium")
 		if best == nil || !slices.Contains(p.Roles, "build") ||
 			providers.Availability(p, state, ctx.Now(), cfg.Timezone, cfg.Secrets, forced, true) != "" {
 			continue

@@ -1,18 +1,16 @@
 //! `view_for`, a player's one window onto a match (SPEC §10.8, BUILD M3-T6).
 //!
 //! The centerpiece: p1's view of p2's full hand, library and face-down traps names none of them, by a
-//! forbidden list taken from the state, so it survives fixture changes. The Trap, Field Trap and
-//! "secret" definitions live here, not in a shared fixture (BUILD §0, CLAUDE.md).
+//! forbidden list taken from the state. The fixtures live here (BUILD §0).
 
 use jackioh_engine::effects::steal::steal;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::harness::{
-    in_hand, json_of, live, live_mut, matches_object, new_game, put, set_library, slot, spread,
+    in_hand, json_of, live, live_mut, matches_object, new_game, put_at, set_library, slot, spread,
 };
-
-// Fixtures
 
 /// Each definition takes the next index.
 const FIRST_INDEX: i32 = 1300;
@@ -121,7 +119,7 @@ impl Defs {
     }
 }
 
-/// p1's main phase, turn 3, this file's definitions registered.
+/// p1's main phase, turn 3.
 fn game(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     let mut catalog: CardDefs = registered_catalog().clone();
@@ -130,12 +128,12 @@ fn game(seed: &str) -> GameState {
     }
     register_catalog(catalog);
     state.turn = 3;
-    state.active = PlayerId::P1;
+    state.active = P1;
     state.phase = Phase::Main;
     state
 }
 
-/// Its rng starts at the state's cursor, as reduce's; the cursor is not written back.
+/// Its rng starts at the state's cursor; the cursor is not written back.
 fn with_sink<T>(state: &mut GameState, f: impl FnOnce(&mut EngineSink<'_>) -> T) -> T {
     let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
@@ -147,7 +145,7 @@ fn run(state: &mut GameState, effect: &Effect, options: HookOptions) {
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let options = HookOptions {
-            controller: options.controller.or(Some(PlayerId::P1)),
+            controller: options.controller.or(Some(P1)),
             ..options
         };
         let mut ctx = make_context(&mut sink, None, options);
@@ -248,44 +246,24 @@ mod view_for_10_8_m3_t6 {
         let d = defs();
         let mut state = game("hidden-information");
 
-        // p2 fills the zones §9.1 hides: full hand, library, two face-down backrow cards.
+        // p2 fills the zones §9.1 hides.
         let their_hand: Vec<CardInstance> = d
             .secret_hand
             .iter()
-            .map(|def| in_hand(&mut state, &def.id, PlayerId::P2, 1).remove(0))
+            .map(|def| in_hand(&mut state, &def.id, P2, 1).remove(0))
             .collect();
         let library_ids: Vec<String> = d.secret_library.iter().map(|def| def.id.clone()).collect();
-        let their_library = set_library(&mut state, PlayerId::P2, &library_ids);
+        let their_library = set_library(&mut state, P2, &library_ids);
         let their_traps = [
-            put(
-                &mut state,
-                &d.secret_trap.id,
-                slot(PlayerId::P2, Row::Backrow, 1),
-                Default::default(),
-            ),
-            put(
-                &mut state,
-                &d.secret_field_trap.id,
-                slot(PlayerId::P2, Row::Backrow, 2),
-                Default::default(),
-            ),
+            put_at(&mut state, &d.secret_trap.id, slot(P2, Row::Backrow, 1)),
+            put_at(&mut state, &d.secret_field_trap.id, slot(P2, Row::Backrow, 2)),
         ];
         assert_eq!(their_hand.len(), HAND_CAP as usize);
 
-        // Public things too, or an empty view would pass.
-        let my_hand = in_hand(&mut state, &plain.id, PlayerId::P1, 3);
-        let their_unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            Default::default(),
-        );
-        let their_field = put(
-            &mut state,
-            &d.public_field.id,
-            slot(PlayerId::P2, Row::Backrow, 3),
-            Default::default(),
-        );
+        // Public cards too, or an empty view passes.
+        let my_hand = in_hand(&mut state, &plain.id, P1, 3);
+        let their_unit = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let their_field = put_at(&mut state, &d.public_field.id, slot(P2, Row::Backrow, 3));
 
         // §10.3's events are filtered like the zones: a `drawn` of a card now in p2's hand hides it from p1
         // (§9.1, §10.8's "last N events").
@@ -317,13 +295,13 @@ mod view_for_10_8_m3_t6 {
             forbidden.insert(card.id.clone());
             forbidden.insert(card.def_id.clone());
         }
-        // Each hidden card gave both ids, so the list is not quietly empty.
+        // The list is not quietly empty.
         assert_eq!(
             forbidden.len(),
             2 * (their_hand.len() + their_library.len() + their_traps.len())
         );
 
-        let view = view_for(&state, PlayerId::P1);
+        let view = view_for(&state, P1);
         let text = serialized(&view);
         for id in &forbidden {
             assert!(!text.contains(&quoted(id)), "p1's view names {id}");
@@ -363,11 +341,11 @@ mod view_for_10_8_m3_t6 {
                 "type": "Field Spell",
             }),
         );
-        // The redacted event keeps its cue and place for the animation (§10.10).
+        // The redacted event keeps its cue and place (§10.10).
         assert_eq!(view.events.len(), 1);
         assert_eq!(view.events[0].event_type(), GameEventType::Drawn);
 
-        let their_view = view_for(&state, PlayerId::P2);
+        let their_view = view_for(&state, P2);
         assert_eq!(
             own_hand(&their_view)
                 .iter()
@@ -394,11 +372,11 @@ mod view_for_10_8_m3_t6 {
     fn section_10_8_the_viewers_own_hand_travels_in_full_and_in_order_and_the_opponents_as_a_count() {
         let d = defs();
         let mut state = game("hands");
-        let mine = in_hand(&mut state, &plain.id, PlayerId::P1, 2);
+        let mine = in_hand(&mut state, &plain.id, P1, 2);
         live_mut(&mut state, &mine[1].id).radiant = true;
-        let theirs = in_hand(&mut state, &d.secret_trap.id, PlayerId::P2, 4);
+        let theirs = in_hand(&mut state, &d.secret_trap.id, P2, 4);
 
-        let view = view_for(&state, PlayerId::P1);
+        let view = view_for(&state, P1);
         expect_match(
             &json_of(own_hand(&view)),
             json!([
@@ -422,23 +400,20 @@ mod view_for_10_8_m3_t6 {
         let d = defs();
         let mut state = game("libraries");
         let library_ids: Vec<String> = d.secret_library.iter().map(|def| def.id.clone()).collect();
-        let their_library = set_library(&mut state, PlayerId::P2, &library_ids);
+        let their_library = set_library(&mut state, P2, &library_ids);
         let my_library = state.players.p1.library.clone();
         assert!(!my_library.is_empty());
 
-        let mine = serialized(&view_for(&state, PlayerId::P1));
-        let theirs = serialized(&view_for(&state, PlayerId::P2));
+        let mine = serialized(&view_for(&state, P1));
+        let theirs = serialized(&view_for(&state, P2));
 
+        assert_eq!(view_for(&state, P1).you.library_count, my_library.len() as i32);
         assert_eq!(
-            view_for(&state, PlayerId::P1).you.library_count,
-            my_library.len() as i32
-        );
-        assert_eq!(
-            view_for(&state, PlayerId::P1).opponent.library_count,
+            view_for(&state, P1).opponent.library_count,
             their_library.len() as i32
         );
-        // Library order is hidden from both, owner included: no instance id ships. The owner's library is an
-        // unordered list (R310); the opponent's never ships.
+        // Library order is hidden from both: the owner's library is an unordered list (R310); the opponent's
+        // never ships.
         for card in &my_library {
             assert!(!mine.contains(&quoted(&card.id)));
             assert!(!theirs.contains(&quoted(&card.id)));
@@ -454,24 +429,14 @@ mod view_for_10_8_m3_t6 {
     fn section_10_8_sends_both_graveyards_and_both_exile_piles_in_full() {
         let d = defs();
         let mut state = game("graveyards");
-        let my_grave = put_in_pile(
-            &mut state,
-            &d.secret_library[0].id,
-            PlayerId::P1,
-            ZoneName::Graveyard,
-        );
-        let my_exile = put_in_pile(&mut state, &d.secret_library[1].id, PlayerId::P1, ZoneName::Exile);
-        let their_grave = put_in_pile(
-            &mut state,
-            &d.secret_library[2].id,
-            PlayerId::P2,
-            ZoneName::Graveyard,
-        );
-        let their_exile = put_in_pile(&mut state, &d.secret_library[3].id, PlayerId::P2, ZoneName::Exile);
+        let my_grave = put_in_pile(&mut state, &d.secret_library[0].id, P1, ZoneName::Graveyard);
+        let my_exile = put_in_pile(&mut state, &d.secret_library[1].id, P1, ZoneName::Exile);
+        let their_grave = put_in_pile(&mut state, &d.secret_library[2].id, P2, ZoneName::Graveyard);
+        let their_exile = put_in_pile(&mut state, &d.secret_library[3].id, P2, ZoneName::Exile);
 
-        for viewer in [PlayerId::P1, PlayerId::P2] {
+        for viewer in [P1, P2] {
             let view = view_for(&state, viewer);
-            let (own, other) = if viewer == PlayerId::P1 {
+            let (own, other) = if viewer == P1 {
                 (&view.you, &view.opponent)
             } else {
                 (&view.opponent, &view.you)
@@ -507,27 +472,12 @@ mod view_for_10_8_m3_t6 {
     fn r351_a_face_down_trap_shows_its_cost_to_both_players_and_its_controllers_view_marks_it_unrevealed() {
         let d = defs();
         let mut state = game("face-down-cost");
-        let trap = put(
-            &mut state,
-            &d.secret_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
-        let field_trap = put(
-            &mut state,
-            &d.secret_field_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 2),
-            Default::default(),
-        );
-        let field = put(
-            &mut state,
-            &d.public_field.id,
-            slot(PlayerId::P2, Row::Backrow, 3),
-            Default::default(),
-        );
+        let trap = put_at(&mut state, &d.secret_trap.id, slot(P2, Row::Backrow, 1));
+        let field_trap = put_at(&mut state, &d.secret_field_trap.id, slot(P2, Row::Backrow, 2));
+        let field = put_at(&mut state, &d.public_field.id, slot(P2, Row::Backrow, 3));
 
-        let mine = json_of(view_for(&state, PlayerId::P1));
-        let theirs = json_of(view_for(&state, PlayerId::P2));
+        let mine = json_of(view_for(&state, P1));
+        let theirs = json_of(view_for(&state, P2));
         let cost = effective_cost(&state, &live(&state, &trap.id), Default::default());
         assert_eq!(
             mine["opponent"]["backrow"][0],
@@ -541,11 +491,11 @@ mod view_for_10_8_m3_t6 {
         live_mut(&mut state, &trap.id).cost_mod = 2;
         let cost = effective_cost(&state, &live(&state, &trap.id), Default::default());
         assert_eq!(
-            json_of(view_for(&state, PlayerId::P1))["opponent"]["backrow"][0],
+            json_of(view_for(&state, P1))["opponent"]["backrow"][0],
             json!({ "faceDown": true, "cost": cost })
         );
         expect_match(
-            &json_of(view_for(&state, PlayerId::P2))["you"]["backrow"][0],
+            &json_of(view_for(&state, P2))["you"]["backrow"][0],
             json!({ "cost": cost }),
         );
 
@@ -553,17 +503,17 @@ mod view_for_10_8_m3_t6 {
         expect_match(&theirs["you"]["backrow"][1], json!({ "unrevealed": true }));
         live_mut(&mut state, &field_trap.id).face_up = Some(true);
         assert!(
-            json_of(view_for(&state, PlayerId::P2))["you"]["backrow"][1]
+            json_of(view_for(&state, P2))["you"]["backrow"][1]
                 .get("unrevealed")
                 .is_none()
         );
         expect_match(
-            &json_of(view_for(&state, PlayerId::P1))["opponent"]["backrow"][1],
+            &json_of(view_for(&state, P1))["opponent"]["backrow"][1],
             json!({ "faceDown": false, "defId": d.secret_field_trap.id }),
         );
         // A Field Spell is never unrevealed.
         assert!(
-            json_of(view_for(&state, PlayerId::P2))["you"]["backrow"][2]
+            json_of(view_for(&state, P2))["you"]["backrow"][2]
                 .get("unrevealed")
                 .is_none()
         );
@@ -574,27 +524,12 @@ mod view_for_10_8_m3_t6 {
     fn section_10_8_makes_a_backrow_field_spell_public_and_a_backrow_trap_unknown_to_the_opponent() {
         let d = defs();
         let mut state = game("backrow-types");
-        let field = put(
-            &mut state,
-            &d.public_field.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
-        let trap = put(
-            &mut state,
-            &d.secret_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 2),
-            Default::default(),
-        );
-        let field_trap = put(
-            &mut state,
-            &d.secret_field_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 3),
-            Default::default(),
-        );
+        let field = put_at(&mut state, &d.public_field.id, slot(P2, Row::Backrow, 1));
+        let trap = put_at(&mut state, &d.secret_trap.id, slot(P2, Row::Backrow, 2));
+        let field_trap = put_at(&mut state, &d.secret_field_trap.id, slot(P2, Row::Backrow, 3));
         live_mut(&mut state, &trap.id).counters.grade = Some(2);
 
-        let mine = view_for(&state, PlayerId::P1);
+        let mine = view_for(&state, P1);
         let mine_json = json_of(&mine);
         expect_match(
             &mine_json["opponent"]["backrow"][0],
@@ -625,8 +560,8 @@ mod view_for_10_8_m3_t6 {
         }
         assert!(mine.opponent.backrow[3].is_none());
 
-        // Their controller reads both, a Combo-Index trap's grade counter too (§10.1).
-        let theirs = json_of(view_for(&state, PlayerId::P2));
+        // Their controller reads both, grade counter too (§10.1).
+        let theirs = json_of(view_for(&state, P2));
         expect_match(
             &theirs["you"]["backrow"][1],
             json!({
@@ -653,63 +588,53 @@ mod view_for_10_8_m3_t6 {
      {
         let d = defs();
         let mut state = game("r33-steal");
-        let hidden = put(
-            &mut state,
-            &d.secret_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        let hidden = put_at(&mut state, &d.secret_trap.id, slot(P2, Row::Backrow, 1));
 
-        // Before the steal: p2 reads it; p1 sees a marker, no id.
+        // Before the steal.
         expect_match(
-            &json_of(view_for(&state, PlayerId::P2))["you"]["backrow"][0],
+            &json_of(view_for(&state, P2))["you"]["backrow"][0],
             json!({ "faceDown": false, "defId": d.secret_trap.id }),
         );
         assert_eq!(
-            json_of(view_for(&state, PlayerId::P1))["opponent"]["backrow"][0],
+            json_of(view_for(&state, P1))["opponent"]["backrow"][0],
             json!({ "faceDown": true, "cost": 1 })
         );
-        assert!(!serialized(&view_for(&state, PlayerId::P1)).contains(&quoted(&d.secret_trap.id)));
+        assert!(!serialized(&view_for(&state, P1)).contains(&quoted(&d.secret_trap.id)));
 
         run(
             &mut state,
             &steal(json_as(json!({ "instanceId": hidden.id }))),
             HookOptions {
-                controller: Some(PlayerId::P1),
+                controller: Some(P1),
                 ..Default::default()
             },
         );
 
         // R33: control moved, ownership did not; the view follows control.
         let stolen = live(&state, &hidden.id);
-        assert_eq!(stolen.controller, PlayerId::P1);
-        assert_eq!(stolen.owner, PlayerId::P2);
+        assert_eq!(stolen.controller, P1);
+        assert_eq!(stolen.owner, P2);
         assert_eq!(stolen.face_up, None);
         expect_match(
-            &json_of(view_for(&state, PlayerId::P1))["you"]["backrow"][0],
+            &json_of(view_for(&state, P1))["you"]["backrow"][0],
             json!({ "faceDown": false, "instanceId": hidden.id, "defId": d.secret_trap.id }),
         );
         assert_eq!(
-            json_of(view_for(&state, PlayerId::P2))["opponent"]["backrow"][0],
+            json_of(view_for(&state, P2))["opponent"]["backrow"][0],
             json!({ "faceDown": true, "cost": 1 })
         );
-        // The old controller, still its owner, sees nothing of it.
-        assert!(!serialized(&view_for(&state, PlayerId::P2)).contains(&quoted(&d.secret_trap.id)));
-        assert!(!serialized(&view_for(&state, PlayerId::P2)).contains(&quoted(&hidden.id)));
+        // The old controller sees nothing.
+        assert!(!serialized(&view_for(&state, P2)).contains(&quoted(&d.secret_trap.id)));
+        assert!(!serialized(&view_for(&state, P2)).contains(&quoted(&hidden.id)));
     }
 
     #[test]
     fn r33_a_field_trap_that_has_fired_is_face_up_to_both_players() {
         let d = defs();
         let mut state = game("r33-fired");
-        let fired = put(
-            &mut state,
-            &d.secret_field_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 2),
-            Default::default(),
-        );
+        let fired = put_at(&mut state, &d.secret_field_trap.id, slot(P2, Row::Backrow, 2));
         assert_eq!(
-            json_of(view_for(&state, PlayerId::P1))["opponent"]["backrow"][1],
+            json_of(view_for(&state, P1))["opponent"]["backrow"][1],
             json!({ "faceDown": true, "cost": 1 })
         );
 
@@ -717,7 +642,7 @@ mod view_for_10_8_m3_t6 {
         live_mut(&mut state, &fired.id).face_up = Some(true);
 
         expect_match(
-            &json_of(view_for(&state, PlayerId::P1))["opponent"]["backrow"][1],
+            &json_of(view_for(&state, P1))["opponent"]["backrow"][1],
             json!({
                 "faceDown": false,
                 "instanceId": fired.id,
@@ -726,7 +651,7 @@ mod view_for_10_8_m3_t6 {
             }),
         );
         expect_match(
-            &json_of(view_for(&state, PlayerId::P2))["you"]["backrow"][1],
+            &json_of(view_for(&state, P2))["you"]["backrow"][1],
             json!({ "faceDown": false, "defId": d.secret_field_trap.id }),
         );
     }
@@ -734,15 +659,14 @@ mod view_for_10_8_m3_t6 {
     #[test]
     fn section_10_8_sends_a_prompts_options_to_its_own_player_only_the_revealed_library_card_included() {
         let mut state = game("prompt-options");
-        // §10.8: a card revealed out of a library is only its prompt's option: the chooser sees it in full,
-        // the opponent only an open prompt.
+        // §10.8: a revealed library card is only its prompt's option: the opponent sees an open prompt.
         let revealed = state.players.p1.library[0].clone();
         let rest: Vec<CardInstance> = state.players.p1.library[1..].to_vec();
         let pending = with_sink(&mut state, |sink| {
             open_prompt(
                 sink,
                 OpenPromptArgs {
-                    player: PlayerId::P1,
+                    player: P1,
                     kind: PromptKind::Discover,
                     aim: None,
                     prompt: "Put a card from your library into your hand".to_string(),
@@ -765,7 +689,7 @@ mod view_for_10_8_m3_t6 {
         })
         .expect("expected the discover prompt");
 
-        let mine = view_for(&state, PlayerId::P1);
+        let mine = view_for(&state, P1);
         let own_pending = own_options(&mine);
         assert_eq!(own_pending.choice_id, pending.id);
         assert_eq!(own_pending.kind, PromptKind::Discover);
@@ -786,7 +710,7 @@ mod view_for_10_8_m3_t6 {
         }
 
         // The opponent learns only that a prompt is open, and whose (§10.6, R81).
-        let theirs = view_for(&state, PlayerId::P2);
+        let theirs = view_for(&state, P2);
         assert_eq!(
             json_of(&theirs.pending),
             json!({ "forYou": false, "pendingFor": "p1" })
@@ -801,32 +725,18 @@ mod view_for_10_8_m3_t6 {
     fn r13_section_3_2_a_stack_pile_shows_its_top_card_and_a_count_never_a_buried_cards_identity() {
         let d = defs();
         let mut state = game("stack");
-        let buried = put(
-            &mut state,
-            &d.secret_buried.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            Default::default(),
-        );
-        let mut top = new_instance(
-            &mut state,
-            &d.stack_top.id,
-            PlayerId::P2,
-            Zone::Hand { player: PlayerId::P2 },
-        );
+        let buried = put_at(&mut state, &d.secret_buried.id, slot(P2, Row::Units, 1));
+        let mut top = new_instance(&mut state, &d.stack_top.id, P2, Zone::Hand { player: P2 });
         assert!(place_on_field(
             &mut state,
             &mut top,
-            slot(PlayerId::P2, Row::Units, 1),
+            slot(P2, Row::Units, 1),
             PlaceOnFieldOptions { stack: Some(true) },
         ));
 
-        for viewer in [PlayerId::P1, PlayerId::P2] {
+        for viewer in [P1, P2] {
             let view = view_for(&state, viewer);
-            let side = if viewer == PlayerId::P2 {
-                &view.you
-            } else {
-                &view.opponent
-            };
+            let side = if viewer == P2 { &view.you } else { &view.opponent };
             expect_match(
                 &json_of(&side.units[0]),
                 json!({ "instanceId": top.id, "defId": d.stack_top.id, "buried": 1, "attack": 1 }),
@@ -850,16 +760,16 @@ mod view_for_10_8_m3_t6 {
         };
         state.players.p2.hero = HeroState { health: 21, armor: 0 };
         state.players.p2.fatigue_count = 2;
-        lock_zone(&mut state, slot(PlayerId::P2, Row::Backrow, 4));
+        lock_zone(&mut state, slot(P2, Row::Backrow, 4));
 
-        let view = view_for(&state, PlayerId::P1);
-        assert_eq!(view.viewer, PlayerId::P1);
+        let view = view_for(&state, P1);
+        assert_eq!(view.viewer, P1);
         assert_eq!(view.turn, 3);
-        assert_eq!(view.active, PlayerId::P1);
+        assert_eq!(view.active, P1);
         assert_eq!(view.phase, Phase::Main);
         expect_match(&json_of(&view.you.hero), json!({ "health": 12, "armor": 3 }));
         expect_match(&json_of(&view.opponent.hero), json!({ "health": 21, "armor": 0 }));
-        // Mana is the pair a player spends; its modifiers are bookkeeping (§2.3).
+        // Mana is the pair a player spends (§2.3).
         assert_eq!(view.you.mana, ManaView { current: 2, max: 4 });
         assert_eq!(view.opponent.fatigue_count, 2);
         assert!(view.opponent.locks.backrow[3]);
@@ -868,14 +778,14 @@ mod view_for_10_8_m3_t6 {
 
         // R79: the engine has no clock; the caller passes the server's.
         assert_eq!(
-            view_for_with_clock(&state, PlayerId::P1, Some(75_000)).clock_ms,
+            view_for_with_clock(&state, P1, Some(75_000)).clock_ms,
             Some(75_000)
         );
-        assert_eq!(view_for(&state, PlayerId::P1).clock_ms, None);
+        assert_eq!(view_for(&state, P1).clock_ms, None);
 
         state.result = Some(json_as(json!({ "winner": "p1", "reason": "hero-death" })));
         assert_eq!(
-            json_of(view_for(&state, PlayerId::P1).result),
+            json_of(view_for(&state, P1).result),
             json!({ "winner": "p1", "reason": "hero-death" })
         );
     }
@@ -893,7 +803,7 @@ mod view_for_10_8_m3_t6 {
             })
             .collect();
 
-        let events = view_for(&state, PlayerId::P1).events;
+        let events = view_for(&state, P1).events;
         assert_eq!(events.len(), VIEW_EVENT_LIMIT);
         let current: Vec<i32> = events
             .iter()
@@ -909,17 +819,17 @@ mod view_for_10_8_m3_t6 {
                 .collect::<Vec<_>>()
         );
 
-        // A short history travels whole; an empty one is `[]`, not a missing field.
+        // A short history travels whole; an empty one is `[]`.
         state.applied = vec![AppliedAction {
             nonce: "one".to_string(),
             events: vec![event(json!({ "type": "turnStarted", "player": "p2", "turn": 4 }))],
         }];
         assert_eq!(
-            json_of(&view_for(&state, PlayerId::P1).events),
+            json_of(&view_for(&state, P1).events),
             json!([{ "type": "turnStarted", "player": "p2", "turn": 4 }])
         );
         state.applied = vec![];
-        assert_eq!(json_of(&view_for(&state, PlayerId::P1).events), json!([]));
+        assert_eq!(json_of(&view_for(&state, P1).events), json!([]));
     }
 
     #[test]
@@ -927,8 +837,7 @@ mod view_for_10_8_m3_t6 {
         let mut state = game("burst");
 
         // §10.8's window is the client's only animation channel (BUILD M5-T4), so an action over
-        // `VIEW_EVENT_LIMIT` keeps its front: #96 My Pawn's cancel plus the §10.7 AI turn is 38 events, the
-        // cancel's three first.
+        // `VIEW_EVENT_LIMIT` keeps its front: #96 My Pawn's cancel plus the §10.7 AI turn is 38 events.
         let head: Vec<GameEvent> = vec![
             event(
                 json!({ "type": "attackDeclared", "attackerId": "atk", "targetId": "hero-p2", "forced": false }),
@@ -946,14 +855,13 @@ mod view_for_10_8_m3_t6 {
             events: burst.clone(),
         }];
 
-        let events = view_for(&state, PlayerId::P1).events;
+        let events = view_for(&state, P1).events;
         assert_eq!(events.len(), head.len() + tail.len());
         let types: Vec<GameEventType> = events.iter().map(GameEvent::event_type).collect();
         assert!(types.contains(&GameEventType::AttackDeclared));
         assert!(types.contains(&GameEventType::AttackCancelled));
 
-        // Older actions are still trimmed: the floor widens only the NEWEST action's window (§9.3's
-        // `NONCE_HISTORY`).
+        // Older actions are still trimmed (§9.3's `NONCE_HISTORY`).
         state.applied = vec![
             AppliedAction {
                 nonce: "old".to_string(),
@@ -964,7 +872,7 @@ mod view_for_10_8_m3_t6 {
                 events: burst,
             },
         ];
-        let with_history = view_for(&state, PlayerId::P1).events;
+        let with_history = view_for(&state, P1).events;
         assert_eq!(with_history.len(), head.len() + tail.len());
         assert!(
             !with_history
@@ -993,8 +901,8 @@ mod view_for_10_8_m3_t6 {
         // §11 names the sentinel: the string is part of the ruling.
         assert_eq!(HIDDEN_ID, "hidden");
 
-        let theirs = in_hand(&mut state, &plain.id, PlayerId::P2, 1).remove(0);
-        let mine = in_hand(&mut state, &plain.id, PlayerId::P1, 1).remove(0);
+        let theirs = in_hand(&mut state, &plain.id, P2, 1).remove(0);
+        let mine = in_hand(&mut state, &plain.id, P1, 1).remove(0);
         state.applied = vec![AppliedAction {
             nonce: "r97".to_string(),
             events: vec![
@@ -1008,35 +916,34 @@ mod view_for_10_8_m3_t6 {
         }];
 
         assert_eq!(
-            drawn_for(&state, PlayerId::P1, PlayerId::P2),
+            drawn_for(&state, P1, P2),
             json!({ "type": "drawn", "player": "p2", "instanceId": HIDDEN_ID, "defId": HIDDEN_ID })
         );
-        // p1's own draw is never redacted: not "redact everything".
+        // p1's own draw is never redacted.
         assert_eq!(
-            drawn_for(&state, PlayerId::P1, PlayerId::P1),
+            drawn_for(&state, P1, P1),
             json!({ "type": "drawn", "player": "p1", "instanceId": mine.id, "defId": mine.def_id })
         );
         expect_match(
-            &drawn_for(&state, PlayerId::P2, PlayerId::P2),
+            &drawn_for(&state, P2, P2),
             json!({ "instanceId": theirs.id, "defId": theirs.def_id }),
         );
 
-        // R97: readability follows where the card sits *now*: once p2 plays it, the same stored `drawn`
-        // reads openly.
+        // R97: readability follows where the card sits *now*.
         state.players.p2.hand.retain(|card| card.id != theirs.id);
         let mut played = theirs.clone();
         assert!(place_on_field(
             &mut state,
             &mut played,
-            slot(PlayerId::P2, Row::Units, 1),
+            slot(P2, Row::Units, 1),
             Default::default(),
         ));
         assert_eq!(
-            drawn_for(&state, PlayerId::P1, PlayerId::P2),
+            drawn_for(&state, P1, P2),
             json!({ "type": "drawn", "player": "p2", "instanceId": theirs.id, "defId": theirs.def_id })
         );
 
-        // Conversely, a unit bounced into the enemy hand stops reading.
+        // A unit bounced into the enemy hand stops reading.
         let mut bounced = state.players.p2.units[0]
             .take()
             .and_then(|mut pile| {
@@ -1047,7 +954,7 @@ mod view_for_10_8_m3_t6 {
                 }
             })
             .expect("the unit p2 just placed");
-        bounced.zone = Zone::Hand { player: PlayerId::P2 };
+        bounced.zone = Zone::Hand { player: P2 };
         state.players.p2.hand.push(bounced);
         state.applied = vec![AppliedAction {
             nonce: "r97-bounce".to_string(),
@@ -1056,11 +963,11 @@ mod view_for_10_8_m3_t6 {
             }))],
         }];
         assert_eq!(
-            json_of(&view_for(&state, PlayerId::P1).events[0]),
+            json_of(&view_for(&state, P1).events[0]),
             json!({ "type": "bounced", "instanceId": HIDDEN_ID, "defId": HIDDEN_ID, "owner": "p2" })
         );
         expect_match(
-            &json_of(&view_for(&state, PlayerId::P2).events[0]),
+            &json_of(&view_for(&state, P2).events[0]),
             json!({ "instanceId": theirs.id }),
         );
     }
@@ -1080,9 +987,8 @@ mod view_for_10_8_m3_t6 {
             }))],
         }];
 
-        // No event reads a library card, owner included (§9.1): the owner's list (R310) says what is left,
-        // not which instance.
-        for viewer in [PlayerId::P1, PlayerId::P2] {
+        // No event reads a library card, owner included (§9.1, R310).
+        for viewer in [P1, P2] {
             let event = view_for(&state, viewer).events[0].clone();
             assert_eq!(event.event_type(), GameEventType::ShuffledIn);
             let GameEvent::ShuffledIn {
@@ -1099,8 +1005,8 @@ mod view_for_10_8_m3_t6 {
             // §9.1 hides library order from every player.
             assert_ne!(position, 3);
         }
-        let as_owner = json_of(&view_for(&state, PlayerId::P1).events[0]);
-        let as_opponent = json_of(&view_for(&state, PlayerId::P2).events[0]);
+        let as_owner = json_of(&view_for(&state, P1).events[0]);
+        let as_opponent = json_of(&view_for(&state, P2).events[0]);
         assert_eq!(as_owner, as_opponent);
     }
 
@@ -1111,7 +1017,7 @@ mod view_for_10_8_m3_t6 {
             open_prompt(
                 sink,
                 OpenPromptArgs {
-                    player: PlayerId::P2,
+                    player: P2,
                     kind: PromptKind::Mode,
                     aim: None,
                     prompt: "Choose one".to_string(),
@@ -1126,18 +1032,18 @@ mod view_for_10_8_m3_t6 {
         });
 
         assert_eq!(
-            json_of(&view_for(&state, PlayerId::P1).pending),
+            json_of(&view_for(&state, P1).pending),
             json!({ "forYou": false, "pendingFor": "p2" })
         );
         assert_eq!(
-            own_options(&view_for(&state, PlayerId::P2))
+            own_options(&view_for(&state, P2))
                 .options
                 .iter()
                 .map(|option| option.key.clone())
                 .collect::<Vec<_>>(),
             vec!["mode:burn".to_string(), "mode:freeze".to_string()]
         );
-        let text = serialized(&view_for(&state, PlayerId::P1));
+        let text = serialized(&view_for(&state, P1));
         assert!(!text.contains("burn"));
         assert!(!text.contains("freeze"));
     }
@@ -1166,7 +1072,7 @@ mod r169_view_for_player_modifiers_10_1_10_3_modifier_changed {
         // #77 Professor Curvature, live: discounts the controller's next turn (R48).
         let curvature = install(
             &mut state,
-            PlayerId::P1,
+            P1,
             json!({
                 "kind": "costDiscount",
                 "amount": 1,
@@ -1178,22 +1084,22 @@ mod r169_view_for_player_modifiers_10_1_10_3_modifier_changed {
         let turn = state.turn;
         let discount = install(
             &mut state,
-            PlayerId::P1,
+            P1,
             json!({ "kind": "costDiscount", "amount": 1, "expiry": { "until": "thisTurn", "turn": turn } }),
         );
         let combo = install(
             &mut state,
-            PlayerId::P1,
+            P1,
             json!({ "kind": "comboDraw", "amount": 1, "expiry": { "until": "thisTurn", "turn": turn } }),
         );
         // #79 Twinspell on the other seat.
         let echo = install(
             &mut state,
-            PlayerId::P2,
+            P2,
             json!({ "kind": "echoNextSpell", "amount": 1, "expiry": { "until": "used" } }),
         );
 
-        let view = view_for(&state, PlayerId::P1);
+        let view = view_for(&state, P1);
 
         assert_eq!(
             view.you
@@ -1220,8 +1126,7 @@ mod r169_view_for_player_modifiers_10_1_10_3_modifier_changed {
                 },
             ]
         );
-        // §10.8 gives no privacy over one's own badges and `modifierChanged` is public both ways, so the
-        // opponent's list travels too.
+        // §10.8: `modifierChanged` is public both ways, so the opponent's list travels too.
         assert_eq!(
             view.opponent.modifiers,
             vec![ModifierView {
@@ -1230,7 +1135,7 @@ mod r169_view_for_player_modifiers_10_1_10_3_modifier_changed {
             }]
         );
 
-        let theirs = view_for(&state, PlayerId::P2);
+        let theirs = view_for(&state, P2);
         assert_eq!(theirs.you.modifiers, view.opponent.modifiers);
         assert_eq!(theirs.opponent.modifiers, view.you.modifiers);
 
@@ -1243,7 +1148,7 @@ mod r169_view_for_player_modifiers_10_1_10_3_modifier_changed {
 
     #[test]
     fn r169_a_board_with_no_modifiers_carries_an_empty_list_on_both_seats() {
-        let view = view_for(&game("modifiers-empty"), PlayerId::P1);
+        let view = view_for(&game("modifiers-empty"), P1);
         assert_eq!(view.you.modifiers, Vec::<ModifierView>::new());
         assert_eq!(view.opponent.modifiers, Vec::<ModifierView>::new());
     }
@@ -1255,7 +1160,7 @@ mod r169_view_for_player_modifiers_10_1_10_3_modifier_changed {
         let turn = state.turn;
         install(
             &mut state,
-            PlayerId::P1,
+            P1,
             json!({
                 "kind": "costDiscount",
                 "amount": 2,
@@ -1266,14 +1171,14 @@ mod r169_view_for_player_modifiers_10_1_10_3_modifier_changed {
 
         // #77's radiant face: 2.
         assert_eq!(
-            view_for(&state, PlayerId::P1).you.modifiers[0].label,
+            view_for(&state, P1).you.modifiers[0].label,
             "(4)+ Cost cards cost (2) less (next turn)"
         );
 
-        // p1's next turn: the discount bites; the badge stops hedging.
+        // p1's next turn: the discount bites.
         state.turn += 2;
         assert_eq!(
-            view_for(&state, PlayerId::P1).you.modifiers[0].label,
+            view_for(&state, P1).you.modifiers[0].label,
             "(4)+ Cost cards cost (2) less"
         );
     }
@@ -1284,7 +1189,7 @@ mod r169_view_for_player_modifiers_10_1_10_3_modifier_changed {
         let turn = state.turn;
         install(
             &mut state,
-            PlayerId::P1,
+            P1,
             json!({
                 "kind": "costDiscount",
                 "amount": 1,
@@ -1295,17 +1200,17 @@ mod r169_view_for_player_modifiers_10_1_10_3_modifier_changed {
         );
         install(
             &mut state,
-            PlayerId::P1,
+            P1,
             json!({ "kind": "radiantFirstCheapCard", "maxCost": 1, "expiry": { "until": "never" } }),
         );
         install(
             &mut state,
-            PlayerId::P1,
+            P1,
             json!({ "kind": "quickstrikerDamage", "expiry": { "until": "never" } }),
         );
 
         assert_eq!(
-            view_for(&state, PlayerId::P1)
+            view_for(&state, P1)
                 .you
                 .modifiers
                 .iter()
@@ -1326,21 +1231,15 @@ mod r169_view_for_player_modifiers_10_1_10_3_modifier_changed {
     fn r169_a_modifiers_source_id_never_travels_so_a_badge_cannot_name_a_face_down_card_9_1() {
         let d = defs();
         let mut state = game("modifiers-source");
-        // #79 Twinspell keeps its installer's instance (R30): make it p2's face-down trap, so a leak is
-        // unmistakable.
-        let trap = put(
-            &mut state,
-            &d.secret_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        // #79 Twinspell keeps its installer's instance (R30): p2's face-down trap, so a leak shows.
+        let trap = put_at(&mut state, &d.secret_trap.id, slot(P2, Row::Backrow, 1));
         install(
             &mut state,
-            PlayerId::P2,
+            P2,
             json!({ "kind": "echoNextSpell", "amount": 2, "sourceId": trap.id, "expiry": { "until": "used" } }),
         );
 
-        let view = view_for(&state, PlayerId::P1);
+        let view = view_for(&state, P1);
         assert_eq!(
             view.opponent.modifiers,
             vec![ModifierView {
@@ -1395,25 +1294,25 @@ mod r2646000_prompt_source {
 
         // A public card: the other seat's graveyard.
         let mut state = game("source-public");
-        let card = put_in_pile(&mut state, &d.public_field.id, PlayerId::P2, ZoneName::Graveyard);
-        ask(&mut state, PlayerId::P1, asked_by(&card));
-        let own = own_options(&view_for(&state, PlayerId::P1));
+        let card = put_in_pile(&mut state, &d.public_field.id, P2, ZoneName::Graveyard);
+        ask(&mut state, P1, asked_by(&card));
+        let own = own_options(&view_for(&state, P1));
         assert_eq!(own.source_def_id, Some(d.public_field.id.clone()));
         assert_eq!(own.source_radiant, Some(true));
         // The other seat learns only that a prompt is open (§10.6), not who asks.
-        let other = serialized(&view_for(&state, PlayerId::P2));
+        let other = serialized(&view_for(&state, P2));
         assert!(!other.contains("sourceDefId"));
         assert!(!other.contains("sourceRadiant"));
 
         // The chooser may read its own hand.
         let mut state = game("source-own-hand");
-        let card = in_hand(&mut state, &d.secret_hand[0].id, PlayerId::P1, 1).remove(0);
-        ask(&mut state, PlayerId::P1, asked_by(&card));
+        let card = in_hand(&mut state, &d.secret_hand[0].id, P1, 1).remove(0);
+        ask(&mut state, P1, asked_by(&card));
         assert_eq!(
-            own_options(&view_for(&state, PlayerId::P1)).source_def_id,
+            own_options(&view_for(&state, P1)).source_def_id,
             Some(d.secret_hand[0].id.clone())
         );
-        let other = serialized(&view_for(&state, PlayerId::P2));
+        let other = serialized(&view_for(&state, P2));
         assert!(!other.contains("sourceDefId"));
         assert!(!other.contains(&d.secret_hand[0].id));
     }
@@ -1423,12 +1322,12 @@ mod r2646000_prompt_source {
         let d = defs();
         let mut state = game("source-hidden");
         // The asker is in the other seat's hand, hidden from the chooser (§9.1).
-        let card = in_hand(&mut state, &d.secret_hand[0].id, PlayerId::P2, 1).remove(0);
-        ask(&mut state, PlayerId::P1, asked_by(&card));
-        let own = own_options(&view_for(&state, PlayerId::P1));
+        let card = in_hand(&mut state, &d.secret_hand[0].id, P2, 1).remove(0);
+        ask(&mut state, P1, asked_by(&card));
+        let own = own_options(&view_for(&state, P1));
         assert_eq!(own.source_def_id, None);
         assert_eq!(own.source_radiant, None);
-        let text = serialized(&view_for(&state, PlayerId::P1));
+        let text = serialized(&view_for(&state, P1));
         assert!(!text.contains("sourceDefId"));
         assert!(!text.contains("sourceRadiant"));
         assert!(!text.contains(&d.secret_hand[0].id));
@@ -1440,26 +1339,26 @@ mod r2646000_prompt_source {
 
         // A prompt no card opened.
         let mut state = game("source-none");
-        ask(&mut state, PlayerId::P1, inert_resume());
-        let own = own_options(&view_for(&state, PlayerId::P1));
+        ask(&mut state, P1, inert_resume());
+        let own = own_options(&view_for(&state, P1));
         assert_eq!((own.source_def_id, own.source_radiant), (None, None));
 
         // A card the state no longer holds.
         let mut state = game("source-gone");
-        let card = put_in_pile(&mut state, &d.public_field.id, PlayerId::P2, ZoneName::Graveyard);
-        state.players[PlayerId::P2].graveyard.clear();
-        ask(&mut state, PlayerId::P1, asked_by(&card));
-        assert_eq!(own_options(&view_for(&state, PlayerId::P1)).source_def_id, None);
+        let card = put_in_pile(&mut state, &d.public_field.id, P2, ZoneName::Graveyard);
+        state.players[P2].graveyard.clear();
+        ask(&mut state, P1, asked_by(&card));
+        assert_eq!(own_options(&view_for(&state, P1)).source_def_id, None);
 
         // A card that has since changed definition.
         let mut state = game("source-changed");
-        let card = put_in_pile(&mut state, &d.public_field.id, PlayerId::P2, ZoneName::Graveyard);
+        let card = put_in_pile(&mut state, &d.public_field.id, P2, ZoneName::Graveyard);
         let resume = Resume {
             def_id: d.stack_top.id.clone(),
             ..asked_by(&card)
         };
-        ask(&mut state, PlayerId::P1, resume);
-        assert_eq!(own_options(&view_for(&state, PlayerId::P1)).source_def_id, None);
+        ask(&mut state, P1, resume);
+        assert_eq!(own_options(&view_for(&state, P1)).source_def_id, None);
     }
 }
 
@@ -1525,12 +1424,12 @@ mod r2739000_the_other_seats_option_count {
 
     /// p1's prompt as p2 sees it, as JSON.
     fn seen_by_p2(state: &GameState) -> Value {
-        json_of(&view_for(state, PlayerId::P2).pending)
+        json_of(&view_for(state, P2).pending)
     }
 
     /// An asker both seats read: p2's own graveyard (§10.8).
     fn public_asker(state: &mut GameState, d: &Defs) -> CardInstance {
-        put_in_pile(state, &d.public_field.id, PlayerId::P2, ZoneName::Graveyard)
+        put_in_pile(state, &d.public_field.id, P2, ZoneName::Graveyard)
     }
 
     #[test]
@@ -1540,7 +1439,7 @@ mod r2739000_the_other_seats_option_count {
         let card = public_asker(&mut state, &d);
         ask(
             &mut state,
-            PlayerId::P1,
+            P1,
             PromptKind::Discover,
             modes(&["ember-lark", "frost-hare", "tide-owl"]),
             asked_by(&card),
@@ -1549,7 +1448,7 @@ mod r2739000_the_other_seats_option_count {
             seen_by_p2(&state),
             json!({ "forYou": false, "pendingFor": "p1", "optionCount": 3 })
         );
-        let text = serialized(&view_for(&state, PlayerId::P2));
+        let text = serialized(&view_for(&state, P2));
         for option in ["ember-lark", "frost-hare", "tide-owl"] {
             assert!(!text.contains(option), "{option} reached the other seat");
         }
@@ -1563,7 +1462,7 @@ mod r2739000_the_other_seats_option_count {
         let card = public_asker(&mut state, &d);
         ask(
             &mut state,
-            PlayerId::P1,
+            P1,
             PromptKind::Mode,
             modes(&["burn", "freeze"]),
             asked_by(&card),
@@ -1578,27 +1477,21 @@ mod r2739000_the_other_seats_option_count {
         let card = public_asker(&mut state, &d);
         ask(
             &mut state,
-            PlayerId::P1,
+            P1,
             PromptKind::Reward,
             modes(&["a", "b", "c", "d"]),
             asked_by(&card),
         );
         assert_eq!(seen_by_p2(&state)["optionCount"], json!(PROMPT_CARD_OPTION_LIMIT));
 
-        // Past the limit the chooser's client lists them, the other seat today's notice.
+        // Past the limit, the other seat today's notice.
         let mut state = game("count-mode-long");
         let card = public_asker(&mut state, &d);
         let long: Vec<String> = (0..=PROMPT_CARD_OPTION_LIMIT)
             .map(|at| format!("mode-{at}"))
             .collect();
         let long: Vec<&str> = long.iter().map(String::as_str).collect();
-        ask(
-            &mut state,
-            PlayerId::P1,
-            PromptKind::Mode,
-            modes(&long),
-            asked_by(&card),
-        );
+        ask(&mut state, P1, PromptKind::Mode, modes(&long), asked_by(&card));
         assert_eq!(seen_by_p2(&state), json!({ "forYou": false, "pendingFor": "p1" }));
     }
 
@@ -1609,10 +1502,10 @@ mod r2739000_the_other_seats_option_count {
 
         // The asker is in the chooser's hand, hidden from the other seat (R81).
         let mut state = game("count-hidden-asker");
-        let card = in_hand(&mut state, &d.secret_hand[0].id, PlayerId::P1, 1).remove(0);
+        let card = in_hand(&mut state, &d.secret_hand[0].id, P1, 1).remove(0);
         ask(
             &mut state,
-            PlayerId::P1,
+            P1,
             PromptKind::Discover,
             modes(&["a", "b", "c"]),
             asked_by(&card),
@@ -1623,10 +1516,10 @@ mod r2739000_the_other_seats_option_count {
         let mut state = game("count-library");
         let card = public_asker(&mut state, &d);
         let ids: Vec<String> = d.secret_library[..2].iter().map(|def| def.id.clone()).collect();
-        let library = set_library(&mut state, PlayerId::P1, &ids);
+        let library = set_library(&mut state, P1, &ids);
         ask(
             &mut state,
-            PlayerId::P1,
+            P1,
             PromptKind::Discover,
             library.iter().map(instance_option).collect(),
             asked_by(&card),
@@ -1637,10 +1530,10 @@ mod r2739000_the_other_seats_option_count {
         for kind in [PromptKind::Hand, PromptKind::Discover] {
             let mut state = game("count-hand");
             let card = public_asker(&mut state, &d);
-            let hand = in_hand(&mut state, &d.secret_hand[1].id, PlayerId::P1, 2);
+            let hand = in_hand(&mut state, &d.secret_hand[1].id, P1, 2);
             ask(
                 &mut state,
-                PlayerId::P1,
+                P1,
                 kind,
                 hand.iter().map(instance_option).collect(),
                 asked_by(&card),
@@ -1652,7 +1545,7 @@ mod r2739000_the_other_seats_option_count {
         let mut state = game("count-no-asker");
         ask(
             &mut state,
-            PlayerId::P1,
+            P1,
             PromptKind::Discover,
             modes(&["a", "b", "c"]),
             inert_resume(),
@@ -1668,7 +1561,7 @@ mod r2739000_the_other_seats_option_count {
         };
         ask(
             &mut state,
-            PlayerId::P1,
+            P1,
             PromptKind::Discover,
             modes(&["a", "b", "c"]),
             resume,
@@ -1692,7 +1585,7 @@ mod r2739000_the_other_seats_option_count {
         register_scripts(scripts);
         ask(
             &mut state,
-            PlayerId::P1,
+            P1,
             PromptKind::Mode,
             modes(&["a", "b"]),
             asked_by(&card),
@@ -1704,11 +1597,11 @@ mod r2739000_the_other_seats_option_count {
         let card = public_asker(&mut state, &d);
         let piles: Vec<CardInstance> = d.secret_library[..2]
             .iter()
-            .map(|def| put_in_pile(&mut state, &def.id, PlayerId::P1, ZoneName::Graveyard))
+            .map(|def| put_in_pile(&mut state, &def.id, P1, ZoneName::Graveyard))
             .collect();
         ask(
             &mut state,
-            PlayerId::P1,
+            P1,
             PromptKind::Discover,
             piles.iter().map(instance_option).collect(),
             asked_by(&card),
@@ -1726,13 +1619,13 @@ mod r2739000_the_other_seats_option_count {
         let card = public_asker(&mut state, &d);
         ask(
             &mut state,
-            PlayerId::P1,
+            P1,
             PromptKind::Discover,
             modes(&["a", "b", "c"]),
             asked_by(&card),
         );
-        assert_eq!(own_options(&view_for(&state, PlayerId::P1)).options.len(), 3);
-        assert!(!serialized(&view_for(&state, PlayerId::P1)).contains("optionCount"));
+        assert_eq!(own_options(&view_for(&state, P1)).options.len(), 3);
+        assert!(!serialized(&view_for(&state, P1)).contains("optionCount"));
     }
 
     #[test]
@@ -1748,13 +1641,7 @@ mod r2739000_the_other_seats_option_count {
             cost: None,
             radiant: None,
         });
-        ask(
-            &mut state,
-            PlayerId::P1,
-            PromptKind::Answer,
-            options,
-            asked_by(&card),
-        );
+        ask(&mut state, P1, PromptKind::Answer, options, asked_by(&card));
         assert_eq!(
             seen_by_p2(&state),
             json!({ "forYou": false, "pendingFor": "p1", "optionCount": 3 })

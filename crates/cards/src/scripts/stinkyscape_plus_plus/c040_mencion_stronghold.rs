@@ -1,4 +1,5 @@
-//! Mencion Stronghold (S++ #40): Aura: your Units have its stance, changed each start of your turn.
+//! SPEC §8.15 S++ #40 Mencion Stronghold (R62, R5685002).
+//! Aura: your Units have its stance, changed each start of your turn.
 
 use indexmap::IndexSet;
 use jackioh_engine::prelude::*;
@@ -100,11 +101,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     const UNIT: &str = "stand-in (1) 2/2";
     const IMMUNE: &str = "immune";
@@ -208,13 +207,13 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b37_played_your_units_have_immune_to_spells() {
+        fn r5685002_played_your_units_have_immune_to_spells() {
             let s = played("spp-040-play");
             assert_eq!(one_stance(&s), IMMUNE);
         }
 
         #[test]
-        fn b37_enemy_units_never_have_its_stance() {
+        fn r5685002_enemy_units_never_have_its_stance() {
             let mut s = played("spp-040-theirs");
             assert!(stances(&s, P2).is_empty());
             crate::next_turn_of(&mut s, P1);
@@ -222,7 +221,7 @@ mod tests {
         }
 
         #[test]
-        fn b37_at_the_start_of_your_turn_it_switches_to_a_random_different_stance() {
+        fn r62_at_the_start_of_your_turn_it_switches_to_a_random_different_stance() {
             for n in 0..SEEDS / 3 {
                 let mut s = played(&format!("spp-040-switch-{n}"));
                 crate::next_turn_of(&mut s, P1);
@@ -231,7 +230,7 @@ mod tests {
         }
 
         #[test]
-        fn b37_each_other_stance_comes_up_over_the_seeds() {
+        fn r5685002_each_other_stance_comes_up_over_the_seeds() {
             let mut seen: Vec<&str> = Vec::new();
             for n in 0..SEEDS {
                 let mut s = played(&format!("spp-040-random-{n}"));
@@ -246,7 +245,7 @@ mod tests {
         }
 
         #[test]
-        fn b37_each_switch_leaves_the_stance_it_held() {
+        fn r5685002_each_switch_leaves_the_stance_it_held() {
             let mut s = played("spp-040-again");
             crate::next_turn_of(&mut s, P1);
             let first = one_stance(&s);
@@ -255,14 +254,14 @@ mod tests {
         }
 
         #[test]
-        fn b37_it_does_not_switch_at_the_start_of_the_opponents_turn() {
+        fn r62_it_does_not_switch_at_the_start_of_the_opponents_turn() {
             let mut s = played("spp-040-their-turn");
             s.end_turn();
             assert_eq!(one_stance(&s), IMMUNE);
         }
 
         #[test]
-        fn b37_the_base_face_asks_nothing_at_the_start_of_your_turn() {
+        fn r62_the_base_face_asks_nothing_at_the_start_of_your_turn() {
             let mut s = played("spp-040-asks");
             crate::next_turn_of(&mut s, P1);
             assert!(s.state().pending.is_none());
@@ -273,27 +272,27 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b38_as_it_is_played_you_choose_its_stance() {
+        fn r5685002_as_it_is_played_you_choose_its_stance() {
             let mut s = stronghold("spp-040-choose", true, true);
             play_choosing(&mut s, EVASIVE);
             assert_eq!(one_stance(&s), EVASIVE);
         }
 
         #[test]
-        fn b38_choosing_armor_gives_your_units_armor_10() {
+        fn choosing_armor_gives_your_units_armor_10() {
             let mut s = stronghold("spp-040-armor", true, true);
             play_choosing(&mut s, ARMOR);
             assert_eq!(one_stance(&s), ARMOR);
         }
 
         #[test]
-        fn b38_on_the_field_without_a_play_it_holds_immune_to_spells() {
+        fn r5685002_on_the_field_without_a_play_it_holds_immune_to_spells() {
             let s = stronghold("spp-040-unplayed", true, false);
             assert_eq!(one_stance(&s), IMMUNE);
         }
 
         #[test]
-        fn b38_at_the_start_of_your_turn_you_choose_a_different_stance() {
+        fn r62_at_the_start_of_your_turn_you_choose_a_different_stance() {
             let mut s = stronghold("spp-040-turn", true, false);
             crate::next_turn_of(&mut s, P1);
             let options = turn_start_choice(&s);
@@ -304,7 +303,7 @@ mod tests {
         }
 
         #[test]
-        fn b38_the_turn_start_choice_never_offers_the_stance_it_holds() {
+        fn r5685002_the_turn_start_choice_never_offers_the_stance_it_holds() {
             let mut s = stronghold("spp-040-offer", true, true);
             play_choosing(&mut s, EVASIVE);
             crate::next_turn_of(&mut s, P1);
@@ -319,7 +318,7 @@ mod tests {
         }
 
         #[test]
-        fn b38_no_choice_opens_at_the_start_of_the_opponents_turn() {
+        fn r62_no_choice_opens_at_the_start_of_the_opponents_turn() {
             let mut s = stronghold("spp-040-their-turn", true, false);
             s.end_turn();
             assert!(s.state().pending.is_none());
@@ -327,7 +326,7 @@ mod tests {
         }
 
         #[test]
-        fn b38_enemy_units_never_have_the_chosen_stance() {
+        fn r5685002_enemy_units_never_have_the_chosen_stance() {
             let mut s = stronghold("spp-040-enemy", true, true);
             play_choosing(&mut s, INDESTRUCTIBLE);
             assert!(stances(&s, P2).is_empty());

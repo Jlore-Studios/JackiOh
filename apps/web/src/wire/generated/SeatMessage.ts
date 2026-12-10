@@ -8,8 +8,8 @@ import type { PlayerView } from "./PlayerView";
 import type { PromptKind } from "./PromptKind";
 
 /**
- * What a seat is sent. The host encodes it for its own transport; a seat's `View` holds `view_for` of
- * that seat and nothing else (CLAUDE.md rule 7).
+ * What a seat is sent. The host encodes it for its transport; a seat's `View` holds `view_for` of that
+ * seat and nothing else (CLAUDE.md rule 7).
  */
 export type SeatMessage = { "message": "view", view: PlayerView, legal: Array<ActionBody>, 
 /**

@@ -54,12 +54,9 @@ pub fn script_before_5560() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::subsystems::fuse::fused_ingredients;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
 
     fn fermented(seed: &str, radiant: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({

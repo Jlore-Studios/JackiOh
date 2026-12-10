@@ -52,16 +52,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const SHELL: &str = "core-073"; // Anti-oneshot Armor: a Field Spell for the backrow
-    const FILLER: &str = "core-005"; // Stockpile: a Spell (§2.5).
 
     /// The engineer waits in p1's hand; `p1_field`/`p1_backrow`/`p2_field`/`p2_backrow` stand already.
     fn engineer_board(radiant: bool, seed: &str, p1_field: Value, p1_backrow: Value, p2_field: Value, p2_backrow: Value) -> Scenario {
@@ -78,23 +71,11 @@ mod tests {
     }
 
     fn degraded_ids(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Degraded { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Degraded { instance_id, .. } => instance_id.clone())
     }
 
     fn destroyed_ids(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Destroyed { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Destroyed { instance_id, .. } => instance_id.clone())
     }
 
     fn wide(radiant: bool, seed: &str) -> Scenario {
@@ -208,6 +189,44 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r3553003_radiant_destroys_exactly_the_other_permanents_of_both_sides() {
+            crate::register_all();
+            let mut s = narrow(true, "s141-radiant-scope");
+            let me = s.card(ID).id.clone();
+            let others = others(&s);
+            assert_eq!(others.len(), 3);
+            let in_hand: Vec<String> = s
+                .hand(P1)
+                .into_iter()
+                .chain(s.hand(P2))
+                .map(|card| card.id)
+                .filter(|id| *id != me)
+                .collect();
+            let in_library: Vec<String> =
+                s.pile(P1, "library").into_iter().chain(s.pile(P2, "library")).map(|card| card.id).collect();
+
+            s.play(ID, json!({ "zone": 2 }));
+
+            // p1's unit, p2's unit and p2's backrow card, no more: the hand and the library are never in
+            // scope.
+            let mut destroyed = destroyed_ids(&s);
+            destroyed.sort();
+            let mut want = others.clone();
+            want.sort();
+            assert_eq!(destroyed, want);
+            assert!(!destroyed.contains(&me), "never itself");
+            for id in &in_hand {
+                assert!(!destroyed.contains(id), "{id} is no permanent");
+                s.expect_in_zone(id, "hand");
+            }
+            for id in &in_library {
+                assert!(!destroyed.contains(id), "{id} is no permanent");
+                s.expect_in_zone(id, "library");
+            }
+            s.expect_in_zone(ID, "field");
+        }
 
         #[test]
         fn radiant_destroys_3_and_self_survives() {

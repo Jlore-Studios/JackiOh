@@ -32,18 +32,11 @@ fn offers_switch(s: &Scenario, card: &CardInstance) -> bool {
 }
 
 fn kinds(keywords: &[Keyword]) -> Vec<String> {
-    keywords
-        .iter()
-        .map(|keyword| keyword.kind().as_str().to_string())
-        .collect()
+    keywords.iter().map(|keyword| keyword.kind().as_str().to_string()).collect()
 }
 
 fn last_of_type(s: &Scenario, kind: GameEventType) -> Vec<GameEvent> {
-    s.last_events()
-        .iter()
-        .filter(|event| event.event_type() == kind)
-        .cloned()
-        .collect()
+    s.last_events().iter().filter(|event| event.event_type() == kind).cloned().collect()
 }
 
 mod r115_a_vanilla_copy_keeps_none_of_the_cards_text {
@@ -128,10 +121,7 @@ mod r115_a_vanilla_copy_keeps_none_of_the_cards_text {
             "p2": { "library": LIBRARY },
         }));
         let original = s.card(RIGHT_HOUSE).clone();
-        s.play(
-            POSTDOC,
-            json!({ "zone": 2, "targets": pick::instance(&original) }),
-        );
+        s.play(POSTDOC, json!({ "zone": 2, "targets": pick::instance(&original) }));
         let copy = s.unit_at(PlayerId::P1, 3);
         assert_eq!(copy.def_id, RIGHT_HOUSE);
         assert!(copy.vanilla);
@@ -194,11 +184,7 @@ mod r46_r91_the_knock_down_reports_a_switch_only_when_there_is_one {
 
         s.expect_in_zone(&rock, "field");
         assert_eq!(s.card(&rock).position, Some(Position::Atk));
-        assert!(
-            !s.last_events()
-                .iter()
-                .any(|event| matches!(event, GameEvent::PositionSwitched { .. }))
-        );
+        assert!(!s.last_events().iter().any(|event| matches!(event, GameEvent::PositionSwitched { .. })));
     }
 
     // R347 takes Taunt off every Indestructible unit, so R46's knock-down has none to take: the view shows
@@ -217,9 +203,7 @@ mod r46_r91_the_knock_down_reports_a_switch_only_when_there_is_one {
             .granted_keywords
             .push(Keyword::Taunt);
         assert!(!kinds(&s.stats(&rock).keywords).contains(&"Taunt".to_string()));
-        let shown = s.view(PlayerId::P1).opponent.units[0]
-            .clone()
-            .expect("p2's unit zone 1 holds The Rock");
+        let shown = s.view(PlayerId::P1).opponent.units[0].clone().expect("p2's unit zone 1 holds The Rock");
         assert!(!kinds(&shown.keywords).contains(&"Taunt".to_string()));
 
         // R46: an Indestructible unit that would be destroyed switches to Attack Position (it already is in it).
@@ -227,14 +211,8 @@ mod r46_r91_the_knock_down_reports_a_switch_only_when_there_is_one {
 
         s.expect_in_zone(&rock, "field");
         assert!(!kinds(&s.stats(&rock).keywords).contains(&"Taunt".to_string()));
-        assert_eq!(
-            last_of_type(&s, GameEventType::PositionSwitched),
-            Vec::<GameEvent>::new()
-        );
-        assert_eq!(
-            last_of_type(&s, GameEventType::KeywordGranted),
-            Vec::<GameEvent>::new()
-        );
+        assert_eq!(last_of_type(&s, GameEventType::PositionSwitched), Vec::<GameEvent>::new());
+        assert_eq!(last_of_type(&s, GameEventType::KeywordGranted), Vec::<GameEvent>::new());
     }
 
     #[test]
@@ -247,17 +225,14 @@ mod r46_r91_the_knock_down_reports_a_switch_only_when_there_is_one {
         let rock = s.card(ROCK).clone();
         assert!(!kinds(&s.stats(&rock).keywords).contains(&"Taunt".to_string()));
         s.play(HIT_JOB, json!({ "targets": pick::instance(&rock) }));
-        assert_eq!(
-            last_of_type(&s, GameEventType::KeywordGranted),
-            Vec::<GameEvent>::new()
-        );
+        assert_eq!(last_of_type(&s, GameEventType::KeywordGranted), Vec::<GameEvent>::new());
     }
 }
 
 // A unit's keywords are a set (§6.1, §10.4, §10.8)
 
-const TIMMY: &str = "core-011"; // Tempo Timmy
-const WEAPONS: &str = "core-014"; // Jlockeed's Weapons
+const TIMMY: &str = "core-011";
+const WEAPONS: &str = "core-014";
 // Printed Taunt and no Can't Defend (Right-house defender has it, R2657000), which this set test needs.
 const MENACE: &str = "core-019";
 
@@ -285,19 +260,14 @@ mod a_units_keywords_are_a_set_s6_1_s10_4_s10_8 {
             let Some(Some(unit)) = units.get(lane - 1) else {
                 panic!("no unit in lane {lane}");
             };
-            let mut found: Vec<String> = kinds(&unit.keywords)
-                .into_iter()
-                .filter(|kind| kind != "Armor")
-                .collect();
+            let mut found: Vec<String> =
+                kinds(&unit.keywords).into_iter().filter(|kind| kind != "Armor").collect();
             found.sort();
             found
         };
 
         assert_eq!(kinds_in(1), ["First Strike", "Rush"].map(str::to_string).to_vec());
-        assert_eq!(
-            kinds_in(2),
-            ["First Strike", "Rush", "Taunt"].map(str::to_string).to_vec()
-        );
+        assert_eq!(kinds_in(2), ["First Strike", "Rush", "Taunt"].map(str::to_string).to_vec());
     }
 }
 
@@ -320,11 +290,7 @@ mod r243_r115_a_vanilla_units_view_says_its_text_is_gone_s6_3_vanilla_s10_8 {
 
         for viewer in [PlayerId::P1, PlayerId::P2] {
             let view = s.view(viewer);
-            let side = if viewer == PlayerId::P1 {
-                &view.you
-            } else {
-                &view.opponent
-            };
+            let side = if viewer == PlayerId::P1 { &view.you } else { &view.opponent };
             let original = side.units.first().cloned().flatten();
             let vanilla_copy = side.units.get(2).cloned().flatten();
             assert_eq!(

@@ -1,7 +1,6 @@
-//! `decide_styled` and its `AiStyle` (R1452): the server's ladder bots play below the AI's best by a
-//! softmax temperature over the finalists and a chance to pass over lethal. The exact style
-//! (`AI_STYLE_EXACT`) is `decide` itself, draw for draw, so nothing the browser or the gates play
-//! moves.
+//! `decide_styled` and its `AiStyle` (R1452): the server's ladder bots play below the AI's best by a softmax
+//! temperature over the finalists and a chance to pass over lethal. The exact style (`AI_STYLE_EXACT`) is
+//! `decide` itself, draw for draw, so nothing the browser or the gates play moves.
 
 use jackioh_ai::{
     AI_BUDGET, AI_STYLE_EXACT, AiOptions, AiStyle, DecisionReason, DeterminizeOptions, ai_to_act, decide,
@@ -11,7 +10,6 @@ use jackioh_engine::testkit::{GameState, PLAYER_IDS, create_rng, json};
 
 use super::support::{AI, act, random_policy_states, register_cards, scenario};
 
-/// p1 (the AI) on turn 9 with Pointmaster 7/1 ready on the field; p2 at 5 health, no Taunt.
 fn lethal_on_board() -> GameState {
     register_cards();
     scenario(json!({
@@ -28,8 +26,8 @@ fn lethal_on_board() -> GameState {
 #[test]
 fn r1452_exact_style_decides_as_decide() {
     // `decide` is `decide_styled` at the exact style, so comparing the two proves nothing. What keeps every
-    // practice game and gate where it was: the exact style takes no draw of its own, so the cursor must
-    // stand where that many determinizations of the redacted state leave the same rng.
+    // game where it was: the exact style takes no draw of its own, so the cursor stands where that many
+    // determinizations of the redacted state leave the same rng.
     let mut searched = 0;
     for seed in ["style-exact-1", "style-exact-2"] {
         for state in random_policy_states(seed, 7, 140) {
@@ -65,7 +63,6 @@ fn r1452_pick_finalist_zero_temperature_takes_the_first_best_without_a_draw() {
     let mut rng = create_rng("style-pick-exact", 0);
     assert_eq!(pick_finalist(&[1.0, 3.0, 3.0, 2.0], 0.0, &mut rng), 1);
     assert_eq!(pick_finalist(&[4.0, 3.0], -1.0, &mut rng), 0);
-    // One finalist is played whatever the temperature, with no draw.
     assert_eq!(pick_finalist(&[-2.0], 5.0, &mut rng), 0);
     assert_eq!(pick_finalist(&[], 5.0, &mut rng), 0);
     assert_eq!(rng.cursor(), 0);
@@ -84,13 +81,11 @@ fn r1452_pick_finalist_spreads_with_temperature() {
         }
     }
     assert_eq!(rng.cursor(), draws);
-    // Weights 1, e^-0.5 ≈ 0.61, e^-5 ≈ 0.007: the best most, the near-best often, the far one rarely.
     let [best, near, far] = picked;
     assert!(best > near, "{picked:?}");
     assert!(near > draws as usize / 4, "{picked:?}");
     assert!(far < draws as usize / 50, "{picked:?}");
 
-    // A cold style keeps to the best; a hot one plays them all about alike.
     let mut cold = [0usize; 3];
     let mut hot = [0usize; 3];
     for _ in 0..draws {
@@ -122,12 +117,11 @@ fn r1452_missed_lethal_one_passes_over_the_solver() {
         let mut options = AiOptions::with_budget(create_rng("style-lethal:ai", 0), AI_BUDGET);
         let missed = decide_styled(&state, AI, &mut options, &blind).expect("the AI owes an action");
         assert_ne!(missed.reason, DecisionReason::Lethal, "{temperature}");
-        // The search plays on as if it had not seen the lethal: not the solver's attack, and not a
-        // move that wins the game some other way.
+        // The search plays on as if it had not seen the lethal: not the solver's attack, and not a move that
+        // wins the game some other way.
         assert_ne!(missed.action, exact.action, "{temperature}");
         let after = act(&state, AI, &missed.action);
         assert!(after.result.is_none(), "{temperature}: {:?} won", missed.action);
-        // The pass took one draw beyond the determinizations `decide` takes.
         assert!(options.rng.cursor() > plain.rng.cursor(), "{temperature}");
     }
 }

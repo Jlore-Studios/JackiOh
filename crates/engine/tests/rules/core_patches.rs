@@ -26,7 +26,7 @@ use crate::rules::fixtures::core_patches::{
     quiet_trap, uncounted,
 };
 use crate::rules::fixtures::harness::{
-    Bench, act_ok, events_of_type, ids, in_hand, json_of, matches_object, new_game, next_nonce, put,
+    Bench, act_ok, events_of_type, ids, in_hand, json_of, matches_object, new_game, next_nonce, put_at,
     round_trip, slot,
 };
 
@@ -92,7 +92,7 @@ mod r429_10_5_step_4_counts_the_plays_of_a_card_that_asks {
     fn r429_a_card_that_counts_its_plays_has_one_after_its_first_the_play_under_way_included_and_keeps_it_in_every_zone()
      {
         let mut state = board("r429-count");
-        put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let card = first_in_hand(&mut state, &counted.id, P1, "the counted Spell");
         state.players.p1.mana.current = 4;
 
@@ -137,7 +137,7 @@ mod r429_10_5_step_4_counts_the_plays_of_a_card_that_asks {
     #[test]
     fn r429_a_card_that_does_not_ask_carries_no_count_at_all_so_a_game_without_one_hashes_as_before() {
         let mut state = board("r429-none");
-        put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let card = first_in_hand(&mut state, &uncounted.id, P1, "the plain Spell");
         state.players.p1.mana.current = 4;
 
@@ -197,7 +197,7 @@ mod r429_r766_step_7_notes_the_price_a_return_that_keeps_it_was_played_at {
     /// p1 plays `def` from hand at `cost_mod`, `climb` of it from past returns: state and id.
     fn play_at(seed: &str, def: &CardDef, cost_mod: i32, climb: i32) -> (GameState, String) {
         let mut state = board(seed);
-        put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let card = first_in_hand(&mut state, &def.id, P1, "the returning Spell");
         let held = find_instance_mut(&mut state, &card.id).expect("the Spell in hand");
         held.cost_mod = cost_mod;
@@ -311,7 +311,7 @@ mod r427_r174_a_resolved_plays_card_that_something_answering_the_play_has_since_
     fn r427_left_field_since_resolved_is_false_while_the_card_stands_and_for_one_that_left_before_the_play_resolved_true_once_it_leaves_after()
      {
         let mut state = board("r427-left");
-        let unit = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let resolved_now = |state: &GameState| -> GameEvent {
             json_as(json!({
                 "type": "cardResolved",
@@ -489,8 +489,8 @@ mod r434_once_the_game_is_over_each_view_carries_the_other_players_hand {
         let mut state = board("r434");
         let theirs = in_hand(&mut state, &plain.id, P2, 2);
         in_hand(&mut state, &uncounted.id, P1, 1);
-        put(&mut state, &big_body.id, slot(P1, Row::Units, 1), json!({}));
-        put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+        put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         assert_eq!(
             json_of(view_for(&state, P1))["opponent"]["hand"],
@@ -533,8 +533,8 @@ mod r434_once_the_game_is_over_each_view_carries_the_other_players_hand {
     #[test]
     fn r434_r97_an_event_that_named_a_hand_card_while_it_was_hidden_stays_redacted_after_the_end() {
         let mut state = board("r434-events");
-        put(&mut state, &big_body.id, slot(P1, Row::Units, 1), json!({}));
-        put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+        put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         in_hand(&mut state, &uncounted.id, P1, 1);
         // p2's draw names a card p1 may not read.
         let turned = act_ok(&state, json!({ "type": "endTurn", "playerId": "p1" })).state;
@@ -577,9 +577,9 @@ mod r437_a_delayed_effect_aimed_at_a_card_marks_it_in_both_views_while_it_waits 
 
     fn marked(seed: &str) -> Marked {
         let mut state = board(seed);
-        put(&mut state, &big_body.id, slot(P1, Row::Units, 5), json!({}));
-        let target = put(&mut state, &big_body.id, slot(P2, Row::Units, 1), json!({}));
-        put(&mut state, &plain.id, slot(P2, Row::Units, 2), json!({}));
+        put_at(&mut state, &big_body.id, slot(P1, Row::Units, 5));
+        let target = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 1));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
         in_hand(&mut state, &plain.id, P2, 1);
         let card = first_in_hand(&mut state, &marker.id, P1, "the marker");
         in_hand(&mut state, &uncounted.id, P1, 1);
@@ -704,10 +704,10 @@ mod r437_a_delayed_effect_aimed_at_a_card_marks_it_in_both_views_while_it_waits 
     fn r437_r33_a_face_down_target_its_controller_reads_the_mark_on_the_card_the_other_player_on_its_back_and_the_event_names_the_sentinel()
      {
         let mut state = board("r437-face-down");
-        put(&mut state, &big_body.id, slot(P1, Row::Units, 5), json!({}));
-        put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+        put_at(&mut state, &big_body.id, slot(P1, Row::Units, 5));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         in_hand(&mut state, &plain.id, P2, 1);
-        let trap = put(&mut state, &quiet_trap.id, slot(P2, Row::Backrow, 1), json!({}));
+        let trap = put_at(&mut state, &quiet_trap.id, slot(P2, Row::Backrow, 1));
         let card = first_in_hand(&mut state, &marker.id, P1, "the marker");
         in_hand(&mut state, &uncounted.id, P1, 1);
         state.players.p1.mana.current = 4;

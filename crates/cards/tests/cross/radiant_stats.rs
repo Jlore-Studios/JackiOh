@@ -59,11 +59,7 @@ fn leading_stats(cell: &str) -> Option<(u32, u32)> {
 /// Every row whose Radiant cell opens with stats other than its Stats column's right side, as
 /// `#<n> <name>: …`, and every row not cut into the header's cells.
 fn mismatches(note: &str) -> Vec<String> {
-    let header: Vec<&str> = TABLE_HEADER
-        .trim_matches('|')
-        .split(" | ")
-        .map(str::trim)
-        .collect();
+    let header: Vec<&str> = TABLE_HEADER.trim_matches('|').split(" | ").map(str::trim).collect();
     let stats_at = header.iter().position(|cell| *cell == "Stats").unwrap();
     let radiant_at = header.iter().position(|cell| *cell == "Radiant effect").unwrap();
     let mut problems = Vec::new();
@@ -92,19 +88,13 @@ fn mismatches(note: &str) -> Vec<String> {
             .split(" | ")
             .collect();
         if cells.len() != header.len() {
-            problems.push(format!(
-                "a row of {} cells, not {}: {line}",
-                cells.len(),
-                header.len()
-            ));
+            problems.push(format!("a row of {} cells, not {}: {line}", cells.len(), header.len()));
             continue;
         }
         let Some(radiant) = leading_stats(cells[radiant_at]) else {
             continue;
         };
-        let right = cells[stats_at]
-            .split_once('→')
-            .and_then(|(_, right)| leading_stats(right.trim()));
+        let right = cells[stats_at].split_once('→').and_then(|(_, right)| leading_stats(right.trim()));
         if right != Some(radiant) {
             problems.push(format!(
                 "#{} {}: the Radiant cell says {}/{}, the Stats cell \"{}\"",
@@ -128,10 +118,8 @@ fn every_radiant_cell_that_opens_with_stats_holds_its_stats_columns_right_side()
 
 #[test]
 fn tmack_trav_s_radiant_cell_put_back_to_18_18_fails() {
-    let row = CATALOG_NOTE
-        .lines()
-        .find(|line| line.starts_with("| 94 | Tmack Trav |"))
-        .expect("§8.10 row 94");
+    let row =
+        CATALOG_NOTE.lines().find(|line| line.starts_with("| 94 | Tmack Trav |")).expect("§8.10 row 94");
     // 7/7 (Radiant 14/14).
     assert!(row.contains("| 14/14, plus Pierce"), "{row}");
     let header = TABLE_HEADER;

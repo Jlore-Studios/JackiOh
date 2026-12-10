@@ -57,18 +57,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const PEPTIDES: &str = "meditative-036";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12"; // the target.
     const WALL: &str = "core-066"; // The Rock: Indestructible, which tails cannot kill
-    const FILLER: &str = "core-005";
 
     fn aiming(seed: &str, radiant_face: bool, side: PlayerId, lane: i32, victim: &str) -> Scenario {
         crate::register_all();

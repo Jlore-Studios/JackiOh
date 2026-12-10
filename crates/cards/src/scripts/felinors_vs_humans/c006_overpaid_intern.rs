@@ -34,20 +34,23 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const UNIT: &str = "stand-in (1) 2/2";
     const FOE_TRAP: &str = "stand-in (1) Trap";
-    const FILLER: &str = "core-005"; // Stockpile: kept in hand, so no turn ends by itself
+    const OWN_TRAP: &str = "stand-in (2) Trap";
 
     fn board(radiant: bool, foe_backrow: Value) -> Scenario {
+        board_with(radiant, json!([]), foe_backrow)
+    }
+
+    /// As `board`, p1's backrow holding `own_backrow`.
+    fn board_with(radiant: bool, own_backrow: Value, foe_backrow: Value) -> Scenario {
         scenario(json!({
             "p1": {
                 "hand": [{ "def": ID, "radiant": radiant }, FILLER],
                 "field": [UNIT],
+                "backrow": own_backrow,
                 "library": crate::filler(3),
                 "mana": 10,
             },
@@ -129,6 +132,37 @@ mod tests {
             assert_eq!(s.card(trap.id.as_str()).controller, P1);
             assert_eq!(s.card(trap.id.as_str()).owner, P2, "R12: control moved, ownership did not");
             s.expect_stats(ID, json!({ "attack": 4, "health": 4 }));
+        }
+
+        #[test]
+        fn r15_with_its_lane_taken_on_your_side_the_stolen_card_lands_in_the_first_free_zone() {
+            let mut s = board_with(true, json!([OWN_TRAP]), json!([FOE_TRAP]));
+            let own = s.backrow(P1, 1).expect("p1's own backrow card");
+            let trap = play_on_the_trap(&mut s);
+            assert_eq!(
+                s.backrow(P1, 1).map(|card| card.id),
+                Some(own.id),
+                "its lane stays as it was"
+            );
+            assert_eq!(s.backrow(P1, 2).map(|card| card.id), Some(trap.id.clone()));
+            assert!(s.backrow(P2, 1).is_none());
+            assert_eq!(s.card(trap.id.as_str()).controller, P1);
+        }
+
+        #[test]
+        fn r4205000_with_no_free_backrow_zone_on_your_side_the_stolen_card_is_destroyed() {
+            let full = vec![json!(OWN_TRAP); BACKROW_ZONES as usize];
+            let mut s = board_with(true, json!(full), json!([FOE_TRAP]));
+            let trap = play_on_the_trap(&mut s);
+            s.expect_in_zone(&trap, "graveyard");
+            assert!(s.backrow(P2, 1).is_none(), "it left the enemy backrow");
+            for lane in 1..=BACKROW_ZONES {
+                assert_ne!(
+                    s.backrow(P1, lane).map(|card| card.id),
+                    Some(trap.id.clone()),
+                    "lane {lane}"
+                );
+            }
         }
 
         #[test]

@@ -54,18 +54,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const PROPAGATION: &str = "stinkyscape-t-propagation-layer";
     const SHIELD: &str = "stinkyscape-t-shield-layer";
     const MELTDOWN: &str = "stinkyscape-t-meltdown-layer";
-    const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
     const CORVETTE: &str = "stinkyscape-t-drone-corvette";
-    const FILLER: &str = "core-005";
 
     fn pile(radiant: bool, above: &[&str]) -> Scenario {
         let mut field = vec![

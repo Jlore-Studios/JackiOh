@@ -2,10 +2,10 @@
 // Type-only imports keep the driver out of the page bundle. The engine and AI are WebAssembly
 // (docs/v0.3.0/SURFACE.md §10.3), loaded before the first request.
 
-import { loadWasm } from "../wasm/index.ts";
+import { compiledWasm, loadWasm } from "../wasm/index.ts";
 import type { PracticeDriver, PracticeDriverEnv } from "./driver.ts";
 import { defaultSaveStore } from "./saveStore.ts";
-import type { PracticeRequest, PracticeRequestBody, PracticeResponse } from "./protocol.ts";
+import type { PracticeEngineHandoff, PracticeRequest, PracticeRequestBody, PracticeResponse } from "./protocol.ts";
 import { messageOf } from "../net/errors.ts";
 
 export type PracticeHost = {
@@ -73,6 +73,8 @@ function createWorkerHost(): PracticeHost {
     failAll(broken);
   };
 
+  handEngine(worker);
+
   return {
     request(body: PracticeRequestBody): Promise<PracticeResponse> {
       const id = nextId;
@@ -96,6 +98,16 @@ function createWorkerHost(): PracticeHost {
       failAll(CLOSED_MESSAGE);
     },
   };
+}
+
+/** #6128: the page's compiled module, first; null when the page has none or the browser cannot clone it. */
+function handEngine(worker: Worker): void {
+  const module = compiledWasm();
+  try {
+    worker.postMessage({ type: "engine", module } satisfies PracticeEngineHandoff);
+  } catch {
+    worker.postMessage({ type: "engine", module: null } satisfies PracticeEngineHandoff);
+  }
 }
 
 // The in-thread host for jsdom and browsers without module workers

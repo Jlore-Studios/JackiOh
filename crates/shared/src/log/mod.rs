@@ -1,19 +1,15 @@
 //! The game log's lines, written in Rust (#3108, Part B of #2956): the events a player's view gives, as
-//! readable lines in the reader's words, for the browser and for Roblox alike. The browser calls it through
-//! `jackioh-wasm-core`'s `log` body, Roblox through the same body in the C module, and neither writes or
-//! translates a line (README.md, the host contract).
+//! readable lines in the reader's words, for the browser and Roblox alike through `jackioh-wasm-core`'s `log`
+//! body; neither writes or translates a line (README.md, the host contract).
 //!
-//! Input: a `PlayerView`, whose `events` are the window of events the viewer was sent (SPEC §10.8, R168),
-//! and a locale. Output: for each event its line, or none for an event the log leaves out, as the same spans
-//! a card face's text is made of (`face::types::Span`): plain words, and a glossary term where a line is
-//! about one. A line that is about a card says which, as the `NamedCard` a client resolves to the card's face
-//! for its hover and its sheet (`FaceCall::Named`). The log sees only what `view_for` gives (CLAUDE.md rule
-//! 7), and a line about a hidden card never names it (R97): a card the viewer may not read is "a card" or
-//! "a hidden card", an id is never printed, and the sentinel opens nothing.
+//! Input: a `PlayerView`, whose `events` are the window the viewer was sent (SPEC §10.8, R168), and a locale.
+//! Output: per event its line, or none, as spans (`face::types::Span`): plain words, and a glossary term
+//! where a line is about one. A line about a card says which, as the `NamedCard` a client resolves
+//! (`FaceCall::Named`). The log sees only what `view_for` gives (CLAUDE.md rule 7), and never names a hidden
+//! card (R97): it is "a card" or "a hidden card", an id is never printed, the sentinel opens nothing.
 //!
-//! The log's sentences are English keys that `data/zh-CN.json` translates, beside the face model's.
-//! Keeping the lines of events that have left the window (R745) is the client's: a history is a list of the
-//! lines this returned, not a decision about any of them.
+//! The sentences are English keys that `data/zh-CN.json` translates. Keeping the lines of events that have
+//! left the window (R745) is the client's.
 
 pub mod chaos;
 pub mod curve;
@@ -32,13 +28,11 @@ use crate::face::words::Words;
 use names::{Names, announced_aims};
 use say::rich;
 
-/// The `event` of the line that says events may be missing.
 pub const GAP_EVENT: &str = "gap";
 
-/// R745: what the log says in place of events a view's window never carried.
+/// R745: what the log says in place of events a window never carried.
 const GAP_TEXT: &str = "Some events may be missing here";
 
-/// One line of the log, final and in the reader's words.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -47,18 +41,16 @@ const GAP_TEXT: &str = "Some events may be missing here";
 )]
 #[serde(rename_all = "camelCase")]
 pub struct LogLine {
-    /// The event's type (`GameEvent.type`), or `gap`: what a client keys a line's look on.
     pub event: String,
-    /// The line's words: `full` the plain sentence, `spans` the same words with the glossary term it is about.
+    /// The line's words: `full` the plain sentence, `spans` the same with its glossary term.
     pub text: RichText,
-    /// The card the line is about, if it names one the viewer may read: the card to open on hover or tap.
+    /// The card the line is about, if the viewer may read it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub card: Option<NamedCard>,
 }
 
-/// One call of the log: a tagged union in (`LogCall`), one out (`LogAnswer`), so a host has two types to
-/// read for the whole body (README.md, host contract 2).
+/// One call of the log: a tagged union in, one out (README.md, host contract 2).
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[cfg_attr(
     feature = "ts",
@@ -67,7 +59,6 @@ pub struct LogLine {
 )]
 #[serde(tag = "call", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum LogCall {
-    /// A line for every event of the view's window, in order.
     View {
         view: Box<PlayerView>,
         #[serde(default)]
@@ -80,7 +71,6 @@ pub enum LogCall {
     },
 }
 
-/// What a [`LogCall`] answers.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -89,13 +79,12 @@ pub enum LogCall {
 )]
 #[serde(tag = "answer", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum LogAnswer {
-    /// `view`: one entry per event of the window, `null` for an event with no line (bookkeeping).
+    /// `view`: one entry per window event, `null` for an event with no line.
     Lines { lines: Vec<Option<LogLine>> },
     /// `gap`.
     Line { line: LogLine },
 }
 
-/// The line of every event in `view.events`, in order; None where the log leaves an event out.
 pub fn view_lines(words: Words, view: &PlayerView) -> Vec<Option<LogLine>> {
     let no_defs: DefMap = IndexMap::new();
     let defs = view.defs.as_ref().unwrap_or(&no_defs);
@@ -115,7 +104,6 @@ pub fn view_lines(words: Words, view: &PlayerView) -> Vec<Option<LogLine>> {
         .collect()
 }
 
-/// R745: the line that says events may be missing where a window shares none with the one before.
 pub fn gap_line(words: Words) -> LogLine {
     LogLine {
         event: GAP_EVENT.to_string(),

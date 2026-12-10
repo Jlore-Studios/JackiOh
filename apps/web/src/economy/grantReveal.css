@@ -6,7 +6,7 @@
 .grant-scene {
   position: fixed;
   inset: 0;
-  z-index: var(--z-modal);
+  z-index: var(--z-dialog);
   display: flex;
   flex-direction: column;
   align-items: center;

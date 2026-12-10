@@ -6,40 +6,18 @@ import type { SeriesViewResult } from "./SeriesViewResult";
 import type { SeriesViewYou } from "./SeriesViewYou";
 
 /**
- * What `GET /api/series/:id` answers: client wire representation of a series.
+ * `GET /api/series/:id`'s answer: a series on the wire.
  */
-export type SeriesView = { id: string, status: SeriesStatus, 
+export type SeriesView = { id: string, status: SeriesStatus, gameNo: number, winsNeeded: number, maxGames: number, pickDeadline: number | null, 
 /**
- * The game being picked for or played, or the last one played once the series is over.
+ * The server's clock at the answer, so a countdown does not use the device's.
  */
-gameNo: number, 
+now: number, currentMatchId: string | null, 
 /**
- * R330: game wins that take the series — one with each deck of the trio.
- */
-winsNeeded: number, 
-/**
- * R334: the most games a series plays.
- */
-maxGames: number, 
-/**
- * Epoch ms the pick clock runs out (R333), or null outside the pick phase.
- */
-pickDeadline: number | null, 
-/**
- * The server's clock when it answered, so a countdown does not depend on the device's.
- */
-now: number, 
-/**
- * The match to open while `status` is `playing`.
- */
-currentMatchId: string | null, 
-/**
- * R604: the queue paired this series, so it is rated; a room's is not. Always known — the
- * player chose the mode — so it is projected from the start, not only in `result`.
+ * R604: queue-paired, so rated; known from the start.
  */
 ranked: boolean, you: SeriesViewYou, opponent: SeriesViewOpponent, games: Array<SeriesViewGame>, 
 /**
- * Null until the series is over. `ranked`: the series moved your rank (R604); the rating it moved
- * is never sent (R612), and the rank it left is `GET /api/ranked`'s.
+ * Null until over. `ranked`: the series moved your rank (R604); the rating is never sent (R612).
  */
 result: SeriesViewResult | null, };

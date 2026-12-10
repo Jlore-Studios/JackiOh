@@ -1,21 +1,19 @@
 //! R4552000, R4552002 (SPEC §9.11): a finished game's turn rows, the data Decisiveness is read off.
 //!
-//! The engine's record (`summarize_game`) cannot call the AI, so this fold replays the same log from the
-//! same start (`recorded_start`, `read_steps`) and, once every turn's start has resolved (a start that
-//! asks is read at the first step past it, R4785000), writes one row for the seat whose turn it is
-//! (`SwingTurn`): the turn counter, the AI's evaluation of the seat less its opponent's (`evaluate`, the
-//! true, whole state: the game is over and nothing is hidden from a statistic), and the cards acting on
-//! each side's field (`acting_on`, a face-down Trap left out).
+//! The engine's `summarize_game` cannot call the AI, so this fold replays the same log from the same start
+//! (`recorded_start`, `read_steps`) and, once a turn's start has resolved (R4785000), writes one row for the
+//! seat whose turn it is (`SwingTurn`): the turn counter, the AI's evaluation of the seat less its
+//! opponent's (`evaluate`, on the true state: the game is over), and the cards acting on each side's field
+//! (`acting_on`, a face-down Trap left out).
 //!
 //! R4552002: a Created card (R943) on the field names its maker, the card whose play or trigger was
-//! resolving when it appeared (a summon's `sourceId` when the event names one; for a copy an effect cast,
-//! the card whose effect cast it, never the copy itself), unless a hand held it first: then it was
-//! played, and its play was the seat's decision (The Coin, Rosemary Triscuit). The
-//! fold follows every instance through the whole log, so no instance carries its maker.
+//! resolving when it appeared (a summon's `sourceId` if the event names one; for an effect's copy, the card
+//! whose effect cast it), unless a hand held it first: then the seat played it (The Coin, Rosemary
+//! Triscuit). The fold follows every instance through the whole log.
 //!
 //! Pure (CLAUDE.md rule 4): the server calls it under the record's catalog pin, beside `summarize_game`
-//! (`crates/server/src/api/game_records.rs`), and the development runs call it as they file a record,
-//! each through `summarize_with_swing_turns`, which reads the summary and the rows off one fold.
+//! (`crates/server/src/api/game_records.rs`), and the development runs as they file a record, through
+//! `summarize_with_swing_turns`.
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::config::SWING_EVAL_SCALE;
@@ -28,23 +26,21 @@ use jackioh_engine::{
 use crate::config::AI_EVAL;
 use crate::evaluate::{NextSwing, evaluate};
 
-/// R4552000: reads a game's turn rows off its steps, one `(before, events, after)` at a time, as
-/// `swing_turns` folds a log; a test reads a `scenario()`'s verbs through it the same way.
+/// R4552000: reads a game's turn rows off its steps, as `swing_turns` folds a log (tests read a
+/// `scenario()`'s verbs through it too).
 #[derive(Default)]
 pub struct SwingReader {
     rows: PerPlayer<Vec<SwingTurn>>,
-    /// R4552002: each Created instance met on the field, by instance id, with its maker (`None` when a
-    /// hand held it first).
+    /// R4552002: each Created instance met on the field, by instance id, with its maker (`None`: a hand held
+    /// it first).
     makers: IndexMap<String, Option<String>>,
     /// R4552002: every Created instance a hand has held.
     in_hand: IndexSet<String>,
-    /// R4785000: the turn whose start the last step left under way (its seat and turn counter): its
-    /// row waits for the first step past the start.
+    /// R4785000: the turn whose start the last step left under way; its row waits for the first step past it.
     held: Option<(PlayerId, i32)>,
 }
 
 impl SwingReader {
-    /// A reader with no rows yet.
     pub fn new() -> SwingReader {
         SwingReader::default()
     }
@@ -58,9 +54,8 @@ impl SwingReader {
                 }
             }
         }
-        // R4785000: an answer continues the asking card's play or trigger, and the engine marks no hook
-        // for a run continued (`prompts.rs`), so an answer begins with the card whose script asked still
-        // resolving (an engine's own prompt names none).
+        // R4785000: an answer continues the asking card's play or trigger and the engine marks no hook for a
+        // continued run, so an answer begins with the asking card still resolving.
         let mut resolving: Option<String> = before
             .pending
             .as_ref()
@@ -72,9 +67,8 @@ impl SwingReader {
                 GameEvent::CardPlayed {
                     instance_id, def_id, ..
                 } => {
-                    // A Created card no hand held was cast by an effect (`castNew`: C+ #37 Wardrum's
-                    // copies): the cast was the resolving card's, so the copy names it as its maker and
-                    // it stays the resolving card. Any other play was the seat's own.
+                    // A Created card no hand held was cast by an effect (`castNew`: C+ #37 Wardrum's copies):
+                    // the resolving card is its maker. Any other play was the seat's.
                     let cast = find_instance(after, instance_id)
                         .or_else(|| find_instance(before, instance_id))
                         .is_some_and(is_created)
@@ -110,8 +104,8 @@ impl SwingReader {
                 _ => {}
             }
         }
-        // A Created card no summon named (a Field Spell an effect cast: Jayaad's Shawarma Law) is the
-        // last resolving card's, unless a hand held it.
+        // A Created card no summon named (a Field Spell an effect cast: Jayaad's Shawarma Law) is the last
+        // resolving card's, unless a hand held it.
         for player in PLAYER_IDS {
             for card in acting_on(after, player, StandingAt::AmongUnits) {
                 if is_created(card) && !self.makers.contains_key(&card.id) {
@@ -124,19 +118,16 @@ impl SwingReader {
                 }
             }
         }
-        // No row is written for a turn that begins on a finished game, nor (R4785000) for one whose start
-        // was still under way as the game ended: its row is held, never written.
+        // No row for a turn that begins on a finished game, nor (R4785000) one whose start was under way at
+        // its end.
         if after.result.is_some() {
             return;
         }
-        // Every turn the step began has its row. A turn can begin and end inside one step (one with
-        // nothing but ending it left to do ends by itself, R345; the autopilot plays one, R1183002), and
-        // the step's own states are all there is to read: each such turn is read off the state the step
-        // left, as the last one is.
-        // R4785000: a turn whose start asked a question is read once the start has resolved. The engine
-        // leaves `Phase::Start` only when the start's last stage, the draw, is done (`turn.rs`), so while
-        // the step leaves it there, the turn under way (the last begun) waits, and the first later step
-        // past it reads it, ahead of any turn that step began.
+        // Every turn the step began has its row. A turn can begin and end inside one step (one with nothing
+        // left but ending it ends by itself, R345; the autopilot plays one, R1183002), so each is read off
+        // the state the step left. R4785000: a turn whose start asked a question is read once the start has
+        // resolved (the engine leaves `Phase::Start` only when the draw is done, `turn.rs`), by the first
+        // later step, ahead of any turn that step began.
         let mut owed: Vec<(PlayerId, i32)> = self.held.take().into_iter().chain(turns_started).collect();
         if after.phase == Phase::Start {
             self.held = owed.pop();
@@ -155,8 +146,7 @@ impl SwingReader {
         }
     }
 
-    /// `player`'s acting cards, each a row's entry: a face-down Trap has no text acting, so it is left
-    /// out (and it is hidden).
+    /// `player`'s acting cards, each a row's entry; a face-down Trap has no acting text, so it is left out.
     fn acting(&self, state: &GameState, player: PlayerId) -> Vec<ActingCard> {
         acting_on(state, player, StandingAt::AmongUnits)
             .into_iter()
@@ -174,15 +164,14 @@ impl SwingReader {
             .collect()
     }
 
-    /// Each seat's rows so far: a turn whose start is still asking has none yet (R4785000).
+    /// Each seat's rows so far (a turn whose start is still asking has none yet, R4785000).
     pub fn turns(&self) -> &PerPlayer<Vec<SwingTurn>> {
         &self.rows
     }
 }
 
 /// R4552000: each seat's turn rows of a finished game, `None` with no result. It replays the log as
-/// `summarize_game` does (the same start, an action the engine refuses skipped), so the rows are the
-/// game the record summarizes.
+/// `summarize_game` does (same start, a refused action skipped), so the rows are the recorded game.
 pub fn swing_turns(input: &FoldArgs) -> Option<PerPlayer<Vec<SwingTurn>>> {
     let start = recorded_start(input);
     let mut reader = SwingReader::new();
@@ -193,8 +182,8 @@ pub fn swing_turns(input: &FoldArgs) -> Option<PerPlayer<Vec<SwingTurn>>> {
     Some(reader.rows)
 }
 
-/// R4552000: a finished game's summary (`summarize_game`) with each seat's turn rows filed in it, both
-/// read off one fold of the log (#2213); `None` with no result. Every writer of a record calls it.
+/// R4552000: a finished game's summary (`summarize_game`) with each seat's turn rows filed in it, both off
+/// one fold (#2213); `None` with no result. Every writer of a record calls it.
 pub fn summarize_with_swing_turns(input: &FoldArgs) -> Option<GameSummary> {
     let mut reader = SwingReader::new();
     let mut game = summarize_game_with(input, |before, events, after| reader.step(before, events, after))?;

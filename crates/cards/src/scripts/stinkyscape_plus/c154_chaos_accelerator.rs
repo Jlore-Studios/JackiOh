@@ -36,19 +36,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{built_starship, launch_starship};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     fn casts(events: &[GameEvent]) -> Vec<(String, String)> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CardPlayed { instance_id, def_id, .. } => Some((instance_id.clone(), def_id.clone())),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::CardPlayed { instance_id, def_id, .. } => (instance_id.clone(), def_id.clone()))
     }
 
     fn launched(seed: &str, radiant: bool) -> (Scenario, Vec<(String, String)>) {
@@ -70,6 +61,29 @@ mod tests {
             .into_iter()
             .map(|def| def.id.clone())
             .collect()
+    }
+
+    /// The launch's first cast is p1's, the Starship's controller, on both faces.
+    #[test]
+    fn r3552000_the_launch_casts_its_card_as_p1() {
+        crate::register_all();
+        for radiant in [false, true] {
+            for i in 0..3 {
+                let (mut s, ship) = built_starship(
+                    &format!("r3552000-player-{radiant}-{i}"),
+                    json!([{ "def": ID, "lane": 1, "radiant": radiant }]),
+                    json!({}),
+                    json!({}),
+                );
+                let from = s.events().len();
+                launch_starship(&mut s, &ship);
+                let players = collect_events!(
+                    &s.events()[from..],
+                    GameEvent::CardPlayed { player, .. } => *player
+                );
+                assert_eq!(players.first(), Some(&P1), "radiant {radiant}, seed {i}");
+            }
+        }
     }
 
     mod base {

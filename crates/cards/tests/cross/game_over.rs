@@ -25,19 +25,12 @@ fn types_of(events: &[GameEvent]) -> Vec<GameEventType> {
 }
 
 fn after_game_over(types: &[GameEventType]) -> Vec<GameEventType> {
-    let from = types
-        .iter()
-        .position(|kind| *kind == GameEventType::GameOver)
-        .map_or(0, |at| at + 1);
+    let from = types.iter().position(|kind| *kind == GameEventType::GameOver).map_or(0, |at| at + 1);
     types[from..].to_vec()
 }
 
 fn joined(types: &[GameEventType]) -> String {
-    types
-        .iter()
-        .map(|kind| kind.as_str())
-        .collect::<Vec<_>>()
-        .join(", ")
+    types.iter().map(|kind| kind.as_str()).collect::<Vec<_>>().join(", ")
 }
 
 mod r216_nothing_happens_after_the_game_is_over {
@@ -57,10 +50,7 @@ mod r216_nothing_happens_after_the_game_is_over {
 
         assert_eq!(
             s.state().result,
-            Some(GameResult {
-                winner: Winner::P2,
-                reason: GameOverReason::HeroDeath
-            })
+            Some(GameResult { winner: Winner::P2, reason: GameOverReason::HeroDeath })
         );
         let types = types_of(s.last_events());
         assert_eq!(after_game_over(&types), Vec::<GameEventType>::new());
@@ -81,10 +71,7 @@ mod r216_nothing_happens_after_the_game_is_over {
 
         assert_eq!(
             s.state().result,
-            Some(GameResult {
-                winner: Winner::P2,
-                reason: GameOverReason::HeroDeath
-            })
+            Some(GameResult { winner: Winner::P2, reason: GameOverReason::HeroDeath })
         );
         let types = types_of(s.last_events());
         assert!(types.contains(&GameEventType::TrapFired));
@@ -106,12 +93,8 @@ mod r216_nothing_happens_after_the_game_is_over {
             },
             "p2": { "field": [{ "def": VANILLA, "lane": 1 }] },
         }));
-        let fullsends: Vec<CardInstance> = g
-            .hand(P1)
-            .iter()
-            .filter(|card| card.def_id == FULLSEND)
-            .cloned()
-            .collect();
+        let fullsends: Vec<CardInstance> =
+            g.hand(P1).iter().filter(|card| card.def_id == FULLSEND).cloned().collect();
         let (Some(first), Some(second)) = (fullsends.first(), fullsends.get(1)) else {
             panic!("setup: two /fullsends in hand");
         };
@@ -122,12 +105,7 @@ mod r216_nothing_happens_after_the_game_is_over {
         let types = types_of(g.last_events());
         let over = types.iter().position(|kind| *kind == GameEventType::GameOver);
         assert!(over.is_some(), "{}", joined(&types));
-        assert_eq!(
-            after_game_over(&types),
-            Vec::<GameEventType>::new(),
-            "{}",
-            joined(&types)
-        );
+        assert_eq!(after_game_over(&types), Vec::<GameEventType>::new(), "{}", joined(&types));
         assert_eq!(g.state().players.p1.fatigue_count, 2);
     }
 
@@ -146,28 +124,16 @@ mod r216_nothing_happens_after_the_game_is_over {
             PUNISH,
             json!({ "modes": [DOOM], "targets": [{ "pick": "instance", "instanceId": pointmaster.id }] }),
         );
-        assert!(
-            s.last_events()
-                .iter()
-                .any(|event| matches!(event, GameEvent::Marked { added: true, .. }))
-        );
+        assert!(s.last_events().iter().any(|event| matches!(event, GameEvent::Marked { added: true, .. })));
         s.end_turn();
 
         assert_eq!(
             s.state().result,
-            Some(GameResult {
-                winner: Winner::P1,
-                reason: GameOverReason::HeroDeath
-            })
+            Some(GameResult { winner: Winner::P1, reason: GameOverReason::HeroDeath })
         );
         let types = types_of(s.last_events());
         assert!(types.contains(&GameEventType::Destroyed), "{}", joined(&types));
-        assert_eq!(
-            after_game_over(&types),
-            Vec::<GameEventType>::new(),
-            "{}",
-            joined(&types)
-        );
+        assert_eq!(after_game_over(&types), Vec::<GameEventType>::new(), "{}", joined(&types));
     }
 }
 
@@ -189,18 +155,12 @@ mod r216_a_question_still_open_when_the_game_ends_is_closed_with_it {
         assert_eq!(over.error, None);
         assert_eq!(
             over.state.result,
-            Some(GameResult {
-                winner: Winner::P1,
-                reason: GameOverReason::Concede
-            })
+            Some(GameResult { winner: Winner::P1, reason: GameOverReason::Concede })
         );
         assert_eq!(legal_actions(&over.state, P1), Vec::<ActionBody>::new());
         assert!(over.state.pending.is_none());
         assert!(view_for(&over.state, P1).pending.is_none());
         assert!(view_for(&over.state, P2).pending.is_none());
-        assert_eq!(
-            over.events.last().map(GameEvent::event_type),
-            Some(GameEventType::GameOver)
-        );
+        assert_eq!(over.events.last().map(GameEvent::event_type), Some(GameEventType::GameOver));
     }
 }

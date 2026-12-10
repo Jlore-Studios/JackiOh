@@ -12,13 +12,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const FILLER: &str = "core-005";
     const FOE: &str = "stand-in (1) 1/1";
     const PREY: &str = "stand-in (1) 5/3";
     const PREY_HEALTH: i32 = 3;
@@ -46,7 +43,7 @@ mod tests {
     }
 
     #[test]
-    fn b47_its_faces_are_8_2_and_16_4_the_radiant_one_with_rush() {
+    fn its_faces_are_8_2_and_16_4_the_radiant_one_with_rush() {
         let mut s = fielded(false, FOE);
         let broadside = s.unit_at(P1, 1).id;
         s.expect_stats(broadside.as_str(), json!({ "attack": 8, "health": 2 }));
@@ -70,7 +67,7 @@ mod tests {
     }
 
     #[test]
-    fn b47_cant_defend_it_is_never_switched_to_defense() {
+    fn r2657000_cant_defend_it_is_never_switched_to_defense() {
         for radiant in [false, true] {
             let mut s = fielded(radiant, FOE);
             let broadside = s.unit_at(P1, 1).id;
@@ -84,7 +81,7 @@ mod tests {
     }
 
     #[test]
-    fn b47_first_strike_it_kills_a_5_3_untouched_and_trample_sends_the_excess_to_the_hero() {
+    fn first_strike_it_kills_a_5_3_untouched_and_trample_sends_the_excess_to_the_hero() {
         for (radiant, attack, health) in [(false, 8, 2), (true, 16, 4)] {
             let mut s = fielded(radiant, PREY);
             let broadside = s.unit_at(P1, 1).id;
@@ -98,7 +95,7 @@ mod tests {
     }
 
     #[test]
-    fn b47_base_played_it_cannot_attack_that_turn() {
+    fn base_played_it_cannot_attack_that_turn() {
         let mut s = holding(false);
         s.play(ID, json!({ "zone": 1 }));
         let broadside = s.unit_at(P1, 1).id;
@@ -108,7 +105,7 @@ mod tests {
     }
 
     #[test]
-    fn b47_radiant_rush_played_it_may_attack_a_unit_but_not_the_hero() {
+    fn radiant_rush_played_it_may_attack_a_unit_but_not_the_hero() {
         let mut s = holding(true);
         s.play(ID, json!({ "zone": 1 }));
         let broadside = s.unit_at(P1, 1).id;

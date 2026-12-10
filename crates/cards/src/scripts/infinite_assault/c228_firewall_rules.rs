@@ -61,16 +61,13 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const SMALL: &str = "core-008"; // Mr. Vanilla: under the threshold
     const BIG: &str = "stand-in (5) 5/5"; // At the threshold.
     const HOTFIX: &str = "infiniteassault-006"; // Hotfix: the buff
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     fn armed(radiant: bool, seed: &str, p2: Value) -> Scenario {
         scenario(json!({

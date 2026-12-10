@@ -57,12 +57,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, run_as, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     /// Always playable, so no turn ends by itself (§2.5).
     const SPELL: &str = "stand-in (1) Spell";
@@ -114,6 +109,23 @@ mod tests {
         assert_eq!(*lane, 2, "{seed}");
         assert_ne!(s.card(instance_id.as_str()).face_up, Some(true), "{seed}: set face-down");
         instance_id.clone()
+    }
+
+    #[test]
+    fn r384_r81_its_activate_serves_once_a_turn_and_only_at_an_enemy() {
+        for (radiant, dealt) in [(false, DAMAGE), (true, RADIANT_DAMAGE)] {
+            let mut s = kit("fvh-050-once", radiant, 0);
+            s.expect_refused(|s| s.activate(ID, json!({ "targets": pick::hero(P1) })));
+            s.activate(ID, json!({ "targets": pick::hero(P2) }));
+            s.expect_refused(|s| s.activate(ID, json!({ "targets": pick::hero(P2) })));
+            s.expect_health(P2, HERO - dealt);
+            s.expect_health(P1, HERO);
+            assert_eq!(
+                durability_left(s.state(), s.card(ID)),
+                Some(DURABILITY - 1),
+                "radiant {radiant}"
+            );
+        }
     }
 
     mod base {

@@ -52,12 +52,7 @@ fn declared(events: &[GameEvent]) -> Vec<Declared> {
     events
         .iter()
         .filter_map(|event| match event {
-            GameEvent::AttackDeclared {
-                attacker_id,
-                target_id,
-                forced,
-                ..
-            } => Some(Declared {
+            GameEvent::AttackDeclared { attacker_id, target_id, forced, .. } => Some(Declared {
                 attacker_id: attacker_id.clone(),
                 target_id: target_id.clone(),
                 forced: *forced,
@@ -89,10 +84,8 @@ mod r173_a_forced_attack_is_made_on_an_enemy {
         assert_eq!(g.card(&moths.id).controller, P2);
 
         // Moths is p2's own now, so p2's Vanilla is passed over (R96).
-        let attackers: Vec<String> = declared(g.events())
-            .into_iter()
-            .map(|event| event.attacker_id)
-            .collect();
+        let attackers: Vec<String> =
+            declared(g.events()).into_iter().map(|event| event.attacker_id).collect();
         assert_eq!(attackers, vec![mrow.id.clone()]);
         assert_eq!(g.card(&vanilla.id).damage, 0);
         g.expect_stats(&moths.id, json!({ "health": 13 }));
@@ -111,24 +104,11 @@ mod r173_a_forced_attack_is_made_on_an_enemy {
             let silas = g.card(SILAS).clone();
             g.play(&silas.id, json!({ "zone": 5, "modes": ["left"] }));
             assert_eq!(g.card(&silas.id).controller, P2);
-            assert!(matches!(
-                g.card(&silas.id).zone,
-                Zone::Field {
-                    player: P2,
-                    row: Row::Units,
-                    ..
-                }
-            ));
+            assert!(matches!(g.card(&silas.id).zone, Zone::Field { player: P2, row: Row::Units, .. }));
 
-            assert!(
-                g.events()
-                    .iter()
-                    .any(|event| matches!(event, GameEvent::TrapFired { .. }))
-            );
-            let at_silas: Vec<Declared> = declared(g.events())
-                .into_iter()
-                .filter(|event| event.target_id == silas.id)
-                .collect();
+            assert!(g.events().iter().any(|event| matches!(event, GameEvent::TrapFired { .. })));
+            let at_silas: Vec<Declared> =
+                declared(g.events()).into_iter().filter(|event| event.target_id == silas.id).collect();
             assert_eq!(at_silas, Vec::<Declared>::new());
             g.expect_in_zone(&silas.id, "field");
             assert_eq!(g.card(&silas.id).damage, 0);
@@ -151,17 +131,8 @@ mod r174_a_forced_run_and_a_target_that_left_the_field {
 
         g.play(RIGHT_HOUSE, json!({ "zone": 1 }));
 
-        assert_eq!(
-            declared(g.events()).iter().filter(|event| event.forced).count(),
-            2
-        );
-        assert_eq!(
-            g.events()
-                .iter()
-                .filter(|event| matches!(event, GameEvent::Destroyed { .. }))
-                .count(),
-            1
-        );
+        assert_eq!(declared(g.events()).iter().filter(|event| event.forced).count(), 2);
+        assert_eq!(g.events().iter().filter(|event| matches!(event, GameEvent::Destroyed { .. })).count(), 1);
         let defender = g.unit_at(P2, 1);
         assert_eq!(defender.def_id, RIGHT_HOUSE);
         g.expect_stats(&defender.id, json!({ "health": 1 }));
@@ -190,15 +161,8 @@ mod r174_a_forced_run_and_a_target_that_left_the_field {
             (g, fiender)
         };
         let surgery_on = |g: &mut Scenario, fiender: &CardInstance| {
-            g.play(
-                SURGERY,
-                json!({ "targets": [{ "pick": "instance", "instanceId": fiender.id }] }),
-            );
-            g.stats(&fiender.id)
-                .keywords
-                .iter()
-                .map(Keyword::kind)
-                .collect::<Vec<KeywordKind>>()
+            g.play(SURGERY, json!({ "targets": [{ "pick": "instance", "instanceId": fiender.id }] }));
+            g.stats(&fiender.id).keywords.iter().map(Keyword::kind).collect::<Vec<KeywordKind>>()
         };
         // The Fiender's random keyword comes from §6.1's pool (R21), moved by its keywords: search a seed where it is Reborn.
         let seed = seed_where("surgery-reborn-fiender", |seed| {
@@ -253,11 +217,8 @@ mod r1202_a_forced_substitute_keeps_to_the_attack_rules {
             },
         }));
         // p1's one Unit in hand, so the stand-in's pick draws no random number (R129).
-        let stand_in = g
-            .hand(P1)
-            .into_iter()
-            .find(|card| card.def_id == VANILLA)
-            .expect("Mr. Vanilla in p1's hand");
+        let stand_in =
+            g.hand(P1).into_iter().find(|card| card.def_id == VANILLA).expect("Mr. Vanilla in p1's hand");
         let moths = g.unit_at(P2, 3);
         let windfast = g.unit_at(P1, 2);
         g.play(GAUNTLET, json!({ "zone": 1 }));
@@ -279,11 +240,7 @@ mod r1202_a_forced_substitute_keeps_to_the_attack_rules {
             "the base face bounced it"
         );
         assert_eq!(g.card(&moths.id).damage, 0, "Moths was not struck");
-        assert_eq!(
-            g.card(&windfast.id).damage,
-            0,
-            "Windfast neither strikes nor is struck"
-        );
+        assert_eq!(g.card(&windfast.id).damage, 0, "Windfast neither strikes nor is struck");
         g.expect_in_zone(&stand_in.id, "hand");
     }
 }

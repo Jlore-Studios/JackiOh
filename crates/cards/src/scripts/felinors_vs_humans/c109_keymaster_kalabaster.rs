@@ -52,19 +52,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const FILLER: &str = "core-005"; // Stockpile
     /// What the opponent draws.
     const THEIR_DRAW: &str = "stand-in (3) 9/9";
     /// What p1 draws.
     const OUR_DRAW: &str = "stand-in (2) 5/5";
-    const HINDER: &str = "core-021"; // Hinder
 
     fn board(radiant: bool, their_hand: Value) -> Scenario {
         scenario(json!({
@@ -94,8 +87,39 @@ mod tests {
         }
     }
 
+    /// R57: the copy is a fresh card of the drawn card's definition and face, whichever face this is on.
+    fn the_copy_keeps_the_drawn_card_s_face(radiant: bool) {
+        for drawn_radiant in [true, false] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "field": [{ "def": ID, "lane": 1, "radiant": radiant }],
+                    "hand": [FILLER],
+                    "library": [OUR_DRAW, OUR_DRAW],
+                },
+                "p2": {
+                    "hand": [FILLER],
+                    "library": [{ "def": THEIR_DRAW, "radiant": drawn_radiant }, THEIR_DRAW],
+                },
+            }));
+            s.end_turn();
+            let drawn = must(copies_in_hand(&s, P2, THEIR_DRAW).pop(), "their draw");
+            assert_eq!(drawn.radiant, drawn_radiant);
+            let copy = must(copies_in_hand(&s, P1, THEIR_DRAW).pop(), "the copy");
+            assert_ne!(copy.id, drawn.id, "a fresh card");
+            assert_eq!(
+                copy.radiant, drawn_radiant,
+                "the drawn card's face, this card's being {radiant}"
+            );
+        }
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r57_the_copy_keeps_the_drawn_card_s_face() {
+            the_copy_keeps_the_drawn_card_s_face(false);
+        }
 
         #[test]
         fn r5261000_when_your_opponent_draws_a_card_a_copy_costing_1_is_added_to_your_hand() {
@@ -159,6 +183,24 @@ mod tests {
         #[test]
         fn r5261000_when_your_opponent_draws_a_card_a_copy_costing_0_is_added_to_your_hand() {
             copies_their_draw_at(true, 0);
+        }
+
+        #[test]
+        fn r57_the_copy_keeps_the_drawn_card_s_face() {
+            the_copy_keeps_the_drawn_card_s_face(true);
+        }
+
+        #[test]
+        fn r5261000_your_own_draws_are_not_copied() {
+            let mut s = board(true, json!([FILLER]));
+            s.end_turn();
+            s.end_turn();
+            assert_eq!(
+                copies_in_hand(&s, P1, OUR_DRAW).len(),
+                1,
+                "p1's own draw, and no copy of it"
+            );
+            assert_eq!(copies_in_hand(&s, P2, OUR_DRAW).len(), 0);
         }
     }
 }

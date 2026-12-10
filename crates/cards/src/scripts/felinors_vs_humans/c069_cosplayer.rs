@@ -47,16 +47,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const HUMAN: &str = "core-008"; // Mr. Vanilla
-    const FELINOR: &str = "core-t-felinor"; // Felinor Token
+    const HUMAN: &str = "core-008";
+    const FELINOR: &str = "core-t-felinor";
     const UNTAGGED: &str = "core-019"; // Midrange Menace: no tag
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const FILLER: &str = "core-005"; // Stockpile
 
     fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         let mut field = vec![json!({ "def": ID, "radiant": radiant })];
@@ -69,6 +64,26 @@ mod tests {
 
     fn cosplayer(s: &Scenario) -> CardInstance {
         s.unit_at(P1, 1)
+    }
+
+    /// R923: an untagged Unit granted `tag` counts, `per` a head, on the face `radiant`.
+    fn a_granted_tag_counts(radiant: bool, tag: Tag, per: i32) {
+        let mut s = board(radiant, json!([UNTAGGED]), json!([]));
+        let before = s.stats(cosplayer(&s));
+        let untagged = s.unit_at(P1, 2);
+        s.card_mut(&untagged).granted_tags = Some(vec![tag]);
+        s.expect_stats(
+            cosplayer(&s),
+            json!({ "attack": before.attack + per, "health": before.health + per }),
+        );
+    }
+
+    #[test]
+    fn r923_a_granted_felinor_or_human_tag_counts() {
+        for (radiant, per) in [(false, 1), (true, 2)] {
+            a_granted_tag_counts(radiant, Tag::Felinor, per);
+            a_granted_tag_counts(radiant, Tag::Human, per);
+        }
     }
 
     mod base {
@@ -107,6 +122,21 @@ mod tests {
             let me = cosplayer(&s);
             s.expect_stats(&me, json!({ "attack": 4 + 4, "health": 4 + 4 }));
             assert!(s.stats(&me).keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Rush));
+        }
+
+        #[test]
+        fn a_unit_with_both_tags_counts_once() {
+            let mut s = board(true, json!([{ "def": ID, "radiant": true }]), json!([]));
+            s.expect_stats(cosplayer(&s), json!({ "attack": 4 + 2, "health": 4 + 2 }));
+        }
+
+        #[test]
+        fn it_is_read_live() {
+            let mut s = board(true, json!([]), json!([HUMAN]));
+            s.expect_stats(cosplayer(&s), json!({ "attack": 4 + 2, "health": 4 + 2 }));
+            let human = s.unit_at(P2, 1);
+            s.play(HIT_JOB, pick::targets(pick::instance(&human)));
+            s.expect_stats(cosplayer(&s), json!({ "attack": 4, "health": 4 }));
         }
     }
 }

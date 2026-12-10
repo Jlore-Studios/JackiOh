@@ -83,21 +83,18 @@ pub fn script() -> CardScripts {
 // S+ #74 Galaxia — SPEC §8.12 row 74 (R83, R119, R174, R2179002, R3568000, R4826000).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
     const FIRST: &str = "stand-in (1) 2/2";
     const SECOND: &str = "stand-in (1) 3/3";
     const THIRD: &str = "stand-in (1) 4/4";
     const FOURTH: &str = "stand-in (1) 5/5";
     const ENEMY: &str = "stand-in (1) 6/6"; // p2's own Unit
     const SPELL: &str = "stand-in (0) Spell";
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
-    const OCCIDENTAL: &str = "traininggrounds-028"; // Occidental
-    const EXILE: &str = "classic-010"; // Exile
+    const OCCIDENTAL: &str = "traininggrounds-028";
+    const EXILE: &str = "classic-010";
 
     fn bonus(radiant: bool) -> i32 {
         if radiant { 6 } else { 3 }

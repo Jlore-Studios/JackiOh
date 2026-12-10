@@ -1412,6 +1412,37 @@ describe("card statistics requests", () => {
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
+  it("R5481000 the Last updated chip asks the loading route on its own, after the bar has left, until a load ends with an age", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let load: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null, loadedAgoMs: null };
+    const held = holdFetch((url) => url.pathname === "/api/stats/cards");
+    const fetched = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation((input, init) =>
+      new URL(String(input), window.location.origin).pathname === "/api/stats/loading"
+        ? Promise.resolve(new Response(JSON.stringify(load), { status: 200 }))
+        : fetched!(input, init),
+    );
+    render(<StatsRoute />);
+    await vi.waitFor(() => expect(held).toHaveLength(1), SLOW);
+    await waitOn(STATS_LOADING_AFTER_MS + STATS_LOADING_TICK_MS);
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    await act(async () => {
+      held[0]!.answer(MOCK_CARD_STATS_PROVISIONAL);
+    });
+    expect(await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+
+    const asked = requested("/api/stats/loading").length;
+    await waitOn(2 * STATS_LOADING_POLL_MS);
+    expect(requested("/api/stats/loading").length).toBeGreaterThan(asked);
+    load = { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null, loadedAgoMs: 0 };
+    await waitOn(STATS_LOADING_POLL_MS);
+    const settled = requested("/api/stats/loading").length;
+    await waitOn(2 * STATS_LOADING_POLL_MS);
+    expect(requested("/api/stats/loading")).toHaveLength(settled);
+    expect(screen.getByTestId(statsTestid.lastUpdated)).toBeInTheDocument();
+  });
+
   it("a filter changed while the table loads ends on the newer figures, never on the canceled request's failure", async () => {
     const held = holdFetch((url) => url.pathname === "/api/stats/cards");
     render(<StatsRoute />);
@@ -2116,6 +2147,32 @@ describe("R1973002 R3324000 the patch tabs", () => {
     };
   }
 
+  it("R5974000 the tab of the patch shown is scrolled into view when the patch changes", async () => {
+    servePatches();
+    const scrolled: Element[] = [];
+    Object.defineProperty(Element.prototype, "scrollIntoView", {
+      configurable: true,
+      writable: true,
+      value(this: Element) {
+        scrolled.push(this);
+      },
+    });
+    try {
+      const user = userEvent.setup();
+      render(<StatsRoute />);
+      await screen.findAllByTestId(statsTestid.patchTab, undefined, SLOW);
+      await user.click(screen.getByTestId(statsTestid.patchPrevious));
+      await waitFor(() => {
+        const last = scrolled.at(-1) as HTMLElement | undefined;
+        expect(last?.getAttribute("data-testid")).toBe(statsTestid.patchTab);
+        expect(last?.getAttribute("aria-pressed")).toBe("true");
+        expect(nameOf(last!)).toBe("0.6.0");
+      }, SLOW);
+    } finally {
+      Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    }
+  });
+
   it("R1973002 R3324000 a tab for the newest patch, the newest five with 1,000 games and the one shown, and steps to the patch before and after", async () => {
     servePatches();
     const user = userEvent.setup();
@@ -2725,18 +2782,18 @@ describe("R3887000 the Statistics page's Plain text button", () => {
   it("R3887000 the breakdown shows base and Radiant text and a Reference cards list of every ref, token or not", async () => {
     window.localStorage.setItem(PLAIN_TEXT_KEY, "1");
     holdFetch((url) => url.pathname.startsWith("/api/stats/cards/"));
-    at("/stats?card=meditativeplus-001");
+    at("/stats?card=core-041");
     render(<StatsRoute />);
     const dialog = await screen.findByRole("dialog", undefined, SLOW);
 
-    const { base, radiant } = facesOf("meditativeplus-001");
+    const { base, radiant } = facesOf("core-041");
     expect(base.text.full).not.toBe("");
     expect(radiant.text.full).not.toBe("");
     const plain = within(dialog).getByTestId(statsTestid.drillDownPlain);
     expect(plain.querySelector('[data-face="base"]')?.textContent).toContain(base.text.full);
     expect(plain.querySelector('[data-face="radiant"]')?.textContent).toContain(radiant.text.full);
 
-    const expected = referencedBy("meditativeplus-001");
+    const expected = referencedBy("core-041");
     expect(expected.some((id) => CATALOG[id]?.token === true)).toBe(true);
     expect(expected.some((id) => CATALOG[id]?.token !== true)).toBe(true);
     const entries = within(within(dialog).getByTestId(statsTestid.drillDownRefs)).getAllByTestId(statsTestid.drillDownRef);
@@ -5725,7 +5782,7 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
   const rowKeys = (table: HTMLElement): (string | null)[] => rolledRows(table).map((one) => one.getAttribute("data-key"));
   const rowNames = (table: HTMLElement): (string | null)[] => rolledRows(table).map((one) => one.querySelector("th")!.textContent);
 
-  it("R5698000 Relevant only lists a Call to Chaos's own entries as Golem, More Call to Chaos, Other Call to Chaos and Unique 1 to N, hiding its chain's, and All shows every row as sent", async () => {
+  it("R5698000 R6215000 Relevant only lists a Call to Chaos's own entries as Golem, More Call to Chaos, Other Call to Chaos and Unique 1 to N, each with its words, hiding its chain's, and All shows every row as sent", async () => {
     serve();
     at("/stats?card=classicplus-073&extended=outcomes");
     render(<StatsRoute />);
@@ -5740,14 +5797,14 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
       "classicplus-073:2",
     ]);
     expect(rowNames(effects!)).toEqual([
-      "Golem",
-      "More Call to Chaos",
-      "Other Call to Chaos",
+      "Golem — Summon a Classic Golem",
+      "More Call to Chaos — Replace your deck with random Call to Chaos cards, which cost (0)",
+      "Other Call to Chaos — Cast a random Call to Chaos",
       "Unique 1 — Add 5 random Fruits to your hand, which cost (0)",
       "Unique 3 — Destroy all enemy permanents",
     ]);
-    // A group's own words stay on hand.
-    expect(rolledRows(effects!)[0]!.querySelector("th")).toHaveAttribute("title", "Summon a Classic Golem");
+    // R6215000: a group's words are on the row, not only in a hover title a phone has none of.
+    expect(rolledRows(effects!)[0]!.querySelector("th")).not.toHaveAttribute("title");
     expect(within(panel).getByTestId(statsTestid.extendedHiddenRows)).toHaveTextContent("2 outcomes from other editions hidden");
 
     fireEvent.click(within(panel).getByTestId(statsTestid.extendedShowAll));
@@ -5914,5 +5971,43 @@ describe("R5694000 R5694001 R5694002 the Traits filter and an X cost", () => {
     await waitFor(() => expect(document.querySelector('tr[data-card-id="felinorsvshumans-115"]')).not.toBeNull(), SLOW);
     expect(document.querySelector('tr[data-card-id="core-t-rush"]')).toBeNull();
     expect(traitButton("callToChaos")).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+describe("R5974000 /stats' top on a phone", () => {
+  /** The rule body that opens with `selector {`, comments dropped and whitespace flattened. */
+  function ruleBody(css: string, selector: string): string {
+    const flat = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
+    const at = flat.indexOf(`${selector} {`);
+    return at < 0 ? "" : flat.slice(at, flat.indexOf("}", at));
+  }
+  const PHONE = "@media (max-width: 600px)";
+  const FADE = "mask-image: linear-gradient(90deg, var(--pal-black) calc(100% - var(--space-9)), transparent);";
+
+  it("R5974000 a patch tab never shrinks below its words, and the tab rows fade out where they scroll on", () => {
+    const css = readFileSync(resolve(HERE, "stats.css"), "utf8");
+    const phone = css.slice(css.lastIndexOf(PHONE));
+    const desktop = css.slice(0, css.lastIndexOf(PHONE));
+    const tab = ".tavern.app-shell.stats-page .stats-patch-bar .stats-patch-tabs button.segmented__item.stats-patch-tab";
+    const rows = ".stats-tabs, .stats-patch-bar .stats-patch-tabs";
+    const step = ".tavern.app-shell.stats-page .stats-patch-bar button.stats-patch-step";
+    expect(ruleBody(phone, tab)).toContain("flex: 0 0 auto;");
+    expect(ruleBody(phone, rows)).toContain("padding-inline-end: var(--space-9);");
+    expect(ruleBody(phone, rows)).toContain(FADE);
+    expect(ruleBody(phone, step)).toContain("min-width: var(--hit-min);");
+    expect(desktop).not.toContain("mask-image");
+  });
+
+  it("R5974000 the slim games tile is the page's own tile, not the Sets tab's leaders", () => {
+    const css = readFileSync(resolve(HERE, "stats.css"), "utf8");
+    expect(ruleBody(css, ".stats-page > .stats-summary-tiles .stats-summary-tile")).toContain("flex-direction: row;");
+    expect(ruleBody(css.slice(0, css.lastIndexOf(PHONE)), ".stats-summary-tile")).not.toContain("flex-direction: row");
+  });
+
+  it("R5974000 no chip takes a line of its own: the header rule that did is gone", () => {
+    const css = readFileSync(resolve(HERE, "top-bar.css"), "utf8");
+    expect(css).not.toContain("margin-inline-end: 100%");
+    expect(css).toContain(".stats-page .screen-nav__extra:has(.stats-fetch-live)");
+    expect(css).toContain(".stats-page .screen-nav {");
   });
 });

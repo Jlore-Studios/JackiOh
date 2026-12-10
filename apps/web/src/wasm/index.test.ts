@@ -30,9 +30,16 @@ const PKG = "./pkg/jackioh_wasm.js";
 /** An argument no binding is reached with: the call throws first. */
 const ANY = undefined as never;
 
+/** #6128: what the stubbed `compileStreaming` hands the module's `init`: the response it compiled. */
+type Compiled = { readonly compiledFrom: Response };
+
 /** `./index.ts` imported afresh, unloaded and with empty caches, over a module of `bindings`. */
 async function fresh(bindings: Record<string, unknown> = {}): Promise<Wasm> {
   vi.resetModules();
+  // #6128: `loadWasm` compiles the download itself and hands `init` the module; here the "module" is the response.
+  vi.spyOn(WebAssembly, "compileStreaming").mockImplementation(
+    async (source) => ({ compiledFrom: await source }) as Compiled as unknown as WebAssembly.Module,
+  );
   vi.doMock(PKG, () => ({ default: vi.fn(), initSync: vi.fn(), init: vi.fn(), ...bindings }));
   return await import("./index.ts");
 }
@@ -51,10 +58,11 @@ function stubFetch(respond: () => Response) {
   return fetch;
 }
 
-/** The module's own `init` as `loadWasm` calls it: it waits for the response it is handed, and gives it to `take`. */
+/** The module's own `init` as `loadWasm` calls it: it gives the response its module was compiled from to `take`. */
 function initFrom(take: (response: Response) => void = () => undefined) {
-  return vi.fn(async (options: { module_or_path: Promise<Response> }): Promise<void> => {
-    take(await options.module_or_path);
+  return vi.fn((options: { module_or_path: Compiled }): Promise<void> => {
+    take(options.module_or_path.compiledFrom);
+    return Promise.resolve();
   });
 }
 
@@ -84,6 +92,7 @@ afterEach(() => {
   vi.doUnmock(PKG);
   vi.resetModules();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 /** Every wrapper, by the name its errors give it. */
@@ -309,8 +318,7 @@ describe("loading", () => {
     });
     const init = vi.fn();
     const wasm = await fresh({
-      default: vi.fn(async (options: { module_or_path: Promise<Response> }): Promise<void> => {
-        await options.module_or_path;
+      default: vi.fn(async (_options: { module_or_path: Compiled }): Promise<void> => {
         await gate;
       }),
       init,
@@ -322,6 +330,54 @@ describe("loading", () => {
     finish();
     await download;
     expect(init).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("#6128 the practice worker's module", () => {
+  it("#6128 keeps the module the download compiled, and instantiates that one", async () => {
+    const response = new Response(new Uint8Array([0, 97, 115, 109]), { headers: { "Content-Type": "application/wasm" } });
+    stubFetch(() => response);
+    const initWasm = vi.fn((_options: { module_or_path: unknown }) => Promise.resolve());
+    const wasm = await fresh({ default: initWasm });
+
+    expect(wasm.compiledWasm()).toBeNull();
+    await wasm.loadWasm();
+    const module = wasm.compiledWasm() as unknown as Compiled | null;
+    expect(module?.compiledFrom).toBe(response);
+    expect(initWasm).toHaveBeenCalledWith({ module_or_path: module });
+  });
+
+  it("#6128 loadWasmFrom instantiates a handed module and fetches nothing", async () => {
+    const fetch = stubFetch(() => new Response(null, { status: 500 }));
+    const initWasm = vi.fn((_options: { module_or_path: unknown }) => Promise.resolve());
+    const init = vi.fn();
+    const wasm = await fresh({ default: initWasm, init });
+    const handed = { handed: true } as unknown as WebAssembly.Module;
+
+    await wasm.loadWasmFrom(handed);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(initWasm).toHaveBeenCalledExactlyOnceWith({ module_or_path: handed });
+    expect(init).toHaveBeenCalledTimes(1);
+    expect(wasm.wasmLoaded()).toBe(true);
+    expect(wasm.compiledWasm()).toBe(handed);
+  });
+
+  it("#6128 loadWasmFrom with no module, or one that fails to instantiate, downloads it once as before", async () => {
+    const fetch = stubFetch(() => new Response(new Uint8Array([0, 97, 115, 109]), { headers: { "Content-Type": "application/wasm" } }));
+    const none = await fresh({ default: initFrom() });
+    await none.loadWasmFrom(null);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(none.wasmLoaded()).toBe(true);
+
+    fetch.mockClear();
+    const handed = { handed: true } as unknown as WebAssembly.Module;
+    const initWasm = vi.fn((options: { module_or_path: unknown }) =>
+      options.module_or_path === handed ? Promise.reject(new Error("not this one")) : Promise.resolve(),
+    );
+    const failing = await fresh({ default: initWasm });
+    await failing.loadWasmFrom(handed);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(failing.wasmLoaded()).toBe(true);
   });
 });
 

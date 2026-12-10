@@ -1,4 +1,4 @@
-//! M+ #15 Book of Potions (SPEC §8.9 row 15, BUILD M11 row M+ 15).
+//! Meditative+ #15 Book of Potions (SPEC §8.9 row 15, R380, R1179003).
 //! As M+ #14 Potion Pouch, Radiant on both faces: `add_random_from_catalog { query: { tags: [Potion] },
 //! count, radiant: true }`; the count is read via `param` (R386).
 
@@ -27,9 +27,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const BOOK: &str = "meditativeplus-015";
     /// The Potion pool of shipped sets (R1179003): M+ #11 to #13 and FvH #85, #86.
@@ -40,9 +38,6 @@ mod tests {
         "felinorsvshumans-085",
         "felinorsvshumans-086",
     ];
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-
-    use crate::scenario;
 
     fn added(s: &Scenario) -> Vec<String> {
         s.hand(P1).into_iter().filter(|card| card.def_id != FILLER).map(|card| card.def_id).collect()
@@ -57,6 +52,9 @@ mod tests {
         s.play(BOOK, json!({}));
         s
     }
+
+    mod base {
+        use super::*;
 
     #[test]
     fn r1179003_adds_1_random_radiant_potion_card() {
@@ -80,6 +78,10 @@ mod tests {
         s.play(BOOK, json!({}));
         assert_eq!(added(&s).len(), 2);
     }
+    }
+
+    mod radiant {
+        use super::*;
 
     #[test]
     fn radiant_adds_2() {
@@ -95,5 +97,6 @@ mod tests {
                 assert!(card.radiant, "the added potion is Radiant");
             }
         }
+    }
     }
 }

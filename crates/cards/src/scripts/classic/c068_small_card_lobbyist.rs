@@ -45,30 +45,17 @@ pub fn script() -> CardScripts {
 // C #68: the surcharge shows as a hidden hand costChanged of −1 (R177); tuned numbers read through param (R386).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const LOBBYIST: &str = "classic-068";
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const FIG: &str = "core-047"; // Fig of Life
-    const NETHER: &str = "core-088"; // Twisting Nether
-    const ARMOR: &str = "core-073"; // Anti-oneshot Armor
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const ECLIPSE: &str = "core-035"; // Lunar Eclipse
-    const DIVIDEND: &str = "core-024"; // Efficiency Dividend
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
-    const REMINISCE: &str = "core-072"; // Reminisce
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-010"; // Rapid Replenish
-    const SECOND_WIND: &str = "classic-028"; // Second Wind
-
-    use crate::js;
-
-    use crate::matches_object;
+    const FIG: &str = "core-047";
+    const ARMOR: &str = "core-073";
+    const ECLIPSE: &str = "core-035";
+    const DIVIDEND: &str = "core-024";
+    const SUPER_VIRUS: &str = "core-090-1";
+    const REMINISCE: &str = "core-072";
+    const FILLER: &str = "core-010";
+    const SECOND_WIND: &str = "classic-028";
 
     fn hand_cost(s: &Scenario, player: PlayerId, def_id: &str) -> Option<i64> {
         let view = js(&s.view(player));

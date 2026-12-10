@@ -38,26 +38,15 @@ pub fn script_before_5700() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use crate::events_json;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
+    use crate::testing::*;
 
     const CHAOS: &str = "core-095"; // Call to Chaos (Core Edition): a Spell, Legendary, tag "Call to Chaos"
     const GOLEM: &str = "core-095-1"; // Chaos Golem: #95.1, Unit token
-    const RUSH_TOKEN: &str = "core-t-rush";
 
-    const MENACE: &str = "core-019";
     const JAMMED: &str = "core-036";
     const RENO: &str = "core-053";
     const FAUCI: &str = "core-091";
     const SAINTESS: &str = "core-081";
-    const TRUE_STRIKE: &str = "core-044";
     const STAND_IN: &str = "stand-in (1) 4/4 R12/12";
 
     const SEED: &str = "chaos-card";
@@ -67,10 +56,6 @@ mod tests {
     fn big_menace() -> Value {
         json!({ "def": MENACE, "radiant": true })
     }
-
-    use crate::js;
-
-    use crate::matches_object;
 
     fn merge(base: Value, extra: Value) -> Value {
         let mut out = base;
@@ -307,7 +292,6 @@ mod tests {
     fn id_of(event: &Value) -> String {
         event["instanceId"].as_str().unwrap_or_default().to_string()
     }
-
 
     mod n95_call_to_chaos_the_card {
         use super::*;
@@ -658,7 +642,6 @@ mod tests {
         }
     }
 
-
     mod n95_call_to_chaos_the_two_caps {
         use super::*;
 
@@ -726,7 +709,6 @@ mod tests {
             assert!(second.memory.get(subsystems::CHAOS_CHAIN_KEY).is_none());
         }
     }
-
 
     fn announced(s: &Scenario) -> Vec<Vec<String>> {
         events_of(s, "chaosRolled")
@@ -871,7 +853,6 @@ mod tests {
         }
     }
 
-
     mod n95_call_to_chaos_r436_names_what_it_rolled_to_both_players {
         use super::*;
 
@@ -956,7 +937,6 @@ mod tests {
             assert!(events_of(&s, "summoned").iter().any(|event| event["defId"] == GOLEM));
         }
     }
-
 
     mod n95_1_chaos_golem {
         use super::*;

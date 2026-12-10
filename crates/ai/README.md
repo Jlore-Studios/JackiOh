@@ -635,8 +635,8 @@ Stinkyscape set from its release (issue #1884) until issue #1885 measured the AI
 ships before the AI is trained on it is listing it there. It held the Stinkyscape+ set from its release
 (issue #3573) until fullsend 2's sweep of record measured the AI on it (issue #3574, R3574000), and the
 Felinors vs Humans set from its release (issue #5222, R5222000) until wave 2's sweep of record measured the
-AI on it (issue #5223, R5223002), and it holds the Stinkyscape++ set alone from its release (issue #5677,
-R5677000) until wave 2's sweep of record measures the AI on it (issue #5678). No deal is shaped: the unban lane's dealt-quality table and the option that read it are
+AI on it (issue #5223, R5223002), and the Stinkyscape++ set from its release (issue #5677, R5677000) until
+wave 2's sweep of record measured the AI on it (issue #5678, R5678002); the list is empty. No deal is shaped: the unban lane's dealt-quality table and the option that read it are
 removed (R4702001), so practice, the quality gates and both seats of an arena deal by one rule (R976000).
 A sweep timeout counts a decision re-timed over `AI_SWEEP.decision_ms` × `retime_margin` (1.25, 2,500 ms)
 and, apart in `capped_games`, a game past `max_actions` (R5248000); the reason prints the two apart.
@@ -680,7 +680,7 @@ promotion, sweep and live practice keep the live table.
 controllers (the AI, `greedy_action` or `random_action`, §10.7's random policy) and returns its log,
 hash and bookkeeping; `play_ai_turn` plays one AI turn out. The gates (`run_gate_games`, `AI_GATE`) are
 three matchups whose subject alternates seats, every game folded back to its hash. A run of n games
-needs `gate_needed(matchup, n)` wins (the rule spec §9.9 proposes); only wins count. Hard against
+needs `gate_needed(matchup, n)` wins (SPEC §9.9's rule); only wins count. Hard against
 Easy's floor is 75%, below the brief's 80%, by the user's decision (R4132001).
 
 | Matchup | Subject | Opponent | Full run | Smoke run |
@@ -723,7 +723,9 @@ the config's other keys) carries the setup inputs `create_game` takes beyond the
 (#1697). Unset, a game is created, played and folded exactly as before. No gate sets it.
 `SweepOptions.face` (`SweepFace`, base when absent) picks the face the forced card is dealt on: the
 Radiant one sets a `deckMarks` entry for it on the AI's seat (R2702000), and `cargo jackioh sweep`
-plays both (#4466). `cargo jackioh run-sim` sets `deckMarks` for a dungeon run's fight (#3065).
+plays both (#4466). A sweep line carries `firstFailure` (its first game that erred or timed out: the
+seed and the game's first error) and a suspect `firstError`, to replay that one game; triage only, read by no
+flag, threshold or ban. `cargo jackioh run-sim` sets `deckMarks` for a dungeon run's fight (#3065).
 
 ## Development runs for the card statistics (R378)
 
@@ -785,6 +787,9 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
   zone its Tribute frees), when the seat can pay the pass; with `pass_cost` 0 also a card the
   teammate can afford next turn and the seat cannot, each side's next refresh read as its turn's
   start gives it, a "+N mana per turn" (R4440052) and a credit line's instalment (R1224) counted;
+  this turn's price is the engine's `can_pay` (credit and infinite mana counted, R3548004), and
+  next turn a side with infinite mana acting on its field now affords any price, a Dormant giver
+  counting for nothing (R6148000);
   never more than the passes left or the teammate's free hand slots. Immediate passes rank by the teammate's best bounded follow-up
   (R1127000; at most `DUOS_PASS_MAX_FOLLOWUPS` plays on a fixed-seed probe, past it the first plays
   of the teammate's best-valued hand cards, R4932000), ties by cost then hand order; free-pass

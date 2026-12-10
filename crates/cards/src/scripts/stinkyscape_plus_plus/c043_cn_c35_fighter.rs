@@ -1,4 +1,4 @@
-//! CN C35 Fighter (S++ #43).
+//! SPEC §8.15 S++ #43 CN C35 Fighter (R383, R3543002, R783000, R783002).
 
 use jackioh_engine::prelude::*;
 
@@ -12,11 +12,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     const UNIT: &str = "stand-in (1) 2/2";
     const PRINTED: [KeywordKind; 5] = [
@@ -48,7 +46,7 @@ mod tests {
     }
 
     #[test]
-    fn b36_it_is_a_field_spell_with_stats_tagged_cn() {
+    fn it_is_a_field_spell_with_stats_tagged_cn() {
         let def = crate::card_def(ID);
         assert_eq!(def.type_, CardType::FieldSpell);
         assert_eq!((def.base.attack, def.base.health), (Some(4), Some(1)));
@@ -59,7 +57,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b36_played_on_your_turn_it_is_a_4_1_unit_with_evasive_rush_flying_and_ranged() {
+        fn r383_played_on_your_turn_it_is_a_4_1_unit_with_evasive_rush_flying_and_ranged() {
             let mut s = played(false);
             assert!(in_units_row_or_standing(s.state(), s.card(ID)));
             s.expect_stats(ID, json!({ "attack": 4, "health": 1 }));
@@ -70,7 +68,7 @@ mod tests {
         }
 
         #[test]
-        fn b36_rush_it_attacks_an_enemy_unit_the_turn_it_is_played_and_ranged_takes_no_strike_back() {
+        fn r783000_rush_it_attacks_an_enemy_unit_the_turn_it_is_played_and_ranged_takes_no_strike_back() {
             let mut s = played(false);
             let enemy = s.unit_at(P2, 1);
             s.attack(ID, &enemy);
@@ -79,14 +77,14 @@ mod tests {
         }
 
         #[test]
-        fn b36_rush_it_cannot_attack_the_hero_the_turn_it_is_played() {
+        fn rush_it_cannot_attack_the_hero_the_turn_it_is_played() {
             let mut s = played(false);
             s.expect_refused(|s| s.attack(ID, "hero"));
             s.expect_health(P2, HERO_HEALTH);
         }
 
         #[test]
-        fn b36_on_the_opponents_turn_it_is_back_in_the_backrow_and_no_unit() {
+        fn r383_on_the_opponents_turn_it_is_back_in_the_backrow_and_no_unit() {
             let mut s = played(false);
             s.end_turn();
             for lane in 1..=UNIT_ZONES {
@@ -97,7 +95,7 @@ mod tests {
         }
 
         #[test]
-        fn b36_the_base_face_has_no_divine_shield() {
+        fn the_base_face_has_no_divine_shield() {
             let s = played(false);
             assert!(!kinds(&s).contains(&KeywordKind::DivineShield));
         }
@@ -107,7 +105,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b36_played_it_is_an_8_2_unit_with_divine_shield_besides() {
+        fn played_it_is_an_8_2_unit_with_divine_shield_besides() {
             let mut s = played(true);
             s.expect_stats(ID, json!({ "attack": 8, "health": 2 }));
             let held = kinds(&s);

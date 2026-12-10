@@ -34,7 +34,7 @@
 #              only when the pull request touches what it tests (scripts/ci-scope.sh's `db_sql`,
 #              `db_store` and `db_deploy`); a skip passes.
 #   bot selftest  the harness's suite (bot/go: gofmt, go vet, go test), its binary's start under both
-#              bots' configs, the Python suites of what stays Python (bot/machine, .github/hygiene)
+#              bots' configs, the Python suite of what stays Python (.github/hygiene)
 #              on Python 3.12 and 3.13, and actionlint over every workflow, only when the pull request
 #              touches what those read (the `changes` job's `bot`); a skip passes. It had a workflow
 #              of its own, bot-selftest.yml, that ran on every pull request (#1455).
@@ -1183,8 +1183,8 @@ jobs:
 
   # CI for the night bot itself (bot/): the harness (bot/go, #467) formatted, vetted and tested
   # (as the night bot, then as Squishy), the binary's start under both bots' configs, the Python
-  # suites of what stays Python (bot/machine's starter and credits Lambdas and scripts, and
-  # .github/hygiene's branch rule) on the lowest and newest Python they support, and actionlint over
+  # suite of what stays Python (.github/hygiene's branch rule; the AWS machine's Lambdas are archived,
+  # untested, in bot/archive/aws-machine, #5848) on the lowest and newest Python they support, and actionlint over
   # every workflow (the bot's, this one, the pull request title check, which runs the bot's title
   # rule `harness pr-title`, the daily super run and the deploys). One job, so
   # its name is the required check's. It runs when the `changes` job says `bot`, and also whenever
@@ -1237,19 +1237,19 @@ jobs:
           harness window
           HARNESS_HOME=.squishy harness window
 
-      # What stays Python: the machine's Lambdas and scripts (bot/machine) and the hygiene run's
-      # branch rule (.github/hygiene/branches.py), on the lowest and newest Python they support.
+      # What stays Python: the hygiene run's branch rule (.github/hygiene/branches.py), on the lowest
+      # and newest Python it supports. The AWS machine's are archived (bot/archive/aws-machine, #5848).
       - uses: actions/setup-python@v5
         with:
           python-version: |
             3.12
             3.13
 
-      - name: The machine's and hygiene's tests on Python 3.12
+      - name: The hygiene's tests on Python 3.12
         working-directory: bot
         run: python3.12 -m unittest discover -s tests -t . -v
 
-      - name: The machine's and hygiene's tests on Python 3.13
+      - name: The hygiene's tests on Python 3.13
         working-directory: bot
         run: python3.13 -m unittest discover -s tests -t .
 

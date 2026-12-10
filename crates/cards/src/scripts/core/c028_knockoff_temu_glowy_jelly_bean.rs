@@ -27,9 +27,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const SEED: &str = "core-028";
 
@@ -57,7 +55,6 @@ mod tests {
         side["mana"] = json!(2);
         scenario(json!({ "seed": SEED, "p1": side }))
     }
-
 
     mod n28_knockoff_temu_glowy_jelly_bean_base {
         use super::*;
@@ -124,14 +121,7 @@ mod tests {
             flagged.sort();
             assert_eq!(flagged, stays);
             // R177: the picks R60 could not make are cued on the union's hidden cards, never the public 7/7.
-            let cued: Vec<String> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::RadiantSet { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let cued: Vec<String> = collect_events!(s.last_events(), GameEvent::RadiantSet { instance_id, .. } => instance_id.clone());
             let p1 = &s.state().players.p1;
             let hidden: Vec<String> = p1.hand.iter().chain(p1.library.iter()).map(|card| card.id.clone()).collect();
             assert!(!cued.is_empty());

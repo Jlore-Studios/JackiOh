@@ -16,7 +16,7 @@ use jackioh_server::config::{MAX_SAVED_DECKS, MAX_SAVED_TRIOS, ROOM_CODE_LENGTH,
 use jackioh_server::db::fake::{CallOutcome, FakeTables};
 use jackioh_server::db::store::{ChallengeRow, CollectionEntry};
 
-use crate::support::common::own_portraits;
+use crate::support::common::{default_seat_loadout, own_portraits};
 use crate::support::deps::{TestAppOptions, add_user, call, record_logs, test_app, test_app_with};
 use crate::support::engine::playable;
 use crate::support::store::{
@@ -957,22 +957,6 @@ mod r642_the_portraits_on_a_rooms_match {
 mod r1834002_the_loadouts_on_a_rooms_match {
     use super::*;
 
-    fn defaults() -> Value {
-        json!({
-            "table": "table-tavern",
-            "field": "field-none",
-            "cardBack": "card-back-standard",
-            "foil": "foil-none",
-            "finish": "finish-plain",
-            "border": "border-standard",
-            // R3335000: the Starship kinds' defaults.
-            "starshipHull": "starship-hull-standard",
-            "starshipLivery": "starship-livery-standard",
-            "starshipTrail": "starship-trail-standard",
-            "starshipPieceSkin": "starship-piece-skin-standard",
-        })
-    }
-
     #[tokio::test]
     async fn r1834002_a_rooms_match_freezes_both() {
         let _turn = ROOMS.lock().await;
@@ -1014,9 +998,9 @@ mod r1834002_the_loadouts_on_a_rooms_match {
         // R1989000: each loadout rides its profile's seat.
         let seed = row["seed"].as_str().unwrap_or_default().to_string();
         let host_seat = usize::from(!seat_coin_p1_first(&seed));
-        let mut host = defaults();
+        let mut host = default_seat_loadout();
         host["table"] = json!("table-felt");
-        let mut guest = defaults();
+        let mut guest = default_seat_loadout();
         guest["field"] = json!("field-embers");
         guest["cardBack"] = json!("card-back-starfield");
         assert_eq!(row["loadouts"][host_seat]["seat"], host);
@@ -1045,10 +1029,10 @@ mod r1834002_the_loadouts_on_a_rooms_match {
         // R1989000: the host's loadout rides its seat.
         let seed = row["seed"].as_str().unwrap_or_default().to_string();
         let host_seat = usize::from(!seat_coin_p1_first(&seed));
-        let mut host = defaults();
+        let mut host = default_seat_loadout();
         host["table"] = json!("table-neon-grid");
         assert_eq!(row["loadouts"][host_seat]["seat"], host);
-        assert_eq!(row["loadouts"][1 - host_seat]["seat"], defaults());
+        assert_eq!(row["loadouts"][1 - host_seat]["seat"], default_seat_loadout());
     }
 }
 

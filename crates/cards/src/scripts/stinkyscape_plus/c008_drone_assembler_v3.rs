@@ -18,11 +18,6 @@ const USES: i32 = 1;
 /// The Drone Interceptor token (S §8.10 T-drone-interceptor).
 const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
 
-/// R3537001: whether the Interceptor has a zone to enter (`first_entry_zone`, R64, R688, R2248000).
-fn has_entry_zone(state: &GameState, player: PlayerId) -> bool {
-    first_entry_zone(state, player, Row::Units).is_some() || first_entry_zone(state, player, Row::Backrow).is_some()
-}
-
 /// The Activate, with an extra turn cooldown (R1841000, R3996001) when `cooldown`.
 pub(crate) fn assemble(radiant: bool, cooldown: bool) -> Script {
     let drone = if radiant {
@@ -45,9 +40,10 @@ pub(crate) fn assemble(radiant: bool, cooldown: bool) -> Script {
         }),
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))],
         modes: Vec::new(),
-        can_activate: Some(condition_hook(|c| {
-            // R430: "summon … to attack it" needs a zone for the drone and an enemy Unit to name.
-            has_entry_zone(c.state, c.controller) && !active_units_of(c.state, opponent_of(c.controller)).is_empty()
+        can_activate: Some(condition_hook(move |c| {
+            // R430, R5966000: "summon … to attack it" needs the drone's whole fit and an enemy Unit to name.
+            summon_lands_for(c.state, c.controller, INTERCEPTOR, radiant)
+                && !active_units_of(c.state, opponent_of(c.controller)).is_empty()
         })),
         has: None,
         run: hook(move |ctx| {
@@ -112,12 +108,10 @@ pub fn script_before_5888() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{hits, next_turn_of, weapon_board};
     use jackioh_engine::subsystems::activate::activate_actions_for;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
+    use super::INTERCEPTOR;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const TOUGH: &str = "stand-in (1) 2/30";
     const TAUNT: &str = "stand-in (1) 2/30 Taunt";
@@ -321,14 +315,7 @@ mod tests {
             let mut s = assembler(radiant, json!({ "field": [TOUGH] }));
             let target = s.unit_at(P2, 1).id;
             s.activate(ID, at(&target));
-            let made: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let made: Vec<String> = collect_events!(s.events(), GameEvent::Summoned { def_id, .. } => def_id.clone());
             assert_eq!(made, vec![INTERCEPTOR.to_string()], "radiant {radiant}");
         }
     }
@@ -369,5 +356,58 @@ mod tests {
             let view = s.stats(ID);
             assert_eq!((view.attack, view.health), (0, 4));
         }
+    }
+
+    const R5966000_BODY: &str = "stand-in (1) 1/1";
+
+    /// p1's assembler and `bodies` more Units in lanes 1 to `bodies + 1`, a TOUGH facing them.
+    fn crowded(seed: &str, radiant: bool, bodies: usize) -> Scenario {
+        let mut field = vec![json!({ "def": ID, "radiant": radiant })];
+        field.extend((0..bodies).map(|_| json!(R5966000_BODY)));
+        let mut s = weapon_board(seed, json!({ "field": field }), json!({ "field": [TOUGH] }));
+        crate::hold_lasting_giga(&mut s, P1);
+        s
+    }
+
+    #[test]
+    fn r5966000_under_the_lasting_giga_with_no_fit_it_is_not_offered_and_with_one_its_unit_lands_giga() {
+        for radiant in [false, true] {
+            let mut s = crowded("s008-r5966000-no-fit", radiant, 3);
+            let target = s.unit_at(P2, 1).id;
+            assert_eq!(activations(&s), 0, "radiant {radiant}");
+            s.expect_refused(|s| s.activate(ID, at(&target)));
+            assert_eq!(s.count("summoned"), 0, "radiant {radiant}");
+
+            let mut s = crowded("s008-r5966000-fit", radiant, 2);
+            let target = s.unit_at(P2, 1).id;
+            assert_eq!(activations(&s), 1, "radiant {radiant}");
+            s.activate(ID, at(&target));
+            let drones = summoned(s.last_events());
+            let [(drone, lane)] = drones.as_slice() else {
+                panic!("radiant {radiant}: one drone: {drones:?}");
+            };
+            assert_eq!(*lane, 4, "radiant {radiant}");
+            assert_eq!(s.card(drone.as_str()).giga, Some(true), "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r5966000_r767000_the_script_kept_before_5966_offers_it_with_one_open_zone() {
+        crate::under_kept(ID, crate::history::drone_assembler_v3_before_5966(), || {
+            for radiant in [false, true] {
+                let s = crowded("s008-r5966000-kept", radiant, 3);
+                assert_eq!(activations(&s), 1, "radiant {radiant}");
+            }
+        });
+    }
+
+    #[test]
+    fn r5966000_r767000_the_script_kept_before_5888_keeps_its_one_zone_gate() {
+        crate::under_kept(ID, crate::history::drone_assembler_v3_before_5888(), || {
+            for radiant in [false, true] {
+                let s = crowded("r5966000-kept-5888", radiant, 3);
+                assert_eq!(activations(&s), 1, "radiant {radiant}");
+            }
+        });
     }
 }

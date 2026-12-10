@@ -69,9 +69,11 @@
 //!      judged on their state; an effect's random pick is no targeting (R4353002). Each Duos duel runs it;
 //!      I14's branches do not.
 //!   I23 nothing changes an Immutable card's text (§6.1 Immutable, §6.3, R23, R386, R4353000, R4609000): no
-//!      `transformed`, `degraded`, `upgraded`, `fused` onto it or silent change (R1185002); lawful: R4609001,
+//!      `transformed`, `degraded`, `upgraded`, `fused` onto it or silent change (R1185002), and no grant of
+//!      another card's ability (R5653000) or keyword onto it; lawful: R4609001,
 //!      R4353003, R4609002, R4609003 (`immutable_text_findings`); Radiant is never read (R23). Never via
 //!      `layers::is_immutable` or `restrictions`; I14's branches and each Duos duel run it.
+//!   I24 an option captioned as a lane or zone has a place (R5718000, `prompt_place_findings`).
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -88,7 +90,7 @@ use crate::layers::AuraTable;
 use crate::play_choices::PlayAction;
 use crate::prompts::prompt_owner_of;
 use crate::reduce::ReduceResult;
-use crate::state::{CardInstance, GameState, PendingChoice, find_instance};
+use crate::state::{CardInstance, GameState, Grant, PendingChoice, find_instance};
 use crate::subsystems::activate::ActivateAction;
 use crate::testkit::played_attack::PlayedAttack;
 use crate::testkit::seams::{GameStep, RunCard, RunLog, RunRecord, SpanBy, TargetDraw, TargetDrawBy};
@@ -963,9 +965,47 @@ fn opponent_prompt_findings(state: &GameState) -> Vec<String> {
     found
 }
 
-/// The stateless invariants (§10.2: I5, I7, I10, I11, I16, I17), run on the played path and I14's branches.
+/// R5718000: "Lane 3", "Your lane 2", "zone 4".
+fn names_a_place(caption: &str) -> bool {
+    let lower = caption.to_lowercase();
+    ["lane ", "zone "].iter().any(|word| {
+        lower
+            .match_indices(word)
+            .any(|(at, _)| lower[at + word.len()..].starts_with(|c: char| c.is_ascii_digit()))
+    })
+}
+
+/// I24's exception: Toxopid's v0.6.6h kept Leg prompt, a list by issue #5718.
+const I24_LISTED_STEPS: [&str; 1] = ["toxopidLeg"];
+
+/// I24 (R5718000): no captioned place without `prompt_places`.
+pub fn prompt_place_findings(state: &GameState) -> Vec<String> {
+    let Some(pending) = &state.pending else {
+        return Vec::new();
+    };
+    if pending.kind != PromptKind::Mode || I24_LISTED_STEPS.contains(&pending.resume.step.as_str()) {
+        return Vec::new();
+    }
+    let places = crate::prompts::prompt_places(pending);
+    pending
+        .options
+        .iter()
+        .filter(|option| matches!(option.selection, Selection::Mode { .. }) && names_a_place(&option.label))
+        .filter(|option| !places.as_ref().is_some_and(|places| places.contains_key(&option.key)))
+        .map(|option| {
+            format!(
+                "I24 a place answered from a list: prompt {} (\"{}\", {}) captions option {} \"{}\" as a place on \
+                 the board but `prompts::prompt_places` names none (R5718000)",
+                pending.id, pending.prompt, pending.resume.def_id, option.key, option.label
+            )
+        })
+        .collect()
+}
+
+/// The stateless invariants (§10.2: I5, I7, I10, I11, I16, I17, I24), run on the played path and I14's branches.
 pub fn branch_state_findings(events: &[GameEvent], state: &GameState) -> Vec<String> {
     let mut found = Vec::new();
+    found.extend(prompt_place_findings(state));
     found.extend(game_over_findings(events, state));
     found.extend(orphaned_work_findings(state));
     found.extend(opponent_prompt_findings(state));
@@ -1721,8 +1761,9 @@ fn loses_spell_immunity(event: &GameEvent) -> Option<&str> {
 }
 
 /// I23: a card's text in its record (§6.1, §6.3): definition (R77), Vanilla flag, `tuning` (costs in
-/// `costMod`), hidden Nerfs (R1845000), `statsOverride` (§6.3; R1185002; R78, R175) and copied or fused text
-/// (`unit_text::UNIT_TEXT_KEY`: R1850000, R4440006).
+/// `costMod`), hidden Nerfs (R1845000), `statsOverride` (§6.3; R1185002; R78, R175), copied or fused text
+/// (`unit_text::UNIT_TEXT_KEY`: R1850000, R4440006) and the granted keyword and ability lists, which I23
+/// judges as text (§6.1, R5113000, R5653000).
 #[derive(Clone, Debug, PartialEq)]
 struct TextRecord {
     def_id: String,
@@ -1731,6 +1772,8 @@ struct TextRecord {
     hidden_nerfs: Option<i32>,
     stats_override: Option<AttackHealth>,
     unit_text: Option<Value>,
+    granted_keywords: Vec<Keyword>,
+    grants: Option<Vec<Grant>>,
 }
 
 impl TextRecord {
@@ -1745,10 +1788,14 @@ impl TextRecord {
                 .memory
                 .get(crate::subsystems::unit_text::UNIT_TEXT_KEY)
                 .cloned(),
+            granted_keywords: card.granted_keywords.clone(),
+            grants: card.grants.clone(),
         }
     }
 
-    /// `card` wearing this text again, the rest of its record as it is.
+    /// `card` wearing this text again, the rest of its record as it is. The granted keyword and ability
+    /// lists stay as the step left them: a grant lapsing inside the step lets the card go unjudged
+    /// (R4353000), as a lapsed aura does, and the record comparison still sees what the step left.
     fn put_on(&self, card: &CardInstance) -> CardInstance {
         let mut worn = CardInstance {
             def_id: self.def_id.clone(),
@@ -1771,8 +1818,9 @@ impl TextRecord {
     }
 
     /// The fields `now` holds differently, by wire name; gaining only `kept` keywords (R4609003) is no
-    /// change.
-    fn differing(&self, now: &TextRecord, kept: &[&Keyword]) -> Vec<&'static str> {
+    /// change, nor is a granted keyword its step's `keywordGranted` backs or a granted ability of its own
+    /// (`grant_is_own`, R5653000, R23).
+    fn differing(&self, now: &TextRecord, kept: &[&Keyword], own_def: &str) -> Vec<&'static str> {
         held_names(&[
             (self.def_id != now.def_id, "defId"),
             (self.vanilla != now.vanilla, "vanilla"),
@@ -1784,8 +1832,60 @@ impl TextRecord {
             (self.hidden_nerfs != now.hidden_nerfs, "hiddenNerfs"),
             (self.stats_override != now.stats_override, "statsOverride"),
             (self.unit_text != now.unit_text, "unitText"),
+            (
+                granted_keywords_differ(&self.granted_keywords, &now.granted_keywords, kept),
+                "grantedKeywords",
+            ),
+            (
+                grants_differ(self.grants.as_ref(), now.grants.as_ref(), own_def),
+                "grants",
+            ),
         ])
     }
+}
+
+/// I23 (R5653000, R23): whether `grant` is the card's own text: its `<defId>#<key>` (R5696000) names
+/// `own_def`; a grant with no `#` is not own.
+fn grant_is_own(grant: &Grant, own_def: &str) -> bool {
+    grant.grant.split_once('#').is_some_and(|(def, _)| def == own_def)
+}
+
+/// I23: whether `after`'s granted keywords differ from `before`'s beyond what the step's `keywordGranted`
+/// events back (R4609003's `kept`): each `before` keyword strikes the first equal `after` one, leftovers
+/// are additions, and an unmatchable `before` keyword is a removal. Each addition is struck by an unused
+/// `kept` keyword; any leftover addition or any removal means the field differs.
+fn granted_keywords_differ(before: &[Keyword], after: &[Keyword], kept: &[&Keyword]) -> bool {
+    let mut working: Vec<Keyword> = after.to_vec();
+    for keyword in before {
+        let Some(at) = working.iter().position(|held| held == keyword) else {
+            return true;
+        };
+        working.remove(at);
+    }
+    let mut kept: Vec<&Keyword> = kept.to_vec();
+    for addition in &working {
+        let Some(at) = kept.iter().position(|held| *held == addition) else {
+            return true;
+        };
+        kept.remove(at);
+    }
+    false
+}
+
+/// I23 (R5653000, R23): whether `after`'s granted abilities differ from `before`'s beyond the card's own
+/// grants: matched like `granted_keywords_differ`, each addition struck only when `grant_is_own` holds;
+/// any leftover addition or any removal means the field differs.
+fn grants_differ(before: Option<&Vec<Grant>>, after: Option<&Vec<Grant>>, own_def: &str) -> bool {
+    let before: &[Grant] = before.map_or(&[], Vec::as_slice);
+    let after: &[Grant] = after.map_or(&[], Vec::as_slice);
+    let mut working: Vec<Grant> = after.to_vec();
+    for grant in before {
+        let Some(at) = working.iter().position(|held| held == grant) else {
+            return true;
+        };
+        working.remove(at);
+    }
+    working.iter().any(|addition| !grant_is_own(addition, own_def))
 }
 
 /// I23, R4609003: whether `now` is `was` plus `addKeywords` the step kept for good (R1870007, R4154202), a
@@ -1896,10 +1996,12 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
 /// - a `fused` keeping it (Fuse-onto, R77); a card the step made is not in `step` (R4353003, R4609002).
 ///
 /// A card the same instance in the same zone after keeps its `TextRecord`, bar a keyword kept for good
-/// (R4609003) and lawful resets (R4609002): `flickered` or `summoned` anew (R78) from then on, the whole step
+/// (R4609003), a granted keyword its step's `keywordGranted` backs, its own granted ability (R5653000, R23)
+/// and lawful resets (R4609002): `flickered` or `summoned` anew (R78) from then on, the whole step
 /// after a `rolledBack` (R419, R4454002) or a Glitch (R676, R678). Radiant is never read (R23). Judged while
 /// Immutable after the step with its starting text put back (R4353000), or, gone from field, hand and
-/// library, by its own keywords. Draws nothing.
+/// library, by its own keywords. Draws nothing. A secret grant's disguise (`shown_to_opponent`, R5238001)
+/// is not in the record: it marks decoys as well as the target.
 ///
 /// R5166001: a card summoned or flickered anew past R78's reset is judged by what the reset kept; one
 /// summoned straight from a hand or library keeps its grants.
@@ -2031,7 +2133,7 @@ fn immutable_text_findings(step: &ImmutableStep, events: &[GameEvent], after: &G
                 _ => None,
             })
             .collect();
-        let changed = mark.text.differing(&TextRecord::of(card), &kept);
+        let changed = mark.text.differing(&TextRecord::of(card), &kept, &card.def_id);
         if !changed.is_empty() {
             found.push(format!(
                 "I23 Immutable record changed: {} holds a different {} after the step on turn {}, with no \

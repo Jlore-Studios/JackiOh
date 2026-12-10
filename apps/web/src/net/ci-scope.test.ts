@@ -146,7 +146,7 @@ afterAll(() => {
 describe("scripts/ci-scope.sh", () => {
   it("skips the heavy jobs for a diff of the night bot's own files and nothing else", () => {
     expect(onFor("bot/harness/state.py")).toEqual([]);
-    expect(onFor("bot/machine/README.md", ".harness/config.json")).toEqual([]);
+    expect(onFor("bot/archive/aws-machine/README.md", ".harness/config.json")).toEqual([]);
     expect(onFor("bot/tests/test_cross.py")).toEqual([]);
     expect(onFor("CLAUDE.md", "AGENTS.md", "GEMINI.md", "bot/README.md")).toEqual([]);
     // The repository's meta, which only GitHub reads (the workflows are not among it, #5002).
@@ -431,6 +431,8 @@ describe("scripts/ci-scope.sh", () => {
         "crates/server/src/env.rs",
         // apps/edge's config test holds the probe routes the Worker calls.
         "crates/server/src/app.rs",
+        // R6165000.
+        "crates/server/src/api/stats.rs",
         "crates/server/Dockerfile",
         "crates/server/tests/deploy/rehearse.sh",
         "crates/engine/tests/fixtures/code-input-cases.json",
@@ -521,6 +523,7 @@ describe("scripts/ci-scope.sh", () => {
         "eslint-suppressions.json",
         "vitest.config.ts",
         "scripts/browse.sh",
+        "scripts/patches-ship.sh",
         "scripts/promote-production.sh",
         "scripts/promote-staging.sh",
         "scripts/server-image.sh",

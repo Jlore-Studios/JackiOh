@@ -11,7 +11,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat_judge::{cheap, combat_judge_game, dear, judge, snare};
-use crate::rules::fixtures::harness::{in_hand, put, slot};
+use crate::rules::fixtures::harness::{in_hand, put_at, slot};
 
 /// P2 to play at turn 4 with 10 mana and the judge watching from P1's backrow.
 fn watched(seed: &str) -> GameState {
@@ -20,12 +20,7 @@ fn watched(seed: &str) -> GameState {
     state.active = P2;
     state.phase = Phase::Main;
     state.players[P2].mana.current = 10;
-    put(
-        &mut state,
-        &judge.id,
-        slot(P1, Row::Backrow, 1),
-        Default::default(),
-    );
+    put_at(&mut state, &judge.id, slot(P1, Row::Backrow, 1));
     state
 }
 
@@ -119,7 +114,7 @@ fn r1125_casts_and_unwatched_store_nothing() {
 
     // A judge watches, but an attack is no play.
     let mut state = watched("r1125-attack");
-    let attacker = put(&mut state, &cheap.id, slot(P2, Row::Units, 1), Default::default());
+    let attacker = put_at(&mut state, &cheap.id, slot(P2, Row::Units, 1));
     let out = jackioh_engine::reduce::reduce(
         &state,
         &Action::new(

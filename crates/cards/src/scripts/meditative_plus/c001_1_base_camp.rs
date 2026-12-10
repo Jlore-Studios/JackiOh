@@ -33,15 +33,11 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Meditative+ #1.1 Base Camp — SPEC §8.9 row 1.1, BUILD M11 row M+ 1.1 (R841, R842, R850).
+// Meditative+ #1.1 Base Camp — SPEC §8.9 row 1.1 (R841, R842, R850).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
+    use crate::testing::*;
 
     fn camp(seed: &str, radiant: bool, p1: Value, p2_hand: Value) -> Scenario {
         crate::register_all();
@@ -131,7 +127,7 @@ mod tests {
         }
 
         #[test]
-        fn adds_2_coins_and_a_full_hand_burns_them() {
+        fn s2_4_adds_2_coins_and_a_full_hand_burns_them() {
             let mut s = camp("base-camp-coins", false, json!({ "hand": [FILLER] }), json!([FILLER]));
             s.play(ID, json!({}));
             let made = coins(&s);
@@ -153,7 +149,7 @@ mod tests {
         }
 
         #[test]
-        fn levels_and_coins_read_through_param() {
+        fn r386_levels_and_coins_read_through_param() {
             let mut s = camp("base-camp-param", false, json!({ "hand": [REACH_THE_SUMMIT] }), json!([FILLER]));
             assert_eq!(crate::upgrade_number(&mut s, ID, "levels"), 3);
             assert_eq!(crate::upgrade_number(&mut s, ID, "coins"), 3);

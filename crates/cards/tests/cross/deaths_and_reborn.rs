@@ -41,15 +41,9 @@ struct Died {
 
 fn destroyed_of(g: &Scenario, card: &CardInstance) -> Died {
     let found = g.events().iter().find_map(|event| match event {
-        GameEvent::Destroyed {
-            instance_id,
-            attack,
-            max_health,
-            ..
-        } if *instance_id == card.id => Some(Died {
-            attack: *attack,
-            max_health: *max_health,
-        }),
+        GameEvent::Destroyed { instance_id, attack, max_health, .. } if *instance_id == card.id => {
+            Some(Died { attack: *attack, max_health: *max_health })
+        }
         _ => None,
     });
     match found {
@@ -59,9 +53,7 @@ fn destroyed_of(g: &Scenario, card: &CardInstance) -> Died {
 }
 
 fn was_destroyed(events: &[GameEvent], id: &str) -> bool {
-    events
-        .iter()
-        .any(|event| matches!(event, GameEvent::Destroyed { instance_id, .. } if instance_id == id))
+    events.iter().any(|event| matches!(event, GameEvent::Destroyed { instance_id, .. } if instance_id == id))
 }
 
 mod r89_4_5_step_1_collects_at_once_so_every_unit_dies_as_it_stood {
@@ -110,13 +102,7 @@ mod r89_4_5_step_1_collects_at_once_so_every_unit_dies_as_it_stood {
         let died = destroyed_of(&g, &fiender);
         assert_eq!(died.attack, 8);
         assert_eq!(died.max_health, 17);
-        assert_eq!(
-            g.card(CORPSE_EATER).buffs,
-            AttackHealth {
-                attack: 11,
-                health: 27
-            }
-        );
+        assert_eq!(g.card(CORPSE_EATER).buffs, AttackHealth { attack: 11, health: 27 });
     }
 }
 
@@ -141,11 +127,9 @@ mod r42_the_killer_is_the_hit_that_took_the_unit_to_0 {
 
         s.expect_in_zone(&dfender.id, "graveyard");
         let destroyed = s.last_events().iter().find_map(|event| match event {
-            GameEvent::Destroyed {
-                instance_id,
-                killer_id,
-                ..
-            } if *instance_id == dfender.id => Some(killer_id.clone()),
+            GameEvent::Destroyed { instance_id, killer_id, .. } if *instance_id == dfender.id => {
+                Some(killer_id.clone())
+            }
             _ => None,
         });
         assert_eq!(destroyed, Some(None));
@@ -221,11 +205,7 @@ mod r174_what_was_queued_for_a_cards_old_stay_does_not_act_on_its_reborn_body {
         assert!(was_destroyed(g.events(), &digger.id));
         g.expect_in_zone(&digger.id, "field");
         // The body entered after the turn started (R83), so the start of turn was not its to answer:
-        let mut left: Vec<String> = g
-            .pile(P1, "graveyard")
-            .iter()
-            .map(|card| card.def_id.clone())
-            .collect();
+        let mut left: Vec<String> = g.pile(P1, "graveyard").iter().map(|card| card.def_id.clone()).collect();
         left.sort();
         let mut expected = vec![SURGERY.to_string(), VANILLA.to_string()];
         expected.sort();
@@ -250,31 +230,18 @@ mod r174_what_was_queued_for_a_cards_old_stay_does_not_act_on_its_reborn_body {
         }));
         let fiender = g.unit_at(P2, 1);
         let felinor = g.unit_at(P2, 2);
-        if let Some(card) = g.state_mut().players.p2.units[0]
-            .as_mut()
-            .and_then(|pile| pile.first_mut())
-        {
+        if let Some(card) = g.state_mut().players.p2.units[0].as_mut().and_then(|pile| pile.first_mut()) {
             card.granted_keywords.push(Keyword::Reborn);
         }
         assert_eq!(g.stats(&fiender.id).health, 7);
 
-        let kpops: Vec<CardInstance> = g
-            .hand(P1)
-            .iter()
-            .filter(|card| card.def_id == KPOP)
-            .cloned()
-            .collect();
+        let kpops: Vec<CardInstance> =
+            g.hand(P1).iter().filter(|card| card.def_id == KPOP).cloned().collect();
         let (Some(kpop_a), Some(kpop_b)) = (kpops.first(), kpops.get(1)) else {
             panic!("setup: two K-Pop Fanatics in hand");
         };
-        g.play(
-            &kpop_a.id,
-            json!({ "targets": [{ "pick": "instance", "instanceId": felinor.id }] }),
-        );
-        g.play(
-            &kpop_b.id,
-            json!({ "targets": [{ "pick": "instance", "instanceId": fiender.id }] }),
-        );
+        g.play(&kpop_a.id, json!({ "targets": [{ "pick": "instance", "instanceId": felinor.id }] }));
+        g.play(&kpop_b.id, json!({ "targets": [{ "pick": "instance", "instanceId": fiender.id }] }));
         g.end_turn();
         assert_eq!(g.state().active, P2);
         g.end_turn();
@@ -295,12 +262,7 @@ const TWISTING_NETHER: &str = "core-088";
 
 fn place_fixture(s: &mut Scenario, def_id: &str, player: PlayerId, row: Row, lane: i32) -> CardInstance {
     let mut card = new_instance(s.state_mut(), def_id, player, Zone::Hand { player });
-    if !place_on_field(
-        s.state_mut(),
-        &mut card,
-        ZoneSlot { player, row, lane },
-        Default::default(),
-    ) {
+    if !place_on_field(s.state_mut(), &mut card, ZoneSlot { player, row, lane }, Default::default()) {
         panic!("could not place {def_id}");
     }
     let turn = s.state().turn;
@@ -325,10 +287,7 @@ fn piles_holding(state: &GameState, id: &str) -> Vec<String> {
             }
         }
         for (at, pile) in side.units.iter().enumerate() {
-            if pile
-                .as_ref()
-                .is_some_and(|pile| pile.iter().any(|card| card.id == id))
-            {
+            if pile.as_ref().is_some_and(|pile| pile.iter().any(|card| card.id == id)) {
                 out.push(format!("{player}.units.{}", at + 1));
             }
         }
@@ -356,9 +315,7 @@ mod section_4_5_step_4_10_1_reborn_never_leaves_one_card_in_two_zones {
             "edge-r6-grave-robber",
             CardType::Unit,
             Script {
-                death: Some(hook(|_ctx| {
-                    vec![exile_matching(json_as(json!({ "zones": ["graveyard"] })))]
-                })),
+                death: Some(hook(|_ctx| vec![exile_matching(json_as(json!({ "zones": ["graveyard"] })))])),
                 ..Script::default()
             },
             None,
@@ -397,13 +354,7 @@ fn fixture_unit(s: &mut Scenario, id: &str, script: Script, stats: AttackHealth,
     }));
     s.state_mut().transient_defs.insert(id.to_string(), def);
     let mut scripts = registered_scripts().clone();
-    scripts.insert(
-        id.to_string(),
-        CardScripts {
-            base: script.clone(),
-            radiant: script,
-        },
-    );
+    scripts.insert(id.to_string(), CardScripts { base: script.clone(), radiant: script });
     register_scripts(scripts);
 }
 
@@ -412,11 +363,7 @@ fn place_unit(s: &mut Scenario, def_id: &str, player: PlayerId, lane: i32) -> Ca
     if !place_on_field(
         s.state_mut(),
         &mut card,
-        ZoneSlot {
-            player,
-            row: Row::Units,
-            lane,
-        },
+        ZoneSlot { player, row: Row::Units, lane },
         Default::default(),
     ) {
         panic!("could not place {def_id}");
@@ -428,11 +375,9 @@ fn place_unit(s: &mut Scenario, def_id: &str, player: PlayerId, lane: i32) -> Ca
 
 fn killer_of(s: &Scenario, card: &CardInstance) -> Option<Option<String>> {
     s.events().iter().find_map(|event| match event {
-        GameEvent::Destroyed {
-            instance_id,
-            killer_id,
-            ..
-        } if *instance_id == card.id => Some(killer_id.clone()),
+        GameEvent::Destroyed { instance_id, killer_id, .. } if *instance_id == card.id => {
+            Some(killer_id.clone())
+        }
         _ => None,
     })
 }
@@ -455,9 +400,7 @@ fn hits_vanilla(vanilla: &CardInstance, amount: i32) -> Script {
     let id = vanilla.id.clone();
     Script {
         death: Some(hook(move |_ctx| {
-            vec![damage(json_as(
-                json!({ "to": { "of": "instance", "instanceId": id }, "amount": amount }),
-            ))]
+            vec![damage(json_as(json!({ "to": { "of": "instance", "instanceId": id }, "amount": amount })))]
         })),
         ..Script::default()
     }
@@ -481,10 +424,8 @@ mod r42_r89_a_unit_already_killed_is_not_killed_again {
             "p2": { "field": [{ "def": VANILLA, "lane": 1 }], "hand": [RENO], "library": LIBRARY },
         }));
         // "Cry: deal 5 damage to a target unit; destroy it" plus a "whenever this destroys a Unit, draw 2" text reading R42's killer (#32's text before R426).
-        let kill_draws = TriggerDef::new(
-            "edge-r9-maul-kill-draws",
-            &[GameEventType::Destroyed],
-            |ctx, event| {
+        let kill_draws =
+            TriggerDef::new("edge-r9-maul-kill-draws", &[GameEventType::Destroyed], |ctx, event| {
                 let Some(me) = ctx.self_.as_ref() else {
                     return vec![];
                 };
@@ -496,8 +437,7 @@ mod r42_r89_a_unit_already_killed_is_not_killed_again {
                     }
                     _ => vec![],
                 }
-            },
-        );
+            });
         fixture_unit(
             &mut s,
             "edge-r9-maul",
@@ -519,10 +459,7 @@ mod r42_r89_a_unit_already_killed_is_not_killed_again {
         let vanilla = must(s.unit(P2, 1), "p2's Mr. Vanilla");
         let hand = s.hand(P1).len();
 
-        s.play(
-            &maul.id,
-            json!({ "targets": [{ "pick": "instance", "instanceId": vanilla.id }] }),
-        );
+        s.play(&maul.id, json!({ "targets": [{ "pick": "instance", "instanceId": vanilla.id }] }));
 
         // The 5 took the 3/3 to -2: that hit was lethal, the destroy after it found a dead unit (§4.5 step 1).
         s.expect_in_zone(&vanilla.id, "graveyard");
@@ -552,10 +489,7 @@ mod r42_r89_a_unit_already_killed_is_not_killed_again {
         let hammer = place_unit(&mut s, "edge-r9-hammer", P2, 1);
         let sting = place_unit(&mut s, "edge-r9-sting", P2, 2);
 
-        s.play(
-            HIT_JOB,
-            json!({ "targets": [{ "pick": "instance", "instanceId": hammer.id }] }),
-        );
+        s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": hammer.id }] }));
 
         assert!(hit_landed(&s, &hammer, &vanilla, 5));
         assert!(hit_landed(&s, &sting, &vanilla, 1));
@@ -584,10 +518,7 @@ mod r42_r89_a_unit_already_killed_is_not_killed_again {
         let sting = place_unit(&mut s, "edge-r9-sting", P2, 1);
         let hammer = place_unit(&mut s, "edge-r9-hammer", P2, 2);
 
-        s.play(
-            HIT_JOB,
-            json!({ "targets": [{ "pick": "instance", "instanceId": sting.id }] }),
-        );
+        s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": sting.id }] }));
 
         assert!(hit_landed(&s, &sting, &vanilla, 1));
         assert!(hit_landed(&s, &hammer, &vanilla, 5));
@@ -629,9 +560,7 @@ mod r3039000_an_awakened_dormant_starship_that_returns_is_not_dormant {
         // A dying piece summons p1 a Dormant Starship holding its copy (R1852000), which launches.
         let first = g.unit_at(P1, 1).id;
         hit(&mut g, &first);
-        let ship = must(dormant_starship_of(g.state(), P1), "p1's Dormant Starship")
-            .id
-            .clone();
+        let ship = must(dormant_starship_of(g.state(), P1), "p1's Dormant Starship").id.clone();
         g.state_mut().players.p1.mana.current = 10;
         g.activate(&ship, json!({ "ability": STARSHIP_LAUNCH_ABILITY }));
         assert!(is_launched_starship(g.card(&ship)));
@@ -641,19 +570,11 @@ mod r3039000_an_awakened_dormant_starship_that_returns_is_not_dormant {
         hit(&mut g, &ship);
         let back = g.card(&ship).clone();
         assert_eq!(back.reborn_spent, Some(true), "back by its Reborn");
-        assert!(
-            matches!(back.zone, Zone::Field { player: P1, .. }),
-            "{:?}",
-            back.zone
-        );
+        assert!(matches!(back.zone, Zone::Field { player: P1, .. }), "{:?}", back.zone);
         assert_eq!(back.slumber, None, "not Dormant");
         let memory = must(back.starship.clone(), "its hull's memory");
         assert!(memory.pieces.is_empty(), "it holds no pieces");
-        assert_eq!(
-            (memory.launched, memory.name),
-            (None, None),
-            "not launched, no name"
-        );
+        assert_eq!((memory.launched, memory.name), (None, None), "not launched, no name");
         assert!(!is_launched_starship(&back));
         assert!(
             !legal_actions(g.state(), P1).iter().any(
@@ -661,10 +582,7 @@ mod r3039000_an_awakened_dormant_starship_that_returns_is_not_dormant {
             ),
             "no launch offered: it is not Dormant"
         );
-        assert!(
-            dormant_starship_of(g.state(), P1).is_none(),
-            "p1 has no Dormant Starship"
-        );
+        assert!(dormant_starship_of(g.state(), P1).is_none(), "p1 has no Dormant Starship");
 
         let second = g.unit_at(P1, 2).id;
         hit(&mut g, &second);
@@ -673,10 +591,7 @@ mod r3039000_an_awakened_dormant_starship_that_returns_is_not_dormant {
         assert_eq!(fresh.slumber, Some(Slumber { turns: None }));
         assert_eq!(fresh.awakened, None);
         assert_eq!(starship_pieces_of(&fresh).len(), 1);
-        assert!(
-            starship_pieces_of(g.card(&ship)).is_empty(),
-            "nothing fused into the returned one"
-        );
+        assert!(starship_pieces_of(g.card(&ship)).is_empty(), "nothing fused into the returned one");
     }
 }
 
@@ -695,11 +610,7 @@ mod r4285001_starship_pieces_without_equip {
             .values()
             .filter(|def| {
                 def.type_ == CardType::Unit
-                    && def
-                        .base
-                        .keywords
-                        .iter()
-                        .any(|keyword| keyword.kind() == KeywordKind::StarshipPiece)
+                    && def.base.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::StarshipPiece)
             })
             .map(|def| def.id.clone())
             .collect();

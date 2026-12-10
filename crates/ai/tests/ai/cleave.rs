@@ -1,14 +1,13 @@
-//! Cleave in the AI's own combat reads (R63): a bound Cleave attacker splashes its attack onto
-//! the defender's live neighbouring Taunts, so a killed neighbour stops binding the remaining
-//! attackers (`damage_past_taunts`); and the opponent's reply prices the splash, ranking a double
-//! kill above a single kill and a kill-plus-pop above a bare kill (`trade_value`).
+//! Cleave in the AI's own combat reads (R63): a bound Cleave attacker splashes its attack onto the
+//! defender's live neighbouring Taunts, so a killed neighbour stops binding the remaining attackers
+//! (`damage_past_taunts`); and the opponent's reply prices the splash, ranking a double kill above a single
+//! kill and a kill-plus-pop above a bare kill (`trade_value`).
 //!
 //! The cards: Nurse Cleaver 3/6 Cleave, Zoomerbin Oomen 1/2, Paul Allen's Ghost 5/6 Divine Shield, Jay Fungus
-//! 3/6 Taunt, Midrange Menace 9/9 Taunt, Voidwalker 6/3, and Tempo Timmy 3/3, the non-Cleave control
-//! attacker; for a GIGA wall (R4257000), the Jlockeed Large Language Model token 2/5 GIGA Taunt, Thorium Wall
-//! 0/8 Taunt and the CN Golem token 10/10 Poisonous Cleave Pierce. The shield is the Ghost rather than
-//! Jilliax, whose Taunt would bind every reply attack to itself and whose direct hit pops the shield even
-//! without Cleave.
+//! 3/6 Taunt, Midrange Menace 9/9 Taunt, Voidwalker 6/3, Tempo Timmy 3/3 (the non-Cleave control); for a GIGA
+//! wall (R4257000), the Jlockeed Large Language Model token 2/5 GIGA Taunt, Thorium Wall 0/8 Taunt and the CN
+//! Golem token 10/10 Poisonous Cleave Pierce. The shield is the Ghost, not Jilliax, whose Taunt would bind
+//! every reply attack to itself and whose direct hit pops the shield without Cleave.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -50,23 +49,19 @@ mod threat {
     fn cleave_kill_of_a_neighbour_taunt_frees_the_remaining_attackers() {
         let mut state = wall();
         grant(&mut state, HUMAN, "classic-050", Keyword::Cleave);
-        // The 6-attack cleaver kills the first Taunt and splashes the second dead, freeing the
-        // 9-attack Menace for the face.
+        // The 6-attack cleaver kills the first Taunt and splashes the second dead, freeing Menace's 9.
         assert_eq!(face_threat(&state, HUMAN), 9);
     }
 
     #[test]
     fn without_cleave_the_same_board_threatens_nothing() {
-        // Each attacker is spent on one Taunt: with no splash nothing reaches the face.
         assert_eq!(face_threat(&wall(), HUMAN), 0);
     }
 
     #[test]
     fn r2179005_a_cleave_splash_on_anime_armor_is_capped_and_it_still_binds() {
-        // Zoomerbin Oomen (1/2) and Anime Armor (3/3), both Taunts, side by side. The Cleave Voidwalker's 6
-        // destroys the Oomen and splashes Anime Armor, whose own guard caps the splash at 1, so it still
-        // stands to take Menace's 9 (capped at 1 too) and nothing goes face. Uncapped, the splash destroyed
-        // Anime Armor and Menace's 9 went face, 1 through the hero's same cap.
+        // The Cleave Voidwalker's 6 destroys the Taunt Oomen (1/2) and splashes the Taunt Anime Armor (3/3),
+        // whose own guard caps the splash at 1, so it stands to take Menace's 9 (capped at 1 too).
         let mut state = board(json!({
             "seed": "ai-cleave-anime-armor",
             "p1": { "field": [{ "def": "core-067", "lane": 1 }, { "def": "classicplus-011", "lane": 2 }] },
@@ -78,9 +73,9 @@ mod threat {
         assert_eq!(face_threat(&state, HUMAN), 0);
     }
 
-    /// Issue #4257's board: p1 at 6 life behind the Jlockeed Large Language Model token (a 2/5 GIGA Taunt) in
-    /// lanes 1-2 and Thorium Wall (S+ #65, a 0/10 Taunt) in lane 3; p2's CN Golem token (10/10, Poisonous,
-    /// Cleave, Pierce) and Voidwalker (6).
+    /// p1 at 6 life behind the Jlockeed Large Language Model token (2/5 GIGA Taunt) in lanes 1-2 and Thorium
+    /// Wall (S+ #65, 0/10 Taunt) in lane 3; p2's CN Golem token (10/10, Poisonous, Cleave, Pierce) and
+    /// Voidwalker (6).
     fn giga_wall() -> GameState {
         board(json!({
             "seed": "ai-cleave-giga-wall",
@@ -98,8 +93,8 @@ mod threat {
     #[test]
     fn r4257000_face_threat_counts_the_splash_through_a_giga_wall() {
         // The Golem goes in first at the GIGA: its splash meets the Wall beside the GIGA's second lane and
-        // its Poisonous hit destroys both, so Voidwalker's 6 goes face for the lethal. The one-lane splash
-        // never reaches the Wall, and Voidwalker breaking the GIGA first leaves the Golem on the Wall.
+        // its Poisonous hit destroys both, so Voidwalker's 6 goes face. The one-lane splash never reaches
+        // the Wall, and Voidwalker breaking the GIGA first leaves the Golem on the Wall.
         let state = giga_wall();
         assert_eq!(face_threat(&state, HUMAN), 6);
         let one_lane = EvalWeights {
@@ -114,8 +109,8 @@ mod threat {
 mod reply_cleave {
     use super::*;
 
-    /// Oomens in lanes 1, 2 and 4, each damaged to 1 health, lane 3 empty: a Cleave into lane 1 or 2
-    /// kills two, and only that double kill beats the face.
+    /// Oomens in lanes 1, 2 and 4, each at 1 health, lane 3 empty: a Cleave into lane 1 or 2 kills two, and
+    /// only that double kill beats the face.
     fn oomen_field() -> Value {
         json!([
             { "def": "core-067", "lane": 1, "damage": 1 },
@@ -134,8 +129,7 @@ mod reply_cleave {
         ])
     }
 
-    /// The AI's turn 9, with `field` on its side and p2's `attacker` on the field, ended through
-    /// the reducer: p2's turn 10, which `simulate_reply` then plays.
+    /// The AI's turn 9 with `field` against p2's `attacker`, ended: p2's turn 10, for `simulate_reply`.
     fn handed_over(field: Value, armor: i32, attacker: &str) -> GameState {
         let state = board(json!({
             "seed": "ai-cleave-reply",
@@ -160,7 +154,6 @@ mod reply_cleave {
         .expect("a reply")
     }
 
-    /// Oomens in the AI's graveyard.
     fn dead_oomens(state: &GameState) -> usize {
         state.players[AI]
             .graveyard
@@ -178,8 +171,7 @@ mod reply_cleave {
     #[test]
     fn reply_spends_a_cleave_attack_on_the_double_kill() {
         let after = reply(&handed_over(oomen_field(), 0, "classic-073"));
-        // The lane-1/-2 double kill (about 4.4) outranks the face (3.0), which outranks a lone
-        // kill (about 2.2): one swing, two dead, the third standing, the hero untouched.
+        // The lane-1/-2 double kill outranks the face, which outranks a lone kill.
         assert_eq!(dead_oomens(&after), 2);
         assert!(unit_in_lane(&after, AI, 4, "core-067"));
         assert_eq!(after.players[AI].hero.health, 30);
@@ -188,7 +180,7 @@ mod reply_cleave {
 
     #[test]
     fn reply_without_cleave_kills_exactly_one() {
-        // Armor 2 puts the face (1.0) below the lone kill (about 2.2), as in the shield boards.
+        // Armor 2 puts the face below the lone kill, as in the shield boards.
         let after = reply(&handed_over(oomen_field(), 2, "core-011"));
         assert_eq!(dead_oomens(&after), 1);
     }
@@ -196,8 +188,7 @@ mod reply_cleave {
     #[test]
     fn reply_pops_a_neighbour_shield_rather_than_a_bare_kill() {
         let after = reply(&handed_over(ghost_field(), 2, "classic-073"));
-        // Kill plus pop (about 5.2) outranks the bare lane-4 kill (about 4.4) and the armored
-        // face (1.0): the Oomen dies, the Crawler stands, the Ghost is unshielded.
+        // Kill plus pop outranks the bare lane-4 kill and the armored face.
         assert_eq!(dead_oomens(&after), 1);
         assert!(unit_in_lane(&after, AI, 4, "classic-053"));
         let ghost = active_units_of(&after, AI)
@@ -214,8 +205,7 @@ mod reply_cleave {
     #[test]
     fn reply_without_cleave_leaves_the_shield_up() {
         let after = reply(&handed_over(ghost_field(), 2, "core-011"));
-        // The bare Crawler kill (about 4.4) outranks the Oomen's (about 3.2), the pop (2.0) and
-        // the armored face (1.0): the Crawler dies, the Oomen stands, the shield stays up.
+        // The bare Crawler kill outranks the Oomen's, the pop and the armored face.
         assert_eq!(dead_oomens(&after), 0);
         assert!(unit_in_lane(&after, AI, 1, "core-067"));
         let ghost = active_units_of(&after, AI)

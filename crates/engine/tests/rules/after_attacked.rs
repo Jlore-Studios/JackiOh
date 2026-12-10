@@ -11,7 +11,7 @@ use crate::rules::fixtures::damage_combat::{
     ally_noter, cleave_veteran, death_asker, defender, defender_asker, grunt, notes, playing, recorder,
     replays_to, veteran,
 };
-use crate::rules::fixtures::harness::{by, input, live_mut, put, sink_for, slot};
+use crate::rules::fixtures::harness::{by, input, live_mut, put_at, sink_for, slot};
 
 mod script_after_attacked {
     use super::*;
@@ -19,13 +19,8 @@ mod script_after_attacked {
     #[test]
     fn r1026_a_declared_attack_runs_the_defenders_hook_after_the_check() {
         let mut state = playing("dc-attacked-declared");
-        let striker = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), Default::default());
-        let target = put(
-            &mut state,
-            &defender.id,
-            slot(P2, Row::Units, 1),
-            Default::default(),
-        );
+        let striker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut state, &defender.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": target.id, "playerId": "p1"
@@ -40,14 +35,9 @@ mod script_after_attacked {
     #[test]
     fn r1026_a_defender_that_died_runs_it_on_its_snapshot() {
         let mut state = playing("dc-attacked-died");
-        let striker = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), Default::default());
+        let striker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
         live_mut(&mut state, &striker.id).buffs = AttackHealth { attack: 4, health: 0 };
-        let target = put(
-            &mut state,
-            &defender.id,
-            slot(P2, Row::Units, 1),
-            Default::default(),
-        );
+        let target = put_at(&mut state, &defender.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": target.id, "playerId": "p1"
@@ -70,13 +60,8 @@ mod script_after_attacked {
     #[test]
     fn r1026_a_forced_attack_runs_it_flagged_forced() {
         let mut state = playing("dc-attacked-forced");
-        let striker = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), Default::default());
-        let target = put(
-            &mut state,
-            &defender.id,
-            slot(P2, Row::Units, 1),
-            Default::default(),
-        );
+        let striker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut state, &defender.id, slot(P2, Row::Units, 1));
         let mut sink = sink_for(&mut state);
         apply_effects(
             &[forced_attacks_on(json_as(
@@ -93,20 +78,10 @@ mod script_after_attacked {
     #[test]
     fn r1026_cleave_splash_does_not_run_it() {
         let mut state = playing("dc-attacked-cleave");
-        let striker = put(
-            &mut state,
-            &cleave_veteran.id,
-            slot(P1, Row::Units, 2),
-            Default::default(),
-        );
-        let middle = put(&mut state, &grunt.id, slot(P2, Row::Units, 2), Default::default());
+        let striker = put_at(&mut state, &cleave_veteran.id, slot(P1, Row::Units, 2));
+        let middle = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 2));
         // Splashed by the Cleave, never attacked.
-        put(
-            &mut state,
-            &defender.id,
-            slot(P2, Row::Units, 1),
-            Default::default(),
-        );
+        put_at(&mut state, &defender.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": middle.id, "playerId": "p1"
@@ -122,13 +97,8 @@ mod script_after_attacked {
     #[test]
     fn r1026_an_attack_on_the_hero_runs_nothing() {
         let mut state = playing("dc-attacked-hero");
-        let striker = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), Default::default());
-        put(
-            &mut state,
-            &defender.id,
-            slot(P2, Row::Units, 1),
-            Default::default(),
-        );
+        let striker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &defender.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": "hero-p2", "playerId": "p1"
@@ -139,18 +109,8 @@ mod script_after_attacked {
     #[test]
     fn r1026_the_attackers_hook_runs_first() {
         let mut state = playing("dc-attacked-order");
-        let striker = put(
-            &mut state,
-            &veteran.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        let target = put(
-            &mut state,
-            &defender.id,
-            slot(P2, Row::Units, 1),
-            Default::default(),
-        );
+        let striker = put_at(&mut state, &veteran.id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut state, &defender.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": target.id, "playerId": "p1"
@@ -168,13 +128,8 @@ mod script_after_attacked {
     #[test]
     fn r1026_r113_r5710000_a_question_in_it_is_drawn_at_random_inside_the_attack_and_its_tail_runs() {
         let mut state = playing("dc-attacked-pause");
-        let striker = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), Default::default());
-        let target = put(
-            &mut state,
-            &defender_asker.id,
-            slot(P2, Row::Units, 1),
-            Default::default(),
-        );
+        let striker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut state, &defender_asker.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": target.id, "playerId": "p1"
@@ -196,25 +151,10 @@ mod script_after_attacked {
     #[test]
     fn r1026_r113_r5710000_a_deaths_question_in_the_closing_check_still_runs_the_defenders_hook() {
         let mut state = playing("dc-attacked-death-pause");
-        let striker = put(
-            &mut state,
-            &cleave_veteran.id,
-            slot(P1, Row::Units, 2),
-            Default::default(),
-        );
-        let target = put(
-            &mut state,
-            &defender.id,
-            slot(P2, Row::Units, 2),
-            Default::default(),
-        );
+        let striker = put_at(&mut state, &cleave_veteran.id, slot(P1, Row::Units, 2));
+        let target = put_at(&mut state, &defender.id, slot(P2, Row::Units, 2));
         // The Cleave kills it; its Death asks in the closing check.
-        let doomed = put(
-            &mut state,
-            &death_asker.id,
-            slot(P2, Row::Units, 1),
-            Default::default(),
-        );
+        let doomed = put_at(&mut state, &death_asker.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": target.id, "playerId": "p1"
@@ -237,30 +177,10 @@ mod script_after_attacked {
     #[test]
     fn r1026_r113_r2199000_r5710000_a_paused_check_runs_the_attacker_the_defender_then_the_ally_holder() {
         let mut state = playing("dc-attacked-death-pause-ally");
-        put(
-            &mut state,
-            &ally_noter.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let striker = put(
-            &mut state,
-            &cleave_veteran.id,
-            slot(P1, Row::Units, 2),
-            Default::default(),
-        );
-        let target = put(
-            &mut state,
-            &defender.id,
-            slot(P2, Row::Units, 2),
-            Default::default(),
-        );
-        let doomed = put(
-            &mut state,
-            &death_asker.id,
-            slot(P2, Row::Units, 1),
-            Default::default(),
-        );
+        put_at(&mut state, &ally_noter.id, slot(P1, Row::Backrow, 1));
+        let striker = put_at(&mut state, &cleave_veteran.id, slot(P1, Row::Units, 2));
+        let target = put_at(&mut state, &defender.id, slot(P2, Row::Units, 2));
+        let doomed = put_at(&mut state, &death_asker.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": target.id, "playerId": "p1"

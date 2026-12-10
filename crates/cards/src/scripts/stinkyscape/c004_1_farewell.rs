@@ -36,19 +36,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FAREWELL: &str = "stinkyscape-004-1";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const SHEEPLE: &str = "classic-082"; // Sheeople
-    const FILLER: &str = "core-005"; // Stockpile
-    const WELL: &str = "core-006"; // Mana Well
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot
+    const SHEEPLE: &str = "classic-082";
+    const WELL: &str = "core-006";
+    const HONEYPOT: &str = "core-060";
 
     fn farewell(radiant: bool) -> Value {
         json!({ "def": FAREWELL, "radiant": radiant })
@@ -218,14 +211,7 @@ mod tests {
             s.play(FAREWELL, json!({}));
             s.end_turn();
             assert_eq!(s.state().active, P2);
-            let fatigued: Vec<PlayerId> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Fatigue { player, .. } => Some(*player),
-                    _ => None,
-                })
-                .collect();
+            let fatigued: Vec<PlayerId> = collect_events!(s.last_events(), GameEvent::Fatigue { player, .. } => *player);
             assert_eq!(fatigued, vec![P2], "p2's draw is a fatigue draw");
         }
     }

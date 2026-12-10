@@ -35,7 +35,10 @@ import {
   PROMPT_SUBMIT,
   REPLAYS_ROOT,
   SERIES_SCORE,
+  SHOP_CATEGORY_FEATURED,
+  SHOP_CATEGORY_PACKS,
   SHOP_PANEL,
+  SHOP_STOREFRONT,
   deckRowId,
   promptOf,
   ts,
@@ -151,7 +154,7 @@ const HISTORY_REPLAYS = {
     portraits: { p1: "gary", p2: "timmy" },
     opponent: { profileId: "p2", username: "Grape#12" },
   })),
-  nextOffset: null,
+  nextBefore: null,
 };
 /** The measure's own probe: this much narrower than the minimum and taller, its ::before no height and this far past each side. */
 const PROBE_PX = 14;
@@ -467,7 +470,15 @@ describe(`47 — every control under a finger takes a tap across ${String(HIT_MI
 
         it("R2122000 /shop", () => {
           cy.visitAs(SPARE(), routes.shop());
+          cy.get(ts(SHOP_STOREFRONT), { timeout: timeouts.view }).should("be.visible");
+          cy.get(ts(SHOP_CATEGORY_FEATURED)).should("be.visible");
+          expectHitAreas(size);
+        });
+
+        it("R2122000 /shop, Card Packs", () => {
+          cy.visitAs(SPARE(), routes.shopCategory("packs"));
           cy.get(ts(SHOP_PANEL), { timeout: timeouts.view }).should("be.visible");
+          cy.get(ts(SHOP_CATEGORY_PACKS)).should("be.visible");
           expectHitAreas(size);
         });
 

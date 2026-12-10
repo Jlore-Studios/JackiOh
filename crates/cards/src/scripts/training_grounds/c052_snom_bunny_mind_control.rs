@@ -110,9 +110,7 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{script_v0_5_11o, script_v0_6_4c, script_v0_6_5b};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
+    use crate::testing::*;
 
     const MIND_CONTROL: &str = "traininggrounds-052";
     const SEVEN_SEVEN: &str = "core-025";
@@ -121,10 +119,7 @@ mod tests {
     const TIMMY: &str = "core-011";
     const VANILLA: &str = "core-008";
     const TOKEN_MAKER: &str = "core-015";
-    const SHEEPISH: &str = "core-041";
     const WEAPONS: &str = "core-014";
-
-    const P1: PlayerId = PlayerId::P1;
 
     /// The target lists of every `play` `legal_actions` offers p1 for this card (R81).
     fn offered(state: &GameState, card: &CardInstance) -> Vec<Vec<String>> {

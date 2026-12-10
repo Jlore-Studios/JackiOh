@@ -42,14 +42,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const VOLATILITY: &str = "meditative-084";
     const OUTFITTER: &str = "meditative-082";
-    const FILLER: &str = "core-005";
 
     fn upgrades(events: &[GameEvent]) -> Vec<GameEvent> {
         events
@@ -62,7 +58,6 @@ mod tests {
     use jackioh_engine::effects::{TuneDirection, buff, tune_multiplier_of, tune_once};
     use jackioh_engine::resolve::{HookOptions, apply_effects, make_context};
 
-    const P1: PlayerId = PlayerId::P1;
     const KY_CONSTANT: &str = "classicplus-041";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
 

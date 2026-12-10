@@ -33,6 +33,7 @@ import type { DuosActionBody } from "../wire/generated/DuosActionBody.ts";
 import type { DuosResult } from "../wire/generated/DuosResult.ts";
 import type { DuosSeat } from "../wire/generated/DuosSeat.ts";
 import type { DuosView } from "../wire/generated/DuosView.ts";
+import type { GameOverReason } from "../wire/generated/GameOverReason.ts";
 import { announceWallet } from "../economy/wallet.ts";
 import XpReveal from "../economy/XpReveal.tsx";
 import type { GameEconomy } from "../economy/xp.ts";
@@ -51,7 +52,7 @@ import { DuosChromeContext, type DuosPlayAgain } from "./context.ts";
 import { LifeStrip, TeammateStrip } from "./LifeStrip.tsx";
 import { PING_LABEL } from "./pings.ts";
 import { duelOf, seatLabel, teamOf, teammateOf } from "./seats.ts";
-import { playPingSound } from "./sounds.ts";
+import { playPingSound, playResultSting } from "./sounds.ts";
 import { spotOfTarget } from "./spots.ts";
 import { duosTestid } from "./testids.ts";
 import { getStored, removeStored, setStored } from "../net/storage.ts";
@@ -192,6 +193,45 @@ function duelReason(view: DuosView): string {
   const said = mate === null ? null : teammateReason(outcomeFor(mate, view.teammate.viewer), mate);
   return said === null ? t("One of the duels decided the game.") : t("On your teammate's board: {reason}", { reason: lowerFirst(said) });
 }
+
+/**
+ * R6234000: the team reason behind a folded duel result, as a real `GameOverReason`, so the
+ * board's `data-reason` stays meaningful. `duelResult` is decided by a duel, so a fold there reads
+ * the deciding duel's own reason; every other team reason has its own stand-in.
+ */
+function foldedReason(teamResult: DuosResult, view: DuosView): GameOverReason {
+  switch (teamResult.reason) {
+    case "concede":
+      return "concede";
+    case "poolEmptied":
+      return "hero-death";
+    case "turnCap":
+      return "turn-cap";
+    case "ceiling":
+      return "match-ceiling";
+    case "voided":
+      return "voided";
+    default:
+      return view.own.result?.reason ?? view.teammate.result?.reason ?? "hero-death";
+  }
+}
+
+/**
+ * R6234000: the duel view the board shows once the team game is over. A duel that decided the
+ * game keeps its own result; any other shown duel reads the team result folded in, won or lost
+ * from the seat's side, a draw staying a draw. The fed music, crowd and chip then end the game as
+ * in 1v1, while the words stay the team panel's (`resultWords`), never the folded reason's.
+ */
+function foldedDuel(view: DuosView, duel: PlayerView): PlayerView {
+  const teamResult = view.result;
+  if (teamResult === null || duel.result !== null) return duel;
+  const team = teamOf(view.seat);
+  const winner = teamResult.outcome === "draw" ? "draw" : teamResult.winner === team ? duel.viewer : duel.viewer === "p1" ? "p2" : "p1";
+  return { ...duel, result: { winner, reason: foldedReason(teamResult, view) } };
+}
+
+/** R6234000: the match keys whose team-result sting has played, so portal flips and remounts play it once. */
+const playedStingKeys = new WeakSet<object>();
 
 function resultWords(result: DuosResult, view: DuosView): { outcome: "win" | "loss" | "draw"; heading: string; reason: string } {
   const team = teamOf(view.seat);
@@ -409,6 +449,28 @@ export function DuosBoard({
   const shownDuel = showing === "own" ? slot : duelOf(mate);
   const shownView = showing === "own" ? view.own : view.teammate;
   const over = view.result !== null;
+  // R6234000: each shown duel reads the team result folded in where its own duel ended nothing.
+  const foldedOwn = foldedDuel(view, view.own);
+  const foldedMate = foldedDuel(view, view.teammate);
+  // R6234000: the chip names the team's ending in the team panel's words, never the folded reason's.
+  const teamReason = view.result === null ? undefined : resultWords(view.result, view).reason;
+  // R6234000: the chip reopens the team's result panel; a replay has no panel to reopen.
+  const openTeamResult = replay
+    ? undefined
+    : (): void => {
+        setBoardAfterResult(false);
+      };
+  const openTeamResultTestId = replay ? undefined : duosTestid.resultOpen;
+
+  // R6234000: the seat's win, lose or draw sting when the team result arrives on a shown duel its
+  // own duel never ended. These endings send no duel `gameOver` event, so nothing else sounds it;
+  // a duel that decided the game sounds its own through its board. Once per match key.
+  useEffect(() => {
+    if (view.result === null || shownView.result !== null) return;
+    if (playedStingKeys.has(musicKey)) return;
+    playedStingKeys.add(musicKey);
+    playResultSting(resultWords(view.result, view).outcome);
+  }, [view, shownView, musicKey]);
 
   const duelLegal = useMemo(() => legal.flatMap((body) => (body.kind === "duel" ? [body.body] : [])), [legal]);
   const passLegal = useMemo(
@@ -542,7 +604,7 @@ export function DuosBoard({
   const ownBoard = (chromed: boolean): ReactElement => (
     <Game
       key="board-own"
-      view={view.own}
+      view={foldedOwn}
       legal={replay ? NOTHING : duelLegal}
       onAction={replay ? ignore : sendDuel}
       forecast={ownForecast}
@@ -553,6 +615,9 @@ export function DuosBoard({
       error={error ?? null}
       autoEndTurn={false}
       resultForm="chip"
+      resultReason={teamReason}
+      onOpenResult={openTeamResult}
+      openResultTestId={openTeamResultTestId}
       turnClock={chromed ? chrome?.clock : undefined}
       matchStatus={chromed ? chrome?.status : undefined}
       boardRail={chromed ? rail : undefined}
@@ -595,13 +660,16 @@ export function DuosBoard({
           <div className="duos-board-teammate" data-testid={duosTestid.boardTeammate} ref={setMateHost}>
             <Game
               key="board-teammate"
-              view={view.teammate}
+              view={foldedMate}
               legal={NOTHING}
               onAction={ignore}
               replay
               silent
               musicKey={musicKey}
               resultForm="chip"
+              resultReason={teamReason}
+              onOpenResult={openTeamResult}
+              openResultTestId={openTeamResultTestId}
               turnClock={showing === "teammate" ? chrome?.clock : undefined}
               matchStatus={showing === "teammate" ? chrome?.status : undefined}
               boardRail={showing === "teammate" ? rail : undefined}
@@ -625,12 +693,15 @@ export function DuosBoard({
       ) : (
         <Game
           key="board-teammate"
-          view={view.teammate}
+          view={foldedMate}
           legal={NOTHING}
           onAction={ignore}
           replay
           musicKey={musicKey}
           resultForm="chip"
+          resultReason={teamReason}
+          onOpenResult={openTeamResult}
+          openResultTestId={openTeamResultTestId}
           turnClock={chrome?.clock}
           matchStatus={chrome?.status}
           boardRail={rail}

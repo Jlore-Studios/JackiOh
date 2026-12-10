@@ -13,7 +13,7 @@ use jackioh_engine::view_for::view_for;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::catalog::vanilla_catalog;
-use crate::rules::fixtures::harness::{act_ok, events_of_type, in_hand, json_of, new_game, put, slot};
+use crate::rules::fixtures::harness::{act_ok, events_of_type, in_hand, json_of, new_game, put_at, slot};
 use crate::rules::fixtures::jade::{JADE_SCRIPTS, jade_allure, jade_catalog};
 use crate::rules::fixtures::scripts::{FIXTURE_SCRIPTS, fixture_catalog};
 
@@ -91,8 +91,8 @@ fn marks_of(view: &PlayerView, player: PlayerId, lane: i32) -> Vec<(String, Stri
 #[test]
 fn r963_marks_every_enemy_unit_allure_pink_in_both_views() {
     let mut state = playing("marks");
-    let first = put(&mut state, "fx-1", slot(P2, Row::Units, 1), json!({}));
-    let second = put(&mut state, "fx-2", slot(P2, Row::Units, 3), json!({}));
+    let first = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
+    let second = put_at(&mut state, "fx-2", slot(P2, Row::Units, 3));
     let outcome = allure(&mut state, P1);
     let cast = outcome.state;
     for viewer in [P1, P2] {
@@ -126,8 +126,8 @@ fn r963_marks_every_enemy_unit_allure_pink_in_both_views() {
 #[test]
 fn r963_steals_each_marked_unit_in_lane_order_at_the_allurers_next_start_summoning_sick() {
     let mut state = playing("steal-order");
-    let far = put(&mut state, "fx-1", slot(P2, Row::Units, 3), json!({}));
-    let near = put(&mut state, "fx-2", slot(P2, Row::Units, 1), json!({}));
+    let far = put_at(&mut state, "fx-1", slot(P2, Row::Units, 3));
+    let near = put_at(&mut state, "fx-2", slot(P2, Row::Units, 1));
     let cast = allure(&mut state, P1).state;
     assert_eq!(cast.active, P1);
     // The opponent's turn passes it by; the Allurer's next start lands it.
@@ -165,10 +165,10 @@ fn r963_steals_each_marked_unit_in_lane_order_at_the_allurers_next_start_summoni
 fn r963_r4205000_no_open_zone_destroys_it_an_indestructible_one_too() {
     let mut state = playing("no-room");
     for lane in 1..=5 {
-        put(&mut state, "fx-10", slot(P1, Row::Units, lane), json!({}));
+        put_at(&mut state, "fx-10", slot(P1, Row::Units, lane));
     }
-    let victim = put(&mut state, "fx-1", slot(P2, Row::Units, 1), json!({}));
-    let tough = put(&mut state, "fx-2", slot(P2, Row::Units, 2), json!({}));
+    let victim = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
+    let tough = put_at(&mut state, "fx-2", slot(P2, Row::Units, 2));
     find_instance_mut(&mut state, &tough.id)
         .expect("the tough Unit")
         .granted_keywords = vec![json_as(json!({ "kind": "Indestructible" }))];
@@ -199,7 +199,7 @@ fn r963_r4205000_no_open_zone_destroys_it_an_indestructible_one_too() {
 #[test]
 fn r963_a_marked_unit_that_left_the_field_is_not_taken() {
     let mut state = playing("left");
-    let victim = put(&mut state, "fx-1", slot(P2, Row::Units, 1), json!({}));
+    let victim = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
     allure(&mut state, P1);
     // Destroyed meanwhile (R174): §4.5's state check drops the mark and entry; the next start takes nothing.
     let spell = {
@@ -247,7 +247,7 @@ fn r963_a_marked_unit_that_left_the_field_is_not_taken() {
 #[test]
 fn r963_it_lands_after_the_allurer_left() {
     let mut state = playing("allurer-gone");
-    let victim = put(&mut state, "fx-1", slot(P2, Row::Units, 1), json!({}));
+    let victim = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
     let cast = allure(&mut state, P1).state;
     // R76: the Allure Spell is in the graveyard, yet its entries wait.
     assert!(
@@ -274,10 +274,10 @@ fn r963_it_lands_after_the_allurer_left() {
 fn r963_one_already_yours_is_neither_stolen_nor_destroyed() {
     let mut state = playing("own");
     for lane in 1..=4 {
-        put(&mut state, "fx-10", slot(P1, Row::Units, lane), json!({}));
+        put_at(&mut state, "fx-10", slot(P1, Row::Units, lane));
     }
-    let own = put(&mut state, "fx-11", slot(P1, Row::Units, 5), json!({}));
-    let victim = put(&mut state, "fx-1", slot(P2, Row::Units, 1), json!({}));
+    let own = put_at(&mut state, "fx-11", slot(P1, Row::Units, 5));
+    let victim = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
     let cast = allure(&mut state, P1).state;
     // Only the enemy Unit is marked; the row is full, so it is destroyed.
     let ReduceResult {
@@ -332,9 +332,9 @@ fn run_full_row_steal(state: &mut GameState, victim_id: &str) -> Vec<GameEvent> 
 fn r963_r4205000_a_plain_steal_with_no_room_destroys() {
     let mut state = playing("no-room-plain");
     for lane in 1..=5 {
-        put(&mut state, "fx-10", slot(P1, Row::Units, lane), json!({}));
+        put_at(&mut state, "fx-10", slot(P1, Row::Units, lane));
     }
-    let victim = put(&mut state, "fx-1", slot(P2, Row::Units, 1), json!({}));
+    let victim = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
     let events = run_full_row_steal(&mut state, &victim.id);
     assert!(
         events.iter().any(|event| matches!(
@@ -377,7 +377,7 @@ fn apply_settled(state: &mut GameState, controller: PlayerId, effect: Effect) ->
 #[test]
 fn r1876002_remove_allures_withdraws_every_allure_on_the_field_so_nothing_is_stolen() {
     let mut state = playing("remove");
-    let theirs = put(&mut state, "fx-1", slot(P2, Row::Units, 1), json!({}));
+    let theirs = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
     let mut cast = allure(&mut state, P1).state;
     assert!(
         jackioh_engine::marks::marks_on(&cast, &theirs.id)

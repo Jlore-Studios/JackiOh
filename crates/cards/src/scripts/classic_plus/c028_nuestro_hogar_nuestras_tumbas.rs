@@ -23,34 +23,20 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const HOGAR: &str = "classicplus-028";
     /// #19 Midrange Menace, 9/9 Taunt: an attacker that kills the 3/4 (and the 6/8) in one hit.
     const MENACE: &str = "core-019";
-    const FLOOD: &str = "core-017";
     /// #100 Ceaseless Void: "Cry: Exile all other permanents" (played here at a `costOverride` of 0).
     const VOID: &str = "core-100";
-    /// A card that keeps a hand from auto-ending the turn (§2.5).
-    const FILLER: &str = "core-005";
 
     fn keywords(s: &Scenario, card: &str) -> Vec<String> {
         s.stats(card).keywords.iter().map(|keyword| keyword.kind().as_str().to_string()).collect()
     }
 
     fn healed(s: &Scenario) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Healed { amount, .. } => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Healed { amount, .. } => *amount)
     }
 
     fn unit_or(s: &Scenario, seat: PlayerId, lane: i32, fallback: &str) -> String {

@@ -68,14 +68,11 @@ pub fn script_v0_5_9f() -> CardScripts {
 // C+ #53 Book of Tokens (SPEC §8.7 row 53).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const BOOK: &str = "classicplus-053";
     const RUSH: &str = "core-t-rush";
     const VANILLA: &str = "core-008";
-    const FILLER: &str = "core-005";
-
-    use crate::scenario;
 
     fn book(radiant: bool, field: Value, seed: Option<&str>) -> Scenario {
         let mut opts = json!({

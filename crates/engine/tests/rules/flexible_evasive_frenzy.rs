@@ -489,6 +489,30 @@ mod r3543002_evasive {
     }
 
     #[test]
+    fn r5721000_an_evasive_unit_still_cant_be_attacked() {
+        // R5721000 restates R3543002's proof: Evasive is the only printed term for it, so an Evasive
+        // unit still can't be attacked, declared or forced.
+        let mut s = board(
+            "r5721000-evasive",
+            json!({ "field": [field_unit(GRUNT, 1)] }),
+            json!({ "field": [field_unit(EVADER, 1)] }),
+        );
+        let hunter = s.unit(P1, 1).expect("no hunter in lane 1").id;
+        let evader = s.unit(P2, 1).expect("no evader in lane 1").id;
+        let refused = declare(s.state_mut(), &hunter, &evader);
+        assert!(
+            refused.is_some_and(|refusal| refusal.contains("cannot be attacked")),
+            "declared attacks are refused"
+        );
+        assert!(!offers(&s, P1, &hunter, &evader), "no attack on it is offered");
+        let events = force(s.state_mut(), &hunter, &evader);
+        assert!(
+            events_of_type(&events, GameEventType::AttackDeclared).is_empty(),
+            "a forced attack on it does not happen"
+        );
+    }
+
+    #[test]
     fn r3543002_an_evasive_taunt_binds_no_attacker() {
         let s = board(
             "r3543002-taunt",

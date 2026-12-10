@@ -49,23 +49,12 @@ pub fn script() -> CardScripts {
 // R78: Brother Ping is a unit token, so on leaving the field it ceases to exist (R11) and no instance comes back with a count; the reset is the activate subsystem's.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const PING: &str = "classicplus-076-1";
     const LAR: &str = "classicplus-076";
-    const FILLER: &str = "core-005";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const SOLARIUS: &str = "classicplus-038"; // Solarius
     const CEASELESS_VOID: &str = "core-100"; // Ceaseless Void: R55's cost pattern
-    const HIT_JOB: &str = "core-016";
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    use crate::js;
 
     /// The `activate`/`activatePower` actions `legalActions` lists for `player` on that card, as JSON.
     fn listed(s: &Scenario, player: PlayerId, instance_id: &str) -> Vec<Value> {

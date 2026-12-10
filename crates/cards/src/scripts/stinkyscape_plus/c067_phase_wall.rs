@@ -22,14 +22,8 @@ pub fn script_v0_6_5c() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::*;
     use super::super::c065_thorium_wall::fixture;
-
-    use crate::weapon_board;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
     #[test]
     fn r3555001_r5700001_embiggened_it_is_giga_at_4_20_radiant_8_40() {

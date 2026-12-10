@@ -80,24 +80,15 @@ pub fn script_v0_6_5b() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::{END_OF_TURN_MARK, END_OF_TURN_MARK_COLOR};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::script_v0_6_5b;
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const HURRY: &str = "traininggrounds-015";
-    const RUSH_TOKEN: &str = "core-t-rush";
     const GREASER: &str = "stand-in (2) 7/7 R21/21";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
     const SUPPORT_LOSER: &str = "classicplus-019-4"; // Support Loser: End of turn: heal your hero and each of your Units 3.
     const ACE: &str = "classic-065"; // Ace in the Hole: Radiant: at the end of your turn, Recruit 1 or 3
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
     const SHOWDOWN: &str = "meditative-098"; // Showdown: Lock every lane but an empty one you choose.
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
 
     fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({
@@ -193,14 +184,7 @@ mod tests {
             assert_eq!(made.len(), 5);
             s.end_turn();
             assert!(tokens(&s, P1).is_empty());
-            let destroyed: Vec<String> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Destroyed { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let destroyed: Vec<String> = collect_events!(s.last_events(), GameEvent::Destroyed { instance_id, .. } => instance_id.clone());
             for token in &made {
                 assert!(destroyed.contains(&token.id), "a destroy, not a bounce or an exile");
             }

@@ -1,4 +1,4 @@
-//! M+ #5 Spirit Lash (SPEC §8.9 row 5, BUILD M11 row M+ 5).
+//! Meditative+ #5 Spirit Lash (SPEC §8.9 row 5, §6.3, R81, R59, R1179000, R85, R346, R386).
 //! Flashback is the catalog keyword (§6.1, R783012), so the script is unchanged. From the graveyard it is
 //! offered once at both prices (R3138000), each at least (1) there (R4285000); either play spends the
 //! Flashback (R783013, R3039001).
@@ -39,19 +39,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const LASH: &str = "meditativeplus-005";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const SHIELDED: &str = "core-056"; // Jilliax
-    const BODY: &str = "core-019"; // Midrange Menace
-    const FILLER: &str = "core-005";
-
-    use crate::scenario;
-    use crate::unit_or_blank;
+    const SHIELDED: &str = "core-056";
+    const BODY: &str = "core-019";
 
     /// A graveyard play of `id` as `legal_actions` offers it, Embiggened when `embiggen`.
     fn graveyard_play(state: &GameState, id: &str, embiggen: bool, attempt: u32) -> (Option<String>, GameState) {
@@ -77,18 +70,15 @@ mod tests {
     }
 
     fn hits(s: &Scenario) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { amount, .. } => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { amount, .. } => *amount)
     }
 
     fn has_keyword(s: &Scenario, card: &str, kind: KeywordKind) -> bool {
         s.stats(card).keywords.iter().any(|keyword| keyword.kind() == kind)
     }
+
+    mod base {
+        use super::*;
 
     /// Both faces print Flashback: the card is played once more from the graveyard at (1) (R4285000),
     /// spending the Flashback (R783013, R3039001).
@@ -251,6 +241,10 @@ mod tests {
         let body = unit_or_blank(&s, P2, 1);
         s.expect_stats(&body, json!({ "health": 7 }));
     }
+    }
+
+    mod radiant {
+        use super::*;
 
     #[test]
     fn radiant_echo_1_hits_every_unit_twice() {
@@ -278,5 +272,6 @@ mod tests {
         s.expect_stats(&armored, json!({ "health": 5 }));
         assert_eq!(hits(&s), vec![1, 1, 1, 1]);
         s.expect_health(P1, 24);
+    }
     }
 }

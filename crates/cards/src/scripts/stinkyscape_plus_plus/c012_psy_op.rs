@@ -1,4 +1,5 @@
-//! Psy Op (S++ #12): Brittle to every Unit, or enemy ones.
+//! SPEC §8.15 S++ #12 Psy Op (R1175000, R5684003, R385, R81).
+//! Brittle to every Unit, or enemy ones.
 
 use jackioh_engine::prelude::*;
 
@@ -26,11 +27,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     const UNIT: &str = "stand-in (1) 2/2";
     const HELD_UNIT: &str = "stand-in (2) 3/3";
@@ -90,26 +89,26 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b24_gives_brittle_3_to_every_unit_on_the_field() {
+        fn r385_gives_brittle_3_to_every_unit_on_the_field() {
             let s = cast(false, false);
             assert_eq!(brittle_on(&s, P1), [Some(BRITTLE); 2]);
             assert_eq!(brittle_on(&s, P2), [Some(BRITTLE); 2]);
         }
 
         #[test]
-        fn b24_embiggened_it_gives_brittle_3_to_the_enemy_units() {
+        fn r1175000_embiggened_it_gives_brittle_3_to_the_enemy_units() {
             let s = cast(false, true);
             assert_eq!(brittle_on(&s, P2), [Some(BRITTLE); 2]);
         }
 
         #[test]
-        fn b24_embiggened_your_own_units_get_no_brittle() {
+        fn r1175000_embiggened_your_own_units_get_no_brittle() {
             let s = cast(false, true);
             assert_eq!(brittle_on(&s, P1), [None::<i32>; 2]);
         }
 
         #[test]
-        fn b24_a_unit_in_a_hand_gets_no_brittle() {
+        fn r5684003_a_unit_in_a_hand_gets_no_brittle() {
             let s = cast(false, false);
             let held = must(
                 s.hand(P1).into_iter().find(|card| card.def_id == HELD_UNIT),
@@ -119,14 +118,14 @@ mod tests {
         }
 
         #[test]
-        fn b24_a_backrow_card_that_is_no_unit_gets_no_brittle() {
+        fn r5684003_a_backrow_card_that_is_no_unit_gets_no_brittle() {
             let s = cast(false, false);
             let spell = must(s.backrow(P1, 1), "the Field Spell");
             assert_eq!(brittle_of(&s, &spell), None);
         }
 
         #[test]
-        fn b24_it_costs_1_and_2_embiggened() {
+        fn r1175000_it_costs_1_and_2_embiggened() {
             let mut s = board(false, EMBIGGENED_COST);
             s.play(ID, json!({ "embiggen": true }));
             s.expect_mana(P1, 0);
@@ -136,7 +135,7 @@ mod tests {
         }
 
         #[test]
-        fn b24_with_1_mana_it_cannot_be_embiggened() {
+        fn r1175000_with_1_mana_it_cannot_be_embiggened() {
             let mut s = board(false, COST);
             s.expect_refused(|s| s.play(ID, json!({ "embiggen": true })));
             assert_eq!(brittle_on(&s, P2), [None::<i32>; 2], "nothing resolved");
@@ -144,7 +143,7 @@ mod tests {
         }
 
         #[test]
-        fn b24_reads_its_brittle_param() {
+        fn reads_its_brittle_param() {
             let mut s = board(false, EMBIGGENED_COST);
             set_param(s.card_mut(ID), "brittle", 5);
             s.play(ID, json!({}));
@@ -156,14 +155,14 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b24_gives_brittle_2_to_every_unit_on_the_field() {
+        fn r385_gives_brittle_2_to_every_unit_on_the_field() {
             let s = cast(true, false);
             assert_eq!(brittle_on(&s, P1), [Some(RADIANT_BRITTLE); 2]);
             assert_eq!(brittle_on(&s, P2), [Some(RADIANT_BRITTLE); 2]);
         }
 
         #[test]
-        fn b24_embiggened_only_the_enemy_units_take_brittle_2() {
+        fn r1175000_embiggened_only_the_enemy_units_take_brittle_2() {
             let s = cast(true, true);
             assert_eq!(brittle_on(&s, P2), [Some(RADIANT_BRITTLE); 2]);
             assert_eq!(brittle_on(&s, P1), [None::<i32>; 2]);

@@ -46,12 +46,9 @@ pub fn script() -> CardScripts {
 // IA #201's tests, on this card.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
     fn hand_cost(s: &Scenario, player: PlayerId) -> i32 {
         let card = s

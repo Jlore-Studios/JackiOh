@@ -3,16 +3,4 @@
 /**
  * A keyword chip a tuned face prints at the foot of its rules box: "+Rush", struck "−Taunt" (R386).
  */
-export type TuningChip = { 
-/**
- * "+" for a keyword a Buff added, the minus sign for one a Nerf removed.
- */
-sign: string, 
-/**
- * The keyword in the face's words.
- */
-text: string, added: boolean, 
-/**
- * The tooltip: "Gained Rush", "Lost Taunt".
- */
-title: string, };
+export type TuningChip = { sign: string, text: string, added: boolean, title: string, };

@@ -1,4 +1,5 @@
-//! SPEC §8.15 S++ T-water Water (R5680002, R692): bounce a declared Unit; Radiant, the Units beside it too.
+//! SPEC §8.15 S++ T-water Water (R5680002, R692, R5683001, R5683002, R6216000).
+//! Bounce a declared Unit; Radiant, the Units beside it too.
 
 use jackioh_engine::effects::{BoardScope, BounceArgs, TargetSpec, adjacent_to_aimed, bounce};
 use jackioh_engine::prelude::*;
@@ -43,13 +44,13 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
 
-    const CREDITS: i32 = 7;
-    const RADIANT_CREDITS: i32 = 14;
+    /// R6216000: a sale's draw from its range.
+    const CREDITS: std::ops::RangeInclusive<i32> = 6..=8;
+    const RADIANT_CREDITS: std::ops::RangeInclusive<i32> = 12..=16;
     const ONE: &str = "stand-in (1) 1/1";
     const TWO: &str = "stand-in (2) 2/2";
     const THREE: &str = "stand-in (3) 3/3";
@@ -80,7 +81,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b17_it_bounces_an_enemy_unit_to_its_owners_hand() {
+        fn r692_it_bounces_an_enemy_unit_to_its_owners_hand() {
             let mut s = holding(false, json!({}), json!({ "field": [TWO] }));
             let target = s.unit_at(P2, 1);
             s.play(ID, pick::targets(pick::instance(&target)));
@@ -90,7 +91,7 @@ mod tests {
         }
 
         #[test]
-        fn b17_it_bounces_a_friendly_unit_to_its_owners_hand() {
+        fn r692_it_bounces_a_friendly_unit_to_its_owners_hand() {
             let mut s = holding(false, json!({ "field": [OWN] }), json!({ "field": [TWO] }));
             let own = s.unit_at(P1, 1);
             s.play(ID, pick::targets(pick::instance(&own)));
@@ -100,16 +101,20 @@ mod tests {
         }
 
         #[test]
-        fn b17_played_it_pays_7_credits() {
+        fn r2250001_played_it_pays_6_to_8_credits() {
             let mut s = holding(false, json!({}), json!({ "field": [TWO] }));
             assert_eq!(credits(&s), None);
             let target = s.unit_at(P2, 1);
             s.play(ID, pick::targets(pick::instance(&target)));
-            assert_eq!(credits(&s), Some(CREDITS));
+            assert!(
+                credits(&s).is_some_and(|paid| CREDITS.contains(&paid)),
+                "{:?}",
+                credits(&s)
+            );
         }
 
         #[test]
-        fn b17_the_units_beside_it_stay() {
+        fn the_units_beside_it_stay() {
             let mut s = holding(false, json!({}), json!({ "field": [ONE, TWO, THREE] }));
             let target = s.unit_at(P2, 2);
             s.play(ID, pick::targets(pick::instance(&target)));
@@ -120,7 +125,7 @@ mod tests {
         }
 
         #[test]
-        fn b17_a_hero_is_refused() {
+        fn r5683001_a_hero_is_refused() {
             let mut s = holding(false, json!({}), json!({ "field": [TWO] }));
             s.expect_refused(|s| s.play(ID, pick::targets(pick::hero(P2))));
             s.expect_refused(|s| s.play(ID, pick::targets(pick::hero(P1))));
@@ -129,7 +134,7 @@ mod tests {
         }
 
         #[test]
-        fn b17_a_backrow_card_is_refused() {
+        fn r5683001_a_backrow_card_is_refused() {
             let field_spell = json!({ "def": FIELD_SPELL, "faceUp": true });
             let mut s = holding(
                 false,
@@ -143,7 +148,7 @@ mod tests {
         }
 
         #[test]
-        fn b20_water_never_rolls_over_every_resource() {
+        fn r5680002_water_never_rolls_over_every_resource() {
             crate::register_all();
             let rolling = jackioh_engine::resources::resource_def_ids();
             assert!(!rolling.is_empty());
@@ -151,7 +156,7 @@ mod tests {
         }
 
         #[test]
-        fn b20_no_miner_mk1_to_mk5_ever_gains_a_water() {
+        fn r5680002_no_miner_mk1_to_mk5_ever_gains_a_water() {
             let mut gained = 0;
             for miner in MINERS {
                 for n in 0..ROLL_SEEDS {
@@ -172,7 +177,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b17_it_bounces_the_unit_and_the_units_beside_it() {
+        fn r5683002_it_bounces_the_unit_and_the_units_beside_it() {
             let mut s = holding(
                 true,
                 json!({ "field": [{ "def": OWN, "lane": 2 }] }),
@@ -195,7 +200,7 @@ mod tests {
         }
 
         #[test]
-        fn b17_radiant_at_an_end_lane_it_bounces_the_one_unit_beside_it() {
+        fn r5683002_radiant_at_an_end_lane_it_bounces_the_one_unit_beside_it() {
             let mut s = holding(true, json!({}), json!({ "field": [ONE, TWO, THREE] }));
             let target = s.unit_at(P2, 1);
             s.play(ID, pick::targets(pick::instance(&target)));
@@ -206,7 +211,7 @@ mod tests {
         }
 
         #[test]
-        fn b17_radiant_a_friendly_target_bounces_its_friendly_neighbours_only() {
+        fn r5683002_radiant_a_friendly_target_bounces_its_friendly_neighbours_only() {
             let mut s = holding(
                 true,
                 json!({ "field": [ONE, TWO, THREE] }),
@@ -222,15 +227,19 @@ mod tests {
         }
 
         #[test]
-        fn b17_radiant_played_it_pays_14_credits() {
+        fn r2250001_radiant_played_it_pays_12_to_16_credits() {
             let mut s = holding(true, json!({}), json!({ "field": [TWO] }));
             let target = s.unit_at(P2, 1);
             s.play(ID, pick::targets(pick::instance(&target)));
-            assert_eq!(credits(&s), Some(RADIANT_CREDITS));
+            assert!(
+                credits(&s).is_some_and(|paid| RADIANT_CREDITS.contains(&paid)),
+                "{:?}",
+                credits(&s)
+            );
         }
 
         #[test]
-        fn b17_radiant_a_hero_or_a_backrow_card_is_refused() {
+        fn r5683001_radiant_a_hero_or_a_backrow_card_is_refused() {
             let field_spell = json!({ "def": FIELD_SPELL, "faceUp": true });
             let mut s = holding(
                 true,
@@ -258,7 +267,11 @@ mod tests {
         let mut s = holding(false, json!({}), json!({}));
         s.play(ID, json!({}));
         assert!(s.hand(P1).is_empty());
-        assert_eq!(credits(&s), Some(CREDITS));
+        assert!(
+            credits(&s).is_some_and(|paid| CREDITS.contains(&paid)),
+            "{:?}",
+            credits(&s)
+        );
     }
 
     #[test]

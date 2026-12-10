@@ -6,9 +6,10 @@
 // The last 30 seconds of a running turn clock (R439): the running side's line turns urgent and the
 // viewer's own turn adds an ember fuse; reduced motion keeps the static readout, no fuse.
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
+import { useEffect, useState, type CSSProperties, type ReactElement } from "react";
 
 import { useTurnClockAlarm } from "../audio/index.ts";
+import { useRopeBuzz } from "../haptics/ropeBuzz.ts";
 
 import {
   DISCONNECT_GRACE_MS,
@@ -370,10 +371,12 @@ function TurnFuse({ remainingMs, level }: { remainingMs: number; level: TurnCloc
  * (and sound R439's alarm).
  */
 export function useFrameFor<F>(frame: F | null, turnKey: string | null): F | null {
-  const paired = useRef<{ frame: F; turnKey: string | null } | null>(null);
-  if (frame === null) paired.current = null;
-  else if (paired.current === null || paired.current.frame !== frame) paired.current = { frame, turnKey };
-  return paired.current !== null && paired.current.turnKey === turnKey ? frame : null;
+  const [paired, setPaired] = useState<{ frame: F; turnKey: string | null } | null>(null);
+  let current = paired;
+  if (frame === null) current = null;
+  else if (paired === null || paired.frame !== frame) current = { frame, turnKey };
+  if (current !== paired) setPaired(current);
+  return current !== null && current.turnKey === turnKey ? frame : null;
 }
 
 /** The turn a view is on, for `useFrameFor`: whose it is and its number; null once the game is over. */
@@ -383,7 +386,7 @@ export function turnKeyOf(view: { active: Seat; turn: number; result: unknown } 
 }
 
 /** R439: the media query or the settings panel's "Reduce motion": nothing of the urgency moves. */
-function useReducedMotion(): boolean {
+export function useReducedMotion(): boolean {
   const panel = useSetting("reduceMotion");
   return panel || prefersReducedMotion();
 }
@@ -394,12 +397,13 @@ export default function Clock(props: ClockProps) {
   const frame = props.frame ?? null;
   const reduced = useReducedMotion();
 
-  // Anchored during render so the first paint is right; a ref, so it schedules nothing.
-  const anchor = useRef<{ frame: ClockFrame; at: number } | null>(null);
-  if (frame === null) anchor.current = null;
-  else if (anchor.current === null || anchor.current.frame !== frame) {
-    anchor.current = { frame, at: monotonic() };
-  }
+  // Anchored during render so the first paint is right: a new frame's render stores its anchor and
+  // renders again at once, before anything is drawn.
+  const [kept, setAnchor] = useState<{ frame: ClockFrame; at: number } | null>(null);
+  let anchor = kept;
+  if (frame === null) anchor = null;
+  else if (kept === null || kept.frame !== frame) anchor = { frame, at: monotonic() };
+  if (anchor !== kept) setAnchor(anchor);
 
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -412,7 +416,7 @@ export default function Clock(props: ClockProps) {
     };
   }, [frame]);
 
-  const elapsed = anchor.current === null ? 0 : Math.max(0, monotonic() - anchor.current.at);
+  const elapsed = anchor === null ? 0 : Math.max(0, monotonic() - anchor.at);
   const readout = readClock(props, elapsed);
   const urgency = readUrgency(readout);
   const turnRemaining = readout.turn?.remainingMs ?? null;
@@ -421,7 +425,10 @@ export default function Clock(props: ClockProps) {
   const hidden = typeof document === "undefined" ? false : document.visibilityState === "hidden";
   // R439, R506: the viewer's own running turn clock beats in its last 30 seconds (audio/clockAlarm.ts).
   // The kind gate keeps an own-turn prompt's countdown on the prompt hook below, never on both.
-  useTurnClockAlarm(turnRemaining, readout.turn !== null && readout.turn.side === "you" && readout.turn.kind === "turn" && !readout.turn.paused, hidden);
+  // #6125: the same own running turn clock buzzes once as it enters its last 10 seconds (haptics/ropeBuzz.ts).
+  const ownTurnRunning = readout.turn !== null && readout.turn.side === "you" && readout.turn.kind === "turn" && !readout.turn.paused;
+  useTurnClockAlarm(turnRemaining, ownTurnRunning, hidden);
+  useRopeBuzz(turnRemaining, ownTurnRunning);
   const promptRemaining = readout.prompt?.remainingMs ?? null;
   // R4562000: the viewer's own open prompt counts down with the same beats. `side === "you"`
   // is false for the opponent's prompt and for a holderless non-mulligan prompt, so those stay

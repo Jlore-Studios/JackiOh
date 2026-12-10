@@ -7,7 +7,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::combat::{
     armored, big_body, cleaver, first_striker, lifestealer, plain, poisonous, trampler,
 };
-use crate::rules::fixtures::harness::{live, new_game, put, run_on_sink, slot};
+use crate::rules::fixtures::harness::{live, new_game, put_at, run_on_sink, slot};
 
 /// p1's main phase, turn 4: nothing `put` is sick (§4.1).
 fn board(seed: &str) -> GameState {
@@ -59,10 +59,10 @@ fn grant(state: &mut GameState, id: &str, keyword: Keyword) {
 #[test]
 fn r2783001_cleaves_neighbour_hits_carry_cleave_and_the_hit_on_the_defender_none() {
     let mut state = board("cleave");
-    let attacker = put(&mut state, &cleaver.id, slot(P1, Row::Units, 2), json!({})); // 3/8 Cleave
-    let left = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
-    let defender = put(&mut state, &plain.id, slot(P2, Row::Units, 2), json!({}));
-    let right = put(&mut state, &armored.id, slot(P2, Row::Units, 3), json!({})); // Armor 7
+    let attacker = put_at(&mut state, &cleaver.id, slot(P1, Row::Units, 2)); // 3/8 Cleave
+    let left = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+    let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
+    let right = put_at(&mut state, &armored.id, slot(P2, Row::Units, 3)); // Armor 7
 
     let events = attack(&mut state, &attacker.id, Some(&defender.id));
     let from = Some(attacker.id.clone());
@@ -84,8 +84,8 @@ fn r2783001_cleaves_neighbour_hits_carry_cleave_and_the_hit_on_the_defender_none
 #[test]
 fn r2783001_a_trample_excess_on_the_hero_carries_trample() {
     let mut state = board("trample");
-    let attacker = put(&mut state, &trampler.id, slot(P1, Row::Units, 1), json!({})); // 6/4 Trample
-    let defender = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({})); // 3/3
+    let attacker = put_at(&mut state, &trampler.id, slot(P1, Row::Units, 1)); // 6/4 Trample
+    let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1)); // 3/3
 
     let events = attack(&mut state, &attacker.id, Some(&defender.id));
     let from = Some(attacker.id.clone());
@@ -102,10 +102,10 @@ fn r2783001_a_trample_excess_on_the_hero_carries_trample() {
 #[test]
 fn r2783001_a_pierce_hit_carries_pierce_only_where_armor_stood() {
     let mut state = board("pierce");
-    let source = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+    let source = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
     grant(&mut state, &source.id, Keyword::Pierce);
-    let walled = put(&mut state, &armored.id, slot(P2, Row::Units, 1), json!({})); // Armor 7
-    let bare = put(&mut state, &plain.id, slot(P2, Row::Units, 2), json!({}));
+    let walled = put_at(&mut state, &armored.id, slot(P2, Row::Units, 1)); // Armor 7
+    let bare = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
 
     let hit = |state: &mut GameState, target: DamageTarget| {
         run_on_sink(state, |sink| {
@@ -142,7 +142,7 @@ fn r2783001_a_pierce_hit_carries_pierce_only_where_armor_stood() {
 fn r2783001_lifesteals_heal_carries_lifesteal_and_a_plain_heal_none() {
     let mut state = board("lifesteal");
     state.players[P1].hero.health -= 5;
-    let attacker = put(&mut state, &lifestealer.id, slot(P1, Row::Units, 1), json!({})); // 3/3 Lifesteal
+    let attacker = put_at(&mut state, &lifestealer.id, slot(P1, Row::Units, 1)); // 3/3 Lifesteal
 
     let events = attack(&mut state, &attacker.id, None);
     assert_eq!(
@@ -157,8 +157,8 @@ fn r2783001_lifesteals_heal_carries_lifesteal_and_a_plain_heal_none() {
 #[test]
 fn r2783001_a_poisonous_kill_carries_poisonous_and_a_plain_death_none() {
     let mut state = board("poisonous");
-    let attacker = put(&mut state, &poisonous.id, slot(P1, Row::Units, 1), json!({})); // 1/1 Poisonous
-    let defender = put(&mut state, &big_body.id, slot(P2, Row::Units, 1), json!({})); // 5/10
+    let attacker = put_at(&mut state, &poisonous.id, slot(P1, Row::Units, 1)); // 1/1 Poisonous
+    let defender = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 1)); // 5/10
 
     let events = attack(&mut state, &attacker.id, Some(&defender.id));
     assert_eq!(
@@ -175,7 +175,7 @@ fn r2783001_a_poisonous_kill_carries_poisonous_and_a_plain_death_none() {
 #[test]
 fn r2783001_a_reborn_return_carries_reborn() {
     let mut state = board("reborn");
-    let card = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+    let card = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
     grant(&mut state, &card.id, Keyword::Reborn);
     find_instance_mut(&mut state, &card.id)
         .expect("on the field")
@@ -193,8 +193,8 @@ fn r2783001_a_reborn_return_carries_reborn() {
 #[test]
 fn r2783001_a_first_strike_kill_marks_the_hit_and_the_death_and_nothing_strikes_back() {
     let mut state = board("first-strike-kill");
-    let attacker = put(&mut state, &first_striker.id, slot(P1, Row::Units, 1), json!({})); // 4/4
-    let defender = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({})); // 3/3
+    let attacker = put_at(&mut state, &first_striker.id, slot(P1, Row::Units, 1)); // 4/4
+    let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1)); // 3/3
 
     let events = attack(&mut state, &attacker.id, Some(&defender.id));
     assert_eq!(
@@ -212,8 +212,8 @@ fn r2783001_a_first_strike_kill_marks_the_hit_and_the_death_and_nothing_strikes_
 
     // The mirror: a First Strike defender kills the attacker first.
     let mut state = board("first-strike-defender");
-    let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
-    let defender = put(&mut state, &first_striker.id, slot(P2, Row::Units, 1), json!({}));
+    let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+    let defender = put_at(&mut state, &first_striker.id, slot(P2, Row::Units, 1));
     let events = attack(&mut state, &attacker.id, Some(&defender.id));
     assert_eq!(
         hits(&events),
@@ -232,8 +232,8 @@ fn r2783001_a_first_strike_kill_marks_the_hit_and_the_death_and_nothing_strikes_
 #[test]
 fn r2783001_a_first_strike_survivor_strikes_back_untagged() {
     let mut state = board("first-strike-survivor");
-    let attacker = put(&mut state, &first_striker.id, slot(P1, Row::Units, 1), json!({})); // 4/4
-    let defender = put(&mut state, &big_body.id, slot(P2, Row::Units, 1), json!({})); // 5/10
+    let attacker = put_at(&mut state, &first_striker.id, slot(P1, Row::Units, 1)); // 4/4
+    let defender = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 1)); // 5/10
 
     let events = attack(&mut state, &attacker.id, Some(&defender.id));
     assert_eq!(
@@ -254,15 +254,15 @@ fn r2783001_a_first_strike_survivor_strikes_back_untagged() {
 #[test]
 fn r2783001_two_first_strikers_or_a_hero_target_carry_no_first_strike() {
     let mut state = board("first-strike-both");
-    let attacker = put(&mut state, &first_striker.id, slot(P1, Row::Units, 1), json!({}));
-    let defender = put(&mut state, &first_striker.id, slot(P2, Row::Units, 1), json!({}));
+    let attacker = put_at(&mut state, &first_striker.id, slot(P1, Row::Units, 1));
+    let defender = put_at(&mut state, &first_striker.id, slot(P2, Row::Units, 1));
     let events = attack(&mut state, &attacker.id, Some(&defender.id));
     assert_eq!(hits(&events).len(), 2);
     assert!(hits(&events).iter().all(|hit| hit.2.is_none()));
     assert!(deaths(&events).iter().all(|death| death.1.is_none()));
 
     let mut state = board("first-strike-hero");
-    let attacker = put(&mut state, &first_striker.id, slot(P1, Row::Units, 1), json!({}));
+    let attacker = put_at(&mut state, &first_striker.id, slot(P1, Row::Units, 1));
     let events = attack(&mut state, &attacker.id, None);
     assert_eq!(
         hits(&events),
@@ -273,8 +273,8 @@ fn r2783001_two_first_strikers_or_a_hero_target_carry_no_first_strike() {
 #[test]
 fn r2783001_the_rules_never_read_via_and_it_leaves_no_state_behind() {
     let mut state = board("rules-read");
-    let attacker = put(&mut state, &trampler.id, slot(P1, Row::Units, 1), json!({}));
-    let defender = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+    let attacker = put_at(&mut state, &trampler.id, slot(P1, Row::Units, 1));
+    let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
     let events = attack(&mut state, &attacker.id, Some(&defender.id));
     let routed = events
         .iter()

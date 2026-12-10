@@ -21,6 +21,7 @@ use jackioh_server::economy::store::{EconomyReason, FleetGrant, FleetTrack};
 use jackioh_shared::economy::fleet::{FleetPlay, fleet_play};
 use jackioh_shared::economy::rewards::utc_day_bounds;
 
+use crate::support::common::profile_id_of;
 use crate::support::deps::{call, test_app as built_app};
 use crate::support::store::store;
 
@@ -32,17 +33,6 @@ async fn test_app() -> Arc<App> {
     let mut app = built_app().await;
     Arc::get_mut(&mut app).expect("the test app has no second handle yet").economy_live = true;
     app
-}
-
-async fn profile_id_of(app: &App, user_id: &str) -> String {
-    let mut tx = app.db.begin(None).await.expect("a store transaction");
-    let profile = tx
-        .profiles_get_by_user_id(user_id)
-        .await
-        .expect("profiles.getByUserId")
-        .unwrap_or_else(|| panic!("the fixture account {user_id} has a profile"));
-    tx.commit().await.expect("commit");
-    profile.id
 }
 
 fn cards(app: &App) -> (String, String, String) {

@@ -6,30 +6,14 @@ import type { PracticeResult } from "./PracticeResult";
 import type { ReplayRefusal } from "./ReplayRefusal";
 
 /**
- * R768: one kept game in the list: its summary, and why it cannot be replayed when it cannot.
+ * R768: one kept game in the list: its summary, and why it cannot be replayed if it cannot.
  */
-export type PracticeReplayListing = { unavailable?: ReplayRefusal, 
+export type PracticeReplayListing = { unavailable?: ReplayRefusal, game: number, endedAt: number, 
 /**
- * The number a replay request names: 1, 2, 3… on this device.
+ * The human's result, from the seat it ended in (R677).
  */
-game: number, 
+result: PracticeResult, turns: number, steps: number, portraits: PerPlayer<PortraitId>, 
 /**
- * When it ended, as the host's clock read it.
- */
-endedAt: number, 
-/**
- * The result for the human, read from the seat it ended in (R677).
- */
-result: PracticeResult, 
-/**
- * The state's turn when it ended.
- */
-turns: number, 
-/**
- * The replay's steps: step 0 and one per accepted action.
- */
-steps: number, portraits: PerPlayer<PortraitId>, 
-/**
- * R5125000: an Infinite Assault fight's level and enemy; absent on every other kept game.
+ * R5125000: an Assault fight's level and enemy; absent otherwise.
  */
 assault?: KeptAssault, };

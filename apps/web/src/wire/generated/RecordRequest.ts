@@ -4,20 +4,19 @@ import type { LastBoardEntry } from "./LastBoardEntry";
 
 /**
  * What the store must record when the game ends (SPEC §9.5: every ending records a result and clears
- * both players' in-match state). The host knows who the accounts are; the machine says which of them
- * each engine seat is credited to.
+ * both players' in-match state). The host knows the accounts; the machine says which each seat credits.
  */
 export type RecordRequest = { outcome: GameResult, turns: number, at: number, 
 /**
- * R677: whether the accounts hold each other's seat, so engine seat p1 is credited to the account
- * that began in p2 (its win, its rating, its deck's last board).
+ * R677: whether the accounts hold each other's seat, so seat p1 is credited to the account that began
+ * in p2 (its win, rating, last board).
  */
 seatsSwapped: boolean, 
 /**
- * R417, R565: each seat's board as the game ended, from its own side, in engine seat order.
+ * R417, R565: each seat's board as the game ended, from its own side, in seat order.
  */
 lastBoards: [Array<LastBoardEntry>, Array<LastBoardEntry>], 
 /**
- * R768: the final state's hash, which the match's replay is held to.
+ * R768: the final state's hash, which the replay is held to.
  */
 finalHash: string, };

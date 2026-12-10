@@ -3,6 +3,7 @@
 //! before. Fixtures: vanilla decks `fx-1`… and `fx-21`…, Core Units.
 
 use jackioh_engine::subsystems::glitch::reset_match;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::vanilla_deck;
@@ -37,15 +38,9 @@ fn r4595000_named_sets_are_kept_and_shown_to_both_seats() {
     .state;
     assert_eq!(state.players.p2.deck_sets, Some(vec![SetName::Core]));
     assert_eq!(state.players.p1.deck_sets, None);
-    assert_eq!(
-        view_for(&state, PlayerId::P1).opponent.deck_sets,
-        Some(vec![SetName::Core])
-    );
-    assert_eq!(
-        view_for(&state, PlayerId::P2).you.deck_sets,
-        Some(vec![SetName::Core])
-    );
-    assert_eq!(view_for(&state, PlayerId::P2).opponent.deck_sets, None);
+    assert_eq!(view_for(&state, P1).opponent.deck_sets, Some(vec![SetName::Core]));
+    assert_eq!(view_for(&state, P2).you.deck_sets, Some(vec![SetName::Core]));
+    assert_eq!(view_for(&state, P2).opponent.deck_sets, None);
 }
 
 /// R4595000: a fold given the same sets is the game played; one given none is not

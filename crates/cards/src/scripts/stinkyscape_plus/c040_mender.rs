@@ -56,12 +56,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, next_turn_of, run_as, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const BODY: &str = "stand-in (1) 4/4 R12/12";
 
@@ -166,6 +161,24 @@ mod tests {
             assert_eq!(damaged(&s, P1, 1), 2, "the opponent's end of turn heals nothing");
             assert_eq!(damaged(&s, P1, 2), 2, "the opponent's end of turn heals nothing");
         }
+
+        #[test]
+        fn base_shields_no_one() {
+            crate::register_all();
+            let mut s = mended(false, "s40-no-shield");
+            wound_all(&mut s);
+            s.end_turn();
+            for player in [P1, P2] {
+                for lane in 1..=5 {
+                    if let Some(unit) = s.unit(player, lane) {
+                        assert!(
+                            !shielded(&s, unit.id.as_str()),
+                            "{player}'s lane {lane} has no Divine Shield"
+                        );
+                    }
+                }
+            }
+        }
     }
 
     mod radiant {
@@ -183,6 +196,19 @@ mod tests {
             }
             let far = s.unit(P1, 4).expect("a Unit there").id;
             assert!(!shielded(&s, far.as_str()), "p1's lane 4 has no Divine Shield");
+        }
+
+        #[test]
+        fn r3556002_radiant_spares_the_enemy_unit_in_a_lane_it_reaches() {
+            crate::register_all();
+            let mut s = mended(true, "s40-radiant-enemy");
+            wound_all(&mut s);
+            // Lane 2's Mender reaches lanes 1 to 3; p2's Unit in lane 1 is the opponent's, so it is neither
+            // healed nor shielded.
+            s.end_turn();
+            let enemy = s.unit(P2, 1).expect("p2's Unit").id;
+            assert_eq!(damaged(&s, P2, 1), 2, "the enemy neighbour is not healed");
+            assert!(!shielded(&s, enemy.as_str()), "the enemy neighbour has no Divine Shield");
         }
     }
 }

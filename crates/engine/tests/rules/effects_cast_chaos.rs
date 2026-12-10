@@ -5,6 +5,7 @@ use std::sync::mpsc;
 
 use jackioh_engine::effects::cast_random;
 use jackioh_engine::subsystems::call_to_chaos::{cast_random_call_to_chaos, chaos_chain_of};
+use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{events_of_type, new_game, set_library};
@@ -69,22 +70,22 @@ fn game(seed: &str, cry: Hook) -> GameState {
     );
     register_scripts(scripts);
     state.turn = 4;
-    state.active = PlayerId::P1;
+    state.active = P1;
     state.phase = Phase::Main;
-    set_library(&mut state, PlayerId::P1, &[] as &[&str]);
+    set_library(&mut state, P1, &[] as &[&str]);
     state
 }
 
 fn cast_from_box(state: &mut GameState) -> Vec<GameEvent> {
     let (mut events, mut rng) = events_and_rng(state);
-    let self_ = new_instance(state, BOX, PlayerId::P1, Zone::Resolving { player: PlayerId::P1 });
+    let self_ = new_instance(state, BOX, P1, Zone::Resolving { player: P1 });
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(
             &mut sink,
             Some(&self_),
             HookOptions {
-                controller: Some(PlayerId::P1),
+                controller: Some(P1),
                 ..Default::default()
             },
         );

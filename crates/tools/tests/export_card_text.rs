@@ -1,10 +1,10 @@
-//! Writes `crates/cards/flavour.json`, `crates/cards/chinese.json` and
-//! `apps/web/src/audio/voice-text.json` from `crates/cards/card-text.yaml` (#2498), the one file a
-//! person edits for a card's words other than its rules: its flavour line and artist (R660), its voice
-//! lines (R655, R1088, R1448), its Chinese (R1303) and the portraits' emote lines (R644). No pure crate
-//! parses YAML (CLAUDE.md rule 4), so `jackioh-cards` compiles in the two JSON files beside it and the
-//! client bundles all three. The export fails when a file differed from what the YAML makes, having
-//! rewritten it: commit the result. Each file's `"//"` key says where it comes from; its readers skip it.
+//! Writes `crates/cards/flavour.json`, `crates/cards/chinese.json` and `apps/web/src/audio/voice-text.json`
+//! from `crates/cards/card-text.yaml` (#2498), the one file a person edits for a card's words other than
+//! its rules: flavour and artist (R660), voice lines (R655, R1088, R1448), Chinese (R1303) and the
+//! portraits' emote lines (R644). No pure crate parses YAML (CLAUDE.md rule 4), so `jackioh-cards`
+//! compiles in the two JSON files and the client bundles all three. The export fails when a file differed
+//! from what the YAML makes, having rewritten it: commit the result. Each file's `"//"` key says where it
+//! comes from; its readers skip it.
 
 use indexmap::IndexMap;
 use jackioh_cards::CATALOG;
@@ -13,17 +13,15 @@ use serde::{Deserialize, Serialize};
 #[path = "../src/json_layout.rs"]
 mod json_layout;
 
-/// The file a person edits, relative to this crate.
 const YAML: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../cards/card-text.yaml");
 
-/// R660: the flavour sidecar `jackioh-cards` compiles in and the client's `flavour.ts` reads.
+/// R660: the flavour sidecar, read by the client's `flavour.ts`.
 const FLAVOUR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../cards/flavour.json");
 
-/// R1303: the Chinese sidecar, read the same way by the client's `chinese.ts`.
+/// R1303: the Chinese sidecar, read by the client's `chinese.ts`.
 const CHINESE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../cards/chinese.json");
 
-/// R655, R644: the voice lines, which the client's `voiceData.ts` and `gen-voice.mjs` join to the
-/// voices and effects of `card-audio.json5` beside it.
+/// R655, R644: the voice lines, which the client's `voiceData.ts` and `gen-voice.mjs` read.
 const VOICE_TEXT: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../apps/web/src/audio/voice-text.json"
@@ -31,24 +29,21 @@ const VOICE_TEXT: &str = concat!(
 
 const HEADER: &str = "Generated from crates/cards/card-text.yaml by crates/tools/tests/export_card_text.rs. Do not edit: change the YAML, then run cargo test -p jackioh-tools --test export_card_text.";
 
-/// The YAML key of the portraits' section; every other top-level key is a catalog id.
 const EMOTES: &str = "emotes";
 
-/// R5194002: the cards' sounds, whose `whenever` hooks the tools hold to the scripts' trigger conditions.
+/// R5194002: the cards' sounds, whose `whenever` hooks are held to the scripts' triggers.
 const CARD_AUDIO: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../apps/web/src/audio/card-audio.json5"
 );
-/// R5194002: the line that opens `card-audio.json5`'s cards section, and the prefix of the line that
-/// closes it (`names.rs` reads the same lines).
+/// R5194002: the line that opens `card-audio.json5`'s cards section, and the prefix of the one closing it.
 const CARD_AUDIO_OPEN: &str = "  cards: {";
 const CARD_AUDIO_CLOSE: &str = "  }";
-/// R5194002: an entry's opening line starts with this, then its quoted id; its `whenever` hook with
-/// the other.
+/// R5194002: an entry's opening line, and its `whenever` hook.
 const CARD_AUDIO_ENTRY: &str = "    \"";
 const CARD_AUDIO_WHENEVER: &str = "      whenever:";
 
-/// One card's entry. A field the struct does not name is refused, so a misspelled one is never dropped.
+/// One card's entry; an unknown field is refused, so a misspelling is never dropped.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct CardText {
@@ -58,9 +53,9 @@ struct CardText {
     zh: Option<Chinese>,
 }
 
-/// A card's voice lines by hook, a trigger's a list (R1088), and since R5188000 the recurring hooks'
-/// (`apps/web/src/audio/constants.ts` CARD_HOOKS), any hook's a pool when it is a list; since R5189001
-/// those of the hooks R5189000 marks, each by its `hookResolving` name.
+/// A card's voice lines by hook: a trigger's a list (R1088), the recurring hooks' (CARD_HOOKS in
+/// `apps/web/src/audio/constants.ts`) a pool when a list (R5188000); the hooks R5189000 marks are keyed by
+/// `hookResolving` name (R5189001).
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct Voice {
@@ -106,7 +101,7 @@ struct Voice {
     delayed: Option<Line>,
 }
 
-/// R5188000: a hook's words: one line, or a pool of them that the client picks one of each time.
+/// R5188000: a hook's words: one line, or a pool the client picks from.
 #[derive(Deserialize, Serialize)]
 #[serde(untagged)]
 enum Line {
@@ -114,7 +109,7 @@ enum Line {
     Pool(Vec<String>),
 }
 
-/// A card's name and faces in Chinese, and its preview labels' templates (R280).
+/// A card's Chinese text, with its preview labels' templates (R280).
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Chinese {
@@ -125,7 +120,6 @@ struct Chinese {
     previews: Option<IndexMap<String, String>>,
 }
 
-/// A portrait's five emote lines (R644).
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct Emote {
@@ -136,7 +130,6 @@ struct Emote {
     threaten: String,
 }
 
-/// One card's entry in `flavour.json`.
 #[derive(Serialize)]
 struct Flavour<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -145,7 +138,6 @@ struct Flavour<'a> {
     artist: Option<&'a String>,
 }
 
-/// `flavour.json` and `chinese.json`: the header, then one entry per card in the YAML's order.
 #[derive(Serialize)]
 struct Sidecar<'a, T> {
     #[serde(rename = "//")]
@@ -154,7 +146,6 @@ struct Sidecar<'a, T> {
     entries: IndexMap<&'a str, T>,
 }
 
-/// `voice-text.json`.
 #[derive(Serialize)]
 struct VoiceText<'a> {
     #[serde(rename = "//")]
@@ -166,8 +157,7 @@ struct VoiceText<'a> {
 type Cards = IndexMap<String, CardText>;
 type Emotes = IndexMap<String, Emote>;
 
-/// The YAML's cards, by id in its order, and its portraits. A key written twice, a key that is not a
-/// string or an entry of the wrong shape is an error naming the file and the key.
+/// The YAML's cards, by id in its order, and its portraits; a bad key or entry is an error naming both.
 fn parse(text: &str) -> Result<(Cards, Emotes), String> {
     let root: yaml_serde::Mapping =
         yaml_serde::from_str(text).map_err(|error| format!("card-text.yaml: {error}"))?;
@@ -198,18 +188,15 @@ fn shipped() -> (Cards, Emotes) {
     parse(&text).unwrap_or_else(|error| panic!("{error}"))
 }
 
-/// R5289000: the sidecars' records, each card's entry under its id: `format_json.rs`'s `SIDECAR_DEPTH`,
-/// which `cargo jackioh format-json --check` holds both files to.
+/// R5289000: the sidecars' record depth, `format_json.rs`'s `SIDECAR_DEPTH`, held by `format-json --check`.
 const SIDECAR_DEPTH: usize = 1;
 
-/// `value` as `voice-text.json` holds it: pretty JSON with a final newline.
 fn pretty(value: &impl Serialize) -> String {
     let text = serde_json::to_string_pretty(value).unwrap_or_else(|error| panic!("card-text.yaml: {error}"));
     format!("{text}\n")
 }
 
-/// `value` as `flavour.json` and `chinese.json` hold it: a record per line, its records `depth` levels
-/// down, with a final newline (R5289000).
+/// `value` as `flavour.json` and `chinese.json` hold it: a record per line, `depth` down (R5289000).
 fn records(value: &impl Serialize, depth: usize) -> String {
     let text = serde_json::to_string(value).unwrap_or_else(|error| panic!("card-text.yaml: {error}"));
     json_layout::layout(&text, depth)
@@ -371,8 +358,7 @@ fn r5189001_a_voice_takes_each_marked_hook_by_its_name() {
 
 #[test]
 fn r4996000_pip_names_the_plan_in_every_locale() {
-    // R4996000: S+ #94 PIP names a performance improvement plan on every face,
-    // in English and in every locale card-text.yaml shows (`zh` today).
+    // R4996000: S+ #94 PIP.
     const ID: &str = "stinkyscapeplus-094";
     const TERMS: &[(&str, &str)] = &[("en", "performance improvement plan"), ("zh", "绩效改进计划")];
     const NOT_WORDS: &[&str] = &["enhancement", "PEP", "performance plan"];
@@ -432,7 +418,7 @@ fn r4996000_pip_names_the_plan_in_every_locale() {
     assert_eq!(seen, want, "R4996000: locales shown and locales in TERMS differ");
 }
 
-/// R5194002: the ids of `audio`'s cards (the text of `card-audio.json5`) that give `whenever` a sound.
+/// R5194002: the ids of `audio`'s cards that give `whenever` a sound.
 fn whenever_cards(audio: &str) -> Vec<String> {
     let mut inside = false;
     let mut id: Option<String> = None;
@@ -454,8 +440,8 @@ fn whenever_cards(audio: &str) -> Vec<String> {
     out
 }
 
-/// R5194002: one entry per trigger of a card `audio` gives a `whenever` sound that has no `when`, on
-/// either face and from any zone, or per such card no script is registered for.
+/// R5194002: one entry per trigger of a card with a `whenever` sound but no `when`, or per such card
+/// with no script registered.
 fn whenever_without_condition(audio: &str) -> Vec<String> {
     jackioh_cards::register_all();
     let mut problems: Vec<String> = Vec::new();
@@ -509,13 +495,11 @@ fn r5194002_a_whenever_sound_sits_only_on_triggers_that_declare_their_condition(
     );
 }
 
-/// R5191001: the card scripts, each card's file holding its `pub const ID`.
 const SCRIPTS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../cards/src/scripts");
 
-/// R5191001: the effect builders whose summons carry their source card as the `summoned` entry's
-/// `sourceId` (`crates/engine/src/effects/summon.rs`, `anomaly.rs`, `starships.rs`). A plain `summon`,
-/// `summon_copy`, `fill_board` or `recruit` carries none, and the client speaks a trigger line only for
-/// a summon that names its source (R1088, `apps/web/src/audio/cues.ts` `summonCues`).
+/// R5191001: the effect builders whose summons carry their source card as `sourceId`
+/// (`crates/engine/src/effects/summon.rs`, `anomaly.rs`, `starships.rs`); the client speaks a trigger line
+/// only for a summon that names its source (R1088, `apps/web/src/audio/cues.ts` `summonCues`).
 const SOURCED_SUMMONS: [&str; 4] = [
     "summon_pile",
     "summon_random_from_hand",
@@ -523,7 +507,6 @@ const SOURCED_SUMMONS: [&str; 4] = [
     "summon_starships",
 ];
 
-/// The `.rs` files under `dir`, recursively, with their text.
 fn script_files(dir: &std::path::Path, out: &mut Vec<String>) {
     let entries = std::fs::read_dir(dir).unwrap_or_else(|error| panic!("{}: {error}", dir.display()));
     for entry in entries.flatten() {
@@ -538,8 +521,8 @@ fn script_files(dir: &std::path::Path, out: &mut Vec<String>) {
     }
 }
 
-/// R5191001: each id of `voiced` (the cards with a `trigger` list) whose script, found in `scripts` by
-/// its `pub const ID`, calls none of `SOURCED_SUMMONS` outside a line comment, or that has no script.
+/// R5191001: each id of `voiced` whose script calls none of `SOURCED_SUMMONS` outside a line comment, or
+/// that has no script.
 fn unsourced_triggers(voiced: &[&str], scripts: &[String]) -> Vec<String> {
     voiced
         .iter()

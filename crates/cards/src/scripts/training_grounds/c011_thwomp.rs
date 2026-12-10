@@ -22,12 +22,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario, upgrade_number};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const THWOMP: &str = "traininggrounds-011";
     const GREASER: &str = "stand-in (2) 7/7 R21/21";
@@ -46,13 +41,7 @@ mod tests {
     /// What the last step's hits dealt to `card` (`damage` events, after Armor and the shield): read
     /// off the events, since a lethal hit leaves no damage on a Unit gone to the graveyard.
     fn dealt(s: &Scenario, card: &CardInstance) -> Vec<i32> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if *target_id == card.id => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Damage { target_id, amount, .. } if *target_id == card.id => *amount)
     }
 
     mod base {

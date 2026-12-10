@@ -118,15 +118,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SCEPTER: &str = "classic-007";
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const CALL: &str = "core-069"; // Call to Arms
-    const HIT_JOB: &str = "core-016"; // Hit Job: targeted
+    const CALL: &str = "core-069";
     const FLAME: &str = "classic-016"; // Book of Flame: targeted
     const DIVIDEND: &str = "core-024"; // Efficiency Dividend: an X Spell with modes
     const JAMMED: &str = "core-036"; // Magic Jammed: a backrow target
@@ -135,13 +130,6 @@ mod tests {
     const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
     const TUTOR: &str = "core-051"; // KY's Private Tutor: opens a type prompt as it resolves
     const EXPERIMENT: &str = "core-085"; // Unlicensed Experimentation: fuses
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
-
-    use crate::js;
-
-    use crate::matches_object;
-
-    use crate::merged;
 
     fn setup(p1: Value, radiant_face: bool, p2: Value) -> Scenario {
         scenario(json!({

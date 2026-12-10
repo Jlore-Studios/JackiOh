@@ -3,12 +3,13 @@
 
 use std::collections::BTreeSet;
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::harness::{
-    act, act_result, both, events_of_type, ids, in_hand, new_game, next_nonce, put, round_trip, set_library,
-    sink_for, slot,
+    act, act_result, both, events_of_type, ids, in_hand, new_game, next_nonce, put_at, round_trip,
+    set_library, sink_for, slot,
 };
 use crate::rules::fixtures::scripts::{gravedigger, hinder, mana_well, shredder, x_bolt};
 
@@ -72,7 +73,7 @@ mod turn_loop_and_mana_m1_t6 {
         assert_eq!(state.players.p1.mana.max, 1);
 
         state = end_turns(&state, 6); // p1's fourth turn
-        assert_eq!(state.active, PlayerId::P1);
+        assert_eq!(state.active, P1);
         assert_eq!(state.players.p1.turns_started, 4);
         assert_eq!(state.players.p1.mana.max, MAX_MANA);
 
@@ -84,12 +85,7 @@ mod turn_loop_and_mana_m1_t6 {
     #[test]
     fn mana_well_adds_temporary_mana_above_the_refresh_6() {
         let mut state = playing("mana-well", None);
-        put(
-            &mut state,
-            &mana_well().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        put_at(&mut state, &mana_well().id, slot(P1, Row::Backrow, 1));
         state = end_turns(&state, 6);
         assert_eq!(state.players.p1.mana.max, 4);
         assert_eq!(state.players.p1.mana.current, 5);
@@ -120,13 +116,13 @@ mod turn_loop_and_mana_m1_t6 {
             let turn = sink.state.turn;
             add_modifier(
                 &mut sink,
-                PlayerId::P1,
+                P1,
                 json_as(json!({ "until": "thisTurn", "turn": turn })),
                 json_as(json!({ "kind": "costDiscount", "amount": 1 })),
             );
             add_modifier(
                 &mut sink,
-                PlayerId::P1,
+                P1,
                 json_as(json!({ "until": "used" })),
                 json_as(json!({ "kind": "echoNextSpell", "amount": 1 })),
             );
@@ -143,18 +139,8 @@ mod turn_loop_and_mana_m1_t6 {
     #[test]
     fn fires_start_of_turn_triggers_before_the_draw_37_gravedigger() {
         let mut state = playing("gravedigger", None);
-        put(
-            &mut state,
-            &gravedigger().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            Default::default(),
-        );
-        let buried = new_instance(
-            &mut state,
-            "fx-9",
-            PlayerId::P1,
-            Zone::Graveyard { player: PlayerId::P1 },
-        );
+        put_at(&mut state, &gravedigger().id, slot(P1, Row::Units, 1));
+        let buried = new_instance(&mut state, "fx-9", P1, Zone::Graveyard { player: P1 });
         state.players.p1.graveyard.push(buried.clone());
         state.players.p1.hand = vec![];
 
@@ -171,12 +157,7 @@ mod turn_loop_and_mana_m1_t6 {
             .chain(vanilla_deck(DECK_SIZE - 1, 1))
             .collect();
         let mut state = playing("x-cost", Some((deck.clone(), vanilla_deck(DECK_SIZE, 21))));
-        let bolt = new_instance(
-            &mut state,
-            &x_bolt().id,
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        let bolt = new_instance(&mut state, &x_bolt().id, P1, Zone::Hand { player: P1 });
         state.players.p1.hand.push(bolt.clone());
 
         let too_big = reduce(
@@ -203,7 +184,7 @@ mod turn_loop_and_mana_m1_t6 {
         );
         assert!(says(&none.error, "X must be at least 1"));
         assert_eq!(
-            plays_in(&state, PlayerId::P1, &bolt.id)
+            plays_in(&state, P1, &bolt.id)
                 .into_iter()
                 .flat_map(|action| match action {
                     ActionBody::Play { x, .. } => vec![x],
@@ -214,12 +195,7 @@ mod turn_loop_and_mana_m1_t6 {
         );
 
         state = playing("x-cost-2", Some((deck, vanilla_deck(DECK_SIZE, 21))));
-        let bolt2 = new_instance(
-            &mut state,
-            &x_bolt().id,
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        let bolt2 = new_instance(&mut state, &x_bolt().id, P1, Zone::Hand { player: P1 });
         state.players.p1.hand.push(bolt2.clone());
         let one = reduce(
             &state,
@@ -235,18 +211,8 @@ mod turn_loop_and_mana_m1_t6 {
     #[test]
     fn r62_runs_a_turn_in_order_refresh_start_triggers_draw_then_end_of_turn() {
         let mut state = playing("r62", None);
-        put(
-            &mut state,
-            &gravedigger().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            Default::default(),
-        );
-        let buried = new_instance(
-            &mut state,
-            "fx-9",
-            PlayerId::P1,
-            Zone::Graveyard { player: PlayerId::P1 },
-        );
+        put_at(&mut state, &gravedigger().id, slot(P1, Row::Units, 1));
+        let buried = new_instance(&mut state, "fx-9", P1, Zone::Graveyard { player: P1 });
         state.players.p1.graveyard.push(buried);
 
         state = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
@@ -277,7 +243,7 @@ mod turn_loop_and_mana_m1_t6 {
             let turn = sink.state.turn;
             add_modifier(
                 &mut sink,
-                PlayerId::P1,
+                P1,
                 json_as(json!({ "until": "nextTurnOf", "player": "p1", "fromTurn": turn })),
                 json_as(json!({
                     "kind": "costDiscount",
@@ -297,18 +263,8 @@ mod turn_loop_and_mana_m1_t6 {
     #[test]
     fn fires_a_start_of_turn_trigger_on_its_controllers_turn_only_6_2() {
         let mut state = playing("own-turn-only", None);
-        put(
-            &mut state,
-            &gravedigger().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            Default::default(),
-        );
-        let buried = new_instance(
-            &mut state,
-            "fx-9",
-            PlayerId::P1,
-            Zone::Graveyard { player: PlayerId::P1 },
-        );
+        put_at(&mut state, &gravedigger().id, slot(P1, Row::Units, 1));
+        let buried = new_instance(&mut state, "fx-9", P1, Zone::Graveyard { player: P1 });
         state.players.p1.graveyard.push(buried.clone());
 
         state = act(&state, json!({ "type": "endTurn", "playerId": "p1" })); // p2's turn starts
@@ -321,18 +277,8 @@ mod turn_loop_and_mana_m1_t6 {
     #[test]
     fn r68_resolves_two_end_of_turn_triggers_on_one_side_in_lane_order() {
         let mut state = playing("r68", None);
-        let first = put(
-            &mut state,
-            &shredder().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            Default::default(),
-        );
-        let second = put(
-            &mut state,
-            &shredder().id,
-            slot(PlayerId::P1, Row::Units, 3),
-            Default::default(),
-        );
+        let first = put_at(&mut state, &shredder().id, slot(P1, Row::Units, 1));
+        let second = put_at(&mut state, &shredder().id, slot(P1, Row::Units, 3));
 
         let nonce = next_nonce();
         let result = reduce(
@@ -358,7 +304,7 @@ mod turn_loop_and_mana_m1_t6 {
         let mut state = playing("r70", None);
         let before = state.players.p1.turn_log.cards_played;
         // An effect's cast from hand: a play at cost 0 (R70).
-        let card = in_hand(&mut state, &hinder().id, PlayerId::P1, 1)[0].clone();
+        let card = in_hand(&mut state, &hinder().id, P1, 1)[0].clone();
         let events = {
             let mut sink = sink_for(&mut state);
             cast_card(&mut sink, &card, CastOptions::default());
@@ -379,10 +325,10 @@ mod turn_loop_and_mana_m1_t6 {
         );
 
         // R2179002: casting a cast-on-draw card is no play, though free too.
-        set_library(&mut state, PlayerId::P1, &[hinder().id, "fx-2".to_string()]);
+        set_library(&mut state, P1, &[hinder().id, "fx-2".to_string()]);
         let events = {
             let mut sink = sink_for(&mut state);
-            jackioh_engine::draw::draw(&mut sink, PlayerId::P1, 1);
+            jackioh_engine::draw::draw(&mut sink, P1, 1);
             sink.events.clone()
         };
         assert_eq!(state.players.p1.turn_log.cards_played, before + 1);
@@ -400,12 +346,7 @@ mod turn_loop_and_mana_m1_t6 {
     #[test]
     fn resets_exertion_at_the_controllers_next_turn_4_1() {
         let mut state = playing("exertion", None);
-        let unit = put(
-            &mut state,
-            "fx-1",
-            slot(PlayerId::P1, Row::Units, 1),
-            Default::default(),
-        );
+        let unit = put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
         state = act(
             &state,
             json!({ "type": "switchPosition", "instanceId": unit.id, "playerId": "p1" }),
@@ -418,7 +359,7 @@ mod turn_loop_and_mana_m1_t6 {
         };
         assert_eq!(top(&state), Some(true));
         assert!(
-            !legal_actions(&state, PlayerId::P1)
+            !legal_actions(&state, P1)
                 .iter()
                 .any(|action| matches!(action, ActionBody::SwitchPosition { .. }))
         );
@@ -626,12 +567,7 @@ fn turn_game(seed: &str) -> GameState {
         &state,
         json!({ "type": "mulligan", "keep": keep, "playerId": "p2" }),
     );
-    put(
-        &mut state,
-        &log_card().id,
-        slot(PlayerId::P1, Row::Backrow, NOTE_LANE),
-        Default::default(),
-    );
+    put_at(&mut state, &log_card().id, slot(P1, Row::Backrow, NOTE_LANE));
     state
 }
 
@@ -650,10 +586,10 @@ fn delay_at_end_of_p1(state: &mut GameState, resume: Resume) -> String {
     let mut sink = sink_for(state);
     schedule_delayed(
         &mut sink,
-        PlayerId::P1,
+        P1,
         DelayedAt {
             phase: Phase::End,
-            player: PlayerId::P1,
+            player: P1,
         },
         resume,
         None,
@@ -688,12 +624,7 @@ mod r62_r113_r117_r126_r127_delayed_continuations_and_the_end_of_turn_2_2_10_6 {
     #[test]
     fn r126_re_enters_a_delayed_continuation_that_lives_in_the_resume_step_table_not_only_a_delayed_hook() {
         let mut state = turn_game("r126-step-table");
-        let scheduler = put(
-            &mut state,
-            &table_card().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        let scheduler = put_at(&mut state, &table_card().id, slot(P1, Row::Backrow, 1));
         // `hook` is the step table, `step` picks the entry.
         delay_at_end_of_p1(
             &mut state,
@@ -746,18 +677,8 @@ mod r62_r113_r117_r126_r127_delayed_continuations_and_the_end_of_turn_2_2_10_6 {
     fn r113_r122_parks_the_rest_of_the_end_of_turn_when_a_delayed_effect_prompts_and_r122s_answer_finishes_it()
      {
         let mut state = turn_game("r113-end-of-turn-remainder");
-        let asking = put(
-            &mut state,
-            &ask_card().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let scheduler = put(
-            &mut state,
-            &table_card().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        let asking = put_at(&mut state, &ask_card().id, slot(P1, Row::Backrow, 1));
+        let scheduler = put_at(&mut state, &table_card().id, slot(P1, Row::Backrow, 2));
         delay_at_end_of_p1(
             &mut state,
             resume(&ask_card().id, "delayed", "", Some(&asking.id), json!({})),
@@ -776,10 +697,7 @@ mod r62_r113_r117_r126_r127_delayed_continuations_and_the_end_of_turn_2_2_10_6 {
 
         let paused = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
 
-        assert_eq!(
-            paused.pending.as_ref().map(|pending| pending.player_id),
-            Some(PlayerId::P1)
-        );
+        assert_eq!(paused.pending.as_ref().map(|pending| pending.player_id), Some(P1));
         assert_eq!(notes(&paused), vec!["ask1"]);
         // Nothing R62 puts after the pause has run: the next entry is due, p1's turn log open, p2's turn
         // unstarted.
@@ -792,7 +710,7 @@ mod r62_r113_r117_r126_r127_delayed_continuations_and_the_end_of_turn_2_2_10_6 {
             vec![second]
         );
         assert_eq!(paused.players.p1.turn_log.unspent_at_end, None);
-        assert_eq!(paused.active, PlayerId::P1);
+        assert_eq!(paused.active, P1);
 
         // R113: the rest of the end of turn is *owed*, as plain JSON.
         let parked = only(&owed_work(&paused, Some(END_OF_TURN_WORK)));
@@ -810,30 +728,15 @@ mod r62_r113_r117_r126_r127_delayed_continuations_and_the_end_of_turn_2_2_10_6 {
         assert!(answered.players.p1.turn_log.unspent_at_end.is_some());
         assert!(answered.work.is_empty());
         assert_eq!(answered.pending, None);
-        assert_eq!(answered.active, PlayerId::P2);
+        assert_eq!(answered.active, P2);
     }
 
     #[test]
     fn r62_finishes_the_end_of_turn_triggers_before_the_turn_ended_event_when_one_of_them_prompts() {
         let mut state = turn_game("r62-trigger-pause");
-        put(
-            &mut state,
-            &ask_hook_card().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        put(
-            &mut state,
-            &second_hook_card().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            Default::default(),
-        );
-        let scheduler = put(
-            &mut state,
-            &table_card().id,
-            slot(PlayerId::P1, Row::Backrow, 3),
-            Default::default(),
-        );
+        put_at(&mut state, &ask_hook_card().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &second_hook_card().id, slot(P1, Row::Backrow, 2));
+        let scheduler = put_at(&mut state, &table_card().id, slot(P1, Row::Backrow, 3));
         delay_at_end_of_p1(
             &mut state,
             resume(
@@ -854,7 +757,7 @@ mod r62_r113_r117_r126_r127_delayed_continuations_and_the_end_of_turn_2_2_10_6 {
         assert_eq!(notes(&paused), vec!["trigger1"]);
         assert!(events_of_type(&ended.events, GameEventType::TurnEnded).is_empty());
         assert_eq!(paused.players.p1.turn_log.unspent_at_end, None);
-        assert_eq!(paused.active, PlayerId::P1);
+        assert_eq!(paused.active, P1);
         assert_eq!(owed_work(&paused, Some(END_OF_TURN_WORK)).len(), 1);
 
         let resumed = answer_result(&paused);
@@ -873,6 +776,6 @@ mod r62_r113_r117_r126_r127_delayed_continuations_and_the_end_of_turn_2_2_10_6 {
         assert!(resumed.state.players.p1.turn_log.unspent_at_end.is_some());
         assert!(resumed.state.delayed.is_empty());
         assert!(resumed.state.work.is_empty());
-        assert_eq!(resumed.state.active, PlayerId::P2);
+        assert_eq!(resumed.state.active, P2);
     }
 }

@@ -73,12 +73,9 @@ pub fn script_v0_3_7b() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const GIANT: &str = "meditative-074";
-    const FILLER: &str = "core-005";
 
     fn hand_cost(s: &Scenario, player: PlayerId) -> i32 {
         let card = s

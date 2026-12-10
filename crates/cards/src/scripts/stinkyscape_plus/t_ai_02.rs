@@ -39,11 +39,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, RADIANT_TOXIC, TOXIC};
-    use crate::{hits, weapon_board};
     use jackioh_engine::query::toxic_on;
-    use jackioh_engine::testkit::*;
-
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     /// A durable Unit: it survives any Toxic's tick.
     const TOUGH: &str = "stand-in (1) 2/30";

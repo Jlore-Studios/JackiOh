@@ -19,25 +19,15 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use crate::def_ids;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
     use std::sync::Arc;
 
     const JUHAN: &str = "classicplus-004";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FIENDER: &str = "core-092";
-    const MENACE: &str = "core-019"; // Midrange Menace: its Radiant face is Immutable
     const MIND_CONTROL: &str = "core-049";
-    const HIT_JOB: &str = "core-016";
     const FILLER: &str = "core-010";
-    const STOCKPILE: &str = "core-005";
 
     const LANE_1: ZoneSlot = ZoneSlot { player: P1, row: Row::Units, lane: 1 };
-
-    use crate::merged;
 
     fn setup(p1: Value, radiant_face: bool, p2: Value) -> Scenario {
         scenario(json!({
@@ -113,14 +103,7 @@ mod tests {
             assert_eq!(s.count("cardPlayed"), 1);
             assert_eq!(s.count("transformed"), 2);
             // The one `summoned` is the played Juhan's own arrival; a copy is made in place, not summoned.
-            let summoned: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Summoned { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let summoned: Vec<String> = collect_events!(s.events(), GameEvent::Summoned { instance_id, .. } => instance_id.clone());
             assert_eq!(summoned, vec![juhan.id.clone()]);
         }
 

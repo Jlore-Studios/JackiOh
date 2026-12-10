@@ -56,14 +56,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{GAIN_BRITTLE_MODE, ID, TRIBUTE_MODE};
-
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MOTHS: &str = "core-009"; // Moths to the Flame: every enemy Unit attacks it at start of turn
 
     const BARRED: &str = "the Gauntlet's Units fight only each other";
 
@@ -137,14 +132,7 @@ mod tests {
             let outer = s.unit_at(P1, 1);
             let middle = s.unit_at(P1, 3);
             s.end_turn();
-            let forced: Vec<String> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::AttackDeclared { attacker_id, forced: true, .. } => Some(attacker_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let forced: Vec<String> = collect_events!(s.last_events(), GameEvent::AttackDeclared { attacker_id, forced: true, .. } => attacker_id.clone());
             assert_eq!(forced, vec![middle.id.clone()]);
             assert!(!forced.contains(&outer.id));
         }

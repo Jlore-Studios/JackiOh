@@ -19,6 +19,11 @@ export function adjustedText(rate: number | null | undefined): string {
   return typeof rate === "number" ? `${(rate * 100).toFixed(1)}%` : "—";
 }
 
+/** R6124000: a card's win rate as the card detail prints it, a whole percent ("54%"). */
+export function winRateText(rate: number): string {
+  return `${Math.round(rate * 100)}%`;
+}
+
 /** R4552001: a card's decisiveness as the plain swing it is, to a tenth of a point ("±14.2%"); "—" when there is none. */
 export function decisivenessText(value: number | null | undefined): string {
   return typeof value === "number" ? `±${(value * 100).toFixed(1)}%` : "—";

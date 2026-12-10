@@ -403,22 +403,15 @@ pub fn script_v0_6_4c() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::subsystems::quests::QuestMemory;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const VANILLA: &str = "core-008";
     const SLIME: &str = "classic-027";
     const RUSHER: &str = "core-011";
     const POINTMASTER: &str = "core-020";
-    const MENACE: &str = "core-019";
     const SILAS: &str = "core-052";
     const BIG: &str = "core-025";
     const BIG_LANE: i32 = 5;
-    const NETHER: &str = "core-088";
     const LAG: &str = "classic-025";
     const LIBRARY: usize = 10;
     const MANA: i32 = 10;
@@ -1119,7 +1112,7 @@ mod tests {
     }
     #[test]
     fn r1884004_fused_onto_a_unit_the_board_holds_at_0_health_it_stays_dead() {
-        const TAOTIE: &str = "meditative-047"; // 饕餮
+        const TAOTIE: &str = "meditative-047";
         const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura: shrinks all Units, more when Embiggened
         let library = vec![MENACE; LIBRARY];
         let mut s = scenario(json!({

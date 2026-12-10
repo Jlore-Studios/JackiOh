@@ -61,16 +61,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ID, LANCER, own_reveal};
-    use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile
     /// A body that outlives the Radiant face's 6.
     const VANILLA: &str = "stand-in (1) 4/10";
-
 
     fn health_of(s: &Scenario, lane: i32) -> i32 {
         unit_view(s.state(), &s.unit_at(PlayerId::P2, lane)).health

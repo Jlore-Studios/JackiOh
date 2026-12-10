@@ -18,6 +18,7 @@ import type {
 
 import { t } from "../i18n/i18n.ts";
 import { messageOf } from "../net/errors.ts";
+import { reportFinishedRun } from "../net/runCounts.ts";
 import { getStored, removeStored, setStored } from "../net/storage.ts";
 import {
   assaultConstants,
@@ -456,8 +457,11 @@ function commitAction(from: Core, action: AssaultAction): Core | string {
     const record = assaultRecord(from.record, reduced.state);
     const records = trimRecords({ ...from.records, [record.date]: record }, from.constants);
     persistRecords(records);
-    if (terminal(reduced.state)) removeStored(ASSAULT_ATTEMPT_KEY);
-    else persistAttempt(file);
+    if (terminal(reduced.state)) {
+      removeStored(ASSAULT_ATTEMPT_KEY);
+      // R6027000: the server counts the finished attempt, if it is awake for this tab.
+      reportFinishedRun({ mode: "assault", floor: reduced.state.level, won: reduced.state.phase === "repelled" });
+    } else persistAttempt(file);
     clearHeld();
     return { ...from, state: reduced.state, file, records, record };
   } catch (cause) {

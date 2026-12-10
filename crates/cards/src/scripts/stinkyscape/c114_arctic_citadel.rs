@@ -55,16 +55,12 @@ pub fn script_before_5382() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
     const TIMMY: &str = "core-011"; // Tempo Timmy: Rush and First Strike.
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const FILLER: &str = "core-005";
 
     fn exiles(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         seeded("s114", radiant, mine, theirs)

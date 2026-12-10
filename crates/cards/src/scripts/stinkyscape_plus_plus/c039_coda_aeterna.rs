@@ -1,4 +1,5 @@
-//! Coda Aeterna (S++ #39, R5687002): Cry exiles your backrow, piles whole; Death wins on an empty side.
+//! SPEC §8.15 S++ #39 Coda Aeterna (R1, R5687002, R384).
+//! Cry exiles your backrow, piles whole; Death wins on an empty side.
 
 use jackioh_engine::effects::exile_all_piles;
 use jackioh_engine::prelude::*;
@@ -61,13 +62,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{def_ids, filler, merged, run_as, scenario};
 
-    const FILLER: &str = "core-005";
     const HIT_JOB: &str = "core-016";
     const FLOOD: &str = "core-017"; // Flood: Bounce all Units.
     const COLLATERAL: &str = "core-034"; // Collateral Damage: Exile a permanent.
@@ -131,7 +129,7 @@ mod tests {
     }
 
     #[test]
-    fn b52_b54_its_faces_are_10_10_and_20_20() {
+    fn its_faces_are_10_10_and_20_20() {
         for (radiant, size) in [(false, 10), (true, 20)] {
             let mut s = against(
                 json!({ "field": [{ "def": ID, "radiant": radiant }] }),
@@ -146,7 +144,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b52_its_cry_exiles_every_card_in_its_controllers_backrow() {
+        fn r5687002_its_cry_exiles_every_card_in_its_controllers_backrow() {
             for radiant in [false, true] {
                 let mut s = casting(radiant, json!({}));
                 assert_eq!(backrow_of(&s, P1).len(), 2);
@@ -161,7 +159,7 @@ mod tests {
         }
 
         #[test]
-        fn b52_the_opponents_backrow_is_untouched() {
+        fn r5687002_the_opponents_backrow_is_untouched() {
             let mut s = casting(false, json!({}));
             s.play(ID, json!({ "zone": 1 }));
             assert_eq!(def_ids(&backrow_of(&s, P2)), [FIELD_SPELL]);
@@ -169,7 +167,7 @@ mod tests {
         }
 
         #[test]
-        fn b52_its_cry_exiles_no_unit_and_not_itself() {
+        fn r5687002_its_cry_exiles_no_unit_and_not_itself() {
             let mut s = casting(false, json!({ "field": [BODY] }));
             s.play(ID, json!({ "zone": 2 }));
             assert_eq!(s.unit_at(P1, 1).def_id, BODY);
@@ -177,7 +175,7 @@ mod tests {
         }
 
         #[test]
-        fn b52_summoned_it_runs_no_cry_and_exiles_nothing() {
+        fn r1_summoned_it_runs_no_cry_and_exiles_nothing() {
             let mut s = casting(false, json!({}));
             run_as(
                 &mut s,
@@ -194,31 +192,31 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b53_destroyed_with_its_hand_deck_and_field_empty_its_controller_wins() {
+        fn r5687002_destroyed_with_its_hand_deck_and_field_empty_its_controller_wins() {
             let s = struck(json!({ "field": [ID] }));
             assert_eq!(winner(&s), Some(Winner::P1));
         }
 
         #[test]
-        fn b53_a_card_in_its_controllers_hand_wins_nothing() {
+        fn r5687002_a_card_in_its_controllers_hand_wins_nothing() {
             let s = struck(json!({ "field": [ID], "hand": [FILLER] }));
             assert_eq!(winner(&s), None);
         }
 
         #[test]
-        fn b53_a_card_in_its_controllers_deck_wins_nothing() {
+        fn r5687002_a_card_in_its_controllers_deck_wins_nothing() {
             let s = struck(json!({ "field": [ID], "library": [FILLER] }));
             assert_eq!(winner(&s), None);
         }
 
         #[test]
-        fn b53_another_unit_on_its_controllers_field_wins_nothing() {
+        fn r5687002_another_unit_on_its_controllers_field_wins_nothing() {
             let s = struck(json!({ "field": [ID, BODY] }));
             assert_eq!(winner(&s), None);
         }
 
         #[test]
-        fn b53_a_card_in_its_controllers_backrow_wins_nothing() {
+        fn r5687002_a_card_in_its_controllers_backrow_wins_nothing() {
             let s = struck(json!({ "field": [ID], "backrow": [{ "def": FIELD_SPELL, "faceUp": true }] }));
             assert_eq!(winner(&s), None);
             let s = struck(json!({ "field": [ID], "backrow": [{ "def": TRAP, "faceUp": false }] }));
@@ -226,13 +224,13 @@ mod tests {
         }
 
         #[test]
-        fn b53_a_dormant_card_is_on_the_field_so_it_wins_nothing() {
+        fn r5687002_a_dormant_card_is_on_the_field_so_it_wins_nothing() {
             let s = struck(json!({ "field": [ID, { "def": BODY, "slumber": { "turns": 2 } }] }));
             assert_eq!(winner(&s), None);
         }
 
         #[test]
-        fn b53_its_last_other_unit_dying_with_it_leaves_the_field_empty_as_the_death_resolves() {
+        fn its_last_other_unit_dying_with_it_leaves_the_field_empty_as_the_death_resolves() {
             let mut s = against(json!({ "field": [ID, BODY] }), json!([NETHER, FILLER]));
             s.play(NETHER, json!({}));
             s.expect_in_zone(ID, "graveyard");
@@ -240,7 +238,7 @@ mod tests {
         }
 
         #[test]
-        fn b53_bounced_it_has_no_death_and_wins_nothing() {
+        fn bounced_it_has_no_death_and_wins_nothing() {
             let mut s = against(json!({ "field": [ID] }), json!([FLOOD, FILLER]));
             s.play(FLOOD, json!({}));
             s.expect_in_zone(ID, "hand");
@@ -248,7 +246,7 @@ mod tests {
         }
 
         #[test]
-        fn b53_exiled_it_has_no_death_and_wins_nothing() {
+        fn exiled_it_has_no_death_and_wins_nothing() {
             let mut s = against(json!({ "field": [ID] }), json!([COLLATERAL, FILLER]));
             let coda = s.card(ID).id.clone();
             s.play(COLLATERAL, pick::targets(pick::id(&coda)));
@@ -273,7 +271,7 @@ mod tests {
         }
 
         #[test]
-        fn b54_radiant_its_activate_destroys_it_and_its_death_wins_on_an_empty_side() {
+        fn r5687002_radiant_its_activate_destroys_it_and_its_death_wins_on_an_empty_side() {
             let mut s = own_turn(json!({ "field": [{ "def": ID, "radiant": true }] }));
             let coda = s.unit_at(P1, 1).id;
             s.activate(coda.as_str(), json!({}));
@@ -282,7 +280,7 @@ mod tests {
         }
 
         #[test]
-        fn b54_radiant_its_activate_with_a_card_in_hand_destroys_it_and_wins_nothing() {
+        fn r5687002_radiant_its_activate_with_a_card_in_hand_destroys_it_and_wins_nothing() {
             let mut s = own_turn(json!({ "field": [{ "def": ID, "radiant": true }], "hand": [FILLER] }));
             let coda = s.unit_at(P1, 1).id;
             s.activate(coda.as_str(), json!({}));
@@ -291,7 +289,7 @@ mod tests {
         }
 
         #[test]
-        fn b54_the_base_face_has_no_activate() {
+        fn r384_the_base_face_has_no_activate() {
             let mut s = own_turn(json!({ "field": [ID], "hand": [FILLER] }));
             let coda = s.unit_at(P1, 1).id;
             assert!(s.activations_of(coda.as_str()).is_empty());
@@ -300,7 +298,7 @@ mod tests {
         }
 
         #[test]
-        fn b54_played_last_its_cry_clears_the_backrow_and_its_activate_wins() {
+        fn r5687002_played_last_its_cry_clears_the_backrow_and_its_activate_wins() {
             let mut s = own_turn(json!({
                 "hand": [{ "def": ID, "radiant": true }],
                 "backrow": [{ "def": FIELD_SPELL, "faceUp": true }],

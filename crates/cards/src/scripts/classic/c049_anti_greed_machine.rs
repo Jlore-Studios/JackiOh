@@ -44,24 +44,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MACHINE: &str = "classic-049";
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const FIENDER: &str = "core-092"; // Felinor Fiender
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
-    const FILLER: &str = "core-010"; // Rapid Replenish
-    const PALANTIR: &str = "classic-004"; // Palantir
-
-    use crate::js;
+    const SUPER_VIRUS: &str = "core-090-1";
+    const FILLER: &str = "core-010";
+    const PALANTIR: &str = "classic-004";
 
     fn of_type(s: &Scenario, kind: &str, player: PlayerId) -> Vec<Value> {
         s.last_events()

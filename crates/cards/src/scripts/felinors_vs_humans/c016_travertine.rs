@@ -41,12 +41,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, STACK};
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{next_turn_of, weapon_board};
-
-    const FILLER: &str = "core-005"; // Stockpile: each side's spare card (§2.5).
     /// FvH #16.2 Living Travertine.
     const GOLEM: &str = "felinorsvshumans-016-2";
 
@@ -124,6 +120,27 @@ mod tests {
             let mut s = holding("fvh016-radiant", true);
             s.play(ID, json!({}));
             assert_eq!(counts(&s, true), vec![2]);
+        }
+
+        #[test]
+        fn r2179001_one_radiant_stack_is_discarded_and_pays_out_at_each_of_your_next_ends_of_turn() {
+            let mut s = holding("fvh016-radiant-payout", true);
+            s.play(ID, json!({ "embiggen": true }));
+            s.end_turn();
+            assert_eq!((stacks(&s).len(), golems(&s)), (5, 1));
+            assert_eq!(s.state().players[P1].market_credits, Some(30));
+            let golem = must(
+                units_on_field_of(s.state(), P1)
+                    .into_iter()
+                    .find(|unit| unit.def_id == GOLEM)
+                    .cloned(),
+                "the Living Travertine",
+            );
+            assert!(golem.radiant, "a Radiant Stack's Living Travertine");
+            next_turn_of(&mut s, P1);
+            s.end_turn();
+            assert_eq!((stacks(&s).len(), golems(&s)), (4, 2));
+            assert_eq!(s.state().players[P1].market_credits, Some(60));
         }
 
         #[test]

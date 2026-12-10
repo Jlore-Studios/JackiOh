@@ -1,10 +1,9 @@
 //! The AI's board evaluation (SPEC §9.9 "Evaluation"; https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B13).
 //!
-//! The weights in AI_EVAL are tuning defaults the builder may change, so nothing here pins a number
-//! `evaluate` returns. What is pinned is the ordering the behavior states: a won game over any
-//! unfinished one over a lost one; more own health, a bigger own board and a smaller enemy board
-//! each strictly better; and a Taunt blocker that absorbs a lethal board strictly better than none.
-//! `face_threat` is pinned exactly where its surface text fixes the arithmetic.
+//! The weights in AI_EVAL are tuning defaults, so nothing here pins a number `evaluate` returns; what is
+//! pinned is the ordering: a won game over an unfinished one over a lost one; more own health, a bigger own
+//! board, a smaller enemy board each strictly better; a Taunt blocker that absorbs a lethal board better
+//! than none. `face_threat` is pinned exactly where its surface text fixes the arithmetic.
 
 use jackioh_ai::{
     AI_EVAL, GREEDY_EVAL, HIDDEN_DEF_ID, NextSwing, Prices, evaluate, face_threat, face_threat_with, redact,
@@ -246,7 +245,6 @@ mod evaluate_the_strength_passs_terms {
         );
     }
 
-    /// The first unit of p1's units lane 1.
     fn first_unit(state: &GameState) -> CardInstance {
         state.players[AI].units[0]
             .as_ref()
@@ -326,8 +324,6 @@ mod evaluate_the_strength_passs_terms {
         assert!(diff > 0.0);
     }
 
-    /// #45 Deft Duelist (4/3, Charge, Deft) on p1's field in Attack and in Defense Position, each
-    /// board with its unit.
     fn duelist() -> ((GameState, CardInstance), (GameState, CardInstance)) {
         let attack = board(json!({ "p1": { "field": ["core-045"] } }));
         let defense = board(json!({ "p1": { "field": [{ "def": "core-045", "position": "DEF" }] } }));
@@ -335,7 +331,6 @@ mod evaluate_the_strength_passs_terms {
         ((attack, atk), (defense, def))
     }
 
-    /// p2's Deft Duelist in Defense Position, p1's board empty.
     fn enemy_duelist_in_defense() -> GameState {
         board(json!({ "p1": {}, "p2": { "field": [{ "def": "core-045", "position": "DEF" }] } }))
     }
@@ -382,7 +377,6 @@ mod evaluate_the_strength_passs_terms {
 mod face_threat_b13 {
     use super::*;
 
-    /// 3 and 7 attack, both in Attack Position (a 4-mana 7/7: Pointmaster is a 6/1 since issue #3136).
     fn enemy() -> Value {
         json!(["core-011", "core-025"])
     }
@@ -402,9 +396,8 @@ mod face_threat_b13 {
         );
     }
 
-    /// Each hit meets the Armor, never the total (10 − 2 = 8): the 3 meets 2 and wears it to 1 (R5183000), so the
-    /// 7 meets 1: 1 + 6 = 7, as the engine deals. `GREEDY_EVAL`, which reads no wear, sets each hit against the
-    /// whole 2: 1 + 5 = 6 (R5228000).
+    /// The 3 wears the Armor to 1 (R5183000), so the 7 meets 1: 1 + 6 = 7, as the engine deals.
+    /// `GREEDY_EVAL`, reading no wear, sets each against the whole 2: 6 (R5228000).
     #[test]
     fn b13_hero_armor_is_subtracted_from_each_hit_not_from_the_total() {
         let state = board(json!({ "p1": { "armor": 2 }, "p2": { "field": enemy() } }));
@@ -467,7 +460,7 @@ mod face_threat_b13 {
 
     #[test]
     fn b13_the_anti_oneshot_cap_applies_to_each_hit_not_to_the_total() {
-        // #73 Anti-oneshot Armor caps each hit on p1's hero at 4 (#2657): 7 becomes 4, 3 stays 3.
+        // #73 Anti-oneshot Armor caps each hit on p1's hero at 4 (#2657): 7 becomes 4.
         let state = board(json!({ "p1": { "backrow": ["core-073"] }, "p2": { "field": enemy() } }));
         assert_eq!(face_threat(&state, PlayerId::P2), 7);
     }
@@ -523,8 +516,7 @@ mod r1224_r1225_credit_line {
 
     #[test]
     fn r1225_a_redacted_face_down_card_lapses_nothing_on_its_controllers_turn() {
-        // Core #41 Sheepish, set face-down: the other seat's redaction (R185) leaves a placeholder
-        // with no definition, which has no text and so no credit line.
+        // Core #41 Sheepish face-down: R185's redaction leaves a placeholder with no text, so no credit line.
         let state = board(json!({ "active": "p1", "p1": { "backrow": ["core-041"] }, "p2": {} }));
         let seen = redact(&state, HUMAN);
         let placeholder = seen.players[AI].backrow[0]
@@ -541,13 +533,10 @@ mod duos_life_r964000 {
     use jackioh_ai::{EvalWeights, evaluate_priced, starting_life};
     use jackioh_engine::testkit::{DUOS_OWN_HEALTH, DUOS_POOL_HEALTH, DuosLife};
 
-    /// What a probed weight adds, so a term that counts moves the score by far more than rounding.
     const PROBE: f64 = 1000.0;
-    /// A turn past AI_EVAL.closing_from, where the closing term counts.
     const CLOSING_TURN: i32 = 20;
 
-    /// `state` with `player` a Duos seat at `own` HP and a `pool` of `cap`, as the engine's `duos_seat`
-    /// sets one up: a spent seat's hero health reads the pool (§13.4).
+    /// `state` with `player` a Duos seat at `own` HP, pool `pool`/`cap`; spent, it reads the pool (§13.4).
     fn in_duos(state: &GameState, player: PlayerId, own: i32, pool: i32, cap: i32, spent: bool) -> GameState {
         let mut out = clone(state);
         out.players[player].hero.health = if spent { pool } else { own };
@@ -560,7 +549,6 @@ mod duos_life_r964000 {
         out
     }
 
-    /// Whether the term `probe` raises counts in AI's score of `state`.
     fn counts(state: &GameState, probe: fn(&mut EvalWeights)) -> bool {
         let mut probed = AI_EVAL;
         probe(&mut probed);
@@ -579,7 +567,6 @@ mod duos_life_r964000 {
         counts(state, |w| w.closing_weight += PROBE)
     }
 
-    /// Three 4-mana 7/7s and Mr. Vanilla 4/4.
     fn board_of_25() -> Value {
         json!({ "field": ["core-025", "core-025", "core-025", "core-008"] })
     }
@@ -657,7 +644,6 @@ mod duos_life_r964000 {
         }
     }
 
-    /// Whether the lethal threat term counts in AI's score of `state` under `prices`.
     fn lethal_threat_priced(state: &GameState, prices: &Prices) -> bool {
         let mut probed = AI_EVAL;
         probed.lethal_threat += PROBE;
@@ -703,7 +689,7 @@ mod banked_state_1086 {
     const KPOP: &str = "core-050"; // (2) Unit 1/1, Cry: Allure an enemy permanent (R437's mark)
     const FULLSEND: &str = "core-078"; // (4) Spell: end of turn, exile your hand (an unmarked delayed effect)
     const RIFT: &str = "meditative-019-1"; // (0) Spell token: take an extra turn after this one (R846)
-    const VANILLA: &str = "core-008"; // (1) Unit 4/4, no keywords
+    const VANILLA: &str = "core-008";
     const PUNISH: &str = "classic-020"; // Field Spell: Activate, a Unit is destroyed at your next turn's start
     const DOOM: &str = "destroy a Unit at the start of your next turn";
     const ROCK: &str = "core-066"; // Unit 10/10 Indestructible
@@ -823,8 +809,8 @@ mod banked_state_1086 {
         assert!(eval(&armed, HUMAN) < eval(&bare, HUMAN));
     }
 
-    /// The Power to Punish's base delayed destroy aimed at p2's `def` in lane 2: the armed state, the
-    /// same state with no delayed effect or mark, and the marked unit.
+    /// The Power to Punish's delayed destroy aimed at p2's `def` in lane 2: armed, same without it, marked
+    /// unit.
     fn punished(def: &str) -> (GameState, GameState, CardInstance) {
         register_cards();
         let mut s = scenario(json!({
@@ -914,10 +900,9 @@ mod banked_state_1086 {
         assert!(eval(&owed, HUMAN) < eval(&none, HUMAN));
     }
 
-    /// #1886: S #4.3 Event Horizon and S #4.1 Farewell, two (4) Terminus Spells Olivian Expanse offers.
+    /// #1886: S #4.3 Event Horizon and S #4.1 Farewell, (4) Terminus Spells Olivian Expanse offers.
     const EVENT_HORIZON: &str = "stinkyscape-004-3";
     const FAREWELL: &str = "stinkyscape-004-1";
-    /// #3116: S #4.4 Last Word, a Trap that owes its turn as it reveals.
     const LAST_WORD: &str = "stinkyscape-004-4";
 
     #[test]
@@ -929,7 +914,6 @@ mod banked_state_1086 {
             AI_EVAL.extra_turn_in_hand * AI_EVAL.extra_turn,
             9,
         );
-        // R185: the enemy's hand is unseen, so an extra-turn card there moves nothing.
         let theirs = board(json!({ "p1": { "hand": [VANILLA] }, "p2": { "hand": [EVENT_HORIZON] } }));
         let ours = board(json!({ "p1": { "hand": [VANILLA] }, "p2": { "hand": [FAREWELL] } }));
         assert_eq!(eval(&theirs, AI), eval(&ours, AI));
@@ -951,7 +935,6 @@ mod banked_state_1086 {
                 "p2": { "hand": [VANILLA] },
             }));
             if def.type_ == CardType::Trap {
-                // S #4.4 Last Word owes its turn as it reveals, on lethal damage; its cast sets it.
                 continue;
             }
             s.play(card, json!({}));
@@ -962,9 +945,8 @@ mod banked_state_1086 {
         }
     }
 
-    /// #3116: the hand price reads the build's list (`jackioh_engine::is_extra_turn_card`), so every card
-    /// whose script owes an extra turn counts its share with no list in the AI's config to join, a Trap
-    /// that owes it on its reveal (S #4.4 Last Word) included, and a card that owes none counts nothing.
+    /// #3116: the hand price reads the build's list (`jackioh_engine::is_extra_turn_card`), a Trap on its
+    /// reveal (S #4.4 Last Word) included; any other card counts none.
     #[test]
     fn r846_every_card_the_build_finds_owing_an_extra_turn_counts_its_share_in_hand() {
         register_cards();
@@ -998,7 +980,6 @@ mod banked_state_1086 {
             3.0 * AI_EVAL.anomaly_miss,
             9,
         );
-        // A miss is silent: the enemy's count is no fact the seat has.
         let mut theirs = clone(&plain);
         theirs.players[HUMAN].anomaly_misses = Some(3);
         assert_eq!(eval(&theirs, AI), eval(&plain, AI));
@@ -1009,8 +990,7 @@ mod banked_state_1086 {
         assert_eq!(greedy(&turn), greedy(&farewell));
     }
 
-    /// #1886: Core #95 Call to Chaos, (4) Spell, whose Radiant face rolls three effects (R423); and
-    /// Core #78 /fullsend, a (4) Spell with no Call to Chaos tag.
+    /// #1886: Core #95 Call to Chaos (4), whose Radiant face rolls three effects (R423); Core #78 /fullsend.
     const CHAOS: &str = "core-095";
 
     #[test]
@@ -1057,7 +1037,6 @@ mod banked_state_1086 {
             AI_EVAL.temporary_discount * (eval(&kept, AI) - eval(&empty, AI)),
             9,
         );
-        // R185: the enemy's hand is unseen, so its Temporary cards move nothing.
         let mut theirs = clone(&kept);
         theirs.players[HUMAN].hand[0]
             .granted_keywords
@@ -1088,22 +1067,20 @@ mod hand_faces_1143 {
 
     const BIG: &str = "core-025"; // (4) Unit 7/7 Armor 7, Radiant 14/14 Armor 7, Reborn
     const LAR: &str = "classicplus-076"; // (1) Unit 1/1, Radiant 2/2: Brother Lar
-    const VANILLA: &str = "core-008"; // (1) Unit 4/4, no keywords
+    const VANILLA: &str = "core-008";
     const STOCKPILE: &str = "core-005"; // (1) Spell on both faces
 
-    /// The same three cards in both hands.
     fn hands() -> GameState {
         board(json!({ "p1": { "hand": [BIG, LAR, STOCKPILE] }, "p2": { "hand": [BIG, LAR, STOCKPILE] } }))
     }
 
-    /// `state` with `player`'s hand card at `index` made Radiant, which swaps its face in hand (R74).
+    /// `state` with `player`'s hand card at `index` made Radiant (R74).
     fn radiant(state: &GameState, player: PlayerId, index: usize) -> GameState {
         let mut out = clone(state);
         out.players[player].hand[index].radiant = true;
         out
     }
 
-    /// `state` with `player`'s hand card at `index` carrying `buffs`, which ride onto the field with it.
     fn buffed(state: &GameState, player: PlayerId, index: usize, buffs: AttackHealth) -> GameState {
         let mut out = clone(state);
         out.players[player].hand[index].buffs = buffs;
@@ -1170,7 +1147,7 @@ mod r844_coming_refreshes_1224 {
     use super::*;
     use jackioh_ai::coming_mana;
 
-    /// `state` with `player`'s next `turns` refreshes lost (R844; 0 covers only the turn it started).
+    /// `state` with `player`'s next `turns` refreshes lost (R844).
     fn losing(state: &GameState, player: PlayerId, turns: i32) -> GameState {
         let mut out = clone(state);
         let side = &mut out.players[player];
@@ -1185,7 +1162,6 @@ mod r844_coming_refreshes_1224 {
         out
     }
 
-    /// The crystals `player`'s refresh gives at `state`, its maximum.
     fn crystals(state: &GameState, player: PlayerId) -> f64 {
         f64::from(state.players[player].mana.max)
     }
@@ -1303,8 +1279,7 @@ mod dormant_cards_1506 {
     use super::*;
     use jackioh_ai::{EvalWeights, redact};
 
-    /// The dormant terms on whatever AI_EVAL holds (#1506's screen and R3695001 decide those), so these tests
-    /// pin the term, not its tuning.
+    /// The dormant terms on whatever AI_EVAL holds (R3695001): the tests pin the term, not its tuning.
     const DORMANT: EvalWeights = EvalWeights {
         dormant_share: 0.5,
         dormant_card: 1.0,
@@ -1312,17 +1287,16 @@ mod dormant_cards_1506 {
     };
 
     const ROCK: &str = "core-066"; // Unit 10/10 Indestructible
-    const VANILLA: &str = "core-008"; // (1) Unit 4/4, no keywords
+    const VANILLA: &str = "core-008";
     const TIMMY: &str = "core-011"; // Unit 3/3 Rush, First Strike: every unit pile's top here
-    const SHEEPISH: &str = "core-041"; // Trap
-    const PAWN: &str = "core-096"; // Trap
+    const SHEEPISH: &str = "core-041";
+    const PAWN: &str = "core-096";
     const WELL: &str = "core-006"; // Field Spell: every backrow pile's top here
 
     fn scored(state: &GameState, w: &EvalWeights) -> f64 {
         evaluate(state, AI, NextSwing::Enemy, w)
     }
 
-    /// `state` with `player`'s lane-1 unit pile cut to its top `keep` cards.
     fn cut(state: &GameState, player: PlayerId, keep: usize) -> GameState {
         let mut out = clone(state);
         if let Some(pile) = out.players[player].units[0].as_mut() {
@@ -1331,7 +1305,6 @@ mod dormant_cards_1506 {
         out
     }
 
-    /// `state` with nothing dormant: every unit pile cut to its top, no backrow pile.
     fn bare(state: &GameState) -> GameState {
         let mut out = clone(state);
         for player in [AI, HUMAN] {
@@ -1410,7 +1383,7 @@ mod dormant_cards_1506 {
             9,
         );
         assert_eq!(scored(&pawn, &DORMANT), scored(&sheepish, &DORMANT));
-        // R447: the seat's view holds a placeholder beneath, and scores alike.
+        // R447: the seat's view holds a placeholder beneath and scores alike.
         assert_eq!(
             scored(&redact(&sheepish, AI), &DORMANT),
             scored(&sheepish, &DORMANT)
@@ -1438,8 +1411,7 @@ mod windfury_1602 {
     use jackioh_ai::{EvalWeights, KeywordWeights};
     use jackioh_engine::testkit::KeywordKind;
 
-    /// #1602's Windfury weight at its start, whatever AI_EVAL holds (its screen decides that), so these
-    /// tests pin the term, not its tuning.
+    /// #1602's Windfury weight at its start, whatever AI_EVAL holds.
     const PRICED: EvalWeights = EvalWeights {
         keyword: KeywordWeights {
             windfury: 1.0,
@@ -1448,7 +1420,6 @@ mod windfury_1602 {
         ..AI_EVAL
     };
 
-    /// The same weights with the term off.
     const UNPRICED: EvalWeights = EvalWeights {
         keyword: KeywordWeights {
             windfury: 0.0,
@@ -1457,19 +1428,17 @@ mod windfury_1602 {
         ..AI_EVAL
     };
 
-    const VANILLA: &str = "core-008"; // (1) Unit 4/4, no keywords
+    const VANILLA: &str = "core-008";
     const PRIME: &str = "meditative-091-1"; // Windfurious Prime: 5/10 Rush, Windfury
 
     fn scored(state: &GameState, w: &EvalWeights) -> f64 {
         evaluate(state, AI, NextSwing::Enemy, w)
     }
 
-    /// A 4/4 on each side.
     fn even() -> GameState {
         board(json!({ "p1": { "field": [VANILLA] }, "p2": { "field": [VANILLA] } }))
     }
 
-    /// `state` with `player`'s lane-1 unit granted Windfury.
     fn windfurious(state: &GameState, player: PlayerId) -> GameState {
         let mut out = clone(state);
         if let Some(unit) = out.players[player].units[0]
@@ -1543,8 +1512,8 @@ mod banked_modifiers_1722 {
     use jackioh_engine::testkit::{AltWinCondition, ModifierExpiry, ModifierKind, PlayerModifier};
 
     const CONTRACT: &str = "classicplus-052"; // (2) Spell: rest of the game, a Jlockeed card each start of your turn
-    const HURRAH: &str = "classic-037"; // Last Hurrah: through v0.6.6h its Radiant face discarded at the end of your next turn
-    const VANILLA: &str = "core-008"; // (1) Unit 4/4, no keywords
+    const HURRAH: &str = "classic-037"; // Last Hurrah (to v0.6.6h: Radiant discarded at your next turn end)
+    const VANILLA: &str = "core-008";
     const FILLER: &str = "core-005";
 
     /// `state` with `kind` held by `player` for the rest of the game (R458).
@@ -1563,12 +1532,10 @@ mod banked_modifiers_1722 {
         ModifierKind::AltWin { condition, threshold }
     }
 
-    /// A 4/4 on each side.
     fn even() -> GameState {
         board(json!({ "p1": { "field": [VANILLA] }, "p2": { "field": [VANILLA] } }))
     }
 
-    /// The AI's state with Classic+ #52's start-of-turn effect held, and the same state without it.
     fn contracted() -> (GameState, GameState) {
         register_cards();
         let mut s = scenario(json!({
@@ -1589,9 +1556,8 @@ mod banked_modifiers_1722 {
         (armed, bare)
     }
 
-    /// The AI's state with Last Hurrah's delayed discard waiting, the same state without it, and that
-    /// one with the AI's hand emptied. Issue #4154 took the discard off the card, so it is played under
-    /// the script kept for v0.6.6h and that version's `discard` (R767000).
+    /// The AI's state with Last Hurrah's delayed discard waiting, the same without it, and with the hand
+    /// emptied; the v0.6.6h script and `discard` play the discard (R767000).
     fn hurrahed() -> (GameState, GameState, GameState) {
         register_cards();
         let mut defs = jackioh_cards::CATALOG.clone();
@@ -1682,7 +1648,7 @@ mod banked_modifiers_1722 {
         );
         assert!(eval(&near, HUMAN) > eval(&far, HUMAN));
         assert!(eval(&far, HUMAN) > eval(&plain, HUMAN));
-        // The seat's own view reads it the same: the condition is public (R169, R185).
+        // The seat's own view reads it alike: the condition is public (R169, R185).
         assert_eq!(eval(&redact(&near, AI), AI), eval(&near, AI));
     }
 
@@ -1778,17 +1744,14 @@ mod r2490000_backrow_unit_priced_once {
     };
 
     const STRATOS: &str = "stinkyscape-068"; // (1) 3/3 Flying, no Cry
-    const VANILLA: &str = "core-008"; // (1) 4/4, no keywords
-    const TIMMY: &str = "core-011"; // Tempo Timmy, the other side's board
+    const VANILLA: &str = "core-008";
+    const TIMMY: &str = "core-011";
     const SHIP: &str = "stinkyscape-t-dormant-starship";
 
     fn scored(state: &GameState, w: &EvalWeights) -> f64 {
         evaluate(state, AI, NextSwing::Enemy, w)
     }
 
-    /// Stratos played by `player` into lane 1, the unit row or, Flying, the backrow, where it
-    /// stands. The other side holds one Timmy, and the player keeps a Vanilla, so the turn never
-    /// auto-ends and the two boards differ only in the row.
     fn stratos(player: PlayerId, backrow: bool) -> GameState {
         register_cards();
         let mut setup = json!({
@@ -1824,10 +1787,8 @@ mod r2490000_backrow_unit_priced_once {
         state
     }
 
-    /// The AI's Dormant Starship waiting on its launch, standing in backrow lane 1. The setup
-    /// cannot place a Unit in the backrow, so the ship is set in the unit row and moved: the
-    /// override stands in for fused stats, since a bare 0/0 would not survive the setup's state
-    /// check.
+    /// The AI's Dormant Starship awaiting launch, in backrow lane 1: the setup cannot place a Unit there, so
+    /// it is set in the unit row and moved (the override stands in for fused stats).
     fn starship_in_backrow() -> GameState {
         let mut state = board(json!({
             "seed": "ai-r2490000-starship",
@@ -1872,12 +1833,8 @@ mod r2490000_backrow_unit_priced_once {
         state
     }
 
-    /// A textless Field Spell of (3), whose price is its cost alone (#3486: Mana Well, which stood here,
-    /// costs (2) since issue #3996).
     const FIELD_SPELL_3: &str = "stand-in (3) Field Spell";
 
-    /// A live backrow on each side on the enemy's turn, so no grade rise is armed: the enemy's
-    /// face-down Sheepish, our face-up Field Spell of (3) and our Combo-Index, raised to grade C (3).
     fn graded_backrow() -> GameState {
         let mut state = board(json!({
             "seed": "ai-r2490000-backrow",
@@ -1905,7 +1862,6 @@ mod r2490000_backrow_unit_priced_once {
         state
     }
 
-    /// `state` with `player`'s backrow `lane` emptied.
     fn without_backrow(state: &GameState, player: PlayerId, lane: usize) -> GameState {
         let mut out = clone(state);
         out.players[player].backrow[lane - 1] = None;
@@ -1954,19 +1910,16 @@ mod r2490000_backrow_unit_priced_once {
         };
         let full = graded_backrow();
         assert_eq!(scored(&full, &AI_EVAL), scored(&full, &OFF));
-        // The enemy's face-down Trap counts its flat price against us.
         assert_close(
             scored(&without_backrow(&full, HUMAN, 1), &AI_EVAL) - scored(&full, &AI_EVAL),
             AI_EVAL.enemy_face_down,
             9,
         );
-        // Our face-up Field Spell counts base plus per-cost of its (3).
         assert_close(
             scored(&full, &AI_EVAL) - scored(&without_backrow(&full, AI, 1), &AI_EVAL),
             AI_EVAL.backrow_base + AI_EVAL.backrow_per_cost * 3.0,
             9,
         );
-        // Combo-Index at grade C counts its backrow price plus two grade steps past E.
         assert_close(
             scored(&full, &AI_EVAL) - scored(&without_backrow(&full, AI, 2), &AI_EVAL),
             AI_EVAL.backrow_base
@@ -1978,8 +1931,6 @@ mod r2490000_backrow_unit_priced_once {
 
     #[test]
     fn r2490000_greedy_eval_and_a_closed_switch_keep_the_backrow_price() {
-        // No direct flag assert: the differential below pins the frozen behavior itself, reading
-        // the backrow price the switch would skip.
         const OFF: EvalWeights = EvalWeights {
             standing_unit_priced_once: false,
             ..AI_EVAL
@@ -1999,7 +1950,6 @@ mod r2490000_backrow_unit_priced_once {
         }
     }
 
-    /// Our Stratos granted Animated, wherever it stands: lane 1 of the unit row or of the backrow.
     fn animate_own_stratos(state: &mut GameState) {
         let id = if state.players[AI].backrow[0].is_some() {
             state.players[AI].backrow[0]
@@ -2034,17 +1984,13 @@ mod r2490000_backrow_unit_priced_once {
             animated_with_stats(&back, card).is_some(),
             "Animated with stats: the triple-count premise"
         );
-        // A diff against the emptied board would also move the face threat, so, as for the plain
-        // Stratos, the pin is equality with the same Animated Unit in the unit row.
         assert_eq!(scored(&back, &AI_EVAL), scored(&front, &AI_EVAL));
     }
 }
 
-/// R3822000: the Burn and Toxic still to come on a unit or a hero (§6.3, R3540001), priced by the ticks
-/// they will deal over `AI_AFFLICTION_TICKS` ticks, a Burn on the first alone since it hits once at the end
-/// of the turn and is gone (R4154000). Mr. Vanilla is a 4/4 and
-/// Reno a 4/6, neither with a keyword, so a unit's worth is `health` a point of health and `attack` a point
-/// of attack, and every tick lands whole.
+/// R3822000: the Burn and Toxic still to come on a unit or a hero (§6.3, R3540001), priced by the ticks they
+/// will deal over `AI_AFFLICTION_TICKS` ticks, a Burn on the first alone (it hits once at the end of the
+/// turn, R4154000). Mr. Vanilla (4/4) and Reno (4/6) have no keyword, so every tick lands whole.
 mod r3822000_burn_and_toxic {
     use super::*;
     use jackioh_ai::{AI_AFFLICTION_TICKS, EvalWeights, kill_worth};
@@ -2057,7 +2003,6 @@ mod r3822000_burn_and_toxic {
         unit_worth(state, card, &AI_EVAL, Prices::NONE)
     }
 
-    /// `card` carrying Burn `burn` and Toxic `toxic`, absent at 0 as the engine stores them.
     fn countered(card: &CardInstance, burn: i32, toxic: i32) -> CardInstance {
         let mut out = card.clone();
         out.counters.burn = (burn > 0).then_some(burn);
@@ -2065,7 +2010,6 @@ mod r3822000_burn_and_toxic {
         out
     }
 
-    /// `state` with `player`'s hero carrying Burn `burn` and Toxic `toxic`.
     fn hero_countered(state: &GameState, player: PlayerId, burn: i32, toxic: i32) -> GameState {
         let mut out = clone(state);
         out.players[player].hero_burn = (burn > 0).then_some(burn);
@@ -2073,19 +2017,16 @@ mod r3822000_burn_and_toxic {
         out
     }
 
-    /// `hero_value` at `life` in a 1v1 game.
     fn hv(life: i32) -> f64 {
         AI_EVAL.hero_health * (f64::from(life) * f64::from(HERO_HEALTH)).sqrt()
     }
 
-    /// The AI's one unit on a board whose p1 field is `field`.
     fn own_unit(field: Value) -> (GameState, CardInstance) {
         let state = board(json!({ "p1": { "field": [field] } }));
         let card = active_units_of(&state, AI)[0].clone();
         (state, card)
     }
 
-    /// Off: the three weights at 0, every other as the AI's.
     const OFF: EvalWeights = EvalWeights {
         unit_affliction: 0.0,
         unit_doomed: 0.0,
@@ -2119,25 +2060,21 @@ mod r3822000_burn_and_toxic {
         let (state, plain) = own_unit(json!({ "def": VANILLA }));
         let (a, d, hp) = (AI_EVAL.unit_affliction, AI_EVAL.unit_doomed, AI_EVAL.health);
         let p = worth(&state, &plain);
-        // Burn 4 deals 4 at the first tick: dead there.
         assert_close(
             worth(&state, &countered(&plain, 4, 0)),
             (p - a * hp * 4.0) * (1.0 - d),
             9,
         );
-        // Toxic 2 deals 2 and 2: dead at the second.
         assert_close(
             worth(&state, &countered(&plain, 0, 2)),
             (p - a * hp * 4.0) * (1.0 - d / 2.0),
             9,
         );
-        // Toxic 1 deals 1 each tick: dead at the fourth.
         assert_close(
             worth(&state, &countered(&plain, 0, 1)),
             (p - a * hp * 4.0) * (1.0 - d / 4.0),
             9,
         );
-        // Burn 2 deals 2 and is gone: the unit lives on 2 points lower.
         assert_close(worth(&state, &countered(&plain, 2, 0)), p - a * hp * 2.0, 9);
         let doomed = worth(&state, &countered(&plain, 4, 0));
         let scorched = worth(&state, &countered(&plain, 2, 0));
@@ -2186,12 +2123,10 @@ mod r3822000_burn_and_toxic {
         let shielded = granted(Keyword::DivineShield);
         let s = worth(&state, &shielded);
         let ds = AI_EVAL.keyword.divine_shield;
-        // R4154000: Burn 4's one hit takes the shield, and the Burn is gone: nothing lands.
         let burning = worth(&state, &countered(&shielded, 4, 0));
         assert_close(burning - s, -a * ds, 9);
         assert!(burning < s, "{burning}: losing the shield cost nothing off {s}");
-        // Toxic 2's first hit takes the shield too, which Toxic never passes: then 2 and 2, dead at the
-        // third.
+        // Toxic 2's first hit takes the shield too (Toxic never passes it): then 2 and 2, dead at the third.
         assert_close(
             worth(&state, &countered(&shielded, 0, 2)),
             (s - a * (ds + hp * 4.0)) * (1.0 - d / 3.0),
@@ -2200,16 +2135,13 @@ mod r3822000_burn_and_toxic {
 
         let armored = granted(Keyword::Armor { n: 3 });
         let s = worth(&state, &armored);
-        // Armor 3 takes Burn 3's one hit whole.
         assert_eq!(worth(&state, &countered(&armored, 3, 0)), s);
-        // Burn 4's one hit lands 1 through it.
         let burning = worth(&state, &countered(&armored, 4, 0));
         assert_close(burning - s, -a * hp * 1.0, 9);
         assert!(
             burning < s,
             "{burning}: the point through Armor cost nothing off {s}"
         );
-        // Toxic pierces it: 1 a tick, dead at the fourth.
         assert_close(
             worth(&state, &countered(&armored, 0, 1)),
             (s - a * hp * 4.0) * (1.0 - d / 4.0),
@@ -2247,8 +2179,7 @@ mod r3822000_burn_and_toxic {
         );
     }
 
-    /// The board the engine ticks: p2's Mr. Vanilla carrying `counters`, both sides with a library and
-    /// R82's automatic turn end off, the AI on turn.
+    /// The board the engine ticks: p2's Mr. Vanilla carrying `counters`, the AI on turn (R82).
     fn ticking(seed: &str, field: Value) -> Scenario {
         register_cards();
         let library = [VANILLA; 6];
@@ -2341,7 +2272,6 @@ mod r3822000_burn_and_toxic {
         let h = AI_EVAL.hero_affliction;
         let state = board(base());
         let base = eval(&state, AI);
-        // Toxic 3 over four turn starts: 12, from 30 to 18.
         let own = base - eval(&hero_countered(&state, AI, 0, 3), AI);
         assert_close(own, h * (hv(30) - hv(18)), 9);
         assert!(own > 0.0, "the own hero's Toxic cost {own}");
@@ -2351,7 +2281,6 @@ mod r3822000_burn_and_toxic {
         let mut armored = clone(&state);
         armored.players[AI].hero.armor = 3;
         let armored_base = eval(&armored, AI);
-        // Armor 3 takes Burn 3's one hit whole; Toxic pierces it.
         assert_eq!(eval(&hero_countered(&armored, AI, 3, 0), AI), armored_base);
         assert_close(
             armored_base - eval(&hero_countered(&armored, AI, 0, 3), AI),
@@ -2359,7 +2288,6 @@ mod r3822000_burn_and_toxic {
             9,
         );
 
-        // At 3 life the ticks take at most 2: the reply plays out a tick that kills.
         let low = with_health(&state, AI, 3);
         let dying = eval(&hero_countered(&low, AI, 0, 5), AI);
         assert_close(eval(&low, AI) - dying, h * (hv(3) - hv(1)), 9);
@@ -2382,8 +2310,7 @@ mod r3822000_burn_and_toxic {
         }
     }
 
-    /// R4065000: the face threat reads the counters too, behind a flag of its own (a unit its first tick
-    /// destroys threatens nothing), so no counter is read with the three weights at 0 and that flag off.
+    /// R4065000: the face threat reads counters behind its own flag: none with the weights at 0 and it off.
     const UNREAD: EvalWeights = EvalWeights {
         affliction_kills_before_swing: false,
         ..OFF

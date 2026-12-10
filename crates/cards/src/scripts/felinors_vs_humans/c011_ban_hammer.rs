@@ -16,14 +16,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     const HOST: &str = "stand-in (1) 3/3";
-    const FILLER: &str = "core-005"; // Stockpile: always playable, so no turn ends by itself.
+    const RADIANT_HOST: &str = "stand-in (1) 3/3 R6/6";
 
     fn holding(radiant: bool, field: Value) -> Scenario {
         scenario(json!({
@@ -85,6 +83,18 @@ mod tests {
             s.expect_stats(&fused, json!({ "attack": 4, "health": 4 }));
             assert!(has(&s, 1, KeywordKind::Poisonous));
             assert!(!has(&s, 1, KeywordKind::Rush));
+        }
+
+        #[test]
+        fn r1086_equipped_onto_a_radiant_unit_it_fuses_its_radiant_line_rush_and_poisonous() {
+            let mut s = holding(true, json!([{ "def": RADIANT_HOST, "radiant": true }]));
+            let host = s.unit_at(P1, 1);
+            s.play(ID, json!({ "zone": 1, "equip": true }));
+            let fused = s.unit_at(P1, 1);
+            assert_eq!(fused.id, host.id, "the host keeps its zone");
+            s.expect_stats(&fused, json!({ "attack": 6 + 2, "health": 6 + 2 }));
+            assert!(has(&s, 1, KeywordKind::Poisonous));
+            assert!(has(&s, 1, KeywordKind::Rush), "the Radiant face's Rush");
         }
 
         #[test]

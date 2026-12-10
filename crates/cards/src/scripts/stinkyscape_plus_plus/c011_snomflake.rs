@@ -12,13 +12,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const FILLER: &str = "core-005";
     const ECLIPSE: &str = "core-035"; // Lunar Eclipse: Deal 3 damage.
     const ONE_ONE: &str = "stand-in (1) 1/1";
 
@@ -53,7 +50,7 @@ mod tests {
     }
 
     #[test]
-    fn b40_its_faces_are_6_6_fragile_and_12_12_fragile_divine_shield() {
+    fn its_faces_are_6_6_fragile_and_12_12_fragile_divine_shield() {
         let (mut s, snom) = facing(false);
         s.expect_stats(snom.as_str(), json!({ "attack": 6, "health": 6 }));
         assert_eq!(keyword_names(&s, &snom), ["Fragile"]);
@@ -66,14 +63,14 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b40_fragile_a_3_damage_hit_destroys_the_6_6() {
+        fn r5236010_fragile_a_3_damage_hit_destroys_the_6_6() {
             let (mut s, snom) = facing(false);
             eclipse(&mut s, &snom);
             s.expect_in_zone(snom.as_str(), "graveyard");
         }
 
         #[test]
-        fn b40_fragile_the_1_damage_strike_of_a_1_1_destroys_it() {
+        fn r5236010_fragile_the_1_damage_strike_of_a_1_1_destroys_it() {
             let (mut s, snom) = facing(false);
             charge(&mut s, &snom);
             s.expect_in_zone(snom.as_str(), "graveyard");
@@ -84,7 +81,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b40_divine_shield_takes_the_first_hit_so_fragile_does_not_destroy_it() {
+        fn r5236010_divine_shield_takes_the_first_hit_so_fragile_does_not_destroy_it() {
             let (mut s, snom) = facing(true);
             eclipse(&mut s, &snom);
             s.expect_in_zone(snom.as_str(), "field");
@@ -97,7 +94,7 @@ mod tests {
         }
 
         #[test]
-        fn b40_a_1_1_attacking_it_only_breaks_its_shield() {
+        fn a_1_1_attacking_it_only_breaks_its_shield() {
             let (mut s, snom) = facing(true);
             charge(&mut s, &snom);
             s.expect_in_zone(snom.as_str(), "field");
@@ -109,7 +106,7 @@ mod tests {
         }
 
         #[test]
-        fn b40_once_its_shield_is_spent_the_next_hit_destroys_it() {
+        fn r5236010_once_its_shield_is_spent_the_next_hit_destroys_it() {
             let (mut s, snom) = facing(true);
             eclipse(&mut s, &snom);
             eclipse(&mut s, &snom);

@@ -2,19 +2,12 @@
 import type { NamedCard } from "./NamedCard";
 import type { RichText } from "./RichText";
 
+export type LogLine = { event: string, 
 /**
- * One line of the log, final and in the reader's words.
- */
-export type LogLine = { 
-/**
- * The event's type (`GameEvent.type`), or `gap`: what a client keys a line's look on.
- */
-event: string, 
-/**
- * The line's words: `full` the plain sentence, `spans` the same words with the glossary term it is about.
+ * The line's words: `full` the plain sentence, `spans` the same with its glossary term.
  */
 text: RichText, 
 /**
- * The card the line is about, if it names one the viewer may read: the card to open on hover or tap.
+ * The card the line is about, if the viewer may read it.
  */
 card?: NamedCard, };

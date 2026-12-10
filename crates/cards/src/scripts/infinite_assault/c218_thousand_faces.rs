@@ -73,15 +73,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const TRAP: &str = "stand-in (1) Trap"; // A textless Trap, so no reveal fires mid-test.
     const JAMMED: &str = "core-036"; // Magic Jammed: destroy a backrow card, lock its zone.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     fn set_id(s: &Scenario) -> String {
         s.state().players[P1]

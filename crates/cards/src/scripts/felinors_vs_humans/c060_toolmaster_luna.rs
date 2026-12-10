@@ -43,11 +43,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{CREATION, CREATION_MODE, CREMATION, CREMATION_MODE, ID};
-    use jackioh_engine::testkit::*;
-
-    use crate::weapon_board;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const FIELD: &str = "stand-in (1) Field Spell";
 
@@ -73,13 +69,7 @@ mod tests {
 
     /// The cards its Cry summoned: Luna's own arrival is a `Summoned` too, left out.
     fn summoned(s: &Scenario) -> Vec<String> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, .. } if def_id != ID => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Summoned { def_id, .. } if def_id != ID => def_id.clone())
     }
 
     #[test]

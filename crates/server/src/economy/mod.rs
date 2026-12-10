@@ -7,15 +7,9 @@
 //! decided in `jackioh_shared` (`economy`, `cosmetics`; #3104): each is `decide(records, inputs, seed, now_ms)
 //! -> outcome` over plain records, and this module reads the records from the store and writes the outcome.
 //!
-//! Its modules: `quests`, the daily quests (§14.9, #1304);
-//! `store`, migration 0045's holdings and ledgers (§14.11) and 0047's practice seeds (§14.8); `grants`, an
-//! outcome's grants written to them (#3104); `rewards`, the
-//! one reward hook (§14.8, #1302); `practice`, a practice claim's check (§14.8, #1303); `packs`, buying and
-//! opening card packs (#1301); `tokens`, the token bars and their tokens (§14.5, #1305); `cosmetic_packs`,
-//! cosmetic packs and the Chase Shard bar (§14.6, #1306); `idempotency`, a spend's `Idempotency-Key`
-//! (§14.11, #2124, R2124000); `spend_slots`, one spend at a time per account (§14.11, #2378, R2378000);
-//! `news`, the news entries and the reward each pays once (§14.13, #2875, R2875000); and `proficiency`,
-//! each card's plays and level, counted with a game's pay (§14.14, #3013, R3013000).
+//! Each module's doc says what it holds: the quests (§14.9), the store (§14.11, §14.8), grants, rewards
+//! (§14.8), practice, packs, tokens (§14.5), cosmetic packs (§14.6), idempotency (R2124000), spend slots
+//! (R2378000), news (R2875000) and proficiency (§14.14, R3013000).
 
 pub mod cosmetic_packs;
 pub mod grants;

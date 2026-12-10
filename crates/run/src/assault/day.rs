@@ -1,5 +1,5 @@
-//! IA1 and IA2: the day's seed and its deal ([[R4579000]], [[R4579001]]). One `Rng` deals the
-//! whole day in level order, so the same date and content deal the same day byte for byte.
+//! IA1 and IA2: the day's seed and its deal ([[R4579000]], [[R4579001]]). One `Rng` deals the whole day in
+//! level order, so the same date and content deal the same day byte for byte.
 
 use crate::assault::{
     AssaultCommander, AssaultContent, AssaultDay, AssaultEscalation, AssaultLevel, AssaultUpgrade,
@@ -14,17 +14,15 @@ use crate::config::{
 use jackioh_engine::config::PERCENT;
 use jackioh_engine::rng::Rng;
 
-/// IA1: the shape a day is written in.
 const DATE_SHAPE: &[u8] = b"YYYY-MM-DD";
-/// IA1: the days of each month, February in a common year (`tests` counts the year from it).
+/// IA1: the days of each month, February in a common year.
 pub(super) const MONTH_DAYS: [u32; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-/// IA1: February's month.
 const FEBRUARY: u32 = 2;
-/// IA1: leap years are divisible by 4, except centuries not divisible by 400.
+/// IA1: leap years divide by 4, except centuries not divisible by 400.
 const LEAP: (u32, u32, u32) = (4, 100, 400);
 
-/// IA1: the day's seed: `assault-YYYY-MM-DD`. Any other date is refused, and only a real Gregorian
-/// date deals ([[R4579002]]).
+/// IA1: the day's seed `assault-YYYY-MM-DD`; any other date is refused, only a real Gregorian date deals
+/// ([[R4579002]]).
 pub fn assault_day_seed(date: &str) -> Result<String, String> {
     let refused = format!("{date:?} is not a day: write it YYYY-MM-DD");
     if date.len() != DATE_SHAPE.len() {
@@ -50,7 +48,6 @@ pub fn assault_day_seed(date: &str) -> Result<String, String> {
     Ok(format!("{ASSAULT_SEED_PREFIX}{date}"))
 }
 
-/// The `ASSAULT_UPGRADES` row of one kind: `(per stack, most stacks, from level, weight)`.
 fn upgrade_row(kind: AssaultUpgradeKind) -> (i32, i32, u8, i32) {
     let (_, per, most, from, weight) = ASSAULT_UPGRADES
         .iter()
@@ -59,7 +56,6 @@ fn upgrade_row(kind: AssaultUpgradeKind) -> (i32, i32, u8, i32) {
     (*per, *most, *from, *weight)
 }
 
-/// The stacks one kind holds.
 fn stacks_of(stacks: &[i32; 9], kind: AssaultUpgradeKind) -> i32 {
     let at = ASSAULT_UPGRADES
         .iter()
@@ -68,19 +64,18 @@ fn stacks_of(stacks: &[i32; 9], kind: AssaultUpgradeKind) -> i32 {
     stacks[at]
 }
 
-/// IA3: what one kind's held stacks add: its stacks times its amount per stack.
 fn held_amount(stacks: &[i32; 9], kind: AssaultUpgradeKind) -> i32 {
     stacks_of(stacks, kind) * upgrade_row(kind).0
 }
 
-/// IA2: whether a normal level tries the card step first: the seed's roll under
-/// `ASSAULT_CARD_STEP_PERCENT` ([[R4579000]]).
+/// IA2: whether a normal level tries the card step first: the seed's roll under `ASSAULT_CARD_STEP_PERCENT`
+/// ([[R4579000]]).
 pub(super) fn card_step_first(rng: &mut Rng) -> bool {
     rng.int(PERCENT) < ASSAULT_CARD_STEP_PERCENT
 }
 
-/// IA2: a card step: up to `ASSAULT_CARD_STEP` slots promoted one rarity, lowest first, never past
-/// the level's ceiling. True when any slot moved.
+/// IA2: a card step: up to `ASSAULT_CARD_STEP` slots promoted one rarity, lowest first, never past the
+/// level's ceiling; true when any slot moved.
 fn card_step(slots: &mut [i32; 5], level: u8) -> bool {
     let mut moved = false;
     for _ in 0..ASSAULT_CARD_STEP {
@@ -94,9 +89,9 @@ fn card_step(slots: &mut [i32; 5], level: u8) -> bool {
     moved
 }
 
-/// IA3: one stack of one upgrade, drawn by weight among the rows allowed at this level that hold
-/// fewer than their most stacks. Bigger Dataset also grows the slots of the rarity holding the
-/// most, the lower on a tie. None when no upgrade is left.
+/// IA3: one stack of one upgrade, drawn by weight among the rows allowed at this level with fewer than
+/// their most stacks. Bigger Dataset also grows the slots of the rarity holding the most, the lower on a
+/// tie. None when no upgrade is left.
 pub(super) fn upgrade_draw(
     slots: &mut [i32; 5],
     stacks: &mut [i32; 9],
@@ -127,8 +122,8 @@ pub(super) fn upgrade_draw(
     Some(kind)
 }
 
-/// IA2: one escalation, trying the card step first when `card_first` and falling back to the
-/// other kind. Nothing when neither can happen.
+/// IA2: one escalation, trying the card step first when `card_first`, else the other kind; nothing when
+/// neither can happen.
 fn escalate(
     slots: &mut [i32; 5],
     stacks: &mut [i32; 9],
@@ -151,25 +146,23 @@ fn escalate(
     None
 }
 
-/// IA4: the index of one doctrine's cards in the buckets.
 fn doctrine_at(content: &AssaultContent, doctrine: &str) -> Option<usize> {
     content.doctrines.iter().position(|row| row.id == doctrine)
 }
 
-/// One card of `buckets[rarity]` not taken yet, drawn by the seed.
 fn draw_from(buckets: &[Vec<usize>], rarity: usize, taken: &[bool], rng: &mut Rng) -> Option<usize> {
     let open: Vec<usize> = buckets[rarity].iter().copied().filter(|at| !taken[*at]).collect();
     rng.pick(&open).copied()
 }
 
-/// IA1, IA2, IA4: the day's deal: a pure function of the date and the content ([[R4579000]],
-/// [[R4579001]]). One `Rng` draws in level order: each rank's Commander first, then each level's
-/// escalations, doctrine, enemy, handicap, deck and marks.
+/// IA1, IA2, IA4: the day's deal, a pure function of the date and content ([[R4579000]], [[R4579001]]). One
+/// `Rng` draws in level order: each rank's Commander first, then each level's escalations, doctrine, enemy,
+/// handicap, deck and marks.
 pub fn assault_day(date: &str, content: &AssaultContent) -> Result<AssaultDay, String> {
     let seed = assault_day_seed(date)?;
     let mut rng = Rng::new(&seed, 0);
 
-    // Each rank's Commander, drawn first so a normal level keeps clear of its neighbours'.
+    // Each rank's Commander, drawn first so a normal level avoids its neighbours'.
     let mut commanders = Vec::new();
     for rank in 1..=ASSAULT_COMMANDER_LEVELS.len() as u8 {
         let drawn: Vec<&AssaultCommander> = content
@@ -183,8 +176,7 @@ pub fn assault_day(date: &str, content: &AssaultContent) -> Result<AssaultDay, S
         commanders.push(commander.clone());
     }
 
-    // Every card that is no Commander's and no token, once per day: each doctrine's, the
-    // neutral cards', and every doctrine's, each split by slot.
+    // Every non-Commander, non-token card, once per day, split by slot: each doctrine's and the neutral.
     let mut by_doctrine: Vec<Vec<Vec<usize>>> = vec![vec![Vec::new(); 5]; content.doctrines.len()];
     let mut neutral: Vec<Vec<usize>> = vec![Vec::new(); 5];
     let mut any: Vec<Vec<usize>> = vec![Vec::new(); 5];
@@ -209,12 +201,9 @@ pub fn assault_day(date: &str, content: &AssaultContent) -> Result<AssaultDay, S
     let mut stacks = [0; 9];
     let mut levels = Vec::new();
     for level in 1..=ASSAULT_LEVELS {
-        // a. Escalations.
         let mut escalations = Vec::new();
         if level == 1 {
-            // The base row alone.
         } else if commander_rank(level).is_some() {
-            // A Commander level takes a card step and `ASSAULT_COMMANDER_UPGRADES` upgrades.
             if let Some(escalation) = escalate(&mut slots, &mut stacks, level, true, &mut rng) {
                 escalations.push(escalation);
             }
@@ -233,8 +222,8 @@ pub fn assault_day(date: &str, content: &AssaultContent) -> Result<AssaultDay, S
             escalations.push(escalation);
         }
 
-        // b. Doctrine: a Commander level takes its Commander's, anywhere else the seed draws one
-        // that is neither the previous level's nor the next level's Commander's.
+        // b. Doctrine: a Commander level takes its Commander's; elsewhere the seed draws one that is neither
+        // the previous level's nor the next level's Commander's.
         let rank = commander_rank(level);
         let doctrine = match rank {
             Some(index) => commanders[index].doctrine.clone(),
@@ -256,7 +245,6 @@ pub fn assault_day(date: &str, content: &AssaultContent) -> Result<AssaultDay, S
             }
         };
 
-        // c. Enemy: the Commander's name, or else one of its doctrine's names.
         let enemy = match rank {
             Some(index) => commanders[index].name.clone(),
             None => {
@@ -273,7 +261,6 @@ pub fn assault_day(date: &str, content: &AssaultContent) -> Result<AssaultDay, S
             }
         };
 
-        // d. Handicap: Easy's resources, then every held stack, then the level's health.
         let mut handicap = ASSAULT_BASE_HANDICAP;
         handicap.extra_opening_cards += held_amount(&stacks, AssaultUpgradeKind::OpeningCards);
         handicap.deck_size = ASSAULT_DECK_SIZE + held_amount(&stacks, AssaultUpgradeKind::DeckSize);
@@ -295,8 +282,8 @@ pub fn assault_day(date: &str, content: &AssaultContent) -> Result<AssaultDay, S
             handicap.fewer_opening_cards = Some(ASSAULT_FEWER_OPENING);
         }
 
-        // e. Deck: the Commander's cards first, each off the lowest slot holding one, then the
-        // remaining slots, rarest first, `ASSAULT_DOCTRINE_SHARE` percent from the doctrine.
+        // e. Deck: the Commander's cards first, each off the lowest slot holding one, then the remaining
+        // slots, rarest first, `ASSAULT_DOCTRINE_SHARE` percent from the doctrine.
         let rarities = slots;
         let mut remaining = slots;
         let mut deck = Vec::new();
@@ -330,9 +317,8 @@ pub fn assault_day(date: &str, content: &AssaultContent) -> Result<AssaultDay, S
         for (position, &rarity) in order.iter().enumerate() {
             let mut filled = None;
             for below in (0..=rarity).rev() {
-                // A doctrine slot reads its doctrine's bucket (any doctrine's when the
-                // doctrine is none), then the neutral cards, then any doctrine; any other
-                // slot reads the neutral cards, then any doctrine.
+                // A doctrine slot reads its doctrine's bucket (any doctrine's when none), then the neutral
+                // cards, then any doctrine; any other slot reads the neutral cards, then any doctrine.
                 let first: &[Vec<usize>] = if doctrine_positions[position] {
                     match &doctrine {
                         Some(id) => match doctrine_at(content, id) {
@@ -368,7 +354,6 @@ pub fn assault_day(date: &str, content: &AssaultContent) -> Result<AssaultDay, S
             deck.push(content.cards[at].id.clone());
         }
 
-        // f. Marks: Radiant's stacks, then Buffed's with its own shuffle, so a card may be both.
         let length = deck.len();
         let radiant = held_amount(&stacks, AssaultUpgradeKind::Radiant)
             .min(length as i32)
@@ -400,7 +385,6 @@ pub fn assault_day(date: &str, content: &AssaultContent) -> Result<AssaultDay, S
             }
         }
 
-        // g. The level, with everything held at it.
         let mut upgrades = Vec::new();
         for (at, (kind, _, _, _, _)) in ASSAULT_UPGRADES.iter().enumerate() {
             if stacks[at] > 0 {

@@ -1,4 +1,5 @@
-//! Moonmelon (S++ #7): adds random Other-Origins cards.
+//! SPEC §8.15 S++ #7 Moonmelon (R380, R4, R65).
+//! Adds random Other-Origins cards.
 
 use jackioh_engine::prelude::*;
 
@@ -30,13 +31,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const FILLER: &str = "core-005";
     const CARDS: usize = 3;
     const DISCOUNT: i32 = 1;
     const SEEDS: usize = 20;
@@ -84,7 +82,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b21_adds_three_random_other_origins_cards_to_the_hand() {
+        fn r380_adds_three_random_other_origins_cards_to_the_hand() {
             for n in 0..SEEDS {
                 let s = cast(&format!("spp-007-base-{n}"), false);
                 let cards = added(&s);
@@ -97,7 +95,7 @@ mod tests {
         }
 
         #[test]
-        fn b21_the_base_face_adds_no_radiant_card_and_no_discount() {
+        fn the_base_face_adds_no_radiant_card_and_no_discount() {
             for n in 0..SEEDS {
                 let s = cast(&format!("spp-007-plain-{n}"), false);
                 for card in nonempty(added(&s), "the added cards") {
@@ -113,14 +111,14 @@ mod tests {
         }
 
         #[test]
-        fn b21_the_cards_go_to_the_casters_hand_never_the_opponents() {
+        fn the_cards_go_to_the_casters_hand_never_the_opponents() {
             let s = cast("spp-007-theirs", false);
             let theirs = crate::def_ids(&s.hand(P2));
             assert_eq!(theirs, [FILLER], "the opponent's hand is untouched");
         }
 
         #[test]
-        fn b21_a_full_hand_burns_the_overflow_and_never_passes_the_cap() {
+        fn r4_a_full_hand_burns_the_overflow_and_never_passes_the_cap() {
             let cap = HAND_CAP as usize;
             let mut s = moonmelon("spp-007-full", false, cap - 1);
             s.play(ID, json!({}));
@@ -135,7 +133,7 @@ mod tests {
         }
 
         #[test]
-        fn b21_reads_its_cards_param() {
+        fn reads_its_cards_param() {
             let mut s = moonmelon("spp-007-param", false, 1);
             set_param(s.card_mut(ID), "cards", 4);
             s.play(ID, json!({}));
@@ -149,7 +147,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b21_adds_three_radiant_other_origins_cards_each_costing_1_less() {
+        fn r65_adds_three_radiant_other_origins_cards_each_costing_1_less() {
             for n in 0..SEEDS {
                 let s = cast(&format!("spp-007-radiant-{n}"), true);
                 let cards = added(&s);
@@ -165,7 +163,7 @@ mod tests {
         }
 
         #[test]
-        fn b21_a_0_cost_card_never_drops_below_0() {
+        fn r65_a_0_cost_card_never_drops_below_0() {
             let mut zeros = 0;
             for n in 0..SEEDS {
                 let s = cast(&format!("spp-007-zero-{n}"), true);
@@ -179,7 +177,7 @@ mod tests {
         }
 
         #[test]
-        fn b21_reads_its_discount_param() {
+        fn reads_its_discount_param() {
             let mut s = moonmelon("spp-007-discount", true, 1);
             set_param(s.card_mut(ID), "discount", 2);
             s.play(ID, json!({}));

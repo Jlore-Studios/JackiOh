@@ -50,13 +50,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const FILLER: &str = "core-005"; // Stockpile
     const TRAP: &str = "stand-in (1) Trap";
     const BODY: &str = "stand-in (1) 1/1";
     const CLOAKING_MODULE: &str = "stinkyscape-177";
@@ -75,6 +70,28 @@ mod tests {
 
     fn prints_piece(def_id: &str) -> bool {
         has_keyword(&crate::card_def(def_id).base.keywords, KeywordKind::StarshipPiece)
+    }
+
+    /// R129: every unit and backrow zone of p1's taken: no hull, no piece drawn.
+    fn fills_no_zone(radiant: bool) {
+        let field = vec![json!(BODY); UNIT_ZONES as usize];
+        let backrow = vec![json!({ "def": TRAP, "faceUp": false }); BACKROW_ZONES as usize];
+        let mut s = scenario(json!({
+            "seed": "starflight-full",
+            "p1": {
+                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "field": field,
+                "backrow": backrow,
+                "library": filler(4),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "library": filler(4) },
+        }));
+        let before = s.state().rng_cursor;
+        s.play(ID, json!({}));
+        assert!(dormant_starship_of(s.state(), P1).is_none());
+        assert_eq!(s.state().rng_cursor, before);
+        s.expect_in_zone(ID, "graveyard");
     }
 
     mod base {
@@ -137,18 +154,7 @@ mod tests {
 
         #[test]
         fn r129_with_no_open_zone_it_summons_nothing_and_draws_nothing() {
-            let field = vec![json!(BODY); UNIT_ZONES as usize];
-            let backrow = vec![json!({ "def": TRAP, "faceUp": false }); BACKROW_ZONES as usize];
-            let mut s = scenario(json!({
-                "seed": "starflight-full",
-                "p1": { "hand": [ID, FILLER], "field": field, "backrow": backrow, "library": filler(4), "mana": 10 },
-                "p2": { "hand": [FILLER], "library": filler(4) },
-            }));
-            let before = s.state().rng_cursor;
-            s.play(ID, json!({}));
-            assert!(dormant_starship_of(s.state(), P1).is_none());
-            assert_eq!(s.state().rng_cursor, before);
-            s.expect_in_zone(ID, "graveyard");
+            fills_no_zone(false);
         }
 
         #[test]
@@ -162,6 +168,11 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r129_with_no_open_zone_it_summons_nothing_and_draws_nothing() {
+            fills_no_zone(true);
+        }
 
         #[test]
         fn r5253000_the_pieces_fused_are_radiant() {

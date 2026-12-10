@@ -69,12 +69,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const BODY: &str = "stand-in (1) 1/9";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7";
@@ -113,6 +108,31 @@ mod tests {
         for unit in units {
             s.expect_stats(&unit, json!({ "health": 9 - splash }));
         }
+    }
+
+    /// §4.4: p1's Unit has Spell Damage +1, which adds to every hit.
+    fn swiped_with_spell_damage(radiant: bool, amount: i32, splash: i32) {
+        let mut s = board(radiant, 0);
+        let (left, chosen, mine) = (s.unit_at(P2, 1), s.unit_at(P2, 2), s.unit_at(P1, 1));
+        s.card_mut(&mine)
+            .granted_keywords
+            .push(Keyword::SpellDamage { n: 1 });
+
+        s.play(ID, pick::targets(pick::instance(&chosen)));
+
+        if amount + 1 >= 9 {
+            s.expect_in_zone(&chosen, "graveyard");
+        } else {
+            s.expect_stats(&chosen, json!({ "health": 9 - amount - 1 }));
+        }
+        s.expect_stats(&left, json!({ "health": 9 - splash - 1 }));
+        s.expect_health(P2, HERO_HEALTH - splash - 1);
+    }
+
+    #[test]
+    fn spell_damage_adds_to_each_hit() {
+        swiped_with_spell_damage(false, 4, 1);
+        swiped_with_spell_damage(true, 8, 2);
     }
 
     mod base {
@@ -163,6 +183,21 @@ mod tests {
         #[test]
         fn r81_aimed_at_the_enemy_hero_it_hits_it_once_for_8() {
             swiped_at_the_hero(true, 8, 2);
+        }
+
+        #[test]
+        fn r346_its_pierce_skips_the_enemy_heros_armor_and_a_units_on_the_splash() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": ID, "radiant": true }, FILLER] },
+                "p2": { "hand": [FILLER], "field": [BODY, ARMORED], "armor": 5 },
+            }));
+            let (chosen, armored) = (s.unit_at(P2, 1), s.unit_at(P2, 2));
+
+            s.play(ID, pick::targets(pick::instance(&chosen)));
+
+            s.expect_stats(&armored, json!({ "health": 7 - 2 }));
+            s.expect_health(P2, HERO_HEALTH - 2);
+            assert_eq!(hero_of(s.state(), P2).armor, 5, "the Armor is untouched");
         }
     }
 }

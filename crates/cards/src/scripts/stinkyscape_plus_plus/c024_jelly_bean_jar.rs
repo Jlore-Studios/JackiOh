@@ -1,4 +1,5 @@
-//! Jelly Bean Jar (S++ #24): casts a Jelly Bean each turn.
+//! SPEC §8.15 S++ #24 Jelly Bean Jar (R62, R380, R656, R387).
+//! Casts a Jelly Bean each turn.
 
 use jackioh_engine::prelude::*;
 
@@ -28,14 +29,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     const UNIT: &str = "stand-in (1) 2/2";
-    const FILLER: &str = "core-005";
     const SEEDS: usize = 8;
 
     fn table(seed: &str, radiant: bool, played: bool) -> Scenario {
@@ -106,7 +104,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b33_at_the_start_of_your_turn_it_casts_a_random_jelly_bean() {
+        fn r62_at_the_start_of_your_turn_it_casts_a_random_jelly_bean() {
             for n in 0..SEEDS {
                 let mut s = table(&format!("spp-024-{n}"), false, false);
                 let (_, def_id) = one_bean_at_your_turn_start(&mut s);
@@ -118,7 +116,7 @@ mod tests {
         }
 
         #[test]
-        fn b33_never_a_token_jelly_bean_nor_one_of_a_held_set() {
+        fn r380_never_a_token_jelly_bean_nor_one_of_a_held_set() {
             for n in 0..SEEDS {
                 let mut s = table(&format!("spp-024-pool-{n}"), false, false);
                 let (_, def_id) = one_bean_at_your_turn_start(&mut s);
@@ -131,7 +129,7 @@ mod tests {
         }
 
         #[test]
-        fn b33_its_targets_are_helpful_so_no_enemy_card_is_made_radiant() {
+        fn r656_its_targets_are_helpful_so_no_enemy_card_is_made_radiant() {
             for n in 0..SEEDS {
                 let mut s = table(&format!("spp-024-help-{n}"), false, false);
                 one_bean_at_your_turn_start(&mut s);
@@ -141,7 +139,7 @@ mod tests {
         }
 
         #[test]
-        fn b33_it_casts_nothing_at_the_start_of_the_opponents_turn() {
+        fn r62_it_casts_nothing_at_the_start_of_the_opponents_turn() {
             let mut s = table("spp-024-theirs", false, false);
             s.end_turn();
             assert_eq!(s.state().active, P2);
@@ -149,7 +147,7 @@ mod tests {
         }
 
         #[test]
-        fn b33_played_it_casts_nothing_until_the_start_of_your_next_turn() {
+        fn r62_played_it_casts_nothing_until_the_start_of_your_next_turn() {
             let mut s = table("spp-024-played", false, true);
             s.play(ID, json!({}));
             assert!(beans_cast(&s).is_empty(), "nothing as it is played");
@@ -160,7 +158,7 @@ mod tests {
         }
 
         #[test]
-        fn b33_the_base_face_casts_a_jelly_bean_that_is_not_radiant() {
+        fn the_base_face_casts_a_jelly_bean_that_is_not_radiant() {
             for n in 0..SEEDS {
                 let mut s = table(&format!("spp-024-plain-{n}"), false, false);
                 let (instance_id, def_id) = one_bean_at_your_turn_start(&mut s);
@@ -173,7 +171,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b33_it_casts_a_radiant_jelly_bean() {
+        fn it_casts_a_radiant_jelly_bean() {
             for n in 0..SEEDS {
                 let mut s = table(&format!("spp-024-radiant-{n}"), true, false);
                 let (instance_id, def_id) = one_bean_at_your_turn_start(&mut s);
@@ -186,7 +184,7 @@ mod tests {
         }
 
         #[test]
-        fn b33_its_targets_are_helpful_too() {
+        fn r656_its_targets_are_helpful_too() {
             for n in 0..SEEDS {
                 let mut s = table(&format!("spp-024-radiant-help-{n}"), true, false);
                 one_bean_at_your_turn_start(&mut s);

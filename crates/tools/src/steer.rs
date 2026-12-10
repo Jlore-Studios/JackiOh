@@ -1,26 +1,18 @@
-//! The golden recorder's steered policy (R3935001, amending R1365000): a recorded game whose first
-//! forced card is played the way its change shows, so stage 2 of `classify` can see a change that
-//! only another card brings out.
-//!
-//! The random policy (§10.7) seldom plays an Embiggened Wall and then a card that sets or Buffs it, so
-//! 40 forced games never showed a change to how the Walls take a Set stats or a Buff. A steer is a list
-//! of card ids, the **subject** first and the cards that act on it after. A seat holding the subject
-//! plays it, at its embiggen price when it has one, and ends its turn while it cannot pay for it, up
-//! to `STEER_HOLD_TURNS`, so nothing goes ahead of it. Once the subject stands on its field the seat
-//! plays the cards that act on it, in the order given, each aimed at the subject when its plays
-//! name targets. Nothing else changes: every other action is the policy's, the
-//! steer takes no draw of its own, and the recorded file replays on any build like any other
-//! (`golden check --file`).
+//! The golden recorder's steered policy (R3935001, amending R1365000): a recorded game whose first forced
+//! card is played the way its change shows, so stage 2 of `classify` can see a change that only another
+//! card brings out. The random policy (§10.7) seldom plays an Embiggened Wall and then a card that sets or
+//! Buffs it. A steer is a list of card ids, the **subject** first and the cards that act on it after. A seat
+//! holding the subject plays it, at its embiggen price when it has one, and ends its turn while it cannot
+//! pay for it, up to `STEER_HOLD_TURNS`. Once the subject stands the seat plays the cards that act on it, in
+//! order, each aimed at the subject when its plays name targets. Every other action is the policy's, the
+//! steer takes no draw of its own, and the recorded file replays on any build (`golden check --file`).
 
 use jackioh_engine::catalog::def_of;
 use jackioh_engine::subsystems::{PolicyOptions, policy_actions};
 use jackioh_engine::{ActionBody, CardCost, GameState, PlayerId, Selection, active_units_of, find_instance};
 
-/// R3935001: the turn after which a seat stops holding its cards back for an earlier steered card it
-/// cannot play, so a card nothing lets it play never stalls the game (the cap is `STEP_CAP` anyway).
 pub(crate) const STEER_HOLD_TURNS: i32 = 12;
 
-/// Whether `action` is a play naming, among its `targets`, an instance of the card `subject`.
 fn aims_at(action: &ActionBody, state: &GameState, subject: &str) -> bool {
     let ActionBody::Play {
         targets: Some(targets),
@@ -35,8 +27,6 @@ fn aims_at(action: &ActionBody, state: &GameState, subject: &str) -> bool {
     })
 }
 
-/// The action `player` takes by `steer` (the subject first, then the cards that act on it), or `None`
-/// when the policy chooses: no steered card is held, a prompt is open, or the hold is over.
 pub(crate) fn steered_action(state: &GameState, player: PlayerId, steer: &[String]) -> Option<ActionBody> {
     let subject = steer.first()?;
     let hand = &state.players[player].hand;
@@ -50,7 +40,6 @@ pub(crate) fn steered_action(state: &GameState, player: PlayerId, steer: &[Strin
             .filter(|card| &card.def_id == id)
             .map(|card| card.id.as_str())
             .collect();
-        // The cards that act on the subject wait for it to stand, so none is spent before it.
         if held.is_empty() || (id != subject && !standing) {
             continue;
         }
@@ -70,7 +59,6 @@ pub(crate) fn steered_action(state: &GameState, player: PlayerId, steer: &[Strin
                 });
             }
         } else {
-            // A play aimed at the subject, else any.
             if candidates.iter().any(|action| aims_at(action, state, subject)) {
                 candidates.retain(|action| aims_at(action, state, subject));
             }
@@ -78,13 +66,9 @@ pub(crate) fn steered_action(state: &GameState, player: PlayerId, steer: &[Strin
         if let Some(play) = candidates.first() {
             return Some((*play).clone());
         }
-        // A card that acts on the subject and has no play now, such as a Spell with no target it may
-        // take, holds nothing back.
         if id != subject {
             continue;
         }
-        // The subject is held and not yet playable: nothing later goes first, so the seat waits for
-        // its mana.
         if state.turn <= STEER_HOLD_TURNS {
             return legal
                 .into_iter()
@@ -109,8 +93,6 @@ mod tests {
     const SETTER: &str = "meditativeplus-021";
     const BUFFER: &str = "classicplus-071";
 
-    /// What the steered games of seeds 1 to 40 played, in order: each play of a steered card with its
-    /// card and whether it was embiggened, read by folding the recorded actions on this build.
     fn steered_plays() -> Vec<Vec<(String, bool)>> {
         jackioh_cards::register_all();
         let ids: Vec<String> = [WALL, SETTER, BUFFER].map(String::from).to_vec();
@@ -147,7 +129,6 @@ mod tests {
     #[test]
     fn r3935001_a_steered_game_plays_the_wall_embiggened_and_then_the_cards_that_act_on_it() {
         let games = steered_plays();
-        // The seats play the Wall at its embiggen price and the cards that act on it after it.
         let embiggened = games
             .iter()
             .flatten()

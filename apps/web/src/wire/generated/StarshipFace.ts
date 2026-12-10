@@ -2,11 +2,4 @@
 import type { GlossaryEntry } from "./GlossaryEntry";
 import type { StarshipPieceRef } from "./StarshipPieceRef";
 
-/**
- * R1852005, R2249000: a Starship's pieces on the face shown.
- */
-export type StarshipFace = { pieces: number, launched: boolean, list: Array<StarshipPieceRef>, 
-/**
- * The glossary entry the pieces list's head names (the Starship keyword).
- */
-term: GlossaryEntry | null, };
+export type StarshipFace = { pieces: number, launched: boolean, list: Array<StarshipPieceRef>, term: GlossaryEntry | null, };

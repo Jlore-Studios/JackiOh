@@ -87,14 +87,8 @@ mod tests {
     use super::{HIT, ID, RADIANT_SIDES, script_v0_6_3b};
     use crate::scripts::stinkyscape::c004_olivian_expanse::TERMINUS_CARDS_V0_6_3B;
     use jackioh_engine::rng::Rng;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
     use jackioh_engine::zones::move_to_zone;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
 
     fn board_with(seed: &str, radiant: bool, fillers: usize) -> Scenario {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];

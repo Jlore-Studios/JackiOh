@@ -69,6 +69,9 @@ fn damage_flags(args: &DamageFlagArgs) -> DamageFlags {
         via: None,
         // R3554007: an effect's own hit is never a chain's.
         chain_hit: false,
+        // R5865000: an effect's hit rolls by its source's Crit, as any hit.
+        crit: None,
+        crit_rolled: false,
     }
 }
 

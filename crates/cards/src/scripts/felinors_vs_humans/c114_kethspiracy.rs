@@ -73,19 +73,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const KEEPER: &str = "stand-in (0) 1/1"; // a play always open, so no turn ends by itself
     const VANILLA: &str = "core-008"; // Mr. Vanilla: a Human
     const POINTMASTER: &str = "core-020"; // Pointmaster: a Human
     const FANATIC: &str = "core-050"; // K-Pop Fanatic: a Human
-    const FELINORS: &str = "core-012"; // Duplicating Felinors: a Felinor
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell, no tribe
     const PLAIN: &str = "stand-in (1) 2/2"; // no tribe
 
     /// R1846000's counts as read here: the tribesmen but K-Pop Fanatic are Simple, and so are plain cards.
@@ -159,6 +152,92 @@ mod tests {
         assert!(!is_piece(&s, &theirs), "the opponent's Human is not the caster's");
     }
 
+    /// A fused card has no level, so it is never simple: it gains no Starship Piece (nor, Radiant, a discount).
+    fn a_fused_card_never_gains_it(radiant: bool) {
+        let mut s = scenario(json!({
+            "seed": "kethspiracy-fused",
+            "p1": {
+                "hand": [{ "def": ID, "radiant": radiant }, KEEPER],
+                "field": [
+                    { "def": VANILLA, "lane": 1 },
+                    { "def": VANILLA, "lane": 2 },
+                    { "def": VANILLA, "lane": 3 },
+                ],
+                "library": crate::filler(4),
+            },
+            "p2": { "hand": [KEEPER], "library": crate::filler(4) },
+        }));
+        let into = s.unit(P1, 1).expect("a Vanilla to fuse onto");
+        let ingredient = s.unit(P1, 2).expect("a Vanilla to fuse in");
+        let mut rng = Rng::new(&s.state().seed.clone(), s.state().rng_cursor);
+        let mut events: Vec<GameEvent> = Vec::new();
+        let fused = {
+            let mut sink = EngineSink::new(s.state_mut(), &mut events, &mut rng);
+            let args = json!({ "ingredients": [ingredient], "target": into });
+            subsystems::fuse::fuse(&mut sink, json_as(args))
+        }
+        .expect("the two Vanillas fuse");
+        code_lines();
+        assert_eq!(complexity_of(&fused.def_id), None, "a fused card has no level");
+        assert!(
+            tags_of(s.state(), &fused).contains(&Tag::Human),
+            "the fused card keeps the Human tag union: only the missing level keeps it out"
+        );
+        s.play(ID, json!({}));
+        assert!(!is_piece(&s, &fused), "the fused Human gains no Starship Piece");
+        assert_eq!(s.card(&fused).cost_mod, 0, "and no discount");
+        let plain = s.unit(P1, 3).expect("the unfused Vanilla");
+        assert!(is_piece(&s, &plain), "a plain Vanilla still does");
+        let discount = if radiant {
+            must(param_decl_of(s.state(), ID, "discount"), "the discount").radiant
+        } else {
+            0
+        };
+        assert_eq!(s.card(&plain).cost_mod, -discount);
+    }
+
+    /// A Human-tagged simple Spell is no permanent card, and a card already a Starship Piece is not reached:
+    /// neither gains a piece (nor, Radiant, a discount).
+    fn passes_by_a_spell_and_a_piece(radiant: bool) {
+        let mut s = scenario(json!({
+            "seed": "kethspiracy-passed",
+            "p1": {
+                "hand": [{ "def": ID, "radiant": radiant }, STOCKPILE, POINTMASTER, KEEPER],
+                "field": [{ "def": VANILLA, "lane": 1 }],
+                "library": crate::filler(4),
+            },
+            "p2": { "hand": [KEEPER], "library": crate::filler(4) },
+        }));
+        let spell = must(p1_cards(&s, "hand", STOCKPILE).pop(), "Stockpile in hand");
+        s.card_mut(&spell).granted_tags = Some(vec![Tag::Human]);
+        let piece = s.unit_at(P1, 1);
+        s.card_mut(&piece).granted_keywords.push(Keyword::StarshipPiece);
+        code_lines();
+        assert!(
+            tags_of(s.state(), s.card(&spell)).contains(&Tag::Human),
+            "a Human Spell"
+        );
+        assert_eq!(
+            complexity_of(STOCKPILE),
+            Some(Complexity::Simple),
+            "and a simple one"
+        );
+        s.play(ID, json!({}));
+        assert!(!is_piece(&s, &spell), "the Spell is passed by");
+        assert_eq!(s.card(&spell).cost_mod, 0);
+        let grants = s
+            .card(&piece)
+            .granted_keywords
+            .iter()
+            .filter(|keyword| **keyword == Keyword::StarshipPiece)
+            .count();
+        assert_eq!(grants, 1, "the piece is not given it again");
+        assert_eq!(s.card(&piece).cost_mod, 0, "nor discounted");
+        for card in nonempty(p1_cards(&s, "hand", POINTMASTER), "Pointmaster in hand") {
+            assert!(is_piece(&s, &card), "a simple Human Unit beside them is reached");
+        }
+    }
+
     mod base {
         use super::*;
 
@@ -186,39 +265,12 @@ mod tests {
 
         #[test]
         fn r5559000_a_fused_card_never_gains_it() {
-            let mut s = scenario(json!({
-                "seed": "kethspiracy-fused",
-                "p1": {
-                    "hand": [{ "def": ID }, KEEPER],
-                    "field": [
-                        { "def": VANILLA, "lane": 1 },
-                        { "def": VANILLA, "lane": 2 },
-                        { "def": VANILLA, "lane": 3 },
-                    ],
-                    "library": crate::filler(4),
-                },
-                "p2": { "hand": [KEEPER], "library": crate::filler(4) },
-            }));
-            let into = s.unit(P1, 1).expect("a Vanilla to fuse onto");
-            let ingredient = s.unit(P1, 2).expect("a Vanilla to fuse in");
-            let mut rng = Rng::new(&s.state().seed.clone(), s.state().rng_cursor);
-            let mut events: Vec<GameEvent> = Vec::new();
-            let fused = {
-                let mut sink = EngineSink::new(s.state_mut(), &mut events, &mut rng);
-                let args = json!({ "ingredients": [ingredient], "target": into });
-                subsystems::fuse::fuse(&mut sink, json_as(args))
-            }
-            .expect("the two Vanillas fuse");
-            code_lines();
-            assert_eq!(complexity_of(&fused.def_id), None, "a fused card has no level");
-            assert!(
-                tags_of(s.state(), &fused).contains(&Tag::Human),
-                "the fused card keeps the Human tag union: only the missing level keeps it out"
-            );
-            s.play(ID, json!({}));
-            assert!(!is_piece(&s, &fused), "the fused Human gains no Starship Piece");
-            let plain = s.unit(P1, 3).expect("the unfused Vanilla");
-            assert!(is_piece(&s, &plain), "a plain Vanilla still does");
+            a_fused_card_never_gains_it(false);
+        }
+
+        #[test]
+        fn a_tagged_simple_spell_and_a_card_already_a_piece_are_passed_by() {
+            passes_by_a_spell_and_a_piece(false);
         }
 
         #[test]
@@ -255,6 +307,53 @@ mod tests {
         #[test]
         fn r5261002_every_simple_human_and_felinor_card_of_yours_gains_starship_piece() {
             gives_starship_piece(true);
+        }
+
+        #[test]
+        fn r5559000_a_fused_card_never_gains_it() {
+            a_fused_card_never_gains_it(true);
+        }
+
+        #[test]
+        fn a_tagged_simple_spell_and_a_card_already_a_piece_are_passed_by() {
+            passes_by_a_spell_and_a_piece(true);
+        }
+
+        #[test]
+        fn r766_a_field_card_s_discount_rides_it_back_to_the_hand() {
+            let mut s = scenario(json!({
+                "seed": "kethspiracy-rides",
+                "p1": {
+                    "hand": [{ "def": ID, "radiant": true }, KEEPER],
+                    "field": [{ "def": POINTMASTER, "lane": 1 }],
+                    "library": crate::filler(4),
+                },
+                "p2": { "hand": [KEEPER], "library": crate::filler(4) },
+            }));
+            code_lines();
+            s.play(ID, json!({}));
+            let discount = must(param_decl_of(s.state(), ID, "discount"), "the declared discount").radiant;
+            let pointmaster = s.unit_at(P1, 1);
+            assert_eq!(
+                pointmaster.cost_mod, -discount,
+                "the discount rides the field card"
+            );
+            let back = BounceArgs {
+                target: TargetSpec::Instance {
+                    instance_id: pointmaster.id.clone(),
+                },
+                cost_mod: None,
+                cost_mod_up_to: None,
+            };
+            run_as(&mut s, jackioh_engine::effects::bounce(back), P1);
+            s.expect_in_zone(&pointmaster, "hand");
+            let printed = query_cost(def_of(Some(s.state()), POINTMASTER));
+            let held = s.card(&pointmaster);
+            assert_eq!(
+                effective_cost(s.state(), held, Default::default()),
+                (printed - discount).max(0),
+                "it shows in hand"
+            );
         }
 
         #[test]

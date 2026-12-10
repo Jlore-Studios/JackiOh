@@ -56,28 +56,14 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::{CastNewArgs, cast_new};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const LOCKDOWN: &str = "classic-084";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const TOKEN_MAKER: &str = "core-015"; // Me and Mr Token
-    const DEFENDER: &str = "core-003"; // Right-house defender: Reborn
-    const CALL_TO_ARMS: &str = "core-069"; // Call to Arms
-    const HIT_JOB: &str = "core-016";
-    const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed
-    const COLLATERAL: &str = "core-034"; // Collateral Damage
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
-    const STOCKPILE: &str = "core-005";
+    const TOKEN_MAKER: &str = "core-015";
+    const CALL_TO_ARMS: &str = "core-069";
+    const MAGIC_JAMMED: &str = "core-036";
     const TIMMY: &str = "core-011";
-    const GRAND_COUNTERSPELL: &str = "classic-072"; // Grand Counterspell
-
-    use crate::scenario;
-
-    use crate::js;
+    const GRAND_COUNTERSPELL: &str = "classic-072";
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": spare_library() })
@@ -112,13 +98,7 @@ mod tests {
     }
 
     fn lock_events(s: &Scenario) -> Vec<String> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Locked { player, row, lane } => Some(format!("{player} {row} {lane}")),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Locked { player, row, lane } => format!("{player} {row} {lane}"))
     }
 
     fn fixture(s: &mut Scenario, id: &str, type_: CardType, script: Script) -> String {

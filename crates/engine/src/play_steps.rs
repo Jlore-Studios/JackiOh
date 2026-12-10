@@ -380,6 +380,9 @@ pub struct PlayRun {
     /// R3920001: a deck cast (`deck_cast.rs`), as a cast on draw.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from_deck: Option<bool>,
+    /// R5865010: a Cast on Discard (`discard_cast.rs`), as a cast on draw.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_discard: Option<bool>,
     /// R5237005: `cardPlayed.fromHand`; only with a Felinors vs Humans card (`recursion_log::fvh_kept`, D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from_hand: Option<crate::wire::HandPlace>,
@@ -465,6 +468,7 @@ fn blank_run(instance_id: String, def_id: String, player: PlayerId) -> PlayRun {
         replaced: None,
         drawn_as: None,
         from_deck: None,
+        from_discard: None,
         from_hand: None,
         copied: None,
         extra_cries: None,
@@ -1408,9 +1412,10 @@ fn claim_win_on_play(sink: &mut EngineSink<'_>, player: PlayerId, instance_id: &
     sink.state.players[player].won_by_effect = Some(true);
 }
 
-/// R2179002: §2.4's cast on draw (`PlayRun.drawn_as`) or R3920001's deck cast (`PlayRun.from_deck`): no play.
+/// R2179002: §2.4's cast on draw (`PlayRun.drawn_as`), R3920001's deck cast (`PlayRun.from_deck`) or
+/// R5865010's Cast on Discard (`PlayRun.from_discard`): no play.
 pub(crate) fn cast_on_draw(run: &PlayRun) -> bool {
-    run.drawn_as.is_some() || run.from_deck == Some(true)
+    run.drawn_as.is_some() || run.from_deck == Some(true) || run.from_discard == Some(true)
 }
 
 fn played_events(sink: &mut EngineSink<'_>, run: &PlayRun, card: &CardInstance, former_id: Option<String>) {
@@ -2066,6 +2071,8 @@ fn resolve_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
                         run.extra_cries = Some(extra as u32);
                     }
                 }
+                // R6216002: a gained text's Overload, once, as it resolves.
+                crate::effects::mana::pay_gained_overload(sink, &card, run.player);
                 run_script_cry(sink, run, &face);
             }
         }
@@ -3190,6 +3197,7 @@ pub fn cast_through_pipeline(sink: &mut EngineSink<'_>, instance: &CardInstance,
     let mut run = blank_run(card.id.clone(), card.def_id.clone(), player);
     run.drawn_as = drawn_as;
     run.from_deck = options.from_deck;
+    run.from_discard = options.from_discard;
     run.cost_paid = 0;
     run.zone = None;
     run.target_slices = slices_for(sink.state, player, &card, 0, &targets, &modes);

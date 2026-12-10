@@ -120,12 +120,24 @@ func (x *Deliverer) Suggestions() {
 				footer += fmt.Sprintf("\n\n**Judge:** %s%s.", planmod.Rejects, why)
 			}
 		}
+		salvages := py.MustInt(py.Or(entry.Get("salvages"), 0))
+		if salvages > 0 {
+			footer += fmt.Sprintf("\n\nSalvages #%d: it builds the part a judge named worth building alone when "+
+				"it closed that suggestion.", salvages)
+		}
 		owner := x.SuggestionOwner()
 		if owner != "" {
 			footer += fmt.Sprintf("\n\nOwner: `%s`, which suggested it, builds it first (`suggestions.survey_on`).", owner)
 		}
 		issue := x.GH.CreateIssue(title, body+footer, labels)
 		made = append(made, issue.Get("number"))
+		if salvages > 0 {
+			number := py.MustInt(issue.Get("number"))
+			x.Ctx.Store.Update(func(s *pyjson.Object) any {
+				declined.Salvaged(s, salvages, number)
+				return nil
+			}, fmt.Sprintf("suggestion #%d takes up #%d's part worth building alone", number, salvages))
+		}
 		if owner != "" {
 			number := py.MustInt(issue.Get("number"))
 			x.Ctx.Store.Update(func(s *pyjson.Object) any {
@@ -140,7 +152,8 @@ func (x *Deliverer) Suggestions() {
 				return nil
 			}, fmt.Sprintf("suggestion #%d may approve itself", number))
 		} else if judge != nil && auto.Enabled {
-			planmod.CloseRejected(x.Ctx, py.MustInt(issue.Get("number")), title, py.OrStr(judge.Get("why"), ""))
+			planmod.CloseRejected(x.Ctx, py.MustInt(issue.Get("number")), title, py.OrStr(judge.Get("why"), ""),
+				py.OrStr(judge.Get("salvage"), ""))
 		}
 	}
 	x.log("opened suggestions: " + py.Repr(made))
@@ -212,7 +225,7 @@ func (x *Deliverer) applyRejudged() {
 				continue
 			}
 			planmod.CloseRejected(x.Ctx, number, py.OrStr(issue.Get("title"), ""),
-				fmt.Sprintf("the judge could not answer it after %d tries", tries))
+				fmt.Sprintf("the judge could not answer it after %d tries", tries), "")
 			x.forgetJudgeTries(number)
 			continue
 		}
@@ -233,7 +246,8 @@ func (x *Deliverer) applyRejudged() {
 				return nil
 			}, fmt.Sprintf("suggestion #%d may approve itself", number))
 		} else {
-			planmod.CloseRejected(x.Ctx, number, py.OrStr(issue.Get("title"), ""), py.OrStr(judge.Get("why"), ""))
+			planmod.CloseRejected(x.Ctx, number, py.OrStr(issue.Get("title"), ""), py.OrStr(judge.Get("why"), ""),
+				py.OrStr(judge.Get("salvage"), ""))
 		}
 		x.forgetJudgeTries(number)
 	}

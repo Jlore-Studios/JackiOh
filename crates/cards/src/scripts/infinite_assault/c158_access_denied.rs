@@ -61,16 +61,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const DENIED: &str = "infiniteassault-158";
     const VANILLA: &str = "stand-in (1) 4/4";
-    const MENACE: &str = "core-019";
-    const HIT_JOB: &str = "core-016";
-    const STOCKPILE: &str = "core-005";
 
     fn setup(radiant_face: bool) -> Scenario {
         scenario(json!({

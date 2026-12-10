@@ -35,19 +35,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MYTHIC_GRAPE: &str = "classicplus-065-5";
-    const FILLER: &str = "core-005";
     const TIMMY: &str = "core-011";
     const RUSH: &str = "core-t-rush"; // Rush Token: a unit-token card
-
-    use crate::js;
 
     fn has_event(events: &[GameEvent], kind: &str) -> bool {
         events.iter().any(|event| event.event_type().as_str() == kind)
@@ -98,14 +90,7 @@ mod tests {
                 .collect();
             s.play(MYTHIC_GRAPE, json!({}));
             assert!(!has_event(s.last_events(), "discarded"));
-            let landed: Vec<String> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::EnteredGraveyard { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let landed: Vec<String> = collect_events!(s.last_events(), GameEvent::EnteredGraveyard { instance_id, .. } => instance_id.clone());
             assert!(old.iter().all(|id| landed.contains(id)));
         }
 

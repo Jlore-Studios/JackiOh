@@ -27,7 +27,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     fn radiant_hand(state: &GameState) -> Vec<String> {
         state

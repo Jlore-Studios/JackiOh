@@ -68,19 +68,13 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const ZEPHYRS: &str = "core-097";
     const CHARGER: &str = "core-045";
     const BOARD: &str = "core-011";
     /// #19: a second hand card, so no play empties the hand (R82).
     const MENACE_FILLER: &str = "core-019";
-
-    use crate::js;
 
     fn open(state: &GameState) -> Value {
         match &state.pending {
@@ -295,7 +289,6 @@ mod tests {
             s.expect_in_zone(ZEPHYRS, "exile");
         }
     }
-
 
     /// Core cards that heal their own hero (#19 and #93 allowed too, for a looser scorer).
     const HEALERS: &[&str] = &[

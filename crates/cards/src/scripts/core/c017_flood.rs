@@ -63,9 +63,7 @@ pub fn script() -> CardScripts {
 // R81: a declared mode, never a `PendingChoice`; a drifted string fails `refuse_modes`.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const BOUNCE_ALL: &str = "bounce all units";
     const BOUNCE_ENEMY: &str = "bounce all enemy units";

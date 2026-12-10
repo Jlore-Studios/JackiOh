@@ -75,27 +75,17 @@ pub fn script() -> CardScripts {
 // §4.5. A per-hit cap (C+ #11 Anime Armor) caps each hero's one `damage` event once; an Ivory Tower holding a Unit (R418) is swept.
 #[cfg(test)]
 mod tests {
-    use crate::merged;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const FIRE: &str = "classicplus-t-ai-06";
-    const DATACENTER: &str = "classicplus-078"; // Claude's Datacenter
-    const TWINSPELL: &str = "core-079"; // Twinspell
-    const FARM: &str = "core-058"; // Rush Token Farm
+    const DATACENTER: &str = "classicplus-078";
+    const TWINSPELL: &str = "core-079";
+    const FARM: &str = "core-058";
     const HEROIC_POWER: &str = "core-098"; // Heroic Power: Indestructible
-    const BEAR: &str = "core-060"; // Bear Honeypot
-    const BREAD: &str = "core-018"; // Bread and Butter
-    const SOLARIUS: &str = "classicplus-038"; // Solarius
-    const BAUBLE: &str = "classicplus-061"; // Bauble Bubble
-    const STOCKPILE: &str = "core-005";
+    const BEAR: &str = "core-060";
+    const BREAD: &str = "core-018";
+    const BAUBLE: &str = "classicplus-061";
     const VANILLA: &str = "core-008";
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    use crate::js;
 
     fn fire(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         let mut s = scenario(json!({
@@ -108,13 +98,7 @@ mod tests {
 
     fn hits_on(s: &Scenario, player: &str) -> Vec<i32> {
         let hero = format!("hero-{player}");
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if *target_id == hero => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Damage { target_id, amount, .. } if *target_id == hero => *amount)
     }
 
     fn up(def_id: &str, lane: i32) -> Value {

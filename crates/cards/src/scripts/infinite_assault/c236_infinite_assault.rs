@@ -34,14 +34,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const KEEP: &str = "core-008"; // Mr. Vanilla: holds lane 1.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     fn summoned(s: &Scenario) -> Vec<CardInstance> {
         s.state().players[P1]

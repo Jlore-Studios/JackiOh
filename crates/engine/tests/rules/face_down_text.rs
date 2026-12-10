@@ -7,7 +7,7 @@ use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::unit_def;
-use crate::rules::fixtures::harness::{both, in_hand, new_game, put, slot};
+use crate::rules::fixtures::harness::{both, in_hand, new_game, put_at, slot};
 
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
@@ -23,8 +23,6 @@ const WORTH: i32 = 2;
 const DISCARDS: i32 = 1;
 const PLAGUE_TIMES: i32 = 2;
 const REVEAL_ECHO: i32 = 1;
-
-// Fixtures.
 
 fn def(name: &str, index: u32) -> CardDef {
     json_as(json!({
@@ -165,8 +163,6 @@ fn scripts() -> Vec<(String, CardScripts)> {
     ]
 }
 
-// Harness.
-
 fn game(seed: &str) -> GameState {
     let mut state = new_game(&format!("face-down-text-{seed}"), None);
     let mut catalog = registered_catalog().clone();
@@ -205,8 +201,8 @@ enum Face {
 /// The Trap at p1's backrow 1 set per `face`, p2's 4/4 at units 1.
 fn board(seed: &str, trap: &str, face: Face) -> (GameState, CardInstance) {
     let mut state = game(seed);
-    let card = put(&mut state, trap, slot(P1, Row::Backrow, 1), json!({}));
-    put(&mut state, &body().id, slot(P2, Row::Units, 1), json!({}));
+    let card = put_at(&mut state, trap, slot(P1, Row::Backrow, 1));
+    put_at(&mut state, &body().id, slot(P2, Row::Units, 1));
     let live = find_instance_mut(&mut state, &card.id).expect("the trap is set");
     match face {
         Face::Down => {}
@@ -306,8 +302,8 @@ mod r1487000_a_face_down_cards_lasting_text_sleeps_until_it_is_revealed_or_face_
     #[test]
     fn r1487000_a_face_down_trap_fused_with_hero_armor_gives_none_and_still_fires_on_its_trigger() {
         let mut state = game("fused");
-        let trap = put(&mut state, &firing().id, slot(P2, Row::Backrow, 1), json!({}));
-        let played = put(&mut state, &body().id, slot(P1, Row::Units, 1), json!({}));
+        let trap = put_at(&mut state, &firing().id, slot(P2, Row::Backrow, 1));
+        let played = put_at(&mut state, &body().id, slot(P1, Row::Units, 1));
         let ingredient = in_hand(&mut state, &armor().id, P2, 1)
             .into_iter()
             .next()

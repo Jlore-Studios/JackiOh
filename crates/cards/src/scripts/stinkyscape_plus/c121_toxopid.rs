@@ -366,17 +366,10 @@ mod tests {
     use super::*;
     use jackioh_engine::query::{hero_toxic_of, toxic_on};
     use jackioh_engine::subsystems::ai_policy::policy_actions;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const CRAWLER_DEF: &str = "stinkyscapeplus-120";
     const TOUGH: &str = "stand-in (1) 2/30";
-    const FILLER: &str = "core-005";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const BODY: &str = "stand-in (0) 1/1";
     const TAUNT: &str = "stand-in (1) 2/30 Taunt";
     const TRAP: &str = "stand-in (1) Trap";
@@ -721,6 +714,26 @@ mod tests {
             let enemy = s.unit_at(P2, 1).id;
             assert_eq!(toxic_on(s.card(&enemy)), toxic, "radiant {radiant}");
             assert_eq!(hero_toxic_of(s.state(), P2), toxic, "radiant {radiant}");
+        }
+    }
+
+    /// "All enemies": its own side, itself and its hero included, takes no Toxic.
+    #[test]
+    fn end_of_turn_gives_no_toxic_to_its_own_side_or_hero() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = weapon_board(
+                "s121-toxic-own",
+                json!({ "field": [{ "def": ID, "radiant": radiant }, TOUGH] }),
+                json!({ "field": ["stand-in (1) 10/10 R20/20"], "library": filler(4) }),
+            );
+            let ally = s.unit_at(P1, 2).id;
+            let enemy = s.unit_at(P2, 1).id;
+            s.end_turn();
+            assert!(toxic_on(s.card(&enemy)) > 0, "radiant {radiant}: the enemy took it");
+            assert_eq!(toxic_on(s.card(ID)), 0, "radiant {radiant}: not itself");
+            assert_eq!(toxic_on(s.card(&ally)), 0, "radiant {radiant}: not its ally");
+            assert_eq!(hero_toxic_of(s.state(), P1), 0, "radiant {radiant}: not its hero");
         }
     }
 

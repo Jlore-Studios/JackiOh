@@ -15,12 +15,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    use crate::scenario;
-    use crate::filler;
+    use crate::testing::*;
 
     const TRILA: &str = "stinkyscape-108";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
 
     #[test]

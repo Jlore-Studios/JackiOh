@@ -47,18 +47,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const HONEYPOT: &str = "stinkyscape-t-ai-09";
-    const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     /// #44, a Spell aimed at a hero.
     const SPELL: &str = "core-044";
-    const HIT_JOB: &str = "core-016";
 
     /// p1 holds the trap; p2 is active with `card` and a Hit Job so the turn stays open (R82).
     fn set(radiant: bool, card: &str) -> Scenario {

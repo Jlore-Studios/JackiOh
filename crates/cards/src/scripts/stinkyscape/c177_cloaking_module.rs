@@ -18,17 +18,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MODULE: &str = "stinkyscape-177";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const NETHER: &str = "core-088"; // Twisting Nether: Destroy all permanents.
     const POWDER_SPRAY: &str = "classicplus-012-4"; // Powder Spray: Deal 3 damage to each enemy
     const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
 

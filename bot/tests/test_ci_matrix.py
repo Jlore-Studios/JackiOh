@@ -23,11 +23,12 @@ matrix = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(matrix)
 
 #: ci.yml's `rust (test <group>)` jobs as #2964 left them, in order: the move to the generator kept
-#: every one, under its name; `server api` is four shards since #3585 and `tools, wasm` eight since
-#: #4721 (scripts/ci-shards.toml).
+#: every one, under its name; `server` is four shards since #6142, `server api` four since #3585 and
+#: `tools, wasm` eight since #4721 (scripts/ci-shards.toml).
 JOBS = [
     "engine rules", "engine rules 2", "engine rules 3", "engine", "engine golden", "cards lib",
-    "cards", "server", "server api 1/4", "server api 2/4", "server api 3/4", "server api 4/4",
+    "cards", "server 1/4", "server 2/4", "server 3/4", "server 4/4",
+    "server api 1/4", "server api 2/4", "server api 3/4", "server api 4/4",
     "server practice", "server practice rulings", "ai", "ai slow",
     "tools fuzz", "tools duos, selfplay",
     "tools, wasm 1/8", "tools, wasm 2/8", "tools, wasm 3/8", "tools, wasm 4/8",

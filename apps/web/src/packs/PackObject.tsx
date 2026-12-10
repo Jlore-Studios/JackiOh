@@ -30,7 +30,7 @@ export type PackObjectState = "idle" | "pressed" | "tracking" | "tearing" | "wai
 export type PackObjectProps = {
   /** A shipped set's name, `global` or `cosmetic`. */
   pack: string;
-  size: "shelf" | "scene";
+  size: "shelf" | "scene" | "hero";
   state?: PackObjectState;
   /** Normalized progress across the detachable top crimp. */
   tearProgress?: number;

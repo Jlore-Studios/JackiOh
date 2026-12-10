@@ -4,34 +4,29 @@
 //! body (§4.5 step 4). Each splash spends the defender's damage pools in the engine's order (R4064000), and a
 //! Trample attacker's sends what it deals beyond the unit's health to the hero (step 9, R63). Each board is
 //! played out through `reduce` in the order the walk reads it, and the hero damage the engine deals is the
-//! read. `GREEDY_EVAL` reads every board as before.
+//! read.
 //!
 //! The cards are the testkit's `stand-in` bodies, so a balance patch cannot move them, Mr. Vanilla (Core #8)
-//! to draw, and Force Projector (S+ #42), face up in the AI's backrow: the first 5 damage its side takes each
-//! turn is nullified.
+//! to draw, and Force Projector (S+ #42): the first 5 damage its side takes each turn is nullified.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
 use super::support::{AI, HUMAN, act, register_cards, unit};
 
-/// The walk as it read before #4805.
+/// The walk with the splash off.
 const OFF: EvalWeights = EvalWeights {
     splash_trample_read: false,
     ..AI_EVAL
 };
 
-/// Mr. Vanilla, 4/4: the cards each side draws.
 const VANILLA: &str = "core-008";
-/// The issue's attacker: a 5/4 with Cleave and Trample.
 const CLEAVER: &str = "stand-in (1) 5/4 Cleave, Trample";
-/// A second such attacker, a card of its own so each is found by its id.
 const SECOND_CLEAVER: &str = "stand-in (2) 5/4 Cleave, Trample";
-/// Force Projector: the first 5 damage the AI's side takes each turn is nullified.
 const PROJECTOR: &str = "stinkyscapeplus-042";
 
 /// p1 (the AI, on turn at turn 9) as `p1` says, against p2's (the human's) `p2_field`, each with plain cards
-/// to draw. Neither turn ends by itself (R82), so a play-out stays on the human's turn.
+/// to draw. Neither turn ends by itself (R82).
 fn board(seed: &str, p1: Value, p2_field: Value) -> GameState {
     register_cards();
     let mut p1 = p1;
@@ -51,8 +46,8 @@ fn board(seed: &str, p1: Value, p2_field: Value) -> GameState {
     state
 }
 
-/// The AI passes, then each of the human's `attackers`, in turn, attacks the AI's `taunt`: the state after
-/// the pass, and after the attacks.
+/// The AI passes, then each of the human's `attackers` attacks the AI's `taunt`: the state after the pass,
+/// and after the attacks.
 fn play_out(state: &GameState, attackers: &[&str], taunt: &str) -> (GameState, GameState) {
     let passed = act(state, AI, ActionBody::EndTurn);
     let target_id = unit(&passed, AI, taunt).id.clone();
@@ -71,7 +66,6 @@ fn play_out(state: &GameState, attackers: &[&str], taunt: &str) -> (GameState, G
     (passed, after)
 }
 
-/// What the play-out dealt the AI's hero, on the human's turn.
 fn dealt(passed: &GameState, after: &GameState) -> i32 {
     assert_eq!(
         (after.active, after.turn),
@@ -81,7 +75,6 @@ fn dealt(passed: &GameState, after: &GameState) -> i32 {
     passed.players[AI].hero.health - after.players[AI].hero.health
 }
 
-/// The 0/9 Taunt of boards 1 and 3.
 const WALL: &str = "stand-in (1) 0/9 Taunt";
 
 /// Board 1, the issue's: the AI at 8, a 0/9 Taunt between two 1/1s, against the Cleave Trample 5/4.
@@ -97,9 +90,7 @@ fn between_two() -> GameState {
     )
 }
 
-/// The 0/20 Taunt of board 2.
 const BIG_WALL: &str = "stand-in (1) 0/20 Taunt";
-/// The Reborn 2/3 of board 2.
 const REBORN: &str = "stand-in (1) 2/3 Reborn";
 
 /// Board 2: the AI at 20, a 0/20 Taunt between a 1/1 and a 2/3 Reborn, against two Cleave Trample 5/4s.
@@ -115,7 +106,6 @@ fn reborn_beside() -> GameState {
     )
 }
 
-/// The Flying Taunt of board 3.
 const FLYING_WALL: &str = "stand-in (1) 0/2 Flying, Taunt";
 
 /// Board 3: the AI at 20, a 0/2 Flying Taunt beside the 0/9 Taunt, against the Cleave Trample 5/4.
@@ -130,11 +120,8 @@ fn flying_beside() -> GameState {
     )
 }
 
-/// The 0/3 Taunt of board 4.
 const SMALL_WALL: &str = "stand-in (1) 0/3 Taunt";
-/// The Cleave 2/4 of board 4.
 const SMALL_CLEAVER: &str = "stand-in (1) 2/4 Cleave";
-/// The Trample 6/6 of board 4.
 const TRAMPLER: &str = "stand-in (1) 6/6 Trample";
 
 /// Board 4: the AI at 20 behind its Force Projector, a 0/3 Taunt beside a 1/1, against a Cleave 2/4 and a
@@ -172,8 +159,7 @@ fn r4805000_a_splash_tramples_over_a_neighbour_without_taunt() {
 }
 
 /// R4805000: the first 5/4's splashes trample 4 over the 1/1 and 2 over the 2/3 Reborn, which comes back at 1
-/// health; the second's finds lane 2 empty and tramples 4 over the Reborn body: 10, where the walk read 0. A
-/// splash read fresh from the state at each swing would read 12.
+/// health; the second's finds lane 2 empty and tramples 4 over the Reborn body: 10, where the walk read 0.
 #[test]
 fn r4805000_a_later_splash_meets_what_an_earlier_one_left() {
     let state = reborn_beside();
@@ -216,8 +202,7 @@ fn r4805000_a_splash_tramples_over_a_taunt_the_walk_has_passed() {
 }
 
 /// R4805000: the Force Projector's 5 soaks the 2/4's 2 on the 0/3 and its splash's 2 on the 1/1, leaving 1;
-/// the 6/6 then deals the 0/3 5 and tramples 2 onto the hero: 2, where the walk, splashing nothing on the
-/// 1/1, left 3 of the pool for the 6/6 and read 0.
+/// the 6/6 then deals the 0/3 5 and tramples 2 onto the hero: 2.
 #[test]
 fn r4805000_a_splash_on_a_unit_without_taunt_spends_the_pool_first() {
     let state = pooled();

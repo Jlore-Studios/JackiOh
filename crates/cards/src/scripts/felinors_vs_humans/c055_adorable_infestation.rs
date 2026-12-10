@@ -42,14 +42,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{FELINOR_TOKEN, ID};
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
+    use crate::testing::*;
 
     const WALL: &str = "stand-in (1) 1/5";
-    /// Stockpile: a Spell each hand keeps.
-    const FILLER: &str = "core-005";
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({

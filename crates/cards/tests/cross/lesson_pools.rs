@@ -30,17 +30,13 @@ const NAMES_A_HELD_CARD: &[&str] = &[
 /// A held card another card's text names, so it reaches a game wherever that card stands: Toxopid
 /// with each Crawler (S+ #120); Jogg's Box (C+ #47) with The Enigmata, a Terminus token that casts it
 /// by name each turn (a launch of The Last Voyage's, R4783030).
-const NAMED_BY_A_CARD_IN_PLAY: &[(&str, &str)] = &[
-    ("stinkyscapeplus-121", "stinkyscapeplus-120"),
-    ("classicplus-047", "stinkyscapeplus-t-the-enigmata"),
-];
+const NAMED_BY_A_CARD_IN_PLAY: &[(&str, &str)] =
+    &[("stinkyscapeplus-121", "stinkyscapeplus-120"), ("classicplus-047", "stinkyscapeplus-t-the-enigmata")];
 
 /// Whether `def_id` is one of `ids` or a fused card (R179) with one among its ingredients: it runs
 /// every ingredient's scripts (R77).
 fn stands_for_any(state: Option<&GameState>, def_id: &str, ids: &[&str]) -> bool {
-    self_def_ids(state, def_id)
-        .iter()
-        .any(|id| ids.contains(&id.as_str()))
+    self_def_ids(state, def_id).iter().any(|id| ids.contains(&id.as_str()))
 }
 
 fn named_by_a_card_in_play(state: &GameState, id: &str) -> bool {
@@ -94,19 +90,13 @@ fn sweep(n: i32, hold: bool) -> Vec<(String, usize)> {
     let pool = unheld_pool();
     let human = TUTORIAL_HUMAN.deck_size as usize;
     let shuffled = create_rng(&format!("r2201001-decks-{n}"), 0).shuffle(&pool);
-    let decks = (
-        shuffled[..human].to_vec(),
-        shuffled[human..human + DECK_SIZE as usize].to_vec(),
-    );
+    let decks = (shuffled[..human].to_vec(), shuffled[human..human + DECK_SIZE as usize].to_vec());
     let seed = format!("r2201001-sweep-{n}");
     let mut state = begin_game(&create_game(&CreateGameOptions {
         seed: seed.clone(),
         decks,
         handicaps: Some(PerPlayerOpt {
-            p1: Some(Handicap {
-                pool_hold: hold.then_some(true),
-                ..TUTORIAL_HUMAN
-            }),
+            p1: Some(Handicap { pool_hold: hold.then_some(true), ..TUTORIAL_HUMAN }),
             p2: None,
         }),
         ..CreateGameOptions::default()
@@ -184,15 +174,7 @@ mod r2201001_a_held_lesson_shows_no_legendary_or_mythic_card {
         ));
         assert!(stands_for_any(None, "stinkyscapeplus-137", NAMES_A_HELD_CARD));
         assert!(!stands_for_any(None, "stinkyscapeplus-135", NAMES_A_HELD_CARD));
-        assert!(!stands_for_any(
-            None,
-            "t-1:stinkyscapeplus-135+core-001",
-            NAMES_A_HELD_CARD
-        ));
-        assert!(stands_for_any(
-            None,
-            "t-3:stinkyscapeplus-120*+core-001",
-            &["stinkyscapeplus-120"]
-        ));
+        assert!(!stands_for_any(None, "t-1:stinkyscapeplus-135+core-001", NAMES_A_HELD_CARD));
+        assert!(stands_for_any(None, "t-3:stinkyscapeplus-120*+core-001", &["stinkyscapeplus-120"]));
     }
 }

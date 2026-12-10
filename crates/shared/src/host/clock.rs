@@ -1,9 +1,9 @@
 //! The match clock (BUILD M7-T1, SPEC §9.5, R79), pure: it reads no time and starts no timer.
 //!
-//! Every call takes `now` (epoch ms) and a [`Fx`] to state the timers it wants, and the host feeds a
-//! timer's firing back through [`MatchClock::fire`], which says which clock ran out. The deadlines are
-//! none of the engine's (SPEC §9.3 keeps time out of `reduce`): an expiry reports *which* clock ran out,
-//! and `host::expiry` turns it into the action the engine sees.
+//! Every call takes `now` (epoch ms) and a [`Fx`] to state the timers it wants; the host feeds a timer's
+//! firing back through [`MatchClock::fire`], which says which clock ran out. Deadlines are none of the
+//! engine's (SPEC §9.3 keeps time out of `reduce`): an expiry reports which clock ran out, and
+//! `host::expiry` turns it into the action the engine sees.
 //!
 //!  - turn clock (R79): the active player's, paused while a prompt is open for the non-active player;
 //!  - holder prompt clock (R79, R4848000): one per prompt, answers that prompt;
@@ -25,18 +25,17 @@ use crate::config::{
     PROMPT_CLOCK_SECONDS, TURN_CLOCK_SECONDS,
 };
 
-// Unit conversion, not configuration: the definition of a minute (a second's is `crate::config`'s), and
-// every lifecycle *duration* comes from `crate::config` (R79) rather than from here.
+// Unit conversion, not configuration; every lifecycle duration comes from `crate::config` (R79).
 const MS_PER_MINUTE: i64 = 60 * MS_PER_SECOND;
 
-/// R79: the ceiling is one deadline measured from the moment the match started.
+/// R79: the ceiling is one deadline from the match's start.
 pub fn match_ceiling_at(started_at: i64) -> i64 {
     started_at + MATCH_CEILING_MINUTES * MS_PER_MINUTE
 }
 
-/// The `MatchClocks` a match row carries before its actor has synced once (§9.5: the deadlines are
-/// stored on the match so both clients render them). Only the ceiling is known at that point: the
-/// turn clock starts when the actor's first `sync` reports who is active.
+/// The `MatchClocks` a match row carries before its actor has synced once (§9.5: stored on the match so
+/// both clients render them). Only the ceiling is known then: the turn clock starts when the first `sync`
+/// reports who is active.
 pub fn initial_clocks(started_at: i64) -> MatchClocks {
     MatchClocks {
         turn_deadline: None,
@@ -82,18 +81,17 @@ pub struct ClockView {
     pub active: PlayerId,
     /// Who owes the open prompt an answer, or null.
     pub pending_for: Option<PlayerId>,
-    /// R4848000: the open prompt's id, or null: each prompt the non-active player holds gets its own prompt
-    /// clock. Host bookkeeping; no client is sent it.
+    /// R4848000: the open prompt's id, or null: each prompt the non-active player holds gets its own
+    /// prompt clock. Host bookkeeping; no client is sent it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub prompt_id: Option<String>,
-    /// R265: the seats that still owe their mulligan while both are open, in seat order; empty
-    /// outside that window. Non-empty with no `pending_for` is the window the mulligan clock runs
-    /// over (R268).
+    /// R265: the seats that still owe their mulligan while both are open, in seat order; empty outside
+    /// that window. Non-empty with no `pending_for` is the window the mulligan clock runs over (R268).
     pub mulligan_owed: Vec<PlayerId>,
     pub over: bool,
     /// R1563006: the question of a sequence open now (Meditative+ #20 KY's Competition), the sequence
-    /// clock's whole input; `None` with none open. Public: who holds it, its streak and its prompt id.
+    /// clock's whole input, `None` with none open. Public: its holder, streak and prompt id.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub sequence: Option<SequenceClockView>,
@@ -127,8 +125,8 @@ pub enum ClockExpiry {
     Turn { player: PlayerId },
     /// R79: a prompt held by the non-active player ran out; `timeout` answers only that prompt.
     Prompt { player: PlayerId },
-    /// R268: the one mulligan clock ran out. It names no player because it belongs to both: the
-    /// host times out every seat still owing its mulligan at that moment, each with its own `timeout`.
+    /// R268: the one mulligan clock ran out. It names no player (it belongs to both): the host times out
+    /// every seat still owing its mulligan then, each with its own `timeout`.
     Mulligan,
     /// §9.5: grace expired; `disconnectExpired` makes it a loss for that player.
     Grace { player: PlayerId },
@@ -152,8 +150,8 @@ impl ClockExpiry {
     }
 }
 
-/// The match clock's state: the countdowns, which of them is armed by which timer, and what is paused
-/// or spent. It is part of the host's state, so a host that resumes from a checkpoint resumes the clocks.
+/// The match clock's state: countdowns, the timer arming each, and what is paused or spent. Part of the
+/// host's state, so a host resuming from a checkpoint resumes the clocks.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -166,8 +164,7 @@ pub struct MatchClock {
     ceiling_at: i64,
     stopped: bool,
 
-    // The turn clock. `remaining` is the authority while it is paused: R79's pause resumes with the
-    // time the clock had left, not from full.
+    // The turn clock. `remaining` is the authority while paused: R79's pause resumes with the time left.
     owner: Option<PlayerId>,
     turn_key: Option<String>,
     #[cfg_attr(feature = "ts", ts(type = "number"))]
@@ -175,30 +172,29 @@ pub struct MatchClock {
     turn: Countdown,
 
     // Non-active holder's prompt clock, keyed by the prompt it was armed for (R79, R4848000): `holder` and
-    // `prompt_for` (that prompt's id) outlive the timer, so a later `sync` on the same prompt cannot re-arm it
-    // (only R776000's retry does), while a new prompt, the same holder's next one included, arms afresh.
+    // `prompt_for` outlive the timer, so a later `sync` on the same prompt cannot re-arm it (only R776000's
+    // retry does), while a new prompt, the same holder's next included, arms afresh.
     holder: Option<PlayerId>,
     prompt_for: Option<String>,
     prompt: Countdown,
 
-    // R268: the mulligan deadline is set on first sight and never moved, so the second seat gets no
-    // extra time. `mulligan_expired` outlives the timer so nothing re-arms over an open window.
-    // A rebuilt host (§9.5) arms a fresh full deadline; only the disconnect grace reads its stored
-    // deadline back (R744).
+    // R268: the mulligan deadline is set on first sight and never moved, so the second seat gets no extra
+    // time. `mulligan_expired` outlives the timer so nothing re-arms over an open window. A rebuilt host
+    // (§9.5) arms a fresh full deadline; only the disconnect grace reads its stored one back (R744).
     mulligan: Countdown,
     mulligan_open: bool,
     mulligan_expired: bool,
 
     grace: PerPlayer<Countdown>,
 
-    // R1563006: the question sequence's clock, armed at its first question (`sequence_first`, that
-    // question's prompt id) and kept over the questions after it, so each answer spends from one window.
-    // `sequence_player` is the first question's: the player the expiry names.
+    // R1563006: the question sequence's clock, armed at its first question (`sequence_first`, its prompt id)
+    // and kept over the questions after it, so each answer spends from one window. `sequence_player` is the
+    // first question's: the player the expiry names.
     sequence: Countdown,
     sequence_first: Option<String>,
     sequence_player: Option<PlayerId>,
 
-    // R79: the match ceiling's timer, measured from `started_at`, inherited across rebuilds.
+    // R79: the match ceiling's timer, from `started_at`, inherited across rebuilds.
     ceiling: Option<u32>,
 }
 
@@ -247,7 +243,7 @@ impl MatchClock {
         i64::from(KY_COMPETITION_SECONDS) * MS_PER_SECOND
     }
 
-    /// Whether the clock was stopped (the game is over, or the host is going away).
+    /// Whether the clock was stopped (the game is over or the host is going away).
     pub fn is_stopped(&self) -> bool {
         self.stopped
     }
@@ -301,7 +297,7 @@ impl MatchClock {
         self.mulligan.timer = Some(fx.set(TimerKey::Mulligan, now + (deadline - now).max(0)));
     }
 
-    /// The window closed (both seats answered): its clock goes, and its deadline stays spent.
+    /// The window closed: its clock goes, its deadline stays spent.
     fn close_mulligan(&mut self, fx: &mut Fx) {
         self.mulligan_open = false;
         if let Some(id) = self.mulligan.timer.take() {
@@ -318,10 +314,10 @@ impl MatchClock {
         self.sequence.timer = Some(fx.set(TimerKey::Sequence, at));
     }
 
-    /// R1563006: a sequence's first question (streak 0, a prompt id this clock has not started on) arms
-    /// a fresh window; a later question keeps it; none open clears it. A question met mid-sequence with
-    /// no window (a rebuilt host) arms a fresh one, as the turn clock does. [`MatchClock::sync`] runs it with
-    /// the rest; the practice session (`host::practice`, which keeps no turn clock) runs it alone.
+    /// R1563006: a sequence's first question (streak 0, a prompt id this clock has not started on) arms a
+    /// fresh window; a later one keeps it; none open clears it. A question met mid-sequence with no window
+    /// (a rebuilt host) arms a fresh one. [`MatchClock::sync`] runs it with the rest; the practice session
+    /// (`host::practice`, no turn clock) runs it alone.
     pub fn sync_sequence(&mut self, view: &ClockView, now: i64, fx: &mut Fx) {
         let Some(question) = &view.sequence else {
             self.sequence.cancel(TimerKey::Sequence, fx);
@@ -351,12 +347,12 @@ impl MatchClock {
         }
     }
 
-    /// R79: arms the ceiling at the time that is left to it.
+    /// R79: arms the ceiling at the time left to it.
     pub fn arm_ceiling(&mut self, now: i64, fx: &mut Fx) {
         self.arm_ceiling_in(self.ceiling_at - now, now, fx);
     }
 
-    /// The ceiling timer, running out `ms` from now (the remainder, or the R776000 retry delay).
+    /// The ceiling timer, `ms` from now (the remainder, or the R776000 retry delay).
     fn arm_ceiling_in(&mut self, ms: i64, now: i64, fx: &mut Fx) {
         if let Some(id) = self.ceiling.take() {
             fx.cancel(TimerKey::Ceiling, id);
@@ -364,9 +360,9 @@ impl MatchClock {
         self.ceiling = Some(fx.set(TimerKey::Ceiling, now + ms.max(0)));
     }
 
-    /// Called once after the game begins and again after every state change.
+    /// Called once after the game begins and after every state change.
     pub fn sync(&mut self, view: &ClockView, now: i64, fx: &mut Fx) {
-        // Once a match is over it stays over: a late `sync` must never re-arm a deadline.
+        // Once a match is over it stays over: a late `sync` never re-arms a deadline.
         if self.stopped {
             return;
         }
@@ -375,9 +371,8 @@ impl MatchClock {
             return;
         }
 
-        // R79: "The turn clock belongs to the active player". Both halves of the key matter — the
-        // turn number alone would miss a replaced turn, and the active player alone would miss a
-        // turn that somehow stayed with the same player.
+        // R79: "The turn clock belongs to the active player". The key holds both turn and player: the turn
+        // alone would miss a replaced turn, the player alone a turn that stayed with the same player.
         let key = format!("{}:{}", view.turn, view.active);
         if self.turn_key.as_deref() != Some(key.as_str()) {
             self.turn_key = Some(key);
@@ -388,10 +383,9 @@ impl MatchClock {
 
         let pending_for = view.pending_for;
 
-        // R265, R268: both mulligans open at once. Setup is nobody's turn (§2.1), so neither the turn
-        // clock nor a prompt clock runs; the one mulligan deadline covers both seats. The turn clock is
-        // paused, not reset, so a question a card asks during setup (§2.4) is still timed by R79, and
-        // turn 1 starts a fresh turn clock when the turn key changes.
+        // R265, R268: both mulligans open at once. Setup is nobody's turn (§2.1): neither the turn clock nor
+        // a prompt clock runs, and the one mulligan deadline covers both seats. The turn clock is paused, not
+        // reset, so a question a card asks during setup (§2.4) is still timed by R79; turn 1 starts afresh.
         if pending_for.is_none() && !view.mulligan_owed.is_empty() {
             self.clear_prompt(fx);
             self.pause_turn(now, fx);
@@ -401,13 +395,13 @@ impl MatchClock {
         self.close_mulligan(fx);
 
         match pending_for {
-            // R79 gives a prompt held by the non-active player its own clock; the active player is
-            // governed by the turn clock (§2.5).
+            // R79: a prompt held by the non-active player has its own clock; the active player is under
+            // the turn clock (§2.5).
             None => self.clear_prompt(fx),
             Some(holder) if holder == view.active => self.clear_prompt(fx),
             Some(holder) => {
-                // R4848000: the clock is the question's. A prompt it was not armed for gets a fresh one, the
-                // same holder's next included; the same prompt, its clock spent, waits for R776000's retry.
+                // R4848000: the clock is the question's: a prompt it was not armed for gets a fresh one (the
+                // same holder's next included); the same prompt, its clock spent, waits for R776000's retry.
                 if Some(holder) != self.holder || view.prompt_id != self.prompt_for {
                     self.prompt_for = view.prompt_id.clone();
                     self.arm_prompt(holder, now, fx);
@@ -415,8 +409,8 @@ impl MatchClock {
             }
         }
 
-        // R79's pause condition is the open prompt itself, not its clock: a prompt whose own clock
-        // has already run out is still open, and the turn clock stays paused until it is answered.
+        // R79's pause condition is the open prompt itself, not its clock: a prompt whose clock ran out is
+        // still open and keeps the turn clock paused until answered.
         match pending_for {
             Some(holder) if holder != view.active => self.pause_turn(now, fx),
             _ => self.arm_turn(now, fx),
@@ -425,19 +419,18 @@ impl MatchClock {
         self.sync_sequence(view, now, fx);
     }
 
-    /// §9.5: the disconnect grace is stored on the match so both clients show it; it runs beside the
-    /// turn clock. `deadline` is one stored before a restart (R744): kept, but never later than a fresh
-    /// window would end (R147).
+    /// §9.5: the disconnect grace is stored on the match so both clients show it, and runs beside the turn
+    /// clock. `deadline` is one stored before a restart (R744): kept, but never later than a fresh window
+    /// (R147).
     pub fn start_grace(&mut self, player: PlayerId, deadline: Option<i64>, now: i64, fx: &mut Fx) {
         if self.stopped {
             return;
         }
-        // SPEC §11 R147: a second grace keeps the first deadline so a flapping socket cannot extend it.
+        // SPEC §11 R147: a second grace keeps the first deadline, so a flapping socket cannot extend it.
         if self.grace[player].timer.is_some() {
             return;
         }
-        // R744: a restart keeps the stored deadline up to a fresh window's end (R147). A past deadline
-        // fires at once.
+        // R744: a restart keeps the stored deadline up to a fresh window's end (R147); a past one fires now.
         let fresh = now + Self::grace_ms();
         let at = match deadline {
             None => fresh,
@@ -451,17 +444,16 @@ impl MatchClock {
         self.grace[player].cancel(TimerKey::Grace { player }, fx);
     }
 
-    /// R776000: re-arms an expired clock `ms` from now if its action was not logged. Only re-arms
-    /// what `sync` leaves expired and waiting; anything cancelling the clock cancels the retry.
-    /// Each countdown holds one timer, so an expiry is never reported twice at once.
+    /// R776000: re-arms an expired clock `ms` from now if its action was not logged. Only what `sync`
+    /// leaves expired and waiting re-arms; cancelling the clock cancels the retry. Each countdown holds one
+    /// timer, so an expiry is never reported twice at once.
     pub fn retry(&mut self, expiry: ClockExpiry, ms: i64, now: i64, fx: &mut Fx) {
         if self.stopped {
             return;
         }
         match expiry {
             ClockExpiry::Turn { player } => {
-                // A turn clock paused for the other seat's prompt runs out by itself once that prompt is
-                // answered.
+                // A turn clock paused for the other seat's prompt runs out by itself once it is answered.
                 if self.owner == Some(player)
                     && self.holder.is_none()
                     && self.turn.timer.is_none()
@@ -500,8 +492,7 @@ impl MatchClock {
     }
 
     /// The timer `id` of `key` came due: which clock ran out, or `None` when that timer was replaced or
-    /// taken back, or the clock is stopped. A countdown that ran out is spent: the host does not hear of
-    /// it twice.
+    /// taken back, or the clock is stopped. A countdown that ran out is spent: the host hears of it once.
     pub fn fire(&mut self, key: TimerKey, id: u32) -> Option<ClockExpiry> {
         let expiry = match key {
             TimerKey::Turn => {
@@ -575,7 +566,6 @@ impl MatchClock {
         (!self.stopped).then_some(expiry)
     }
 
-    /// Whether `key` is one of the clock's own timers.
     pub fn owns(key: TimerKey) -> bool {
         matches!(
             key,
@@ -588,11 +578,11 @@ impl MatchClock {
         )
     }
 
-    /// Deadlines for `matches.clocks` and the protocol's `clock` message.
+    /// Deadlines for `matches.clocks` and the `clock` message.
     pub fn snapshot(&self) -> MatchClocks {
         MatchClocks {
             turn_deadline: self.turn.deadline,
-            // R268: the mulligan deadline is rendered as the prompt deadline held by both seats.
+            // R268: the mulligan deadline shows as the prompt deadline both seats hold.
             prompt_deadline: if self.mulligan_open {
                 self.mulligan.deadline
             } else {
@@ -603,13 +593,13 @@ impl MatchClock {
         }
     }
 
-    /// The acting deadline this player is under (R268, R79). Grace countdowns are read from
-    /// `snapshot().grace_deadline` (deadline to return, not to act).
+    /// The acting deadline `player` is under (R268, R79); grace countdowns are read from
+    /// `snapshot().grace_deadline` (the deadline to return, not to act).
     pub fn remaining_for(&self, player: PlayerId, now: i64) -> Option<i64> {
         if self.stopped {
             return None;
         }
-        // R268: one clock for both seats, the one that has answered included — it is waiting on it.
+        // R268: one clock for both seats, the one that answered included: it is waiting on it.
         if self.mulligan_open
             && let Some(deadline) = self.mulligan.deadline
         {

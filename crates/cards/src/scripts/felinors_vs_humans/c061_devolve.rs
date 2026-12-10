@@ -1,6 +1,6 @@
 //! FvH #61 Devolve (SPEC §8.14 row 61; R5238010, R3557004, R691, R1, R23, R4453000, R1839000, R1748003).
 //! `transform_cost_step` over the enemy's Units with a negative step: each is replaced in place by a
-//! non-token Unit at its price less the step, else the closest cheaper price, a (0) becoming a random (0)
+//! non-token Unit at its price less 1 (Radiant 2), else the closest cheaper price, a (0) becoming a random (0)
 //! (R5238010, the mirror of R3557004), keeping position and face, no Cry (R691, R1). Immutable stays
 //! (R23), Spell-immune is passed by (R4453000), Dormant is not reached (R1839000). Costs are prices (R1748003).
 
@@ -32,15 +32,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
-    const MENACE: &str = "core-019";
     /// 4-mana 7/7, p2's lane 2 on its Radiant face (Armor 7, Reborn); not Midrange Menace's, which is Immutable (R23).
     const RADIANT_FOE: &str = "core-025";
 
@@ -91,6 +86,63 @@ mod tests {
     #[test]
     fn r5238010_radiant_transforms_each_enemy_unit_into_one_that_costs_2_less() {
         devolves_by(true, 2);
+    }
+
+    /// p1 plays Devolve, face `radiant`, at p2's lone `enemy` (a scenario field entry): the Unit in its
+    /// zone after.
+    fn devolved(radiant: bool, enemy: Value) -> CardInstance {
+        let mut s = scenario(json!({
+            "seed": "devolve-one",
+            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4) },
+            "p2": { "hand": [FILLER], "field": [enemy], "library": filler(4) },
+        }));
+        let old = s.unit_at(P2, 1).id;
+        s.play(ID, json!({}));
+        let new = s.unit_at(P2, 1);
+        assert_ne!(new.id, old, "radiant {radiant}: replaced in place");
+        new
+    }
+
+    /// The dearest printed price of a shipped non-token Unit.
+    fn dearest_unit() -> i32 {
+        let units = crate::query::query(&json_as(json!({ "type": "Unit" })));
+        must(
+            units.into_iter().map(query_cost).max(),
+            "a shipped Unit",
+        )
+    }
+
+    #[test]
+    fn r5238010_with_no_unit_at_the_asked_price_it_takes_the_closest_cheaper_one() {
+        let dearest = dearest_unit();
+        for radiant in [false, true] {
+            let new = devolved(
+                radiant,
+                json!({ "def": format!("stand-in ({}) 1/1", dearest + 5) }),
+            );
+            assert_eq!(printed(&new.def_id), dearest, "radiant {radiant}: {}", new.def_id);
+        }
+    }
+
+    #[test]
+    fn r5238010_a_0_cost_unit_becomes_a_random_0_cost_unit() {
+        for radiant in [false, true] {
+            let new = devolved(radiant, json!("stand-in (0) 1/1"));
+            assert_eq!(card_type_of_def(&new.def_id), CardType::Unit, "radiant {radiant}");
+            assert_eq!(printed(&new.def_id), 0, "radiant {radiant}: {}", new.def_id);
+        }
+    }
+
+    #[test]
+    fn it_keeps_its_battle_position() {
+        for radiant in [false, true] {
+            let new = devolved(radiant, json!({ "def": MENACE, "position": "DEF" }));
+            assert_eq!(new.position, Some(Position::Def), "radiant {radiant}");
+        }
+    }
+
+    fn card_type_of_def(def_id: &str) -> CardType {
+        catalog::def_of(None, def_id).type_
     }
 
     #[test]

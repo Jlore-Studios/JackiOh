@@ -41,23 +41,15 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const EASTERNER: &str = super::ID;
     const LANE: i32 = super::LEFTMOST;
-    const BODY: &str = "core-008"; // Mr. Vanilla
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
+    const BODY: &str = "core-008";
     const FIELD_SPELL: &str = "core-064";
     const TRAP: &str = "core-060";
     const FLAGBEARER: &str = "classicplus-046"; // Felinor Flagbearer: Death: shuffle a Felinor Flagbearer Prime into your deck
     const PRIME: &str = "classicplus-046-1";
-    const FILLER: &str = "core-005";
 
     /// Both sides hold Mr. Vanillas and backrow cards in lanes 1 and 4, p1's lane-1 one a face-down Trap.
     fn swept(radiant: bool, zone: i32) -> Scenario {

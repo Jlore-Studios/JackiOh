@@ -131,15 +131,11 @@ pub fn script_v0_6_6h() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::subsystems::activate::activate_actions_for;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{EATEN, ID, script_v0_6_6h};
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
     const UNIT: &str = "stand-in (1) 4/4";
-    const FILLER: &str = "core-005";
 
     fn board(radiant: bool, laws: usize) -> Scenario {
         let backrow: Vec<Value> = (0..laws)
@@ -297,14 +293,12 @@ mod tests {
         let mut s = board(false, 2);
         let unit = s.unit_at(P2, 1);
         round(&mut s);
-        // Both Laws served at once: the count read first is 0 for both, so each serves the first.
-        assert!(eaten(&s, &unit) >= 1);
+        // Two Laws, one count: the first serves the first Shawarma, the second the second.
+        assert_eq!(eaten(&s, &unit), 2);
+        assert_eq!(s.stats(&unit).health, 7, "the first: +3 health");
+        assert!(has(&s, &unit, KeywordKind::CantAttack), "the second: Can't attack");
         round(&mut s);
-        assert!(eaten(&s, &unit) >= 2);
-        assert_eq!(
-            eaten(&s, &unit) as usize,
-            2 * 2 - (4 - eaten(&s, &unit) as usize),
-            "the count never resets between Laws"
-        );
+        assert_eq!(eaten(&s, &unit), 3, "the cap of three, shared");
+        assert!(has(&s, &unit, KeywordKind::CantDefend), "the third: Can't Defend");
     }
 }

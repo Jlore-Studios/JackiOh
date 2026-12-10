@@ -33,17 +33,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const VXYL: &str = "stinkyscape-103";
     const NONO: &str = "stinkyscape-099";
     const GENN: &str = "stand-in (4) 14/14 R42/42";
-    const FILLER: &str = "core-005";
 
     fn nonos(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1).into_iter().filter(|card| card.def_id == NONO).collect()

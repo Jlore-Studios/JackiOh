@@ -55,13 +55,10 @@ pub fn script() -> CardScripts {
 // FvH #121 — SPEC §8.14 row 121; IA #194's tests (§8.13 row 194, R4593002), on this card.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
-    const FILLER: &str = "core-005"; // Stockpile: a play always open
     const CHEAP: &str = "stand-in (2) 2/2";
     const DEAR: &str = "stand-in (4) 4/4";
     const DEAR_TWIN: &str = "stand-in (4) 4/5";

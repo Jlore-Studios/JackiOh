@@ -22,9 +22,7 @@ pub fn script() -> CardScripts {
 // two. §4.5 step 4's reset instance brings the shield back, though R78's list does not name it.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     /// As an id, which survives every later step.
     fn foe(s: &Scenario, lane: i32) -> String {

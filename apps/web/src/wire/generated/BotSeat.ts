@@ -2,12 +2,12 @@
 import type { PersonaName } from "./PersonaName";
 
 /**
- * Who the ladder bot at a home seat is, as the host makes the machine (R1452, R639000): the machine
- * draws the rest, its habits and its plan for the end of a ranked game, from the match seed.
+ * Who the ladder bot at a home seat is (R1452, R639000); the machine draws the rest (habits, plan for a
+ * ranked game's end) from the match seed.
  */
 export type BotSeat = { 
 /**
- * R1452: its index in `BOT_STRENGTHS`; a bot keeps its index, and one past the table plays the last.
+ * R1452: its index in `BOT_STRENGTHS`, which a bot keeps (one past the table plays the last).
  */
 strength: number, 
 /**
@@ -21,10 +21,10 @@ persona: PersonaName,
 /**
  * R1452: whether the bot passes for a person. A hidden bot moves at a person's pace, shows its aim
  * before a targeted move, emotes by its persona, concedes, offers and answers draws, lets a turn run
- * out now and then and stays on a finished ranked game for a rematch (R639000), and the queue waits
- * out a fallback time before it pairs one with a ticket (R1453, `bots::fallback`). One that is not
- * plays as the practice AI does (R188): it moves as soon as it has decided and does none of those. On
- * the web every opponent is a person to the player, so the server sets it; a host whose players
- * see a bot labelled leaves it off.
+ * out now and then and stays on a finished ranked game for a rematch (R639000); the queue waits out a
+ * fallback time before pairing one with a ticket (R1453, `bots::fallback`). One that is not plays as
+ * the practice AI does (R188): it moves as soon as it has decided and does none of those. On the web
+ * every opponent is a person to the player, so the server sets it; a host whose players see a bot
+ * labelled leaves it off.
  */
 hidden: boolean, };

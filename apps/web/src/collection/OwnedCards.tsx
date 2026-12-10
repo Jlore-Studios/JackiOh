@@ -222,7 +222,7 @@ export default function OwnedCards({
   );
   const shelf = useMemo(() => collected.map((def) => def.id), [collected]);
   const ids = useMemo(
-    () => collectionPool(shelf, catalog, owned, ownership, filter, sort),
+    () => collectionPool(shelf, catalog, owned, ownership, filter, sort, locale),
     // The locale: names and Chinese card words are what a search and the name sort read.
     [shelf, catalog, owned, ownership, filter, sort, locale],
   );

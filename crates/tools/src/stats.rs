@@ -1,8 +1,8 @@
 //! `cargo jackioh stats [--games N] [--from N] [--patch v] [--series name] [--force id] [--out file]`
-//! (SPEC §9.11, R378; SURFACE §12): an internal AI development run of the build in this checkout. It
-//! plays AI-against-AI All Random games (`crates/ai/src/dev_run.rs`), writes each as a game record, one
-//! JSON line, and prints the run's card win rates. The records are tagged `source: "dev"` under the
-//! patch the run tests, so no live figure ever counts them unless asked (`stats-cards --source=dev`).
+//! (SPEC §9.11, R378; SURFACE §12): an internal AI development run of this checkout's build. It plays
+//! AI-against-AI All Random games (`crates/ai/src/dev_run.rs`), writes each as a one-line JSON game record
+//! and prints the run's card win rates. Records are tagged `source: "dev"` under the patch tested, so no
+//! live figure counts them unless asked (`stats-cards --source=dev`).
 //!
 //! ```text
 //! cargo jackioh stats                               AI_DEV_RUN.games games of the "dev" series,
@@ -29,9 +29,8 @@
 //! 95% Wilson interval (unknown when every game was drawn, R2567000), endings, lengths and R1256000's
 //! counts, unknown (not zero) in a record older than them. A forced run files under `dev-force-<id>`, for
 //! `compare` and `report`, never `stats-import` (R1284000). `sample-size` prints the games a gather run
-//! needs at this build's deal pool (`sample_size.rs`, #2888).
-//! `report --versions` prints every deck card's play versions with their figures (R4675000, R4675001), the
-//! table `GET /api/stats/versions` sends, over record files.
+//! needs at this build's deal pool (`sample_size.rs`, #2888). `report --versions` prints every deck card's
+//! play versions with their figures (R4675000, R4675001), the table `GET /api/stats/versions` sends.
 
 use std::collections::BTreeMap;
 use std::io::Write as _;
@@ -64,9 +63,8 @@ use crate::{golden, sample_size, win_probability};
 
 const SECONDS_DECIMALS: usize = 1;
 
-/// R1676000: the series the retired learn lane's exports were filed under, ahead of each game's seed.
-/// Both databases still hold those records, so `--series` refuses one that begins with it, and no run
-/// files an id they hold.
+/// R1676000: the series the retired learn lane's exports were filed under; `--series` refuses one that
+/// begins with it, as both databases still hold those records.
 const SELFPLAY_SERIES_PREFIX: &str = "selfplay:";
 
 const PERCENT_DECIMALS: usize = 1;
@@ -76,10 +74,10 @@ const MEAN_DECIMALS: usize = 2;
 
 const PERCENT: f64 = 100.0;
 
-/// `crates/cards/patches/patches.json`, the card patch history (R388), where this checkout keeps it.
+/// `crates/cards/patches/patches.json`, the card patch history (R388).
 const PATCHES_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../cards/patches/patches.json");
 
-/// R388: the newest patch is the last one `patches.json` lists; the order of versions is the list's.
+/// R388: the newest patch is the last one `patches.json` lists.
 fn newest_patch(list: &Value) -> Result<String> {
     let newest = list.as_array().and_then(|entries| entries.last());
     match newest
@@ -248,8 +246,8 @@ fn pilot_filter(raw: &str) -> Result<PilotFilter, String> {
     one_of(raw, PILOT_FILTERS)
 }
 
-/// Every record of every file, in the order the files are named and the lines written. A line that
-/// is not a record is an error that names its file and line.
+/// Every record of every file, in file order and line order. A line that is not a record is an error
+/// naming its file and line.
 pub fn read_records(files: &[PathBuf]) -> Result<Vec<GameRecord>> {
     let mut records = Vec::new();
     for file in files {
@@ -262,8 +260,7 @@ pub fn read_records(files: &[PathBuf]) -> Result<Vec<GameRecord>> {
     Ok(records)
 }
 
-/// R807000: the seats a report that names no `--pilot` counts, as `stats-cards` counts them:
-/// every counted seat merged, whatever the source reads.
+/// R807000: the seats a report with no `--pilot` counts, as `stats-cards` does: every counted seat.
 pub fn default_pilot(_source: SourceFilter) -> PilotFilter {
     PilotFilter::Unified
 }
@@ -284,15 +281,15 @@ pub fn report(args: &ReportArgs) -> Result<CardStatsReport> {
     let mut report = card_stats(&records, &filter_of(args));
     if let Some(only) = &args.card {
         report.cards.retain(|stats| &stats.card == only);
-        // R2089000: the Created table is filtered as the deck's is, and R4672003's choices.
+        // R2089000: the Created table is filtered as the deck's is (R4672003's choices too).
         report.created.retain(|stats| &stats.card == only);
         report.choices.retain(|row| &row.card == only);
     }
     Ok(report)
 }
 
-/// R2427000: one card's row of `stats report --json`: the report's figures with the never-drawn
-/// tally and the drawn delta beside them.
+/// R2427000: one card's row of `stats report --json`: the report's figures plus the never-drawn tally and
+/// the drawn delta.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct CardRow<'a> {
@@ -326,8 +323,8 @@ struct ReportJson<'a> {
     choices: &'a [CardChoicesRow],
 }
 
-/// R2427000: one card's row of `stats report --window --json`: the windowed row with the never-drawn
-/// tally and the drawn delta beside it.
+/// R2427000: one card's row of `stats report --window --json`: the windowed row plus the never-drawn
+/// tally and the drawn delta.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct WindowedRow<'a> {
@@ -484,8 +481,8 @@ pub fn render_games(report: &GameReport, json: bool) -> String {
     lines.join("\n")
 }
 
-/// R1367000: `stats report --window <version>`: every card over its own window at `at`, through the
-/// function `/api/stats/cards` calls, over the records of the files named.
+/// R1367000: `stats report --window <version>`: every card over its own window at `at`, through
+/// `/api/stats/cards`' function.
 pub fn window_report(args: &ReportArgs, at: &str) -> Result<WindowedReport> {
     let mut totals = StatsTotals::default();
     for record in read_records(&args.files)? {
@@ -509,8 +506,8 @@ pub fn window_report(args: &ReportArgs, at: &str) -> Result<WindowedReport> {
     Ok(report)
 }
 
-/// R4675001: `stats report --versions`: every deck card's play versions' figures, through the function
-/// `/api/stats/versions` calls, over the records of the files named.
+/// R4675001: `stats report --versions`: every deck card's play versions' figures, through
+/// `/api/stats/versions`' function.
 pub fn versions_report(args: &ReportArgs) -> Result<PlayVersionTable> {
     let mut totals = StatsTotals::default();
     for record in read_records(&args.files)? {
@@ -636,8 +633,8 @@ fn run_report(args: &ReportArgs) -> Result<()> {
     Ok(())
 }
 
-/// R4552001: one report's figures of Swing and Decisiveness over some records (`swing_report`), each
-/// field read off every card of the report as `GET /api/stats/cards` reads it.
+/// R4552001: one report's Swing and Decisiveness figures over some records (`swing_report`), as
+/// `GET /api/stats/cards` reads them.
 fn swing_of(records: &[GameRecord], filter: &CardStatsFilter) -> (CardStatsReport, SwingReport) {
     let mut totals = StatsTotals::default();
     for record in records.iter().filter(|record| record_matches(record, filter)) {
@@ -660,8 +657,7 @@ fn swing_of(records: &[GameRecord], filter: &CardStatsFilter) -> (CardStatsRepor
 }
 
 /// R654's floor (`jackioh_shared::config::CARD_STATS_MIN_SAMPLE`, which this crate does not take): the
-/// drawn games a card's lift needs to count toward the field `--swing` reads the adjusted win rate
-/// against, as `GET /api/stats/cards` reads it.
+/// drawn games a card's lift needs to count toward the field `--swing` reads adjusted win rate against.
 const ADJUSTED_FIELD_FLOOR: i32 = 20;
 
 /// Pearson's r over pairs; `None` below three or with no spread.
@@ -691,9 +687,8 @@ fn shown_r(r: Option<f64>, cards: usize) -> String {
 }
 
 /// R4552001: `stats report --swing`'s text: the figures (`format_swing`), each figure's split-half
-/// reliability (the records at odd places against those at even ones, over the cards with
-/// `SWING_FIELD_MIN_ROWS` turns of the figure's kind in both halves) and the correlation of the deck
-/// cards' Swing with their adjusted win rate (R2777000).
+/// reliability (odd records against even, over the cards with `SWING_FIELD_MIN_ROWS` turns of its kind in
+/// both halves) and the correlation of deck cards' Swing with adjusted win rate (R2777000).
 pub fn swing_text(
     records: &[GameRecord],
     filter: &CardStatsFilter,
@@ -744,8 +739,8 @@ pub fn swing_text(
     lines.join("\n")
 }
 
-/// R1284000: whether the seat whose deck alone holds `card` won; `None` when no seat or both seats hold it.
-/// A draw is a game not won.
+/// R1284000: whether the seat whose deck alone holds `card` won; `None` when no seat or both hold it. A
+/// draw is not won.
 fn holder_won(record: &GameRecord, card: &str) -> Option<bool> {
     let holders: Vec<PlayerId> = record
         .game
@@ -760,8 +755,8 @@ fn holder_won(record: &GameRecord, card: &str) -> Option<bool> {
     }
 }
 
-/// R1284000: the game a development record is, the seed its id ends with, so the same game on two builds
-/// (two patches) has one key.
+/// R1284000: a development record's game, the seed its id ends with: one key for the same game on two
+/// builds.
 fn game_key(record: &GameRecord) -> &str {
     record
         .id
@@ -805,8 +800,8 @@ fn holder_rate(records: &[GameRecord], card: &str) -> HolderRate {
     }
 }
 
-/// R1284000: the holder's result in each game both sides played, after less before (−1, 0 or 1), as a mean
-/// with its 95% interval (R850000's `paired_interval`).
+/// R1284000: the holder's result in each game both sides played, after less before (−1, 0 or 1), as a
+/// mean with its 95% interval (R850000's `paired_interval`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PairedDifference {
     pub games: usize,
@@ -815,7 +810,7 @@ pub struct PairedDifference {
     pub high: f64,
 }
 
-/// The games on both sides, by `game_key`, each side's first record of a game; `None` when no game is on both.
+/// The games on both sides, by `game_key`, each side's first record; `None` when no game is on both.
 fn paired_difference(before: &[GameRecord], after: &[GameRecord], card: &str) -> Option<PairedDifference> {
     let mut before_won: IndexMap<&str, bool> = IndexMap::new();
     for record in before {
@@ -912,7 +907,7 @@ fn points(share: f64) -> String {
     format!("{:+.*}", PERCENT_DECIMALS, share * PERCENT)
 }
 
-/// R1284000: the comparison as lines of text, the card named with the catalog's `name` when it has one.
+/// R1284000: the comparison as text lines, the card named with the catalog's `name` when it has one.
 pub fn render_compare(comparison: &Comparison, name: Option<&str>) -> String {
     let card = &comparison.card;
     let named = match name {
@@ -980,10 +975,10 @@ fn run_compare(args: &CompareArgs) -> Result<()> {
     Ok(())
 }
 
-/// R1284000: the options of the run `args` ask for, `patch` being the version it tests. `--force`'s id is
-/// resolved as `golden record --force` resolves it, so a token goes in through its card and an unknown id or
-/// an unshipped set's card is refused. A forced run files under its default series, so its records'
-/// ids never collide with a plain run's in `stats-import`; an explicit `--series` with `--force` is refused.
+/// R1284000: the options of the run `args` ask for, `patch` being the version tested. `--force`'s id
+/// resolves as `golden record --force` does (a token goes in through its card; an unknown id or an
+/// unshipped set's card is refused). A forced run files under its default series so its ids never collide
+/// with a plain run's in `stats-import`; `--series` with `--force` is refused.
 fn run_options(args: &Args, patch: String) -> Result<DevRunOptions> {
     if let Some(series) = &args.series
         && series.starts_with(SELFPLAY_SERIES_PREFIX)
@@ -1014,14 +1009,12 @@ fn run_options(args: &Args, patch: String) -> Result<DevRunOptions> {
     })
 }
 
-/// The games played at once: one a rayon thread, so every core has work (the tests' `install` sets
-/// how many).
+/// The games played at once: one a rayon thread (the tests' `install` sets how many).
 fn workers() -> usize {
     rayon::current_num_threads().max(1)
 }
 
-/// One played game: its number, its record when it finished, and the task's wall seconds for
-/// stderr only (scheduling contention included, never `--out`).
+/// One played game; its wall seconds are for stderr only.
 struct PlayedGame {
     n: i32,
     record: Option<GameRecord>,
@@ -1041,8 +1034,7 @@ fn dev_play(options: &DevRunOptions) -> impl Fn(i32) -> PlayedGame + Sync {
 }
 
 /// Plays games `from..from + games` with `dev_game_record` and hands them to `sink` in game order
-/// (`play_in_order`). A record is a pure function of its number and options, so the run reads the
-/// same games whatever the thread count.
+/// (`play_in_order`). A record is a pure function of its number and options, whatever the thread count.
 fn play_chunks(
     from: i32,
     games: i32,
@@ -1052,11 +1044,9 @@ fn play_chunks(
     play_in_order(from, games, dev_play(options), sink)
 }
 
-/// Plays games `from..from + games` on `workers()` threads, each taking the next game as soon as it
-/// is free, and hands `finished` each game as it finishes, in the order they finish. No core waits
-/// on a slower game: played a chunk of `workers()` at a time, each chunk waiting for its slowest, the
-/// gather lane's runners stood idle about half the time. When `finished` fails, the run stops once
-/// each game in hand finishes.
+/// Plays games `from..from + games` on `workers()` threads, each taking the next game as soon as it is
+/// free, and hands `finished` each game in finishing order. When `finished` fails, the run stops once each
+/// game in hand finishes.
 fn play_games(
     from: i32,
     games: i32,
@@ -1088,9 +1078,8 @@ fn play_games(
     })
 }
 
-/// `play_games`, handing `sink` each run of finished games as soon as every game before it has
-/// finished, in game order, so a stopped run keeps the games in order up to the first one that had
-/// not finished.
+/// `play_games`, handing `sink` each run of games as soon as every game before it has finished, in game
+/// order, so a stopped run keeps the games in order up to the first unfinished one.
 fn play_in_order(
     from: i32,
     games: i32,
@@ -1110,10 +1099,9 @@ fn play_in_order(
     })
 }
 
-/// `play_games`, handing `sink` each group of `size` games by number from `from` (the last one
-/// shorter when `games` is not a multiple), whole and in game order, with its first game's number,
-/// as soon as every game in it has finished, the groups in whatever order they finish: a slow game
-/// holds back only its own group (`--out-every`).
+/// `play_games`, handing `sink` each group of `size` games by number from `from` (the last shorter when
+/// `games` is not a multiple), whole and in game order, with its first game's number, as soon as the group
+/// has finished, in finishing order (`--out-every`).
 fn play_in_groups(
     from: i32,
     games: i32,
@@ -1139,9 +1127,9 @@ fn play_in_groups(
 }
 
 /// `--out-every`'s file for the group from game `first`, `<dir>/<series>-<patch>-<first>.jsonl`: its
-/// finished games' records, one a line in game order, written under a `.partial` name and renamed
-/// into place, so whoever lists `*.jsonl` sees only whole files. The same games on the same build
-/// write the same file, which `stats-import --totals-only` claims once (R1976000).
+/// records, one a line in game order, written under a `.partial` name and renamed into place so a lister
+/// of `*.jsonl` sees only whole files. The same games on the same build write the same file, which
+/// `stats-import --totals-only` claims once (R1976000).
 fn write_group(dir: &Path, options: &DevRunOptions, first: i32, records: &[GameRecord]) -> Result<PathBuf> {
     let name = format!("{}-{}-{first}.jsonl", options.series, options.patch);
     let path = dir.join(&name);
@@ -1435,8 +1423,8 @@ mod tests {
         assert!(parse(&["sample-size", "--games", "5"]).is_err());
     }
 
-    /// A development game of random mode played by two AIs, first seat p1, as a line of JSON.
-    /// `counts` is each seat's `[fatigueDraws, fatigueDamage, trapsSet, trapsFired, positionSwitches, radiantUpgrades]`
+    /// A development game of random mode played by two AIs, first seat p1, as a line of JSON. `counts` is
+    /// each seat's `[fatigueDraws, fatigueDamage, trapsSet, trapsFired, positionSwitches, radiantUpgrades]`
     /// (R1256000), or none for a record written before them.
     fn game_line(
         id: &str,
@@ -1484,8 +1472,8 @@ mod tests {
         .to_string()
     }
 
-    /// Four development games of two patches, one drawn, one at the turn cap, two without
-    /// R1256000's counts, and one live game.
+    /// Four development games of two patches, one drawn, one at the turn cap, two without R1256000's
+    /// counts, and one live game.
     fn game_lines() -> Vec<String> {
         vec![
             game_line(
@@ -1536,7 +1524,6 @@ mod tests {
             }
             all
         };
-        // Compared as values: serde_json reads a float back to within an ulp of the one written.
         assert_eq!(
             serde_json::to_value(&report).unwrap(),
             serde_json::json!({
@@ -1613,7 +1600,6 @@ mod tests {
 
     #[test]
     fn games_report_counts_a_game_only_when_both_seats_carry_all_six_counts() {
-        // A seat that carries the fatigue and trap counts but not the switches: unknown, not zero.
         let mut partial: Value = serde_json::from_str(&game_line(
             "dev:v0.2.3:dev:4",
             "v0.2.3",
@@ -1691,7 +1677,6 @@ mod tests {
             env!("CARGO_MANIFEST_DIR"),
             "/../../analysis/fixtures/counts.report.json"
         );
-        // `analysis/README.md`'s two `stats report --games --source=all --json` lines.
         let all = CardStatsFilter {
             source: SourceFilter::All,
             mode: None,
@@ -1716,7 +1701,6 @@ mod tests {
         };
         let both_dev = ["v0.2.3 random dev", "v0.2.2b random dev"];
 
-        // R378: live games unless a development run is named.
         assert_eq!(groups(&[]), ["v0.2.3 bo1 live"]);
         assert_eq!(games_of(&[]).other_sources, 4);
         assert_eq!(
@@ -1729,7 +1713,6 @@ mod tests {
         );
         assert_eq!(games_of(&["--source=all", "--patch=v0.2.2b"]).other_sources, 0);
         assert_eq!(groups(&["--source=all", "--mode=bo1"]), ["v0.2.3 bo1 live"]);
-        // A game counts when a seat its pilot reads is in it.
         assert_eq!(groups(&["--source=all", "--pilot=human"]), ["v0.2.3 bo1 live"]);
         assert_eq!(groups(&["--source=all", "--pilot=ai"]), both_dev);
 
@@ -1757,7 +1740,6 @@ mod tests {
             "source": source,
             "mode": mode,
             "patch": "v0.2.3",
-            // R1371000: marked, as the build writes a record file.
             "versions": 2,
             "pilots": { "p1": pilots[0], "p2": pilots[1] },
             "game": {
@@ -1806,12 +1788,10 @@ mod tests {
         let dev_b = record_line("dev:v0.2.3:dev:2", "dev", "random", "p1", &["core-003"]);
         let (dir, paths) = scratch(&[
             ("live.jsonl", format!("{live}\n")),
-            // A blank line is skipped, as `stats-import` skips it.
             ("dev.jsonl", format!("{dev_a}\n\n{dev_b}\n")),
         ]);
         let records = parse_game_record_lines(&format!("{live}\n{dev_a}\n{dev_b}\n")).unwrap();
 
-        // Live games unless asked otherwise (R378), every counted seat merged (R807000).
         let (_, by_default) = report_of(&paths, &[]);
         assert_eq!(by_default.games, 1);
         let live_merged = CardStatsFilter {
@@ -1852,7 +1832,6 @@ mod tests {
             ["core-003"]
         );
         let (none_args, none) = report_of(&paths, &["--card=core-099"]);
-        // R4672003: the card's variants and outputs tables follow the line.
         assert!(render(&none, &none_args, |_| None).contains(
             "\nNo deck the filter counts held core-099.\n\nVariants of core-099:\nNo variant recorded."
         ));
@@ -1880,7 +1859,6 @@ mod tests {
             serde_json::json!({ "source": "live", "mode": null, "patch": null, "pilot": "unified" })
         );
         assert_eq!((&parsed["games"], &parsed["decks"]), (&3.into(), &6.into()));
-        // core-001 is in every deck: p1's sides play it, p2's never draw it.
         let first = &parsed["cards"][0];
         assert_eq!(first["card"], "core-001");
         assert_eq!(
@@ -1898,7 +1876,6 @@ mod tests {
             first["drawnNotPlayed"],
             serde_json::json!({ "games": 0, "wins": 0, "draws": 0 })
         );
-        // core-002 never leaves p1's hand: never drawn is empty and there is no delta.
         let second = &parsed["cards"][1];
         assert_eq!(second["card"], "core-002");
         assert_eq!(
@@ -1906,7 +1883,6 @@ mod tests {
             serde_json::json!({ "games": 0, "wins": 0, "draws": 0 })
         );
         assert!(second["drawnDelta"].is_null());
-        // Without the two new keys, the JSON is the report's, as `stats-cards --json` prints it.
         let mut bare = parsed.clone();
         for row in bare["cards"].as_array_mut().expect("rows") {
             row.as_object_mut().expect("a row").remove("notDrawn");
@@ -1926,8 +1902,8 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
-    // R5289000: `stats report --json` prints a row a line, as `analysis/fixtures/dev-40.report.json`
-    // holds it, never in the two-space form; `println!` ends the line the file holds.
+    // R5289000: as `analysis/fixtures/dev-40.report.json` holds it, never in the two-space form; `println!`
+    // ends the line the file holds.
     #[test]
     fn r5289000_report_json_prints_a_row_a_line() {
         let (dir, paths) = scratch(&[(
@@ -1993,8 +1969,6 @@ mod tests {
 
     #[test]
     fn r807000_report_splits_human_bot_and_merged_and_displays_merged() {
-        // p1 a person, p2 a ladder bot holding core-003; and a development game, both seats AIs.
-        // p1's deck holds core-001 and core-002, and p2 (the winner) holds core-003.
         let bot_game = record_line_piloted("m1", "live", "bo1", "p2", &["core-003"], ["human", "ai"]);
         let dev = record_line("dev:v0.2.3:dev:1", "dev", "random", "p1", &["core-003"]);
         let (dir, paths) = scratch(&[("a.jsonl", format!("{bot_game}\n{dev}\n"))]);
@@ -2006,7 +1980,6 @@ mod tests {
                 .map(|stats| stats.in_deck.games)
         };
 
-        // With no --pilot: every counted seat merged, both sides of the bot game.
         let (_, by_default) = report_of(&paths, &[]);
         assert_eq!((by_default.games, by_default.decks), (1, 2));
         assert_eq!(by_default.filter.pilot, PilotFilter::Unified);
@@ -2020,7 +1993,6 @@ mod tests {
         assert_eq!((bots.games, bots.decks), (1, 1));
         assert_eq!(held(&bots, "core-001"), None);
         assert_eq!(held(&bots, "core-003"), Some(1));
-        // Development data counts every seat unless told otherwise, as stats-cards does.
         let (_, dev_default) = report_of(&paths, &["--source=dev"]);
         assert_eq!(
             (dev_default.filter.pilot, dev_default.decks),
@@ -2031,7 +2003,6 @@ mod tests {
 
     #[test]
     fn r1367000_report_window_reads_each_card_over_its_own_window() {
-        // v0.2.3b, a micro after v0.2.3, plays Classic #55 alone (patches.json's changes).
         let on = |id: &str, patch: &str| {
             record_line(id, "live", "bo1", "p1", &["classic-055"])
                 .replace("\"v0.2.3\"", &format!("\"{patch}\""))
@@ -2066,7 +2037,6 @@ mod tests {
         assert!(args.versions);
         let table = versions_report(&args).unwrap();
 
-        // The route's function over the same records folded, with the floor the route reads.
         let mut totals = StatsTotals::default();
         for record in read_records(&paths).unwrap() {
             totals.fold(&record, false);
@@ -2095,7 +2065,6 @@ mod tests {
                 .filter(|version| version.card == "core-001")
                 .count()
         );
-        // v0.2.3's one live game is short of the gate, so its development game counts beside it.
         let spanning = versions
             .iter()
             .find(|version| version.card == "core-001" && version.versions.iter().any(|at| at == "v0.2.3"))
@@ -2103,7 +2072,6 @@ mod tests {
         let row = table.versions.iter().find(|row| row.id == spanning.id).unwrap();
         assert_eq!((row.games, row.has_enough_games), (2, false));
         assert!(format_play_versions(&table).contains(&format!("{} ", spanning.id)));
-        // `--mode` names what it counts: the development game is All Random's.
         let bo1 = report_args(&[named.clone(), vec!["--versions", "--card=core-001", "--mode=bo1"]].concat())
             .unwrap();
         let bo1 = versions_report(&bo1).unwrap();
@@ -2181,7 +2149,6 @@ mod tests {
             (forced.series.as_str(), forced.force.as_deref()),
             ("dev-force-core-090", Some("core-090"))
         );
-        // R279: a token goes in through the card whose refs name it, and the series names that card.
         let token = options_of(&["--force=core-t-felinor"]).unwrap();
         assert_eq!(
             (token.series.as_str(), token.force.as_deref()),
@@ -2219,10 +2186,9 @@ mod tests {
             .to_string();
         assert!(refused.contains("R1676000"), "{refused}");
         assert!(refused.contains("selfplay:learned"), "{refused}");
-        // A series that only starts like the prefix's base is a plain one, as is the gather lane's.
         assert_eq!(options_of(&["--series=gather"]).unwrap().series, "gather");
         assert_eq!(options_of(&["--series=selfplay"]).unwrap().series, "selfplay");
-        // The subcommand that filed the exports is gone (R4702000).
+        // R4702000: the subcommand is gone.
         assert!(parse(&["from-selfplay", "a.jsonl", "--out", "r.jsonl"]).is_err());
     }
 
@@ -2262,8 +2228,8 @@ mod tests {
         );
     }
 
-    /// A forced run's record as a line of JSON, `record_line_piloted`'s shape: game `n` of `patch`'s run, the
-    /// card "test-card" in the deck of `holder` ("p1", "p2", "none" or "both") and `winner` the winner.
+    /// A forced run's record line, `record_line_piloted`'s shape: game `n` of `patch`'s run, "test-card" in
+    /// the deck of `holder` ("p1", "p2", "none" or "both"), `winner` the winner.
     fn forced_line(patch: &str, n: i32, holder: &str, winner: &str) -> String {
         let deck = |seat: &str| {
             let mut deck = vec!["core-001", "core-002"];
@@ -2298,8 +2264,8 @@ mod tests {
         forced_line(patch, n, holder, if holder_wins { holder } else { other })
     }
 
-    /// Before: the holder wins games 1 to 5 and loses 6 to 10; game 11 has no holder. After: it wins 1 to 7,
-    /// loses 8 and 9 and draws 10; wins 12, which only this side played; and game 13 has two holders.
+    /// Before: the holder wins games 1-5, loses 6-10; game 11 has no holder. After: wins 1-7, loses 8-9,
+    /// draws 10; wins 12 (only this side played); game 13 has two holders.
     fn forced_runs() -> (Vec<GameRecord>, Vec<GameRecord>) {
         let mut before: Vec<String> = (1..=10).map(|n| forced_game("v0.2.3", n, n <= 5)).collect();
         before.push(forced_line("v0.2.3", 11, "none", "p1"));
@@ -2343,8 +2309,6 @@ mod tests {
     #[test]
     fn r1284000_compare_pairs_a_game_by_its_seed_once_and_only_where_both_sides_have_a_holder() {
         let line = |patch: &str, n: i32, holder: &str, winner: &str| forced_line(patch, n, holder, winner);
-        // Game 1 is twice on the before side: its first record is the one paired. Game 2 has no holder
-        // before, and game 3 none after.
         let before = parse_game_record_lines(
             &[
                 line("v0.2.3", 1, "p1", "p1"),
@@ -2365,7 +2329,6 @@ mod tests {
         )
         .unwrap();
         let paired = compare(&before, &after, "test-card").paired.unwrap();
-        // Game 1: won before, lost after, so −1; the one game has no spread, so the interval is all of it.
         assert_eq!(
             (paired.games, paired.mean, paired.low, paired.high),
             (1, -1.0, -1.0, 1.0)
@@ -2382,8 +2345,6 @@ mod tests {
         assert_eq!((&plain.created_before, &plain.created_after), (&None, &None));
         assert!(!render_compare(&plain, None).contains("created"));
 
-        // After: game 1's p1 holds the card, wins and used a Created copy; game 2's p1 loses and made
-        // one it never used.
         let made = |line: String, used: bool| {
             let mut value: Value = serde_json::from_str(&line).unwrap();
             let p1 = &mut value["game"]["seats"]["p1"];
@@ -2447,7 +2408,6 @@ mod tests {
             )
         );
         assert!(render(&every, &args, |_| None).contains("\n\nCreated cards: "));
-        // A token no deck held is one card --card can name, its table the only one with a row.
         let (rush_args, rush) = report_of(&paths, &["--card=core-t-rush"]);
         assert_eq!(ids(&rush), (vec![], vec!["core-t-rush".into()]));
         let text = render(&rush, &rush_args, |_| None);
@@ -2458,8 +2418,7 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
-    /// R4672003: `stats report --card` prints the card's variants table and its outputs table after its
-    /// other tables, as `stats-cards --card` does, and `--json` writes both.
+    /// R4672003: after the card's other tables, as `stats-cards --card` prints them.
     #[test]
     fn r4672003_report_card_prints_the_variants_and_outputs_tables_and_json_writes_them() {
         let mut value: Value =
@@ -2488,7 +2447,6 @@ mod tests {
             .expect("the variants follow the card's other tables");
         assert!(tables.contains("core-001 Big D Fender"), "{tables}");
         let lines: Vec<&str> = choices.split('\n').collect();
-        // A table's cells are two spaces or more apart.
         let split_wide = |line: &str| -> Vec<String> {
             line.split("  ")
                 .map(str::trim)
@@ -2513,7 +2471,6 @@ mod tests {
             split_wide(output),
             ["core-t-rush", "— (0)", "100.0% (1)", "— (0)", "— (0)"]
         );
-        // Every card's report prints the tables it printed, and none of these.
         let (every_args, every) = report_of(&paths, &[]);
         assert!(!render(&every, &every_args, |_| None).contains("Variants of"));
 
@@ -2537,7 +2494,7 @@ mod tests {
     #[test]
     fn r1284000_compare_adds_the_shadow_ban_or_watch_line() {
         // The ids come from the tables, which every sweep rewrites, and a sweep may leave `SHADOW_BAN`
-        // empty (#1889), so its line is rendered from a comparison that names it.
+        // empty, so its line is rendered from a comparison that names it.
         for &(banned, why_banned) in SHADOW_BAN {
             assert_eq!(compare(&[], &[], banned).shadow, Some(("SHADOW_BAN", why_banned)));
         }
@@ -2645,7 +2602,6 @@ mod tests {
         jackioh_cards::register_all();
         let one = rayon::ThreadPoolBuilder::new().num_threads(1).build().unwrap();
         let four = rayon::ThreadPoolBuilder::new().num_threads(4).build().unwrap();
-        // Six games cover odd and even forced holders and, on four threads, more games than threads.
         for options in [
             DevRunOptions {
                 series: "dev".to_string(),
@@ -2686,8 +2642,8 @@ mod tests {
         }
     }
 
-    /// A stopped run keeps whole records in game order: the sink bails after the first games it is
-    /// handed, and what it kept parses and is the serial run's first games.
+    /// The sink bails after the first games it is handed; what it kept parses and is the serial run's first
+    /// games.
     #[test]
     fn stats_a_stopped_run_keeps_whole_records_in_game_order() {
         jackioh_cards::register_all();
@@ -2728,9 +2684,8 @@ mod tests {
     /// How long a test game waits for another before the test calls the run stuck.
     const STUCK_SECONDS: u64 = 20;
 
-    /// No game waits on a slower one: on four threads, game 1 holds its thread until game 6 has been
-    /// played, which a run of four at a time (each four waiting for its slowest) never reaches, and
-    /// the sink still sees every game once, in game order.
+    /// On four threads game 1 holds its thread until game 6 has been played, which a run of four at a time
+    /// never reaches; the sink still sees every game once, in order.
     #[test]
     fn stats_no_game_waits_for_a_slower_one() {
         let four = rayon::ThreadPoolBuilder::new().num_threads(4).build().unwrap();
@@ -2769,9 +2724,8 @@ mod tests {
         assert_eq!(handed, (1..=8).collect::<Vec<_>>());
     }
 
-    /// `--out-every`'s groups: each reaches the sink whole and in game order, the short last one
-    /// among them, and a slow game holds back only its own group. Game 2 waits until the group from
-    /// game 5 has been handed over, which groups handed in game order never reach.
+    /// `--out-every`'s groups, the short last one included, in game order: game 2 waits until the group
+    /// from game 5 has been handed over.
     #[test]
     fn stats_groups_arrive_whole_and_a_slow_game_holds_back_only_its_own() {
         let four = rayon::ThreadPoolBuilder::new().num_threads(4).build().unwrap();
@@ -2816,8 +2770,7 @@ mod tests {
         );
     }
 
-    /// `--out-every` writes each group's file whole, under its first game's number, leaves no
-    /// `.partial` file, and the files together hold the serial run's records.
+    /// No `.partial` file is left, and the files together hold the serial run's records.
     #[test]
     fn stats_out_every_writes_each_group_to_a_whole_file_of_its_own() {
         jackioh_cards::register_all();

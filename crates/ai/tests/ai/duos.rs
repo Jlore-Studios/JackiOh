@@ -1,11 +1,8 @@
-//! Duos co-op's AI seats (#936, B26–B31): `duos_decide` answers a seat's mulligan and prompts with
-//! the 1v1 `decide`, plays its own turn with it, makes the passes `duos_passes` names before it ends
-//! that turn, owes nothing off its turn, and reads only its own team's knowledge. B32's gate plays
-//! whole games, so it runs in `ai_slow.rs` (`duos_gate.rs`).
+//! Duos co-op's AI seats (#936, B26–B31): `duos_decide` answers a seat's mulligan and prompts with the 1v1
+//! `decide`, plays its turn with it, makes the passes `duos_passes` names before ending it, owes nothing off
+//! its turn, and reads only its own team's knowledge. B32's gate plays whole games in `ai_slow.rs`.
 //!
-//! States come from the testkit's `duos_scenario` or from `duos_create` + `duos_begin`; a test that
-//! needs exact costs sets a seat's hand and mana by hand, minting with the engine's `new_instance`.
-//! Every deck is `CHEAP`, so no round seat is left with nothing to do (B9) before a test sets its hand.
+//! States come from `duos_scenario` or `duos_create` + `duos_begin`; exact costs set hand and mana by hand.
 
 use std::cell::Cell;
 
@@ -23,9 +20,9 @@ use jackioh_engine::duos::{
 };
 use jackioh_engine::testkit::{
     AI_DIFFICULTY, ActionBody, ActionType, COIN_DEF_ID, DECK_SIZE, Difficulty, Keyword, MAX_MANA,
-    PlaceOnFieldOptions, PlayerId, PlayerState, Position, Row, UNIT_ZONES, Value, Zone, ZoneRef, ZoneSlot,
-    create_rng, def_of, effective_life, find_instance_mut, hand_cap_of, is_play_of, lock_zone, new_instance,
-    place_on_field, plays_in, query_cost,
+    PlaceOnFieldOptions, PlayerId, PlayerState, Position, Row, Slumber, UNIT_ZONES, Value, Zone, ZoneRef,
+    ZoneSlot, can_pay, create_rng, def_of, effective_life, enters_giga, find_instance_mut, hand_cap_of,
+    has_infinite_mana, is_play_of, lock_zone, new_instance, place_on_field, plays_in, query_cost,
 };
 use jackioh_engine::wire::{
     DUOS_SEATS, DuosAction, DuosActionBody, DuosCreateOptions, DuosDecks, DuosHandicaps, DuosSeat,
@@ -39,42 +36,32 @@ const A2: DuosSeat = DuosSeat::A2;
 const B1: DuosSeat = DuosSeat::B1;
 const B2: DuosSeat = DuosSeat::B2;
 
-/// `DECK_SIZE` Core cards, each playable on turn 1 onto an empty board (one-cost Units, cheap Traps
-/// and Field cards, cheap Spells), so a dealt hand always holds a play and no seat is ended by B9's
-/// rule before a test has set it up.
+/// `DECK_SIZE` Core cards, each playable on turn 1 onto an empty board, so B9 ends no seat early.
 const CHEAP: [&str; DECK_SIZE as usize] = [
     "core-003", "core-004", "core-005", "core-007", "core-008", "core-010", "core-011", "core-015",
     "core-018", "core-023", "core-031", "core-035", "core-039", "core-041", "core-044", "core-048",
     "core-051", "core-060", "core-062", "core-067", "core-071", "core-075", "core-081", "core-086",
     "core-096",
 ];
-/// Mr. Vanilla, a 1-cost vanilla Unit.
 const ONE_DROP: &str = "core-008";
-/// Tempo Timmy, a 1-cost Unit (Rush, First Strike).
 const OTHER_ONE_DROP: &str = "core-011";
-/// Pointmaster, a 2-cost Unit (First Strike).
 const TWO_DROP: &str = "core-020";
-/// 4-mana 7/7, a 4-cost Unit with no Cry: the card these tests pass.
 const BIG: &str = "core-025";
-/// Three more 4-cost Units needing no Tribute, for tests that pass several cards.
 const OTHER_BIGS: [&str; 3] = ["core-054", "core-089", "core-043"];
-/// Reminisce: a 1-cost Spell whose Discover asks its player to choose from their graveyard.
 const REMINISCE: &str = "core-072";
-/// The most actions one AI turn may take in the B27 turn tests before the test calls it stuck.
 const TURN_STEPS: usize = 40;
-/// The pass cap of `b28_passes_stop_at_the_teams_pass_cap`'s team.
 const SMALL_PASS_CAP: i32 = 2;
-/// Spiteful Stab, a 3-cost Spell: the cheaper card the R1127000 tests pass. It deals 2 plus
-/// A2's missing health below 30 over 5 (R72), so 4 off a full-health Duos hero.
+/// Spiteful Stab, a 3-cost Spell: 4 damage to a full-health Duos hero (R72).
 const STAB: &str = "core-070";
-/// Midrange Menace, a 3-cost Unit (Taunt): the cheaper card of the free-pass pair.
 const MID: &str = "core-019";
-/// Juhan Biggest Bat, a 3-cost 9/6 Unit with Stack (§6.2): it may be played onto an occupied unit zone.
+/// Juhan Biggest Bat, a 3-cost 9/6 Unit with Stack (§6.2): playable onto an occupied unit zone.
 const STACK_UNIT: &str = "classicplus-004";
-/// Keymaster Keenus, a 4-cost 1/1 Unit with Equip (R1086): it may be played fused onto a Unit.
+/// Keymaster Keenus, a 4-cost 1/1 Unit with Equip (R1086): playable fused onto a Unit.
 const EQUIP_UNIT: &str = "meditative-065";
 /// Classic #28 Second Wind, a Field Spell: "You have +1 mana per turn" (R4440052).
 const SECOND_WIND: &str = "classic-028";
+/// S+ #56 Impact Reactor: Dormant 2 turns, then infinite mana (R3548004).
+const REACTOR: &str = "stinkyscapeplus-056";
 
 fn cheap() -> Vec<String> {
     CHEAP.iter().map(|id| id.to_string()).collect()
@@ -89,7 +76,6 @@ fn decks() -> DuosDecks {
     }
 }
 
-/// Core cards from `core-001` on, `size` of them: every one a non-token card of a shipped set.
 fn core_deck(size: i32) -> Vec<String> {
     (1..=size).map(|n| format!("core-{n:03}")).collect()
 }
@@ -105,7 +91,6 @@ fn create_options(seed: &str, teams: Option<PerTeam<DuosTeamRules>>) -> DuosCrea
     }
 }
 
-/// A begun Duos game: all four mulligans open, round 0 (B1, B2).
 fn mulligans(seed: &str) -> DuosState {
     register_cards();
     let state = duos_begin(&duos_create(&create_options(seed, None))).state;
@@ -113,7 +98,6 @@ fn mulligans(seed: &str) -> DuosState {
     state
 }
 
-/// Round 1 open: A1 and A2 are the round seats and neither has ended (B2, B4).
 fn round_one(seed: &str, teams: Option<PerTeam<DuosTeamRules>>) -> DuosState {
     register_cards();
     let state = duos_scenario(seed, decks(), teams);
@@ -123,7 +107,7 @@ fn round_one(seed: &str, teams: Option<PerTeam<DuosTeamRules>>) -> DuosState {
     state
 }
 
-/// Round 2 open, team B's, after A1 and A2 have ended round 1 (B5). Team B plays by `b`.
+/// Round 2 open, team B's, after A1 and A2 ended round 1 (B5); team B plays by `b`.
 fn round_two(seed: &str, b: DuosTeamRules) -> DuosState {
     let teams = PerTeam {
         a: DUOS_HUMAN_TEAM,
@@ -138,7 +122,6 @@ fn round_two(seed: &str, b: DuosTeamRules) -> DuosState {
     state
 }
 
-/// Team A on `a`, team B on the human rules.
 fn team_a(a: DuosTeamRules) -> Option<PerTeam<DuosTeamRules>> {
     Some(PerTeam {
         a,
@@ -150,13 +133,11 @@ fn opts(seed: &str) -> AiOptions<'static> {
     AiOptions::new(create_rng(seed, 0))
 }
 
-/// Whether `seat` owes an action: `duos_decide` answers something.
 fn owes(state: &DuosState, seat: DuosSeat) -> bool {
     let mut options = opts(&format!("owes:{seat}"));
     duos_decide(state, seat, &mut options).is_some()
 }
 
-/// What the 1v1 `decide` alone answers for `seat` in its own duel.
 fn decided_alone(state: &DuosState, seat: DuosSeat, seed: &str) -> ActionBody {
     decide(&state.duels[seat.duel()], seat.player(), &mut opts(seed))
         .unwrap_or_else(|| panic!("{seat}: the 1v1 decide owes nothing"))
@@ -190,11 +171,9 @@ fn is_mulligan(body: &DuosActionBody) -> bool {
 }
 
 thread_local! {
-    /// One count per test thread, so every nonce is fresh.
     static NONCES: Cell<u32> = const { Cell::new(0) };
 }
 
-/// One action through `duos_reduce`, panicking with the wrapper's refusal.
 fn apply(state: &DuosState, seat: DuosSeat, body: DuosActionBody) -> DuosState {
     let count = NONCES.with(|nonces| {
         nonces.set(nonces.get() + 1);
@@ -213,12 +192,10 @@ fn apply(state: &DuosState, seat: DuosSeat, body: DuosActionBody) -> DuosState {
     result.state
 }
 
-/// `seat`'s own side of its own duel.
 fn side(state: &mut DuosState, seat: DuosSeat) -> &mut PlayerState {
     &mut state.duels[seat.duel()].players[seat.player()]
 }
 
-/// Mints a `def_id` card at the right end of `seat`'s hand; returns its instance id.
 fn give(state: &mut DuosState, seat: DuosSeat, def_id: &str) -> String {
     let player = seat.player();
     let game = &mut state.duels[seat.duel()];
@@ -228,13 +205,11 @@ fn give(state: &mut DuosState, seat: DuosSeat, def_id: &str) -> String {
     id
 }
 
-/// Replaces `seat`'s hand with fresh cards of `defs`, in order; returns their instance ids.
 fn set_hand(state: &mut DuosState, seat: DuosSeat, defs: &[&str]) -> Vec<String> {
     side(state, seat).hand.clear();
     defs.iter().map(|def_id| give(state, seat, def_id)).collect()
 }
 
-/// Mints a `def_id` card into `seat`'s graveyard.
 fn bury(state: &mut DuosState, seat: DuosSeat, def_id: &str) {
     let player = seat.player();
     let game = &mut state.duels[seat.duel()];
@@ -242,7 +217,6 @@ fn bury(state: &mut DuosState, seat: DuosSeat, def_id: &str) {
     game.players[player].graveyard.push(card);
 }
 
-/// Tops `seat`'s hand up with one-drops until it holds `size` cards.
 fn fill_hand(state: &mut DuosState, seat: DuosSeat, size: i32) {
     while (side(state, seat).hand.len() as i32) < size {
         give(state, seat, ONE_DROP);
@@ -253,13 +227,12 @@ fn set_mana(state: &mut DuosState, seat: DuosSeat, current: i32) {
     side(state, seat).mana.current = current;
 }
 
-/// Gives `seat` a full refresh next turn: MAX_MANA crystals and the turns started that keep them.
 fn full_refresh_next_turn(state: &mut DuosState, seat: DuosSeat) {
     side(state, seat).mana.max = MAX_MANA;
     side(state, seat).turns_started = MAX_MANA;
 }
 
-/// Locks every unit zone of `seat`'s (R688: a Lock refuses plays into its zone).
+/// Locks every unit zone of `seat`'s (R688).
 fn lock_units(state: &mut DuosState, seat: DuosSeat) {
     let player = seat.player();
     for lane in 1..=UNIT_ZONES {
@@ -272,8 +245,6 @@ fn lock_units(state: &mut DuosState, seat: DuosSeat) {
     }
 }
 
-/// Fills every unit zone of `seat`'s with a fresh `def_id` in Attack Position: real units on the
-/// field, where `lock_units` closes the zones empty.
 fn fill_units(state: &mut DuosState, seat: DuosSeat, def_id: &str) {
     let player = seat.player();
     let game = &mut state.duels[seat.duel()];
@@ -289,8 +260,7 @@ fn fill_units(state: &mut DuosState, seat: DuosSeat, def_id: &str) {
     }
 }
 
-/// Grants Flying to the card `id` in `seat`'s hand: no card prints it (§6.1), so the test grants it as
-/// `ranged_flying.rs` does, and a pass keeps it (`passed_card`).
+/// Grants Flying to card `id` in `seat`'s hand (no card prints it, §6.1); a pass keeps it (`passed_card`).
 fn grant_flying(state: &mut DuosState, seat: DuosSeat, id: &str) {
     let card = side(state, seat)
         .hand
@@ -304,7 +274,6 @@ fn cost(def_id: &str) -> i32 {
     query_cost(def_of(None, def_id))
 }
 
-/// The duel play of the instance `id` that `duos_legal_actions` offers `seat`.
 fn duel_play_of(state: &DuosState, seat: DuosSeat, id: &str) -> Option<ActionBody> {
     duos_legal_actions(state, seat)
         .into_iter()
@@ -314,14 +283,12 @@ fn duel_play_of(state: &DuosState, seat: DuosSeat, id: &str) -> Option<ActionBod
         })
 }
 
-/// `duos_decide`'s answer for `seat`, applied; panics if it owes nothing.
 fn ai_answers(state: &DuosState, seat: DuosSeat, seed: &str) -> DuosState {
     let body = duos_decide(state, seat, &mut opts(&format!("{seed}:{seat}")))
         .unwrap_or_else(|| panic!("{seed}: {seat} owes an action"));
     apply(state, seat, body)
 }
 
-/// Round 1 with A1 holding exactly `hand` at `a1_mana` and A2 (its dealt hand kept) at `a2_mana`.
 fn passing(
     seed: &str,
     teams: Option<PerTeam<DuosTeamRules>>,
@@ -336,8 +303,6 @@ fn passing(
     (state, ids)
 }
 
-/// Round 1 with a real choice for A1: three cheap Units it can play, and BIG, which it cannot
-/// afford and A2 can.
 fn choice_state(seed: &str) -> DuosState {
     let mut state = round_one(seed, None);
     set_hand(&mut state, A1, &[ONE_DROP, OTHER_ONE_DROP, TWO_DROP, BIG]);
@@ -346,7 +311,6 @@ fn choice_state(seed: &str) -> DuosState {
     state
 }
 
-/// Round 1 with A1 having played Reminisce, so it holds Reminisce's prompt.
 fn prompt_state(seed: &str) -> DuosState {
     let mut state = round_one(seed, None);
     let reminisce = set_hand(&mut state, A1, &[REMINISCE]).remove(0);
@@ -359,8 +323,8 @@ fn prompt_state(seed: &str) -> DuosState {
     state
 }
 
-/// Gives the first hand card of `seat`'s that is not The Coin (whose deal is public, R244) the def
-/// `def_id` instead: a change only `seat`'s own team can see.
+/// Swaps the first hand card of `seat`'s that is not The Coin (public deal, R244) for `def_id`: a change only
+/// its team sees.
 fn swap_hidden_hand_card(state: &mut DuosState, seat: DuosSeat, def_id: &str) {
     let card = side(state, seat)
         .hand
@@ -370,8 +334,8 @@ fn swap_hidden_hand_card(state: &mut DuosState, seat: DuosSeat, def_id: &str) {
     card.def_id = def_id.to_string();
 }
 
-/// Plays `seat`'s turn with `duos_decide` until it owes nothing, at most TURN_STEPS actions; returns
-/// the state, every action taken as JSON, and whether the seat stopped owing.
+/// Plays `seat`'s turn with `duos_decide` until it owes nothing, at most TURN_STEPS actions; returns the
+/// state, the actions as JSON and whether the seat stopped owing.
 fn play_turn(mut state: DuosState, seat: DuosSeat, seed: &str) -> (DuosState, Vec<Value>, bool) {
     let mut options = opts(seed);
     let mut taken: Vec<Value> = Vec::new();
@@ -386,7 +350,7 @@ fn play_turn(mut state: DuosState, seat: DuosSeat, seed: &str) -> (DuosState, Ve
     (state, taken, false)
 }
 
-// B26: the mulligan and prompts go to the 1v1 decide; a seat that owes nothing gets None
+// B26: the mulligan and prompts go to the 1v1 decide
 
 #[test]
 fn b26_each_seat_answers_its_own_open_mulligan_with_the_1v1_decide() {
@@ -541,8 +505,6 @@ fn b27_a_whole_ai_turn_plays_then_passes_then_ends() {
     }
 }
 
-// B28: the cards duos_passes names
-
 #[test]
 fn b28_a_card_the_seat_cannot_afford_and_its_teammate_can_is_passed() {
     let seed = "duos-ai-pass";
@@ -608,7 +570,6 @@ fn b28_nothing_is_passed_to_a_teammate_that_cannot_afford_it() {
 /// Ceaseless Void (Core #100): its price counts its own duel's draws, plays, deaths and exiles (R55).
 const VOID: &str = "core-100";
 
-/// Sets duel `duel`'s game counters so Ceaseless Void costs `price` there.
 fn price_void(state: &mut DuosState, duel: usize, price: i32) {
     let counters = &mut state.duels[duel].counters;
     counters.drawn = cost(VOID) - price;
@@ -642,9 +603,7 @@ fn b28_nothing_is_passed_to_a_teammate_with_no_zone_for_it() {
     assert!(duos_passes(&state, A1).is_empty());
 }
 
-/// Round 1 with A1 holding only `def_id` at pass mana, so it cannot play it, and A2 at the card's
-/// mana with an empty hand and every unit zone holding a one-drop (`fill_units`). Returns the state,
-/// the card's id, and whether the engine offers A2 a play of a copy of it.
+/// Round 1: A1 holds only `def_id` at pass mana, A2 at its mana, empty hand, every unit zone full.
 fn full_row_state(seed: &str, def_id: &str, flying: bool) -> (DuosState, String, bool) {
     let mut state = round_one(seed, None);
     let id = set_hand(&mut state, A1, &[def_id]).remove(0);
@@ -718,7 +677,6 @@ fn b28_off_its_own_turn_a_seat_passes_nothing() {
 
 #[test]
 fn b28_passes_stop_at_the_teams_pass_cap() {
-    // `cost` reads the catalog before `passing` registers it.
     register_cards();
     let rules = DuosTeamRules {
         pass_cap: SMALL_PASS_CAP,
@@ -792,10 +750,6 @@ fn b28_with_paid_passes_a_card_the_teammate_can_afford_only_next_turn_is_kept() 
     assert!(duos_passes(&state, A1).is_empty());
 }
 
-// B29: only the team's knowledge
-
-/// The same decision and passes for team A from `base` and `variant`, which differ only in a card
-/// team A cannot see.
 fn assert_team_a_decides_alike(base: &DuosState, variant: &DuosState, seed: &str) {
     for seat in [A1, A2] {
         let (seen, seen_too) = (duos_view_for(base, seat), duos_view_for(variant, seat));
@@ -831,8 +785,6 @@ fn b29_a_hidden_card_in_the_teammates_opponents_hand_does_not_change_the_decisio
     assert_ne!(hand(&base), hand(&variant), "B2's hands differ");
     assert_team_a_decides_alike(&base, &variant, seed);
 }
-
-// B30: the AI tiers
 
 #[test]
 fn b30_the_easy_ai_team_plays_the_human_teams_rules() {
@@ -935,8 +887,6 @@ fn b30_hard_ai_seats_keep_their_handicap_and_their_pool_and_answer_their_mulliga
         apply(&state, seat, body);
     }
 }
-
-// B31: deterministic
 
 #[test]
 fn b31_the_same_state_and_options_give_the_same_action_twice() {
@@ -1042,10 +992,8 @@ fn r964000_every_seat_starts_at_its_own_hp_and_its_teams_pool() {
 
 // R1127000: the Duos AI passes the card that gives its teammate the best next play
 
-/// Round 1 with A1 holding BIG (4-cost) and the Stab (3-cost) at pass mana, so it can afford
-/// neither, A2 at BIG mana with an empty hand, and B2 at an effective life of 3: the Stab deals 4
-/// and wins outright, while the 7/7 only threatens. A2's hand is cleared so its dealt cards cannot
-/// win on their own and wash the two candidates' scores out.
+/// Round 1: A1 holds BIG (4) and the Stab (3) at pass mana, A2 is at BIG mana with an empty hand, B2 at an
+/// effective life of 3: the Stab deals 4 and wins, the 7/7 only threatens.
 fn winning_pass_state(seed: &str) -> (DuosState, String, String) {
     let mut state = round_one(seed, None);
     let ids = set_hand(&mut state, A1, &[BIG, STAB]);
@@ -1115,7 +1063,6 @@ fn r1127000_pass_limits_still_cap_a_scored_list() {
     let mut hand = vec![ONE_DROP, BIG];
     hand.extend(OTHER_BIGS);
     let seed = "duos-ai-best-pass-cap";
-    // `cost` reads the catalog before `passing` registers it.
     register_cards();
     let (state, ids) = passing(seed, team_a(rules), &hand, cost(BIG) - 1, cost(BIG));
     assert!(
@@ -1141,7 +1088,6 @@ fn r1127000_free_pass_next_turn_cards_keep_cost_order() {
     assert_eq!(duos_passes(&state, A1), vec![ids[1].clone(), ids[0].clone()]);
 }
 
-/// Stands a fresh `def_id` face up in `seat`'s first backrow zone.
 fn stand_in_backrow(state: &mut DuosState, seat: DuosSeat, def_id: &str) {
     let player = seat.player();
     let game = &mut state.duels[seat.duel()];
@@ -1152,9 +1098,104 @@ fn stand_in_backrow(state: &mut DuosState, seat: DuosSeat, def_id: &str) {
     assert!(placed, "{seat}'s backrow zone {lane} takes {def_id}");
 }
 
-/// R1127000, R4440052 (#4795): the teammate's next refresh is read as its turn's start gives it,
-/// Classic #28 Second Wind's "+1 mana per turn" on its field included, so with free passes the Menace,
-/// costing one more than A2's plain next refresh, is a card A2 can afford next turn and A1 cannot.
+/// A fresh GIGA Reactor in `seat`'s backrow lane 1, awake or Dormant 2 more turns.
+fn stand_reactor(state: &mut DuosState, seat: DuosSeat, awake: bool) {
+    let player = seat.player();
+    let game = &mut state.duels[seat.duel()];
+    let (row, lane) = (Row::Backrow, 1);
+    let mut card = new_instance(game, REACTOR, player, Zone::Field { player, row, lane });
+    card.giga = enters_giga(game, &card).then_some(true);
+    assert_eq!(card.giga, Some(true), "the Reactor stands GIGA");
+    let slot = ZoneSlot { player, row, lane };
+    let placed = place_on_field(game, &mut card, slot, PlaceOnFieldOptions::default());
+    assert!(placed, "{seat}'s backrow zone {lane} takes the Reactor");
+    let slumber = (!awake).then_some(Slumber { turns: Some(2) });
+    find_instance_mut(game, &card.id)
+        .expect("the placed Reactor")
+        .slumber = slumber;
+    assert_eq!(has_infinite_mana(game, player), awake, "{seat}'s infinite mana");
+}
+
+/// R6148000, R1168000, R3548004: a teammate a crystal short is passed the card once its Reactor is awake.
+#[test]
+fn r6148000_a_teammate_with_an_awake_reactor_is_passed_a_card_its_crystals_cannot_pay_for() {
+    // `cost` reads the catalog before `passing` registers it.
+    register_cards();
+    let seed = "duos-ai-teammate-reactor";
+    let (mut state, ids) = passing(seed, None, &[BIG], DUOS_PASS_COST, cost(BIG) - 1);
+    assert!(
+        duos_passes(&state, A1).is_empty(),
+        "PREMISE: A2's crystals are short"
+    );
+    stand_reactor(&mut state, A2, true);
+    assert!(can_pay(&state.duels[1], PlayerId::P1, cost(BIG)));
+    assert_eq!(duos_passes(&state, A1), ids);
+    let got = duos_decide(&state, A1, &mut opts(seed));
+    assert_eq!(json_of(&got), json_of(&Some(pass(&ids[0]))));
+}
+
+/// R6148000, R3548004: with its Reactor still Dormant the teammate is passed nothing.
+#[test]
+fn r6148000_a_teammate_with_a_dormant_reactor_is_passed_nothing() {
+    // `cost` reads the catalog before `passing` registers it.
+    register_cards();
+    let seed = "duos-ai-teammate-dormant-reactor";
+    let (mut state, _) = passing(seed, None, &[BIG], DUOS_PASS_COST, cost(BIG) - 1);
+    stand_reactor(&mut state, A2, false);
+    assert!(duos_passes(&state, A1).is_empty());
+    let got = duos_decide(&state, A1, &mut opts(seed));
+    assert_eq!(json_of(&got), json_of(&Some(end_turn())));
+}
+
+/// R6148000: with free passes, a seat with its own awake Reactor keeps a card dearer than its next refresh.
+#[test]
+fn r6148000_a_free_passing_seat_with_an_awake_reactor_keeps_a_card_dearer_than_its_next_refresh() {
+    let mut state = round_two("duos-ai-own-reactor", duos_ai_team(Difficulty::Medium));
+    let ids = set_hand(&mut state, B1, &[BIG]);
+    set_mana(&mut state, B1, 0);
+    assert!(side(&mut state, B1).mana.max + 1 < cost(BIG));
+    set_mana(&mut state, B2, 0);
+    full_refresh_next_turn(&mut state, B2);
+    assert_eq!(
+        duos_passes(&state, B1),
+        ids,
+        "PREMISE: without the Reactor B1 passes it"
+    );
+    stand_reactor(&mut state, B1, true);
+    assert!(duos_passes(&state, B1).is_empty());
+}
+
+/// R6148000: the seat's own Dormant Reactor counts for nothing, so the dear card still goes.
+#[test]
+fn r6148000_a_free_passing_seat_with_a_dormant_reactor_still_passes_a_card_dearer_than_its_next_refresh() {
+    let mut state = round_two("duos-ai-own-dormant-reactor", duos_ai_team(Difficulty::Medium));
+    let ids = set_hand(&mut state, B1, &[BIG]);
+    set_mana(&mut state, B1, 0);
+    set_mana(&mut state, B2, 0);
+    full_refresh_next_turn(&mut state, B2);
+    stand_reactor(&mut state, B1, false);
+    assert_eq!(duos_passes(&state, B1), ids);
+}
+
+/// R6148000: with free passes, an ended teammate with an awake Reactor is passed a card for next turn.
+#[test]
+fn r6148000_an_ended_teammate_with_an_awake_reactor_is_passed_a_card_for_next_turn() {
+    let state = round_two("duos-ai-ended-reactor", duos_ai_team(Difficulty::Medium));
+    let mut state = apply(&state, B2, end_turn());
+    assert!(state.ended[1], "B2 has ended");
+    let ids = set_hand(&mut state, B1, &[BIG]);
+    set_mana(&mut state, B1, 0);
+    set_mana(&mut state, B2, 0);
+    assert!(
+        duos_passes(&state, B1).is_empty(),
+        "PREMISE: B2's plain next refresh is short"
+    );
+    stand_reactor(&mut state, B2, true);
+    assert_eq!(duos_passes(&state, B1), ids);
+}
+
+/// R1127000, R4440052: the teammate's next refresh is read as its turn's start gives it, Classic #28
+/// Second Wind's +1 mana included, so with free passes the Menace is affordable to A2 next turn, not A1.
 #[test]
 fn r1127000_free_pass_next_turn_counts_the_teammates_mana_per_turn() {
     let free = DuosTeamRules {
@@ -1165,7 +1206,6 @@ fn r1127000_free_pass_next_turn_counts_the_teammates_mana_per_turn() {
     let ids = set_hand(&mut state, A1, &[MID, BIG]);
     for seat in [A1, A2] {
         set_mana(&mut state, seat, 0);
-        // Its next turn's start counts its turns to one short of the Menace.
         side(&mut state, seat).turns_started = cost(MID) - 2;
     }
     assert!(
@@ -1180,8 +1220,6 @@ fn r1127000_free_pass_next_turn_counts_the_teammates_mana_per_turn() {
 fn r1127000_the_passed_card_is_scored_under_the_teammates_next_id_not_the_one_it_held() {
     let seed = "duos-ai-best-pass-ids";
     let (mut state, first, second) = winning_pass_state(seed);
-    // Both duels number their cards from the same start, so a card minted now in A2's duel takes the
-    // id the first card of A1's hand holds.
     let (big, stab) = (second, first);
     let hand = &mut state.duels[0].players[PlayerId::P1].hand;
     hand[0].id = big.clone();
@@ -1195,8 +1233,8 @@ fn r1127000_the_passed_card_is_scored_under_the_teammates_next_id_not_the_one_it
 fn r1127000_a_passed_fused_card_is_scored_with_its_match_made_definitions_along() {
     let seed = "duos-ai-best-pass-fused";
     let (mut state, big, stab) = winning_pass_state(seed);
-    // A Fuse of a crafted card and BIG, minted in A1's duel alone (R77, R102): its definitions live
-    // only in duel 0's `transient_defs`, and it costs what BIG costs.
+    // A Fuse of a crafted card and BIG, minted in A1's duel alone (R77, R102): its defs live only in duel 0's
+    // `transient_defs`.
     let crafted = "craft:#duos-ai";
     let fused = format!("t-1:{crafted}+{BIG}");
     let mut crafted_def = def_of(None, BIG).clone();
@@ -1217,8 +1255,6 @@ fn r1127000_a_passed_fused_card_is_scored_with_its_match_made_definitions_along(
 
 // R1723000: the Duos AI passes a card only when the trade is worth it
 
-/// Round 1 with A1 holding only BIG at pass mana, so it can play nothing, and A2 at BIG's mana
-/// holding `a2_hand` alone.
 fn trade_state(seed: &str, teams: Option<PerTeam<DuosTeamRules>>, a2_hand: &[&str]) -> (DuosState, String) {
     let mut state = round_one(seed, teams);
     let big = set_hand(&mut state, A1, &[BIG]).remove(0);
@@ -1271,9 +1307,8 @@ fn r1723000_a_card_the_teammate_can_play_after_its_own_best_play_is_passed() {
     assert_eq!(duos_passes(&state, A1), vec![big]);
 }
 
-/// R1723000 (#4795): the card's play after the teammate's own best play is a real engine step when it
-/// is the first listed: with two of A2's unit zones open, its own BIG takes the first and the passed
-/// BIG has one play left, numbered as the baseline's own play was.
+/// R1723000: the card's play after the teammate's own best play is a real engine step when first
+/// listed: with two of A2's unit zones open its own BIG takes the first, leaving the passed BIG one play.
 #[test]
 fn r1723000_a_card_with_one_play_left_after_the_teammates_best_play_is_passed() {
     let seed = "duos-ai-trade-both";
@@ -1326,8 +1361,8 @@ fn r2827000_keeps_a_playable_card_the_teammate_gains_nothing_from() {
     assert!(duos_passes(&state, A1).is_empty());
 }
 
-/// Round 1 with A1 holding only the Stab at `a1_mana` and A2 at the Stab's mana with an empty hand,
-/// its hero at `a2_health`: the Stab deals 4 from a full-health Duos hero and 7 from one at 5 (R72).
+/// Round 1: A1 holds only the Stab at `a1_mana`, A2 at its mana, empty hand, hero at `a2_health`: the Stab
+/// deals 4 from a full-health Duos hero, 7 from one at 5 (R72).
 fn stab_pass_state(seed: &str, a1_mana: i32, a2_health: i32) -> (DuosState, String) {
     let mut state = round_one(seed, None);
     let stab = set_hand(&mut state, A1, &[STAB]).remove(0);
@@ -1341,13 +1376,10 @@ fn stab_pass_state(seed: &str, a1_mana: i32, a2_health: i32) -> (DuosState, Stri
 #[test]
 fn r2827000_keeps_a_playable_card_its_teammate_uses_no_better_than_it_would() {
     let seed = "duos-ai-playable-even";
-    // `cost` reads the catalog before `round_one` registers it.
     register_cards();
-    // A1 cannot play the Stab: A2's 4 damage clears R1723000's check alone, so the card is passed.
     let (state, stab) = stab_pass_state(seed, DUOS_PASS_COST, DUOS_OWN_HEALTH);
     assert!(plays_in(&state.duels[0], PlayerId::P1, &stab).is_empty());
     assert_eq!(duos_passes(&state, A1), vec![stab]);
-    // A1 can: its own 4 damage gains it what A2's would, and a pass must beat that by its price.
     let (state, stab) = stab_pass_state(seed, cost(STAB), DUOS_OWN_HEALTH);
     assert!(
         !plays_in(&state.duels[0], PlayerId::P1, &stab).is_empty(),
@@ -1372,8 +1404,7 @@ fn r2827000_passes_a_playable_card_its_hurt_teammate_hits_harder_with() {
 
 // R4932000: past the bound, the pass's scores weigh the teammate's best-valued cards
 
-/// `trade_state` (A1 holding only BIG at pass mana, A2 at BIG's mana) with A2's hand size set to `cap`
-/// (R1143) and A2 holding `held` cards: one-drops, then `last` at the hand's end when given.
+/// `trade_state` with A2's hand size `cap` (R1143) and `held` cards.
 fn crowded_trade_state(seed: &str, cap: i32, held: usize, last: Option<&str>) -> (DuosState, String) {
     let mut hand = vec![ONE_DROP; held - usize::from(last.is_some())];
     hand.extend(last);
@@ -1386,7 +1417,6 @@ fn crowded_trade_state(seed: &str, cap: i32, held: usize, last: Option<&str>) ->
 fn r4932000_a_teammates_card_past_the_bound_is_weighed_at_any_hand_size() {
     let seed = "duos-ai-crowded-mate";
     for cap in [HAND_CAP, HAND_CAP + 2, HAND_CAP_MAX] {
-        // One slot left for the pass, and A2's own BIG last of more cards than the bound holds.
         let held = usize::try_from(cap - 1).expect("a hand size above 0");
         assert!(
             held > DUOS_PASS_MAX_FOLLOWUPS,
@@ -1403,14 +1433,12 @@ fn r4932000_a_teammates_card_past_the_bound_is_weighed_at_any_hand_size() {
             !plays_in(&crowded.duels[1], PlayerId::P1, &mate_big.id).is_empty(),
             "cap {cap}: A2 can play its own BIG"
         );
-        // The one-drops alone leave the pass worth making ...
         let (bare, bare_big) = crowded_trade_state(seed, cap, held, None);
         assert_eq!(
             duos_passes(&bare, A1),
             vec![bare_big],
             "cap {cap}: one-drops alone"
         );
-        // ... and A2's own BIG keeps it, held alone (R1723000) or past the bound alike.
         let (alone, _) = crowded_trade_state(seed, cap, 1, Some(BIG));
         assert!(
             duos_passes(&alone, A1).is_empty(),
@@ -1429,8 +1457,6 @@ fn r4932000_a_teammate_hand_the_bound_holds_whole_is_scored_as_before() {
     let held = DUOS_PASS_MAX_FOLLOWUPS;
     let lowered = i32::try_from(held).expect("a small bound") + 1;
     for cap in [lowered, HAND_CAP, HAND_CAP_MAX] {
-        // A2's own BIG is the last card the bound reaches in hand order: it kept the pass before
-        // R4932000 and still does.
         let (state, _) = crowded_trade_state(seed, cap, held, Some(BIG));
         assert_eq!(
             state.duels[1].players[PlayerId::P1].hand[held - 1].def_id,
@@ -1447,7 +1473,6 @@ fn r4932000_a_teammate_hand_the_bound_holds_whole_is_scored_as_before() {
 fn r4932000_the_room_a_passed_cards_plays_leave_takes_the_teammates_best_valued_cards_in_any_order() {
     let seed = "duos-ai-mate-room";
     for a2_hand in [&[STAB, BIG][..], &[BIG, STAB], &[BIG]] {
-        // B2 at an effective life of 3, which A2's Stab ends; A1 holds only BIG and cannot afford it.
         let (mut state, ..) = winning_pass_state(seed);
         let big = set_hand(&mut state, A1, &[BIG]).remove(0);
         set_hand(&mut state, A2, a2_hand);
@@ -1455,16 +1480,12 @@ fn r4932000_the_room_a_passed_cards_plays_leave_takes_the_teammates_best_valued_
             plays_in(&state.duels[0], PlayerId::P1, &big).is_empty(),
             "{a2_hand:?}: A1 cannot play BIG"
         );
-        // BIG's five lanes leave room for three of A2's seven plays. Listed first, the Stab's second
-        // play (B2's hero, a win) filled that room and was credited to the pass. A2 holds a BIG of its
-        // own, so the pass gains nothing (R1723000), in either hand order.
         assert!(duos_passes(&state, A1).is_empty(), "{a2_hand:?}");
     }
 }
 
 // #1760: the Duos gate's greedy team plays each seat's duel with the 1v1 greedy baseline
 
-/// What the 1v1 `greedy_action` alone answers for `seat` in its own duel.
 fn greedy_alone(state: &DuosState, seat: DuosSeat, seed: &str) -> ActionBody {
     greedy_action(&state.duels[seat.duel()], seat.player(), &mut create_rng(seed, 0))
         .unwrap_or_else(|| panic!("{seat}: the 1v1 greedy baseline owes nothing"))
@@ -1559,7 +1580,6 @@ fn b32_a_greedy_seat_owes_nothing_off_its_turn_or_once_the_game_is_over() {
 
 // R4188000
 
-/// Two of these for A1: 5 face damage each, and B1's 7/7 can neither kill one nor be hurt by one.
 const WALLED: &str = "stand-in (1) 5/20";
 /// Five 1-cost Units that can never stand in Defense Position: they fill B1's turn and wall nothing.
 const NO_WALLS: [&str; 5] = [
@@ -1569,12 +1589,9 @@ const NO_WALLS: [&str; 5] = [
     "stand-in (1) 1/3 Can't Defend",
     "stand-in (1) 2/2 Can't Defend",
 ];
-/// Team B's pool in the issue's example.
 const POOL: i32 = 8;
-/// What a probed weight adds, so a term that counts moves the score by far more than rounding.
 const PROBE: f64 = 1000.0;
 
-/// A fresh `def_id` in Attack Position in `seat`'s unit zone `lane`; returns its instance id.
 fn field_unit(state: &mut DuosState, seat: DuosSeat, def_id: &str, lane: i32) -> String {
     let player = seat.player();
     let game = &mut state.duels[seat.duel()];
@@ -1589,8 +1606,7 @@ fn field_unit(state: &mut DuosState, seat: DuosSeat, def_id: &str, lane: i32) ->
     unit.id
 }
 
-/// `seat` at `own` HP, or spent, and its team's pool at `pool` in both duels and the wrapper's (§13.4,
-/// B15): a spent seat's hero health reads the pool.
+/// `seat` at `own` HP, or spent, and its team's pool at `pool` in both duels and the wrapper's (§13.4, B15).
 fn set_life(state: &mut DuosState, seat: DuosSeat, own: i32, spent: bool, pool: i32) {
     state.teams[seat.team()].pool = pool;
     side(state, seat)
@@ -1608,10 +1624,9 @@ fn set_life(state: &mut DuosState, seat: DuosSeat, own: i32, spent: bool, pool: 
     }
 }
 
-/// The issue's example, round 2: B1 at 5 own HP with BIG in Attack Position and five Units in hand that
-/// cannot defend, the mana to play them all, against A1's two `WALLED` (10 face damage, against 13 of
-/// B1's life); B2 at `mate_own` HP or spent, against A2's Mr. Vanilla (4); team B's pool at `POOL`.
-/// Returns the state and BIG's id.
+/// Round 2: B1 at 5 own HP with BIG in Attack Position and five cannot-defend Units in hand, mana for all,
+/// against A1's two `WALLED` (10 face damage vs 13 of B1's life); B2 at `mate_own` HP or spent against A2's
+/// Mr. Vanilla (4); pool `POOL`. Returns the state and BIG's id.
 fn pool_loss_state(seed: &str, mate_own: i32, mate_spent: bool) -> (DuosState, String) {
     let mut state = round_two(seed, DUOS_HUMAN_TEAM);
     let big = field_unit(&mut state, B1, BIG, 1);
@@ -1625,7 +1640,6 @@ fn pool_loss_state(seed: &str, mate_own: i32, mate_spent: bool) -> (DuosState, S
     (state, big)
 }
 
-/// Whether the lethal threat term counts in B1's score of its duel under `prices`.
 fn reads_lethal(state: &DuosState, prices: &Prices) -> bool {
     let duel = &state.duels[B1.duel()];
     let mut probed = AI_EVAL;

@@ -1,4 +1,5 @@
-//! SPEC §8.15 S++ #18 Ice Miner mk5 (R5680002, R987): Activate 2, gain a Water or a Heavy Water.
+//! SPEC §8.15 S++ #18 Ice Miner mk5 (R987, R5683000, R5680002).
+//! Activate 2, gain a Water or a Heavy Water.
 
 use jackioh_engine::effects::{GainResourcesArgs, gain_resources};
 use jackioh_engine::prelude::*;
@@ -51,8 +52,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
 
@@ -117,7 +117,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b15_each_use_gains_a_water_or_a_heavy_water() {
+        fn r1751000_each_use_gains_a_water_or_a_heavy_water() {
             let mut s = board("spp-018-gain", false);
             for _ in 0..USES {
                 let card = mine_once(&mut s, "spp-018-gain");
@@ -128,7 +128,7 @@ mod tests {
         }
 
         #[test]
-        fn b15_a_third_activate_in_the_turn_is_refused() {
+        fn r1751000_a_third_activate_in_the_turn_is_refused() {
             let mut s = board("spp-018-third", false);
             for _ in 0..USES {
                 mine_once(&mut s, "spp-018-third");
@@ -138,7 +138,7 @@ mod tests {
         }
 
         #[test]
-        fn b15_it_gains_no_other_resource() {
+        fn r5680002_it_gains_no_other_resource() {
             for n in 0..SEEDS {
                 let seed = format!("spp-018-only-{n}");
                 let mut s = board(&seed, false);
@@ -156,7 +156,7 @@ mod tests {
         }
 
         #[test]
-        fn b15_lucky_1_keeps_the_heavy_water_of_two_rolls() {
+        fn r987_lucky_1_keeps_the_heavy_water_of_two_rolls() {
             let (mut lucky, mut even) = (0, 0);
             for n in 0..ODDS_SEEDS {
                 let seed = format!("spp-018-luck-{n}");
@@ -171,7 +171,7 @@ mod tests {
         }
 
         #[test]
-        fn b16_it_carries_the_miner_tag_and_the_miner_pool_holds_it() {
+        fn r5680001_it_carries_the_miner_tag_and_the_miner_pool_holds_it() {
             crate::register_all();
             assert!(crate::card_def(ID).tags.contains(&Tag::Miner));
             let miners = crate::query::pool_ids(&crate::query::miners());
@@ -183,7 +183,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b15_each_use_gains_a_radiant_water_or_heavy_water() {
+        fn r1751000_each_use_gains_a_radiant_water_or_heavy_water() {
             for n in 0..SEEDS {
                 let seed = format!("spp-018-radiant-{n}");
                 let mut s = board(&seed, true);
@@ -195,7 +195,7 @@ mod tests {
         }
 
         #[test]
-        fn b15_radiant_a_third_activate_in_the_turn_is_refused() {
+        fn r1751000_radiant_a_third_activate_in_the_turn_is_refused() {
             let mut s = board("spp-018-radiant-third", true);
             for _ in 0..USES {
                 mine_once(&mut s, "spp-018-radiant-third");

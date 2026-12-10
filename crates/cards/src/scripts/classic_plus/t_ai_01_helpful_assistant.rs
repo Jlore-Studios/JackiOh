@@ -41,20 +41,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const ASSISTANT: &str = "classicplus-t-ai-01";
-    const FILLER: &str = "core-005";
-    const HINDER: &str = "core-021"; // Hinder
-    const MENACE: &str = "core-019";
     const TIMMY: &str = "core-011";
     const RENO: &str = "core-053";
     const DECK: [&str; 5] = [MENACE, TIMMY, RENO, HINDER, FILLER];
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    use crate::js;
 
     fn assistant(radiant: bool, library: Option<&[&str]>, hand: Option<&[&str]>) -> Scenario {
         crate::register_all();

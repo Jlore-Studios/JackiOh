@@ -64,17 +64,14 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
+    use super::RUSH_TOKEN;
 
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const FILLER: &str = "core-005"; // Stockpile
     const VANILLA: &str = "stand-in (1) 1/1";
     /// An enemy that strikes back for nothing and outlives any token's hit.
     const SPONGE: &str = "stand-in (1) 0/30";
+    /// The sponge with Taunt, which a forced attack ignores (R53).
+    const TAUNT: &str = "stand-in (1) 0/30 Taunt";
 
     fn board(radiant: bool, mine: Value, theirs: Value, seed: &str) -> Scenario {
         let mut field = vec![json!({ "def": ID, "lane": 1, "radiant": radiant })];
@@ -114,8 +111,73 @@ mod tests {
         assert_eq!(enemy_hero_health(&s), HERO_HEALTH - 2 * token_attack(radiant), "each hit the hero once");
     }
 
+    /// Each token's forced attacks this end of turn, by target.
+    fn targets_of(s: &Scenario, token: &CardInstance) -> Vec<String> {
+        collect_events!(s.events(), GameEvent::AttackDeclared { attacker_id, target_id, forced: true, .. } if *attacker_id == token.id => target_id.clone())
+    }
+
+    /// Over the seeds, each token makes one forced attack on an enemy, the hero or the Unit `enemy`, drawn per
+    /// seed; a forced attack ignores Taunt (R53), so a Taunt Unit leaves the hero in the draw.
+    fn each_attacks_a_random_enemy_once(radiant: bool, enemy: &str) {
+        let mut seen: Vec<String> = Vec::new();
+        for seed in 0..12 {
+            let mut s = board(
+                radiant,
+                json!([]),
+                json!([enemy]),
+                &format!("rush-token-boss-{radiant}-{seed}"),
+            );
+            s.end_turn();
+            let sponge = s.unit_at(P2, 1);
+            let made = tokens(&s);
+            assert_eq!(made.len(), 2, "both survive the 0-Attack sponge");
+            for token in nonempty(made, "the tokens") {
+                let targets = targets_of(&s, &token);
+                assert_eq!(targets.len(), 1, "{seed}: one attack each: {targets:?}");
+                let target = if targets[0] == sponge.id {
+                    "the Unit"
+                } else {
+                    "the hero"
+                };
+                assert!(
+                    targets[0] == sponge.id || targets[0] == "hero-p2",
+                    "{seed}: {targets:?} is an enemy"
+                );
+                if !seen.iter().any(|each| each == target) {
+                    seen.push(target.to_string());
+                }
+            }
+            let dealt = HERO_HEALTH - enemy_hero_health(&s) + sponge.damage;
+            assert_eq!(
+                dealt,
+                2 * token_attack(radiant),
+                "{seed}: two attacks, one each, on an enemy"
+            );
+        }
+        assert_eq!(seen.len(), 2, "the enemy is drawn at random: {seen:?}");
+    }
+
+    /// R5261005: with one zone left, one token is summoned and only it attacks.
+    fn one_zone_one_token(radiant: bool) {
+        let crowd = json!([VANILLA, VANILLA, VANILLA]);
+        let mut s = board(
+            radiant,
+            crowd,
+            json!([]),
+            &format!("rush-token-boss-crowded-{radiant}"),
+        );
+        s.end_turn();
+        assert_eq!(tokens(&s).len(), 1, "one zone, one token");
+        assert_eq!(enemy_hero_health(&s), HERO_HEALTH - token_attack(radiant));
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r53_an_enemy_taunt_leaves_the_hero_in_the_draw() {
+            each_attacks_a_random_enemy_once(false, TAUNT);
+        }
 
         #[test]
         fn at_the_end_of_your_turn_two_rush_tokens_each_attack_the_only_enemy_the_hero() {
@@ -124,23 +186,12 @@ mod tests {
 
         #[test]
         fn each_attacks_a_random_enemy_unit_or_hero_once() {
-            for seed in 0..6 {
-                let mut s = board(false, json!([]), json!([SPONGE]), &format!("rush-token-boss-{seed}"));
-                s.end_turn();
-                let sponge = s.unit_at(P2, 1);
-                let dealt = HERO_HEALTH - enemy_hero_health(&s) + sponge.damage;
-                assert_eq!(dealt, 2 * token_attack(false), "two attacks, one each, on an enemy");
-                assert_eq!(tokens(&s).len(), 2, "both survive the 0-Attack sponge");
-            }
+            each_attacks_a_random_enemy_once(false, SPONGE);
         }
 
         #[test]
         fn r5261005_a_token_with_no_zone_is_not_summoned_and_attacks_nothing() {
-            let crowd = json!([VANILLA, VANILLA, VANILLA]);
-            let mut s = board(false, crowd, json!([]), "rush-token-boss-crowded");
-            s.end_turn();
-            assert_eq!(tokens(&s).len(), 1, "one zone, one token");
-            assert_eq!(enemy_hero_health(&s), HERO_HEALTH - token_attack(false));
+            one_zone_one_token(false);
         }
 
         #[test]
@@ -174,6 +225,21 @@ mod tests {
         #[test]
         fn at_the_end_of_your_turn_two_radiant_rush_tokens_each_attack_the_only_enemy_the_hero() {
             summons_two_that_hit_the_empty_board_s_hero(true);
+        }
+
+        #[test]
+        fn each_radiant_token_attacks_a_random_enemy_unit_or_hero_once() {
+            each_attacks_a_random_enemy_once(true, SPONGE);
+        }
+
+        #[test]
+        fn r53_an_enemy_taunt_leaves_the_hero_in_the_draw() {
+            each_attacks_a_random_enemy_once(true, TAUNT);
+        }
+
+        #[test]
+        fn r5261005_a_token_with_no_zone_is_not_summoned_and_attacks_nothing() {
+            one_zone_one_token(true);
         }
     }
 }

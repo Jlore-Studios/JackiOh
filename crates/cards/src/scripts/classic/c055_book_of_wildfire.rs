@@ -30,33 +30,19 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
     use std::collections::BTreeSet;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
     const WILDFIRE: &str = "classic-055";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const DEFENDER: &str = "core-003"; // Right-house defender
-    const TOP_LOSER: &str = "classicplus-019-1"; // Top Loser
-    const SOLARIUS: &str = "classicplus-038"; // Solarius: Spell Damage +2
-    const FILLER: &str = "core-005"; // Stockpile: a hand card, so a turn never auto-ends (§2.5)
-    const PALANTIR: &str = "classic-004"; // Palantir
+    const TOP_LOSER: &str = "classicplus-019-1";
+    const PALANTIR: &str = "classic-004";
     const BOOK_OF_FLAME: &str = "classic-016";
-
-    use crate::js;
 
     fn round_trip(state: &GameState) -> GameState {
         let text = serde_json::to_string(state).expect("the state serializes");
         serde_json::from_str(&text).expect("the state parses back")
     }
-
-    use crate::matches_object;
 
     fn hero(player: &str) -> Value {
         json!({ "pick": "hero", "player": player })

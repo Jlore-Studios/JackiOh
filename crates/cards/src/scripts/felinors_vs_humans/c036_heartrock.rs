@@ -70,12 +70,7 @@ pub fn script_before_5382() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     /// Playable while it has mana, so no turn ends by itself (§2.5).
     const SPELL: &str = "stand-in (1) Spell";
@@ -142,6 +137,48 @@ mod tests {
             }
             assert!(seen.iter().any(|id| id != ASTEROIDS[0]), "{seen:?}");
         });
+    }
+
+    /// R78: one trigger counted, then Heartrock bounced and played again: its count starts over.
+    fn forgets_when_it_leaves(radiant: bool) {
+        let mut s = heartrock("fvh-036-reset", radiant, 0, json!([]));
+        s.end_turn();
+        assert_eq!(
+            s.card(ID).memory.get(TRIGGERS),
+            Some(&json!(1)),
+            "radiant {radiant}"
+        );
+        next_turn_of(&mut s, P1);
+        let rock = s.card(ID).id.clone();
+        run_as(
+            &mut s,
+            jackioh_engine::effects::bounce(json_as(
+                json!({ "target": { "of": "instance", "instanceId": rock } }),
+            )),
+            P1,
+        );
+        s.expect_in_zone(rock.as_str(), "hand");
+        assert_eq!(
+            s.card(ID).memory.get(TRIGGERS),
+            None,
+            "radiant {radiant}: off the field, forgotten"
+        );
+        s.play(ID, json!({}));
+        s.state_mut().players[P1].mana.current = 0;
+        s.end_turn();
+        assert_eq!(asteroids(&s).len(), 1, "radiant {radiant}");
+        assert_eq!(
+            s.card(ID).memory.get(TRIGGERS),
+            Some(&json!(1)),
+            "radiant {radiant}: counted from 0 again"
+        );
+    }
+
+    #[test]
+    fn r78_leaving_the_field_resets_its_count_on_both_faces() {
+        for radiant in [false, true] {
+            forgets_when_it_leaves(radiant);
+        }
     }
 
     #[test]
