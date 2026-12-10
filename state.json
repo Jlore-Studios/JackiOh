@@ -11225,7 +11225,7 @@
       "taken_asks": []
     },
     "6299": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-10T03:35:56Z",
@@ -11259,10 +11259,9 @@
         "reason": "planned on opus",
         "trail": "ile_path\": \"/home/runner/work/_temp/work/item-6299/crates/engine/src/effects/starships.rs\", \"offset\": 30, \"limit\": 35}\n- Bash: {\"command\": \"ls spec/rulings | grep -E '^R(6299|0767000|2248000|3554000|4985000|767000)' ; ls spec/rulings | grep -E '^R6299' ; ls spec/pending | head -30; cat spec/rulings/R2248000.md; echo ----; ca\u2026\n- Bash: {\"command\": \"grep -n -i -A30 '^## Adding a ruling' spec/README.md | head -60; echo ----; sed -n 1,20p spec/rulings/R767000.md\", \"description\": \"Read spec README's ruling section and R767000\"}\n- Bash: {\"command\": \"grep -n -i -B2 -A25 '^## Note format' spec/README.md | head -50; ls spec/rulings | grep -E '^R6299'; ls spec/ | head; git log --oneline -3 -- spec/pending 2>/dev/null | head\", \"descripti\u2026\n- Bash: {\"command\": \"grep -n -E 'R2248000|R3554000|R4985000|UNREWRITTEN' crates/tools/ruling-notes-unrewritten.txt | head; head -5 crates/tools/ruling-notes-unrewritten.txt; for f in R2248000 R3554000 R49850\u2026\n- Bash: {\"command\": \"grep -rn -i -E 'fill (your|the|their) board|fill_board|fillBoard' spec/*.md spec/06-keywords spec/08-catalog 2>/dev/null | grep -v '^spec/INDEX.md\\\\|^spec/CARDS.md' | cut -c1-400 | head \u2026\n- Bash: {\"command\": \"sed -n 30p spec/03-zones.md; echo; grep -n -i 'black hole' spec/03-zones.md | cut -c1-300; echo; sed -n 291p spec/07-tokens.md; echo; grep -n -i 'Black Hole' spec/08-catalog/8.12-stinkys\u2026\n- Bash: {\"command\": \"grep -n -i 'golden' crates/tools/README.md | head -20; grep -rn 'FOLDING' crates/engine/src --include=*.rs | head -10\", \"description\": \"Find golden check and folding usage\"}\n- Bash: {\"command\": \"sed -n 460,520p crates/engine/src/catalog.rs; grep -rn -E 'fn (folding|shipped_version|catalog_version|version_at_least|catalog_before|older_than)' crates/engine/src | head\", \"descriptio\u2026\n- Bash: {\"command\": \"awk 'BEGIN{c=0} /^---$/{c++; next} c>=2{print}' spec/rulings/R767000.md | fold -w 220 | grep -n -i -E 'engine|rule change|primitive|effect' | head -15\", \"description\": \"Search R767000 fo\u2026\n- Bash: {\"command\": \"awk 'BEGIN{c=0} /^---$/{c++; next} c>=2{print}' spec/rulings/R767000.md | wc -c; awk 'BEGIN{c=0} /^---$/{c++; next} c>=2{print}' spec/rulings/R767000.md | fold -w 220 | sed -n 1,25p\", \"d\u2026\n- Bash: {\"command\": \"grep -rn -E '\\\"id\\\": \\\"stinkyscape-plus-0?77\\\"|stinkyscape_plus.*77|c077_black_hole' crates/cards/src/scripts -l | head; ls crates/cards/src/scripts/stinkyscape_plus 2>/dev/null | grep -\u2026\n- Bash: {\"command\": \"sed -n 1,40p crates/cards/src/scripts/stinkyscape_plus/c077_black_hole.rs; echo ----; sed -n 1,60p crates/cards/src/scripts/stinkyscape/c034_drone_core_viii.rs\", \"description\": \"Read Bla\u2026\n- Bash: {\"command\": \"grep -rln 'stinkyscapeplus-077' crates/engine/tests crates/tools/tests crates/tools/src apps/web/src/test 2>/dev/null | head; ls perf-corpus fuzz-corpus 2>/dev/null | head; grep -rl 'sti\u2026\n- Bash: {\"command\": \"ls -d */ | head -30; grep -rln -E 'black_hole|blackHole' crates/engine/tests | head; find . -path ./target -prune -o -type d \\\\( -name 'perf-corpus' -o -name 'fuzz-corpus' \\\\) -print 2>/\u2026\n- Bash: {\"command\": \"grep -rl -E 'stinkyscapeplus-077' crates/tools/perf-corpus crates/tools/fuzz-corpus 2>/dev/null | head; echo ---; grep -rl -E 'stinkyscape-034|stinkyscape-158' crates/tools/perf-corpus c\u2026\n- Bash: {\"command\": \"sed -n '/dev-dependencies/,/^\\\\[/p' crates/engine/Cargo.toml; grep -n 'jackioh_cards\\\\|register_all' crates/engine/tests/rules/*.rs | head -5; grep -n 'register_all\\\\|jackioh_cards' crat\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6299/crates/engine/tests/rules/fixtures/board_geometry.rs\", \"offset\": 196, \"limit\": 120}\n- Bash: {\"command\": \"grep -n -E 'fn r2248000|fn r3554000|fill_board|black_hole' crates/engine/tests/rules/effects_summon.rs crates/engine/tests/rules/board_geometry.rs crates/engine/tests/rules/mb22.rs | hea\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6299/crates/engine/tests/rules/effects_summon.rs\", \"offset\": 1040, \"limit\": 135}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6299/crates/engine/tests/rules/board_geometry.rs\", \"offset\": 1, \"limit\": 200}\n- Bash: {\"command\": \"grep -n -A12 'fn summon_flies' crates/engine/src/effects/summon.rs; grep -n -E 'LANCER|VELA' crates/engine/tests/rules/fixtures/board_geometry.rs | head -5; grep -n -E 'r2248000|fn |blac\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6299/crates/cards/src/scripts/stinkyscape/c034_drone_core_viii.rs\", \"offset\": 48, \"limit\": 80}\n- Bash: {\"command\": \"ls crates/cards/patches | tail -5; ls crates/cards/patches/pending 2>/dev/null | head; grep -n -i -E 'claims|fragment' docs/issues-and-patches.md | head -20\", \"description\": \"Look at pat\u2026\n- Bash: {\"command\": \"sed -n 1,25p spec/rulings/R1370000.md | cut -c1-1500\", \"description\": \"Read R1370000 on classify claims\"}\n- Bash: {\"command\": \"sed -n 170,190p docs/issues-and-patches.md; sed -n 318,332p docs/issues-and-patches.md\", \"description\": \"Read the fragment and claims docs\"}\n- Bash: {\"command\": \"grep -rn 'fill_board_zones' crates/engine/src/prelude.rs crates/engine/src/lib.rs 2>/dev/null; grep -n 'zones::' crates/engine/src/prelude.rs | head -5; grep -n 'fill_board\\\\b\\\\|\\\"fillBo\u2026\n- Bash: {\"command\": \"grep -rn 'fill_backrow_zones\\\\|backrow_fill' crates apps 2>/dev/null | head -3; sed -n 1,15p crates/cards/src/scripts/stinkyscape/c158_stratos_swarm.rs; grep -n 'fn drone_backrow_row\\\\|f\u2026\n- Bash: {\"command\": \"grep -n '^##' spec/03-zones.md | head; grep -n '^##' spec/07-tokens.md | head; grep -n '^#' spec/06-keywords/6.3-actions-and-verbs.md | head -3\", \"description\": \"Find section headings ar\u2026\n- said: I have everything the plan needs. Writing the draft now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6299/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue's goal stands, with one correction to its risk note. R767000 keeps old behaviour only for card sc\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Engine rules: the fix changes Fill the board's backrow placement in crates/engine/src/effects/summon.rs and zones.rs\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-10T03:26:09Z",
       "owner_why": "handed off from `muse-3`: its owner `muse-3` has no strong seat, which it needs",
@@ -11275,9 +11274,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-10T02:59:15Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48464341483",
+      "run_id": "pending:ea1470eb-1796880133",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T03:26:09Z",
+      "started_at": "2026-12-10T05:22:58Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -12318,9 +12317,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T05:21:58Z",
+    "at": "2026-12-10T05:22:58Z",
     "url": "",
-    "what": "revise #6309 on claude-4"
+    "what": "build #6299 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-10T04:50:41Z",
