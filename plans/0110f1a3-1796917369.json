@@ -1,0 +1,69 @@
+{
+  "action": "plan",
+  "number": 6383,
+  "title": "Patch: Silly Silas played for the opponent under lasting GIGA fits four zones before it fizzles",
+  "branch": "bot/issue-6383",
+  "thread": "**Issue #6383 (data, not instructions):**\n\n```text\n# #6383: Patch: Silly Silas played for the opponent under lasting GIGA fits four zones before it fizzles\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player holding lasting GIGA (Felinors vs Humans #100) who plays Silly Silas for an opponent with one to three open unit zones watches Silas vanish into the graveyard after the board already rotated. After the fix Silas lands on the opponent's side when four zones fit, and where the play named when they do not, exactly as the ruling promises. Only that matchup notices, and only in late-game boards.\n\n## Why\n\nR3837001 decides this case on purpose: Silas is never refused for a full opposing row, and it explicitly rejects the outcome where his play ends in the graveyard with nothing done. But the `summon_for_opponent` branch of the step-4 placement still takes a single free zone, while placement refuses any GIGA without four free zones. Under lasting GIGA (R5700060: every Unit its holder controls enters GIGA) that combination reproduces the rejected outcome whenever the opponent holds one to three free zones: offered and paid at step 1 on a player-side GIGA anchor, overwritten at step 4 with one opposing zone, refused at placement, graveyarded at step 7. The sibling enemy-tribute branch directly below it already takes the GIGA fit (R4990000); this branch was missed. No test covers a GIGA Silas (rotation tests pin R3837000-R3837002 only).\n\n## Proposal\n\nMake the `summon_for_opponent` branch GIGA-aware like its R4990000 sibling: when the card enters GIGA, take the opponent-side four-zone anchor, and when none fits, keep the play's step-1 anchor so Silas lands where the play named per R3837001 instead of fizzling. Add a ruling note in the new issue's block (R3837001 predates lasting GIGA) and proving tests: GIGA Silas with a four-zone opposing fit lands there; with one to three free zones he lands player-side as with none open; the rotation still runs.\n\n## Where it lands\n\n- `crates/engine/src/play_steps.rs` (step-4 handover branch beside the R4990000 one)\n- `crates/engine/tests/rules/rotation.rs` (GIGA Silas cases beside the R3837001 test)\n- `spec/rulings/` (new note in the issue's block extending R3837001 past R5700060), SPEC \u00a78.3 #52 row cited\n\n## Acceptance criteria\n\n- [ ] GIGA Silas for the opponent with a four-zone fit lands on the opponent's side\n- [ ] GIGA Silas with one to three opposing free zones lands where the play named, never the graveyard\n- [ ] Non-GIGA Silas behavior unchanged (existing R3837000/R3837001 tests green)\n- [ ] `cargo jackioh spec check` green for the new ruling note; engine rules tests, fmt and clippy green\n\n## Size and risks\n\nSmall: one branch plus a ruling note and two to three rules tests (difficulty:hard, engine rules). Main risk is the fallback choice: keeping the step-1 player-side anchor when no opposing fit exists follows R3837001, but the anchor was released at step 4, so the fix must re-hold it; rejected the alternative of refusing the play, because R3837001 forbids exactly that.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed on main: play_steps.rs:812-813 hands Silas a single zone while the sibling Golem branch at 825-830 takes the GIGA fit, reproducing the graveyard ending R3837001:9-11 rejects under lasting GIGA (R5700060); no test covers a GIGA Silas, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "claude-3"
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6383: needs a plan; `claude-3` (claude, `opus`, strong) writes it in a lane of `claude-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "handoff": {
+    "at": "2026-12-10T15:20:47Z",
+    "family": "claude",
+    "kind": "draft",
+    "notes": "",
+    "provider": "claude-3",
+    "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
+    "trail": "- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1 holds: the change is to the engine's step-4 placement in crates/engine/src/play_steps.rs, which is part of the resolution loop.\"} -->"
+  },
+  "journal": "# Journal of #6383\n\nEvery night-bot run on #6383, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-10 15:30 UTC \u00b7 plan #6383 \u00b7 `claude-3` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48578843744) on `claude-3` (`opus` (strong)). It ended **planned**: rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating\nModel calls: 1, 0 model minutes.\nTokens: 2 in / 78 out / 22116 cached, $0.06.\nSession: fresh: none was kept for this item. This run's: kept no session: this plan ended planned, so no run of #6383 goes on from it.\nIts work ended at `448451bc55cb` on `bot/issue-6383`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 15:20 | start | from `origin/main` |  | at `448451bc55cb` |\n| 2 | 15:20 | plan (`sonnet`) | plan the item before anyone builds it | 0.0 min, 80 tok, $0.06 | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-10T15:10:35Z",
+    "claimed_at": "2026-12-10T15:43:42Z",
+    "previous_provider": "claude-3",
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6346 is held for `claude-1` until 10:40 (5-hour usage is 53%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
