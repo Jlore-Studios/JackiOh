@@ -15542,6 +15542,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6386": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -40009,13 +40012,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-29T10:59:41Z",
-        "number": 5426,
-        "title": "Patch: every question a card asks its player reads in Chinese for a Chinese reader",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-29T11:54:46Z",
         "number": 5431,
         "title": "Patch: Plagiarized: Rollback Point's Radiant face brings its Units back on their printed face with Rush, as its text and Rollback Point's do",
@@ -41445,6 +41441,13 @@
         "at": "2026-12-10T15:36:27Z",
         "number": 6385,
         "title": "Patch: a pull request's capped fused-pair and carried-era samples play every changed card at least once",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T15:36:36Z",
+        "number": 6386,
+        "title": "Patch: the perf corpus deals Felinors vs Humans and Stinkyscape++ cards, and a test fails when a shipped set has no card in it",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
