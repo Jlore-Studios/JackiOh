@@ -13047,6 +13047,13 @@
     "6335": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48505346199",
+        "model": "sonnet",
+        "provider": "claude-1",
+        "since": "2026-12-10T08:48:16Z",
+        "until": "2026-12-10T09:18:16Z"
+      },
       "difficulty_by": {
         "at": "2026-12-10T08:48:06Z",
         "difficulty": "medium",
