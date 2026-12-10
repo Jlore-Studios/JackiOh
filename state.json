@@ -14743,7 +14743,11 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "muse-1",
+      "merge_owner_gave_up": {
+        "at": "2026-12-10T14:04:52Z",
+        "provider": "muse-1",
+        "sha": "52bc412f0180f1613cb436684042fa6670abd9e5"
+      },
       "pending_request": false,
       "provider": "muse-1",
       "question": "",
