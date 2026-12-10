@@ -35281,6 +35281,10 @@
       "6299": {
         "at": "2026-12-10T02:58:57Z",
         "why": "Confirmed: the unit pass skips the hole through fill_board_zones (zones.rs:1778), but a flier's backrow pass (summon.rs:1504-1507) calls summon_fresh_standing (summon.rs:534), which checks only reserved and empty, so Drone Core VIII puts an Interceptor in the hole's backrow zone."
+      },
+      "6300": {
+        "at": "2026-12-10T02:59:00Z",
+        "why": "Confirmed: starship_zone's Locked fallback (starship.rs:187-191) takes any takes_move zone, and takes_move (zones.rs:450-453) has no hole check, while open_starship_zone skips the hole (starship.rs:361-362); STARSHIP_LANE_ORDER starts at lane 3 = BLACK_HOLE_LANE (config.rs:2332, 2409)."
       }
     },
     "auto_approved": [
