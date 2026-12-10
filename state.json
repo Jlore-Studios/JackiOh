@@ -13040,7 +13040,8 @@
     "6338": {
       "owner": "muse-3",
       "owner_since": "2026-12-10T08:25:25Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6339": {
       "owner": "muse-3",
@@ -37393,13 +37394,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-28T12:48:43Z",
-        "number": 5302,
-        "title": "Patch: classify leaves out only a file's test items, not everything after the first one, so a change to the cards crate's registry and shared card helpers asks for its patch note again",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-28T14:20:53Z",
         "number": 5242,
         "title": "Patch: Zephrys and the autopilot count a hero's Armor wearing down hit by hit when they look for lethal, and a hit that takes a floored hero to its floor wears its Armor",
@@ -38829,6 +38823,13 @@
         "at": "2026-12-10T08:24:48Z",
         "number": 6337,
         "title": "Patch: the two ALERT_EMAILS parsers share one case list and one whitespace rule",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T08:25:40Z",
+        "number": 6338,
+        "title": "Patch: the shadow watch's ids are held to the catalog, as the ban's are",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
