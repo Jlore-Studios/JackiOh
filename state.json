@@ -17260,6 +17260,13 @@
     "6414": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T21:13:34Z",
+        "difficulty": "hard",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Rule 2 (The AI: its decisions or its search) decides it because exclude_def_ids governs determinize hidden-slot sampling pools and the change lands in crates/ai/src/config.rs"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
