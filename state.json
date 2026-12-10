@@ -13922,7 +13922,11 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "claude-1",
+      "merge_owner_gave_up": {
+        "at": "2026-12-10T13:13:57Z",
+        "provider": "claude-1",
+        "sha": "cf438ee442c9080a86787f6e173c29f792023164"
+      },
       "pending_request": false,
       "provider": "claude-1",
       "question": "",
