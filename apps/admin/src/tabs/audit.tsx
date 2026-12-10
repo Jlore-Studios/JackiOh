@@ -1,4 +1,4 @@
-// Audit tab (order 80): the Audit section as it is.
+// Audit tab (order 80).
 
 import type { ReactElement } from "react";
 

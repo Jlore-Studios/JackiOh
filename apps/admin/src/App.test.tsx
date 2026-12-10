@@ -204,7 +204,6 @@ describe("the server's answer to GET /api/admin/me", () => {
     const user = userEvent.setup();
     render(<App />);
     expect(await screen.findByTestId(testids.dashboard)).toBeInTheDocument();
-    // Sign out sits on the Account tab.
     await user.click(screen.getByTestId(testids.tab("account")));
     await user.click(await screen.findByTestId(testids.signOut));
     expect(screen.getByTestId(testids.signIn)).toBeInTheDocument();

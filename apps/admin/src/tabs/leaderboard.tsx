@@ -1,4 +1,4 @@
-// Leaderboard tab (order 60): the Leaderboard section as it is.
+// Leaderboard tab (order 60).
 
 import type { ReactElement } from "react";
 

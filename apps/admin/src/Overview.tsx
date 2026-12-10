@@ -1,7 +1,4 @@
-// Overview: the Server status (#6022) and a tile per tab. Each later part adds
-// its own file under `src/tabs/` with a `Tile`, found here by the same eager
-// glob as `tabs.ts`, so no two parts edit the same lines. Only this tab's reads
-// issue: the tiles read nothing; the Server section reads awake alone.
+// Overview: a tile per tab, plus the Server status. Tiles read nothing.
 
 import type { ReactElement } from "react";
 

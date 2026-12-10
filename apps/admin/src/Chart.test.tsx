@@ -1,5 +1,4 @@
-// The plain-SVG chart: bars and a line over the same rows, the value under the
-// pointer, and a table of the same rows.
+// The plain-SVG chart.
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -18,7 +17,6 @@ describe("Chart", () => {
     render(<Chart rows={ROWS} />);
     const figure = screen.getByTestId(testids.chart);
     expect(within(figure).getByRole("img")).toBeInTheDocument();
-    // One bar per row, one point per row, one shared line.
     expect(figure.querySelectorAll("rect")).toHaveLength(ROWS.length);
     expect(figure.querySelectorAll("circle")).toHaveLength(ROWS.length);
     expect(figure.querySelectorAll("polyline")).toHaveLength(1);
@@ -37,7 +35,6 @@ describe("Chart", () => {
     const figure = screen.getByTestId(testids.chart);
     fireEvent.pointerMove(figure.querySelectorAll("rect")[0] as SVGRectElement);
     expect(screen.getByTestId(testids.chartValue)).toHaveTextContent("Mon: bar 4, line 10");
-    // The line's own events bubble to the figure: moving along it must not freeze the readout.
     fireEvent.pointerMove(figure.querySelector("polyline") as SVGPolylineElement, { clientX: 250 });
     expect(screen.getByTestId(testids.chartValue)).toHaveTextContent("Wed: bar 2, line 8");
   });
@@ -46,7 +43,6 @@ describe("Chart", () => {
     render(<Chart rows={ROWS} />);
     const figure = screen.getByTestId(testids.chart);
     const rows = within(figure).getAllByRole("row");
-    // Header plus one row per input row.
     expect(rows).toHaveLength(ROWS.length + 1);
     for (const row of ROWS) {
       expect(figure).toHaveTextContent(row.label);

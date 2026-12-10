@@ -1,6 +1,4 @@
-// `usePoll`: the dashboard's only self-refresh. It runs while the tab is shown
-// and used, pauses hidden or idle with a Paused control, never overlaps two
-// reads, and stops when its view says so.
+// `usePoll` behavior.
 
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState, type ReactElement } from "react";
@@ -26,7 +24,6 @@ function Harness({ read, everyMs = EVERY_MS }: { read: () => Promise<unknown>; e
   );
 }
 
-// A view that stops its poll, for the Live tab's path (#6023).
 function StoppingHarness({ read }: { read: () => Promise<unknown> }): ReactElement {
   const { stop } = usePoll(read, EVERY_MS);
   const [on, setOn] = useState(true);
@@ -173,7 +170,6 @@ describe("usePoll", () => {
     const read = vi.fn(async () => undefined);
     render(<Harness read={read} />);
     await advance(2 * EVERY_MS);
-    // Almost idle, then a quick glance away and back (never hidden long enough to go quiet).
     await advance(IDLE_QUIET_MS - 10_000);
     expect(screen.queryByTestId(testids.paused)).toBeNull();
     act(() => {
@@ -182,13 +178,11 @@ describe("usePoll", () => {
     });
     await advance(EVERY_MS);
     await show();
-    // The stale mount-time deadline would pause here; the re-armed clock keeps reading.
     await advance(20_000);
     expect(screen.queryByTestId(testids.paused)).toBeNull();
     const before = read.mock.calls.length;
     await advance(5 * EVERY_MS);
     expect(read.mock.calls.length).toBeGreaterThan(before);
-    // But the full idle wait after looking still pauses.
     await advance(IDLE_QUIET_MS);
     expect(screen.getByTestId(testids.paused)).toBeInTheDocument();
   });

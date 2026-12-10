@@ -1,5 +1,4 @@
-// From canned answers: sections show what the server sent, buttons send as typed, refusals show verbatim.
-// One tab is mounted at a time, so each suite opens the tab its section sits under first.
+// Sections show what the server sent; buttons send as typed.
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -33,28 +32,23 @@ async function openTab(user: ReturnType<typeof userEvent.setup>, id: string): Pr
   await user.click(screen.getByTestId(testids.tab(id)));
 }
 
-/** Waits for the Overview tab's reads. */
 async function loadedOverview(): Promise<void> {
   await screen.findByTestId(testids.awakeState);
 }
 
-/** Waits for the Account tab's reads (holdings and rating). */
 async function loadedAccount(): Promise<void> {
   await screen.findByTestId(testids.ratingValue("constructed"));
   await screen.findAllByTestId(testids.questRow);
 }
 
-/** Waits for the Leaderboard tab's reads. */
 async function loadedLeaderboard(): Promise<void> {
   await screen.findAllByTestId(testids.leaderboardRow);
 }
 
-/** Waits for the News tab's reads. */
 async function loadedNews(): Promise<void> {
   await screen.findAllByTestId(testids.newsRow);
 }
 
-/** Waits for the Audit tab's reads. */
 async function loadedAudit(): Promise<void> {
   await screen.findAllByTestId(testids.auditRow);
 }
@@ -177,7 +171,6 @@ describe("#6022 Server", () => {
 
   it("shows the Worker's refusal word for word", async () => {
     open({ "GET /api/admin/awake": { status: 403, body: { error: { code: "forbidden", message: "Access said no." } } } });
-    // No awake state answers a refusal, so wait for the error itself.
     expect(await within(screen.getByTestId(testids.awake)).findByTestId(testids.loadError)).toHaveTextContent(
       "Access said no.",
     );
@@ -305,7 +298,6 @@ describe("Holdings and Dev tools", () => {
     const before = reads();
     await user.click(screen.getByTestId(testids.fill));
     await waitFor(() => {
-      // The Account tab reads wallet, quests and rating again.
       expect(reads()).toBe(before + 3);
     });
   });

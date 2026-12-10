@@ -1,9 +1,5 @@
-// The dashboard in tabs: Overview, then one slot per view to come, then
-// Account, Leaderboard, News, Audit. Only the open tab is mounted, so only its
-// reads issue; the tab lives in the URL hash, so a reload keeps it. One request
-// at a time (every action button waits while one is out); the status line shows
-// its answer, and each answer from the server, success or refusal, moves
-// `revision`, so the open tab reads again; no answer moves nothing.
+// The dashboard in tabs. Only the open tab is mounted, so only its reads
+// issue; the tab lives in the URL hash, so a reload keeps it.
 
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 

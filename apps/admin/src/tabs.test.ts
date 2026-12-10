@@ -1,5 +1,3 @@
-// The tab registry: one file per tab, Overview first, fixed tabs after.
-
 import { describe, expect, it } from "vitest";
 
 import { tabs } from "./tabs.ts";

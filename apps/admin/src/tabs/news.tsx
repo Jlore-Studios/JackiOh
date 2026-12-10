@@ -1,4 +1,4 @@
-// News tab (order 70): the News posts section as it is.
+// News tab (order 70).
 
 import type { ReactElement } from "react";
 

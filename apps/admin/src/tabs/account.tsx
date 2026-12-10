@@ -1,6 +1,4 @@
-// Account tab (order 50): the Account, Holdings and Dev tools, and Rating
-// sections as they are. Later self-refreshing parts take orders 1 to 49, so
-// this fixed tab never moves for them.
+// Account tab (order 50).
 
 import { useId, type ReactElement } from "react";
 

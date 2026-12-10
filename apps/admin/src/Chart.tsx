@@ -1,7 +1,5 @@
-// One small chart in plain SVG (no package): a bar series and a line series over
-// the same rows, the value under the pointer, and a table of the same rows.
-// The two series keep their own scales with labeled axes, so a shared silent
-// rescale never misreads one as the other (CLAUDE.md rule 7: verbatim numbers).
+// One small chart in plain SVG (no package): bars and a line over the same
+// rows, each on its own scale (CLAUDE.md rule 7: verbatim numbers).
 
 import { useState, type ReactElement } from "react";
 
@@ -36,8 +34,6 @@ export function Chart({ rows }: { rows: ChartRow[] }): ReactElement {
         role="img"
         aria-label="Bar and line chart"
         onPointerMove={(event) => {
-          // Nearest row to the pointer. Bars and points set their own row directly, so events bubbling
-          // from them are left alone; this covers the gaps, the line and the labels.
           const tag = (event.target as Element | null)?.tagName?.toLowerCase();
           if (tag === "rect" || tag === "circle") return;
           const target = event.currentTarget as unknown as { getBoundingClientRect?: () => { left: number } };
