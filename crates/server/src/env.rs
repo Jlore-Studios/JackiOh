@@ -7,11 +7,15 @@
 //! It reads only `./config` (R190's two proxy-hop bounds), the compiled-in catalog version (SURFACE
 //! §11.3) and the map handed to it; its callers (`main.rs` and the CLIs) read the process environment.
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
 use indexmap::IndexMap;
 
 use crate::config::{
-    BUG_REPORT_REPO_DEFAULT, DEFAULT_TRUSTED_PROXY_HOPS, DEV_PROFILE_IDS, DEV_STRICT, MAX_TRUSTED_PROXY_HOPS,
+    BUG_REPORT_REPO_DEFAULT, DEFAULT_TRUSTED_PROXY_HOPS, DEV_PROFILE_IDS, DEV_STRICT, ENGINE_KEY_BYTES,
+    MAX_TRUSTED_PROXY_HOPS,
 };
+use crate::seal::{EngineKey, EngineKeys};
 
 /// The deployment environment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -117,6 +121,10 @@ pub struct Env {
     /// `GET /api/daily/settings` gives the browser to subscribe with. Public, but kept with the private
     /// key so the two always match. Unset, no push is sent.
     pub vapid_public_key: Option<String>,
+    /// #5717: `ENGINE_SECRET_KEY`, the AES-256 key a game's seed and checkpoints are sealed under in the
+    /// database (`seal.rs`, R5717000), and `ENGINE_SECRET_KEYS_OLD`, the keys a rotation still opens with
+    /// (R5717001). Required outside `E2E=1`. Secret: `Debug` prints only their ids.
+    pub engine_keys: EngineKeys,
 }
 
 /// What a hand-written `Debug` prints in place of a secret (R5715000).
@@ -165,6 +173,7 @@ impl std::fmt::Debug for Env {
                 &self.vapid_private_key.as_ref().map(|_| REDACTED),
             )
             .field("vapid_public_key", &self.vapid_public_key)
+            .field("engine_keys", &self.engine_keys)
             .finish()
     }
 }
@@ -237,7 +246,12 @@ pub const SERVER_ONLY_ENV_VARS: &[&str] = &[
     "PLAYER_RESEND_API_KEY",
     "VAPID_PRIVATE_KEY",
     "VAPID_PUBLIC_KEY",
+    ENGINE_SECRET_KEY,
+    ENGINE_SECRET_KEYS_OLD,
 ];
+
+pub const ENGINE_SECRET_KEY: &str = "ENGINE_SECRET_KEY";
+pub const ENGINE_SECRET_KEYS_OLD: &str = "ENGINE_SECRET_KEYS_OLD";
 
 const MIN_CODE_PEPPER_LENGTH: usize = 32;
 /// #5724: the shortest `SUPABASE_JWT_SECRET` that boots, Supabase's minimum: one token lets an attacker
@@ -527,6 +541,54 @@ fn parse_public_origins(value: Option<&str>, problems: &mut Vec<String>) -> Vec<
         .collect()
 }
 
+fn engine_key(name: &str, raw: &str) -> Result<EngineKey, String> {
+    STANDARD
+        .decode(js_trim(raw))
+        .ok()
+        .and_then(|bytes| EngineKey::try_from(bytes.as_slice()).ok())
+        .ok_or_else(|| {
+            format!(
+                "{name}: must be {ENGINE_KEY_BYTES} random bytes in base64, as `openssl rand -base64 {ENGINE_KEY_BYTES}` prints them (got a value of length {}, which is not).",
+                js_length(raw)
+            )
+        })
+}
+
+/// #5717: `ENGINE_SECRET_KEY` (unset or blank is none) and `ENGINE_SECRET_KEYS_OLD`, comma-separated. The
+/// server, `migrate` and the CLIs read them through here; whether a missing key is a problem is theirs.
+pub fn parse_engine_keys(current: Option<&str>, old: Option<&str>) -> Result<EngineKeys, Vec<String>> {
+    let mut problems = Vec::new();
+    let current = current.filter(|raw| is_non_empty(Some(raw))).and_then(|raw| {
+        engine_key(ENGINE_SECRET_KEY, raw)
+            .map_err(|problem| problems.push(problem))
+            .ok()
+    });
+    let old: Vec<EngineKey> = old
+        .unwrap_or("")
+        .split(',')
+        .map(js_trim)
+        .filter(|entry| !entry.is_empty())
+        .filter_map(|entry| {
+            engine_key(ENGINE_SECRET_KEYS_OLD, entry)
+                .map_err(|problem| problems.push(problem))
+                .ok()
+        })
+        .collect();
+    if !problems.is_empty() {
+        return Err(problems);
+    }
+    EngineKeys::new(current, old).map_err(|problem| vec![problem])
+}
+
+/// R5717000: why a server outside `E2E=1` refuses to start without `ENGINE_SECRET_KEY`.
+pub fn engine_key_required() -> EnvError {
+    EnvError {
+        problems: vec![format!(
+            "{ENGINE_SECRET_KEY}: the AES-256 key every game's seed and checkpoint is sealed under in the database (#5717), {ENGINE_KEY_BYTES} random bytes in base64 (`openssl rand -base64 {ENGINE_KEY_BYTES}`). Required unless E2E=1. A Worker secret, different on staging and production, with an offline copy: without it no game in progress can resume (docs/deploy-cloudflare.md, section 4)."
+        )],
+    }
+}
+
 /// Validates and types the process environment (SPEC §9.1, §9.4, §9.5), pure in `source` so a test
 /// need not touch the process environment. Any problems come back as one `EnvError` listing them all.
 pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
@@ -645,6 +707,15 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
     let vapid_private_key = parse_optional_secret(read("VAPID_PRIVATE_KEY"));
     let vapid_public_key = parse_optional_secret(read("VAPID_PUBLIC_KEY"));
 
+    // R5717000: required by the server outside E2E (`app::load_server_env`), not by every CLI.
+    let engine_keys = match parse_engine_keys(read(ENGINE_SECRET_KEY), read(ENGINE_SECRET_KEYS_OLD)) {
+        Ok(keys) => keys,
+        Err(found) => {
+            problems.extend(found);
+            EngineKeys::default()
+        }
+    };
+
     if e2e && node_env == NodeEnv::Production {
         problems.push(
             "E2E: must not be set together with NODE_ENV=production — BUILD M8's fixture accounts and seeded games must never be reachable in a production deployment."
@@ -690,6 +761,7 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
         player_email_key,
         vapid_private_key,
         vapid_public_key,
+        engine_keys,
     })
 }
 

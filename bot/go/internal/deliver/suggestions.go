@@ -51,13 +51,9 @@ func (x *Deliverer) Suggestions() {
 		asks.React(x.GH, settled, asks.Done)
 	}
 	found := objList(x.Result.Get("suggestions"))
-	openNow := 0
-	for _, i := range x.GH.ListIssues(config.LabelSuggestion, "open", 300, "") {
-		if !i.Has("pull_request") {
-			openNow++
-		}
-	}
-	room := max(0, x.Cfg.SuggestionsMaxOpen-openNow)
+	// It opens what it was asked for (#6293): the plan sized the survey to the compute it had, and
+	// `suggestions.max_open` holds the next survey back, never what this one found.
+	room := max(1, x.Plan.Int("count"))
 	made := []any{}
 	state := x.Ctx.Store.Load()
 	var fresh []*pyjson.Object

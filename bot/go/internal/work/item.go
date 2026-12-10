@@ -101,18 +101,6 @@ func (x *Worker) prepare(mergeMain bool /* = True */, install bool /* = True */)
 	branch := py.Str(x.planItem("branch"))
 	fetchRef(x.Repo, x.Cfg.DefaultBranch, true)
 	fetchRef(x.Repo, branch, false)
-	onto := py.OrStr(x.Plan.Get("onto"), "")
-	if onto != "" {
-		// A fullsend part (#505) starts from its tree's branch, and that is its base: every diff it measures leaves
-		// out the parts that landed before it.
-		if fetchRef(x.Repo, onto, false) != 0 || x.Repo.Rev("origin/"+onto) == "" {
-			herr.Raise(&py.Error{Type: "RuntimeError", Msg: "the integration branch " + onto + " is gone"})
-		}
-		x.BaseRef = "origin/" + onto
-	}
-	for _, parked := range pyjson.List(x.Plan.Get("parked")) {
-		fetchRef(x.Repo, py.Str(parked), false)
-	}
 	remote := "origin/" + branch
 	hasRemote := x.Repo.Rev(remote) != ""
 	if action := x.planItem("action"); (action == "revise" || action == "review") && !hasRemote {
@@ -286,7 +274,7 @@ func (x *Worker) excludeNotes() {
 		lines = py.Splitlines(readText(exclude, false))
 	}
 	var missing []string
-	for _, name := range []string{NotesFile, journal.JournalFile, FullsendDir, PlanDraftFile} {
+	for _, name := range []string{NotesFile, journal.JournalFile, PlanDraftFile} {
 		if !contains(lines, "/"+name) {
 			missing = append(missing, "/"+name)
 		}
@@ -622,11 +610,6 @@ func (x *Worker) FirstPrompt(conflicts []string) (string, string) {
 			py.OrStr(plan.Get("previous_why"), "it kept failing") + kept + ". Start from " +
 			"`main`, learn from what went wrong, and do not repeat it.\n\n"
 	}
-	if sent := pyjson.Obj(plan.Get("sent_back")); plan.Truthy("onto") && sent.Len() > 0 {
-		previous += pyFormat(SentBackNote, map[string]any{"parent": plan.Get("part_of"),
-			"onto": x.planItem("onto")}) + "\n\n" +
-			prompts.Data(py.OrStr(sent.Get("findings"), ""), "The reconcile's findings") + "\n\n"
-	}
 	if prior := plan.Get("previous_findings"); pyjson.Truthy(prior) {
 		var findings []*verdicts.Finding
 		for _, f := range pyjson.List(prior) {
@@ -659,38 +642,11 @@ func (x *Worker) FirstPrompt(conflicts []string) (string, string) {
 			prompts.Data(x.PlanText, "The plan")
 	}
 	branchState := x.branchState()
-	if plan.Truthy("onto") {
-		branchState = pyFormat(split.PartNote, map[string]any{"parent": plan.Get("part_of"),
-			"onto": x.planItem("onto")}) + branchState
-	}
 	values := pyjson.New("number", number, "repo", x.Cfg.Repo, "branch", x.planItem("branch"),
 		"base", x.BaseSHA, "thread", plan.GetOr("thread", ""), "branch_state", branchState,
 		"previous", previous, "gate_list", x.GateList())
-	var prompt string
-	if mode := plan.Get("mode"); mode == "oneshot" {
-		values.Set("slice_prefix", config.BranchPrefix+"oneshot-"+py.Str(number)+"/")
-		prompt = x.Render("oneshot", values)
-	} else if mode == "fullsend" && plan.Truthy("children") {
-		var parked []string
-		for _, b := range pyjson.List(plan.Get("parked")) {
-			parked = append(parked, py.Str(b))
-		}
-		parkedText := "   None: every part landed on the branch."
-		if len(parked) > 0 {
-			lines := make([]string, len(parked))
-			for i, b := range parked {
-				lines[i] = "   - `origin/" + b + "`"
-			}
-			parkedText = strings.Join(lines, "\n")
-		}
-		values.Set("children", x.planItem("children"))
-		values.Set("parked", parkedText)
-		values.Set("send_back", x.sendBackText())
-		prompt = x.Render("reconcile", values)
-	} else {
-		prompt = x.Render("build", values)
-		x.session.chain = x.chainPrompt(values, chained)
-	}
+	prompt := x.Render("build", values)
+	x.session.chain = x.chainPrompt(values, chained)
 	return "build", prompt + x.HandoffText(true)
 }
 
@@ -1349,12 +1305,8 @@ func (x *Worker) mergePass(cycle int) (*verdicts.BuildReport, *pyjson.Object) {
 // Item is work.Worker._item: a build or a revision.
 func (x *Worker) Item() {
 	mode := py.OrStr(x.Plan.Get("mode"), "")
-	if strings.HasPrefix(mode, "split") || (mode == "fullsend" && !x.Plan.Truthy("children")) {
-		x.Split() // a fullsend with sub-issues already is its reconcile: a build (#505)
-		return
-	}
-	if x.Plan.Truthy("onto") {
-		x.Part()
+	if strings.HasPrefix(mode, "split") {
+		x.Split()
 		return
 	}
 	conflicts := x.prepare(true, true)
@@ -1502,19 +1454,6 @@ func (x *Worker) rounds(conflicts []string, handed bool) {
 		if cycle == 1 && !harnessRound && !handedRound && x.ciPassedLocally(built, entry) {
 			report = built // a CI fix whose failing check passed locally: CI runs again (#2948)
 			break
-		}
-		if cycle == 1 && !harnessRound && !handedRound && built.Status == "send_back" && x.reconciles() {
-			if x.sendBack(built) {
-				return
-			}
-			fixed, fixEntry := x.buildPass(cycle, "fix", x.fixPrompt(cycle,
-				[]*verdicts.Finding{x.refusedFinding(built)}, "", "Blocking findings"),
-				"the parts it named cannot be sent back")
-			entry.Set("fix", fixEntry.Get("builder"))
-			if fixed == nil {
-				return
-			}
-			built = fixed
 		}
 		report = built
 		guard := Guard(x)
@@ -1816,15 +1755,10 @@ func (x *Worker) Split() {
 	x.prepare(false, false)
 	x.Check()
 	children := py.OrStr(x.Plan.Get("children"), "")
-	fullsend := ""
 	values := pyjson.New("number", x.planItem("number"), "repo", x.Cfg.Repo,
 		"thread", x.Plan.GetOr("thread", ""),
 		"builders", py.OrStr(x.Plan.Get("builders"), "I"),
 		"children", or(children, "The issue has no sub-issues yet."))
-	if x.Plan.Get("mode") == "fullsend" {
-		fullsend = pyFormat(split.FullsendNotes, map[string]any{"branch": x.planItem("branch")})
-	}
-	values.Set("fullsend", fullsend)
 	values.Set("difficulty_rule", x.difficultyRule())
 	values.Set("max_issues", split.MaxIssues)
 	prompt := x.Render("split", values) + x.HandoffText(false)
@@ -1855,46 +1789,4 @@ func (x *Worker) Split() {
 	x.cameOfIt(said)
 	x.Result.Set("status", "split")
 	x.Result.Set("reason", "split: "+said)
-}
-
-// Part is a fullsend part (#505): one builder pass from its tree's branch (`onto`, the base `_prepare` set),
-// and the path guard, and nothing else: no checks, catch-up with `main` or review. The parts land
-// on that branch blind to each other, and the tree's reconcile checks and reviews them all at once. The
-// deliver job lands it (`deliver.Deliverer._land_part`).
-func (x *Worker) Part() {
-	conflicts := x.prepare(true, true)
-	if x.PlanSeat != nil {
-		x.planning()
-		if x.needsAPerson() || x.ratedOut() {
-			x.finish()
-			return
-		}
-	}
-	x.Check()
-	role, prompt := x.FirstPrompt(conflicts)
-	built, entry := x.buildPass(1, role, prompt, x.FirstWhy(role, conflicts))
-	appendTo(x.Result, "cycles", entry)
-	if built == nil {
-		return
-	}
-	guard := Guard(x)
-	if x.OnlyForbidden() {
-		return
-	}
-	x.lastCheckpoint()
-	if len(x.Wt.ChangedPaths(x.BaseRef, "HEAD")) == 0 {
-		x.Result.Set("status", "failed")
-		x.Result.Set("reason", "the part changed nothing")
-	} else {
-		x.Result.Set("status", "part")
-		x.Result.Set("reason", "a fullsend part, for the reconcile: no checks or review")
-	}
-	var title any = built.Title
-	if built.Title == "" {
-		title = x.Plan.GetOr("title", "")
-	}
-	x.Result.Set("title", title)
-	x.Result.Set("report", built.Body)
-	x.Result.Set("findings", findingDicts(guard))
-	x.finish()
 }

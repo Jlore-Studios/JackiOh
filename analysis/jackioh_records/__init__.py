@@ -106,11 +106,14 @@ def _table(rows: list[dict], columns: dict[str, str]) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=list(columns)).astype(columns)
 
 
-def _result(winner: str, seat: str) -> str:
-    """A seat's outcome: a draw is a game not won (R377)."""
+def _result(winner: str, seat: str, reason: str, loser_draws: tuple[str, ...]) -> str:
+    """A seat's outcome: a draw is a game not won (R377), and the loser of a game that ended by a reason in
+    `loser_draws` (R1843004) drew, as `game_over::seat_outcome` scores it."""
     if winner == "draw":
         return "draw"
-    return "win" if winner == seat else "loss"
+    if winner == seat:
+        return "win"
+    return "draw" if reason in loser_draws else "loss"
 
 
 def _first_turns(played: list[str], turns: list[int] | None) -> dict[str, int]:
@@ -138,6 +141,7 @@ def _read_record(record: dict, games: list[dict], seats: list[dict], seat_cards:
     game = record["game"]
     game_id = record["id"]
     winner = game["winner"]
+    loser_draws = loser_draws_reasons()
     games.append(
         {
             "id": game_id,
@@ -158,7 +162,7 @@ def _read_record(record: dict, games: list[dict], seats: list[dict], seat_cards:
                 "seat": seat,
                 "pilot": record["pilots"][seat],
                 "went_first": game["first"] == seat,
-                "result": _result(winner, seat),
+                "result": _result(winner, seat, game["reason"], loser_draws),
                 "fatigue_draws": _count(summary, "fatigueDraws"),
                 "fatigue_damage": _count(summary, "fatigueDamage"),
                 "traps_set": _count(summary, "trapsSet"),
@@ -257,6 +261,7 @@ SWEEP_COLUMNS = {
     "games": "int64",
     "drawn_games": "int64",
     "affordable_turns": "int64",
+    "playable_turns": "int64",
     "plays": "int64",
     "errors": "int64",
     "timeouts": "int64",
@@ -264,6 +269,7 @@ SWEEP_COLUMNS = {
     "eval_delta_sum": "float64",
     "eval_delta_count": "int64",
     "eval_delta_mean": "float64",
+    "losing_plays": "int64",
     "flags": "object",
     "unswept": "bool",
 }
@@ -281,6 +287,9 @@ def _sweep_row(line: dict) -> dict:
         "games": line["games"],
         "drawn_games": line["drawnGames"],
         "affordable_turns": line["affordableTurns"],
+        # R2425000: the turns the card could be played, beside the turns it could be paid for. A line
+        # that predates the field reads 0, as the Rust's `#[serde(default)]` does.
+        "playable_turns": line.get("playableTurns", 0),
         "plays": line["plays"],
         "errors": line["errors"],
         "timeouts": line["timeouts"],
@@ -291,6 +300,9 @@ def _sweep_row(line: dict) -> dict:
         "eval_delta_count": count,
         # The mean change of the AI's evaluation per play; no plays, no mean (not a mean of zero).
         "eval_delta_mean": line["evalDeltaSum"] / count if count > 0 else float("nan"),
+        # R390: the plays on which the AI lost the game, out of the mean (`selfKill`'s count). A line
+        # that predates the field reads 0, as the Rust's `#[serde(default)]` does.
+        "losing_plays": line.get("losingPlays", 0),
         "flags": list(line["flags"]),
         "unswept": line["unswept"],
     }
@@ -300,14 +312,17 @@ def load_sweep(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
     """A sweep's pass-1 lines (`cargo jackioh sweep --json`) as one row per card, tier and face.
 
     Columns: card, tier, face (`base` or `radiant`, the face the card was dealt on, #4466; `base` for a line
-    with none), games, drawn_games, affordable_turns, plays, errors, timeouts, raw_timeouts, eval_delta_sum,
-    eval_delta_count, eval_delta_mean (NaN with no plays), flags (a list of `error`, `timeout`, `neverPlayed`
-    and `selfHarm`, as the sweep wrote them) and unswept (never once affordable in hand: no evidence either
-    way). `timeouts` is what flags a card (after the sweep re-timed each slow decision, R977000);
-    `raw_timeouts` is the slow decisions before that re-timing, shown beside it and read by no flag (0 for a
-    line that predates the field). A pass-2 line (`--pass2`'s, which names a `forced` card) is skipped, so
-    the files of a whole sweep may be named together. A blank line is skipped; a line that is not a result,
-    or a card, tier and face an earlier line holds, raises a ValueError naming its file and line.
+    with none), games, drawn_games, affordable_turns, playable_turns (the turns the card could be played,
+    R2425000; 0 for a line that predates it), plays, errors, timeouts, raw_timeouts, eval_delta_sum,
+    eval_delta_count, eval_delta_mean (NaN with no plays), losing_plays (the plays on which the AI lost the
+    game, `selfKill`'s count; 0 for a line that predates it), flags (a list of `error`, `timeout`,
+    `neverPlayed`, `selfHarm` and `selfKill`, as the sweep wrote them) and unswept (never once affordable in
+    hand: no evidence either way). `timeouts` is what flags a card (after the sweep re-timed each slow
+    decision, R977000); `raw_timeouts` is the slow decisions before that re-timing, shown beside it and read
+    by no flag (0 for a line that predates the field). A pass-2 line (`--pass2`'s, which names a `forced`
+    card) is skipped, so the files of a whole sweep may be named together. A blank line is skipped; a line
+    that is not a result, or a card, tier and face an earlier line holds, raises a ValueError naming its file
+    and line.
     """
     if isinstance(paths, (str, Path)):
         paths = [paths]
@@ -361,6 +376,24 @@ def ai_sweep(path: str | Path = SWEEP_SOURCE_PATH) -> dict[str, float]:
             raise ValueError(f"{path}: AI_SWEEP has no {name}")
         rules[name] = float(found[1])
     return rules
+
+
+# The reasons whose loser draws (`LOSER_DRAWS_REASONS`, R1843004), read off the generated `engineConfig.ts` so none
+# is restated. Read when a record is read, not at import, so the module loads without the generated file.
+ENGINE_CONFIG_PATH = Path(__file__).resolve().parents[2] / "apps" / "web" / "src" / "wire" / "engineConfig.ts"
+
+
+@functools.cache
+def loser_draws_reasons(path: str | Path = ENGINE_CONFIG_PATH) -> tuple[str, ...]:
+    """The game-over reasons that score the loser a draw (`LOSER_DRAWS_REASONS`), read off `engineConfig.ts`."""
+    text = Path(path).read_text(encoding="utf-8")
+    found = re.search(r"^export const LOSER_DRAWS_REASONS\b[^=\n]*=\s*\[([^\]]*)\]", text, re.MULTILINE)
+    if found is None:
+        raise ValueError(f"{path}: no LOSER_DRAWS_REASONS")
+    reasons = tuple(re.findall(r'"([^"]+)"', found[1]))
+    if not reasons:
+        raise ValueError(f"{path}: LOSER_DRAWS_REASONS names no reason")
+    return reasons
 
 
 PASS2_COLUMNS = {
@@ -615,7 +648,7 @@ def load_generations(repo_root: str | Path) -> pd.DataFrame:
     One row per generation: generation, lane, date, parent (the commit it was built from, None for the
     first), vs_random_wins and vs_random_games, vs_parent_wins and vs_parent_games (NA for a generation with
     no parent) and shadow_ban and parent_shadow_ban (cards kept out of the AI's decks, R186; NA where the
-    line does not say). Generations count across both lanes, so a number is one line: the history's line
+    line does not say). Generations count across every lane, so a number is one line: the history's line
     for a generation wins over `generation.json`'s, which holds the newest line again (and generation 0,
     which no history holds). A history directory that does not exist is no history; two history lines for
     one generation, or a line that cannot be read, raise a ValueError naming its file and line.
@@ -664,10 +697,10 @@ def card_stats(
     """R377: every card's breakdowns over the records the arguments read, one row per card by catalog id.
 
     The arguments are `stats-cards`' flags and defaults (R378: live games unless `source` names `dev` or
-    `all`; `mode` and `patch` None read every mode and patch; `pilot` None counts the human seats when
-    `source` is `live`, so a ladder bot's side of a live game is read only when asked for, and every seat
-    otherwise, R1451; "unified" counts every seat). A game is one deck in one game: a game in which both
-    decks held a card counts once for each, and a draw is a game not won. For each breakdown in
+    `all`; `mode` and `patch` None read every mode and patch; `pilot` None counts every
+    seat, "unified", whatever the source, R807000, which amends R1451; `human` or `ai` counts one pilot's
+    seats). A game is one deck in one game: a game in which both decks held a card counts once for each,
+    and a draw is a game not won. For each breakdown in
     `BREAKDOWNS` the frame has `<breakdown>_games`, `_wins`, `_draws` and `_rate` (wins over games, NaN
     with no games); `played_delta` is the played win rate minus the drawn-but-not-played win rate in
     percentage points, NaN while either has no games; `drawn_delta` is the drawn win rate (played and
@@ -678,7 +711,7 @@ def card_stats(
     _one_of("source", source, SOURCE_FILTERS)
     _one_of("mode", mode, MODES)
     if pilot is None:
-        pilot = "human" if source == "live" else "unified"
+        pilot = "unified"
     _one_of("pilot", pilot, PILOT_FILTERS)
 
     games = records.games

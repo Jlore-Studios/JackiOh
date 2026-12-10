@@ -44,6 +44,7 @@ const SYNTAX_FIXTURES: [string, Fixture][] = [
   ["No new Function", { code: 'new Function("");\n' }],
   ["No real-time wait in a web test", { code: "new Promise((r) => setTimeout(r, 10));\n" }],
   ["No copied deckable filter in a spec", { code: 'x.includes("Token");\n' }],
+  ["No focused tests", { code: 'it.only("probe", () => {});\n' }],
 ];
 
 function fixtureFor(rule: string, entry: Entry): Fixture {

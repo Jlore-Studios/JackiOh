@@ -132,8 +132,7 @@ func TestSquishyCases_EverythingIsSquishys(t *testing.T) {
 	assertEqual(t, queue.BranchForIssue(5), "squishy/issue-5")
 	assertEqual(t, queue.WipBranch(5), "squishy/wip/5")
 	assertEqual(t, config.CommitPrefix, "squishy")
-	assertEqual(t, setOf(config.ModeLabels.Keys()...), setOf("squishy:oneshot", "squishy:split",
-		"squishy:split-bot", "squishy:fullsend"))
+	assertEqual(t, setOf(config.ModeLabels.Keys()...), setOf("squishy:split", "squishy:split-bot"))
 }
 
 func TestSquishyCases_ItsLabelsAndNoSuggestions(t *testing.T) {
@@ -142,26 +141,31 @@ func TestSquishyCases_ItsLabelsAndNoSuggestions(t *testing.T) {
 	description := func(name string) string { return pyjson.Str(pyjson.List(labels.Get(name))[1]) }
 	assertNotIn(t, "squishy:suggestion", labels)
 	assertNotIn(t, "squishy:approved", labels)
-	for _, name := range []string{"squishy:build", "squishy:oneshot", "squishy:split", "squishy:split-bot",
-		"squishy:fullsend", config.LabelTree, "human"} {
+	for _, name := range []string{"squishy:build", "squishy:split", "squishy:split-bot", config.LabelTree, "human"} {
 		assertIn(t, name, labels)
 	}
+	// The labels of the method #5852 removed are gone, and the sweep deletes them; `squishy:tree` stays,
+	// the label of a split's parent.
+	for _, name := range []string{"squishy:" + config.RetiredMode, "squishy:oneshot", "squishy:reconciling"} {
+		assertNotIn(t, name, labels)
+		assertIn(t, name, config.RetiredLabels)
+	}
+	assertNotIn(t, config.LabelTree, config.RetiredLabels)
 	// Squishy mirrors the night bot's live labels and its retired `working` (#2748), and its
 	// `resolving` and `waiting-turn` (#2948), which its one-run flow never puts on.
 	for _, name := range []string{"squishy:planning", "squishy:splitting", "squishy:building",
 		"squishy:revising", "squishy:fixing-ci", "squishy:resolving", "squishy:reviewing",
-		"squishy:reconciling", "squishy:merging", "squishy:waiting", "squishy:waiting-turn"} {
+		"squishy:merging", "squishy:waiting", "squishy:waiting-turn"} {
 		assertIn(t, name, labels)
 		assertIn(t, "Squishy", description(name))
 	}
 	assertEqual(t, config.LiveLabels, []string{"squishy:planning", "squishy:splitting", "squishy:building",
-		"squishy:revising", "squishy:fixing-ci", "squishy:resolving", "squishy:reviewing", "squishy:reconciling"})
+		"squishy:revising", "squishy:fixing-ci", "squishy:resolving", "squishy:reviewing"})
 	assertEqual(t, []string{config.LabelResolving, config.LabelWaitingTurn},
 		[]string{"squishy:resolving", "squishy:waiting-turn"})
 	assertNotIn(t, "squishy:working", labels)
 	assertIn(t, "squishy:working", config.RetiredLabels)
 	assertTrue(t, config.IsLive(setOf("squishy:working")))
-	assertIn(t, "Queued for Squishy to split into parts", description("squishy:fullsend"))
 	assertIn(t, "whose sub-issues Squishy made", description(config.LabelTree))
 	assertIn(t, "that the night bot builds", description("squishy:split-bot"))
 	all := true
@@ -179,14 +183,14 @@ func TestSquishyCases_ItsCommands(t *testing.T) {
 	for _, c := range commands.Parse("/squishy oneshot\n/squishy split bot\n@squishy-squooby split", bot) {
 		read = append(read, [2]string{c.Verb, c.Args})
 	}
-	assertEqual(t, read, [][2]string{{"oneshot", ""}, {"split", "bot"}, {"split", ""}})
+	assertEqual(t, read, [][2]string{{"retired", "oneshot"}, {"split", "bot"}, {"split", ""}})
 	assertEqual(t, commands.Parse("/harness build", bot), []*commands.Command{})
 	text := commands.HelpText(bot, "")
-	assertIn(t, "`oneshot [notes]`", text)
+	assertNotIn(t, "`oneshot", text)
 	assertIn(t, "`split [bot] [notes]`", text)
-	assertIn(t, "`fullsend [notes]`", text)
+	assertNotIn(t, "`"+config.RetiredMode, text)
 	assertIn(t, "hand it back, then `/squishy build`", text) // #802: its own slash
-	assertIn(t, "`build`, `oneshot`, `split`, `fullsend` or `revise`", text)
+	assertIn(t, "`build`, `split` or `revise`", text)
 	assertNotIn(t, "`suggest`", text)
 	assertNotIn(t, "`approve`", text) // it makes no suggestions to vote on (#796)
 	assertIn(t, "I do not know `approve`", commands.HelpText(bot, "approve"))
@@ -223,14 +227,18 @@ func TestSquishyCases_ItsHandoffAndNoHold(t *testing.T) {
 	assertEqual(t, w.ctx.Store.Load().Obj("items").Obj("5").Get("owner"), "")
 }
 
-func TestSquishyCases_OneshotAndSplitQueueInTheirMode(t *testing.T) {
+// `/squishy oneshot` and `/squishy <the removed method>` answer as unknown (#5852) and queue nothing;
+// `split` and `split bot` queue in their mode.
+func TestSquishyCases_TheRemovedModesAnswerAsUnknownAndSplitQueuesInItsMode(t *testing.T) {
 	squishyCasesModule(t)
 	world := newSquishyCasesWorld(t)
 	gh := world.gh
 	gh.AddIssue(3)
-	reply := world.ask(3, "/squishy oneshot")[0]
-	assertIn(t, "build it in one run with fullsend", reply)
-	assertEqual(t, gh.LabelNames(3), setOf("squishy:build", "squishy:oneshot"))
+	for _, verb := range config.RetiredVerbs {
+		reply := world.ask(3, "/squishy "+verb)[0]
+		assertIn(t, "`"+verb+"` is not a command: it was removed (#5852)", reply)
+		assertEqual(t, gh.LabelNames(3), setOf())
+	}
 	world.ask(3, "/squishy split bot")
 	assertEqual(t, gh.LabelNames(3), setOf("squishy:build", "squishy:split-bot"))
 	world.ask(3, "/squishy build")
@@ -263,7 +271,7 @@ func TestSquishyCases_TheNightBotsIssuesAreLeftAlone(t *testing.T) {
 	world := newSquishyCasesWorld(t)
 	gh := world.gh
 	gh.AddIssue(5, fakes.Issue{Labels: []string{"bot:build"}})
-	reply := world.ask(5, "/squishy oneshot")[0]
+	reply := world.ask(5, "/squishy split")[0]
 	assertIn(t, "is the night bot's (@jgoetzmann-bot)", reply)
 	assertEqual(t, gh.LabelNames(5), setOf("bot:build"))
 	gh.AddIssue(6)
@@ -283,45 +291,7 @@ func TestSquishyCases_AModeNeverRunsOverAnOpenPullRequest(t *testing.T) {
 	world := newSquishyCasesWorld(t)
 	world.gh.AddIssue(8, fakes.Issue{Labels: []string{config.LabelPROpen}})
 	world.gh.AddPull(9, "squishy/issue-8")
-	assertIn(t, "`/squishy rebuild`", world.ask(8, "/squishy oneshot")[0])
-}
-
-func TestSquishyCases_TheBuilderIsToldToRunFullsendAndItsChangeShipsLikeAnyBuild(t *testing.T) {
-	squishyCasesModule(t)
-	world := newSquishyCasesWorld(t)
-	world.gh.AddIssue(12, fakes.Issue{Title: "Rules v2", Body: "Make the rules v2.",
-		Labels: []string{"squishy:build", "squishy:oneshot"}})
-	prompts := []string{}
-	build := func(request *runner.RunRequest) *runner.RunResult {
-		prompts = append(prompts, request.Prompt)
-		writeText(t, filepath.Join(request.Cwd, "src", "game.txt"), "rules v2\n")
-		return runner.NewRunResult(true, squishyCasesDone)
-	}
-	planned, result := world.run(workFake(map[string]runner.Handler{"build": build,
-		"review": func(r *runner.RunRequest) *runner.RunResult { return runner.NewRunResult(true, squishyCasesApprove) }}))
-	assertEqual(t, []any{planned.Get("action"), planned.Get("mode")}, []any{"build", "oneshot"})
-	assertEqual(t, planned.Get("branch"), "squishy/issue-12")
-	planSeat, ok := planned.Obj("seats").Lookup("plan") // planned["seats"]["plan"]: a KeyError when absent
-	assertTrue(t, ok, "KeyError: 'plan'")
-	assertEqual(t, planSeat, nil) // it writes its own spec: no planner first
-	assertEqual(t, planned.Get("provider"), "claude-squishy")
-	assertIn(t, "one-shot build", world.gh.BotComments(12)[0])
-	if len(prompts) == 0 {
-		t.Fatal("IndexError: the builder was never called")
-	}
-	prompt := prompts[0]
-	assertIn(t, ".claude/skills/fullsend/SKILL.md", prompt)
-	assertIn(t, "git worktree add -b squishy/oneshot-12/<slice> .fullsend/worktrees/<slice>", prompt)
-	assertIn(t, "git commit -m\n   \"fullsend: phase N for #12\"", prompt)
-	assertEqual(t, result.Get("status"), "approved")
-	exclude := filepath.Join(fakes.Git(world.clone, "rev-parse", "--path-format=absolute", "--git-common-dir"),
-		"info", "exclude")
-	assertIn(t, "/.fullsend/", readText(t, exclude))
-	pulls := world.gh.ListPulls("open", "squishy/issue-12", 200)
-	assertEqual(t, len(pulls), 1)
-	if len(pulls) > 0 {
-		assertIn(t, "squishy:pr", world.gh.LabelNames(pulls[0].Int("number")))
-	}
+	assertIn(t, "`/squishy rebuild`", world.ask(8, "/squishy split")[0])
 }
 
 // Squishy's pool holds one subscription, and an item's own lane's approval ships it (#2748): its
@@ -399,7 +369,7 @@ func TestSquishyCases_ItHasNoFinalCheckButHasItsLabels(t *testing.T) {
 	pull := world.gh.ListPulls("open", "squishy/issue-12", 200)[0]
 	assertNotIn(t, "squishy:waiting-turn", world.gh.LabelNames(pull.Int("number")))
 	assertIn(t, pull.Str("node_id"), world.gh.AutoMerge)
-	assertEqual(t, config.LiveLabel(config.LiveRun("revise", "revise", "", "conflict", false, true)), "squishy:resolving")
+	assertEqual(t, config.LiveLabel(config.LiveRun("revise", "revise", "", "conflict", true)), "squishy:resolving")
 	assertEqual(t, config.LabelWaitingTurn, "squishy:waiting-turn")
 }
 
@@ -603,79 +573,6 @@ func TestSquishyCases_TheCloseOutClosesATreeThatIsDone(t *testing.T) {
 	assertNotIn(t, config.LabelTree, world.gh.LabelNames(40))
 }
 
-func TestSquishyCases_FullsendLandsOnSquishysBranch(t *testing.T) {
-	squishyCasesModule(t)
-	world, result := squishyCasesSplit(t, "fullsend")
-	assertEqual(t, result.Get("status"), "split")
-	onto := "squishy/issue-40"
-	assertEqual(t, fakes.Git(world.origin, "rev-parse", "refs/heads/"+onto),
-		fakes.Git(world.origin, "rev-parse", "refs/heads/main"))
-	for _, child := range []int{41, 42} {
-		assertIn(t, "squishy:build", world.gh.LabelNames(child))
-		record := world.ctx.Store.Load().Obj("items").Obj(fmt.Sprint(child))
-		assertEqual(t, []any{record.Get("onto"), record.Get("part_of")}, []any{onto, 40})
-	}
-	assertEqual(t, world.gh.LabelNames(40), setOf("priority:high", config.LabelTree))
-	assertIn(t, "This is a fullsend tree: each part lands on `"+onto+"`", lastOf(t, world.gh.BotComments(40)))
-
-	build := func(request *runner.RunRequest) *runner.RunResult {
-		writeText(t, filepath.Join(request.Cwd, "src", "engine.ts"), "rule\n")
-		return runner.NewRunResult(true, squishyCasesDone)
-	}
-	r := workFake(map[string]runner.Handler{"build": build})
-	planned, result := world.run(r)
-	assertEqual(t, []any{planned.Get("number"), planned.Get("onto"), result.Get("status")}, []any{41, onto, "part"})
-	roles := []string{}
-	for _, call := range r.Calls {
-		roles = append(roles, call.Role)
-	}
-	assertEqual(t, roles, []string{"build"})
-	assertEqual(t, fakes.Git(world.origin, "show", "refs/heads/"+onto+":src/engine.ts"), "rule")
-	assertEqual(t, world.gh.GetIssue(41).Get("state"), "closed")
-	assertEqual(t, world.gh.ListPulls("all", "", 200), []*pyjson.Object{})
-}
-
-// Squishy adopts no queued parent by itself and its reconcile sends no part back (#2748:
-// `fullsend_adopt` false, `fullsend_send_backs` 0): its fullsend tree's reconcile is told to fix
-// every part itself.
-func TestSquishyCases_ItAdoptsNoQueuedParentAndSendsNoPartBack(t *testing.T) {
-	squishyCasesModule(t)
-	world, _ := squishyCasesSplit(t, "fullsend")
-	assertEqual(t, []any{world.cfg.FullsendAdopt, world.cfg.FullsendSendBacks, world.cfg.SendsBack()},
-		[]any{false, 0, false})
-	for _, part := range []int{41, 42} {
-		world.gh.UpdateIssue(part, pyjson.New("state", "closed"))
-	}
-	assertEqual(t, sweep.Trees(world.ctx, testsupport.Night), []string{"#40: its parts have all closed; queued its reconcile"})
-	prompts := []string{}
-	build := func(request *runner.RunRequest) *runner.RunResult {
-		prompts = append(prompts, request.Prompt)
-		writeText(t, filepath.Join(request.Cwd, "src", "game.txt"), "all of it\n")
-		return runner.NewRunResult(true, squishyCasesDone)
-	}
-	planned, _ := world.run(workFake(map[string]runner.Handler{"build": build,
-		"review": func(*runner.RunRequest) *runner.RunResult { return runner.NewRunResult(true, squishyCasesApprove) }}))
-	assertEqual(t, []any{planned.Get("number"), planned.Get("send_backs"), planned.Get("send_back_cap")},
-		[]any{40, []any{}, 0})
-	assertIn(t, "No part can be sent back now (this bot sends no part back): fix every part yourself", prompts[0])
-	world.gh.AddIssue(50, fakes.Issue{Title: "A tracker"})
-	world.gh.AddIssue(51)
-	world.gh.AddSubIssue(50, world.gh.GetIssue(51).Int("id"))
-	reply := world.ask(50, "/squishy build")[0]
-	assertIn(t, "Queued #50", reply)
-	assertNotIn(t, "adopted", reply)
-	assertEqual(t, world.gh.LabelNames(50), setOf("squishy:build"))
-	assertNotIn(t, "onto", world.ctx.Store.Load().Obj("items").Obj("51"))
-}
-
-func TestSquishyCases_TheNightBotsFullsendIsLeftAlone(t *testing.T) {
-	squishyCasesModule(t)
-	world := newSquishyCasesWorld(t)
-	world.gh.AddIssue(44, fakes.Issue{Labels: []string{"bot:fullsend"}})
-	assertIn(t, "is the night bot's (@jgoetzmann-bot)", world.ask(44, "/squishy fullsend")[0])
-	assertEqual(t, world.gh.LabelNames(44), setOf("bot:fullsend"))
-}
-
 func TestSquishyCases_StopOnATreeStopsItsSubIssues(t *testing.T) {
 	squishyCasesModule(t)
 	world, _ := squishyCasesSplit(t, "split")
@@ -690,7 +587,7 @@ func TestSquishyCases_StopOnATreeStopsItsSubIssues(t *testing.T) {
 func TestSquishyCases_ItsSectionOfTheStatusIssue(t *testing.T) {
 	squishyCasesModule(t)
 	world := newSquishyCasesWorld(t)
-	world.gh.AddIssue(50, fakes.Issue{Title: "Huge", Labels: []string{"squishy:build", "squishy:oneshot"}})
+	world.gh.AddIssue(50, fakes.Issue{Title: "Huge", Labels: []string{"squishy:build", "squishy:split-bot"}})
 	world.gh.AddIssue(51, fakes.Issue{Title: "Parent", Labels: []string{config.LabelTree}})
 	world.gh.AddIssue(52, fakes.Issue{State: "closed"})
 	world.gh.AddIssue(53)
@@ -700,7 +597,7 @@ func TestSquishyCases_ItsSectionOfTheStatusIssue(t *testing.T) {
 	text := dashboard.Section(world.ctx)
 	assertTrue(t, strings.HasPrefix(text, dashboard.SectionStart))
 	assertIn(t, "## 🫧 Squishy", text)
-	assertIn(t, "| #50 | Huge | one-shot (fullsend) |", text)
+	assertIn(t, "| #50 | Huge | split for the night bot |", text)
 	assertIn(t, "| #51 | Parent | 1 of 2 closed", text)
 	assertIn(t, "`claude-squishy`", text)
 	assertIn(t, "### Last Squishy runs", text)
@@ -752,7 +649,7 @@ func TestSquishyCases_ItsSectionOfTheStatisticsIssue(t *testing.T) {
 	say(60, "Split #60 into 3 sub-issue(s) ([run]("+run+"/1)), queued for me in this order",
 		"2026-09-29T23:30:00Z")
 	say(61, "Starting a one-shot build of this now ([run]("+run+"/2)), on `claude-squishy` "+
-		"(claude, `opus`, strong), with fullsend.", "2026-09-29T23:40:00Z")
+		"(claude, `opus`, strong).", "2026-09-29T23:40:00Z")
 	say(60, "Every sub-issue of this has closed, and its end state holds on `main` "+
 		"([run]("+run+"/3)), so I am closing it.", "2026-09-30T02:00:00Z")
 	text := stats.BotSection(world.ctx)

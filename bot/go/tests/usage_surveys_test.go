@@ -26,14 +26,30 @@ func TestUsageSurveys_ASurveysRunRowCountsWhatItOpenedAndWhatItsJudgeApproved(t 
 	run := usage.RunOf(usage.RunFacts{At: usageAt, RunID: "901", Subscription: "muse",
 		Plan: pyjson.New("action", "suggest"), Result: result})
 	assertEqual(t, []any{run.Opened, run.Approved}, []any{usage.N(3), usage.N(2)})
-	// A survey that opened nothing (no room under `suggestions.max_open`, or cut off) says 0, not blank.
+	// A survey that opened nothing (every idea came to nothing before, or it was cut off) says 0, not blank.
 	result.Delete("opened")
 	none := usage.RunOf(usage.RunFacts{At: usageAt, RunID: "903", Subscription: "muse",
 		Plan: pyjson.New("action", "suggest"), Result: result})
 	assertEqual(t, none.Opened, usage.N(0))
 	build := usage.RunOf(usage.RunFacts{At: usageAt, RunID: "902", Subscription: "muse",
 		Plan: pyjson.New("action", "build", "number", 7), Result: result})
-	assertEqual(t, []any{build.Opened.OK, build.Approved.OK}, []any{false, false})
+	assertEqual(t, []any{build.Opened.OK, build.Approved.OK, build.Asked.OK}, []any{false, false, false})
+}
+
+// #6294: a survey's run row says how many suggestions its plan asked for (the plan's `count`), the last
+// column of the runs CSV; a survey planned before it says nothing.
+func TestUsageSurveys_ASurveysRunRowSaysWhatItAskedFor(t *testing.T) {
+	result := pyjson.New("status", "suggested", "opened", []any{301})
+	run := usage.RunOf(usage.RunFacts{At: usageAt, RunID: "911", Subscription: "claude-3",
+		Plan: pyjson.New("action", "suggest", "count", 3), Result: result})
+	assertEqual(t, []any{run.Asked, run.Opened}, []any{usage.N(3), usage.N(1)})
+	old := usage.RunOf(usage.RunFacts{At: usageAt, RunID: "912", Subscription: "claude-3",
+		Plan: pyjson.New("action", "suggest"), Result: result})
+	assertFalse(t, old.Asked.OK)
+	header := usage.KindOf(run).Header()
+	assertEqual(t, header[len(header)-1], "asked")
+	cells := usage.Encode(run)
+	assertEqual(t, cells[len(cells)-1], "3")
 }
 
 // The usage issue's Cost section gives one line a day of surveys: how many, on which subscriptions, their

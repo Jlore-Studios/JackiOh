@@ -119,8 +119,18 @@ fn p1() -> &'static E2EAccount {
     account("e2e-p1")
 }
 
+/// #5717: a test-only `ENGINE_SECRET_KEY`, 32 fresh random bytes in base64, never a deployment's.
+fn test_only_engine_key() -> String {
+    use base64::Engine as _;
+    use ring::rand::SecureRandom;
+    let mut key = [0u8; jackioh_server::config::ENGINE_KEY_BYTES];
+    ring::rand::SystemRandom::new().fill(&mut key).expect("random bytes");
+    base64::engine::general_purpose::STANDARD.encode(key)
+}
+
 fn production_source() -> IndexMap<String, String> {
     let mut source = IndexMap::new();
+    source.insert("ENGINE_SECRET_KEY".to_string(), test_only_engine_key());
     for (name, value) in [
         ("SUPABASE_URL", "https://project.supabase.test"),
         ("SUPABASE_SECRET_KEY", "sb_secret_0123456789abcdefghijklmnopqrstuv"),
@@ -137,7 +147,7 @@ fn production_source() -> IndexMap<String, String> {
 async fn grants_for(db: &Db, profile_id: &str) -> Vec<Value> {
     match db {
         Db::Fake(data) => data.lock().await.grants_for(profile_id).iter().map(to_json).collect(),
-        Db::Pg(_) => panic!("the API tests run on the fake store"),
+        Db::Pg(..) => panic!("the API tests run on the fake store"),
     }
 }
 
@@ -781,6 +791,30 @@ mod r144_the_reseed_on_demand {
         assert_no_reseed(&Arc::new(App { env, ..bare_app().await })).await;
     }
 
+    #[test]
+    fn r5717000_a_boot_outside_e2e_refuses_without_engine_secret_key() {
+        let mut without_key = production_source();
+        without_key.shift_remove("ENGINE_SECRET_KEY");
+        let refused = app::load_server_env(&without_key).expect_err("no ENGINE_SECRET_KEY");
+        assert!(refused.to_string().contains("ENGINE_SECRET_KEY"), "{refused}");
+        for bad in ["short", "AAAA", "not base64 at all!"] {
+            let mut source = production_source();
+            source.insert("ENGINE_SECRET_KEY".to_string(), bad.to_string());
+            let refused = app::load_server_env(&source).expect_err("a malformed key");
+            assert!(refused.to_string().contains("ENGINE_SECRET_KEY"), "{refused}");
+            assert!(!refused.to_string().contains(bad), "the value is never printed: {refused}");
+        }
+        let mut old_bad = production_source();
+        old_bad.insert("ENGINE_SECRET_KEYS_OLD".to_string(), "short".to_string());
+        let refused = app::load_server_env(&old_bad).expect_err("a malformed old key");
+        assert!(refused.to_string().contains("ENGINE_SECRET_KEYS_OLD"), "{refused}");
+        let env = app::load_server_env(&production_source()).expect("a production environment");
+        assert!(env.engine_keys.has_current());
+        assert!(!format!("{env:?}").contains(&production_source()["ENGINE_SECRET_KEY"]));
+        let e2e = IndexMap::from([("E2E".to_string(), "1".to_string())]);
+        assert!(!app::load_server_env(&e2e).expect("E2E boots").engine_keys.has_current());
+    }
+
     /// `E2E` as `1` or `true` fills every unset variable with its placeholder (`e2e/README.md`); unset,
     /// `0` or `false`, the boot is `load_env`'s exactly and a missing variable fails it by name.
     #[test]
@@ -875,7 +909,7 @@ mod r143_the_optional_seed {
     async fn started_seeds(app: &App) -> Vec<String> {
         match &app.db {
             Db::Fake(data) => data.lock().await.tables.matches.iter().map(|row| row.seed.clone()).collect(),
-            Db::Pg(_) => panic!("the API tests run on the fake store"),
+            Db::Pg(..) => panic!("the API tests run on the fake store"),
         }
     }
 

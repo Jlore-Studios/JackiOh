@@ -34,6 +34,9 @@ const NAMES = [
   "jackioh_build",
   "jackioh_checks",
   "daily_tests",
+  "daily_tests_ai",
+  "daily_tests_tools",
+  "daily_tests_others",
   "fuzz_full",
   "web",
   "web_promote",
@@ -62,8 +65,11 @@ const RUST = [
 /** The release build of `jackioh` and the checks on it (#6039): on whenever `full` is, whatever changed, so `onFor` leaves them out and their own case holds them. */
 const ALWAYS = ["jackioh_build", "jackioh_checks"] as const satisfies readonly Name[];
 
+/** The daily tests' parts (#6182): `rust (daily tests, <part>)`, one job each, by the folders of .github/ci/daily_tests.py's PARTS. */
+const DAILY_PARTS = ["daily_tests_ai", "daily_tests_tools", "daily_tests_others"] as const satisfies readonly Name[];
+
 /** A pull request's daily-size checks (#6013, #6014): each has its own cases below, where the files' contents and whether the diff adds them decide, which `change`'s one-line new files cannot say; `onFor` leaves them out. */
-const DAILY_SIZE = ["daily_tests", "fuzz_full", "e2e_new"] as const satisfies readonly Name[];
+const DAILY_SIZE = ["daily_tests", "fuzz_full", "e2e_new", ...DAILY_PARTS] as const satisfies readonly Name[];
 
 /** A change every line but the db suites runs for. */
 const ENGINE = "crates/engine/src/reduce.rs";
@@ -773,6 +779,24 @@ describe("scripts/ci-scope.sh", () => {
     expect(lines(held, removed).daily_tests).toBe(false);
   });
 
+  it("#6182 turns on each daily-tests part whose folder holds a changed daily test, and only those", () => {
+    const parts = (answer: Answer): Name[] => DAILY_PARTS.filter((name) => answer[name]);
+    expect(parts(changeFilesAnswer({ "crates/ai/tests/ai/lethal.rs": DAILY_TEST }))).toEqual(["daily_tests_ai"]);
+    expect(parts(changeFilesAnswer({ "crates/tools/src/gate.rs": DAILY_TEST }))).toEqual(["daily_tests_tools"]);
+    expect(parts(changeFilesAnswer({ "crates/server/src/sweep.rs": DAILY_TEST }))).toEqual(["daily_tests_others"]);
+    const all = changeFilesAnswer({
+      "crates/ai/tests/ai/lethal.rs": DAILY_TEST,
+      "crates/tools/src/gate.rs": DAILY_TEST,
+      "crates/run/src/sweep.rs": DAILY_TEST,
+    });
+    expect([all.daily_tests, ...parts(all)]).toEqual([true, ...DAILY_PARTS]);
+    // A part whose files hold no daily test stays off beside one that does.
+    const one = changeFilesAnswer({ "crates/ai/tests/ai/lethal.rs": DAILY_TEST, "crates/tools/src/gate.rs": "fn gate() {}\n" });
+    expect(parts(one)).toEqual(["daily_tests_ai"]);
+    // The pool probe has no row, so no part either.
+    expect(parts(changeFilesAnswer({ "crates/tools/tests/pool_probe.rs": DAILY_TEST }))).toEqual([]);
+  });
+
   const FUZZ = "crates/tools/src/fuzz.rs";
   const fuzzFile = (monitor: string, tests: string): string =>
     `//! The fuzz driver.\nfn monitor() -> u32 { ${monitor} }\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn top_up_draws_to_the_hand_size() { assert_eq!(${tests}, ${tests}); }\n}\n`;
@@ -854,6 +878,7 @@ describe("scripts/ci-scope.sh", () => {
     ["docs/meditative-set.md", ["rust_tools_wasm"]],
     ["docs/classic-sets.md", ["rust_tools_wasm"]],
     ["spec/07-tokens.md", ["rust_cards"]],
+    ["spec/01-overview.md", ["rust_cards"]],
     // §8: radiant_stats.rs reads each note; acceptance holds the list to the folder.
     ["spec/08-catalog/8.10-stinkyscape.md", ["rust_cards", "rust_tools_wasm"]],
     ["e2e/support/config.ts", ["rust_server"]],

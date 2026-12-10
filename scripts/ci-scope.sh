@@ -27,8 +27,11 @@
 #                      (.github/ci/main_scope.py), and keep the build, whose binary main's run caches
 #                      for the classifier. `rust (release build jackioh-server)` runs on `e2e`, the one
 #                      job that boots it
-#   daily_tests        `rust (daily tests, changed)`, a pull request's run of the tests marked
-#                      `#[ignore = "daily: …"]` in the Rust sources it changes (#6013, #6014)
+#   daily_tests        a pull request's run of the tests marked `#[ignore = "daily: …"]` in the Rust
+#                      sources it changes (#6013, #6014): on when any of the three below is
+#   daily_tests_ai     `rust (daily tests, ai)`, those of crates/ai/ (#6182)
+#   daily_tests_tools  `rust (daily tests, tools)`, those of crates/tools/
+#   daily_tests_others `rust (daily tests, others)`, those of every other crate
 #   fuzz_full          `rust (fuzz, daily size k/4)`, a pull request's run of the daily fuzz at its daily
 #                      size, for a change to an invariant, a seam or what `jackioh fuzz` runs (#6014)
 #   web                `web (typecheck, eslint)` and `web (unit k/4)`; the WASM modules and the client
@@ -87,7 +90,8 @@
 # `rust (classify)` (#1370) reads every change to the cards, the engine and the AI, and runs exactly
 # when `full` does. The other docs are
 # not: `spec check` reads spec/, the radiant-standard test reads docs/radiant-audit.md, the catalog
-# test reads spec/07-tokens.md's table of tokens, radiant_stats.rs reads spec/08-catalog/, web tests
+# test reads spec/07-tokens.md's table of tokens and, with spec/01-overview.md, its totals (the census
+# test), radiant_stats.rs reads spec/08-catalog/, web tests
 # read spec/06-keywords/ and spec/05-card-types.md, and the tools' test of shadow_ban.rs
 # reads training/history/'s sweep-*.md reports. A
 # `full=false` diff prints every other line false too.
@@ -143,7 +147,7 @@
 #  - The files outside a crate that its tests read run that crate's groups: apps/web/src/wire/
 #    (the engine's and the server's export tests write it, and jackioh-wasm-core's constants test reads
 #    engineConfig.ts, #3093) engine and server, and tools, wasm; docs/radiant-audit.md
-#    (radiant_standard.rs), spec/07-tokens.md (the catalog test's table of tokens, R1177001) and
+#    (radiant_standard.rs), spec/07-tokens.md (the catalog test's table of tokens, R1177001, and its totals with spec/01-overview.md's) and
 #    spec/08-catalog/ (radiant_stats.rs, a row's two Radiant stats cells, #3804) cards, the folder tools, wasm too
 #    (acceptance.rs holds radiant_stats.rs's list of its notes to it); docs/'s set briefs (acceptance.rs reads
 #    each one's banner, #6054) tools, wasm; e2e/support/config.ts (the server's tests/api/e2e.rs) server;
@@ -231,8 +235,10 @@
 #  - daily_tests runs for a Rust source under crates/ the diff changes that holds, at the head, a test
 #    marked `#[ignore = "daily: …"]` (#6013: the daily tests of a module run when the diff touches the
 #    module they sit in; #6014: a daily test a pull request adds or changes runs before it merges).
-#    ci.yml's `rust (daily tests, changed)` then runs those files' daily tests and no others
-#    (.github/ci/daily_tests.py), on the pull request and never in the merge queue. The pool probe's
+#    ci.yml's `rust (daily tests, <part>)` then runs those files' daily tests and no others
+#    (.github/ci/daily_tests.py), on the pull request and never in the merge queue, in one job per part
+#    whose line is on (#6182): crates/ai/'s, crates/tools/'s and every other crate's, the folders
+#    daily_tests.py's PARTS names, so a diff of one part starts one job. The pool probe's
 #    (crates/tools/tests/pool_probe.rs) are not among them yet: its cards leg is one test function that
 #    ran 7.7 and 9.3 minutes, so it gets its row once it can shard (#6013), and scripts/pool-probe.sh
 #    stays on the skip list until a job reads it.
@@ -284,7 +290,7 @@ head=$2
 # a glob.
 set -f
 
-LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm jackioh_build jackioh_checks daily_tests fuzz_full web web_promote web_audio web_fx e2e e2e_new infra wasm_c"
+LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm jackioh_build jackioh_checks daily_tests daily_tests_ai daily_tests_tools daily_tests_others fuzz_full web web_promote web_audio web_fx e2e e2e_new infra wasm_c"
 RUST="rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm"
 
 # Every line, set to $1.
@@ -470,7 +476,7 @@ for file in $files; do
     apps/web/src/wire/*) on rust_engine rust_server rust_tools_wasm ;;
     # export_routes.rs holds the Worker's list of the server's routes to the router (R6003000).
     apps/edge/src/serverRoutes.ts) on rust_server ;;
-    docs/radiant-audit.md | spec/07-tokens.md) on rust_cards ;;
+    docs/radiant-audit.md | spec/07-tokens.md | spec/01-overview.md) on rust_cards ;;
     # The tools' acceptance test reads each set brief's banner (#6054).
     docs/*-set.md | docs/*-sets.md) on rust_tools_wasm ;;
     # §8 is one note a subsection: radiant_stats.rs reads each, and the tools' acceptance test holds its
@@ -557,26 +563,35 @@ if git diff --no-renames -U0 "$base...$head" -- apps crates e2e 2>/dev/null |
 fi
 
 # The daily tests of the Rust sources the diff changes (#6013, #6014): one that holds an
-# `#[ignore = "daily: …"]` test at the head. Not the pool probe's, which has no row yet (#6013).
-sources=
+# `#[ignore = "daily: …"]` test at the head. Not the pool probe's, which has no row yet (#6013). Each
+# such source turns on its part's line too (#6182), by the folders of daily_tests.py's PARTS.
+daily_ai=
+daily_tools=
+daily_others=
 fuzz=crates/tools/src/fuzz.rs
 fuzz_changed=false
 for file in $files; do
   case "$file" in
     crates/tools/tests/pool_probe.rs) ;;
-    crates/*.rs) sources="$sources $file" ;;
+    crates/ai/*.rs) daily_ai="$daily_ai $file" ;;
+    crates/tools/*.rs) daily_tools="$daily_tools $file" ;;
+    crates/*.rs) daily_others="$daily_others $file" ;;
   esac
   case "$file" in
     crates/engine/src/testkit/invariants.rs | crates/engine/src/testkit/seams.rs) on fuzz_full ;;
     "$fuzz") fuzz_changed=true ;;
   esac
 done
-# shellcheck disable=SC2086 # $sources is one path a word, and `set -f` is on.
-# The mark as an attribute, at the start of a line, as daily_tests.py's MARK_LINE reads it: a comment that
-# quotes it (acceptance.rs's header) holds no daily test.
-if [ -n "$sources" ] && git grep -q -E -e '^[[:space:]]*#\[ignore = "daily:' "$head" -- $sources 2>/dev/null; then
-  on daily_tests
-fi
+# Whether one of the sources in $1 holds a daily test at the head: the mark as an attribute, at the
+# start of a line, as daily_tests.py's MARK_LINE reads it (a comment that quotes it, as acceptance.rs's
+# header does, holds none).
+holds_daily() {
+  # shellcheck disable=SC2086 # $1 is one path a word, and `set -f` is on.
+  [ -n "$1" ] && git grep -q -E -e '^[[:space:]]*#\[ignore = "daily:' "$head" -- $1 2>/dev/null
+}
+if holds_daily "$daily_ai"; then on daily_tests daily_tests_ai; fi
+if holds_daily "$daily_tools"; then on daily_tests daily_tests_tools; fi
+if holds_daily "$daily_others"; then on daily_tests daily_tests_others; fi
 
 # What `jackioh fuzz` runs is fuzz.rs above its test module (#6014): the line of the file's first
 # `#[cfg(test)]`, in the diff's old side (the merge base's file) and in the head's. A file with no such

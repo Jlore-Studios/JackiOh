@@ -20,7 +20,7 @@ import (
 
 // lanesSeat is plan_mod.builder_seat(pool, providers, difficulty, avoid=..., audit_tier=...).
 func lanesSeat(pool *providers.Pool, offered []*providers.Provider, difficulty, avoid, auditTier string) (*providers.Seat, string) {
-	return plan.BuilderSeat(pool, offered, difficulty, false, avoid, auditTier, nil)
+	return plan.BuilderSeat(pool, offered, difficulty, avoid, auditTier, nil)
 }
 
 // lanesSeatID is (seat.provider.id, seat.tier), stopping the test where the seat is None.

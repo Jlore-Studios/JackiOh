@@ -14,12 +14,6 @@
 // The same session closes a tree out: when every sub-issue has closed, the parent is split again
 // with its sub-issues listed, and the answer is `"done": true` when the parent's end state holds on
 // `main`, or the sub-issues still missing.
-//
-// Both bots' `fullsend` mode (#505) splits the same way, into parts that own their files
-// (`FULLSEND_NOTES`), but each part lands on the parent's own branch (`onto`) instead of `main`,
-// with no pull request, checks or review of its own (`work.Worker._part`,
-// `deliver.Deliverer._land_part`); once every part has closed, the parent's reconcile builds that
-// branch into one pull request into `main` (`prompts/reconcile.md`).
 package split
 
 import (
@@ -44,36 +38,6 @@ var BodyChars int = 20000
 var PlanChars int = 30000
 
 var keyPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,40}$`)
-
-// FullsendNotes is what a fullsend split is told beyond a split's rules (#505,
-// `prompts/split.md`'s `$fullsend`): the parts land on one branch and are reconciled there, as
-// `.claude/skills/fullsend/` shatters a build into slices. `{branch}` is filled with str.format.
-var FullsendNotes string = "## This is a fullsend split\n" +
-	"\n" +
-	"A person asked for this issue to be built with **fullsend** (`.claude/skills/fullsend/SKILL.md`),\n" +
-	"and the rules below change for it in four ways.\n" +
-	"\n" +
-	"- **One branch, not `main`.** Each part lands on `{branch}`, the issue's own branch, not on\n" +
-	"  `main`, with no pull request, checks or review of its own. A part need not pass the checks on\n" +
-	"  its own: once every part has closed, one run reconciles the branch, makes every check green and\n" +
-	"  opens one pull request into `main`.\n" +
-	"- **Vertical slices that own their files.** Cut the issue as the skill's Phase 1 shatters a build:\n" +
-	"  each part owns its files outright, top to bottom, and no file is in two parts, so the parts with\n" +
-	"  no `blocked_by` are built side by side. Name each part's files in its body and its plan.\n" +
-	"- **`blocked_by` only where one part reads another's code.** A part that only needs another to\n" +
-	"  exist (a type, a function it calls) can follow the interface the issue and your plan fix, and\n" +
-	"  needs no link.\n" +
-	"- **No \"make it green\" part.** A part may test its own code, but the tests that need several\n" +
-	"  parts, and every fix that makes the checks pass, are the reconcile's: a part that only fixes the\n" +
-	"  others would wait for all of them.\n"
-
-// PartNote is what a part's builder reads first (#505); `{parent}` and `{onto}` are filled with
-// str.format.
-var PartNote string = "This is part of fullsend tree #{parent}. Your change lands on `{onto}`, which holds " +
-	"the parts built before yours, not on `main`, and the harness runs no checks and no " +
-	"review on it. Change only the files your plan names. A check that is red because " +
-	"another part is missing is expected: a later run reconciles the parts and makes " +
-	"every check green.\n\n"
 
 var (
 	fence = regexp.MustCompile("(?s)```json[" + py.SpaceClass + "]*\n(.*?)\n```")
@@ -330,8 +294,8 @@ func Ordered(issues []*SubIssue) []*SubIssue {
 
 // Body is a sub-issue's description, its plan aside (`issueplan.with_plan` adds that). The issues
 // it waits for are named in a "Blocked by" line too, which the queue reads (`queue.waits_for`) even
-// if GitHub's own link could not be made. A fullsend part (#505) says where it lands.
-func Body(issue *SubIssue, parent int, who string, waits []int, onto string /* = "" */) string {
+// if GitHub's own link could not be made.
+func Body(issue *SubIssue, parent int, who string, waits []int) string {
 	blocked := ""
 	if len(waits) > 0 {
 		refs := make([]string, len(waits))
@@ -340,11 +304,7 @@ func Body(issue *SubIssue, parent int, who string, waits []int, onto string /* =
 		}
 		blocked = fmt.Sprintf("\n\nBlocked by %s.", strings.Join(refs, ", "))
 	}
-	lands := ""
-	if onto != "" {
-		lands = fmt.Sprintf("\n\nIts build lands on `%s`, not `main` (fullsend).", onto)
-	}
-	return fmt.Sprintf("%s%s%s\n\nPart of #%d, split by %s.", issue.Body, blocked, lands, parent, who)
+	return fmt.Sprintf("%s%s\n\nPart of #%d, split by %s.", issue.Body, blocked, parent, who)
 }
 
 type Made struct {
@@ -353,7 +313,7 @@ type Made struct {
 }
 
 // Checklist is the comment on the parent after a split: the tree, in build order, and how it goes on.
-func Checklist(parent int, made []Made, builder string, summary string, link string, onto string /* = "" */) string {
+func Checklist(parent int, made []Made, builder string, summary string, link string) string {
 	lines := []string{fmt.Sprintf("Split #%d into %d sub-issue(s) (%s), queued for %s in "+
 		"this order; each waits for the ones it is blocked by:", parent, len(made), link, builder), ""}
 	numbers := map[string]int{}
@@ -375,11 +335,6 @@ func Checklist(parent int, made []Made, builder string, summary string, link str
 			after = fmt.Sprintf(" (after %s)", strings.Join(waits, ", "))
 		}
 		lines = append(lines, fmt.Sprintf("- [ ] #%d%s", m.Number, after))
-	}
-	if onto != "" {
-		lines = append(lines, "", fmt.Sprintf("This is a fullsend tree: each part lands on `%s`, not on `main`, with "+
-			"no pull request of its own. Once every part has closed, one run reconciles them "+
-			"on that branch, makes every check green and opens one pull request into `main`.", onto))
 	}
 	if summary != "" {
 		lines = append(lines, "", summary)

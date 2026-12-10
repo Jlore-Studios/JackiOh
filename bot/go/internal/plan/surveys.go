@@ -88,20 +88,6 @@ func SurveyAsks(record *pyjson.Object) []string {
 	return keys
 }
 
-// reservedSuggestions is how many suggestions the running surveys may still open: each one's `count`. A survey
-// from before #4026 keeps all the room.
-func reservedSuggestions(cfg *config.Config, surveys []Survey) int {
-	total := 0
-	for _, s := range surveys {
-		if s.Lane == 0 {
-			total += cfg.SuggestionsMaxOpen
-		} else {
-			total += s.Record.Int("count")
-		}
-	}
-	return total
-}
-
 func MaxSurveys(cfg *config.Config) int {
 	return max(1, len(cfg.SuggestionAreas))
 }

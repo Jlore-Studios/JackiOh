@@ -1,10 +1,12 @@
 // #5337: what a run costs (`run_costs`). A run starts only where its 5-hour window can hold
 // what it spends before the reset, an item whose owner's window cannot waits for it near the
-// reset, and a survey runs on excess compute alone: a strong seat, a window that holds it and
-// the dearest run work could still need, and a week on pace.
+// reset, and a survey runs on excess compute alone: a strong seat, a window that holds it and,
+// while work that may start is queued, the dearest run that work could still need, and a week on
+// pace. It asks for as many suggestions as that room holds (#6293).
 package tests
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -71,7 +73,9 @@ func TestRunCosts_TheCommittedTable(t *testing.T) {
 	cost, _ = pool.RunCosts.Of(claude, "plan", "")
 	assertEqual(t, cost, providers.RunCost{Share: 0.22, Minutes: 25})
 	cost, _ = pool.RunCosts.Of(claude, "suggest", providers.RunCostAny)
-	assertEqual(t, cost, providers.RunCost{Share: 0.47, Minutes: 21})
+	assertEqual(t, cost, providers.RunCost{Share: 0.25, Minutes: 13})
+	cost, _ = pool.RunCosts.Of(claude, "suggest", providers.RunCostEach)
+	assertEqual(t, cost, providers.RunCost{Share: 0.07, Minutes: 2})
 	_, ok = pool.RunCosts.Of(gpt, "plan", "hard")
 	assertFalse(t, ok)
 	total, what := plan.RunCostOf(pool, claude, "hard", "plan", "build")
@@ -88,6 +92,8 @@ func TestRunCosts_ABadTableIsRefused(t *testing.T) {
 		{pyjson.New("cli", "claude", "plan", pyjson.New("easy", pyjson.New("share", 0.1, "minutes", 5))), "unknown keys easy"},
 		{pyjson.New("cli", "claude", "plan", pyjson.New("hard", pyjson.New("share", 1.5, "minutes", 5))), "outside"},
 		{pyjson.New("cli", "claude", "plan", pyjson.New("hard", pyjson.New("share", 0.2, "minutes", 0))), "minutes"},
+		// Only a survey is priced by its suggestions (#6293).
+		{pyjson.New("cli", "claude", "plan", pyjson.New("each", pyjson.New("share", 0.1, "minutes", 5))), "unknown keys each"},
 	} {
 		raw := testsupport.RawProviders()
 		raw.Set("run_costs", bad.costs)
@@ -142,28 +148,77 @@ func TestRunCosts_AnOwnedItemWaitsUntilItsOwnersWindowHoldsIt(t *testing.T) {
 	assertIn(t, "would be cut off at the cap", ownershipRecord(ctx2, 12).Str("owner_why"))
 }
 
-// Every Claude account at half its window with 90 minutes to go: a survey (47%) and half
-// (`suggestions.work_reserve`, #5841) of the dearest run work could still need (a hard plan, 22%) fit
-// none, so no survey starts, though lanes are spare. Ten minutes from claude-3's reset, the survey spends 22% before it and the plan 9%:
-// the end of that window would go unused, and the survey takes it.
+// Every Claude account at 70% of its window with 90 minutes to go: a survey of one suggestion (25% and 7%)
+// fits none, so no survey starts, though lanes are spare; with work queued that may start, half
+// (`suggestions.work_reserve`, #5841) of the dearest run it could still need (a hard plan, 22%) is kept
+// free too. Ten minutes from claude-3's reset, the survey spends 19% before it and its suggestion 7%: the
+// end of that window would go unused, and a survey of one takes it, though not while work is queued that
+// might want the 4% the plan would spend.
 func TestRunCosts_ASurveyRunsOnExcessComputeAlone(t *testing.T) {
 	ctx := spareNight(20, 6)
-	claudeReadings(ctx, 0.50, 90*time.Minute)
+	claudeReadings(ctx, 0.70, 90*time.Minute)
 	state := ctx.Store.Load()
 	lanes := waiting.LanesOf(ctx, state, pyjson.New())
 	spare := plan.Spare(ctx, state, lanes, false)
 	assertTrue(t, plan.SpareTotal(spare) > 0, "lanes are spare")
-	assertIn(t, "a survey spends about 47%, and the work it may not crowd out about 11% more before the "+
-		"reset, 58% in all", plan.SurveyExcess(ctx, state, ctx.Cfg.Pool.Get("claude-3")))
-	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, false, "", spare) == nil, "no survey")
+	claude3 := ctx.Cfg.Pool.Get("claude-3")
+	assertIn(t, "5-hour usage is 70% of its 100% cap: a survey of one suggestion spends about 32%, and the "+
+		"work it may not crowd out about 11% more before the reset, 43% in all", plan.SurveyExcess(ctx, state, claude3, true))
+	alone := plan.SurveyExcess(ctx, state, claude3, false)
+	assertIn(t, "5-hour usage is 70% of its 100% cap: a survey of one suggestion spends about 32%", alone)
+	assertNotIn(t, "crowd out", alone)
+	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, false, "", spare, false) == nil, "no survey")
 	idleNow(ctx)
 	assertEqual(t, surveyClaim(ctx, "101").Get("action"), "none")
-	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, true, "", spare) != nil, "a forced survey")
+	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, true, "", spare, false) != nil, "a forced survey")
 
-	runCostReading(ctx, "claude-3", 0.50, 10*time.Minute, 0, 0)
-	assertEqual(t, plan.SurveyExcess(ctx, ctx.Store.Load(), ctx.Cfg.Pool.Get("claude-3")), "")
+	runCostReading(ctx, "claude-3", 0.70, 10*time.Minute, 0, 0)
+	state = ctx.Store.Load()
+	assertEqual(t, plan.SurveyExcess(ctx, state, claude3, false), "")
+	assertEqual(t, plan.SurveyCount(ctx, state, claude3, false, 4), 1)
+	assertEqual(t, plan.SurveyCount(ctx, state, claude3, true, 4), 0)
 	planned := surveyClaim(ctx, "102")
-	assertEqual(t, []any{planned.Get("action"), planned.Get("provider")}, []any{"suggest", "claude-3"})
+	assertEqual(t, []any{planned.Get("action"), planned.Get("provider"), planned.Get("count")},
+		[]any{"suggest", "claude-3", 1})
+}
+
+// #6293: a survey asks for as many suggestions as its window's excess holds, at most
+// `suggestions.per_survey` (4): with 90 minutes to go, a window 30% spent holds 4 (the survey's 25% and
+// 7% each), 60% spent 2, 65% one and 70% none. A window with 40% left once held no survey at all, when
+// one was priced at a flat 47%.
+func TestRunCosts_ASurveyAsksForWhatItsWindowHolds(t *testing.T) {
+	ctx := spareNight(20, 6)
+	claude3 := ctx.Cfg.Pool.Get("claude-3")
+	for used, want := range map[float64]int{0.30: 4, 0.60: 2, 0.65: 1, 0.70: 0} {
+		runCostReading(ctx, "claude-3", used, 90*time.Minute, 0, 0)
+		assertEqual(t, plan.SurveyCount(ctx, ctx.Store.Load(), claude3, false, 4), want, used)
+	}
+	// Queued work that may start keeps half a hard plan (11%) free: 30% spent holds 4 still, 50% only 2.
+	runCostReading(ctx, "claude-3", 0.30, 90*time.Minute, 0, 0)
+	assertEqual(t, plan.SurveyCount(ctx, ctx.Store.Load(), claude3, true, 4), 4)
+	runCostReading(ctx, "claude-3", 0.50, 90*time.Minute, 0, 0)
+	assertEqual(t, plan.SurveyCount(ctx, ctx.Store.Load(), claude3, true, 4), 2)
+	assertEqual(t, plan.SurveyCount(ctx, ctx.Store.Load(), claude3, false, 4), 3)
+	// The plan claims what the window holds: every account at 60%, a survey of 2.
+	claudeReadings(ctx, 0.60, 90*time.Minute)
+	idleNow(ctx)
+	planned := surveyClaim(ctx, "101")
+	assertEqual(t, []any{planned.Get("action"), planned.Get("count")}, []any{"suggest", 2})
+}
+
+// #6293: work on hold (`human`) waits for a person, not for a window, so it reserves nothing a survey
+// may not take: every account at 50%, a survey of 3, where work that may start would leave it 2.
+func TestRunCosts_HeldWorkReservesNothing(t *testing.T) {
+	ctx := spareNight(20, 6)
+	ctx.GH.(*fakes.FakeGitHub).AddIssue(12, fakes.Issue{Labels: flowLabels(config.LabelBuild, config.LabelHuman)})
+	claudeReadings(ctx, 0.50, 90*time.Minute)
+	state := ctx.Store.Load()
+	assertFalse(t, dashboard.QueuedIn(waiting.Explain(ctx, state, pyjson.New(), nil, "")))
+	idleNow(ctx)
+	planned := surveyClaim(ctx, "101")
+	assertEqual(t, []any{planned.Get("action"), planned.Get("count")}, []any{"suggest", 3})
+	assertEqual(t, plan.SurveyCount(ctx, state, ctx.Cfg.Pool.Get("claude-3"), true, 4), 2)
+	assertIn(t, dashboard.SurveyMay+", of 3 suggestions", strings.Join(excessSectionOf(ctx), "\n"))
 }
 
 // An account with no window running has all of one, but its week sets the pace: at 80% of its
@@ -171,24 +226,24 @@ func TestRunCosts_ASurveyRunsOnExcessComputeAlone(t *testing.T) {
 func TestRunCosts_ASurveyLeavesTheWeekOnPace(t *testing.T) {
 	ctx := spareNight(20, 6)
 	p := ctx.Cfg.Pool.Get("claude-8")
-	assertEqual(t, plan.SurveyExcess(ctx, ctx.Store.Load(), p), "")
+	assertEqual(t, plan.SurveyExcess(ctx, ctx.Store.Load(), p, false), "")
 	runCostReading(ctx, "claude-8", 0.0, -time.Minute, 0.80, 72*time.Hour)
-	assertIn(t, "weekly usage is 80%, ahead of its week's even pace (57%", plan.SurveyExcess(ctx, ctx.Store.Load(), p))
+	assertIn(t, "weekly usage is 80%, ahead of its week's even pace (57%", plan.SurveyExcess(ctx, ctx.Store.Load(), p, false))
 	runCostReading(ctx, "claude-8", 0.0, -time.Minute, 0.55, 72*time.Hour)
-	assertEqual(t, plan.SurveyExcess(ctx, ctx.Store.Load(), p), "")
+	assertEqual(t, plan.SurveyExcess(ctx, ctx.Store.Load(), p, false), "")
 }
 
 func TestRunCosts_TheExcessSectionSaysWhereASurveyMayRun(t *testing.T) {
 	ctx := spareNight(20, 6)
-	// At 45% with 90 minutes to go, the survey (47%) and half the dearest run (11%) fit no window; at 40%
-	// they fit claude-3's (`suggestions.work_reserve`, #5841).
-	claudeReadings(ctx, 0.45, 90*time.Minute)
+	// At 70% with 90 minutes to go, a survey of one suggestion (32%) fits no window; at 60% it fits
+	// claude-3's, and so it does ten minutes from the reset at 70%.
+	claudeReadings(ctx, 0.70, 90*time.Minute)
 	section := strings.Join(excessSectionOf(ctx), "\n")
 	assertIn(t, "elsewhere on excess compute alone (`run_costs`)", section)
-	assertIn(t, "None has it now (`claude-3`: 5-hour usage is 45% of its 100% cap", section)
-	runCostReading(ctx, "claude-3", 0.40, 90*time.Minute, 0, 0)
+	assertIn(t, "None has it now (`claude-3`: 5-hour usage is 70% of its 100% cap", section)
+	runCostReading(ctx, "claude-3", 0.60, 90*time.Minute, 0, 0)
 	assertIn(t, "Now on `claude-3`.", strings.Join(excessSectionOf(ctx), "\n"))
-	runCostReading(ctx, "claude-3", 0.45, 10*time.Minute, 0, 0)
+	runCostReading(ctx, "claude-3", 0.70, 10*time.Minute, 0, 0)
 	assertIn(t, "Now on `claude-3`.", strings.Join(excessSectionOf(ctx), "\n"))
 }
 
@@ -228,4 +283,86 @@ func TestRunCosts_TheQueueSaysWhenAWindowWillHoldIt(t *testing.T) {
 	assertEqual(t, flowMake(ctx).Get("action"), "none")
 	explained := waiting.Explain(ctx, ctx.Store.Load(), pyjson.New(), nil, "")
 	assertIn(t, "first free `claude-4` at "+plan.Clock(ctx, ctx.Now().Add(40*time.Minute)), explained.Rows[0].Waiting)
+}
+
+// surveyRuns are `len(asked)` surveys on claude-3, three hours apart so each ran alone, each asking for
+// `asked[i]` and spending `share(asked[i])` points of its window over `minutes(asked[i])` model minutes.
+func surveyRuns(asked []float64, share, minutes func(float64) float64) *usage.Facts {
+	n := usage.N
+	f := &usage.Facts{Now: usageAt}
+	for i, a := range asked {
+		end := usageAt.Add(-time.Duration(i) * 3 * time.Hour)
+		f.Runs = append(f.Runs, &usage.Run{EndedAt: end, RunID: fmt.Sprint("s", i), Subscription: "claude-3",
+			Kind: "suggest", ModelMinutes: n(minutes(a)), Util5hStart: n(10), Util5hEnd: n(10 + share(a)),
+			Asked: n(a)})
+	}
+	return f
+}
+
+func runCostSuggestions(ctx *hctx.Context, f *usage.Facts) map[string]*usage.Suggestion {
+	found := map[string]*usage.Suggestion{}
+	for _, s := range usage.Suggestions(ctx, f) {
+		if strings.HasPrefix(s.Key, "run_costs.suggest") {
+			found[s.Key] = s
+		}
+	}
+	return found
+}
+
+// #6294: with what each survey asked for recorded, the usage issue splits a survey's cost. Twelve surveys
+// alone asking for 1 to 4, each spending 30 points plus 10 a suggestion over 13 minutes plus 2 a suggestion:
+// `each` is the slope, 10% over 2 minutes (the table says 7%), and `any` what is left, 30% over 13 (it
+// says 25%).
+func TestRunCosts_TheUsageIssueSplitsASurveysCost(t *testing.T) {
+	ctx := testsupport.MakeCtx(fakes.NewFakeGitHub())
+	asked := []float64{1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4}
+	found := runCostSuggestions(ctx, surveyRuns(asked, func(a float64) float64 { return 30 + 10*a },
+		func(a float64) float64 { return 13 + 2*a }))
+	assertEqual(t, len(found), 2)
+	each, base := found["run_costs.suggest.each"], found["run_costs.suggest.any"]
+	assertEqual(t, []any{each.Now, each.Suggested}, []any{"7% over 2 min", "10% over 2 min"})
+	assertEqual(t, []any{base.Now, base.Suggested}, []any{"25% over 13 min", "30% over 13 min"})
+	assertIn(t, "the 12 surveys that ran alone", base.Evidence)
+	assertIn(t, "less 10% a suggestion", base.Evidence)
+	// Spending what the table says (25 and 7 a suggestion), nothing moves.
+	assertEqual(t, len(runCostSuggestions(ctx, surveyRuns(asked, func(a float64) float64 { return 25 + 7*a },
+		func(a float64) float64 { return 13 + 2*a }))), 0)
+}
+
+// #6294: every survey asking for 4 gives no slope, so `any` is read against the table's `each` (7%): 60
+// points less 28 is 32%, and `each` is left alone. Surveys that do not say what they asked for (delivered
+// before the column) count for nothing, however much they spent.
+func TestRunCosts_TheUsageIssueReadsAnyAgainstTheTablesEach(t *testing.T) {
+	ctx := testsupport.MakeCtx(fakes.NewFakeGitHub())
+	same := make([]float64, 12)
+	for i := range same {
+		same[i] = 4
+	}
+	found := runCostSuggestions(ctx, surveyRuns(same, func(float64) float64 { return 60 },
+		func(float64) float64 { return 20 }))
+	assertEqual(t, len(found), 1)
+	assertEqual(t, found["run_costs.suggest.any"].Suggested, "32% over 12 min")
+	old := surveyRuns(same, func(float64) float64 { return 60 }, func(float64) float64 { return 20 })
+	for _, r := range old.Runs {
+		r.Asked = usage.Num{}
+	}
+	assertEqual(t, len(runCostSuggestions(ctx, old)), 0)
+}
+
+// #6293: a table with no `suggest.each` prices a survey as a whole, as before: one that fits asks for
+// all it may, one that does not asks for none.
+func TestRunCosts_ASurveyWithNoPricePerSuggestionAsksForAll(t *testing.T) {
+	ctx := spareNight(20, 6)
+	p := ctx.Cfg.Pool.Get("claude-3")
+	costs := &providers.RunCosts{CLI: "claude", Costs: map[string]map[string]providers.RunCost{
+		"suggest": {providers.RunCostAny: {Share: 0.47, Minutes: 21}}}}
+	runCostReading(ctx, "claude-3", 0.50, 90*time.Minute, 0, 0)
+	entry := providers.PeekRecord(ctx.Store.Load(), "claude-3")
+	count, why := providers.SurveyRoom(p, entry, ctx.Now(), ctx.Cfg.Timezone, costs, 0, 4)
+	assertEqual(t, []any{count, why}, []any{4, ""})
+	runCostReading(ctx, "claude-3", 0.60, 90*time.Minute, 0, 0)
+	entry = providers.PeekRecord(ctx.Store.Load(), "claude-3")
+	count, why = providers.SurveyRoom(p, entry, ctx.Now(), ctx.Cfg.Timezone, costs, 0, 4)
+	assertEqual(t, count, 0)
+	assertIn(t, "a survey spends about 47%", why)
 }

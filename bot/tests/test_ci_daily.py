@@ -1,11 +1,14 @@
 """A pull request's daily-size checks (#6013, #6014): .github/ci/daily_tests.py, which picks the
 daily tests of the Rust sources a diff changes, and ci.yml's jobs that run them, the daily fuzz and
 the specs a pull request adds. A file's daily tests must never be a green run of nothing, the fuzz
-must be the daily run's size, and none of the three may run in the merge queue's build."""
+must be the daily run's size, and none of the three may run in the merge queue's build. The daily
+tests run in a job per part (#6182), and every daily file lands in exactly one part's job."""
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 import re
 import subprocess
@@ -13,14 +16,20 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from unittest import mock
 
 #: The repository's root, two directories above this file (bot/tests/).
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = REPO_ROOT / ".github" / "ci" / "daily_tests.py"
+SCOPE = REPO_ROOT / "scripts" / "ci-scope.sh"
 
 _spec = importlib.util.spec_from_file_location("ci_daily_tests", SCRIPT)
 daily = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(daily)
+
+_spec = importlib.util.spec_from_file_location("ci_matrix", REPO_ROOT / ".github" / "ci" / "matrix.py")
+matrix = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(matrix)
 
 DAILY = '#[test]\n#[ignore = "daily: a sweep"]\nfn sweeps() {}\n'
 
@@ -137,6 +146,113 @@ class Picking(unittest.TestCase):
                 self.assertTrue(declared, f"{path}: no source of its package declares `mod {name}`")
 
 
+def scope(files):
+    """scripts/ci-scope.sh's lines, {name: value}, for a diff that adds `files` (path to text) to a
+    repository of one empty commit."""
+    with tempfile.TemporaryDirectory() as tmp:
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=ci", "-c", "user.email=ci@example.invalid",
+                            "-c", "commit.gpgsign=false", *args], cwd=tmp, check=True, capture_output=True)
+
+        git("init", "-q")
+        git("commit", "-q", "--allow-empty", "-m", "base")
+        git("tag", "base")
+        for path, text in files.items():
+            file = Path(tmp) / path
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(text, encoding="utf-8")
+        git("add", "-A")
+        git("commit", "-q", "-m", "head")
+        out = subprocess.run(["sh", str(SCOPE), "base", "HEAD"], cwd=tmp, check=True, capture_output=True,
+                             text=True).stdout
+    return dict(line.split("=", 1) for line in out.splitlines())
+
+
+class Parts(unittest.TestCase):
+    """#6182: the daily tests run in a job per part, the AI's, the tools' and every other crate's, each
+    on scripts/ci-scope.sh's line for it, and the script runs the files of the part it is given alone."""
+
+    LINES = [f"daily_tests_{name}" for name in (*daily.PARTS, daily.OTHERS)]
+
+    def test_a_file_is_in_the_part_of_its_folder(self):
+        self.assertEqual(daily.part("crates/ai/tests/ai/lethal.rs"), "ai")
+        self.assertEqual(daily.part("crates/tools/src/fuzz.rs"), "tools")
+        self.assertEqual(daily.part("crates/tools/tests/perf.rs"), "tools")
+        for path in ("crates/shared/tests/host_fuzz.rs", "crates/server/tests/actor/perf.rs",
+                     "crates/run/src/map_fuzz_tests.rs", "crates/aim/src/x.rs"):
+            self.assertEqual(daily.part(path), "others", path)
+
+    def test_the_matrix_has_a_job_for_each_part_on_its_line(self):
+        self.assertEqual([(entry["part"], entry["line"]) for entry in matrix.DAILY_TESTS_PARTS],
+                         [(name, f"daily_tests_{name}") for name in (*daily.PARTS, daily.OTHERS)])
+        declared = re.search(r'^LINES="([a-z0-9_ ]*)"$', SCOPE.read_text(encoding="utf-8"), re.M).group(1).split()
+        for line in ("daily_tests", *self.LINES):
+            self.assertIn(line, declared)
+
+    def test_ci_scope_turns_on_the_line_of_each_daily_files_part(self):
+        for path in ("crates/ai/tests/ai/lethal.rs", "crates/tools/src/gate.rs", "crates/shared/tests/host_fuzz.rs"):
+            with self.subTest(path=path):
+                lines = scope({path: DAILY})
+                self.assertEqual(lines["daily_tests"], "true")
+                self.assertEqual({line: lines[line] for line in self.LINES},
+                                 {line: "true" if line == f"daily_tests_{daily.part(path)}" else "false"
+                                  for line in self.LINES})
+        # Two parts at once; and none for a file that holds no daily test, nor for the pool probe.
+        lines = scope({"crates/ai/src/lib.rs": DAILY, "crates/run/src/map.rs": DAILY,
+                       "crates/tools/src/plain.rs": "#[test]\nfn quick() {}\n"})
+        self.assertEqual([line for line in self.LINES if lines[line] == "true"],
+                         ["daily_tests_ai", "daily_tests_others"])
+        lines = scope({"crates/tools/tests/pool_probe.rs": DAILY, "crates/ai/src/plain.rs": "#[test]\nfn quick() {}\n"})
+        self.assertEqual({line: lines[line] for line in ("daily_tests", *self.LINES)},
+                         dict.fromkeys(("daily_tests", *self.LINES), "false"))
+
+    def run_main(self, part, changed):
+        """daily_tests.py's main for `part` on a diff of `changed`, the real tree's files, with git and
+        cargo faked: (its return, what it printed, the commands it ran)."""
+        metadata = {"packages": [
+            {"name": name, "manifest_path": str(REPO_ROOT / folder / "Cargo.toml"), "targets": [
+                {"kind": ["lib"], "name": name.replace("-", "_"), "src_path": str(REPO_ROOT / folder / "src/lib.rs")}]}
+            for name, folder in (("jackioh-ai", "crates/ai"), ("jackioh-tools", "crates/tools"))]}
+        calls = []
+
+        def run(args, **_):
+            calls.append(args)
+            if args[:2] == ["git", "diff"]:
+                stdout = "".join(f"{path}\n" for path in changed)
+            elif args[:2] == ["cargo", "metadata"]:
+                stdout = json.dumps(metadata)
+            else:
+                stdout = "shadow_ban::sweeps: test\n" if "--list" in args else ""
+            return subprocess.CompletedProcess(args, 0, stdout=stdout)
+
+        printed = io.StringIO()
+        with mock.patch.object(daily.subprocess, "run", run), contextlib.redirect_stdout(printed), \
+                contextlib.redirect_stderr(io.StringIO()):
+            code = daily.main(["daily_tests.py", "base", "head", *([part] if part else [])])
+        return code, printed.getvalue(), calls
+
+    def test_the_script_runs_only_the_files_of_its_part(self):
+        changed = ["crates/ai/tests/ai/shadow_ban.rs", "crates/tools/src/fuzz.rs"]
+        code, printed, calls = self.run_main("others", changed)
+        self.assertEqual(code, 0)
+        self.assertIn("in the part `others` holds a daily test: nothing to run", printed)
+        self.assertEqual([args[:2] for args in calls], [["git", "diff"]])
+        code, printed, calls = self.run_main("ai", changed)
+        self.assertEqual(code, 0, printed)
+        tests = [args for args in calls if args[:2] == ["cargo", "test"]]
+        self.assertEqual(len(tests), 2)  # the list, then the run
+        for args in tests:
+            self.assertEqual(args[2:5], ["-p", "jackioh-ai", "--tests"])
+            self.assertIn("shadow_ban::", args)
+        self.assertNotIn("jackioh-tools", printed)
+        # Without a part, every part's files; an unknown part is refused before anything runs.
+        code, printed, calls = self.run_main(None, changed)
+        self.assertIn("-p jackioh-tools", printed)
+        self.assertIn("-p jackioh-ai", printed)
+        code, _, calls = self.run_main("web", changed)
+        self.assertEqual((code, calls), (2, []))
+
+
 class Workflow(unittest.TestCase):
     """ci.yml's three jobs (#6014): each on its scripts/ci-scope.sh line, on a pull request alone."""
 
@@ -185,8 +301,21 @@ class Workflow(unittest.TestCase):
 
     def test_the_daily_tests_job_runs_the_script_on_the_pull_requests_diff(self):
         job = self.job("rust-daily")
-        self.assertIn('python3 .github/ci/daily_tests.py "$BASE" "$HEAD"', job)
+        self.assertIn('python3 .github/ci/daily_tests.py "$BASE" "$HEAD" "$PART"', job)
         self.assertIn("fetch-depth: 0", job)
+
+    def test_the_daily_tests_job_is_one_job_per_part_the_scope_left_in(self):
+        """#6182, in #6084's shape: the parts come from the `changes` job's matrix, an empty one starts no
+        job, and each part names its job, its failures and its cache."""
+        job = self.job("rust-daily")
+        self.assertIn("    name: rust (daily tests, ${{ matrix.part }})\n", job)
+        self.assertRegex(job, r"\n    if: \$\{\{ .*needs\.changes\.outputs\.daily_tests_parts != '\[\]' \}\}\n")
+        self.assertIn("        include: ${{ fromJSON(needs.changes.outputs.daily_tests_parts) }}\n", job)
+        self.assertIn("      daily_tests_parts: ${{ steps.matrix.outputs.daily_tests_parts }}\n", self.ci)
+        self.assertIn("      fail-fast: false\n", job)
+        self.assertIn("          PART: ${{ matrix.part }}\n", job)
+        self.assertIn("          job: rust (daily tests, ${{ matrix.part }})\n", job)
+        self.assertIn("          cache-key: daily-tests-${{ matrix.part }}\n", job)
 
     def test_a_new_spec_runs_three_times(self):
         job = self.job("e2e-new")

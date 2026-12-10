@@ -92,7 +92,7 @@ func claimSpotCheck(ctx *hctx.Context, candidate *queue.Candidate, assignment *A
 	if text := journal.Read(ctx.GH, journalOf, journal.ReadChars); text != "" {
 		planned.Set("journal", text)
 	}
-	live := config.LiveRun("review", "review", "", "request", false, true)
+	live := config.LiveRun("review", "review", "", "request", true)
 	queue.SetStateLabel(ctx, number, queue.LabelNames(ctx.GH.GetIssue(number)), config.LiveLabel(live))
 	seat := assignment.Review
 	reviewer := pyjson.New("provider", assignment.Provider.ID, "family", assignment.Provider.Family)

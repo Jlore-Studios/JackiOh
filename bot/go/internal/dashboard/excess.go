@@ -73,7 +73,7 @@ func ExcessSection(ctx *hctx.Context, state *pyjson.Object, explained *waiting.E
 	idle := Idle(ctx, state, explained, &after, spare)
 	if total > 0 {
 		lines[len(lines)-2] += " Why: " + IdleWhy[MostIdle(idle)] + "." +
-			SurveyVerdict(ctx, state, spare, openSuggestions(issues))
+			SurveyVerdict(ctx, state, spare, openSuggestions(issues), QueuedIn(explained))
 	}
 	var table []string
 	if len(idle) > 0 {
@@ -113,9 +113,10 @@ func ExcessSection(ctx *hctx.Context, state *pyjson.Object, explained *waiting.E
 	if cfg := ctx.Cfg; cfg.SuggestionsEnabled {
 		table = append(table, "", fmt.Sprintf("<sub>With %d or more spare, the bot runs a suggestion "+
 			"survey (`suggestions.spare_lanes`) on a spare lane, up to %d at once, one an area "+
-			"(`suggestions.areas`, #4026), up to %d open suggestions (`%s`: %d open now).%s</sub>",
-			cfg.SuggestionsSpareLanes, plan.MaxSurveys(cfg), cfg.SuggestionsMaxOpen,
-			config.LabelSuggestion, openSuggestions(issues), surveysNow(ctx, state, spare)))
+			"(`suggestions.areas`, #4026), each asking for up to %d (`suggestions.per_survey`), for as long "+
+			"as lanes stand spare, with no cap on how many in all (#6293).%s%s</sub>",
+			cfg.SuggestionsSpareLanes, plan.MaxSurveys(cfg), cfg.SuggestionsPerSurvey,
+			awaiting(cfg, openSuggestions(issues)), surveysNow(ctx, state, spare, QueuedIn(explained))))
 	}
 	return append(lines, Fold("Which subscriptions have lanes free, why each is not working, and what "+
 		"counts", table)...)
@@ -128,30 +129,53 @@ var (
 	SurveyNot = "🔍 **no survey here**"
 )
 
-// SurveyHere is a spare lane's word on surveys (#5841): it may run one, or why not (`plan.SurveyExcess`).
-func SurveyHere(ctx *hctx.Context, state *pyjson.Object, p *providers.Provider) string {
-	if why := plan.SurveyExcess(ctx, state, p); why != "" {
+// SurveyHere is a spare lane's word on surveys (#5841): it may run one, and of how many suggestions, or why
+// not (`plan.SurveyExcess`, `plan.SurveyCount`). `queued`: the queue holds work that may start (`QueuedIn`).
+func SurveyHere(ctx *hctx.Context, state *pyjson.Object, p *providers.Provider, queued bool) string {
+	if why := plan.SurveyExcess(ctx, state, p, queued); why != "" {
 		return SurveyNot + ": " + why
 	}
-	return SurveyMay
+	n := plan.SurveyCount(ctx, state, p, queued, ctx.Cfg.SuggestionsPerSurvey)
+	return fmt.Sprintf("%s, of %s", SurveyMay, plural(n, "suggestion", "suggestions"))
+}
+
+// QueuedIn is whether the queue holds work the planner may start at all, not on hold (`plan.Queued`): only
+// such work reserves room a survey may not take (#6293).
+func QueuedIn(explained *waiting.Explained) bool {
+	for _, row := range explained.Rows {
+		if !row.Held {
+			return true
+		}
+	}
+	return false
+}
+
+// awaiting is the survey note's word on `suggestions.max_open` (#6293): the open suggestions are those
+// awaiting a verdict, and that many pause the surveys.
+func awaiting(cfg *config.Config, open int) string {
+	if cfg.SuggestionsMaxOpen <= 0 {
+		return ""
+	}
+	return fmt.Sprintf(" Surveys pause while %d await a verdict (`suggestions.max_open`; `%s`: %d open now).",
+		cfg.SuggestionsMaxOpen, config.LabelSuggestion, open)
 }
 
 // SurveyVerdict is the verdict line's word on surveys when lanes are spare (#5841): which of them a survey
-// may use at the next run, or why none may (the open suggestions at `suggestions.max_open`, or the first spare
-// subscription's reason), so "not working" says whether a survey will put them to work.
-func SurveyVerdict(ctx *hctx.Context, state *pyjson.Object, spare []plan.SpareLanes, open int) string {
+// may use at the next run, or why none may (the suggestions awaiting a verdict at `suggestions.max_open`, or
+// the first spare subscription's reason), so "not working" says whether a survey will put them to work.
+func SurveyVerdict(ctx *hctx.Context, state *pyjson.Object, spare []plan.SpareLanes, open int, queued bool) string {
 	cfg := ctx.Cfg
 	if !cfg.SuggestionsEnabled || len(spare) == 0 {
 		return ""
 	}
-	if open >= cfg.SuggestionsMaxOpen {
-		return fmt.Sprintf(" 🔍 **No survey either**: %d suggestions are open, the most "+
-			"(`suggestions.max_open`); one closes, or is built, before the next survey.", open)
+	if cfg.SuggestionsMaxOpen > 0 && open >= cfg.SuggestionsMaxOpen {
+		return fmt.Sprintf(" 🔍 **No survey either**: %d suggestions await a verdict, the most "+
+			"(`suggestions.max_open`); the judge decides one, or a person does, before the next survey.", open)
 	}
 	var may []string
 	first := ""
 	for _, s := range spare {
-		if why := plan.SurveyExcess(ctx, state, s.Provider); why == "" {
+		if why := plan.SurveyExcess(ctx, state, s.Provider, queued); why == "" {
 			may = append(may, "`"+s.Provider.ID+"`")
 		} else if first == "" {
 			first = "`" + s.Provider.ID + "`: " + why
@@ -167,7 +191,7 @@ func SurveyVerdict(ctx *hctx.Context, state *pyjson.Object, spare []plan.SpareLa
 // surveysNow is what the survey note adds where `run_costs` prices a survey (#5337): that it runs
 // on excess compute alone, and which spare subscriptions have it now, or why not
 // (`plan.SurveyExcess`).
-func surveysNow(ctx *hctx.Context, state *pyjson.Object, spare []plan.SpareLanes) string {
+func surveysNow(ctx *hctx.Context, state *pyjson.Object, spare []plan.SpareLanes, queued bool) string {
 	pool := ctx.Cfg.Pool
 	text := ""
 	var may []string
@@ -178,10 +202,11 @@ func surveysNow(ctx *hctx.Context, state *pyjson.Object, spare []plan.SpareLanes
 		}
 		text = " A survey runs first on the subscriptions `suggestions.survey_on` names, which own and " +
 			"build what they suggest; elsewhere on excess compute alone (`run_costs`): on a strong seat " +
-			"(Opus), in a 5-hour window that holds it and, after it, the share `suggestions.work_reserve` " +
-			"keeps of the dearest run work could still need there before the reset, with its week at or " +
-			"under its even pace."
-		if why := plan.SurveyExcess(ctx, state, s.Provider); why == "" {
+			"(Opus), in a 5-hour window that holds it and, after it, while work that may start is queued, " +
+			"the share `suggestions.work_reserve` keeps of the dearest run that work could still need there " +
+			"before the reset, with its week at or under its even pace. It asks for as many suggestions as " +
+			"that room holds (`suggest.each`)."
+		if why := plan.SurveyExcess(ctx, state, s.Provider, queued); why == "" {
 			may = append(may, "`"+s.Provider.ID+"`")
 		} else if first == "" {
 			first = "`" + s.Provider.ID + "`: " + why
@@ -349,7 +374,7 @@ func Idle(ctx *hctx.Context, state *pyjson.Object, explained *waiting.Explained,
 				row.Diagnosis += fmt.Sprintf("; %s for its other %d", IdleNoRoom, more)
 			}
 			if ctx.Cfg.SuggestionsEnabled {
-				row.Diagnosis += "; " + SurveyHere(ctx, state, p)
+				row.Diagnosis += "; " + SurveyHere(ctx, state, p, QueuedIn(explained))
 			}
 		} else {
 			row.Diagnosis = notSpare(ctx, state, explained, p, after)

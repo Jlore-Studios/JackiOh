@@ -16,7 +16,7 @@ const bot = "jgoetzmann-bot"
 // The night bot's identity, as the Python reads `.harness/config.json`; config's stub holds none.
 func TestMain(m *testing.M) {
 	config.Slash = "/harness"
-	config.Modes = []string{"fullsend"}
+	config.Modes = []string{}
 	config.LabelPrefix = "bot:"
 	config.Identity = &identity.Identity{Suggestions: true}
 	trust.LevelNames = map[int]string{0: "nobody", 1: "asker", 2: "maintainer", 3: "operator"}

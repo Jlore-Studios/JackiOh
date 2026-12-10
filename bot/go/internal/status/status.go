@@ -32,7 +32,7 @@ var Doing = map[string]string{"plan": "planning", "build": "building", "revise":
 // LiveDoing is what a run is doing to an item, by its kind of run (`config.LiveRuns`).
 var LiveDoing = map[string]string{"planning": "planning", "splitting": "splitting", "building": "building",
 	"revising": "revising", "fixing-ci": "fixing CI on", "resolving": "resolving the conflicts of",
-	"reviewing": "reviewing", "reconciling": "reconciling"}
+	"reviewing": "reviewing"}
 
 // DoingOf is what the run holding an item does to it: its live run's verb, else its kind's, else
 // "working on".
@@ -607,10 +607,12 @@ func Report(ctx *hctx.Context) string {
 	if cfg.SuggestionsIdleMinutes > 0 {
 		stood = fmt.Sprintf("for %d minutes", cfg.SuggestionsIdleMinutes)
 	}
-	lines = append(lines, fmt.Sprintf("- Suggestions open: %d of %d"+
+	lines = append(lines, fmt.Sprintf("- Suggestions awaiting a verdict: %d (surveys pause at %d)"+
 		"%s; a survey once %d or more lanes are spare (the excess compute: free on a subscription "+
-		"that may start a build or a plan, with nothing queued it can start), still spare %s",
-		len(suggestions), cfg.SuggestionsMaxOpen, asked, cfg.SuggestionsSpareLanes, stood)+idleText+"; "+
+		"that may start a build or a plan, with nothing queued it can start), still spare %s, of as many "+
+		"suggestions as its window's excess holds, up to %d",
+		len(suggestions), cfg.SuggestionsMaxOpen, asked, cfg.SuggestionsSpareLanes, stood,
+		cfg.SuggestionsPerSurvey)+idleText+"; "+
 		fmt.Sprintf("%d that came to nothing are never offered again.", len(declined.Entries(state))))
 	last := state.Obj("last_run")
 	if last.Truthy("url") {
