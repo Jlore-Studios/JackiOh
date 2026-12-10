@@ -249,6 +249,9 @@ func RunOf(f RunFacts) *Run {
 	if row.Kind == "suggest" {
 		row.Opened = N(float64(len(py.Each(result.Get("opened"))))) // the issues delivery opened (`deliver.Suggestions`)
 		row.Approved = N(float64(JudgeApproved(result)))
+		if asked, isNumber := py.Number(plan.Get("count")); isNumber && asked > 0 {
+			row.Asked = N(asked) // what the planner sized it for (#6294)
+		}
 	}
 	row.Session = "none"
 	if session := result.Obj("session"); session != nil {

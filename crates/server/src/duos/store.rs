@@ -345,6 +345,7 @@ mod pg {
     // `service_role` with `request.jwt.claim.sub` the profile the call is about (or none).
     use crate::db::pg::{PgTx, json, ms_of, run_as, uuid_text, uuid_text_or_null};
     use crate::db::store::StoreError;
+    use crate::seal::{self, EngineKeys};
 
     fn difficulty_of(text: &str) -> Result<Difficulty, StoreError> {
         text.parse::<Difficulty>().map_err(StoreError::Other)
@@ -379,11 +380,16 @@ mod pg {
         };
     }
 
-    fn match_of(row: &PgRow) -> Result<DuosMatch, StoreError> {
+    fn match_of(keys: &EngineKeys, row: &PgRow) -> Result<DuosMatch, StoreError> {
         let ended_at: Option<OffsetDateTime> = row.try_get("ended_at")?;
+        let id = uuid_text(row, "id")?;
+        // Sealed (#5717, R5717000).
+        let seed = keys
+            .open_text(seal::DUOS_MATCH_SEED, &id, &row.try_get::<Vec<u8>, _>("seed")?)
+            .map_err(StoreError::from)?;
         Ok(DuosMatch {
-            id: uuid_text(row, "id")?,
-            seed: row.try_get("seed")?,
+            id,
+            seed,
             // R1497000: a deleted account's seat (migration 0051) reads back empty, as a 1v1 seat does.
             a1: uuid_text_or_null(row, "a1")?.unwrap_or_default(),
             a2: uuid_text_or_null(row, "a2")?.unwrap_or_default(),
@@ -545,13 +551,17 @@ mod pg {
 
     pub async fn matches_create(t: &mut PgTx<'_>, row: &DuosMatch) -> Result<(), StoreError> {
         run_as(t, None).await?;
+        let seed = t
+            .keys
+            .seal_text(seal::DUOS_MATCH_SEED, &row.id, &row.seed)
+            .map_err(StoreError::from)?;
         sqlx::query(
             "insert into public.duos_matches (id, seed, a1, a2, b1, b2, difficulty, options, created_at)
-             values ($1::uuid, $2::text, $3::uuid, $4::uuid, $5::uuid, $6::uuid, $7::text, $8::jsonb,
+             values ($1::uuid, $2::bytea, $3::uuid, $4::uuid, $5::uuid, $6::uuid, $7::text, $8::jsonb,
                      to_timestamp($9::double precision / 1000.0))",
         )
         .bind(row.id.as_str())
-        .bind(row.seed.as_str())
+        .bind(seed)
         .bind(row.a1.as_str())
         .bind(row.a2.as_str())
         // R3731002: the AI team's seats hold no profile.
@@ -578,7 +588,7 @@ mod pg {
         .bind(match_id)
         .fetch_optional(&mut **t)
         .await?;
-        row.as_ref().map(match_of).transpose()
+        row.as_ref().map(|row| match_of(&t.keys, row)).transpose()
     }
 
     pub async fn matches_live_for(t: &mut PgTx<'_>, profile_id: &str) -> Result<Option<String>, StoreError> {
@@ -645,10 +655,14 @@ mod pg {
         if !is_uuid(&row.match_id) {
             return Ok(false);
         }
+        let body = t
+            .keys
+            .seal_text(seal::DUOS_MATCH_CHECKPOINT, &row.match_id, &row.body)
+            .map_err(StoreError::from)?;
         let done = sqlx::query(
             "insert into public.duos_match_checkpoints
                (match_id, seq, nonce, catalog_version, rules, checkpoint_version, body, body_hash, at)
-             select $1::uuid, $2::bigint, $3::text, $4::text, $5::text, $6::integer, $7::text, $8::text,
+             select $1::uuid, $2::bigint, $3::text, $4::text, $5::text, $6::integer, $7::bytea, $8::text,
                     to_timestamp($9::double precision / 1000.0)
               where exists (select 1 from public.duos_matches m where m.id = $1::uuid and m.ended_at is null)
                 and exists (select 1 from public.duos_match_actions a
@@ -665,7 +679,7 @@ mod pg {
         .bind(row.catalog_version.as_str())
         .bind(row.rules.as_str())
         .bind(row.checkpoint_version)
-        .bind(row.body.as_str())
+        .bind(body)
         .bind(row.body_hash.as_str())
         .bind(row.at)
         .execute(&mut **t)
@@ -696,7 +710,14 @@ mod pg {
                 catalog_version: row.try_get("catalog_version")?,
                 rules: row.try_get("rules")?,
                 checkpoint_version: row.try_get("checkpoint_version")?,
-                body: row.try_get("body")?,
+                body: t
+                    .keys
+                    .open_text(
+                        seal::DUOS_MATCH_CHECKPOINT,
+                        match_id,
+                        &row.try_get::<Vec<u8>, _>("body")?,
+                    )
+                    .map_err(StoreError::from)?,
                 body_hash: row.try_get("body_hash")?,
                 at: ms_of(row.try_get("at")?),
             })

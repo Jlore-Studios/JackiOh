@@ -84,6 +84,9 @@ NETWORK=jackioh-deploy-rehearsal
 STALE_CATALOG_VERSION=v0.0.0-stale-dashboard-value
 # What the deploy hands the Worker as DEPLOYED_COMMIT is a full git SHA; this one is made up.
 REHEARSAL_COMMIT=0123456789abcdef0123456789abcdef01234567
+# #5717: a throwaway ENGINE_SECRET_KEY, made fresh per rehearsal and the same for each start in it, since
+# the database holds what the first start sealed.
+REHEARSAL_ENGINE_KEY=$(head -c 32 /dev/urandom | base64)
 
 PGHOST_=${REHEARSAL_PGHOST:-}
 PGPORT_=${REHEARSAL_PGPORT:-5432}
@@ -290,6 +293,7 @@ start_server() {
     -e SUPABASE_URL=https://rehearsal.supabase.co \
     -e SUPABASE_SECRET_KEY=rehearsal-placeholder \
     -e CODE_PEPPER=rehearsal-placeholder-pepper-of-a-length-the-server-accepts-0123456789 \
+    -e ENGINE_SECRET_KEY="$REHEARSAL_ENGINE_KEY" \
     -e PUBLIC_ORIGINS="$PUBLIC_ORIGINS" \
     "$IMAGE" >/dev/null
   SERVER_UP=1

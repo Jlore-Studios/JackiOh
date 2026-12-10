@@ -878,6 +878,7 @@ describe("scripts/ci-scope.sh", () => {
     ["docs/meditative-set.md", ["rust_tools_wasm"]],
     ["docs/classic-sets.md", ["rust_tools_wasm"]],
     ["spec/07-tokens.md", ["rust_cards"]],
+    ["spec/01-overview.md", ["rust_cards"]],
     // §8: radiant_stats.rs reads each note; acceptance holds the list to the folder.
     ["spec/08-catalog/8.10-stinkyscape.md", ["rust_cards", "rust_tools_wasm"]],
     ["e2e/support/config.ts", ["rust_server"]],

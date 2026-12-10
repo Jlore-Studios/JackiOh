@@ -27,7 +27,7 @@ pub fn fake(app: &App) -> Arc<Mutex<FakeData>> {
 pub fn fake_ref(app: &App) -> &Arc<Mutex<FakeData>> {
     match &app.db {
         Db::Fake(data) => data,
-        Db::Pg(_) => panic!("the test app runs on the fake store"),
+        Db::Pg(..) => panic!("the test app runs on the fake store"),
     }
 }
 

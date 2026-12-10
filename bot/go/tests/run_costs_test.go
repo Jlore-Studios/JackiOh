@@ -6,6 +6,7 @@
 package tests
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -284,20 +285,68 @@ func TestRunCosts_TheQueueSaysWhenAWindowWillHoldIt(t *testing.T) {
 	assertIn(t, "first free `claude-4` at "+plan.Clock(ctx, ctx.Now().Add(40*time.Minute)), explained.Rows[0].Waiting)
 }
 
-// #6293: the usage issue suggests no survey cost while `suggest.each` prices its suggestions, since the
-// runs do not say how many each asked for: twelve surveys alone at 60% leave `suggest.any` as it is.
-func TestRunCosts_TheUsageIssueLeavesASurveyPricedBySuggestions(t *testing.T) {
-	ctx := testsupport.MakeCtx(fakes.NewFakeGitHub())
+// surveyRuns are `len(asked)` surveys on claude-3, three hours apart so each ran alone, each asking for
+// `asked[i]` and spending `share(asked[i])` points of its window over `minutes(asked[i])` model minutes.
+func surveyRuns(asked []float64, share, minutes func(float64) float64) *usage.Facts {
 	n := usage.N
 	f := &usage.Facts{Now: usageAt}
-	for i := range 12 {
+	for i, a := range asked {
 		end := usageAt.Add(-time.Duration(i) * 3 * time.Hour)
-		f.Runs = append(f.Runs, &usage.Run{EndedAt: end, RunID: "s" + string(rune('a'+i)), Subscription: "claude-3",
-			Kind: "suggest", ModelMinutes: n(20), Util5hStart: n(10), Util5hEnd: n(70)})
+		f.Runs = append(f.Runs, &usage.Run{EndedAt: end, RunID: fmt.Sprint("s", i), Subscription: "claude-3",
+			Kind: "suggest", ModelMinutes: n(minutes(a)), Util5hStart: n(10), Util5hEnd: n(10 + share(a)),
+			Asked: n(a)})
 	}
+	return f
+}
+
+func runCostSuggestions(ctx *hctx.Context, f *usage.Facts) map[string]*usage.Suggestion {
+	found := map[string]*usage.Suggestion{}
 	for _, s := range usage.Suggestions(ctx, f) {
-		assertFalse(t, strings.HasPrefix(s.Key, "run_costs.suggest"), s.Key)
+		if strings.HasPrefix(s.Key, "run_costs.suggest") {
+			found[s.Key] = s
+		}
 	}
+	return found
+}
+
+// #6294: with what each survey asked for recorded, the usage issue splits a survey's cost. Twelve surveys
+// alone asking for 1 to 4, each spending 30 points plus 10 a suggestion over 13 minutes plus 2 a suggestion:
+// `each` is the slope, 10% over 2 minutes (the table says 7%), and `any` what is left, 30% over 13 (it
+// says 25%).
+func TestRunCosts_TheUsageIssueSplitsASurveysCost(t *testing.T) {
+	ctx := testsupport.MakeCtx(fakes.NewFakeGitHub())
+	asked := []float64{1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4}
+	found := runCostSuggestions(ctx, surveyRuns(asked, func(a float64) float64 { return 30 + 10*a },
+		func(a float64) float64 { return 13 + 2*a }))
+	assertEqual(t, len(found), 2)
+	each, base := found["run_costs.suggest.each"], found["run_costs.suggest.any"]
+	assertEqual(t, []any{each.Now, each.Suggested}, []any{"7% over 2 min", "10% over 2 min"})
+	assertEqual(t, []any{base.Now, base.Suggested}, []any{"25% over 13 min", "30% over 13 min"})
+	assertIn(t, "the 12 surveys that ran alone", base.Evidence)
+	assertIn(t, "less 10% a suggestion", base.Evidence)
+	// Spending what the table says (25 and 7 a suggestion), nothing moves.
+	assertEqual(t, len(runCostSuggestions(ctx, surveyRuns(asked, func(a float64) float64 { return 25 + 7*a },
+		func(a float64) float64 { return 13 + 2*a }))), 0)
+}
+
+// #6294: every survey asking for 4 gives no slope, so `any` is read against the table's `each` (7%): 60
+// points less 28 is 32%, and `each` is left alone. Surveys that do not say what they asked for (delivered
+// before the column) count for nothing, however much they spent.
+func TestRunCosts_TheUsageIssueReadsAnyAgainstTheTablesEach(t *testing.T) {
+	ctx := testsupport.MakeCtx(fakes.NewFakeGitHub())
+	same := make([]float64, 12)
+	for i := range same {
+		same[i] = 4
+	}
+	found := runCostSuggestions(ctx, surveyRuns(same, func(float64) float64 { return 60 },
+		func(float64) float64 { return 20 }))
+	assertEqual(t, len(found), 1)
+	assertEqual(t, found["run_costs.suggest.any"].Suggested, "32% over 12 min")
+	old := surveyRuns(same, func(float64) float64 { return 60 }, func(float64) float64 { return 20 })
+	for _, r := range old.Runs {
+		r.Asked = usage.Num{}
+	}
+	assertEqual(t, len(runCostSuggestions(ctx, old)), 0)
 }
 
 // #6293: a table with no `suggest.each` prices a survey as a whole, as before: one that fits asks for
