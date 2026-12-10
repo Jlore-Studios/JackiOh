@@ -13293,15 +13293,8 @@
       "taken_asks": []
     },
     "6338": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48505785152",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-10T08:46:02Z",
-        "until": "2026-12-10T09:16:02Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T08:45:53Z",
         "difficulty": "medium",
@@ -13320,10 +13313,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6338/crates/ai/tests/ai/shadow_ban.rs\", \"limit\": 150}\n- Grep: {\"pattern\": \"SHADOW_WATCH|pub fn ai_pool|fn matches_reason\", \"path\": \"/home/runner/work/_temp/work/item-6338/crates/ai\", \"output_mode\": \"content\", \"head_limit\": 30, \"glob\": \"*.rs\"}\n- Bash: {\"command\": \"sed -n 140,160p crates/ai/src/shadow_ban.rs && grep -n \\\"SHADOW_WATCH\\\\|pub use\\\\|pub mod\\\" crates/ai/src/lib.rs | head -20; grep -rn \\\"R600\\\\|R1675000\\\" spec/rulings -l | head\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6338/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Test only, no ruling.** The change adds one test to `crates/ai/tests/ai/shadow_ban.rs` and touches\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Adds one test to crates/ai/tests/ai/shadow_ban.rs with no change to crates/ai/src/, the engine, other crates or a migration, so none of the five hard lines holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-10T08:33:44Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -13336,9 +13328,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-10T08:25:42Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48505785152",
+      "run_id": "pending:adba22eb-1796893075",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T08:33:44Z",
+      "started_at": "2026-12-10T08:58:34Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -13492,9 +13484,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T08:57:43Z",
+    "at": "2026-12-10T08:58:34Z",
     "url": "",
-    "what": "build #6336 on claude-4"
+    "what": "build #6338 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-10T08:21:29Z",
