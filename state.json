@@ -14668,11 +14668,15 @@
     "what": "review #6356 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-10T10:39:32Z",
+    "at": "2026-12-10T10:47:31Z",
     "notes": [
-      "delivered review #6354 on claude-6 (run 48525622707): approved",
-      "#6347: closed, so `bot:merging` is off",
-      "runner gate: started 0 of 7 waiting run(s); 7 wait for room (120 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#6349: green and waiting for a person to merge it, so `claude-1` gives up its claim on it",
+      "delivered build #6023 on claude-7 (run 48516054955): built",
+      "started review #6356 on claude-7 (run 48529136635)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is idle, but nothing queued is for it; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6333 behind #6350 (`apps/web/src/dungeon/store.ts`, `apps/web/src/dungeon/start/StartScreen.tsx`, `apps/web/src/dungeon/map/RunScreen.tsx` and 1 more), until 04:55 at most; #6342 behind #6173 (`crates/tools/src/fuzz.rs`), until 05:19 at most; #6343 behind #6173 (`crates/tools/src/fuzz.rs`), until 05:33 at most",
+      "pruned 1 plan file(s) older than 7 days",
+      "#6348: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 7 waiting run(s); 7 wait for room (81 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -15378,7 +15382,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T10:39:32Z",
+  "loop_tick": "2026-12-10T10:47:31Z",
   "machine_disk": {
     "issue": null,
     "reading": {
