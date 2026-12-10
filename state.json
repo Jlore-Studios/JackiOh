@@ -35312,12 +35312,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6298": {
-        "at": "2026-12-10T02:45:42Z",
-        "why": "Confirmed: under bash 5.3, the apostrophe at scripts/fuzz-slice.sh:55 merges both guards, so SEEDS=5 with DUOS_SEEDS empty passes. shellcheck 0.11.0 -S warning flags exactly the five cited lines across the 21 scripts in 1.5s. No open PR touches this. Keep the sql/run.sh list move small: three loops split by seed steps."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-09T05:30:12Z",
       "2026-12-09T05:31:26Z",
@@ -35361,7 +35356,8 @@
       "2026-12-10T01:25:08Z",
       "2026-12-10T01:41:03Z",
       "2026-12-10T01:41:03Z",
-      "2026-12-10T02:30:03Z"
+      "2026-12-10T02:30:03Z",
+      "2026-12-10T02:45:45Z"
     ],
     "decided": [
       {
