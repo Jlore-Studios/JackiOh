@@ -10537,6 +10537,13 @@
     "6286": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T01:38:48Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "The change sits in one crate (crates/tools spec check, plus comment-only header edits in card scripts), with no engine rules, AI, migration or cross-crate contract, and about 10 to 25 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
