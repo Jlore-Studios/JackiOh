@@ -13068,7 +13068,8 @@
     "6340": {
       "owner": "muse-3",
       "owner_since": "2026-12-10T08:25:34Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -37411,13 +37412,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-28T16:10:53Z",
-        "number": 5309,
-        "title": "Patch: the AI prices a GIGA Field Spell in its hand where the play would set it, so it plays Laser Drill and Airblast Drill",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-28T16:10:59Z",
         "number": 5310,
         "title": "Patch: the AI counts the Armor a hit wears off a hero even when the Armor takes the hit whole, so it expects an armored hero to be chipped at",
@@ -38847,6 +38841,13 @@
         "at": "2026-12-10T08:25:47Z",
         "number": 6339,
         "title": "Patch: the analysis pass-2 frame reads capped games and winning plays",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T08:25:54Z",
+        "number": 6340,
+        "title": "Patch: the Hard AI plays Mineral Launcher instead of never playing it",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
