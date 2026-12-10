@@ -41873,12 +41873,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6416": {
-        "at": "2026-12-10T21:15:24Z",
-        "why": "Both gaps are real: routing.ts:31 lets any OPTIONS through, but the server treats only one with Access-Control-Request-Method as a preflight (cors.rs:105) and otherwise 404s (http.rs:1263); match_path refuses a NUL segment (http.rs:741), which matchesRoute:24 does not. No open work overlaps."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-09T23:24:41Z",
       "2026-12-09T23:34:39Z",
@@ -41933,7 +41928,8 @@
       "2026-12-10T19:21:24Z",
       "2026-12-10T20:58:38Z",
       "2026-12-10T20:59:26Z",
-      "2026-12-10T20:59:26Z"
+      "2026-12-10T20:59:26Z",
+      "2026-12-10T21:15:26Z"
     ],
     "decided": [
       {
