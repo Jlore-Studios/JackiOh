@@ -15151,7 +15151,8 @@
     "6377": {
       "owner": "muse-4",
       "owner_since": "2026-12-10T15:07:36Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6378": {
       "owner": "muse-4",
@@ -39610,13 +39611,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-28T16:23:54Z",
-        "number": 5296,
-        "title": "Patch: a rematch sends its players to the new game only once they can join it, and a rematch or lobby start cut off midway still finishes or undoes its game",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-28T20:52:40Z",
         "number": 5351,
         "title": "Patch: a game found on a freshly woken server no longer sends its waiting player to a game that does not exist yet",
@@ -41046,6 +41040,13 @@
         "at": "2026-12-10T08:52:26Z",
         "number": 6344,
         "title": "Patch: the changed component specs' job fails when it cannot read the pull request's diff, as the new specs' job does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T15:07:58Z",
+        "number": 6377,
+        "title": "Patch: the lobby panel words its create and join refusals when it draws them",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
