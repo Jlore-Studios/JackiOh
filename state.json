@@ -12955,6 +12955,13 @@
     "6331": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T08:51:07Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "no hard line holds: one client condition plus a test and a ruling sentence, not engine, AI, cross-crate, migration, or big"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
