@@ -957,32 +957,8 @@ pub const PLAY_RATES_REFRESH_SECONDS: i64 = 3600;
 /// R1583000: the human live seats that must have held a card before its play rate is listed.
 pub const PLAY_RATES_MIN_GAMES: i64 = 20;
 
-/// R1935000: the workflow whose runs `/stats`'s Daily runs tab lists (`GET /api/stats/ci`), in
-/// `GITHUB_ISSUES_REPO`'s repository.
-pub const CI_RUNS_WORKFLOW: &str = "super.yml";
-
-/// R1935000: the branch whose runs of `CI_RUNS_WORKFLOW` the tab lists.
-pub const CI_RUNS_BRANCH: &str = "main";
-
-/// R1935000: how many runs the tab lists, newest first: two weeks of daily runs.
-pub const CI_RUNS_LISTED: usize = 14;
-
-/// R1935000: how long, in seconds, the server keeps GitHub's answer, the `Cache-Control` max-age it
-/// answers with and how often the open tab asks again. Without a token GitHub allows one address 60
-/// requests an hour; this reads at most 30 times.
-pub const CI_RUNS_CACHE_TTL_SECONDS: i64 = 120;
-
-/// R1935000: the most jobs one read of a run attempt takes, GitHub's largest page.
-pub const CI_RUNS_JOBS_PAGE: usize = 100;
-
-/// GitHub's REST API, for the daily runs.
-pub const CI_RUNS_API_URL: &str = BUG_REPORT_API_URL;
-
-/// How long one request to GitHub for the daily runs may take.
-pub const CI_RUNS_TIMEOUT_MS: u64 = 10_000;
-
 /// R1044000: how many game records one transaction folds into the totals, in `stats-import` and
-/// `stats-fold` (or the retention loop). A batch rewrites each card row it touches once.
+/// the retention loop. A batch rewrites each card row it touches once.
 pub const STATS_FOLD_BATCH_RECORDS: usize = 500;
 
 /// Cache-Control max-age, in seconds, of the public player statistics endpoints.

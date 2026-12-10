@@ -3028,10 +3028,15 @@ fn blank_numbers(text: &str) -> String {
 
 /// A stable bug signature blanking varying values (ids, hashes, numbers) but keeping citations (R81).
 fn signature_of(stage: FailureStage, message: &str) -> String {
+    format!("[{}] {}", stage.as_str(), blank_message(message))
+}
+
+/// A failure message blanked of what varies between seeds: the shape both waves' signatures share (#6342).
+pub(crate) fn blank_message(message: &str) -> String {
     let shape = blank_numbers(&blank_hashes(&blank_instance_ids(&blank_card_ids(
         &blank_quoted(message),
     ))));
-    format!("[{}] {}", stage.as_str(), shape.trim())
+    shape.trim().to_string()
 }
 
 thread_local! {

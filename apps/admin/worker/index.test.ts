@@ -6,7 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { ACCESS_CERTS_URL, ACCESS_TEAM, ACCESS_TOKEN_HEADER, accessVerified } from "./access.ts";
 import worker, { SECURITY_HEADERS, forwards, notFound, refused, type Env } from "./index.ts";
-import { AWAKE_PATH, TRAFFIC_PATH } from "./routes.ts";
+import { AWAKE_PATH, PIPELINE_PATH, TRAFFIC_PATH } from "./routes.ts";
 
 const ORIGIN = "https://admin.jackioh.com";
 
@@ -127,6 +127,16 @@ describe("the Worker's fetch", () => {
     const answer = await call(env, "GET", "/api/admin/me");
     expect(site).toHaveBeenCalledTimes(1);
     expect(answer.headers.get("X-Content-Type-Options")).toBeNull();
+  });
+});
+
+describe("#6028 the pipeline route is the Worker's own", () => {
+  it.each(["GET", "POST", "PUT", "DELETE"])("never forwards %s to the site's Worker, whatever Access says", async (method) => {
+    const { env, site } = harness();
+    expect(forwards(method, PIPELINE_PATH)).toBe(false);
+    const answer = await call(env, method, PIPELINE_PATH);
+    expect(answer.status).toBe(method === "GET" ? 403 : 405);
+    expect(site).not.toHaveBeenCalled();
   });
 });
 
