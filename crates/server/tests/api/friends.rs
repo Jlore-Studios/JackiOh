@@ -8,8 +8,8 @@ use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{FRIEND_REQUESTS_PER_HOUR, MAX_FRIENDS, PRESENCE_TTL_MS, TERMS_VERSION};
 
 use crate::support::common::{
-    api, api_expect, app_with_accounts, block, code_is, count, millis, record_store_calls, seeded,
-    start_live_match,
+    api, api_expect, app_with_accounts, block, code_is, count, duos_match, millis, record_store_calls,
+    seeded, start_live_match,
 };
 use crate::support::deps::{TEST_CATALOG_VERSION, call, empty_test_app, json_request, send};
 use crate::support::store::{Account, account, advance, befriend, fake, uuid};
@@ -75,21 +75,6 @@ fn friend_entry(lists: &Value, profile_id: &str) -> Value {
 fn assert_player_ref(value: &Value, account: &Account) {
     assert_eq!(value["profileId"], json!(account.id), "{value}");
     assert_eq!(value["username"], json!(account.name), "{value}");
-}
-
-/// S6: a Duos room hosted by `host` and joined by `guest`; answers the match id.
-async fn duos_match(app: &Arc<App>, host: &Account, guest: &Account) -> String {
-    jackioh_cards::register_all();
-    let (status, created) =
-        api(app, "POST", "/api/duos/rooms", &host.token, json!({ "difficulty": "easy", "random": true }))
-            .await;
-    assert_eq!(status, 201, "{created}");
-    let code = created["code"].as_str().expect("a room code").to_string();
-    let (status, joined) =
-        api(app, "POST", &format!("/api/duos/rooms/{code}/join"), &guest.token, json!({ "random": true }))
-            .await;
-    assert_eq!(status, 200, "{joined}");
-    joined["matchId"].as_str().expect("a match id").to_string()
 }
 
 // B43 — a request by exact `name#tag`

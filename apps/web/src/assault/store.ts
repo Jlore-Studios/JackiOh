@@ -17,6 +17,7 @@ import type {
 } from "@jackioh/run";
 
 import { t } from "../i18n/i18n.ts";
+import type { StatusLine } from "../statusLine.ts";
 import { messageOf } from "../net/errors.ts";
 import { reportFinishedRun } from "../net/runCounts.ts";
 import { getStored, removeStored, setStored } from "../net/storage.ts";
@@ -58,18 +59,18 @@ export type Assault = {
   state: AssaultState | null;
   record: AssaultRecord;
   records: Readonly<Record<string, AssaultRecord>>;
-  /** The refusal, word for word, or null. */
-  start(start: AssaultStart): string | null;
-  /** The refusal, word for word, or null. */
-  act(action: AssaultAction): string | null;
+  /** The refusal, worded when it is drawn (R711000), or null. */
+  start(start: AssaultStart): StatusLine | null;
+  /** The refusal, worded when it is drawn (R711000), or null. */
+  act(action: AssaultAction): StatusLine | null;
   /**
    * R4733000: hold a finished fight's report beside the kept attempt, for the fight screen's
    * arrival effect. Silent unless an attempt stands on a fight: only the fight's own `fightOver`
    * is ever held.
    */
   hold(action: AssaultAction): void;
-  /** A finished attempt's Try again (R4581000): the refusal, word for word, or null. */
-  tryAgain(): string | null;
+  /** A finished attempt's Try again (R4581000): the refusal, worded when it is drawn, or null. */
+  tryAgain(): StatusLine | null;
   /** Leave a finished attempt's result for today's day screen. */
   dismiss(): void;
 };
@@ -292,7 +293,7 @@ function loadCore(): Core {
             record: foldedRecord,
           };
           const applied = commitAction(base, held.action);
-          if (typeof applied !== "string") {
+          if (!("say" in applied)) {
             state = applied.state as AssaultState;
             kept = applied.file as AssaultFile;
             records = applied.records;
@@ -384,14 +385,16 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-function startAttempt(start: AssaultStart): string | null {
+function startAttempt(start: AssaultStart): StatusLine | null {
   const from = current();
-  if (from.state !== null && !terminal(from.state)) return t("Finish or abandon the attempt in progress first.");
+  // R711000: every refusal is worded when its screen draws it (`say`), never here: the stored
+  // sentence would go stale on a language switch.
+  if (from.state !== null && !terminal(from.state)) return { say: () => t("Finish or abandon the attempt in progress first.") };
   // R4581000: every attempt started is dealt on the current UTC day, so a Start from a screen left open
   // past UTC midnight, which names the day before, is refused and the screen shows the new day (#5005).
   if (start.date !== assaultToday()) {
     reloadCore();
-    return t("A new day's Assault has begun. Look it over and start again.");
+    return { say: () => t("A new day's Assault has begun. Look it over and start again.") };
   }
   try {
     // R4581000: a finished attempt may have been folded on an older catalog's content; the next one
@@ -407,7 +410,7 @@ function startAttempt(start: AssaultStart): string | null {
       attempt: Math.max(ASSAULT_FIRST_ATTEMPT, record.attempts + ASSAULT_ATTEMPT_STEP),
     };
     const created = assaultCreate(setup, record, day);
-    if ("error" in created) return created.error;
+    if ("error" in created) return { say: () => t(created.error) };
     const file: AssaultFile = { version: catalogVersion(), setup, record, actions: [] };
     const nextRecord = assaultRecord(record, created.state);
     const records = trimRecords({ ...from.records, [start.date]: nextRecord }, from.constants);
@@ -418,16 +421,17 @@ function startAttempt(start: AssaultStart): string | null {
     commit({ ...from, content, day, state: created.state, file, records, record: nextRecord });
     return null;
   } catch (cause) {
-    return messageOf(cause);
+    const refusal = messageOf(cause);
+    return { say: () => t(refusal) };
   }
 }
 
 /** R4581000: Try again starts today's next attempt, even when the finished one was an earlier day's,
  *  from the highest checkpoint today's record holds (IA7), with the finished attempt's deck, or today's
  *  Assault deck when it played the day's. */
-function tryAgain(): string | null {
+function tryAgain(): StatusLine | null {
   const from = current();
-  if (from.state === null) return t("No attempt is in progress.");
+  if (from.state === null) return { say: () => t("No attempt is in progress.") };
   const { deck, source } = from.state.setup;
   const date = assaultToday();
   try {
@@ -438,7 +442,8 @@ function tryAgain(): string | null {
       startLevel: Math.max(ASSAULT_FIRST_LEVEL, ...(from.records[date]?.checkpoints ?? [])),
     });
   } catch (cause) {
-    return messageOf(cause);
+    const refusal = messageOf(cause);
+    return { say: () => t(refusal) };
   }
 }
 
@@ -447,12 +452,12 @@ function tryAgain(): string | null {
  * state in memory is the caller's to commit. A taken action clears any hold for its fight in the
  * same tick that appends it, so Continue-then-leave and two tabs apply nothing twice.
  */
-function commitAction(from: Core, action: AssaultAction): Core | string {
-  if (from.state === null || from.file === null) return t("No attempt is in progress.");
-  if (terminal(from.state)) return t("The attempt is over.");
+function commitAction(from: Core, action: AssaultAction): Core | StatusLine {
+  if (from.state === null || from.file === null) return { say: () => t("No attempt is in progress.") };
+  if (terminal(from.state)) return { say: () => t("The attempt is over.") };
   try {
     const reduced = assaultReduce(from.state, from.day, action);
-    if ("error" in reduced) return reduced.error;
+    if ("error" in reduced) return { say: () => t(reduced.error) };
     const file: AssaultFile = { ...from.file, actions: [...from.file.actions, action] };
     const record = assaultRecord(from.record, reduced.state);
     const records = trimRecords({ ...from.records, [record.date]: record }, from.constants);
@@ -465,13 +470,14 @@ function commitAction(from: Core, action: AssaultAction): Core | string {
     clearHeld();
     return { ...from, state: reduced.state, file, records, record };
   } catch (cause) {
-    return messageOf(cause);
+    const refusal = messageOf(cause);
+    return { say: () => t(refusal) };
   }
 }
 
-function actOn(action: AssaultAction): string | null {
+function actOn(action: AssaultAction): StatusLine | null {
   const next = commitAction(current(), action);
-  if (typeof next === "string") return next;
+  if ("say" in next) return next;
   commit(next);
   return null;
 }

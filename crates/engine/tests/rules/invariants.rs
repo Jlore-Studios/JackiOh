@@ -7455,3 +7455,47 @@ mod i23 {
         assert_eq!(clean, Vec::<String>::new());
     }
 }
+
+/// I25 (R3554000): a listed play into an open hole's lane is a finding.
+mod i25_hole_plays {
+    use super::*;
+    use jackioh_engine::geometry::BlackHole;
+
+    fn play_into(card: &str, lane: i32) -> ActionBody {
+        ActionBody::Play {
+            instance_id: card.to_string(),
+            zone: Some(ZoneChoice {
+                row: Row::Units,
+                lane,
+                player: None,
+            }),
+            x: None,
+            embiggen: None,
+            equip: None,
+            tributes: None,
+            targets: None,
+            modes: None,
+            plague: None,
+            face_down: None,
+        }
+    }
+
+    #[test]
+    fn i25_a_listed_play_into_an_open_hole_is_flagged_and_none_without_one() {
+        let mut state = playing("i25-planted");
+        let card = state.players[P1].hand[0].clone();
+        let listing = [
+            play_into(&card.id, 3),
+            play_into(&card.id, 2),
+            ActionBody::EndTurn,
+        ];
+        assert_eq!(hole_play_findings(&state, P1, &listing), Vec::<String>::new());
+        assert!(invariant("I25", create_invariant_monitor(&state).hidden(&state)).is_empty());
+
+        state.black_hole = Some(BlackHole::new(3, None));
+        let found = hole_play_findings(&state, P1, &listing);
+        only(&found, &card.id, &["I25", "lane 3", "R3554000", &card.def_id]);
+        assert!(!found[0].contains("lane 2"), "{}", found[0]);
+        assert!(invariant("I25", create_invariant_monitor(&state).hidden(&state)).is_empty());
+    }
+}

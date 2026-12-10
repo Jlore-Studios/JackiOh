@@ -4,7 +4,7 @@
 //! server (`DEV_STRICT`, R3074000), that the session proved the two-step code (`aal2`), and answers anyone
 //! else 403 `forbidden` before it reads the request's body. Routes: `/api/admin/me`, `/api/admin/rating`
 //! and `/reset` (R3074001), `/api/admin/leaderboard` (R3074002), `/api/admin/news` and
-//! `/api/admin/news/:postId` (R3074003), `/api/admin/audit` (R3074000).
+//! `/api/admin/news/:postId` (R3074003), `/api/admin/audit` (R3074000), `/api/admin/live` (R6023000).
 //!
 //! Every write is one transaction that writes its audit row ([`audit`]) beside what it changes, as every
 //! `api::dev` and quest tool does.
@@ -14,6 +14,7 @@ use std::sync::Arc;
 use indexmap::IndexMap;
 use serde_json::{Value, json};
 
+use crate::actor::match_actor::{LiveSeatKind, LiveSummary};
 use crate::admin::store::{
     AdminActionFilter, HandSetRating, NEWS_POST_ID_PREFIX, NewAdminAction, NewsPost, RatingChange,
     RatingGrant,
@@ -24,8 +25,9 @@ use crate::api::http::{
 };
 use crate::api::ranked::{dev_leaderboard, usernames_of};
 use crate::app::{App, now_ms};
-use crate::config::{ADMIN_AUDIT_PAGE, DEV_RATING_MAX, DEV_RATING_MIN, NEWS_POSTS_PAGE};
-use crate::db::store::{Profile, Tx};
+use crate::config::{ADMIN_AUDIT_PAGE, DEV_RATING_MAX, DEV_RATING_MIN, NEWS_POSTS_PAGE, PRESENCE_TTL_MS};
+use crate::db::store::{Profile, QueueMode, Tx};
+use crate::duos::registry::registry_if_made;
 use crate::economy::news::post_problems;
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::Ladder;
@@ -430,5 +432,103 @@ pub async fn get_audit(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(json(
         200,
         json!({ "actions": actions, "nextBeforeId": next_before_id }),
+    ))
+}
+
+// ---- What is in play now (R6023000) ----
+
+/// The name a co-op AI team's seat reads under.
+const AI_SEAT_NAME: &str = "AI";
+
+fn live_match(game: &LiveSummary, names: &IndexMap<String, String>, now: i64) -> Value {
+    let seats: Vec<Value> = game
+        .seats
+        .iter()
+        .map(|seat| {
+            let name = match seat.kind {
+                LiveSeatKind::Ai => AI_SEAT_NAME.to_string(),
+                LiveSeatKind::Person | LiveSeatKind::Bot => {
+                    names.get(&seat.profile_id).cloned().unwrap_or_default()
+                }
+            };
+            json!({ "name": name, "kind": seat.kind.literal() })
+        })
+        .collect();
+    json!({
+        "matchId": game.match_id,
+        "mode": game.mode.literal(),
+        "seats": seats,
+        "turn": game.turn,
+        "startedAt": game.started_at,
+        "sinceLastActionMs": (now - game.last_action_at).max(0),
+        "watchers": game.watchers.len(),
+        "finished": game.finished,
+    })
+}
+
+/// `GET /api/admin/live` (R6023000): the games in memory, oldest first, a finished one marked; the open
+/// sockets by kind, and the caller's share of each; the profiles seen within `PRESENCE_TTL_MS`; each
+/// queue's open tickets and its longest wait. Read from memory but for three store reads, and holding no
+/// game state.
+pub async fn get_live(app: &Arc<App>, req: Req) -> ApiResult {
+    let profile = admin_caller(app, &req)?;
+    let mut games = app.matches.summaries();
+    if let Some(duos) = registry_if_made(app) {
+        games.extend(duos.summaries());
+    }
+    games.sort_by(|a, b| (a.started_at, &a.match_id).cmp(&(b.started_at, &b.match_id)));
+    let (social, your_social) = app.social.live.open_counts(&profile.id);
+    let now = now_ms();
+    let mut tx = app.db.begin(Some(&profile.id)).await?;
+    let tickets = tx.tickets_list_open().await?;
+    let online = tx.presence_count_since(now - PRESENCE_TTL_MS).await?;
+    let seated: Vec<String> = games
+        .iter()
+        .flat_map(|game| &game.seats)
+        .map(|seat| seat.profile_id.clone())
+        .collect();
+    let names = usernames_of(&mut tx, seated.iter().map(String::as_str)).await?;
+    tx.commit().await?;
+
+    let mine = |id: &str| id == profile.id;
+    let seat_sockets = |own: bool| {
+        games
+            .iter()
+            .flat_map(|game| &game.seats)
+            .filter(|seat| seat.socket_open && (!own || mine(&seat.profile_id)))
+            .count()
+    };
+    let watch_sockets = |own: bool| {
+        games
+            .iter()
+            .flat_map(|game| &game.watchers)
+            .filter(|watcher| !own || mine(watcher))
+            .count()
+    };
+    let queues: Vec<Value> = QueueMode::ALL
+        .iter()
+        .map(|&mode| {
+            let open: Vec<i64> = tickets
+                .iter()
+                .filter(|ticket| ticket.mode == mode)
+                .map(|ticket| ticket.enqueued_at)
+                .collect();
+            json!({
+                "mode": mode,
+                "depth": open.len(),
+                "longestWaitMs": open.iter().min().map(|enqueued_at| (now - enqueued_at).max(0)),
+            })
+        })
+        .collect();
+    let matches: Vec<Value> = games.iter().map(|game| live_match(game, &names, now)).collect();
+    Ok(json(
+        200,
+        json!({
+            "matches": matches,
+            "sockets": { "social": social, "match": seat_sockets(false), "watch": watch_sockets(false) },
+            "yourSockets": { "social": your_social, "match": seat_sockets(true), "watch": watch_sockets(true) },
+            "online": online,
+            "queues": queues,
+        }),
     ))
 }

@@ -1,6 +1,6 @@
 // Fake GitHub and Resend for the alert tests (#3618); records each call. Stryker leaves it out.
 
-import { ALERT_EMAIL_API_URL, ALERT_REPO, GITHUB_API_URL } from "./alerts.ts";
+import { ALERT_EMAIL_API_URL, ALERT_REPO, GITHUB_API_URL } from "./alertConstants.ts";
 
 export interface Call {
   method: string;

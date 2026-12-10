@@ -367,7 +367,7 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::quests::dev_complete_quest),
     ),
-    // The dev dashboard (R3074000-R3074003)
+    // The dev dashboard (R3074000-R3074003, R6023000)
     ("GET", "/api/admin/me", AuthLevel::Active, h!(api::admin::get_me)),
     (
         "GET",
@@ -416,6 +416,12 @@ pub static ROUTES: &[Route] = &[
         "/api/admin/audit",
         AuthLevel::Active,
         h!(api::admin::get_audit),
+    ),
+    (
+        "GET",
+        "/api/admin/live",
+        AuthLevel::Active,
+        h!(api::admin::get_live),
     ),
     ("GET", "/api/news", AuthLevel::Active, h!(api::news::get_news)),
     (

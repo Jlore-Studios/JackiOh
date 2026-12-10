@@ -8439,6 +8439,21 @@ mod social {
         assert_eq!(q!(harness, challenges_purge(now)), 0);
     }
 
+    /// R6023000: the Live tab's people online, those seen at `since` or after.
+    async fn r6023000_presence_counts_the_profiles_seen_since(harness: &StoreHarness) {
+        let [a, b, c] = active_profiles(harness).await;
+        let now = harness.now();
+        assert_eq!(q!(harness, presence_count_since(now - 10_000)), 0);
+        q!(harness, presence_touch(&a.id, now));
+        q!(harness, presence_touch(&b.id, now - 10_000));
+        q!(harness, presence_touch(&c.id, now - 10_001));
+        assert_eq!(q!(harness, presence_count_since(now - 10_000)), 2);
+        assert_eq!(q!(harness, presence_count_since(now)), 1);
+        assert_eq!(q!(harness, presence_count_since(now + 1)), 0);
+        q!(harness, presence_touch(&c.id, now));
+        assert_eq!(q!(harness, presence_count_since(now)), 2);
+    }
+
     async fn s7_a_deleted_profile_takes_its_social_rows(harness: &StoreHarness) {
         let [a, b, c] = active_profiles(harness).await;
         let now = harness.now();
@@ -8500,6 +8515,7 @@ mod social {
         s7_friendships_are_one_per_pair_and_take_the_requests_with_them,
         s7_blocks_are_directed_and_judged_either_way,
         s7_presence_and_profiles_find,
+        r6023000_presence_counts_the_profiles_seen_since,
         s7_challenges_open_close_accept_and_lapse,
         s7_a_freed_room_goes_only_while_unjoined,
         s7_chat_pages_reads_reports_and_purges,

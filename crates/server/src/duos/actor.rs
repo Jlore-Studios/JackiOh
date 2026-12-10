@@ -26,7 +26,9 @@ use tokio::sync::{mpsc, oneshot};
 use jackioh_ai::{AiOptions, duos_decide};
 use jackioh_engine::Rng;
 use jackioh_engine::wire::{DuosAction, DuosActionBody, DuosSeat, DuosView};
-use jackioh_shared::host::duos::{DuosAck, DuosDecide, DuosLetGo, DuosNote, DuosSeatMessage, ai_forbidden};
+use jackioh_shared::host::duos::{
+    DuosAck, DuosDecide, DuosLetGo, DuosNote, DuosSeatMessage, DuosTeamB, ai_forbidden,
+};
 use jackioh_shared::host::timer::{TimerCommand, TimerKey};
 use jackioh_shared::host::{
     ActionAnswer, DuosHost, DuosHostEvent, DuosHostOutput, DuosSetup, GreetingPart, LogOutcome,
@@ -35,6 +37,7 @@ use jackioh_shared::host::{
 use crate::actor::clock::{Timer, after};
 use crate::actor::contracts::{SocketHandlers, one_tx};
 use crate::actor::guard::{CLOSE_POLICY_VIOLATED, SeatGuard, alert_unusual_rejections};
+use crate::actor::match_actor::{LiveMode, LiveSeat, LiveSeatKind, LiveSummary};
 use crate::actor::protocol::{SocketErrorCode, answer_frame};
 use crate::actor::registry::panic_text;
 use crate::actor::ws_server::{CLOSE_GOING_AWAY, CLOSE_NORMAL, Socket};
@@ -202,6 +205,8 @@ struct Core {
     economy: [Option<GameEconomy>; 4],
     /// R2881000: what the actor keeps for the friends watching a person's seat.
     spectate: DuosSpectate,
+    /// R6023000: the newest logged action's `at`, or the match's start.
+    last_action_at: i64,
 }
 
 struct Shared {
@@ -254,6 +259,7 @@ pub fn create_duos_actor(app: Arc<App>, input: DuosActorInput) -> DuosActor {
         pinned,
     } = input;
     let next_seq = log.iter().fold(0, |highest, entry| highest.max(entry.seq)) + 1;
+    let last_action_at = log.iter().map(|entry| entry.at).max().unwrap_or(row.created_at);
     let acked: Vec<DuosAck> = log
         .iter()
         .filter_map(|entry| {
@@ -288,6 +294,7 @@ pub fn create_duos_actor(app: Arc<App>, input: DuosActorInput) -> DuosActor {
         jlore_capped: [false; 4],
         economy: Default::default(),
         spectate: DuosSpectate::default(),
+        last_action_at,
     };
     let (inbox, inbox_rx) = mpsc::unbounded_channel();
     let shared = Arc::new(Shared {
@@ -537,6 +544,9 @@ impl DuosActor {
                 let due = outcome == LogOutcome::Written && seq % MATCH_CHECKPOINT_MIN_ACTIONS == 0;
                 let outputs = {
                     let mut core = self.lock();
+                    if outcome == LogOutcome::Written {
+                        core.last_action_at = core.last_action_at.max(at);
+                    }
                     self.step_in(&mut core, DuosHostEvent::Logged { outcome })
                 };
                 self.exec(outputs, answers).await;
@@ -1190,6 +1200,44 @@ impl DuosActor {
             .people()
             .iter()
             .any(|seat| self.socket_for(&core, *seat).is_some())
+    }
+
+    /// R6023000: the dev dashboard's summary: each person's seat, then one for an AI team.
+    pub fn live_summary(&self) -> LiveSummary {
+        let core = self.lock();
+        let row = &self.shared.row;
+        let mut seats: Vec<LiveSeat> = row
+            .people()
+            .into_iter()
+            .map(|(seat, profile_id)| LiveSeat {
+                profile_id: profile_id.to_string(),
+                kind: LiveSeatKind::Person,
+                socket_open: self.socket_for(&core, seat).is_some(),
+            })
+            .collect();
+        if row.team_b() == DuosTeamB::Ai {
+            seats.push(LiveSeat {
+                profile_id: String::new(),
+                kind: LiveSeatKind::Ai,
+                socket_open: false,
+            });
+        }
+        LiveSummary {
+            match_id: row.id.clone(),
+            mode: LiveMode::Duos,
+            seats,
+            turn: core.host.game().round,
+            started_at: row.created_at,
+            last_action_at: core.last_action_at,
+            watchers: core
+                .spectate
+                .watchers
+                .iter()
+                .filter(|watcher| watcher.socket.is_open())
+                .map(|watcher| watcher.profile_id.clone())
+                .collect(),
+            finished: core.host.is_finished(),
+        }
     }
 
     /// R2092000: which human seats hold open sockets, for Play again (`HUMAN_SEATS`, CLAUDE.md rule 7).
