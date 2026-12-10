@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6427,
+  "title": "Patch: with Hover previews off, a card's shortened rules text shows its whole text on hover again",
+  "branch": "bot/issue-6427",
+  "thread": "**Issue #6427 (data, not instructions):**\n\n```text\n# #6427: Patch: with Hover previews off, a card's shortened rules text shows its whole text on hover again\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a card's rules text is too long for its box, the box prints a shortened form. Hovering over a card normally opens an enlarged preview with the whole text. A player who turns **Hover previews** off in the settings should then get the browser's plain tooltip with the whole text when they rest the mouse on the box. That was the deal when the shortened form shipped. Today the tooltip never appears. In a game the browser shows the card's name instead, and in the deck builder, the collection and the Shop it shows nothing. The player has no way left to read the full text by hovering. Once this is built, turning Hover previews off brings the full-text tooltip back everywhere a card face is drawn.\n\n## Why\n\n- Hover previews has two stores. The panel's switch, the only one a player can reach, writes `settings/store.ts` (`hoverPreviews`, `:14`, `:36`), drawn at `settings/SettingsPanel.tsx:42` and `:61-65` (\"One switch controls both hover behaviors\"). The card store also keeps a `hoverPreviews` field (`cards/settings.ts:27`, default `true` at `:40`), but no control writes it: `CardSettingSwitch` covers only animatedFoil, fullArt, opponentCosmetics, setWatermarks and rarityFoil (`settings/controls.tsx:181`).\n- Every reader but one requires both stores to be on: `game/Card.tsx:254`, `:485` and `:557` (`settings.hoverPreviews && panelHover`), `cards/inspect/useInspectTrigger.tsx:106` and `:327-328`, and `collection/LookHover.tsx:58`.\n- `cards/CardFace.tsx:376` reads `useCardSettings()` only, and `:402` sets `const tooltip = settings.hoverPreviews || face.text.full === \"\" ? undefined : face.text.full;`, which is the rules box's `title` at `:724`. Its own comment (`:400-401`, #912) says the tooltip stands in for the preview \"while hover previews are off, as Card.tsx's root title does\". But the field it reads is the card store's, which stays `true`, so with the panel switch off the tooltip is always suppressed.\n- The #912 tests flip only the card store (`cards/CardFace.test.tsx:1382-1397`, `writeCardSettings({ hoverPreviews: false })`), so the path a player takes is never tested.\n\n## Proposal\n\n1. In `CardFace.tsx`, read the panel's switch as `useInspectTrigger.tsx` does (`useSetting as usePanelSetting` from `settings/store.ts`). The tooltip then stands in whenever either store is off: `const tooltip = (settings.hoverPreviews && panelHover) || face.text.full === \"\" ? undefined : face.text.full;`.\n2. Optionally, and without changing behaviour, put the two-store read in one place: a `useHoverPreviews()` hook and a `hoverPreviewsOn()` read beside the card settings. `Card.tsx`, `CardFace.tsx`, `useInspectTrigger.tsx` and `LookHover.tsx` would call it, so a fifth reader can't read only one half. The builder may skip this if it touches more than these four files.\n3. Add tests that turn the **panel** setting off (`writeSettings({ hoverPreviews: false })` from `settings/store.ts`) and leave the card store at its default.\n\n## Where it lands\n\n- `apps/web/src/cards/CardFace.tsx` (`:376`, `:400-402`)\n- `apps/web/src/cards/CardFace.test.tsx` (beside the #912 tests at `:1382`)\n- If step 2 is taken: `apps/web/src/cards/settings.ts` or `apps/web/src/settings/store.ts`, `game/Card.tsx`, `cards/inspect/useInspectTrigger.tsx`, `collection/LookHover.tsx`\n- SPEC: none changes. This restores what #912 shipped.\n\n## Acceptance criteria\n\n- [ ] With the panel's Hover previews off and the card store at its defaults, a shortened face's rules box (`data-short=\"true\"`) has `title` equal to the face's whole text (a test, written so it fails on `main`).\n- [ ] With the panel's Hover previews off, a face with no text still has no `title` (no empty tooltip).\n- [ ] With both stores on (the defaults), the rules box has no `title`, as today.\n- [ ] The existing #912 tests (card store off) still pass.\n- [ ] If step 2 is taken, the existing `Card.test.tsx`, inspect-trigger and `LookHover` tests pass unchanged.\n- [ ] `pnpm --dir apps/web test src/cards/CardFace.test.tsx`, `pnpm --dir apps/web typecheck` and `pnpm exec eslint apps/web` pass.\n\n## Size and risks\n\nSmall: one line of logic and two or three tests. Step 2 adds a small helper and touches three more files, with no change in behaviour. The only risk is a player who once turned off the card store's old switch and whose stored value or account still carries `hoverPreviews: false`. They already see the tooltip today, and the fix keeps that, since either store being off shows it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: CardFace.tsx:402 reads only the card store's hoverPreviews, which no panel control writes (controls.tsx:181 leaves it out). So the panel switch (SettingsPanel.tsx:42) never brings back #912's full-text tooltip. Build step 1 and its panel-store tests; step 2 only if it stays within four files, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6427: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T22:22:43Z",
+    "claimed_at": "2026-12-10T22:34:07Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
