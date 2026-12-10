@@ -16017,6 +16017,8 @@
       }
     },
     "6433": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T22:27:17Z",
@@ -16030,8 +16032,11 @@
         "trail": "- Bash: {\"command\": \"head -30 .bot-notes.md; sed -n 1485,1580p crates/tools/tests/acceptance.rs\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6422/crates/tools/tests/acceptance.rs\", \"old_string\": \"#[test]\\nfn config_the_scan_finds_each_unread_constant() {\", \"new_string\"\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance config_every_run_constant 2>&1 | tail -15\", \"timeout\": 600000}\n- Bash: {\"command\": \"printf '\\\\npub const ZZ_TEMP_UNREAD: u32 = 1;\\\\n' > /tmp/x; cp crates/run/src/config.rs /tmp/config.bak\\npython3 - <<'E'\\np='crates/run/src/config.rs'\\ns=open(p).read()\\ni=s.index('\\\\n#[\u2026\n- Bash: {\"command\": \"cargo fmt -p jackioh-tools && cargo fmt --check && echo fmtok; git status --short; git diff --stat\"}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'E'\\n\\n## State\\nDone: test added in acceptance.rs, passes, negative check verified (temp const fails, reverted), fmt/clippy/acceptance green. Nothing left.\\nE\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the read-where-played scan holds the run's constants too\"} --> I added `config_every_run_constant_is_read_where_its_rule_is_played` to `crates/tools/tests/acceptance.rs`, right after the engine's version. It fails on any `pub const` in `crates/run/src/c\u2026"
       },
       "issue": 6422,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T23:09:34Z",
         "from_run": "48662525134",
         "gates": [
           {
@@ -16139,7 +16144,11 @@
         "source": "build",
         "until": "2026-12-10T23:36:53Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-10T23:06:53Z",
+      "run_id": "pending:97377089-1796944123",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16465831485,
@@ -16157,6 +16166,9 @@
         "provider": "claude-1",
         "run": "48662525134"
       },
+      "started_at": "2026-12-10T23:09:34Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -16170,9 +16182,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T23:08:29Z",
+    "at": "2026-12-10T23:09:34Z",
     "url": "",
-    "what": "review #6432 on muse-3"
+    "what": "review #6433 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-10T22:43:27Z",
