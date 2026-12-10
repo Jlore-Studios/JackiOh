@@ -959,25 +959,6 @@ jobs:
           job: rust (daily tests, ${{ matrix.part }})
           args: --ignored
 
-  # TEMPORARY (#6287), removed before merge: one run of the shared logic's pool probe on this pull
-  # request, to find the shared tests that lean on a roll before the daily leg does.
-  tmp-pool-probe-shared:
-    name: tmp (pool probe, shared)
-    needs: [changes, gate]
-    if: ${{ github.event_name == 'pull_request' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    env:
-      CARGO_PROFILE_TEST_DEBUG: "0"
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
-        with:
-          node: "false"
-          cache-key: tmp-pool-probe-shared
-      - name: the shared logic's tests with every random pool rotated
-        run: cargo test -p jackioh-tools --test pool_probe every_shared_test_passes_with_every_random_pool_rotated -- --ignored --nocapture
-
   # The base's jackioh, for the classifier's stage 2 (below), beside rust-build so the two builds run
   # at once: main's own run cached it per commit (`rust-build`), or, when that run has not finished
   # or never ran (main's runs queue behind each other), it is built here. Only a pull request that
