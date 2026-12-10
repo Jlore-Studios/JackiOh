@@ -42180,6 +42180,10 @@
       "6425": {
         "at": "2026-12-10T22:21:35Z",
         "why": "Confirmed: Cargo.toml:16-18 denies allow_attributes only for crates that opt in, all ten carry [lints] workspace = true today, and no scan in crates/tools/tests reads that table or bans #[allow(. It guards against a slip that hasn't happened yet: one cargo metadata read, no build."
+      },
+      "6426": {
+        "at": "2026-12-10T22:21:38Z",
+        "why": "Confirmed: afflictions.rs keeps one > 0 in tick_at_turn_start (:237), with Burn's in tick_burn_at_turn_end (:265) and two in carrying (:292-293). Snom Bunny's column 34 is now != (c025:29), Midlane Menace's cry has no unary minus, and stand_in also matches scorer.rs:516."
       }
     },
     "auto_approved": [
