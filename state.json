@@ -37283,6 +37283,10 @@
       "6336": {
         "at": "2026-12-10T08:24:25Z",
         "why": "Confirmed the end-of-match cancel is unfenced in results.rs:392-401 beside fenced sweep cancels in queue.rs:666-762, with the stray-ticket test at tests/api/results.rs:662 running on a fresh store."
+      },
+      "6337": {
+        "at": "2026-12-10T08:24:29Z",
+        "why": "Confirmed the live split at env.rs:452 with char::is_whitespace versus alerts.ts:68 with /\\s/, with the JS gap documented and is_js_space shipped at codes.rs:101 and env.rs:267-270."
       }
     },
     "auto_approved": [
