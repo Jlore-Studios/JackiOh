@@ -950,7 +950,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const [playerSearch, setPlayerSearch] = useState("");
   // The search last asked for (the box's text, a pause after its last change) and its page.
   const [playerQuery, setPlayerQuery] = useState("");
-  const [playerPage, setPlayerPage] = useState(1);
+  // R6388000: the cursors that reached the page shown, one for each page after the first (the previous page's
+  // `nextBefore`), so a stats write between two reads skips or repeats no row; "" is a page whose server
+  // answered no cursor, asked for by its number instead.
+  const [playerCursors, setPlayerCursors] = useState<string[]>([]);
+  const playerPage = playerCursors.length + 1;
+  const playerBefore = playerCursors.at(-1);
   // The players' answer, kept with the request it answers (the search, the page and Retry's attempt), as the
   // Hall of Fame's is, so a new request reads as loading until its own answer lands.
   const [playersAttempt, setPlayersAttempt] = useState(0);
@@ -958,13 +963,15 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     key: string;
     list: PublicPlayerSummary[];
     hasMore: boolean;
+    nextBefore: string | null;
     error: boolean;
   } | null>(null);
-  const playersKey = `${playerQuery}:${String(playerPage)}:${String(playersAttempt)}`;
+  const playersKey = `${playerQuery}:${String(playerPage)}:${playerBefore ?? ""}:${String(playersAttempt)}`;
   const playersLoading = players?.key !== playersKey;
   const playersError = !playersLoading && players.error;
   const playersList = playersLoading ? [] : players.list;
   const playersHasMore = !playersLoading && players.hasMore;
+  const playersNextBefore = playersLoading ? null : players.nextBefore;
 
   // The details' answer, kept with the request it answers, as the Hall of Fame's is (`drillDownKey`).
   const [drillDown, setDrillDown] = useState<{ key: string; data: CardDrillDownResponse | null; error: boolean } | null>(
@@ -1114,27 +1121,35 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     if (playerSearch === playerQuery) return;
     const timer = window.setTimeout(() => {
       setPlayerQuery(playerSearch);
-      setPlayerPage(1);
+      setPlayerCursors([]);
     }, PLAYER_SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
   }, [playerSearch, playerQuery]);
 
-  // The response carries no total, so a full page of the server's `limit` rows may have another after it.
+  // The response carries no total: a full page of the server's `limit` rows answers `nextBefore`, the cursor of
+  // the page after it (R6388000); a server that answers none is read by the old test, a full page.
   useEffect(() => {
     if (tab !== "players") return;
     const key = playersKey;
     const controller = new AbortController();
-    getPublicPlayers({ search: playerQuery, page: playerPage > 1 ? playerPage : undefined, signal: controller.signal })
+    getPublicPlayers({
+      search: playerQuery,
+      before: playerBefore || undefined,
+      page: playerPage > 1 && !playerBefore ? playerPage : undefined,
+      signal: controller.signal,
+    })
       .then((res) => {
         if (controller.signal.aborted) return;
-        setPlayers({ key, list: res.players, hasMore: res.players.length >= res.limit, error: false });
+        const nextBefore = res.nextBefore ?? null;
+        const hasMore = res.nextBefore === undefined ? res.players.length >= res.limit : nextBefore !== null;
+        setPlayers({ key, list: res.players, hasMore, nextBefore, error: false });
       })
       .catch(() => {
         if (controller.signal.aborted) return;
-        setPlayers({ key, list: [], hasMore: false, error: true });
+        setPlayers({ key, list: [], hasMore: false, nextBefore: null, error: true });
       });
     return () => controller.abort();
-  }, [tab, playerQuery, playerPage, playersKey]);
+  }, [tab, playerQuery, playerPage, playerBefore, playersKey]);
 
   // R1973002: the newest patch is asked for with no `?patch=`, so the address stays the plain one.
   const patchList = cardStatsData?.patches ?? [];
@@ -2643,7 +2658,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                   className="stats-pager-btn"
                   data-testid={statsTestid.playersPrev}
                   disabled={playerPage <= 1}
-                  onClick={() => setPlayerPage((page) => page - 1)}
+                  onClick={() => setPlayerCursors((cursors) => cursors.slice(0, -1))}
                 >
                   {t("Previous page")}
                 </button>
@@ -2653,7 +2668,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                   className="stats-pager-btn"
                   data-testid={statsTestid.playersNext}
                   disabled={!playersHasMore}
-                  onClick={() => setPlayerPage((page) => page + 1)}
+                  onClick={() => setPlayerCursors((cursors) => [...cursors, playersNextBefore ?? ""])}
                 >
                   {t("Next page")}
                 </button>
