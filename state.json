@@ -11211,13 +11211,16 @@
     "what": "plan #6295 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-10T02:17:57Z",
+    "at": "2026-12-10T02:29:03Z",
     "notes": [
-      "started suggest on claude-7 (run 48455549724)",
-      "started suggest on claude-8 (run 48455671446)",
-      "started suggest on claude-4 (run 48455789044)",
-      "started suggest on claude-8 (run 48455909281)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6291 behind #6286 (being built now) (`crates/tools/README.md`), until 22:04 at most"
+      "delivered suggest on claude-7 (run 48455549724): suggested",
+      "delivered build #6290 on muse-3 (run 48452147192): built",
+      "delivered build #6285 on muse-2 (run 48450723530): built",
+      "started review #6296 on muse-3 (run 48457482322)",
+      "started review #6297 on muse-2 (run 48457610450)",
+      "started plan #6295 on claude-7 (run 48457746176)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6291 behind #6286 (being built now) (`crates/tools/README.md`), until 22:04 at most",
+      "#6295: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -11921,7 +11924,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T02:17:57Z",
+  "loop_tick": "2026-12-10T02:29:03Z",
   "machine_disk": {
     "issue": null,
     "reading": {
