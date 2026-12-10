@@ -17522,21 +17522,14 @@
     "what": "build #6416 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-10T21:11:35Z",
+    "at": "2026-12-10T21:27:10Z",
     "notes": [
-      "delivered plan #6415 on muse-4 (run 48647191591): planned",
-      "delivered plan #6414 on muse-3 (run 48646998503): planned",
-      "delivered plan #6413 on muse-2 (run 48646807001): planned",
-      "delivered suggest on claude-8 (run 48644455871): suggested",
-      "delivered suggest on claude-1 (run 48644021181): suggested",
-      "delivered build #6024 on claude-8 (run 48635287049): built",
-      "started review #6417 on claude-8 (run 48649717761)",
-      "started plan #6414 on claude-3 (run 48649923121)",
-      "started plan #6416 on muse-2 (run 48650102757)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` 5-hour usage is 42%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-12-10T21:40:00Z; it can start a build or a plan again in 19m; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is idle, but nothing queued is for it; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6402 behind #6389, #6400, #6407 and #6408 (`spec/09-architecture/9.9-practice-ai.md`, `crates/ai/src/config.rs`), until 16:02 at most; #6403 behind #6407 (`analysis/jackioh_records/__init__.py`, `analysis/README.md`), until 15:49 at most; #6413 behind #6410 (`apps/web/src/routes/stats.tsx`, `apps/web/src/routes/stats.test.tsx`), until 17:18 at most; #6415 behind #6407 (`analysis/jackioh_records/__init__.py`, `analysis/README.md`), until 17:18 at most",
-      "#6418: typed it Task",
-      "#6416: typed it Task",
-      "runner gate: started 0 of 19 waiting run(s); 19 wait for room (43 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered plan #6416 on muse-2 (run 48650102757): planned",
+      "delivered plan #6414 on claude-3 (run 48649923121): planned",
+      "delivered review #6408 on claude-6 (run 48631975348): approved",
+      "started build #6416 on muse-2 (run 48652405082)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` 5-hour usage is 42%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-12-10T21:40:00Z; it can start a build or a plan again in 7m; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is idle, but nothing queued is for it; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6402 behind #6389, #6400, #6407 and #6408 (`spec/09-architecture/9.9-practice-ai.md`, `crates/ai/src/config.rs`), until 16:02 at most; #6403 behind #6407 (`analysis/jackioh_records/__init__.py`, `analysis/README.md`), until 15:49 at most; #6413 behind #6410 (`apps/web/src/routes/stats.tsx`, `apps/web/src/routes/stats.test.tsx`), until 17:18 at most; #6414 behind #6389, #6400 and #6407 (`crates/ai/src/config.rs`), until 17:31 at most; #6415 behind #6407 (`analysis/jackioh_records/__init__.py`, `analysis/README.md`), until 17:18 at most",
+      "runner gate: started 0 of 20 waiting run(s); 20 wait for room (43 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -18242,7 +18235,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T21:11:35Z",
+  "loop_tick": "2026-12-10T21:27:10Z",
   "machine_disk": {
     "issue": null,
     "reading": {
