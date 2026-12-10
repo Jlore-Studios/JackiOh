@@ -1320,6 +1320,7 @@
   animation-name: jk-rotate-def;
   animation-duration: calc(250ms * var(--anim-scale) * var(--anim-squeeze, 1));
   animation-timing-function: var(--ease-out);
+  animation-fill-mode: both;
 }
 
 [data-animating="positionSwitched"][data-position="DEF"] .card-face-turn {

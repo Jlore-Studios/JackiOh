@@ -85,6 +85,16 @@ describe("#37 positionSwitched turns the card between its two resting transforms
     );
   });
 
+  it("the switch holds its last frame on the wrapper until the view swaps", () => {
+    // #6277: the animation plays on `.card-face-turn`, which matches no `[data-animating]`
+    // rule, so the generic `animation-fill-mode: both` no longer reaches it; the switch rule
+    // must carry its own, or the wrapper snaps back to its old resting turn when the 250 ms end.
+    const escaped = '[data-animating="positionSwitched"] .card-face-turn'.replace(/[[\]"=.]/g, "\\$&");
+    const rule = new RegExp(`${escaped}\\s*\\{([^}]*?)\\}`).exec(css)?.[1];
+    expect(rule, "the wrapper switch rule exists").toBeDefined();
+    expect(rule).toContain("animation-fill-mode: both;");
+  });
+
   it("#6277 a DEF card under the damage entry keeps its sideways turn on the wrapper", () => {
     const view = baseView({
       you: emptySide("p1", { units: [unit("p1", { instanceId: "u1", position: "DEF" }), null, null, null, null] }),
