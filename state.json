@@ -11122,7 +11122,7 @@
         "sha": "833b7234d9c56ce4b8d90f269e554b49214e3d6d"
       },
       "died": 0,
-      "difficulty": "medium",
+      "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-10T05:37:04Z",
       "forced": false,
