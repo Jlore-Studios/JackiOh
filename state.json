@@ -12058,15 +12058,8 @@
       "taken_asks": []
     },
     "6314": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48476275842",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-10T05:10:32Z",
-        "until": "2026-12-10T05:40:32Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T05:10:20Z",
         "difficulty": "medium",
@@ -12085,10 +12078,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6314/analysis/jackioh_records/__init__.py\", \"offset\": 95, \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6314/analysis/jackioh_records/__init__.py\", \"offset\": 340, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6314/analysis/jackioh_records/__init__.py\", \"offset\": 660, \"limit\": 60}\n- Grep: {\"pattern\": \"fled|R1451|LOSER_DRAWS\", \"path\": \"/home/runner/work/_temp/work/item-6314/analysis\", \"output_mode\": \"content\", \"glob\": \"!*.ipynb\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6314; sed -n 40,52p apps/web/src/wire/engineConfig.ts; sed -n 36,52p analysis/README.md; sed -n 240,285p analysis/tests/test_card_stats.py; grep -n \\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6314; grep -rn \\\"analysis\\\" crates/tools/src/spec*.rs crates/tools/src/spec/ 2>/dev/null | head; grep -rln \\\"R1451\\\\|r1451\\\" --include=*.rs --include\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6314; sed -n 1,75p analysis/tests/helpers.py; grep -n \\\"human\\\\|R1451\\\\|pilot\\\" analysis/notebooks/*.ipynb | head -20; grep -n \\\"ENGINE\\\\|parents\\\\[\\\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6314/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Read the constant from `apps/web/src/wire/engineConfig.ts`, like `ai_sweep()`.** Add a `functools.\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Python-only change in analysis/ (3 files plus a test helper, about 60 lines): no engine, AI, cross-crate, migration or 40-file work, so none of the hard rule's lines holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-10T05:00:48Z",
       "owner_why": "it plans it",
@@ -12101,9 +12093,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-10T04:54:33Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48476275842",
+      "run_id": "pending:ee016f20-1796880005",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T05:00:48Z",
+      "started_at": "2026-12-10T05:20:50Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -12321,9 +12313,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T05:19:51Z",
+    "at": "2026-12-10T05:20:50Z",
     "url": "",
-    "what": "build #6313 on claude-3"
+    "what": "build #6314 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-10T04:50:41Z",
