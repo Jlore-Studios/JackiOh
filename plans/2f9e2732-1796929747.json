@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6399,
+  "title": "Patch: the linked-accounts panel words its notice and refusals when it draws them, and a lint refuses a translated sentence passed into React state",
+  "branch": "bot/issue-6399",
+  "thread": "**Issue #6399 (data, not instructions):**\n\n```text\n# #6399: Patch: the linked-accounts panel words its notice and refusals when it draws them, and a lint refuses a translated sentence passed into React state\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe account screen has an \"Other ways to sign in\" panel. After you link or unlink an account it shows a short line, such as \"Unlinked. It no longer signs in to this account.\", and it shows another line when a link fails. If you then switch the language, for example to Chinese, the whole page changes language except that line. It stays in the old language until you leave the page. Once this is built, the line follows the switch like everything else.\n\nThe bug comes from storing a sentence that is already translated instead of the sentence to translate. The maintainers have fixed it by hand on other screens three times this week, each time found by reading code. A new lint rule refuses it, so new code can't bring it back.\n\n## Why\n\n- A language switch redraws the whole client and remounts nothing (`apps/web/src/main.tsx:665-667`, #711). Each `t()` call runs again on the redraw, but a string translated earlier and kept in React state stays as it was. R711000 says the whole interface renders in the reader's language.\n- `apps/web/src/auth/LinkedAccounts.tsx` keeps translated text in state in five places:\n  - the starting notice `t(\"Linked. You can sign in with it now.\")` (:88);\n  - the starting error `t(AUTH_MESSAGES.linkRefused)` (:90);\n  - `setError(t(authMessageOf(cause)))` (:111 and :127);\n  - `setNotice(t(\"Unlinked. It no longer signs in to this account.\"))` (:122).\n  \n  It draws them unchanged, as `{notice}` (:215) and `{error}` (:220). Both notices have Chinese entries (`apps/web/src/i18n/zh-CN.json:714-715`), so a reader who switches after unlinking keeps seeing the old language. The switch can be reached from `/account`: the settings panel's Language row is always there (`apps/web/src/settings/controls.tsx:355-365`, R711000), and the top bar's language button is there until the device settles on a language (`apps/web/src/routes/nav.tsx:95`).\n- This kind of bug keeps coming back, and each fix was found by reading code:\n  - #6360 (merged as 94678b265): the dungeon's and the Infinite Assault's refusals. It moved both stores to `{ say: () => t(\u2026) }`.\n  - #6322: the Infinite Assault briefing's names.\n  - #6318: the dungeon pack labels.\n  - #6391 (open, in the merge queue): the lobby panel's `setError(t(\u2026))` at `apps/web/src/lobby/LobbyPanel.tsx:90,99`.\n  \n  No check catches it: `eslint.config.js` has no rule for it. A search of `apps/web/src` for a setter called with `t(` directly (`grep -rnE \"set[A-Z][A-Za-z]*\\(t\\(\"`) finds only `LobbyPanel.tsx` and `LinkedAccounts.tsx`. A search for `useState(\u2026 t(\u2026) \u2026)` finds only `LinkedAccounts.tsx:88,90`. No multi-line or `?:` form of either exists. So once #6391 lands, the rule's only matches are the lines this patch fixes. CLAUDE.md rule 15 asks for a repeated fix to land with a check.\n\n## Proposal\n\n1. In `LinkedAccounts.tsx`, keep the English sentence in `notice` and `error`, both in their starting values and in the three setter calls. Draw them as `{t(notice)}` and `{t(error)}`, as `apps/web/src/routes/NewsPanel.tsx:170` already does with its refusal. Call `useLocale()` in `LinkedPanel`, as `LobbyPanel.tsx:39` does.\n2. Add one `no-restricted-syntax` entry to the #4016 block of `eslint.config.js` (`:136-163`). That block covers `apps/web/src`, `apps/edge` and `apps/admin` and skips test files. Adding the entry to that block, rather than to a new one, avoids #6030's trap of a later block replacing an earlier block's entries.\n   - It refuses a `t(\u2026)` call passed straight to a React state setter or to `useState`. That covers the call as the argument itself, as a branch of a `?:`, `&&` or `||` that is the argument, and as the body of an updater or lazy initializer arrow.\n   - For example: `CallExpression[callee.name=/^(set[A-Z][A-Za-z]*|useState)$/] > CallExpression[callee.name='t'], CallExpression[callee.name=/^(set[A-Z][A-Za-z]*|useState)$/] > :matches(ConditionalExpression, LogicalExpression) > CallExpression[callee.name='t'], CallExpression[callee.name=/^(set[A-Z][A-Za-z]*|useState)$/] > ArrowFunctionExpression > CallExpression[callee.name='t']`.\n   - Its message says to keep the English sentence, or a `StatusLine` (`apps/web/src/statusLine.ts`), and translate when drawing (R711000).\n   - It does not match a state value holding a closure that calls `t()` later, such as `setStatus({ say: () => t(\u2026) })` (`apps/web/src/game/deckbuilder/DeckEditor.tsx:236`), because there the `t()` call is not a direct child of the setter call.\n3. Add one `SYNTAX_FIXTURES` row for the entry in `apps/web/src/net/eslint-config.test.ts` (`:40-48`), for example `setError(t(\"x\"));`. That test fails on a new entry that has no row.\n\n## Where it lands\n\n- `apps/web/src/auth/LinkedAccounts.tsx` and `apps/web/src/auth/LinkedAccounts.test.tsx`.\n- `eslint.config.js` (the #4016 block) and `apps/web/src/net/eslint-config.test.ts`.\n- SPEC: R711000 (the reader's language; \u00a710.8 and \u00a710.10 through it). No new ruling is needed: this is behaviour R711000 already states, and the new test is named after it, as #6360's tests were.\n\n## Acceptance criteria\n\n- [ ] A test in `LinkedAccounts.test.tsx`, `it(\"R711000 a language switch re-words the link notice and refusal\", \u2026)`, covers the switch:\n  - It unlinks, sees \"Unlinked. It no longer signs in to this account.\", switches to `zh-CN` with `setLocale`, and sees \"\u5df2\u53d6\u6d88\u5173\u8054\u3002\u5b83\u4e0d\u518d\u80fd\u767b\u5f55\u8fd9\u4e2a\u8d26\u53f7\u3002\".\n  - It does the same for a refused link and for the `linked` and `failed` link results read on mount.\n  - It fails on today's code.\n- [ ] The new entry is reported on `setError(t(\"x\"))`, `useState(cond ? t(\"x\") : null)` and `useState(() => t(\"x\"))` placed under `apps/web/src`. It is not reported on `setStatus({ say: () => t(\"x\") })` or `setError(\"x\")`. The fixture row and a few cases in `eslint-config.test.ts` or a test beside it check this.\n- [ ] `pnpm exec eslint apps/web apps/edge apps/admin e2e` passes.\n- [ ] `pnpm --dir apps/web test src/net/eslint-config.test.ts src/auth/LinkedAccounts.test.tsx` passes.\n- [ ] `eslint-suppressions.json` is unchanged, and no inline disable is added.\n- [ ] `LobbyPanel.tsx` is not touched: its two lines are #6391's to fix, and this is built after #6391 merges.\n\n## Size and risks\n\nSmall: four files and about 60 lines, most of them tests. Difficulty: medium.\n\nCost to later changes: a new screen that keeps a translated sentence in state fails the lint. It must keep the English sentence or a `StatusLine` instead, which is how the client already does it everywhere else.\n\nRisks:\n- The rule matches on names (`set\u2026`, `useState`, `t`), so a non-React function named `set\u2026` that is passed a translated string would also be flagged. None exists today (the search above), and `apps/edge` and `apps/admin` call no `t(` at all.\n- It does not catch every route to the bug: a variable built with `t()` and set later, or a translated value in an object field (such as the grant reveal's `name` at `apps/web/src/collection/LooksScreen.tsx:406` and `apps/web/src/shop/CosmeticPacks.tsx:242`). Those are left as they are, and the rule's message names the pattern to follow.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: LinkedAccounts.tsx:88,90,111,122,127 store already-translated text and draw it raw at :215,:220, and both notices have zh-CN entries (zh-CN.json:714-715). The lint must land after #6391, since LobbyPanel.tsx:90,99 would otherwise fail it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6399: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T19:06:37Z",
+    "claimed_at": "2026-12-10T19:09:52Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
