@@ -72,7 +72,7 @@ var (
 	RunCostMinRuns    = 10
 	RunCostPercentile = 0.75
 	RunCostStepPoints = 5.0
-	// A survey priced by its suggestions (`run_costs.suggest.each`, #6293) is read apart (#PRNUM): of the surveys
+	// A survey priced by its suggestions (`run_costs.suggest.each`, #6293) is read apart (#6294): of the surveys
 	// alone with `asked` recorded, `each` is the least-squares slope of the share spent against the suggestions
 	// asked for, and may move by `RunCostEachStepPoints` or more; `any` is the `RunCostPercentile` of what each
 	// spent less that slope times what it asked for. The slope needs `RunCostEachAskedValues` different counts
@@ -546,7 +546,7 @@ func SuggestRunCosts(ctx *hctx.Context, f *Facts) []*Suggestion {
 			seen[key].share = append(seen[key].share, run.Util5hEnd.V-run.Util5hStart.V)
 			seen[key].minutes = append(seen[key].minutes, run.ModelMinutes.V)
 			if run.Kind == "suggest" && run.Asked.OK {
-				key = "suggest." + providers.RunCostEach // the surveys that say what they asked for (#PRNUM)
+				key = "suggest." + providers.RunCostEach // the surveys that say what they asked for (#6294)
 				if seen[key] == nil {
 					seen[key] = &spent{}
 				}
@@ -587,7 +587,7 @@ func SuggestRunCosts(ctx *hctx.Context, f *Facts) []*Suggestion {
 	return out
 }
 
-// splitCosts is SuggestRunCosts for a survey priced by its suggestions (#PRNUM): from the surveys alone that
+// splitCosts is SuggestRunCosts for a survey priced by its suggestions (#6294): from the surveys alone that
 // recorded what they asked for (`Run.Asked`), shares in points, `each` as the least-squares slope of share
 // (and of model minutes) on suggestions asked, `any` as the `RunCostPercentile` of what each spent less that.
 func splitCosts(role string, base, each providers.RunCost, shares, minutes, asked []float64) []*Suggestion {

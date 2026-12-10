@@ -309,7 +309,7 @@ func runCostSuggestions(ctx *hctx.Context, f *usage.Facts) map[string]*usage.Sug
 	return found
 }
 
-// #PRNUM: with what each survey asked for recorded, the usage issue splits a survey's cost. Twelve surveys
+// #6294: with what each survey asked for recorded, the usage issue splits a survey's cost. Twelve surveys
 // alone asking for 1 to 4, each spending 30 points plus 10 a suggestion over 13 minutes plus 2 a suggestion:
 // `each` is the slope, 10% over 2 minutes (the table says 7%), and `any` what is left, 30% over 13 (it
 // says 25%).
@@ -329,7 +329,7 @@ func TestRunCosts_TheUsageIssueSplitsASurveysCost(t *testing.T) {
 		func(a float64) float64 { return 13 + 2*a }))), 0)
 }
 
-// #PRNUM: every survey asking for 4 gives no slope, so `any` is read against the table's `each` (7%): 60
+// #6294: every survey asking for 4 gives no slope, so `any` is read against the table's `each` (7%): 60
 // points less 28 is 32%, and `each` is left alone. Surveys that do not say what they asked for (delivered
 // before the column) count for nothing, however much they spent.
 func TestRunCosts_TheUsageIssueReadsAnyAgainstTheTablesEach(t *testing.T) {

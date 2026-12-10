@@ -230,7 +230,7 @@ type Run struct {
 	// every other run.
 	Opened   Num `csv:"opened"`
 	Approved Num `csv:"approved"`
-	// Added for survey prices (#PRNUM): of a `suggest` run, how many suggestions its plan asked for (the plan's
+	// Added for survey prices (#6294): of a `suggest` run, how many suggestions its plan asked for (the plan's
 	// `count`), so the usage issue can split a survey's cost into `run_costs.suggest.any` and `.each`
 	// (`SuggestRunCosts`); blank on every other run, and on a survey delivered before it.
 	Asked Num `csv:"asked"`

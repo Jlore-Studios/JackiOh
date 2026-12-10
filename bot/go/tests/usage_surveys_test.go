@@ -36,7 +36,7 @@ func TestUsageSurveys_ASurveysRunRowCountsWhatItOpenedAndWhatItsJudgeApproved(t 
 	assertEqual(t, []any{build.Opened.OK, build.Approved.OK, build.Asked.OK}, []any{false, false, false})
 }
 
-// #PRNUM: a survey's run row says how many suggestions its plan asked for (the plan's `count`), the last
+// #6294: a survey's run row says how many suggestions its plan asked for (the plan's `count`), the last
 // column of the runs CSV; a survey planned before it says nothing.
 func TestUsageSurveys_ASurveysRunRowSaysWhatItAskedFor(t *testing.T) {
 	result := pyjson.New("status", "suggested", "opened", []any{301})
