@@ -16500,15 +16500,8 @@
       }
     },
     "6399": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48624852640",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-10T19:18:37Z",
-        "until": "2026-12-10T19:48:37Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T19:18:26Z",
         "difficulty": "medium",
@@ -16527,10 +16520,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium. This touches only the web client and the ESLint config, with no engine, AI, migration or cross-crate change. I'll read the files before writing the plan.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6399/apps/web/src/auth/LinkedAccounts.tsx\", \"offset\": 60, \"limit\": 180}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6399/eslint.config.js\", \"offset\": 120, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6399/apps/web/src/net/eslint-config.test.ts\"}\n- Bash: {\"command\": \"grep -rnE \\\"(set[A-Z][A-Za-z]*|useState)\\\\(.*\\\\bt\\\\(\\\" apps/web/src apps/edge apps/admin --include=*.ts --include=*.tsx | grep -v \\\"\\\\.test\\\\.\\\" | head; sed -n 1,40p apps/web/src/auth/Li\u2026\n- Bash: {\"command\": \"git log --oneline -3 -- apps/web/src/lobby/LobbyPanel.tsx; grep -n \\\"authMessageOf\\\" -A8 apps/web/src/net/auth.ts | head -30; grep -rn \\\"setLocale\\\" apps/web/src --include=*.test.tsx | h\u2026\n- Bash: {\"command\": \"grep -n \\\"linkRefused\\\\|service:\\\" apps/web/src/net/auth.ts | head; sed -n 580,600p apps/web/src/lobby/LobbyScreen.test.tsx; grep -n \\\"afterEach\\\\|resetLocale\\\" apps/web/src/auth/LinkedA\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6399/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **#6391 has not landed on this base.** `apps/web/src/lobby/LobbyPanel.tsx:90,99` still holds `setErr\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Web-only change to one component, an ESLint entry and tests, about 4 files; none of the rule's five hard lines (engine, AI, cross-crate design, migration, 40+ files) applies.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-10T19:09:52Z",
       "owner_why": "it plans it",
@@ -16543,9 +16535,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-10T19:06:37Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48624852640",
+      "run_id": "pending:31e0d84a-1796930784",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T19:09:52Z",
+      "started_at": "2026-12-10T19:27:13Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -16834,9 +16826,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T19:26:09Z",
+    "at": "2026-12-10T19:27:13Z",
     "url": "",
-    "what": "review #6405 on claude-4"
+    "what": "build #6399 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-10T19:05:16Z",
