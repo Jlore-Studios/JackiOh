@@ -16022,6 +16022,8 @@
       }
     },
     "6393": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T16:05:12Z",
@@ -16035,8 +16037,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: quests and Infinite Assault share one countdown helper\"} -->\n- Both countdown copies now call one shared helper, with no visible change.\n- What changed and why: `countdownWords` (the quests body verbatim, with its non-negative clamp and floor) now lives in [cooldown.ts](/absolute/home/runner/work/_temp/work/item-6378/apps/web/src/auth/cooldown.ts) beside `useSecondsUntil`, which both screens already import. The local copies in [Quests\u2026\n- How tested: `pnpm --dir apps/web test src/routes/QuestsPanel.test.tsx src/assault/day/DayScreen.test.tsx` passes (26 tests), including the kept `0:00:00`, `1:02:05`, `25:01:01` expectations against the helper, the new `-5` to `0:00:00` and `3725.5` to `1:02:05` edge cases, and the unchanged `Next A\u2026\n- Decisions the issue did not settle: none beyond the plan, which was followed unchanged. A search confirms no file outside the helper defines its own `H:MM:SS` countdown.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6378 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6378/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6378,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T16:57:29Z",
         "from_run": "48588268782",
         "gates": [
           {
@@ -16144,7 +16149,14 @@
         "source": "build",
         "until": "2026-12-10T17:23:09Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-10T16:53:09Z",
+      "run_id": "pending:b53ee0f5-1796921781",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-10T16:57:29Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -16474,9 +16486,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T16:43:50Z",
+    "at": "2026-12-10T16:57:29Z",
     "url": "",
-    "what": "build #6368 on claude-6"
+    "what": "review #6393 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-10T16:35:25Z",
