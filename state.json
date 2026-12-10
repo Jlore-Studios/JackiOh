@@ -10559,6 +10559,13 @@
     },
     "6287": {
       "action": "plan",
+      "archived": {
+        "at": "2026-12-10T01:38:14Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "the new probe needs its own daily leg, and every file that holds one is under `.github/`: add a `pool probe, shared` leg to the `daily-tests` matrix of `.github/workflows/super.yml` (`key: pool-probe-shared`, `targets: \"-p jackioh-tools --test pool_probe\"`, `args: \"every_shared_test_passes_with_every_random_pool_rotated\"`, as its four siblings at lines 470-484), add `\"pool-probe-shared\"` to `DAILY_TESTS` in `.github/ci/super_limits.py:34`, and add `pool-probe-shared = 90` under `[daily-tests-minutes]` in `scripts/super-limits.toml` (that file and the `.py` must change together, or `bot/tests/test_super_limits.py` and the limits job fail). The rest of the plan is the bot's."
+      },
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-10T01:38:02Z",
@@ -10567,27 +10574,18 @@
         "tier": "medium",
         "why": "No rule line holds: it touches one tools test, one script and a few shared-test conversions, with no engine, AI or migration change and far fewer than 40 files."
       },
-      "failures": 0,
-      "forced": false,
-      "in_lane": true,
       "interruptions": 0,
-      "kind": "build",
       "live": "planning",
-      "owner": "claude-7",
-      "owner_since": "2026-12-10T01:29:20Z",
-      "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-10T01:38:05Z",
       "planned_by": "`claude-7` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-7",
       "planned_tier": "medium",
       "provider": "claude-7",
-      "queued_at": "2026-12-10T01:25:13Z",
-      "requested_by": "jgoetzmann-bot",
+      "question": "the new probe needs its own daily leg, and every file that holds one is under `.github/`: add a `pool probe, shared` leg to the `daily-tests` matrix of `.github/workflows/super.yml` (`key: pool-probe-shared`, `targets: \"-p jackioh-tools --test pool_probe\"`, `args: \"every_shared_test_passes_with_every_random_pool_rotated\"`, as its four siblings at lines 470-484), add `\"pool-probe-shared\"` to `DAILY_TESTS` in `.github/ci/super_limits.py:34`, and add `pool-probe-shared = 90` under `[daily-tests-minutes]` in `scripts/super-limits.toml` (that file and the `.py` must change together, or `bot/tests/test_super_limits.py` and the limits job fail). The rest of the plan is the bot's.",
       "run_id": "48448798224",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-10T01:29:20Z",
-      "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
     },
