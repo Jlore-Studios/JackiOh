@@ -14204,6 +14204,8 @@
       }
     },
     "6348": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T08:57:43Z",
@@ -14217,8 +14219,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6336; head -40 .bot-notes.md; grep -n \\\"stray_open_queue_ticket\\\" -r crates/server/tests | head; sed -n 1,60p crates/server/tests/api/results.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6336; sed -n 640,730p crates/server/tests/api/results.rs; cat crates/server/tests/support/store.rs | grep -n \\\"macro_rules\\\" -A25 | head -60; grep -n\u2026\n- bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6336; python3 - <<'EOF'\\np='crates/server/tests/api/results.rs'\\ns=open(p).read()\\ns=s.replace(\\\"use crate::support::store::{assert_match, fake_read,\u2026\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6336; python3 - <<'EOF'\\np='crates/server/tests/api/results.rs'\\ns=open(p).read()\\ns=s.replace(\\\"use crate::support::store::{assert_match, fake_read,\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6336; cargo test -p jackioh-server --test server api::results 2>&1 | tail -25\", \"timeout\": 600000}\n- said: Now the mutation check, then fmt/clippy/spec.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6336; sed -n 385,405p crates/server/src/api/results.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6336; cp crates/server/src/api/results.rs /tmp/results.rs.orig\\npython3 - <<'EOF'\\np='crates/server/src/api/results.rs'\\ns=open(p).read()\\ns=s.replac\u2026\n- said: Mutation check confirmed: the new test fails with the fence, the neighbor stays green, and `results.rs` is restored.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6336; cargo fmt --check && echo fmt ok; cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -3; cargo jackioh spec check 2>&1 | t\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the end-of-match ticket cancel is pinned unfenced past a seat-epoch bump\"} --> This adds one test, `clears_a_stray_open_queue_ticket_even_after_the_seat_epoch_moved_9_5`, in `crates/server/tests/api/results.rs`, right after its stray-ticket neighbor. It\u2026"
       },
       "issue": 6336,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T09:51:04Z",
         "from_run": "48509657398",
         "gates": [
           {
@@ -14324,7 +14329,11 @@
         "source": "build",
         "until": "2026-12-10T10:15:01Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-10T09:45:01Z",
+      "run_id": "pending:3f87ba9f-1796896229",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16389530012,
@@ -14342,6 +14351,9 @@
         "provider": "claude-4",
         "run": "48509657398"
       },
+      "started_at": "2026-12-10T09:51:04Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -14764,9 +14776,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T09:50:14Z",
+    "at": "2026-12-10T09:51:04Z",
     "url": "",
-    "what": "review #6347 on claude-7"
+    "what": "review #6348 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-10T09:26:56Z",
