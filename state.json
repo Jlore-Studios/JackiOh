@@ -14566,10 +14566,12 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "at": "2026-12-10T11:06:10Z",
+        "at": "2026-12-10T13:53:47Z",
         "built_by": "claude-7",
         "by": "`claude` (strong)",
-        "sha": "bcdae6bb3bda9f7956844e4d9b7d309f6b3900a5"
+        "carried_from": "bcdae6bb3bda9f7956844e4d9b7d309f6b3900a5",
+        "resolved_by": "`claude` (strong)",
+        "sha": "da7803a70dfdd7eb03178290af11723d23744bfe"
       },
       "died": 0,
       "difficulty": "hard",
