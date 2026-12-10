@@ -437,8 +437,9 @@ fn parse_optional_secret(value: Option<&str>) -> Option<String> {
         .map(|raw| js_trim(raw).to_string())
 }
 
-/// `ALERT_EMAILS`, comma-separated. An entry with no `@` between two non-empty parts, or with a space,
-/// is left out, and the warning counts them without printing one.
+/// `ALERT_EMAILS`, comma-separated. An entry with no `@` between two non-empty parts, or holding
+/// JavaScript `\s` whitespace (as the Worker's `parseAlertEmails`), is left out, and the warning
+/// counts them without printing one.
 fn parse_alert_emails(value: Option<&str>) -> Vec<String> {
     let Some(raw) = value.filter(|text| is_non_empty(Some(text))) else {
         return Vec::new();
@@ -449,7 +450,7 @@ fn parse_alert_emails(value: Option<&str>) -> Vec<String> {
         .filter(|entry| !entry.is_empty())
         .collect();
     let is_address = |entry: &str| {
-        !entry.chars().any(char::is_whitespace)
+        !entry.chars().any(jackioh_engine::wire::is_js_space)
             && entry.split_once('@').is_some_and(|(name, domain)| {
                 !name.is_empty() && domain.contains('.') && !domain.contains('@')
             })

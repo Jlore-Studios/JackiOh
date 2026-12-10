@@ -24,8 +24,9 @@ const TimeoutMost = TimeoutWindow/2 + 1
 const TimeoutsKey = "gate_timeouts"
 
 // NoteTimeouts records one build's gates in `state`: each gate that ran, and whether it ran out of
-// time. Returns the gates that have now run out of time in most of their last builds and have no
-// issue yet, in the order given.
+// time. A run left to CI after every group of the crates it touches passed (`LeftToCI`) did not run out
+// of time in this sense (#6310). Returns the gates that have now run out of time in most of their last
+// builds and have no issue yet, in the order given.
 func NoteTimeouts(state *pyjson.Object, results []*GateResult) []string {
 	var due []string
 	for _, r := range results {
@@ -33,7 +34,7 @@ func NoteTimeouts(state *pyjson.Object, results []*GateResult) []string {
 			continue
 		}
 		record := pyjson.Obj(pyjson.Obj(state.SetDefault(TimeoutsKey, pyjson.New())).SetDefault(r.Name, pyjson.New()))
-		recent := append(py.Each(record.Get("recent")), any(r.Inconclusive))
+		recent := append(py.Each(record.Get("recent")), any(r.Inconclusive && !r.LeftToCI))
 		recent = recent[max(0, len(recent)-TimeoutWindow):]
 		record.Set("recent", recent)
 		switch timedOut := count(recent); {

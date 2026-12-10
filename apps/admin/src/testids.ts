@@ -119,4 +119,13 @@ export const testids = {
   auditApply: "admin-audit-apply",
   auditClear: "admin-audit-clear",
   auditOlder: "admin-audit-older",
+
+  // Traffic: one chart and table per hostname, under the window's buttons.
+  traffic: "admin-traffic",
+  trafficDays: "admin-traffic-days",
+  trafficDay: (days: number) => `admin-traffic-day-${String(days)}`,
+  trafficNote: "admin-traffic-note",
+  trafficHost: (hostname: string) => `admin-traffic-host-${hostname}`,
+  trafficWorkers: "admin-traffic-workers",
+  trafficContainers: "admin-traffic-containers",
 } as const;

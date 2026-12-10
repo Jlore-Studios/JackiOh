@@ -1,0 +1,316 @@
+// @vitest-environment node
+// #6025: `GET /api/admin/traffic` answers Cloudflare's analytics itself, never forwards, caches
+// fifteen minutes, and refuses without Access's token or without its own analytics token.
+
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { ACCESS_CERTS_URL, ACCESS_TEAM, ACCESS_TOKEN_HEADER } from "./access.ts";
+import worker, { type Env } from "./index.ts";
+import {
+  ANALYTICS_URL,
+  CLOUDFLARE_ACCOUNT_ID,
+  CONTAINER_DOLLARS_A_MONTH,
+  PLAN_LIMIT_SECONDS,
+  TRAFFIC_CACHE_SECONDS,
+  trafficWindow,
+  ZONE_TAG,
+  type TrafficReport,
+} from "./traffic.ts";
+import { TRAFFIC_PATH } from "./routes.ts";
+
+const ORIGIN = "https://admin.jackioh.com";
+const AUD = "aud-tag-of-the-dashboard";
+const KID = "key-1";
+/** A Tuesday noon UTC: the window math lands on whole hours. */
+const NOW_S = 1_800_000_000;
+const NOW_MS = NOW_S * 1000;
+const RS256 = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" } as const;
+
+let signer: CryptoKeyPair;
+let certs: { keys: JsonWebKey[] };
+
+const generate = async (): Promise<CryptoKeyPair> =>
+  (await crypto.subtle.generateKey(
+    { ...RS256, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) },
+    true,
+    ["sign", "verify"],
+  )) as CryptoKeyPair;
+
+beforeAll(async () => {
+  signer = await generate();
+  const jwk = (await crypto.subtle.exportKey("jwk", signer.publicKey)) as JsonWebKey;
+  certs = { keys: [{ ...jwk, kid: KID } as JsonWebKey] };
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+const base64url = (bytes: Uint8Array): string =>
+  btoa(String.fromCharCode(...bytes))
+    .replace(/\+/gu, "-")
+    .replace(/\//gu, "_")
+    .replace(/=/gu, "");
+const part = (value: unknown): string => base64url(new TextEncoder().encode(JSON.stringify(value)));
+
+async function token(): Promise<string> {
+  const head = part({ alg: "RS256", kid: KID, typ: "JWT" });
+  const body = part({ iss: ACCESS_TEAM, aud: [AUD], exp: NOW_S + 60, nbf: NOW_S - 60 });
+  const signature = await crypto.subtle.sign(RS256, signer.privateKey, new TextEncoder().encode(`${head}.${body}`));
+  return `${head}.${body}.${base64url(new Uint8Array(signature))}`;
+}
+
+/** One canned GraphQL answer: two hostnames, two workers, two containers. */
+function canned(): unknown {
+  const series = (bucket: string, host: string, count: number, uniques: number, bytes: number): unknown => ({
+    count,
+    dimensions: { datetimeDay: bucket, clientRequestHTTPHost: host },
+    sum: { bytes },
+    uniq: { uniques },
+  });
+  const day = (offset: number): string =>
+    new Date(trafficWindow(7, NOW_MS).start.getTime() + offset * 86_400_000).toISOString();
+  return {
+    data: {
+      viewer: {
+        zones: [
+          {
+            series: [
+              series(day(0), "jackioh.com", 100, 40, 50_000),
+              series(day(0), "staging.jackioh.com", 10, 5, 1000),
+              series(day(1), "jackioh.com", 50, 25, 20_000),
+            ],
+            byStatus: [
+              { count: 120, dimensions: { clientRequestHTTPHost: "jackioh.com", edgeResponseStatus: 200 } },
+              { count: 5, dimensions: { clientRequestHTTPHost: "jackioh.com", edgeResponseStatus: 404 } },
+              { count: 1, dimensions: { clientRequestHTTPHost: "jackioh.com", edgeResponseStatus: 500 } },
+              { count: 9, dimensions: { clientRequestHTTPHost: "staging.jackioh.com", edgeResponseStatus: 200 } },
+            ],
+            byPath: [
+              { count: 80, dimensions: { clientRequestHTTPHost: "jackioh.com", clientRequestPath: "/" } },
+              { count: 20, dimensions: { clientRequestHTTPHost: "jackioh.com", clientRequestPath: "/api/catalog" } },
+              { count: 5, dimensions: { clientRequestHTTPHost: "jackioh.com", clientRequestPath: "/api/nope" } },
+              { count: 9, dimensions: { clientRequestHTTPHost: "staging.jackioh.com", clientRequestPath: "/" } },
+            ],
+            byCountry: [
+              {
+                count: 90,
+                dimensions: { clientRequestHTTPHost: "jackioh.com", clientCountryName: "United States" },
+                uniq: { uniques: 30 },
+              },
+              {
+                count: 30,
+                dimensions: { clientRequestHTTPHost: "jackioh.com", clientCountryName: "Germany" },
+                uniq: { uniques: 10 },
+              },
+              {
+                count: 8,
+                dimensions: { clientRequestHTTPHost: "staging.jackioh.com", clientCountryName: "United States" },
+                uniq: { uniques: 4 },
+              },
+            ],
+            api404: [
+              { count: 4, dimensions: { clientRequestHTTPHost: "jackioh.com", clientRequestPath: "/api/nope" } },
+              { count: 7, dimensions: { clientRequestHTTPHost: "jackioh.com", clientRequestPath: "/other" } },
+              {
+                count: 2,
+                dimensions: { clientRequestHTTPHost: "staging.jackioh.com", clientRequestPath: "/api/missing" },
+              },
+            ],
+          },
+        ],
+        accounts: [
+          {
+            workers: [
+              { sum: { requests: 1053, errors: 3 }, dimensions: { scriptName: "jackioh" } },
+              { sum: { requests: 200, errors: 0 }, dimensions: { scriptName: "jackioh-staging" } },
+            ],
+            containers: [
+              // 3276 samples of ten seconds: 9.1 awake hours; 5076: 14.1.
+              { count: 3276, dimensions: { date: day(6).slice(0, 10), applicationId: "jackioh-server" } },
+              { count: 5076, dimensions: { date: day(6).slice(0, 10), applicationId: "jackioh-staging-server" } },
+            ],
+          },
+        ],
+      },
+    },
+  };
+}
+
+function harness(graphql: unknown = canned()): {
+  env: Env;
+  site: ReturnType<typeof vi.fn>;
+  analytics: ReturnType<typeof vi.fn>;
+} {
+  vi.useFakeTimers({ now: NOW_MS, toFake: ["Date"] });
+  const site = vi.fn((_request: Request) => Promise.resolve(new Response("from the site", { status: 200 })));
+  const analytics = vi.fn((_url: string, _init: RequestInit) => Promise.resolve(Response.json(graphql)));
+  const fetch = vi.fn((url: string, init?: RequestInit) => {
+    if (url === ACCESS_CERTS_URL) return Promise.resolve(Response.json(certs));
+    if (url === ANALYTICS_URL) return analytics(url, init ?? {});
+    return Promise.resolve(new Response(null, { status: 404 }));
+  });
+  vi.stubGlobal("fetch", fetch);
+  const store = new Map<string, Response>();
+  vi.stubGlobal("caches", {
+    default: {
+      match: vi.fn((key: string) => Promise.resolve(store.get(key) ?? null)),
+      put: vi.fn((key: string, response: Response) => {
+        store.set(key, response);
+        return Promise.resolve();
+      }),
+    },
+  });
+  return { env: { SITE: { fetch: site } as unknown as Fetcher, ACCESS_AUD: AUD, CF_ANALYTICS_TOKEN: "analytics-token" }, site, analytics };
+}
+
+const traffic = (env: Env, query = "?days=7", headers: Record<string, string> = {}): Promise<Response> =>
+  worker.fetch(new Request(`${ORIGIN}${TRAFFIC_PATH}${query}`, { method: "GET", headers }) as never, env);
+
+const authed = async (): Promise<Record<string, string>> => ({ [ACCESS_TOKEN_HEADER]: await token() });
+
+async function reportOf(answer: Response): Promise<TrafficReport> {
+  expect(answer.status).toBe(200);
+  return (await answer.json()) as TrafficReport;
+}
+
+describe("#6025 the traffic route answers Cloudflare's analytics", () => {
+  it("returns each series split by hostname, from one GraphQL answer", async () => {
+    const { env, site, analytics } = harness();
+    const report = await reportOf(await traffic(env, "?days=7", await authed()));
+
+    expect(analytics).toHaveBeenCalledTimes(1);
+    expect(site).not.toHaveBeenCalled();
+    expect(report.days).toBe(7);
+    expect(report.unavailable).toEqual([]);
+
+    const window = trafficWindow(7, NOW_MS);
+    expect(report.start).toBe(window.start.toISOString());
+    expect(report.end).toBe(window.end.toISOString());
+
+    const day = (offset: number): string =>
+      new Date(window.start.getTime() + offset * 86_400_000).toISOString();
+    expect(report.hosts.map((host) => host.hostname)).toEqual(["jackioh.com", "staging.jackioh.com"]);
+    const [production, staging] = report.hosts;
+    expect(production?.buckets).toHaveLength(7);
+    expect(production?.buckets[0]).toEqual({ start: day(0), requests: 100, visits: 40, bytes: 50_000 });
+    expect(production?.buckets[1]).toEqual({ start: day(1), requests: 50, visits: 25, bytes: 20_000 });
+    // A bucket with no sample reads zero.
+    expect(production?.buckets[2]).toEqual({ start: day(2), requests: 0, visits: 0, bytes: 0 });
+    expect(staging?.buckets[0]).toEqual({ start: day(0), requests: 10, visits: 5, bytes: 1000 });
+
+    expect(production?.statusByClass).toContainEqual({ class: "2xx", requests: 120 });
+    expect(production?.statusByClass).toContainEqual({ class: "4xx", requests: 5 });
+    expect(production?.statusByClass).toContainEqual({ class: "5xx", requests: 1 });
+    expect(staging?.statusByClass).toEqual([{ class: "2xx", requests: 9 }]);
+
+    expect(production?.topPaths[0]).toEqual({ path: "/", requests: 80 });
+    expect(production?.topPaths).toHaveLength(3);
+    expect(production?.topCountries).toEqual([
+      { country: "United States", visits: 30 },
+      { country: "Germany", visits: 10 },
+    ]);
+
+    // Only paths under `/api/` count: `/other`'s seven 404s are not this Worker's.
+    expect(report.workers).toEqual([
+      { worker: "jackioh", invocations: 1053, errors: 3, api404s: 4 },
+      { worker: "jackioh-staging", invocations: 200, errors: 0, api404s: 2 },
+    ]);
+
+    expect(report.containers).toEqual([
+      { container: "production", days: [{ day: day(6).slice(0, 10), hours: 9.1, dollars: 0.34 }] },
+      { container: "staging", days: [{ day: day(6).slice(0, 10), hours: 14.1, dollars: 0.53 }] },
+    ]);
+    expect(CONTAINER_DOLLARS_A_MONTH).toBe(27);
+  });
+
+  it("never forwards to SITE", async () => {
+    const { env, site } = harness();
+    const answer = await traffic(env, "?days=1", await authed());
+    expect(answer.status).toBe(200);
+    expect(site).not.toHaveBeenCalled();
+  });
+
+  it("caches fifteen minutes: a second call issues no query", async () => {
+    const { env, analytics } = harness();
+    const headers = await authed();
+    expect((await reportOf(await traffic(env, "?days=7", headers))).hosts).toHaveLength(2);
+    expect((await reportOf(await traffic(env, "?days=7", headers))).hosts).toHaveLength(2);
+    expect(analytics).toHaveBeenCalledTimes(1);
+    expect(TRAFFIC_CACHE_SECONDS).toBe(900);
+  });
+
+  it("queries the account and the zone, within the plan's limit", async () => {
+    const { env, analytics } = harness();
+    await traffic(env, "?days=30", await authed());
+    expect(analytics).toHaveBeenCalledTimes(1);
+    const [, init] = analytics.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(init.body)) as { query: string; variables: Record<string, string> };
+    expect(body.variables["accountTag"]).toBe(CLOUDFLARE_ACCOUNT_ID);
+    expect(body.variables["zoneTag"]).toBe(ZONE_TAG);
+    const span = (Date.parse(body.variables["end"] as string) - Date.parse(body.variables["start"] as string)) / 1000;
+    expect(span).toBeLessThanOrEqual(PLAN_LIMIT_SECONDS);
+    expect(span).toBe(30 * 86_400 - 3600);
+    expect(body.query).toContain("datetimeDay");
+  });
+
+  it("buckets one day by the hour", async () => {
+    const { env, analytics } = harness();
+    const report = await reportOf(await traffic(env, "?days=1", await authed()));
+    expect(report.hosts[0]?.buckets).toHaveLength(24);
+    const [, init] = analytics.mock.calls[0] as [string, RequestInit];
+    const sent = JSON.parse(String(init.body)) as { query: string };
+    expect(sent.query).toContain("datetimeHour");
+  });
+
+  it("answers 400 for a days it does not know, and forwards nothing", async () => {
+    const { env, site, analytics } = harness();
+    const answer = await traffic(env, "?days=90", await authed());
+    expect(answer.status).toBe(400);
+    expect((await answer.json()) as unknown).toMatchObject({ error: { code: "invalid_request" } });
+    expect(site).not.toHaveBeenCalled();
+    expect(analytics).not.toHaveBeenCalled();
+  });
+
+  it("without CF_ANALYTICS_TOKEN it answers not configured, and issues no query", async () => {
+    const { env, site, analytics } = harness();
+    delete env.CF_ANALYTICS_TOKEN;
+    const answer = await traffic(env, "?days=7", await authed());
+    expect(answer.status).toBe(200);
+    expect((await answer.json()) as unknown).toMatchObject({ error: { code: "not_configured" } });
+    expect(site).not.toHaveBeenCalled();
+    expect(analytics).not.toHaveBeenCalled();
+  });
+
+  it("without a valid Access token it is refused 403, before any query", async () => {
+    const { env, site, analytics } = harness();
+    for (const headers of [{}, { [ACCESS_TOKEN_HEADER]: "not-a-token" }] as Record<string, string>[]) {
+      const answer = await traffic(env, "?days=7", headers);
+      expect(answer.status).toBe(403);
+      expect(((await answer.json()) as { error: { code: string } }).error.code).toBe("forbidden");
+    }
+    expect(site).not.toHaveBeenCalled();
+    expect(analytics).not.toHaveBeenCalled();
+  });
+
+  it("says which panels the plan did not give instead of failing them", async () => {
+    const { env } = harness({ data: { viewer: { zones: [{ series: [] }], accounts: [{ workers: [] }] } } });
+    const report = await reportOf(await traffic(env, "?days=7", await authed()));
+    expect(report.hosts).toEqual([]);
+    expect(report.unavailable).toEqual(expect.arrayContaining(["status", "paths", "countries", "api404s", "containers"]));
+    expect(report.workers).toEqual([
+      { worker: "jackioh", invocations: 0, errors: 0, api404s: null },
+      { worker: "jackioh-staging", invocations: 0, errors: 0, api404s: null },
+    ]);
+  });
+
+  it("answers 502 when Cloudflare's analytics fails, and forwards nothing", async () => {
+    const { env, site, analytics } = harness();
+    analytics.mockImplementationOnce(() => Promise.resolve(new Response("down", { status: 503 })));
+    const answer = await traffic(env, "?days=7", await authed());
+    expect(answer.status).toBe(502);
+    expect(((await answer.json()) as { error: { code: string } }).error.code).toBe("upstream");
+    expect(site).not.toHaveBeenCalled();
+  });
+});

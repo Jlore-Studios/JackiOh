@@ -11,6 +11,7 @@ import { portraitOrDefault } from "@jackioh/shared";
 import { PortraitPicker } from "../../emotes/PortraitPicker.tsx";
 import { ArrowIcon } from "../../routes/ArrowIcon.tsx";
 import { closeInspect } from "../../cards/index.ts";
+import type { StatusLine } from "../../statusLine.ts";
 import { readerName } from "../../cards/chinese.ts";
 import { t, useLocale } from "../../i18n/i18n.ts";
 import { navigate } from "../../net/navigate.ts";
@@ -66,9 +67,6 @@ export const DECK_STATUS_MS = 2600;
 
 /** What the status line says once a deck reaches `DECK_SIZE` and the server has it (R256). */
 export const DECK_COMPLETE_SAVED = "Deck complete and saved";
-
-/** What the status line says, worded when it is drawn, so a language switch changes it too. */
-type StatusLine = { say: () => string };
 
 export type DeckEditorProps = {
   deck: DeckItem;
