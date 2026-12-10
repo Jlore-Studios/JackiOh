@@ -12,7 +12,7 @@ import { useId, useMemo, useState, type KeyboardEvent, type ReactElement } from 
 
 import type { RunSetup, RunTier } from "@jackioh/run";
 
-import { t, useLocale } from "../../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { paths } from "../../net/navigate.ts";
 import { BackLink } from "../../routes/nav.tsx";
 import { Wordmark } from "../../routes/Wordmark.tsx";
@@ -46,7 +46,7 @@ function Progress({ dungeon }: { dungeon: Dungeon }): ReactElement {
   return (
     <section className="dungeon-block dungeon-progress">
       <h2>{t("Progress")}</h2>
-      <p data-testid={dungeonTestid.embers}>{t("Embers: {embers}", { embers: String(progress.embers) })}</p>
+      <p data-testid={dungeonTestid.embers}>{t("Embers: {embers}", { embers: formatNumber(progress.embers) })}</p>
       <p data-testid={dungeonTestid.level}>{t("Starting deck level {level}", { level: String(level) })}</p>
       {cost === null ? (
         <p>{t("Your starting deck is at its top level.")}</p>
@@ -59,7 +59,7 @@ function Progress({ dungeon }: { dungeon: Dungeon }): ReactElement {
             setRefusal(dungeon.buyLevel());
           }}
         >
-          {t("Raise to level {level} for {cost} Embers", { level: String(level + DUNGEON_LEVEL_STEP), cost: String(cost) })}
+          {t("Raise to level {level} for {cost} Embers", { level: String(level + DUNGEON_LEVEL_STEP), cost: formatNumber(cost) })}
         </button>
       )}
       {refusal === null ? null : (
