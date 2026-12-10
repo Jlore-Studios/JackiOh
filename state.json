@@ -14505,6 +14505,8 @@
       }
     },
     "6356": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-10T09:35:05Z",
@@ -14518,8 +14520,11 @@
         "trail": "/home/runner/work/_temp/work/item-6023/apps/admin; cat src/test/canned.ts; sed -n 1,140p src/Dashboard.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/apps/admin; sed -n 1,80p src/poll.test.tsx; cat src/Dashboard.tsx | sed -n 40,101p; cat src/tabs/leaderboard.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/apps/admin; grep -rn \\\"usePoll\\\" src --include=*.tsx | grep -v test | grep -v \\\"poll.tsx\\\"; grep -n \\\"^#\\\\|poll\\\\|Poll\\\\|awake\\\\|Overview\\\" READ\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/apps/admin; sed -n 52,92p README.md; sed -n 160,206p README.md; grep -n \\\"table\\\" src/styles.css src/Leaderboard.tsx | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/apps/admin; sed -n 55,117p src/Leaderboard.tsx\"}\n- said: Writing the admin types, API call, test ids and the Live view.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/apps/admin; python3 - <<'EOF'\\ndef edit(p, old, new):\\n s=open(p).read()\\n assert s.count(old)==1,(p,old)\\n s=s.replace(old,new)\\n open(p,'w').w\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/apps/admin; python3 - <<'EOF'\\np='src/Live.tsx'\\ns=open(p).read()\\ns=s.replace('{entry.seats.map(seatText).join(\\\" vs \\\")}','{entry.seats.map(se\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/apps/admin; python3 - <<'EOF'\\ndef edit(p, old, new):\\n s=open(p).read()\\n assert s.count(old)==1,(p,old)\\n s=s.replace(old,new)\\n open(p,'w').w\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/apps/admin; python3 - <<'EOF'\\np='src/test/canned.ts'\\ns=open(p).read()\\nold=''' \\\"GET /api/admin/audit\\\": { body: AUDIT },\\n };'''\\nassert s.co\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; pnpm exec vitest run --project admin apps/admin/src/Live.test.tsx --reporter verbose 2>&1 | grep -E \\\"\\u2713|\\u2717|\\u00d7|FAIL|passed|failed\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; python3 - <<'EOF'\\ndef edit(p, old, new):\\n s=open(p).read()\\n assert s.count(old)==1,(p,old)\\n s=s.replace(old,new)\\n open(p,'w').write(s)\\ned\u2026\n- said: Client tests pass. Running format, lints, typecheck and spec check.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; echo \\\"- $(date -u +%H:%M) vitest admin green (248); running fmt, clippy, typecheck, eslint, spec check\\\" >> .bot-notes.md; cargo fmt; git diff\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; git status --short; git diff --stat crates/server/tests/api/friends.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | grep -E \\\"^(error|warning)\\\" -A10 | head -60\", \"timeout\": 1200000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; cargo jackioh spec check 2>&1 | tail -8; cargo test -p jackioh-tools --test acceptance comments_density 2>&1 | grep -E \\\"test result|panicked|c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; timeout 1500 cargo test -p jackioh-tools --test acceptance 2>&1 | grep -E \\\"test result|FAILED|panicked\\\" -A4 | head -30\", \"timeout\": 1600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; echo \\\"- $(date -u +%H:%M) clippy, fmt, spec check, tools acceptance (88) green; running edge vitest and full server binary\\\" >> .bot-notes.md;\u2026\n- said: Edge and admin suites green. Running the whole server test binary now (it is large).\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; timeout 3000 cargo test -p jackioh-server --test server 2>&1 | grep -E \\\"test result|FAILED|panicked|^failures\\\" -A3 | tail -40\", \"timeout\": 31\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; git diff crates/server/src/ | head -400 | sed -n 1,400p | grep -v \\\"^ \\\" | head -250\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstart=s.index('## State')\\nend=s.index('## Goal')\\nstate='''## State\\n\\n- Run 2 (opus, \u2026\n- Bash: {\"command\": \"sleep 1; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6023/3586b671-9c32-4a63-a056-0a92032c8488/tasks/bnrze5gt5.output | tail -5\"}\n- Bash: {\"command\": \"which docker && docker info 2>&1 | head -3\"}\n- Bash: {\"command\": \"docker info 2>&1 | grep -iE \\\"server version|error|permission\\\" | head -3; sed -n 1,30p /home/runner/work/_temp/work/item-6023/crates/server/tests/db/run.sh\"}\n- said: Docker is available, so I'll run the Postgres store suite after the full server binary finishes.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; for i in $(seq 1 55); do if [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6023/3586b671-9c32-4a63-a056-0a92032c8488/tasks/bnrze5gt5.o\u2026\n- said: The full server binary passed: 2116 tests, 0 failures. Now the Postgres suite and classify.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; echo \\\"- $(date -u +%H:%M) full server binary 2116 pass; running db/run.sh (Postgres) and classify\\\" >> .bot-notes.md; timeout 1700 sh crates/s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; git fetch --dry-run 2>&1 | head -2; git rev-parse origin/main 2>&1 | head -1; timeout 1700 cargo jackioh classify --base origin/main --claims 2\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; cargo jackioh patches check 2>&1 | tail -2; cargo jackioh catalog check 2>&1 | tail -2; cargo fmt --check && echo fmt-ok; git status --short | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- Left: classify --claims; final report.\\\",\\\"- Also green: full `server` \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dev dashboard's Live tab shows the games in play, people online and queue depth\"} --> ## What changed **Server: `GET /api/admin/live`** (`crates/server/src/api/admin.rs`, routed in `app.rs`) - The route sits behind `admin_caller`, so it checks the d\u2026"
       },
       "issue": 6023,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T10:50:04Z",
         "from_run": "48516054955",
         "gates": [
           {
@@ -14620,7 +14625,11 @@
         "source": "build",
         "until": "2026-12-10T11:18:51Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-10T10:48:51Z",
+      "run_id": "pending:52848e54-1796899767",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16397701841,
@@ -14638,6 +14647,9 @@
         "provider": "claude-7",
         "run": "48516054955"
       },
+      "started_at": "2026-12-10T10:50:04Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -14651,9 +14663,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T10:32:15Z",
+    "at": "2026-12-10T10:50:04Z",
     "url": "",
-    "what": "build #6337 on muse-1"
+    "what": "review #6356 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-10T10:39:32Z",
