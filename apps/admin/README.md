@@ -157,7 +157,7 @@ and callers meanwhile share one read. Each part is read on its own and is `{ ava
   `workflow_dispatch` on `_staging`) with a failed run's failed jobs; staging's last successful GitHub
   deployment and production's last promotion run whose deploy job passed, looked for through up to 300 successful runs since
   most skip the deploy job (a `workflow_run`'s own `head_sha`
-  is `main`'s, so production's commit is `_production`'s newest as of that run's end); the open issues with
+  is `main`'s, so production's commit is the newest on `_production`'s first-parent chain dated no later than that deploy job's start); a failed run's failed jobs are every completed job that did not end success, skipped or neutral, a job out of time included; the open issues with
   the alerts' fixed titles. The merge queue's length is left out, as GitHub's REST API does not return it.
   Unset, these parts read "Not available" and GitHub is not asked, since the unauthenticated limit is 60
   requests an hour.

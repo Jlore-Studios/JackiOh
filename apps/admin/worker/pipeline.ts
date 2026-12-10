@@ -52,6 +52,11 @@ export const DEPLOY_RUNS_AT_ONCE = 10;
 export const ISSUES_PER_PAGE = 100;
 export const ISSUE_PAGES_READ = 3;
 export const JOBS_PER_PAGE = 100;
+/** How many promotions back `_production`'s first-parent chain is walked to find the deployed commit. */
+export const PRODUCTION_CHAIN_STEPS = 30;
+/** Conclusions that are not a failure (`crates/server/src/api/ci_runs.rs`'s JOB_PASSED); a timed-out job ends `cancelled`. */
+export const JOB_PASSED: readonly string[] = ["success", "skipped", "neutral"];
+const didNotFail = (conclusion: unknown): boolean => typeof conclusion === "string" && JOB_PASSED.includes(conclusion);
 
 /** The newest days the charts take. */
 export const USAGE_DAYS_SHOWN = 60;
@@ -238,8 +243,8 @@ async function stagingDeploy(token: string): Promise<SiteDeploy | null> {
 
 /**
  * The newest production promotion run whose deploy job passed. That run's own `head_sha` is the default branch's
- * (a `workflow_run` runs there), so the commit is `_production`'s newest as of the run's end, which is what the
- * deploy job checked out.
+ * (a `workflow_run` runs there), so the commit is `_production`'s head as of the deploy job's start, which is what
+ * the job checked out.
  */
 async function productionDeploy(token: string): Promise<SiteDeploy | null> {
   for (let page = 1; page <= DEPLOY_RUN_PAGES; page += 1) {
@@ -253,40 +258,51 @@ async function productionDeploy(token: string): Promise<SiteDeploy | null> {
     ).map(object);
     for (let from = 0; from < runs.length; from += DEPLOY_RUNS_AT_ONCE) {
       const batch = runs.slice(from, from + DEPLOY_RUNS_AT_ONCE);
-      const deployed = await Promise.all(batch.map((run) => deployedBy(run, token)));
-      const found = deployed.findIndex((did) => did);
+      const started = await Promise.all(batch.map((run) => deployStartedAt(run, token)));
+      const found = started.findIndex((at) => at !== null);
       const run = batch[found];
-      if (found >= 0 && run !== undefined) return deployAt(run, token);
+      const startedAt = started[found];
+      if (found >= 0 && run !== undefined && startedAt !== null && startedAt !== undefined) {
+        return deployAt(run, startedAt, token);
+      }
     }
     if (runs.length < DEPLOY_RUNS_PER_PAGE) break;
   }
   return null;
 }
 
-/** Whether the run's deploy job passed. */
-async function deployedBy(run: Json, token: string): Promise<boolean> {
+/** When the run's deploy job started, or null when that job did not pass. */
+async function deployStartedAt(run: Json, token: string): Promise<number | null> {
   const jobs = object(
     await github(
       `/repos/${GITHUB_REPOSITORY}/actions/runs/${String(number(run, "id"))}/jobs?filter=latest&per_page=${String(JOBS_PER_PAGE)}`,
       token,
     ),
   );
-  return list(jobs["jobs"]).some((job) => {
-    const found = object(job);
-    return found["name"] === PRODUCTION_DEPLOY_JOB && found["conclusion"] === "success";
-  });
+  for (const entry of list(jobs["jobs"])) {
+    const job = object(entry);
+    if (job["name"] === PRODUCTION_DEPLOY_JOB && job["conclusion"] === "success") {
+      const at = dateMs(job["started_at"]);
+      return at > 0 ? at : null;
+    }
+  }
+  return null;
 }
 
-async function deployAt(run: Json, token: string): Promise<SiteDeploy | null> {
-  const endedAt = text(run, "updated_at");
-  const commits = list(
-    await github(
-      `/repos/${GITHUB_REPOSITORY}/commits?sha=${encoded("_production")}&until=${encodeURIComponent(endedAt)}&per_page=1`,
-      token,
-    ),
-  );
-  if (commits[0] === undefined) return null;
-  return { commit: text(object(commits[0]), "sha"), at: dateMs(endedAt) };
+/**
+ * `_production`'s head as of `startedAt`: the newest commit on its first-parent chain dated no later than then.
+ * The first-parent chain is the branch's own promotions (each a merge commit); a commit listing would also walk the
+ * second parents, main commits a later promotion brought in that were never live.
+ */
+async function deployAt(run: Json, startedAt: number, token: string): Promise<SiteDeploy | null> {
+  let commit = object(await github(`/repos/${GITHUB_REPOSITORY}/commits/${encoded("_production")}`, token));
+  for (let step = 0; step < PRODUCTION_CHAIN_STEPS; step += 1) {
+    if (committedAt(commit) <= startedAt) return { commit: text(commit, "sha"), at: dateMs(run["updated_at"]) };
+    const parent = list(commit["parents"])[0];
+    if (parent === undefined) return null;
+    commit = object(await github(`/repos/${GITHUB_REPOSITORY}/commits/${text(object(parent), "sha")}`, token));
+  }
+  return null;
 }
 
 async function failedJobs(runId: number, token: string): Promise<FailedJob[]> {
@@ -298,7 +314,7 @@ async function failedJobs(runId: number, token: string): Promise<FailedJob[]> {
   );
   return list(jobs["jobs"])
     .map(object)
-    .filter((job) => job["conclusion"] === "failure")
+    .filter((job) => job["status"] === "completed" && !didNotFail(job["conclusion"]))
     .map((job) => ({ name: text(job, "name"), url: text(job, "html_url") }));
 }
 
@@ -324,7 +340,7 @@ async function superRuns(branch: string, event: string, token: string): Promise<
           sha: text(run, "head_sha"),
           createdAt: dateMs(run["created_at"]),
           url: text(run, "html_url"),
-          failedJobs: conclusion === "failure" ? await failedJobs(id, token) : [],
+          failedJobs: conclusion !== null && !didNotFail(conclusion) ? await failedJobs(id, token) : [],
         };
       }),
   );

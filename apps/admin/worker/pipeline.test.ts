@@ -40,6 +40,12 @@ const comparison = (ahead: number, baseAt: number): unknown => ({
   ahead_by: ahead,
   merge_base_commit: { commit: { committer: { date: iso(baseAt) } } },
 });
+const DEPLOY_STARTED = NOW - 8 * DAY + HOUR;
+const chainCommit = (sha: string, at: number, parent: string, second?: { sha: string; at: number }): unknown => ({
+  sha,
+  commit: { committer: { date: iso(at) } },
+  parents: [{ sha: parent }, ...(second === undefined ? [] : [{ sha: second.sha }])],
+});
 const run = (id: number, conclusion: string | null, at: number): unknown => ({
   id,
   status: conclusion === null ? "in_progress" : "completed",
@@ -109,9 +115,11 @@ function canned(): Routes {
     jobs: [{ name: "build and deploy to Cloudflare", conclusion: "skipped" }],
   });
   set(repo("/actions/runs/901/jobs?filter=latest&per_page=100"), {
-    jobs: [{ name: "build and deploy to Cloudflare", conclusion: "success" }],
+    jobs: [{ name: "build and deploy to Cloudflare", conclusion: "success", started_at: iso(DEPLOY_STARTED) }],
   });
-  set(repo(`/commits?sha=_production&until=${encodeURIComponent(iso(NOW - 8 * DAY))}&per_page=1`), [{ sha: PRODUCTION_DEPLOYED }]);
+  // _production's first-parent chain: its head is newer than the deploy job's start, its parent is the deployed commit.
+  set(repo("/commits/_production"), chainCommit(PRODUCTION, NOW - 7 * DAY, PRODUCTION_DEPLOYED));
+  set(repo(`/commits/${PRODUCTION_DEPLOYED}`), chainCommit(PRODUCTION_DEPLOYED, NOW - 8 * DAY - HOUR, "9".repeat(40)));
   set(repo("/actions/workflows/super.yml/runs?branch=main&event=schedule&per_page=5"), {
     workflow_runs: [run(3, "success", NOW - 12 * HOUR), run(2, "success", NOW - 36 * HOUR)],
   });
@@ -120,8 +128,8 @@ function canned(): Routes {
   });
   set(repo("/actions/runs/7/jobs?filter=latest&per_page=100"), {
     jobs: [
-      { name: "fuzz", conclusion: "success", html_url: "https://github.com/jobs/1" },
-      { name: "e2e (full)", conclusion: "failure", html_url: "https://github.com/jobs/2" },
+      { name: "fuzz", status: "completed", conclusion: "success", html_url: "https://github.com/jobs/1" },
+      { name: "e2e (full)", status: "completed", conclusion: "failure", html_url: "https://github.com/jobs/2" },
     ],
   });
   set(repo("/issues?state=open&sort=created&direction=desc&per_page=100&page=1"), [
@@ -322,7 +330,7 @@ describe("#6028 a part that cannot be read", () => {
     const skipped = Array.from({ length: 100 }, (_, index) => ({ id: 1000 + index, updated_at: iso(NOW - DAY) }));
     for (const entry of skipped) {
       routes.set(repo(`/actions/runs/${String(entry.id)}/jobs?filter=latest&per_page=100`), {
-        body: { jobs: [{ name: "build and deploy to Cloudflare", conclusion: "skipped" }] },
+        body: { jobs: [{ name: "build and deploy to Cloudflare", conclusion: "skipped", started_at: iso(DEPLOY_STARTED) }] },
       });
     }
     routes.set(repo("/actions/workflows/promote-production.yml/runs?status=success&per_page=100&page=1"), {
@@ -335,6 +343,43 @@ describe("#6028 a part that cannot be read", () => {
     const answer = await pipelineAnswer({ GITHUB_READ_TOKEN: SECRET }, NOW);
 
     expect(ok(answer.productionDeploy)).toEqual({ commit: PRODUCTION_DEPLOYED, at: NOW - 8 * DAY });
+  });
+
+  it("names production's deployed commit from its first-parent chain, not a later promotion's second parent", async () => {
+    const routes = canned();
+    const later = "b".repeat(40);
+    const brought = "d".repeat(40);
+    // A later promotion (after the deploy job started) merged a main commit dated inside the window.
+    routes.set(repo("/commits/_production"), {
+      body: chainCommit(later, NOW - DAY, PRODUCTION, { sha: brought, at: DEPLOY_STARTED - 1000 }),
+    });
+    routes.set(repo(`/commits/${PRODUCTION}`), { body: chainCommit(PRODUCTION, NOW - 8 * DAY + HOUR / 2, PRODUCTION_DEPLOYED) });
+    install(routes);
+    const answer = await pipelineAnswer({ GITHUB_READ_TOKEN: SECRET }, NOW);
+
+    expect(ok<{ commit: string }>(answer.productionDeploy).commit).toBe(PRODUCTION);
+  });
+
+  it("shows a run that went red by a job running out of time with that job linked", async () => {
+    const routes = canned();
+    routes.set(repo("/actions/workflows/super.yml/runs?branch=_staging&event=workflow_dispatch&per_page=5"), {
+      body: { workflow_runs: [run(7, "cancelled", NOW - HOUR)] },
+    });
+    routes.set(repo("/actions/runs/7/jobs?filter=latest&per_page=100"), {
+      body: {
+        jobs: [
+          { name: "fuzz", status: "completed", conclusion: "success", html_url: "https://github.com/jobs/1" },
+          { name: "e2e (full)", status: "completed", conclusion: "cancelled", html_url: "https://github.com/jobs/2" },
+          { name: "later", status: "completed", conclusion: "skipped", html_url: "https://github.com/jobs/3" },
+        ],
+      },
+    });
+    install(routes);
+    const answer = await pipelineAnswer({ GITHUB_READ_TOKEN: SECRET }, NOW);
+
+    expect(ok<{ failedJobs: unknown[] }[]>(answer.stagingSuperRuns)[0]?.failedJobs).toEqual([
+      { name: "e2e (full)", url: "https://github.com/jobs/2" },
+    ]);
   });
 
   it("answers a deploy nobody made as none, not as an error", async () => {
