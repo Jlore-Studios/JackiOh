@@ -15648,15 +15648,8 @@
       "taken_asks": []
     },
     "6428": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48663868338",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-10T22:45:37Z",
-        "until": "2026-12-10T23:15:37Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T22:45:26Z",
         "difficulty": "medium",
@@ -15675,10 +15668,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"sed -n 60,125p apps/web/src/duos/DuosRoute.tsx && sed -n 335,360p apps/web/src/duos/DuosRoute.tsx && cat apps/web/src/duos/context.ts | head -60 && sed -n 100,190p apps/web/src/duos/Life\u2026\n- Bash: {\"command\": \"cd apps/web/src; grep -n \\\"formatClock\\\" game/Clock.tsx | head -3; grep -n \\\"DuosClockReading\\\\|graceDeadlines\\\" duos/*.ts duos/*.tsx | head -20; grep -n \\\"teammateStrip\\\\|teammate\\\" duo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6428; grep -n \\\"export function formatClock\\\\|export function formatSeconds\\\\|GraceLine\\\" -r apps/web/src --include=*.tsx --include=*.ts | head; sed \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6428; sed -n 235,262p apps/web/src/game/Clock.tsx; sed -n 335,350p apps/web/src/game/Clock.tsx; grep -n \\\"chrome\\\\|teammate:\\\" apps/web/src/duos/Duos\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6428; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6428/*/tasks/bser0wwlc.output | tail -3; ls spec/rulings | grep -c \\\"R642\\\"; grep -n \\\"t\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6428/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Where the grace is read.** In `DuosRoute.tsx`, next to `useRoundLeft`, add a sibling hook (e.g. `u\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only change (about 4 web files, a zh-CN entry, tests and one ruling note); it touches none of the hard lines: no engine, AI, cross-crate contract, migration or ~40 files.\"} -->\n- Bash: {\"command\": \"grep -n \\\"R6428\\\\|6428\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6428/*/tasks/bser0wwlc.output | head\"}\n- said: `cargo jackioh spec next 6428` returned `R6428000`, which is the number the plan uses. The plan in `.bot-plan.md` stands as written. <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only change (about 4 web files, a zh-CN entry, tests and one ruling note); it touches none of the hard lines: no eng\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-10T22:35:06Z",
       "owner_why": "it plans it",
@@ -15691,9 +15683,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-10T22:22:51Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48663868338",
+      "run_id": "pending:5b6e6f09-1796943186",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T22:35:06Z",
+      "started_at": "2026-12-10T22:53:56Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -15780,9 +15772,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T22:52:54Z",
+    "at": "2026-12-10T22:53:56Z",
     "url": "",
-    "what": "build #6427 on muse-4"
+    "what": "build #6428 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-10T22:17:25Z",
