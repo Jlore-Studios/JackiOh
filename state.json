@@ -10864,6 +10864,9 @@
         "sha": "562283efe7aa75ef3971cd84e07d02e6dd073566",
         "tiers": {}
       }
+    },
+    "6290": {
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -35060,13 +35063,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T23:19:36Z",
-        "number": 5123,
-        "title": "Patch: a fork screen resumed after a cut inside an --extend batch plays that batch out, as an uncut run does",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-27T03:08:27Z",
         "number": 5152,
         "title": "Patch: a Chinese reader's Call to Chaos banner and fatigue-immunity badge read in Chinese, not half-translated by the deck builder's and the leaderboard's keys",
@@ -36504,6 +36500,13 @@
         "title": "Patch: the pool probe also rotates the shared suite on the daily run",
         "verdict": "came to nothing",
         "why": "the bot could not build it: the new probe needs its own daily leg, and every file that holds one is under `.github/`: add a `pool probe, shared` leg to the `daily-tests` matrix of `.github/workflows/super.yml` (`key: pool-probe-shared`, `targets: \"-p jackioh-tools --test pool_probe\"`, `args: \"every_"
+      },
+      {
+        "at": "2026-12-10T01:41:05Z",
+        "number": 6290,
+        "title": "Patch: the sweep notebook ranks a card by the turns it could be played, as the sweep's neverPlayed flag does, and stops saying the ban table is filled by hand",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
