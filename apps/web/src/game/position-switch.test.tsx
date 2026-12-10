@@ -6,10 +6,13 @@
 // must agree with Card.tsx on, the resting DEF transform, is read off a rendered card.
 
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { GameEvent } from "@jackioh/shared";
+
+import { ANIMATIONS } from "./animations.ts";
 import Game from "./Game.tsx";
-import { baseView, emptySide, unit } from "../test/fixtures.ts";
+import { baseView, emptySide, unit, withEvents } from "../test/fixtures.ts";
 import { readSheet } from "../test/setup.ts";
 
 const css = readSheet("src/game/animations.css");
@@ -67,6 +70,173 @@ describe("#37 positionSwitched turns the card between its two resting transforms
   it("the card still showing DEF turns back to ATK; any other turns into DEF", () => {
     expect(animationNameFor('[data-animating="positionSwitched"]')).toBe("jk-rotate-def");
     expect(animationNameFor('[data-animating="positionSwitched"][data-position="DEF"]')).toBe("jk-rotate-atk");
+  });
+});
+
+/** #6277: the identity a Defense Position card's turn falls back to on every other target. */
+const TURN = "var(--def-turn, rotate(0deg) scale(1))";
+
+/** animations.css with its comments blanked, so a comment's words are never read as a rule. */
+const sheet = css.replace(/\/\*[\s\S]*?\*\//g, " ");
+
+/** Every `transform` that `@keyframes <name>` writes, one per stop rule, in order. */
+function transformsOf(name: string): string[] {
+  const block = new RegExp(`@keyframes ${name}\\s*\\{([\\s\\S]*?)\\n\\}`).exec(sheet)?.[1];
+  if (block === undefined) throw new Error(`@keyframes ${name} not found`);
+  // No `\s*` before the capture (#4009): it trades characters with `[^;]+` super-linearly.
+  return [...block.matchAll(/transform:([^;]+);/g)].map((found) => (found[1] ?? "").trim());
+}
+
+/** The names of a transform's outermost functions, in order: `translateX(0) rotate(0deg)` is translateX, rotate. */
+function functionsOf(transform: string): string[] {
+  const names: string[] = [];
+  let depth = 0;
+  let word = "";
+  for (const ch of transform) {
+    if (ch === "(") {
+      if (depth === 0) names.push(word.trim());
+      depth += 1;
+      word = "";
+    } else if (ch === ")") {
+      depth -= 1;
+    } else if (depth === 0) {
+      word = ch === " " ? "" : word + ch;
+    }
+  }
+  return names;
+}
+
+/** Every innermost rule of animations.css, a selector and its declarations, in order. */
+function sheetRules(): { selector: string; body: string }[] {
+  const rules: { selector: string; body: string }[] = [];
+  let from = 0;
+  let open = -1;
+  let start = 0;
+  for (let at = 0; at < sheet.length; at += 1) {
+    if (sheet[at] === "{") {
+      // A nested block (`@media`, `@keyframes`) only starts the rule after it.
+      start = from;
+      open = at;
+      from = at + 1;
+    } else if (sheet[at] === "}") {
+      if (open >= 0) rules.push({ selector: sheet.slice(start, open), body: sheet.slice(open + 1, at) });
+      open = -1;
+      from = at + 1;
+    }
+  }
+  return rules;
+}
+
+/** Each rule of animations.css that plays a keyframes on the element carrying `data-animating` itself. */
+function rootEntryRules(): { type: string; animation: string }[] {
+  const rules: { type: string; animation: string }[] = [];
+  for (const { selector: list, body } of sheetRules()) {
+    const animation = /animation-name:([^;]+);/.exec(body)?.[1]?.trim();
+    if (animation === undefined) continue;
+    // Blank what `:has()`, `:not()` and `:is()` hold, so only the selector's own compounds are read.
+    let selectors = list;
+    for (let before = ""; before !== selectors; ) {
+      before = selectors;
+      selectors = selectors.replace(/\([^()]*\)/g, "");
+    }
+    for (const selector of selectors.split(",")) {
+      // The last compound, after the last combinator, is the element the rule styles.
+      const subject = selector.replaceAll(/[>+~]/g, " ").trim().split(" ").at(-1) ?? "";
+      if (subject.includes("::")) continue;
+      const type = /\[data-animating="(\w+)"\]/.exec(subject)?.[1];
+      if (type !== undefined) rules.push({ type, animation });
+    }
+  }
+  return rules;
+}
+
+/** The entries whose card keeps its own resting transform, each with why. */
+const EXEMPT: Record<string, string> = {
+  positionSwitched: "its four keyframes write both resting ends themselves; the turn appended would turn it twice",
+  trapFired: "a trap has no position",
+  // Not attackDeclared or attackCancelled: a forced attack (SPEC §4.2, Moths to the Flame) is made
+  // regardless of position, so a unit in Defense Position lunges too.
+};
+
+/** Whether an entry can play on a unit on the field: one of its row's testids is a field card's. */
+function playsOnAUnit(type: string): boolean {
+  const row = (ANIMATIONS as Record<string, { testid: string } | undefined>)[type];
+  if (row === undefined) throw new Error(`animations.css plays an entry, ${type}, the table has no row for`);
+  return row.testid.split("|").some((alternative) => alternative.trim().startsWith("card-<"));
+}
+
+describe("#6277 a Defense Position card keeps its quarter turn while an entry plays on it", () => {
+  it("#6277 a Defense Position card stays sideways while it shakes", () => {
+    vi.useFakeTimers();
+    try {
+      const START: GameEvent[] = [{ type: "turnStarted", player: "p1", turn: 3 }];
+      const HIT: GameEvent = { type: "damage", sourceId: null, targetId: "u1", amount: 1, combat: false };
+      const view = baseView({
+        you: emptySide("p1", { units: [unit("p1", { instanceId: "u1", position: "DEF" }), null, null, null, null] }),
+        opponent: emptySide("p2", { hand: { count: 0 } }),
+      });
+      const { rerender } = render(<Game view={withEvents(view, START)} legal={[]} onAction={() => {}} />);
+      rerender(<Game view={withEvents(view, [...START, HIT])} legal={[]} onAction={() => {}} />);
+      const card = screen.getByTestId("card-u1");
+      expect(card).toHaveAttribute("data-animating", "damage");
+      expect(card).toHaveAttribute("data-position", "DEF");
+      expect(animationNameFor('[data-animating="damage"]')).toBe("jk-damage-shake");
+      const shake = transformsOf("jk-damage-shake");
+      expect(shake.length).toBeGreaterThan(1);
+      for (const at of shake) {
+        // The shake is still there, ahead of the turn, in screen space: side to side.
+        expect(at).toMatch(/^translateX\(/);
+        expect(at.endsWith(` ${TURN}`), at).toBe(true);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("#6277 the DEF turn the entries carry is the card's resting transform", () => {
+    const declared = /\.card\[data-position="DEF"\]\s*\{([^}]*)\}/.exec(sheet)?.[1] ?? "";
+    // No `\s*` before the capture (#4009).
+    const turn = /--def-turn:([^;]+);/.exec(declared)?.[1]?.trim();
+    expect(turn, "animations.css sets --def-turn on a DEF card").toBeDefined();
+    expect(turn).toBe(renderUnit("DEF").style.transform);
+    cleanup();
+    expect(renderUnit("ATK").style.transform).toBe("");
+    // Not inherited, so nothing inside a turned card (a popping keyword icon) turns a second time;
+    // "*", so `--def-scale`'s container units stay tokens until the card's own transform reads them.
+    expect(sheet).toMatch(/@property --def-turn \{ syntax: "\*"; inherits: false; \}/);
+  });
+
+  it("#6277 every card entry but the exempt carries the Defense Position turn", () => {
+    const checked = new Set<string>();
+    const exempted = new Set<string>();
+    for (const { type, animation } of rootEntryRules()) {
+      if (!playsOnAUnit(type)) continue;
+      const stops = transformsOf(animation);
+      if (stops.length === 0) continue;
+      if (type in EXEMPT) {
+        exempted.add(type);
+        continue;
+      }
+      checked.add(animation);
+      const motions = stops.map((at) => {
+        expect(at.endsWith(` ${TURN}`), `${animation} (${type}): ${at}`).toBe(true);
+        return at.slice(0, -TURN.length - 1);
+      });
+      // Every stop names the same functions ahead of the turn, so each is paired with its own and the
+      // turn's rotate is never paired with the motion's.
+      for (const at of motions) {
+        expect(functionsOf(at), `${animation}'s stops pair up`).toEqual(functionsOf(motions[0] ?? ""));
+      }
+    }
+    expect(checked).toContain("jk-damage-shake");
+    expect(checked).toContain("jk-dissolve");
+    expect(checked).toContain("jk-lunge");
+    // Each exemption is one the sheet still plays, so the list never outlives its reason.
+    expect([...exempted].sort()).toEqual(Object.keys(EXEMPT).sort());
+    // The switch writes both ends itself and never reads the turn.
+    for (const name of ["jk-rotate-def", "jk-rotate-atk", "jk-rotate-def-giga", "jk-rotate-atk-giga"]) {
+      for (const at of transformsOf(name)) expect(at).not.toContain("--def-turn");
+    }
   });
 });
 
