@@ -10,6 +10,7 @@ pub mod cosmetics_fit;
 pub mod export_records;
 pub mod import_dev_records;
 pub mod invite_clusters;
+pub mod match_export;
 pub mod mint_code;
 pub mod moderate;
 pub mod season_start;

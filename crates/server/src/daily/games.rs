@@ -29,9 +29,8 @@ use jackioh_shared::host::daily::{
 use crate::actor::checkpoint::{self, CheckpointBody};
 use crate::actor::contracts::{RecordResultInput, VoidMatchInput};
 use crate::actor::engine::{self, EngineState, Pinned};
-use crate::actor::match_actor::last_boards_of;
 use crate::actor::protocol::{client_nonce, parse_action_body};
-use crate::actor::registry::{Prepared, dealt_for, panic_text, pinned_for, prepare_match};
+use crate::actor::registry::{Prepared, panic_text, pinned_for, prepare_match, stored_fold_args};
 use crate::actor::telemetry::Recorder;
 use crate::api::collection::caller_profile;
 use crate::api::http::{ApiError, ApiResult, Req, bad_request, json as json_response, now_ms, ok, to_json};
@@ -157,15 +156,10 @@ async fn fold_stored(app: &Arc<App>, stored: Stored) -> Result<Loaded, ApiError>
     let match_id = match_row.id.as_str();
     // R388, R767000, R3727005: the catalog the game started on.
     let pinned = pinned_for(&match_row);
-    let (last_boards, glitch_boards) = last_boards_of(&match_row);
-    let args = engine::fold_args(
-        &match_row.seed,
-        &match_row.decks,
+    let args = stored_fold_args(
+        &match_row,
         log.iter().map(|row| row.action.clone()).collect(),
-        last_boards,
-        glitch_boards,
-        dealt_for(Some(daily.mode)),
-        match_row.win_rates.clone(),
+        Some(daily.mode),
     );
     let (row, rows) = (match_row.clone(), log.clone());
     // #1035: off the runtime, as a rebuild folds. #1169: from a passing checkpoint, else the log.
