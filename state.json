@@ -7026,10 +7026,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-8",
+        "built_by": "claude-6",
         "rejections": [],
         "reviews": [],
-        "sha": "18d1e2ad8097c9b4e56ac33a8944c7e12040abc8",
+        "sha": "c67e8f445e221a93b09c33666531cb31ca962605",
         "tiers": {}
       }
     },
