@@ -3762,7 +3762,7 @@
       "question": "How should the AI value a just-played Phantom Shipyard, given that its fuse and launch prices come from one random piece each decision?",
       "queued_at": "2026-12-10T12:42:03Z",
       "requested_by": "squishy-squooby",
-      "run_id": "pending:87a33bd7-1796906602",
+      "run_id": "48548647176",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
