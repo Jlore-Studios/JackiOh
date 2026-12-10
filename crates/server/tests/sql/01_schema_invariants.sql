@@ -1605,7 +1605,7 @@ insert into auth.users (id, email, email_confirmed_at)
   select gen_random_uuid(), format('check-28-%s@example.test', n), now() from generate_series(1, 2) as n;
 insert into public.matches (id, status, seed, p1_profile_id, p2_profile_id, p1_deck, p2_deck,
                             catalog_version, ceiling_at, started_at, ended_at)
-  select gen_random_uuid(), case when n <= 20 then 'live' else 'over' end, 'c28-' || n,
+  select gen_random_uuid(), case when n <= 20 then 'live' else 'over' end, convert_to('c28-' || n, 'UTF8'),
          (select id from auth.users where email = 'check-28-1@example.test'),
          (select id from auth.users where email = 'check-28-2@example.test'),
          '[]', '[]', 'core-1', now(), now(), case when n <= 20 then null else now() end
@@ -1617,7 +1617,7 @@ insert into public.daily_games (match_id, p1_profile_id, p2_profile_id, mode, pe
   select m.id, m.p1_profile_id, m.p2_profile_id, 'bo1', 1, '{}', '{}',
          case when n between 11 and 20 then 2000 + n end, 500 + n,
          case when n between 11 and 20 then null else 600 + n end
-    from (select m.*, split_part(m.seed, '-', 2)::integer as n from public.matches m
+    from (select m.*, split_part(encode(m.seed, 'escape'), '-', 2)::integer as n from public.matches m
            where m.seed like 'c28-%') m
    where n <= 2010;
 analyze public.matches;
@@ -1710,7 +1710,7 @@ insert into auth.users (id, email, email_confirmed_at)
   select gen_random_uuid(), format('check-29-%s@example.test', n), now() from generate_series(1, 30) as n;
 insert into public.matches (id, status, seed, p1_profile_id, p2_profile_id, p1_deck, p2_deck,
                             catalog_version, ceiling_at, started_at, ended_at)
-  select gen_random_uuid(), case when n <= 20 then 'live' else 'over' end, 'c29-' || n, a.id, b.id,
+  select gen_random_uuid(), case when n <= 20 then 'live' else 'over' end, convert_to('c29-' || n, 'UTF8'), a.id, b.id,
          '[]', '[]', 'core-1', now() - make_interval(mins => n), now() - make_interval(mins => n + 60),
          case when n <= 20 then null else now() - make_interval(mins => n) end
     from generate_series(1, 3000) as n

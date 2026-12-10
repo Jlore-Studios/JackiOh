@@ -1431,3 +1431,10 @@ pub const PUSH_SERVICE_HOSTS: [&str; 5] = [
     "push.apple.com",
     "notify.windows.com",
 ];
+
+// #5717: a live game's seed and checkpoints, sealed at rest (`seal.rs`, R5717000)
+
+/// `ENGINE_SECRET_KEY`: an AES-256 key.
+pub const ENGINE_KEY_BYTES: usize = 32;
+/// A sealed value's key id (`seal::key_id`); a clash between held keys is refused.
+pub const SEALED_KEY_ID_BYTES: usize = 4;

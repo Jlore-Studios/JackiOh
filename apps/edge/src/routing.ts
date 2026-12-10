@@ -444,6 +444,9 @@ export const SERVER_SECRETS = [
   "PLAYER_RESEND_API_KEY",
   "VAPID_PRIVATE_KEY",
   "VAPID_PUBLIC_KEY",
+  // #5717: the key seeds are sealed under (required), and a rotation's old keys.
+  "ENGINE_SECRET_KEY",
+  "ENGINE_SECRET_KEYS_OLD",
 ] as const;
 
 export type ServerSetting = (typeof SERVER_VARS)[number] | (typeof SERVER_SECRETS)[number];
