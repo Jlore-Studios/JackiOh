@@ -15006,16 +15006,30 @@
         ],
         "builder": "claude",
         "built_by": "claude-7",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/admin/README.md",
+            "apps/admin/src/api.test.ts",
+            "apps/admin/src/api.ts",
+            "apps/admin/src/tabs.test.ts",
+            "apps/admin/src/test/canned.ts",
+            "apps/admin/src/testids.ts",
+            "apps/admin/src/types.ts"
+          ],
+          "from": "415c5f371532ecb451d291f816a9846c68563536",
+          "main": "448451bc55cb8f3e7c5df3cdfc354624b33fb367"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-7",
-            "run": "48545000160",
+            "run": "48573136372",
             "tier": "strong"
           }
         ],
-        "sha": "415c5f371532ecb451d291f816a9846c68563536",
+        "sha": "b5fb97d344d0713cd7a5791793343bfe73b9e120",
         "tiers": {
           "claude": "strong"
         }
