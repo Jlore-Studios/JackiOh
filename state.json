@@ -10394,9 +10394,10 @@
       "started_at": "2026-12-10T00:14:53Z",
       "stop_requested": false,
       "strike_log": [
-        "CI still failed after 1 fix(es)"
+        "CI still failed after 1 fix(es)",
+        "CI still failed after 2 fix(es)"
       ],
-      "strikes": 1,
+      "strikes": 2,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 3
