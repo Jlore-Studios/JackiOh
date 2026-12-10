@@ -6292,30 +6292,16 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6363,
-          6368,
+          6408,
           6388
         ],
         "building": [
-          6368,
           6388
         ],
         "ends": "2026-12-10T19:59:44Z",
         "paths": [
-          "crates/server/src/api/admin.rs",
-          "crates/server/src/app.rs",
-          "crates/server/src/config.rs",
-          "crates/server/tests/api/admin.rs",
-          "apps/edge/src/serverRoutes.ts",
-          "crates/server/README.md",
           "docs/v0.3.0/SURFACE.md",
-          "spec/14-economy.md",
-          "apps/admin/src/api.ts",
-          "apps/admin/src/api.test.ts",
-          "apps/admin/src/types.ts",
-          "apps/admin/src/testids.ts",
-          "apps/admin/src/test/canned.ts",
-          "apps/admin/README.md"
+          "crates/server/README.md"
         ],
         "since": "2026-12-10T17:59:44Z"
       },
