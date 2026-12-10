@@ -40789,7 +40789,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6399": {
+        "at": "2026-12-10T19:06:27Z",
+        "why": "Confirmed: LinkedAccounts.tsx:88,90,111,122,127 store already-translated text and draw it raw at :215,:220, and both notices have zh-CN entries (zh-CN.json:714-715). The lint must land after #6391, since LobbyPanel.tsx:90,99 would otherwise fail it."
+      }
+    },
     "auto_approved": [
       "2026-12-09T16:34:48Z",
       "2026-12-09T16:49:16Z",
