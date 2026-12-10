@@ -6331,16 +6331,30 @@
       "file_wait": {
         "behind": [
           6306,
+          6023,
           6335
         ],
         "building": [
+          6023,
           6335
         ],
         "ends": "2026-12-10T09:38:19Z",
         "paths": [
           "crates/server/tests/store/mod.rs",
           "crates/server/README.md",
-          "docs/v0.3.0/SURFACE.md"
+          "crates/server/src/api/admin.rs",
+          "crates/server/src/app.rs",
+          "crates/server/tests/api/admin.rs",
+          "crates/server/tests/store/contract.rs",
+          "apps/edge/src/serverRoutes.ts",
+          "docs/v0.3.0/SURFACE.md",
+          "spec/14-economy.md",
+          "apps/admin/src/api.ts",
+          "apps/admin/src/api.test.ts",
+          "apps/admin/src/types.ts",
+          "apps/admin/src/testids.ts",
+          "apps/admin/src/tabs.test.ts",
+          "apps/admin/README.md"
         ],
         "since": "2026-12-10T07:38:19Z"
       },
