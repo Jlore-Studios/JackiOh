@@ -15235,7 +15235,8 @@
     "6383": {
       "owner": "muse-1",
       "owner_since": "2026-12-10T15:10:09Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6384": {
       "owner": "muse-1",
@@ -39690,13 +39691,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-29T08:02:41Z",
-        "number": 5415,
-        "title": "Patch: a Legendary's sting stays quiet in a hidden tab, as every other sound effect does, and stops when the board leaves",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-29T08:13:32Z",
         "number": 5417,
         "title": "Patch: a Conquest game's id reaches its players only once both can join it, and its start outlives the pick that began it",
@@ -41126,6 +41120,13 @@
         "at": "2026-12-10T15:10:22Z",
         "number": 6382,
         "title": "Patch: Duos gate games keep the AI team's per-decision reasons",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T15:10:32Z",
+        "number": 6383,
+        "title": "Patch: Silly Silas played for the opponent under lasting GIGA fits four zones before it fizzles",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
