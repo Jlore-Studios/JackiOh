@@ -11660,6 +11660,13 @@
         "sha": "1d10b4b0be44118b539360b11d33a8c028d1dae2",
         "tiers": {}
       }
+    },
+    "6306": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-10T02:47:41Z",
+      "issue": 6295,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
