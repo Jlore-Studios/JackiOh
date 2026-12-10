@@ -12400,7 +12400,8 @@
     "6320": {
       "owner": "muse-2",
       "owner_since": "2026-12-10T06:00:22Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -36677,13 +36678,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-28T00:42:43Z",
-        "number": 5228,
-        "title": "Patch: the AI counts a hero's Armor wearing down hit by hit when it reckons a board's coming damage",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-28T00:42:51Z",
         "number": 5229,
         "title": "Patch: the AI counts the Burn and Toxic a hit adds on top of its damage, as it already counts a hit that turns into Burn",
@@ -38115,6 +38109,13 @@
         "title": "Patch: the fuzz holds swept attacks to their forecast, as it already does plain ones",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-10T06:00:30Z",
+        "number": 6320,
+        "title": "Patch: refresh-weights --write brings its own comments up to date",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
