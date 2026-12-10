@@ -35285,6 +35285,10 @@
       "6300": {
         "at": "2026-12-10T02:59:00Z",
         "why": "Confirmed: starship_zone's Locked fallback (starship.rs:187-191) takes any takes_move zone, and takes_move (zones.rs:450-453) has no hole check, while open_starship_zone skips the hole (starship.rs:361-362); STARSHIP_LANE_ORDER starts at lane 3 = BLACK_HOLE_LANE (config.rs:2332, 2409)."
+      },
+      "6301": {
+        "at": "2026-12-10T02:59:03Z",
+        "why": "Confirmed: catalog.json has 242 tokens, 227 without Infinite Assault, and Stinkyscape+ has 49 (17 defined plus 32 shared, census.rs:208-245). Yet spec/01-overview.md:3 says 217, and 07-tokens.md:3 and :164 say thirty-nine and twenty-two. No test reads these totals. Keep the new test to these two sentences."
       }
     },
     "auto_approved": [
