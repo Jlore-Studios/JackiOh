@@ -15207,12 +15207,13 @@
     "what": "revise #6362 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-10T13:25:21Z",
+    "at": "2026-12-10T13:33:29Z",
     "notes": [
-      "#6363: `db (store contract)` red in CI run 48544750395; its other early jobs have until 2026-12-10T13:26:39Z to report",
-      "#6362: `rust (test tools, wasm 3/4)` red in CI run 48544583258; its other early jobs have until 2026-12-10T13:26:58Z to report",
-      "delivered review #6358 on muse-1 (run 48553120886): approved",
-      "runner gate: started 0 of 4 waiting run(s); 4 wait for room (60 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#6362 no longer waits its turn",
+      "delivered review #6355 on claude-3 (run 48554559259): approved",
+      "started revise #6362 on muse-4 (run 48558169437)",
+      "nothing more to start: nothing is queued",
+      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (43 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -15918,7 +15919,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T13:25:21Z",
+  "loop_tick": "2026-12-10T13:33:29Z",
   "machine_disk": {
     "issue": null,
     "reading": {
