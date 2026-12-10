@@ -16639,6 +16639,13 @@
     "6402": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T19:39:19Z",
+        "difficulty": "hard",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "The AI line decides it because the change edits crates/ai/src/config.rs activation_line_def_ids governing the AI search beam."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
