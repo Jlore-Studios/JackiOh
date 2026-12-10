@@ -35,7 +35,7 @@ func OpenSuggestionCount(ctx *hctx.Context) int {
 // `note_idle`), and fewer than `suggestions.max_open` suggestions await a verdict.
 //
 // Several run at once (#4026), one an area of `suggestions.areas`: one more starts while an area is free. How
-// many a survey asks for is then what its subscription's excess compute holds (`SurveyCount`, #PRNUM): the
+// many a survey asks for is then what its subscription's excess compute holds (`SurveyCount`, #6293): the
 // bot makes suggestions for as long as lanes stand idle, with no cap on how many in all.
 func SuggestionsDue(ctx *hctx.Context, state *pyjson.Object, force bool /* = False */, spare int) int {
 	cfg := ctx.Cfg
@@ -86,7 +86,7 @@ func NoteIdle(ctx *hctx.Context, idle bool) {
 }
 
 // SuggestionPlan is plan.suggestion_plan: claim a survey, on a spare lane (#4026) and the next free area, for
-// as many suggestions as its subscription's excess compute holds (`SurveyCount`, #PRNUM). `queued` is whether
+// as many suggestions as its subscription's excess compute holds (`SurveyCount`, #6293). `queued` is whether
 // the queue holds work the planner may start (`Queued`).
 func SuggestionPlan(ctx *hctx.Context, lanes *Lanes, force bool, quietOK string /* = "" */, queued bool) *pyjson.Object {
 	cfg := ctx.Cfg

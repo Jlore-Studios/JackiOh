@@ -27,7 +27,7 @@ owns the merge and gets a red check or merge-queue failure first. Opus on anothe
 spot-checks every 5th merged medium or hard change, blocking nothing ([The after-merge
 spot-check](#the-after-merge-spot-check)). With nothing to do, it proposes improvements as issues,
 for as long as lanes stand idle and their windows have room no work would use, with no cap on how
-many in all (#PRNUM).
+many in all (#6293).
 
 Model sessions run on the AWS machine, each subscription a Linux user with its own runner
 ([`archive/aws-machine/`](archive/aws-machine/README.md)); everything holding a GitHub write token runs on GitHub's
@@ -1331,7 +1331,7 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
    with a runner free and nothing queued they can start), it runs suggestion surveys, each on one
    area of `suggestions.areas` (`rules`, `ai`, `server`, `client`, `tests`) no running survey holds;
    its `suggest.running` record holds lane −slot until delivery or housekeeping ends it. Nothing caps
-   how many suggestions it makes in all (#PRNUM): it goes on while lanes stand spare, and since an
+   how many suggestions it makes in all (#6293): it goes on while lanes stand spare, and since an
    approved suggestion joins the queue, which the planner hands out before any survey, it can never
    suggest faster than the lanes build. `suggestions.max_open` (20) only pauses surveys while that
    many suggestions await a verdict (open with `bot:suggestion`: an approved one loses the label, a
@@ -1751,7 +1751,7 @@ rule over sessions needs `SuggestMinSessions` (4). Windows are 14 days (`Suggest
 | `last_hour` is being wasted | `last_hour` | in 3 sessions its last hour lifted the cap with work queued, no run, under a point used | `LastHourWastedSessions` |
 | `hold_minutes` needs moving | `hold_minutes` (config.json) | over 4+ holds, the median outlasted a handoff's median wait, or over half ran out; 5-minute steps | `HoldMinHolds`, `HoldRanOutShare`, `HoldStep` |
 | the plan load may move | `roles` | a medium subscription hit its weekly cap before day 6 in 2 weeks (plans to Opus), or left 50% unused (plans to it) | `PlanLoadDay`, `PlanLoadWeeks`, `PlanLoadSpare` |
-| a run's cost has moved | `run_costs.<role>.<difficulty>` | 10+ uncut runs alone on their account whose 75th-percentile 5-hour share is 5 points off (#5337); none for a survey while `suggest.each` prices its suggestions, since the runs do not record how many each asked for (#PRNUM) | `RunCostMinRuns`, `RunCostPercentile`, `RunCostStepPoints` |
+| a run's cost has moved | `run_costs.<role>.<difficulty>` | 10+ uncut runs alone on their account whose 75th-percentile 5-hour share is 5 points off (#5337); none for a survey while `suggest.each` prices its suggestions, since the runs do not record how many each asked for (#6293) | `RunCostMinRuns`, `RunCostPercentile`, `RunCostStepPoints` |
 
 **Under GitHub's limit.** The body stays under `dashboard.MaxBody` (65,000): it shrinks in named
 steps (`usage.Shrinks`), said under its title, coarsening the hourly then the daily charts, then

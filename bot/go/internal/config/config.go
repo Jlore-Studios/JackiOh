@@ -611,10 +611,10 @@ type Config struct {
 	SuggestionsEnabled bool
 	// SuggestionsMaxOpen: no survey starts while this many suggestions are open (`bot:suggestion`), which
 	// are only those awaiting the judge's or a person's verdict, since an approved one leaves the label and a
-	// rejected one closes (#PRNUM). It guards against a judge that has stopped answering; it does not cap how
+	// rejected one closes (#6293). It guards against a judge that has stopped answering; it does not cap how
 	// many suggestions the bot makes. 0: no guard.
 	SuggestionsMaxOpen int
-	// SuggestionsPerSurvey: the most suggestions one survey asks for (#PRNUM); a survey off
+	// SuggestionsPerSurvey: the most suggestions one survey asks for (#6293); a survey off
 	// `suggestions.survey_on` asks for as many of these as its window's excess holds (`providers.SurveyRoom`).
 	SuggestionsPerSurvey int
 	// SuggestionsIdleMinutes: a survey is due once the excess compute has stood at

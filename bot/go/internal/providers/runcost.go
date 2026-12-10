@@ -183,7 +183,7 @@ func FitsAt(provider *Provider, entry *pyjson.Object, at time.Time, zoneName str
 var WeekPaceSlack = 0.05
 
 // SurveyRoom is how many suggestions a survey on `provider` may ask for on its excess compute now, at
-// most `most`, and why it may not run at all when that is 0 (#5337, #PRNUM): what no work would use.
+// most `most`, and why it may not run at all when that is 0 (#5337, #6293): what no work would use.
 // The 5-hour window must hold the survey (`suggest.any`, plus `suggest.each` for every suggestion it asks
 // for) and then `reserve` of the dearest run work could still need before the reset (`RunCosts.Dearest`);
 // weekly usage, where read, must be at or under the week's even pace (plus `WeekPaceSlack`). Near the
@@ -191,7 +191,7 @@ var WeekPaceSlack = 0.05
 // the caller's: a survey runs only on a lane nothing queued can take (`plan.Spare`).
 //
 // `reserve` is the share of that dearest run the window keeps free (`suggestions.work_reserve`, #5841): 1
-// keeps all of it, 0 none. The caller passes 0 when nothing queued could come to the window (#PRNUM).
+// keeps all of it, 0 none. The caller passes 0 when nothing queued could come to the window (#6293).
 func SurveyRoom(provider *Provider, entry *pyjson.Object, at time.Time, zoneName string, costs *RunCosts,
 	reserve float64, most int) (int, string) {
 	survey, ok := costs.Of(provider, "suggest", RunCostAny)
@@ -275,7 +275,7 @@ func runCosts(raw any, where string) *RunCosts {
 		}
 		keys := runCostKeys
 		if role == "suggest" {
-			keys = append(slices.Clone(runCostKeys), RunCostEach) // what one more suggestion adds (#PRNUM)
+			keys = append(slices.Clone(runCostKeys), RunCostEach) // what one more suggestion adds (#6293)
 		}
 		if unknown := unknownKeys(byDifficulty, keys); len(unknown) > 0 {
 			configError("%s.%s: unknown keys %s", where, role, strings.Join(unknown, ", "))

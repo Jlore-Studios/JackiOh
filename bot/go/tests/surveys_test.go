@@ -1,6 +1,6 @@
 // #4026: a suggestion survey runs on a spare lane, on a subscription inside its
 // `start_headroom`, a strong seat's first; and several run at once, one an area of
-// `suggestions.areas`, each asking for what its window holds (#PRNUM).
+// `suggestions.areas`, each asking for what its window holds (#6293).
 package tests
 
 import (
@@ -108,7 +108,7 @@ func TestSurveys_SeveralRunAtOnceEachOnItsOwnArea(t *testing.T) {
 	assertIn(t, "a suggestion survey of `client`", strings.Join(status.RunningLines(ctx, state, live), "\n"))
 }
 
-// #PRNUM: `suggestions.max_open` pauses surveys only while that many suggestions await a verdict; it
+// #6293: `suggestions.max_open` pauses surveys only while that many suggestions await a verdict; it
 // shares nothing out. With 16 awaiting, four surveys each ask for 4, though they may open 16 more between
 // them; with 20 awaiting no more start; an approved one (its label gone) or a closed one counts for nothing.
 func TestSurveys_MaxOpenPausesSurveysOnlyWhileVerdictsWait(t *testing.T) {

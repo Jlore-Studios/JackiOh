@@ -37,7 +37,7 @@ func TestDeclined_QueuedWorkThatWaitsForAnotherSubscriptionNoLongerStopsASurvey(
 	// start, so its lanes are spare (its four and the two it fills while gpt and agy are off),
 	// though the queue is not empty. Muse is in `suggestions.survey_on` (#5841), so it surveys on its
 	// medium seat without the excess-compute rule (#5337). Six spare lanes start a survey in each of
-	// the five areas (#4026), and Muse asks for `suggestions.per_survey` (4) whatever its window (#PRNUM).
+	// the five areas (#4026), and Muse asks for `suggestions.per_survey` (4) whatever its window (#6293).
 	h := ratingDayHarness(t, "muse")
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild, "difficulty:hard"}})
 	look := plan.Peek_(h.ctx, false, nil, "auto")

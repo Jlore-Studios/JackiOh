@@ -544,7 +544,7 @@ func SuggestRunCosts(ctx *hctx.Context, f *Facts) []*Suggestion {
 	for _, role := range providers.RunCostRoles {
 		byDifficulty := costs.Costs[role]
 		if _, split := byDifficulty[providers.RunCostEach]; split {
-			continue // a survey priced by its suggestions (#PRNUM): the runs do not say how many each asked for
+			continue // a survey priced by its suggestions (#6293): the runs do not say how many each asked for
 		}
 		for _, difficulty := range []string{"medium", "hard", providers.RunCostAny} {
 			cost, ok := byDifficulty[difficulty]

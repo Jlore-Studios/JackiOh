@@ -340,7 +340,7 @@ func TestFlow_EitherQueueLabelOnEitherKindOfThread(t *testing.T) {
 }
 
 // Surveys go on while lanes stand spare, each asking for `suggestions.per_survey` (4) where the window
-// holds them, until `suggestions.max_open` (20) suggestions await a verdict (#PRNUM): with 19 awaiting, one
+// holds them, until `suggestions.max_open` (20) suggestions await a verdict (#6293): with 19 awaiting, one
 // more survey still asks for 4; with 20, none starts unless forced.
 func TestFlow_SuggestionsWhenIdleUntilTheJudgeFallsBehind(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
@@ -728,7 +728,7 @@ func TestFlow_ARevisionTheReviewerRejectsGoesToItsFinal(t *testing.T) {
 }
 
 // A survey opens what it asked for (`suggestions.per_survey`, 10 here), however many already await a
-// verdict (#PRNUM): with 19 open and 11 ideas found, it opens 10.
+// verdict (#6293): with 19 open and 11 ideas found, it opens 10.
 func TestFlow_SuggestionsOpenWhatTheSurveyAskedFor(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Overrides: oneSurvey()})
 	for n := 20; n < 20+h.ctx.Cfg.SuggestionsMaxOpen-1; n++ {

@@ -114,7 +114,7 @@ func ExcessSection(ctx *hctx.Context, state *pyjson.Object, explained *waiting.E
 		table = append(table, "", fmt.Sprintf("<sub>With %d or more spare, the bot runs a suggestion "+
 			"survey (`suggestions.spare_lanes`) on a spare lane, up to %d at once, one an area "+
 			"(`suggestions.areas`, #4026), each asking for up to %d (`suggestions.per_survey`), for as long "+
-			"as lanes stand spare, with no cap on how many in all (#PRNUM).%s%s</sub>",
+			"as lanes stand spare, with no cap on how many in all (#6293).%s%s</sub>",
 			cfg.SuggestionsSpareLanes, plan.MaxSurveys(cfg), cfg.SuggestionsPerSurvey,
 			awaiting(cfg, openSuggestions(issues)), surveysNow(ctx, state, spare, QueuedIn(explained))))
 	}
@@ -140,7 +140,7 @@ func SurveyHere(ctx *hctx.Context, state *pyjson.Object, p *providers.Provider, 
 }
 
 // QueuedIn is whether the queue holds work the planner may start at all, not on hold (`plan.Queued`): only
-// such work reserves room a survey may not take (#PRNUM).
+// such work reserves room a survey may not take (#6293).
 func QueuedIn(explained *waiting.Explained) bool {
 	for _, row := range explained.Rows {
 		if !row.Held {
@@ -150,7 +150,7 @@ func QueuedIn(explained *waiting.Explained) bool {
 	return false
 }
 
-// awaiting is the survey note's word on `suggestions.max_open` (#PRNUM): the open suggestions are those
+// awaiting is the survey note's word on `suggestions.max_open` (#6293): the open suggestions are those
 // awaiting a verdict, and that many pause the surveys.
 func awaiting(cfg *config.Config, open int) string {
 	if cfg.SuggestionsMaxOpen <= 0 {

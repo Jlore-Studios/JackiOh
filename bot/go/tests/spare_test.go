@@ -103,7 +103,7 @@ func TestSpare_AFillInsLanesCountOnceAndTheBoxesTakeMediumWork(t *testing.T) {
 }
 
 // A survey starts at `suggestions.spare_lanes` (1) spare lane, whatever the excess compute
-// (#3740; it waited for 3 from #3659), and asks for up to `suggestions.per_survey` (4, #PRNUM): with
+// (#3740; it waited for 3 from #3659), and asks for up to `suggestions.per_survey` (4, #6293): with
 // claude-1's two alone it starts once a tick has seen them (`suggestions.idle_minutes` is 0),
 // and with none spare never.
 func TestSpare_ASurveyStartsAtOneSpareLane(t *testing.T) {
@@ -212,7 +212,7 @@ func TestSpare_TheStatusIssueOpensWithTheExcessCompute(t *testing.T) {
 	assertIn(t, "With 1 or more spare, the bot runs a suggestion survey (`suggestions.spare_lanes`) "+
 		"on a spare lane, up to 5 at once, one an area (`suggestions.areas`, #4026), each asking for up to 4 "+
 		"(`suggestions.per_survey`), for as long as lanes stand spare, with no cap on how many in all "+
-		"(#PRNUM). Surveys pause while 20 await a verdict (`suggestions.max_open`; `bot:suggestion`: 1 open "+
+		"(#6293). Surveys pause while 20 await a verdict (`suggestions.max_open`; `bot:suggestion`: 1 open "+
 		"now).", section)
 
 	day := testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Day,

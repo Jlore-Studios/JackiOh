@@ -51,7 +51,7 @@ func (x *Deliverer) Suggestions() {
 		asks.React(x.GH, settled, asks.Done)
 	}
 	found := objList(x.Result.Get("suggestions"))
-	// It opens what it was asked for (#PRNUM): the plan sized the survey to the compute it had, and
+	// It opens what it was asked for (#6293): the plan sized the survey to the compute it had, and
 	// `suggestions.max_open` holds the next survey back, never what this one found.
 	room := max(1, x.Plan.Int("count"))
 	made := []any{}

@@ -779,7 +779,7 @@ func SurveyExcess(ctx *hctx.Context, state *pyjson.Object, provider *providers.P
 	return why
 }
 
-// SurveyCount is how many suggestions, at most `most`, a survey on `provider` may ask for (#PRNUM): what its
+// SurveyCount is how many suggestions, at most `most`, a survey on `provider` may ask for (#6293): what its
 // 5-hour window's excess holds (`providers.SurveyRoom`, by `run_costs`), keeping `suggestions.work_reserve`
 // of the dearest run free only while something is `queued` that could still come to it; on a spare lane
 // nothing queued can start now, and work held for a person (`human`, a blocker) reserves nothing. A
@@ -809,7 +809,7 @@ func surveyRoom(ctx *hctx.Context, state *pyjson.Object, provider *providers.Pro
 
 // Queued is whether the queue holds work the planner may start at all (`queue.Candidates`): not on hold
 // (`human`, `tracking`, waiting for another issue). Only such work reserves room a survey may not take
-// (`SurveyCount`, #PRNUM).
+// (`SurveyCount`, #6293).
 func Queued(q []*queue.Candidate) bool {
 	return len(q) > 0
 }

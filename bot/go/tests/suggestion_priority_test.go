@@ -46,7 +46,7 @@ func suggestionPriorityOpened(h *flowHarness) map[string]*pyjson.Object {
 }
 
 // oneSurvey is config.json's `suggestions` with no areas (#4026): one survey at a time, of the
-// whole repository, asking for up to 10 (`suggestions.per_survey`, #PRNUM).
+// whole repository, asking for up to 10 (`suggestions.per_survey`, #6293).
 func oneSurvey() *pyjson.Object {
 	return pyjson.New("suggestions", testsupport.RawConfig().Obj("suggestions").Copy().Set("areas", []any{}).
 		Set("per_survey", 10))

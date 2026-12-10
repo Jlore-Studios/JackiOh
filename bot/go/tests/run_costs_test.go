@@ -2,7 +2,7 @@
 // what it spends before the reset, an item whose owner's window cannot waits for it near the
 // reset, and a survey runs on excess compute alone: a strong seat, a window that holds it and,
 // while work that may start is queued, the dearest run that work could still need, and a week on
-// pace. It asks for as many suggestions as that room holds (#PRNUM).
+// pace. It asks for as many suggestions as that room holds (#6293).
 package tests
 
 import (
@@ -91,7 +91,7 @@ func TestRunCosts_ABadTableIsRefused(t *testing.T) {
 		{pyjson.New("cli", "claude", "plan", pyjson.New("easy", pyjson.New("share", 0.1, "minutes", 5))), "unknown keys easy"},
 		{pyjson.New("cli", "claude", "plan", pyjson.New("hard", pyjson.New("share", 1.5, "minutes", 5))), "outside"},
 		{pyjson.New("cli", "claude", "plan", pyjson.New("hard", pyjson.New("share", 0.2, "minutes", 0))), "minutes"},
-		// Only a survey is priced by its suggestions (#PRNUM).
+		// Only a survey is priced by its suggestions (#6293).
 		{pyjson.New("cli", "claude", "plan", pyjson.New("each", pyjson.New("share", 0.1, "minutes", 5))), "unknown keys each"},
 	} {
 		raw := testsupport.RawProviders()
@@ -181,7 +181,7 @@ func TestRunCosts_ASurveyRunsOnExcessComputeAlone(t *testing.T) {
 		[]any{"suggest", "claude-3", 1})
 }
 
-// #PRNUM: a survey asks for as many suggestions as its window's excess holds, at most
+// #6293: a survey asks for as many suggestions as its window's excess holds, at most
 // `suggestions.per_survey` (4): with 90 minutes to go, a window 30% spent holds 4 (the survey's 25% and
 // 7% each), 60% spent 2, 65% one and 70% none. A window with 40% left once held no survey at all, when
 // one was priced at a flat 47%.
@@ -205,7 +205,7 @@ func TestRunCosts_ASurveyAsksForWhatItsWindowHolds(t *testing.T) {
 	assertEqual(t, []any{planned.Get("action"), planned.Get("count")}, []any{"suggest", 2})
 }
 
-// #PRNUM: work on hold (`human`) waits for a person, not for a window, so it reserves nothing a survey
+// #6293: work on hold (`human`) waits for a person, not for a window, so it reserves nothing a survey
 // may not take: every account at 50%, a survey of 3, where work that may start would leave it 2.
 func TestRunCosts_HeldWorkReservesNothing(t *testing.T) {
 	ctx := spareNight(20, 6)
@@ -284,7 +284,7 @@ func TestRunCosts_TheQueueSaysWhenAWindowWillHoldIt(t *testing.T) {
 	assertIn(t, "first free `claude-4` at "+plan.Clock(ctx, ctx.Now().Add(40*time.Minute)), explained.Rows[0].Waiting)
 }
 
-// #PRNUM: the usage issue suggests no survey cost while `suggest.each` prices its suggestions, since the
+// #6293: the usage issue suggests no survey cost while `suggest.each` prices its suggestions, since the
 // runs do not say how many each asked for: twelve surveys alone at 60% leave `suggest.any` as it is.
 func TestRunCosts_TheUsageIssueLeavesASurveyPricedBySuggestions(t *testing.T) {
 	ctx := testsupport.MakeCtx(fakes.NewFakeGitHub())
@@ -300,7 +300,7 @@ func TestRunCosts_TheUsageIssueLeavesASurveyPricedBySuggestions(t *testing.T) {
 	}
 }
 
-// #PRNUM: a table with no `suggest.each` prices a survey as a whole, as before: one that fits asks for
+// #6293: a table with no `suggest.each` prices a survey as a whole, as before: one that fits asks for
 // all it may, one that does not asks for none.
 func TestRunCosts_ASurveyWithNoPricePerSuggestionAsksForAll(t *testing.T) {
 	ctx := spareNight(20, 6)

@@ -52,7 +52,7 @@ func TestSurveyOn_PlansAtTheSeatsEffortAndBuildsAtBuildEffort(t *testing.T) {
 }
 
 // The committed config: Muse surveys, surveys pause while twenty suggestions await a verdict, one asks for
-// up to four (#PRNUM), and a survey elsewhere keeps half of the dearest run free.
+// up to four (#6293), and a survey elsewhere keeps half of the dearest run free.
 func TestSurveyOn_TheCommittedConfig(t *testing.T) {
 	cfg := config.Load("", map[string]string{})
 	assertEqual(t, cfg.SuggestionsSurveyOn, []string{"muse-1", "muse-2", "muse-3", "muse-4"})
@@ -93,7 +93,7 @@ func TestSurveyOn_WithoutItAStrongSeatSurveysAndOwnsNothing(t *testing.T) {
 }
 
 // `work_reserve` is the share of the dearest run a survey keeps free while work that may start is queued:
-// all of it at 1, half at 0.5, none at 0; with nothing such queued, none whatever it is (#PRNUM).
+// all of it at 1, half at 0.5, none at 0; with nothing such queued, none whatever it is (#6293).
 func TestSurveyOn_TheWorkReserveScalesWhatASurveyKeepsFree(t *testing.T) {
 	for reserve, want := range map[float64]string{1: "about 22% more before the reset, 54% in all",
 		0.5: "about 11% more before the reset, 43% in all"} {
