@@ -11669,20 +11669,15 @@
     "what": "build #6300 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-10T03:16:05Z",
+    "at": "2026-12-10T03:34:07Z",
     "notes": [
-      "delivered plan #6302 on claude-4 (run 48462018162): planned",
-      "delivered plan #6301 on claude-1 (run 48461872168): planned",
-      "delivered plan #6300 on muse-2 (run 48461749892): planned",
-      "delivered plan #6299 on muse-3 (run 48461629615): planned",
-      "delivered review #6303 on claude-1 (run 48461493432): approved",
-      "delivered build #6286 on claude-3 (run 48450799712): built",
-      "started review #6305 on claude-3 (run 48463978111)",
-      "started build #6301 on claude-1 (run 48464104948)",
-      "started build #6302 on claude-4 (run 48464230755)",
-      "started plan #6299 on claude-1 (run 48464341483)",
-      "started plan #6300 on claude-4 (run 48464456958)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is idle, but nothing queued is for it; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6291 behind #6305 (`crates/tools/README.md`), until 22:04 at most; #6298 behind #6301 (being built now) and #6305 (`crates/tools/README.md`, `scripts/ci-scope.sh`, `apps/web/src/net/ci-scope.test.ts`), until 23:05 at most"
+      "delivered plan #6300 on claude-4 (run 48464456958): planned",
+      "delivered plan #6299 on claude-1 (run 48464341483): planned",
+      "delivered review #6289 on muse-4 (run 48448491211): approved",
+      "started build #6300 on claude-4 (run 48465929345)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is idle, but nothing queued is for it; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6291 behind #6305 (`crates/tools/README.md`), until 22:04 at most; #6298 behind #6301 (being built now) and #6305 (`crates/tools/README.md`, `scripts/ci-scope.sh`, `apps/web/src/net/ci-scope.test.ts`), until 23:05 at most; #6299 behind #6301 (being built now) (`spec/07-tokens.md`), until 23:38 at most",
+      "#6303: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (116 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -12386,7 +12381,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T03:16:05Z",
+  "loop_tick": "2026-12-10T03:34:07Z",
   "machine_disk": {
     "issue": null,
     "reading": {
