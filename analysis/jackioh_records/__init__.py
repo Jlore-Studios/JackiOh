@@ -266,10 +266,12 @@ SWEEP_COLUMNS = {
     "errors": "int64",
     "timeouts": "int64",
     "raw_timeouts": "int64",
+    "capped_games": "int64",
     "eval_delta_sum": "float64",
     "eval_delta_count": "int64",
     "eval_delta_mean": "float64",
     "losing_plays": "int64",
+    "winning_plays": "int64",
     "flags": "object",
     "unswept": "bool",
 }
@@ -296,6 +298,8 @@ def _sweep_row(line: dict) -> dict:
         # R977000: the timeouts before the re-timer. A line that predates the field reads 0, as the Rust's
         # `#[serde(default)]` does.
         "raw_timeouts": line.get("rawTimeouts", 0),
+        # R5248000: the games still running at the move cap, also counted in both timeouts; 0 before it.
+        "capped_games": line.get("cappedGames", 0),
         "eval_delta_sum": line["evalDeltaSum"],
         "eval_delta_count": count,
         # The mean change of the AI's evaluation per play; no plays, no mean (not a mean of zero).
@@ -303,6 +307,8 @@ def _sweep_row(line: dict) -> dict:
         # R390: the plays on which the AI lost the game, out of the mean (`selfKill`'s count). A line
         # that predates the field reads 0, as the Rust's `#[serde(default)]` does.
         "losing_plays": line.get("losingPlays", 0),
+        # R390: the plays on which the AI won the game, beside the losing ones; 0 before the field.
+        "winning_plays": line.get("winningPlays", 0),
         "flags": list(line["flags"]),
         "unswept": line["unswept"],
     }
@@ -313,9 +319,11 @@ def load_sweep(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
 
     Columns: card, tier, face (`base` or `radiant`, the face the card was dealt on, #4466; `base` for a line
     with none), games, drawn_games, affordable_turns, playable_turns (the turns the card could be played,
-    R2425000; 0 for a line that predates it), plays, errors, timeouts, raw_timeouts, eval_delta_sum,
-    eval_delta_count, eval_delta_mean (NaN with no plays), losing_plays (the plays on which the AI lost the
-    game, `selfKill`'s count; 0 for a line that predates it), flags (a list of `error`, `timeout`,
+    R2425000; 0 for a line that predates it), plays, errors, timeouts, raw_timeouts, capped_games (the games
+    still running at the move cap, R5248000, counted inside both timeouts), eval_delta_sum, eval_delta_count,
+    eval_delta_mean (NaN with no plays), losing_plays (the plays on which the AI lost the game, `selfKill`'s
+    count), winning_plays (the plays on which it won; both 0 for a line that predates them, as is
+    capped_games, and read by no flag), flags (a list of `error`, `timeout`,
     `neverPlayed`, `selfHarm` and `selfKill`, as the sweep wrote them) and unswept (never once affordable in
     hand: no evidence either way). `timeouts` is what flags a card (after the sweep re-timed each slow
     decision, R977000); `raw_timeouts` is the slow decisions before that re-timing, shown beside it and read

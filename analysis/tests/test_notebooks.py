@@ -227,11 +227,19 @@ def test_the_sweep_notebook_runs_on_a_sweep_with_flags(monkeypatch, flagged_swee
     assert "11 lines: 5 cards at 2 tiers" in text
     assert "6 flagged, 2 unswept" in text
     # Raw timeouts stand beside the counted ones in each table (R977000): the flagged table's and pass 2's headers
-    # read `timeouts raw_timeouts`, and the pass-1 table, the cell's value, holds the column.
-    assert re.search(r"errors\s+timeouts\s+raw_timeouts\s+eval_delta_mean", text)
+    # read `timeouts raw_timeouts`, and the pass-1 table, the cell's value, holds the column. Pass 1's capped games
+    # follow them and its winning plays follow the losing ones (R5248000, R390), in both pass-1 tables.
+    assert re.search(
+        r"errors\s+timeouts\s+raw_timeouts\s+capped_games\s+eval_delta_mean\s+losing_plays\s+winning_plays", text
+    )
     assert re.search(r"plays\s+timeouts\s+raw_timeouts\s+eval_delta_mean", text)
     assert any(
         "raw_timeouts" in output.data["text/plain"] for output in outputs if output.output_type == "execute_result"
+    )
+    assert any(
+        "capped_games" in output.data["text/plain"] and "winning_plays" in output.data["text/plain"]
+        for output in outputs
+        if output.output_type == "execute_result"
     )
     assert "Never affordable at any swept tier (no evidence either way): Guy Att" in text
     assert "faces: base 9, radiant 2" in text

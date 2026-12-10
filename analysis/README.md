@@ -72,9 +72,11 @@ generations = load_generations(".")  # a repository root
 has none), `games`, `drawn_games`, `affordable_turns`, `playable_turns` (the turns the card could be played,
 R2425000; 0 for a line that predates it), `plays`, `errors`, `timeouts` (what flags a card, after the
 sweep re-timed each slow decision, R977000), `raw_timeouts` (the slow decisions before the re-timer, shown beside
-`timeouts` and read by no flag; 0 for a line that predates it), `eval_delta_sum`, `eval_delta_count`,
-`eval_delta_mean` (NaN with no plays), `losing_plays` (the plays on which the AI lost the game, `selfKill`'s
-count; 0 for a line that predates it), `flags` (a list of `error`, `timeout`, `neverPlayed`, `selfHarm` and
+`timeouts` and read by no flag; 0 for a line that predates it), `capped_games` (the games still running at the move
+cap, R5248000, counted inside both timeouts), `eval_delta_sum`, `eval_delta_count`, `eval_delta_mean` (NaN with no
+plays), `losing_plays` (the plays on which the AI lost the game, `selfKill`'s count) and `winning_plays` (the plays
+on which it won; these three read 0 for a line that predates them, and no flag reads `capped_games` or
+`winning_plays`), `flags` (a list of `error`, `timeout`, `neverPlayed`, `selfHarm` and
 `selfKill`) and `unswept`). It skips a pass-2 line, so the files of a whole sweep may be named together, and refuses a card, tier
 and face it has already read.
 

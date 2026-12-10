@@ -444,6 +444,37 @@ def test_load_sweep_reads_playable_turns_and_losing_plays_and_0_for_a_line_witho
     assert sweep.loc[("b", "easy"), "losing_plays"] == 0
 
 
+def test_load_sweep_reads_the_fixtures_capped_games_and_winning_plays_as_0():
+    lines = [json.loads(line) for line in (FIXTURES / "sweep-small.jsonl").read_text(encoding="utf-8").splitlines()]
+    # The fixture's pass-1 lines predate both fields, so every row reads 0 for them.
+    assert not any("cappedGames" in line or "winningPlays" in line for line in lines if "defId" in line)
+    sweep = load_sweep(FIXTURES / "sweep-small.jsonl")
+    for column in ("capped_games", "winning_plays"):
+        assert sweep[column].dtype == "int64" and set(sweep[column]) == {0}
+
+
+def test_load_sweep_reads_capped_games_and_winning_plays_and_0_for_a_line_without_them(tmp_path):
+    path = write_records(
+        tmp_path / "capped.jsonl",
+        [
+            # A capped game is also a timeout (R5248000); winning plays sit beside the losing ones (R390).
+            sweep_line("a", "easy", timeouts=3, rawTimeouts=3, cappedGames=2, losingPlays=1, winningPlays=5),
+            sweep_line("b", "easy"),
+        ],
+    )
+    table = load_sweep(path)
+    columns = list(table.columns)
+    assert columns.index("capped_games") == columns.index("raw_timeouts") + 1
+    assert columns.index("winning_plays") == columns.index("losing_plays") + 1
+    assert table["capped_games"].dtype == "int64" and table["winning_plays"].dtype == "int64"
+    sweep = table.set_index(["card", "tier"])
+    assert (sweep.loc[("a", "easy"), "capped_games"], sweep.loc[("a", "easy"), "winning_plays"]) == (2, 5)
+    assert sweep.loc[("a", "easy"), "timeouts"] - sweep.loc[("a", "easy"), "capped_games"] == 1
+    assert (sweep.loc[("b", "easy"), "capped_games"], sweep.loc[("b", "easy"), "winning_plays"]) == (0, 0)
+    # Neither reads a flag: the line's flags are the sweep's, as written.
+    assert list(sweep.loc[("a", "easy"), "flags"]) == []
+
+
 def test_load_sweep_reads_several_files_skips_pass_2_lines_and_ignores_fields_it_does_not_know(tmp_path):
     first = write_records(tmp_path / "a.jsonl", [sweep_line("a", "easy")])
     pass_2 = {"forced": "a", "tier": "easy", "games": 24, "cards": [], "suspects": []}
