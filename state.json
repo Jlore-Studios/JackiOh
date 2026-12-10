@@ -16376,6 +16376,13 @@
     "6399": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T19:18:26Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Web-only change to one component, an ESLint entry and tests, about 4 files; none of the rule's five hard lines (engine, AI, cross-crate design, migration, 40+ files) applies."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
