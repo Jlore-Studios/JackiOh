@@ -13441,6 +13441,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-10T09:04:45Z",
+        "family": "claude",
+        "kind": "plan",
+        "notes": "# Plan (sonnet, medium)\n\nRating: this changes engine rules in `crates/engine/src/zones.rs`, which is line 1 of the rule, so it is hard. Per the instructions, I'm writing no plan.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1: it changes the engine's rules (crates/engine/src/zones.rs accepts_stack_card) plus a new fuzz invariant in the engine's testkit.\"} -->\n\n# Notes\n\n",
+        "provider": "claude-3",
+        "reason": "planned on sonnet",
+        "trail": "- said: Rating: this changes engine rules in `crates/engine/src/zones.rs`, which is line 1 of the rule, so it is hard. Per the instructions, I'm writing no plan. <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1: it changes the engine's rules (crates/engine/src/zones.rs accepts_stack_card) plus a new fuzz in\u2026"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
