@@ -31371,14 +31371,18 @@
         {
           "at": "2026-12-10T02:31:53Z",
           "minutes": 13.8
+        },
+        {
+          "at": "2026-12-10T02:44:34Z",
+          "minutes": 5.5
         }
       ],
       "usage": {
         "five_hour": {
-          "resets_at": "2026-12-10T02:04:00Z",
-          "utilization": 0.03
+          "resets_at": "2026-12-10T07:04:00Z",
+          "utilization": 0.0
         },
-        "observed_at": "2026-12-10T02:31:53Z",
+        "observed_at": "2026-12-10T02:44:34Z",
         "seven_day": {
           "resets_at": "2026-12-14T00:00:00Z",
           "utilization": 0.09
@@ -38080,7 +38084,8 @@
   },
   "usage_spool": {
     "readings": [
-      "2026-12-10T02:36:59Z,claude-7,ping,before,48457746176,17,2026-12-10T06:30:00Z,,,allowed,50,,"
+      "2026-12-10T02:36:59Z,claude-7,ping,before,48457746176,17,2026-12-10T06:30:00Z,,,allowed,50,,",
+      "2026-12-10T02:36:02Z,muse-2,usage-command,before,48457610450,0,2026-12-10T07:04:00Z,9,2026-12-14T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
       "2026-12-10T02:37:47Z,48457746176,claude-7,opus,plan,6295,medium,planned,,0.7,16,5212,290656,0.2242,17,17,,,5.5,,fresh,,1,,"
