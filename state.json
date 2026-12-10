@@ -15343,15 +15343,8 @@
       "taken_asks": []
     },
     "6422": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48659501185",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-10T22:18:50Z",
-        "until": "2026-12-10T22:48:50Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T22:18:41Z",
         "difficulty": "medium",
@@ -15370,10 +15363,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6422/crates/tools/tests/acceptance.rs\", \"offset\": 1470, \"limit\": 100}\n- Bash: {\"command\": \"grep -n \\\"run/src/config.rs\\\\|fn rs_files\\\\|fn all_rust_sources\\\\|fn crate_sources\\\" crates/tools/tests/acceptance.rs | head -30; grep -c \\\"pub const\\\" crates/run/src/config.rs; grep -n \u2026\n- Bash: {\"command\": \"cd crates/run/src; grep -n \\\"^pub const\\\" config.rs | sed 's/pub const \\\\([A-Z_0-9a-z]*\\\\).*/\\\\1/' | cut -d: -f2 | while read n; do c=$(grep -rwl \\\"$n\\\" /home/runner/work/_temp/work/item\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6422/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Reader set.** Copy the engine test's scope (`config_every_engine_constant_is_read_where_its_rule_i\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Test-only change to crates/tools/tests/acceptance.rs that reuses two existing helpers; none of the hard rule's lines (engine rules, AI, multi-crate design, migration, 40+ files) holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-10T22:10:24Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -15386,9 +15378,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-10T22:04:40Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48659501185",
+      "run_id": "pending:ffe6f7ae-1796941468",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T22:10:24Z",
+      "started_at": "2026-12-10T22:27:17Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -15547,9 +15539,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T22:10:24Z",
+    "at": "2026-12-10T22:27:17Z",
     "url": "",
-    "what": "plan #6422 on claude-1"
+    "what": "build #6422 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-10T22:02:17Z",
