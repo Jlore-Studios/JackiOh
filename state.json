@@ -12040,15 +12040,9 @@
     "what": "suggestions (client) on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-10T04:24:07Z",
+    "at": "2026-12-10T04:37:41Z",
     "notes": [
-      "delivered build #6302 on claude-4 (run 48464230755): built",
-      "started review #6309 on muse-3 (run 48472025353)",
-      "started suggest on claude-1 (run 48472145998)",
-      "started suggest on claude-8 (run 48472262477)",
-      "started suggest on claude-8 (run 48472377214)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6298 behind #6291 (being built now), #6305 and #6308 (`scripts/ci-scope.sh`, `apps/web/src/net/ci-scope.test.ts`, `crates/tools/README.md`), until 23:05 at most; #6299 behind #6308 (`spec/07-tokens.md`), until 23:38 at most",
-      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (46 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (44 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
