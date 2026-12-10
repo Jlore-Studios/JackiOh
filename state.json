@@ -6458,7 +6458,7 @@
       "verdict_rounds": 0
     },
     "6080": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -6507,25 +6507,24 @@
         "reason": "planned on opus",
         "trail": "her\u2026\n- Bash: {\"command\": \"sed -n 1100,1125p docs/v0.3.0/SURFACE.md; sed -n 1380,1460p docs/v0.3.0/SURFACE.md | cut -c1-200 | grep -n 'admin\\\\|dashboard\\\\|^- \\\\*\\\\*' | head -30\", \"description\": \"Read SURFACE \\u00a\u2026\n- Bash: {\"command\": \"wc -l docs/v0.3.0/SURFACE.md; tail -15 docs/v0.3.0/SURFACE.md | cut -c1-400; grep -n 'GET /api/\\\\|POST /api/' docs/v0.3.0/SURFACE.md | sed -n 10,40p | cut -c1-160\", \"description\": \"Read \u2026\n- Bash: {\"command\": \"cd crates/server && wc -l tests/api/admin.rs tests/store/contract.rs; grep -n 'async fn \\\\|^fn \\\\|^use\\\\|^mod' tests/api/admin.rs | head -60\", \"description\": \"List admin API tests\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6080/crates/server/tests/api/admin.rs\", \"offset\": 30, \"limit\": 260}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6080 && grep -l 'R3074002' spec/rulings/R1452.md spec/rulings/R0612.md 2>/dev/null; grep -n 'R3074000\\\\|R3074002' crates/tools/ruling-notes-unrewritt\u2026\n- Bash: {\"command\": \"grep -n 'R3074002' spec/rulings/R1452.md spec/rulings/R0612.md | cut -c1-400; cat spec/pending/6300.md | cut -c1-600\", \"description\": \"See how amended rulings cite the amending one\"}\n- Bash: {\"command\": \"grep -n 'bot_ratings' crates/server/migrations/*.sql | head -8; grep -rn 'bot_ratings' crates/server/src --include=*.rs | head -5\", \"description\": \"Check where bot ratings live\"}\n- Bash: {\"command\": \"grep -n 'p2_profile_id\\\\|p1_profile_id' crates/server/migrations/0004_matches.sql crates/server/migrations/0012_account_deletion.sql | head -12; grep -n 'seats_filled' -A6 crates/server/\u2026\n- Bash: {\"command\": \"sed -n 6670,6700p crates/server/src/db/pg.rs; sed -n 6940,6956p crates/server/src/db/pg.rs\", \"description\": \"Read how bot ratings are joined\"}\n- Bash: {\"command\": \"sed -n 60,140p crates/server/tests/sql/run.sh; ls crates/server/tests/sql | tail -12\", \"description\": \"Read how sql test runner applies migrations\"}\n- Bash: {\"command\": \"grep -n '0110\\\\|0109' crates/server/src/db/migrate.rs crates/server/tests/store/migrations_pinned.rs crates/server/README.md crates/server/tests/sql/*.sql crates/server/tests/db/run.sh 2\u2026\n- Bash: {\"command\": \"sed -n 1,20p crates/server/tests/store/migrations_pinned.rs; sed -n 124,175p crates/server/tests/store/migrations_pinned.rs\", \"description\": \"Read migrations pin test\"}\n- Bash: {\"command\": \"cd apps/admin && sed -n 1,80p src/Dashboard.test.tsx; ls src/test; grep -n 'describe(\\\\| it(' src/Dashboard.test.tsx | head -50\", \"description\": \"Read admin dashboard test helpers\"}\n- Bash: {\"command\": \"cat src/main.tsx | head -30; sed -n 1,60p src/test/canned.ts; grep -n 'hooks\\\\|react-hooks' ../../eslint.config.js | head\", \"description\": \"Check StrictMode and canned test routes\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6080/crates/server && grep -n 'pub async fn profiles_get_many' -A30 src/db/pg.rs | head -40; grep -n 'PROFILE_COLUMNS\\\\|macro_rules! profile' src/db/\u2026\n- Bash: {\"command\": \"sed -n 525,560p src/db/pg.rs; sed -n 1904,1935p src/db/pg.rs\", \"description\": \"Read profile column macros and username lookup\"}\n- Bash: {\"command\": \"sed -n 1681,1734p README.md | cut -c1-250 | grep -n 'store\\\\|plans\\\\|admin' \", \"description\": \"Check server README test listing\"}\n- Bash: {\"command\": \"sed -n 140,230p tests/sql/run.sh; sed -n 1,30p tests/sql/62_run_daily.sql\", \"description\": \"Read how sql check files run and an example\"}\n- Bash: {\"command\": \"grep -n \\\"^\\\\\\\\\\\\\\\\echo '=== CHECK\\\" tests/sql/01_schema_invariants.sql | tail -5; grep -n 'CHECK 3[0-9]' tests/sql/01_schema_invariants.sql | head -3\", \"description\": \"Find the last sch\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6080 && grep -n 'tab\\\\|overview' e2e/cypress/e2e/49-dev-dashboard.cy.ts | head -20; grep -rn 'toHaveLength\\\\|tabs.length\\\\|tabs).toEqual\\\\|tab.id' ap\u2026\n- Bash: {\"command\": \"cd crates/server && grep -n 'macro_rules! both_stores' -A25 tests/store/contract.rs | head -40; grep -n 'both_stores!' tests/store/contract.rs | head -3; grep -n 'r3074000' tests/store/c\u2026\n- Bash: {\"command\": \"sed -n 11900,11950p tests/store/contract.rs; grep -n '^mod \\\\|^ mod \\\\|^pub mod ' tests/store/contract.rs | head -60\", \"description\": \"Read admin contract test module layout\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6080/crates/server/migrations && grep -n -i \\\"index.*series\\\\|on public.series\\\\|index.*tickets\\\\|on public.tickets\\\" *.sql | head -20\", \"description\u2026\n- Bash: {\"command\": \"grep -n 'tickets' 0056_foreign_key_indexes.sql 0062_queue_readout_indexes.sql | head; grep -n 'primary key' 0004_matches.sql | head\", \"description\": \"Check tickets match_id index\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6080 && grep -rln -i 'replay\\\\|live' apps/admin/src | head; grep -n 'pub fn query_trimmed' -A10 crates/server/src/api/http.rs; grep -n 'USERNAME_INPU\u2026\n- Bash: {\"command\": \"grep -n 'i)replay\\\\|Replay\\\\|#6024\\\\|#6023' apps/admin/src/*.tsx apps/admin/src/*.ts | head -5; grep -rn 'fn query_trimmed' -A8 crates/server/src/api/ | head -12\", \"description\": \"Check \u2026\n- said: Enough read; drafting the plan now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6080/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue's goal holds, with three narrowings, each argued below. The search finds people only, not ladder \u2026\n- Bash: {\"command\": \"cd crates/server && grep -n 'mod ' tests/server.rs | head; grep -n 'admin' tests/api/mod.rs; grep -n 'mod store\\\\|mod support' tests/server_store.rs\", \"description\": \"Confirm test binary\u2026\n- Bash: {\"command\": \"grep -n 'pub async fn profiles_get_by_username\\\\|pub async fn replays_list_with_modes\\\\|pub async fn profiles_get_by_id' src/db/store.rs\", \"description\": \"Confirm store methods exist on \u2026\n- said: Small fix to the draft: the exact lookup must drop a bot too.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6080/.bot-plan.md\", \"old_string\": \"- **Answer.** People only (`kind = 'human'`): a ladder bot's rating lives in `bot_ratings`, a\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-1",
-      "owner_since": "2026-12-10T07:19:24Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-4",
+      "owner_since": "2026-12-10T10:07:39Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-10T07:46:01Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
       "planned_by_id": "claude-1",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-1",
+      "provider": "claude-4",
       "queued_at": "2026-12-10T01:22:56Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "48494657504",
+      "run_id": "pending:f5360ba2-1796897220",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T07:19:24Z",
+      "started_at": "2026-12-10T10:07:39Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -14689,9 +14688,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T10:06:47Z",
+    "at": "2026-12-10T10:07:39Z",
     "url": "",
-    "what": "build #6026 on claude-7"
+    "what": "build #6080 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-10T09:42:01Z",
