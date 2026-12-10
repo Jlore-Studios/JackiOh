@@ -444,22 +444,26 @@
   "gate_timeouts": {
     "cargo tests": {
       "recent": [
+        true,
         true
       ]
     },
     "catalog": {
       "recent": [
         false,
+        false,
         false
       ]
     },
     "clippy": {
       "recent": [
+        false,
         false
       ]
     },
     "patches": {
       "recent": [
+        false,
         false,
         false
       ]
@@ -467,11 +471,13 @@
     "rulings": {
       "recent": [
         false,
+        false,
         false
       ]
     },
     "rustfmt": {
       "recent": [
+        false,
         false
       ]
     }
