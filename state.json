@@ -5979,6 +5979,16 @@
       "requested_by": "MaxGoetzmann",
       "stop_requested": false
     },
+    "6028": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-12-10T01:22:50Z",
+      "requested_by": "MaxGoetzmann",
+      "stop_requested": false
+    },
     "6081": {
       "failures": 0,
       "forced": false,
