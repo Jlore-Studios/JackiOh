@@ -36097,7 +36097,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6314": {
+        "at": "2026-12-10T04:54:25Z",
+        "why": "Both drifts are real: __init__.py:691-692 still defaults live games to human seats (R1451), but R807000 and stats.rs:266-269 count every seat; and _result (:109-113) scores a fled game's loser a loss, where seat_outcome (game_over.rs:34-40, R1843004) makes it a draw."
+      }
+    },
     "auto_approved": [
       "2026-12-09T05:30:12Z",
       "2026-12-09T05:31:26Z",
