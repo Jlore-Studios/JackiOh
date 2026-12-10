@@ -18,7 +18,7 @@ See [`bot/README.md`](../bot/README.md) for how the bot works.
   bot is.
 - `identity`: the other bot in the repository, Squishy, whose issues the night bot leaves alone and
   whose section the status loop draws (its switches are in [`.squishy/`](../.squishy/README.md));
-  its `modes` give the night bot `fullsend` ([Fullsend](../bot/README.md#fullsend)).
+  its `modes` are empty: the night bot builds every issue as one (#5852).
 - `max_turns`: each role's turn cap. `call_timeout_minutes`, `job_budget_minutes`,
   `min_minutes_for_a_call`: a call's and a run's time limits. `call_timeout_minutes` is one number
   or one per role beside a `default`: a plan call stops at 45 minutes, every other at 150 ([The
@@ -57,9 +57,6 @@ See [`bot/README.md`](../bot/README.md) for how the bot works.
   ([Ownership and the hold](../bot/README.md#ownership-and-the-hold)).
 - `spot_check_every` (5; 0 checks none): every how many merged bot pull requests one gets an
   after-merge spot-check ([The after-merge spot-check](../bot/README.md#the-after-merge-spot-check)).
-- `fullsend_adopt`, `fullsend_send_backs` (1): whether an issue queued for a plain build that has
-  open sub-issues is adopted as a fullsend tree, and how many times its reconcile may send one part
-  back to the subscription that built it ([Fullsend](../bot/README.md#fullsend)).
 - `own_review_run`, `own_review_reserve_minutes` (30): a run that changes code hands its lane to
   its own review run on the same subscription, and how long that lane stays reserved for it; with
   it on, a plan, its build and its own review run share one lane ([The own review

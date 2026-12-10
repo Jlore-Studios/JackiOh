@@ -69,7 +69,7 @@ func TestSquishy_ThisProcessIsTheNightBot(t *testing.T) {
 	assertEqual(t, config.Home, ".harness")
 	assertEqual(t, []string{config.LabelBuild, config.Slash, config.StateBranch, config.Marker},
 		[]string{"bot:build", "/harness", "_bot-state", "<!-- jackioh-bot -->"})
-	assertEqual(t, config.Modes, []string{"fullsend"})
+	assertEqual(t, config.Modes, []string{})
 	logins := []string{}
 	for _, o := range config.Others {
 		logins = append(logins, o.Login)
@@ -87,7 +87,7 @@ func TestSquishy_SquishysConfigSaysWhoItIs(t *testing.T) {
 		[]string{"Squishy", "squishy", "squishy:", "squishy/"})
 	assertEqual(t, []string{found.StateBranch, found.JournalBranch, found.Workflow},
 		[]string{"_squishy-state", "_squishy-journal", "squishy-run.yml"})
-	assertEqual(t, found.Modes, []string{"oneshot", "split", "split-bot", "fullsend"})
+	assertEqual(t, found.Modes, []string{"split", "split-bot"})
 	assertFalse(t, found.Suggestions)
 	logins := []string{}
 	for _, o := range found.Others {
@@ -197,9 +197,9 @@ func TestSquishy_TheChecklistNamesEachOneAndWhatItWaitsFor(t *testing.T) {
 	ordered := split.Ordered(tree.Issues)
 	engine, client := ordered[0], ordered[1]
 	text := split.Checklist(40, []split.Made{{Issue: engine, Number: 41}, {Issue: client, Number: 42}}, "me",
-		"Engine, then client.", "the run", "")
+		"Engine, then client.", "the run")
 	assertIn(t, "- [ ] #41\n- [ ] #42 (after #41, #77)", text)
-	assertIn(t, "Blocked by #41, #77.", split.Body(client, 40, "Squishy", []int{41, 77}, ""))
+	assertIn(t, "Blocked by #41, #77.", split.Body(client, 40, "Squishy", []int{41, 77}))
 }
 
 // The night bot never takes an issue that is Squishy's: its labels on it, or assigned to it.
@@ -208,7 +208,7 @@ func TestSquishy_TheChecklistNamesEachOneAndWhatItWaitsFor(t *testing.T) {
 func TestSquishy_ASquishyLabelKeepsItSquishys(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := testsupport.MakeCtx(gh)
-	gh.AddIssue(5, fakes.Issue{Labels: []string{"squishy:oneshot", "squishy:build"}})
+	gh.AddIssue(5, fakes.Issue{Labels: []string{"squishy:split", "squishy:build"}})
 	reply := queue.QueueBuild(ctx, 5, "jgoetzmann", false, false, nil, nil)
 	assertIn(t, "is Squishy's (@squishy-squooby)", reply)
 	assertNotIn(t, config.LabelBuild, gh.LabelNames(5))
@@ -317,13 +317,13 @@ func TestSquishy_APersonStillGetsEveryCommand(t *testing.T) {
 	assertIn(t, config.LabelBuild, gh.LabelNames(11))
 }
 
-func TestSquishy_OneshotAndSplitAreSquishys(t *testing.T) {
+func TestSquishy_SplitIsSquishys(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := testsupport.MakeCtx(gh)
 	gh.AddIssue(12)
-	squishyComment(ctx, gh, 12, "/harness oneshot", fakes.Operator)
+	squishyComment(ctx, gh, 12, "/harness split", fakes.Operator)
 	comments := gh.BotComments(12)
-	assertIn(t, "I have no `oneshot` mode. Squishy (@squishy-squooby) may", comments[len(comments)-1])
+	assertIn(t, "I have no `split` mode. Squishy (@squishy-squooby) may", comments[len(comments)-1])
 	assertNotIn(t, config.LabelBuild, gh.LabelNames(12))
 }
 
@@ -557,14 +557,4 @@ func TestSquishy_SelftestLintsAndLoadsSquishy(t *testing.T) {
 	for _, name := range []string{"squishy-run.yml", "squishy-commands.yml"} {
 		assertTrue(t, workflowsLinted(t, name), name)
 	}
-}
-
-func TestSquishy_FullsendIsInTheRepository(t *testing.T) {
-	skill := filepath.Join(config.RepoRoot, ".claude", "skills", "fullsend")
-	for _, name := range []string{"SKILL.md", "LICENSE", "agents/builder.md", "agents/spec-tester.md",
-		"agents/reconciler.md", "agents/culler.md"} {
-		info, err := os.Stat(filepath.Join(skill, name))
-		assertTrue(t, err == nil && info.Mode().IsRegular(), name)
-	}
-	assertIn(t, "v2.2.0", readText(t, filepath.Join(skill, "SOURCE.md")))
 }

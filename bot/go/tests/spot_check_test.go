@@ -1,5 +1,5 @@
 // The after-merge spot-check (#2748, section 5): every 5th medium or hard bot pull request that
-// merges (`spot_check_every`, a counter in the state file; no fullsend reconcile or follow-up)
+// merges (`spot_check_every`, a counter in the state file; no follow-up)
 // gets a review run by a strong model on a subscription other than its builder's (and its
 // approver's when another is free), of the change as it merged: the independent measure of an
 // item's own lane's approval. It blocks nothing: an approval records `clean`, and blocking
@@ -69,9 +69,10 @@ func TestSpotCheck_TheNightBotSamplesOneInFiveAndSquishyNone(t *testing.T) {
 }
 
 // The counter: every 5th medium or hard bot pull request merged into `main` is queued, once; a
-// fullsend tree's reconcile, a follow-up issue's own (by its record or its body's marker), one
-// closed unmerged and one merged elsewhere are not counted.
-func TestSpotCheck_EveryFifthMediumOrHardMergeIsQueuedButNoReconcileOrFollowUp(t *testing.T) {
+// follow-up issue's own (by its record or its body's marker), one closed unmerged and one merged
+// elsewhere are not counted. A parent that still carries a label of the method #5852 removed is
+// counted as any other.
+func TestSpotCheck_EveryFifthMediumOrHardMergeIsQueuedButNoFollowUp(t *testing.T) {
 	gh, ctx := newFlowPlanWorld()
 	for n := 1; n <= 3; n++ {
 		spotCheckClose(gh, ctx, n, true, "difficulty:medium")
@@ -79,8 +80,6 @@ func TestSpotCheck_EveryFifthMediumOrHardMergeIsQueuedButNoReconcileOrFollowUp(t
 	spotCheckClose(gh, ctx, 4, true, "difficulty:hard")
 	count, prs := spotCheckCount(t, ctx)
 	assertEqual(t, []any{count, prs}, []any{4, []int{}})
-	gh.AddIssue(105, fakes.Issue{Labels: []string{config.LabelPROpen, fullsendLabel}})
-	spotCheckClose(gh, ctx, 5, true) // the tree's reconcile
 	flowUpdateItem(ctx, 106, pyjson.New("spot_check_of", 41))
 	gh.AddIssue(106, fakes.Issue{Labels: []string{config.LabelPROpen}})
 	spotCheckClose(gh, ctx, 6, true)

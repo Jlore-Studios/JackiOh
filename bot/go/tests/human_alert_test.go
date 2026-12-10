@@ -32,10 +32,6 @@ var (
 	// Assigned in the call that opens it, or one login at a time right after.
 	humanAlertAssigns = regexp.MustCompile(`--assignee "\$ASSIGNEES"|for \w+ in [^\n]*ASSIGNEES[^\n]*; do\n[^\n]*--add-assignee "\$\w+"`)
 	humanAlertWritten = regexp.MustCompile(`(?m)^\s*(?:ASSIGNEES|assignees): *(.*)$`)
-	// The two steps that run the deployed branch's own copy of scripts/deploy-rollback.sh, which refuses
-	// an empty ASSIGNEES: they keep their logins until HUMAN_ALERT_ASSIGNEES is set and `_staging` and
-	// `_production` both carry a copy that opens the issue without one. The list only shrinks.
-	humanAlertWrittenStill = `deploy-rollback.sh" report`
 )
 
 // humanAlertUnits is every place an issue can be opened from: each workflow's steps, each action and
@@ -73,7 +69,7 @@ func humanAlertUnassigned(units map[string]string) []string {
 			continue
 		}
 		// A workflow's own step reads the variable; a script takes ASSIGNEES from the step that runs it.
-		if strings.Contains(name, ".yml step ") && !strings.Contains(text, humanAlertEnv) && !strings.Contains(text, humanAlertWrittenStill) {
+		if strings.Contains(name, ".yml step ") && !strings.Contains(text, humanAlertEnv) {
 			missing = append(missing, name+" (no "+humanAlertEnv+")")
 		}
 	}
@@ -130,9 +126,6 @@ func TestHumanAlert_NoWorkflowWritesALogin(t *testing.T) {
 			continue
 		}
 		for _, m := range humanAlertWritten.FindAllStringSubmatch(text, -1) {
-			if strings.Contains(text, humanAlertWrittenStill) {
-				continue
-			}
 			assertEqual(t, m[1], humanAlertVariable, name)
 		}
 		if strings.Contains(text, "/.github/actions/bot-token\n") {

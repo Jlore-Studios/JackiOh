@@ -2,7 +2,7 @@
 //
 // Comment commands: `/harness <verb> [args]`, `/harness-<verb>` and `@<bot> <verb or request>`. The
 // slash is the running bot's (`config.SLASH`): `/harness` for the night bot, `/squishy` for Squishy
-// (#60), whose modes add `oneshot` and `split`. Both have `fullsend` (#505).
+// (#60), whose modes add `split`.
 //
 // A command is a line of its own. Lines inside fenced code blocks and quoted lines (`> ...`) are
 // never commands, so quoting the bot back at it cannot re-run anything. At most `MAX_COMMANDS` are
@@ -30,7 +30,7 @@ import (
 )
 
 var Verbs = []string{"build", "revise", "review", "rebuild", "stop", "status", "help", "halt",
-	"start", "suggest", "run", "suspend", "oneshot", "split", "fullsend", "handoff"}
+	"start", "suggest", "run", "suspend", "split", "handoff"}
 
 // ALIASES, in order (`misspelt` and `help <verb>` read it in order).
 var Aliases = pyjson.New(
@@ -44,15 +44,14 @@ var Aliases = pyjson.New(
 )
 
 // LEVELS: the level each verb needs. `request` is naming the bot with free text; `typo` is a near
-// miss of a verb, which only gets a reply; `approve` and `reject` are a vote (`VOTES`).
+// miss of a verb and `retired` a verb #5852 removed (`config.RetiredVerbs`), which only get a reply; `approve` and `reject` are a vote (`VOTES`).
 var Levels = pyjson.New(
 	"status", 1,
 	"help", 1,
 	"typo", 1,
+	"retired", 1,
 	"build", 2,
-	"oneshot", 2,
 	"split", 2,
-	"fullsend", 2,
 	"revise", 2,
 	"review", 2,
 	"rebuild", 2,
@@ -147,7 +146,8 @@ type Command struct {
 	Args  string
 	Force bool
 	Line  string
-	// For a `typo`: the verb or alias the word was probably meant to be.
+	// For a `typo`: the verb or alias the word was probably meant to be. A `retired` verb's Args is the
+	// verb itself.
 	Meant string
 	// For a `reject` vote: the rest of its comment, the person's reason (`VoteReason`).
 	Reason string
@@ -278,20 +278,18 @@ func CommandLines(body string) []string {
 // does not lift a halt). A colon right after the verb says the words are the verb's own.
 // `/harness <verb>` is always a command.
 var mentionArgs = map[string]func(string) bool{
-	"status":   empty,      // ^$
-	"help":     oneWord,    // ^\S*$
-	"stop":     empty,      // ^$
-	"rebuild":  empty,      // ^$
-	"review":   reviewArg,  // ^(?i:strong|medium)?$
-	"halt":     empty,      // ^$
-	"start":    oneWord,    // ^\S*$
-	"suggest":  empty,      // ^$
-	"run":      runArg,     // ^(#?\d+)?$
-	"suspend":  oneWord,    // ^\S*$
-	"oneshot":  empty,      // ^$
-	"split":    splitArg,   // ^(?i:bot)?$
-	"fullsend": empty,      // ^$
-	"handoff":  handoffArg, // ^(?i:medium|hard|human)?$
+	"status":  empty,      // ^$
+	"help":    oneWord,    // ^\S*$
+	"stop":    empty,      // ^$
+	"rebuild": empty,      // ^$
+	"review":  reviewArg,  // ^(?i:strong|medium)?$
+	"halt":    empty,      // ^$
+	"start":   oneWord,    // ^\S*$
+	"suggest": empty,      // ^$
+	"run":     runArg,     // ^(#?\d+)?$
+	"suspend": oneWord,    // ^\S*$
+	"split":   splitArg,   // ^(?i:bot)?$
+	"handoff": handoffArg, // ^(?i:medium|hard|human)?$
 }
 
 func empty(args string) bool { return args == "" }
@@ -367,6 +365,11 @@ func unmark(line string) string {
 // Read is the command in what follows a prefix; `plainWords` is the `@bot` form.
 func Read(rest string, line string, plainWords bool) *Command {
 	first, tail, _ := strings.Cut(rest, " ")
+	if word := strings.Trim(py.Lower(first), ":,.!?"); slices.Contains(config.RetiredVerbs, word) {
+		// A removed command runs nothing, with words after it or not: never a request to build (#5852).
+		_, force := stripForce(tail)
+		return &Command{Verb: "retired", Args: word, Force: force, Line: py.Strip(line)}
+	}
 	verb, ok := "", false
 	if first != "" {
 		verb, ok = canonical(first)
@@ -542,13 +545,10 @@ func NamesTheBot(body string, botLogin string) bool {
 	return false
 }
 
-// HELP_ROWS: the help table's rows, by verb. `oneshot`, `split` and `fullsend` show only for a bot
-// with those modes, `suggest` only for one that makes suggestions (the night bot).
+// HELP_ROWS: the help table's rows, by verb. `split` shows only for a bot with a split mode, `suggest` only for one that makes suggestions (the night bot).
 var HelpRows = [][2]string{
 	{"build", "| `build [notes]` | queue this issue for the bot | issue | 2 |"},
-	{"oneshot", "| `oneshot [notes]` | build this issue in one run, many agents at once (fullsend) | issue | 2 |"},
 	{"split", "| `split [bot] [notes]` | break this issue into sub-issues I build, or with `bot` that the night bot builds | issue | 2 |"},
-	{"fullsend", "| `fullsend [notes]` | split this issue into parts that land on one branch, then reconcile them into one pull request | issue | 2 |"},
 	{"revise", "| `revise <notes>` | queue a revision of this PR with your notes | pull request | 2 |"},
 	{"review", "| `review [strong\\|medium] [notes]` | queue a review run of this PR's head, by that tier or stronger; no revision | pull request | 2 |"},
 	{"rebuild", "| `rebuild` | close my PR and build its issue again from `main`, its branch kept | issue or PR | 2 |"},
@@ -568,12 +568,8 @@ var HelpRows = [][2]string{
 func Offered(verb string) bool {
 	modes := config.Modes
 	switch verb {
-	case "oneshot":
-		return slices.Contains(modes, "oneshot")
 	case "split":
 		return slices.ContainsFunc(modes, func(mode string) bool { return strings.HasPrefix(mode, "split") })
-	case "fullsend":
-		return slices.Contains(modes, "fullsend")
 	case "suggest":
 		return config.Identity.Suggestions
 	}
@@ -585,7 +581,7 @@ var Forced = forcedText()
 
 func forcedText() string {
 	var forced []string
-	for _, verb := range []string{"build", "oneshot", "split", "fullsend", "revise", "suggest"} {
+	for _, verb := range []string{"build", "split", "revise", "suggest"} {
 		if Offered(verb) {
 			forced = append(forced, "`"+verb+"`")
 		}
@@ -620,22 +616,11 @@ func helpTable() string {
 var VerbHelp = pyjson.New(
 	"build", [3]string{"build [notes]", "Queue this issue for the bot; your notes join the request. On a " +
 		"pull request it is the same as `revise`.", "{slash} build make the Coin spin too"},
-	"oneshot", [3]string{"oneshot [notes]", "Build this issue in one run with fullsend: many agents write " +
-		"its parts at once, each in its own worktree and branch, then the parts are " +
-		"reconciled against tests written from the spec, and the change goes through the " +
-		"checks and the review like any build. It falls back to a plain build, and says " +
-		"why, when the issue does not suit it.", "{slash} oneshot"},
 	"split", [3]string{"split [bot] [notes]", "Break this issue into sub-issues, each small enough for one " +
 		"run, linked by what blocks what: for me to build, or with `bot` for the night bot. " +
 		"They are queued at once, in order; `stop` here stops them all. When the last one " +
 		"closes, I check this issue's end state and close it or add what is missing.",
 		"{slash} split bot"},
-	"fullsend", [3]string{"fullsend [notes]", "Split this issue into parts, sub-issues that each own their " +
-		"files (or take the sub-issues it has already as its parts), and build each onto " +
-		"one branch of this issue's own, not `main`, with no pull request, checks or " +
-		"review of its own. When the last part closes, one run " +
-		"reconciles the branch with fullsend, makes every check green and opens one pull " +
-		"request into `main`, reviewed like any build.", "{slash} fullsend"},
 	"revise", [3]string{"revise <notes>", "Queue a revision of this pull request with your notes. " +
 		"Auto-merge stays off until the revision lands.", "@{bot} revise rename the helper"},
 	"review", [3]string{"review [strong|medium] [notes]", "Queue a review run of the head of one of my pull " +

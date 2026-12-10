@@ -14,7 +14,7 @@ package plan
 //
 // A path a resolver takes (`resolvers`) is no overlap: the harness settles that conflict with no model. The
 // table is a plan, not the diff, so the final check stays as the backstop, and what it finds still waits its
-// turn (`queue/turn.go`). An item forced, a fullsend part, a mode's build, work already begun and a build that
+// turn (`queue/turn.go`). An item forced, a mode's build, work already begun and a build that
 // plans first in its own run (it has no table yet) are never held, and `hold_minutes` 0 holds nothing.
 
 import (
@@ -92,11 +92,10 @@ func WorkAhead(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes) []Ahead {
 	slices.Sort(building)
 	for _, number := range building {
 		record := recordOf(state, strconv.Itoa(number))
-		// A lane kept for a run that has not started (`Reserved`, `Builds`, `Turns`) builds nothing yet, a
-		// survey's lane is under 0, and a fullsend part lands on its tree's branch, where its tree reconciles it.
+		// A lane kept for a run that has not started (`Reserved`, `Builds`, `Turns`) builds nothing yet, and a
+		// survey's lane is under 0.
 		if number <= 0 || lanes.Planning[number] || lanes.Reserved[number] || lanes.Builds[number] ||
-			lanes.Turns[number] || !eqStr(record.Get("kind"), "build") || !eqStr(record.Get("action"), "build") ||
-			queue.IsPart(record) {
+			lanes.Turns[number] || !eqStr(record.Get("kind"), "build") || !eqStr(record.Get("action"), "build") {
 			continue
 		}
 		if paths := tableOf(ctx, number); len(paths) > 0 {
@@ -173,7 +172,7 @@ func overlapping(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, number i
 // work that edits the same files.
 func startsFresh(c *queue.Candidate, a *Assignment) bool {
 	return c.Kind == "build" && a.Action == "build" && a.Plan == nil && c.Planned && !queue.NeedsPlan(c) &&
-		c.Mode == "" && !c.Part && !c.Continues && !c.Forced
+		c.Mode == "" && !c.Continues && !c.Forced
 }
 
 // WaitBehind keeps candidate `c`, about to be given to a builder (`a`), unbuilt when its plan's table shares a

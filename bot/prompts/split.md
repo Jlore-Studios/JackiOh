@@ -12,8 +12,6 @@ $thread
 
 $children
 
-$fullsend
-
 ## How to split it
 
 - **Read first.** The issue, `CLAUDE.md`, the spec sections it touches (`spec/`), the code it touches,
