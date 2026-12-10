@@ -15251,15 +15251,8 @@
       "taken_asks": []
     },
     "6380": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48578078687",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-10T15:33:00Z",
-        "until": "2026-12-10T16:03:00Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T15:32:49Z",
         "difficulty": "medium",
@@ -15278,10 +15271,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: hard. Rule 2 applies, because the fix changes the practice AI's hold decisions in `crates/ai/src/candidates.rs`, so a strong model plans it. <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): the fix broadens or names phrases in crates/ai/src/candidates.rs, which changes the AI's hol\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-10T15:15:49Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -15294,9 +15286,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-10T15:09:22Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48578078687",
+      "run_id": "pending:d1148aec-1796917588",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T15:15:49Z",
+      "started_at": "2026-12-10T15:47:24Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -15695,9 +15687,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T15:46:13Z",
+    "at": "2026-12-10T15:47:24Z",
     "url": "",
-    "what": "build #6379 on muse-2"
+    "what": "build #6380 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-10T15:06:17Z",
