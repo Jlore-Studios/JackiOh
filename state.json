@@ -13472,6 +13472,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6342": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -37855,13 +37858,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-28T16:20:56Z",
-        "number": 5285,
-        "title": "Patch: a hit of 10 or more keeps the hit Unit's own shake, and a Unit killed by a hit of 20 or more still burns away",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-28T16:21:05Z",
         "number": 5247,
         "title": "Patch: the AI prices a unit's Whenever, After and When triggers, as it already prices its turn, attack, Activate, Death and Evolve text",
@@ -39291,6 +39287,13 @@
         "at": "2026-12-10T08:52:04Z",
         "number": 6341,
         "title": "Patch: the fuzz monitor fails a game that offers a play into the open Black Hole, and a Stack card is offered it no longer",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T08:52:11Z",
+        "number": 6342,
+        "title": "Patch: Duos fuzz failures carry a signature, so the merge queue's slice judges a Duos seed as it does a plain one",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
