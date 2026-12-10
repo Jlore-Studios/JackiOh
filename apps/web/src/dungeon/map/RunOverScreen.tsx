@@ -9,7 +9,7 @@ import type { ReactElement } from "react";
 import type { RunContent, RunState, RunStats } from "@jackioh/run";
 
 import { MainMenuButton } from "../../game/MainMenuButton.tsx";
-import { t } from "../../i18n/i18n.ts";
+import { formatNumber, t } from "../../i18n/i18n.ts";
 import { navigate, paths } from "../../net/navigate.ts";
 import { followInApp } from "../../routes/nav.tsx";
 import { runEmbers, runScore } from "../../wasm/index.ts";
@@ -71,7 +71,7 @@ export function RunOverScreen({ dungeon, run, content, won }: RunOverScreenProps
     <section className="dungeon-run-over" data-testid={dungeonMapTestid.runOver}>
       <h2 className="dungeon-run-title">{won ? t("Victory") : t("Defeat")}</h2>
       <p className="dungeon-run-end__score" data-testid={dungeonMapTestid.endScore}>
-        {t("Score: {score}", { score: String(score) })}
+        {t("Score: {score}", { score: formatNumber(score) })}
       </p>
       {dungeon.timeMs === null ? null : (
         <p className="dungeon-run-end__time" data-testid={dungeonMapTestid.endTime}>
@@ -79,10 +79,10 @@ export function RunOverScreen({ dungeon, run, content, won }: RunOverScreenProps
         </p>
       )}
       <p className="dungeon-run-end__turns" data-testid={dungeonMapTestid.endTurns}>
-        {t("Turns: {turns}", { turns: String(run.stats.turns) })}
+        {t("Turns: {turns}", { turns: formatNumber(run.stats.turns) })}
       </p>
       <p className="dungeon-run-end__embers" data-testid={dungeonMapTestid.endEmbers}>
-        {t("Embers: {embers}", { embers: String(embers) })}
+        {t("Embers: {embers}", { embers: formatNumber(embers) })}
       </p>
       <p className="dungeon-run-end__seed" data-testid={dungeonMapTestid.endSeed}>
         {t("Seed: {seed}", { seed: run.seed })}
@@ -118,7 +118,7 @@ export function RunOverScreen({ dungeon, run, content, won }: RunOverScreenProps
         {STAT_KEYS.map((key) => (
           <div className="dungeon-run-stats__row" data-testid={dungeonMapTestid.stat(key)} key={key}>
             <dt className="dungeon-run-stats__key">{t(RUN_STAT_LABELS[key])}</dt>
-            <dd className="dungeon-run-stats__value">{String(run.stats[key])}</dd>
+            <dd className="dungeon-run-stats__value">{formatNumber(run.stats[key])}</dd>
           </div>
         ))}
       </dl>

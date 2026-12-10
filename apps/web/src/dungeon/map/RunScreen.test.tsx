@@ -19,6 +19,7 @@ import type {
 } from "@jackioh/run";
 
 import { resetFxSettingsForTests, setFxSettings } from "../../fx/settings.ts";
+import { formatNumber, resetLocaleForTests, setLocale } from "../../i18n/i18n.ts";
 import { PACK_TEAR_MS } from "../../packs/packs.ts";
 import { navTestid } from "../../routes/nav.tsx";
 import { __resetSettingsForTests, writeSettings } from "../../settings/store.ts";
@@ -246,6 +247,7 @@ afterEach(() => {
   window.localStorage.clear();
   __resetSettingsForTests();
   resetFxSettingsForTests();
+  resetLocaleForTests();
   vi.useRealTimers();
 });
 
@@ -631,6 +633,31 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     expect(screen.getByTestId(dungeonMapTestid.packObject(1))).toHaveAttribute("data-pack", "dungeon-filter");
     fireEvent.click(screen.getByTestId(dungeonMapTestid.pack(1)));
     expect(tagged.act).toHaveBeenCalledWith({ type: "openPack", index: 1 });
+  });
+
+  // R711000
+  it("R711000 the four packs label their kind in Chinese for a Chinese reader", async () => {
+    await setLocale("zh-CN");
+    render(
+      <RunScreen
+        dungeon={
+          fakeDungeon(
+            runWith(
+              packs([
+                { type: "set", set: "Core" },
+                { type: "cardType", cardType: "Unit" },
+                { type: "tag", tag: "Human" },
+                { type: "rarity", rarity: "Rare" },
+              ]),
+            ),
+          ).dungeon
+        }
+      />,
+    );
+    expect(screen.getByTestId(dungeonMapTestid.pack(0))).toHaveTextContent("系列：核心");
+    expect(screen.getByTestId(dungeonMapTestid.pack(1))).toHaveTextContent("类型：单位");
+    expect(screen.getByTestId(dungeonMapTestid.pack(2))).toHaveTextContent("标签：人类");
+    expect(screen.getByTestId(dungeonMapTestid.pack(3))).toHaveTextContent("稀有度：稀有");
   });
 
   // #3588
@@ -1080,6 +1107,23 @@ describe("B31 the run-over screen settles the run", () => {
     const link = screen.getByTestId(dungeonMapTestid.statsLink);
     expect(link).toHaveAttribute("href", "/dungeon/stats");
     expectHud();
+  });
+
+  // B31
+  it("B31 the run-over score, turns, Embers and stats group digits as the stats page does", () => {
+    plan.score = 12345;
+    plan.embers = 2345;
+    render(
+      <RunScreen
+        dungeon={
+          fakeDungeon(runWith({ phase: "won" }, { stats: statsWith({ turns: 1234, damageDealt: 12345 }) })).dungeon
+        }
+      />,
+    );
+    expect(screen.getByTestId(dungeonMapTestid.endScore)).toHaveTextContent(formatNumber(12345));
+    expect(screen.getByTestId(dungeonMapTestid.endTurns)).toHaveTextContent(formatNumber(1234));
+    expect(screen.getByTestId(dungeonMapTestid.endEmbers)).toHaveTextContent(formatNumber(2345));
+    expect(screen.getByTestId(dungeonMapTestid.stat("damageDealt"))).toHaveTextContent(formatNumber(12345));
   });
 
   // #4742
