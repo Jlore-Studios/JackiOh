@@ -13319,7 +13319,7 @@
       "verdict_rounds": 1
     },
     "6337": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-10T08:46:38Z",
@@ -13353,25 +13353,24 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"is_whitespace|is_js_space|ALERT_EMAILS\", \"path\": \"/home/runner/work/_temp/work/item-6337/crates/server/src/env.rs\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"\\\\\\\\s|ALERT_EMAILS|parseAlert|fixture|readFile\", \"path\": \"/home/runner/work/_temp/work/item-6337/apps/edge/src/alerts.ts\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"is_js_space\", \"path\": \"/home/runner/work/_temp/work/item-6337/crates\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6337/crates/server/src/env.rs\", \"offset\": 255, \"limit\": 25}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6337/crates/server/src/env.rs\", \"offset\": 435, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6337/apps/edge/src/alerts.ts\", \"offset\": 50, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6337/crates/engine/src/wire/codes.rs\", \"offset\": 70, \"limit\": 50}\n- Grep: {\"pattern\": \"parseAlertEmails|readFileSync|constants|\\\\.rs|import \", \"path\": \"/home/runner/work/_temp/work/item-6337/apps/edge/src/alerts.test.ts\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6337/apps/edge/src/alerts.test.ts\", \"offset\": 74, \"limit\": 48}\n- Grep: {\"pattern\": \"parse_alert_emails|include_str!|CARGO_MANIFEST_DIR\", \"path\": \"/home/runner/work/_temp/work/item-6337/crates/server\", \"output_mode\": \"content\", \"glob\": \"*.rs\"}\n- Grep: {\"pattern\": \"apps/edge|crates/server\", \"path\": \"/home/runner/work/_temp/work/item-6337/scripts/ci-scope.sh\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6337/scripts/ci-scope.sh\", \"offset\": 505, \"limit\": 25}\n- Grep: {\"pattern\": \"mod tests|fn .*alert|\\\\.json\", \"path\": \"/home/runner/work/_temp/work/item-6337/crates/server/src/env.rs\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"ls crates/server/tests crates/server/tests/fixtures crates/engine/tests/fixtures; grep -rn \\\"alert_emails\\\\|ALERT_EMAILS\\\" crates/server/tests --include=*.rs | head; grep -n \\\"vitest\\\\|i\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6337/crates/server/tests/api/env_alerts.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6337/crates/server/tests/api/code_input_parity.rs\", \"limit\": 50}\n- Bash: {\"command\": \"grep -rln \\\"code-input-cases\\\" --include=*.ts --include=*.rs --include=*.md --include=*.sh --include=*.toml . 2>/dev/null | grep -v node_modules | head; ls spec/pending | head -3; grep -\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6337/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Server change is one token.** `parse_alert_emails` (`crates/server/src/env.rs:452`) swaps `char::i\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No line of the rule holds: a one-predicate change in crates/server/src/env.rs, one shared fixture and two test files, with no engine rules, AI, migration or cross-crate design, and about 4 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-10T08:32:48Z",
-      "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-1",
+      "owner_since": "2026-12-10T10:32:15Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-10T08:46:41Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-3",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-3",
+      "provider": "muse-1",
       "queued_at": "2026-12-10T08:24:50Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48505633188",
+      "run_id": "pending:696ed7a4-1796898677",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T08:32:48Z",
+      "started_at": "2026-12-10T10:32:15Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -14583,9 +14582,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T10:31:01Z",
+    "at": "2026-12-10T10:32:15Z",
     "url": "",
-    "what": "review #6355 on claude-3"
+    "what": "build #6337 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-10T10:14:48Z",
