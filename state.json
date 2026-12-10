@@ -15692,28 +15692,28 @@
     "what": "build #6380 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-10T15:06:17Z",
+    "at": "2026-12-10T15:28:14Z",
     "notes": [
-      "delivered suggest on muse-2 (run 48573803267): suggested",
-      "delivered suggest on muse-1 (run 48573580151): suggested",
-      "started plan #6377 on muse-4 (run 48577343027)",
-      "started plan #6378 on muse-1 (run 48577577747)",
-      "started plan #6379 on muse-2 (run 48577822574)",
-      "started plan #6380 on claude-6 (run 48578078687)",
-      "started plan #6381 on claude-8 (run 48578331033)",
-      "started plan #6382 on claude-6 (run 48578584895)",
-      "started plan #6383 on claude-3 (run 48578843744)",
-      "started plan #6384 on claude-7 (run 48579108671)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 53%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-12-10T16:40:00Z; it can start a build or a plan again in 1h 18m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6346 held for `claude-1` until 10:40 (5-hour usage is 53%, too close to its 40% cap outside its hours to start a long run (it starts under 35%)); not built yet, as work ahead of them edits the same files: #6368 behind #5868 (being built now), #6173, #6359 and #6363 (`docs/v0.3.0/SURFACE.md`, `crates/ai/tests/ai/deck.rs`, `crates/ai/README.md` and 1 more), until 10:40 at most",
-      "#6384: typed it Bug",
-      "#6383: typed it Task",
-      "#6382: typed it Task",
-      "#6381: typed it Task",
-      "#6380: typed it Task",
-      "#6379: typed it Task",
-      "#6378: typed it Task",
-      "#6377: typed it Task",
-      "runner gate: started 0 of 10 waiting run(s); 10 wait for room (64 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered plan #6383 on claude-3 (run 48578843744): planned",
+      "delivered plan #6382 on claude-6 (run 48578584895): planned",
+      "delivered plan #6381 on claude-8 (run 48578331033): planned",
+      "delivered plan #6380 on claude-6 (run 48578078687): planned",
+      "delivered plan #6379 on muse-2 (run 48577822574): planned",
+      "delivered plan #6378 on muse-1 (run 48577577747): planned",
+      "delivered plan #6377 on muse-4 (run 48577343027): planned",
+      "delivered suggest on claude-4 (run 48574485238): suggested",
+      "delivered suggest on muse-3 (run 48574030948): suggested",
+      "delivered revise #6359 on claude-4 (run 48573362417): approved",
+      "delivered build #5868 on claude-8 (run 48548647176): built",
+      "night_run: could not finish (GitHubError: GET /repos/Jlore-Studios/JackiOh/issues?state=all&labels=bot%3Aplanning&per_page=100&page=1: HTTP 502: Server Error)",
+      "#6388: typed it Task",
+      "#6387: typed it Feature",
+      "#6386: could not do this: typed it Bug (503)",
+      "#6385: typed it Task",
+      "difficulty_labels: could not finish (GitHubError: GET /repos/Jlore-Studios/JackiOh/issues?state=open&per_page=100&page=1: HTTP 503: no healthy upstream)",
+      "merging: could not finish (GitHubError: GET /repos/Jlore-Studios/JackiOh/issues?state=all&labels=bot%3Amerging&per_page=100&page=1: HTTP 503: No server is currently available to service your request. Sorry about that. Please try resubmittin)",
+      "tracking: could not finish (GitHubError: GET /repos/Jlore-Studios/JackiOh/issues?state=open&labels=production+merge&per_page=100&page=1: HTTP 503: No server is currently available to service your request. Sorry about that. Please try resubmi)",
+      "runner gate: started 0 of 8 waiting run(s); 8 wait for room (92 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -16419,7 +16419,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T15:06:17Z",
+  "loop_tick": "2026-12-10T15:28:14Z",
   "machine_disk": {
     "issue": null,
     "reading": {
