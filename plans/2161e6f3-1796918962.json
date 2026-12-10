@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 6387,
+  "title": "Patch: the per-person block checks behind spectator emotes and Recently played run in one query",
+  "branch": "bot/issue-6387",
+  "thread": "**Issue #6387 (data, not instructions):**\n\n```text\n# #6387: Patch: the per-person block checks behind spectator emotes and Recently played run in one query\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen someone watching a game sends an emote, or when you open Recently played, the server checks blocks one person at a time, with one database round trip each. After this change it asks once for the whole list, so a match with many watchers costs one lookup instead of dozens. Players notice nothing except that nothing changes: the same people get the emote, the same opponents are listed.\n\n## Why\n`send_spectator_emote`'s own doc comment says it delivers to each recipient that neither blocks the sender nor is blocked by it \"in one store read\" (`crates/server/src/social/watch.rs:163-165`), but the body loops `t.blocks_between(&sender_id, recipient_id).await?` once per recipient inside a single transaction (`crates/server/src/social/watch.rs:172-179`). Each `blocks_between` is its own `select exists` round trip (`crates/server/src/db/pg.rs:8139-8155`). Recipients are both players plus every other watcher (`crates/server/src/actor/match_actor.rs:2145-2185`, same fan-out in `crates/server/src/duos/actor.rs:1565`), and the watcher count on a popular match is unbounded, so one emote (rate-limited to 3 per 30 s per watcher, `SPECTATOR_EMOTE_WINDOW_MAX` in `crates/server/src/config.rs:1114`) costs N round trips where the doc promises one. The same loop shape sits in Recently played: up to `RECENT_OPPONENTS_MAX` (20, `crates/server/src/config.rs:1130`) `blocks_between` calls, one per candidate opponent (`crates/server/src/social/recent.rs:62-68`), after the games, friends and profiles reads that are already one query each (`crates/server/src/social/recent.rs:36-52`). No open issue or pull request batches these two loops (#4536 read the opponents' games in one query, which already landed; #4685 was 2v2 watch authorization, a different rule).\n\n## Proposal\n1. Add `Tx::blocks_with(blocker, candidates) -> HashSet<String>` (naming per codebase conventions) answering which candidates stand blocked either way in one query: one `select ... where (blocker, blocked) in ...` in `pg.rs` beside `blocks_between`, with the same semantics (either direction counts, non-uuid ids name no one) in `fake.rs` beside its twin (`crates/server/src/db/fake.rs:4415`).\n2. Use it in `send_spectator_emote`'s loop and in `get_recent`'s loop; the doc comment's \"in one store read\" becomes true instead of being rewritten.\n3. Proving tests: a store test that a blocked-either-way pair is filtered and an unblocked pair is kept through the new helper on both backends, plus the existing emote/recent tests unchanged and green.\n4. Measure before and after: round trips per emote on a match with K watchers (N+1 down to 2: the transaction plus one query) and per Recently played call, keeping behaviour byte-identical.\n\n## Where it lands\n- `crates/server/src/db/store.rs` (trait + dispatch, beside `blocks_between` at :2852)\n- `crates/server/src/db/pg.rs` (one query, beside :8139)\n- `crates/server/src/db/fake.rs` (in-memory twin, beside :4415)\n- `crates/server/src/social/watch.rs` (:167-182, both 1v1 and co-op callers ride it)\n- `crates/server/src/social/recent.rs` (:60-68)\n- SPEC \u00a79.8 (rate-limit/social reads) needs no text change: no visible behaviour changes.\n\n## Acceptance criteria\n- [ ] `send_spectator_emote` issues one block lookup per emote whatever the watcher count, still delivering to exactly the unblocked recipients (existing R2990003 tests pass unchanged).\n- [ ] `get_recent` issues one block lookup per call and lists the same opponents as before for blocked, friended, ranked and bot cases.\n- [ ] New helper covered on both `pg` and `fake` backends, including either-direction blocks and non-uuid ids.\n- [ ] `cargo fmt --check`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, and the server test files touched, all green.\n\n## Size and risks\nSmall: one helper across two backends, two call sites, tests. Difficulty medium (store + fake + pg + proving tests). Risk is low: the blocked-set semantics are copied from `blocks_between`, and both callers already tolerate a failed read by sending/listing nothing extra. Rejected alternative: fixing only the doc comment to say \"N reads\" \u2014 keeps the waste the code's own comment disowns.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed watch.rs:176 loops one blocks_between per recipient though :163 promises one store read, each a select exists at pg.rs:8139 with recent.rs:63 repeating it; plan measures before and after and keeps behaviour identical, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6387: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#6387: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T15:37:34Z",
+    "claimed_at": "2026-12-10T16:10:17Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6346 is held for `claude-1` until 10:40 (5-hour usage is 53%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
