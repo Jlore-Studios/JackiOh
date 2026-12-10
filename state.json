@@ -10531,7 +10531,8 @@
     "6288": {
       "owner": "muse-1",
       "owner_since": "2026-12-10T01:25:04Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -34700,13 +34701,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T22:32:15Z",
-        "number": 5122,
-        "title": "Patch: the AI counts a price hike it puts on the opponent's next turn, so the Assault enemy casts Cost Injection",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-26T23:19:36Z",
         "number": 5123,
         "title": "Patch: a fork screen resumed after a cut inside an --extend batch plays that batch out, as an uncut run does",
@@ -36142,6 +36136,13 @@
         "at": "2026-12-10T01:25:10Z",
         "number": 6287,
         "title": "Patch: the pool probe also rotates the shared suite on the daily run",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T01:25:17Z",
+        "number": 6288,
+        "title": "Patch: a daily e2e spec plays a dungeon run the way 59 plays an assault day",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
