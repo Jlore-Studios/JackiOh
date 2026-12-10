@@ -39608,6 +39608,10 @@
       "6382": {
         "at": "2026-12-10T15:09:13Z",
         "why": "Confirmed DuosDecision in duos.rs:64 keeps only fallback and panic while match_.rs:189 keeps full Decisions, so log only reason/action/stats with a row cap for the analysis loader."
+      },
+      "6383": {
+        "at": "2026-12-10T15:10:12Z",
+        "why": "Confirmed on main: play_steps.rs:812-813 hands Silas a single zone while the sibling Golem branch at 825-830 takes the GIGA fit, reproducing the graveyard ending R3837001:9-11 rejects under lasting GIGA (R5700060); no test covers a GIGA Silas."
       }
     },
     "auto_approved": [
