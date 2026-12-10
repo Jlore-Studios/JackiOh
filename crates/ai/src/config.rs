@@ -1490,7 +1490,8 @@ pub const AI_MULLIGAN_TRIBUTE_ALLOWANCE: i32 = 1;
 pub struct AiDeterminize {
     /// Catalog ids never sampled into a hidden slot: #98 keeps its rolled power in memory (R43). Ids,
     /// not indexes, since an index repeats across sets (B2.2, R387).
-    /// Test-pinned: in the catalog.
+    /// Test-pinned: in the catalog, and each face, once played and its prompt answered, holds the power
+    /// `power_of` reads from its memory.
     pub exclude_def_ids: &'static [&'static str],
 }
 
@@ -1548,7 +1549,10 @@ pub const AI_WIN_RATE: AiWinRate = AiWinRate {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::{CardDef, CardType, GameEventType, Script, find_def, registered_entry};
+    use jackioh_engine::testkit::{json, scenario};
+    use jackioh_engine::{
+        CardDef, CardType, GameEventType, PlayerId, Script, find_def, registered_entry, subsystems,
+    };
 
     /// `KeywordWeights::of` answers each kind the entry its wire name (`KeywordKind::as_str`) names in
     /// the table's serde form, and `None` for a kind with no entry; made-up values, each its own, show a
@@ -1599,6 +1603,29 @@ mod tests {
                 "{list} names {id}, without {shape}"
             );
         }
+    }
+
+    /// #6414, R43: played on `radiant`'s face and its prompt answered, the copy holds the power
+    /// `power_of` reads from its memory, which a sampled copy's empty memory would lack.
+    fn keeps_a_power_once_played(id: &str, radiant: bool) -> bool {
+        let mut s = scenario(json!({
+            "seed": "ai-6414",
+            "p1": { "hand": [{ "def": id, "radiant": radiant }], "mana": 8 },
+        }));
+        s.play(id, json!({ "zone": 1 }));
+        if s.state().pending.is_some() {
+            let first = s
+                .prompt_modes()
+                .into_iter()
+                .next()
+                .expect("the prompt offers something");
+            s.answer(json!(first));
+        }
+        s.state().players[PlayerId::P1]
+            .backrow
+            .iter()
+            .flatten()
+            .any(|copy| copy.def_id == id && subsystems::power_of(copy).is_some())
     }
 
     /// #6258: each card an AI list names is a catalog card of the shape its comment pins, so renaming,
@@ -1681,6 +1708,13 @@ mod tests {
         );
         for id in AI_DETERMINIZE.exclude_def_ids {
             listed("exclude_def_ids", id);
+            for radiant in [false, true] {
+                let face = if radiant { "radiant" } else { "base" };
+                assert!(
+                    keeps_a_power_once_played(id, radiant),
+                    "exclude_def_ids names {id}, whose {face} face keeps no power once played"
+                );
+            }
         }
     }
 }
