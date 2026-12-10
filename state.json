@@ -15249,7 +15249,8 @@
     "6384": {
       "owner": "muse-1",
       "owner_since": "2026-12-10T15:10:15Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -39699,13 +39700,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-29T08:13:32Z",
-        "number": 5417,
-        "title": "Patch: a Conquest game's id reaches its players only once both can join it, and its start outlives the pick that began it",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-29T08:13:40Z",
         "number": 5418,
         "title": "Patch: a queue join cut off midway still starts the games its pairing claimed, or undoes them at once",
@@ -41135,6 +41129,13 @@
         "at": "2026-12-10T15:10:32Z",
         "number": 6383,
         "title": "Patch: Silly Silas played for the opponent under lasting GIGA fits four zones before it fizzles",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T15:10:41Z",
+        "number": 6384,
+        "title": "Patch: the fuzz monitor fails a settled board holding a live card in the open Black Hole's lane",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
