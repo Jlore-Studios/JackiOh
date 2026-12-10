@@ -21,7 +21,6 @@ import { useMemo, useSyncExternalStore } from "react";
 
 import type { RunAction, RunContent, RunFile, RunSetup, RunState, RunStats, RunUnlocks } from "@jackioh/run";
 
-import { t } from "../i18n/i18n.ts";
 import type { StatusLine } from "../statusLine.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { messageOf } from "../net/errors.ts";
