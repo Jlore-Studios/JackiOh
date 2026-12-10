@@ -16231,6 +16231,13 @@
           "muse": "medium"
         }
       }
+    },
+    "6437": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-10T22:52:54Z",
+      "issue": 6427,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
