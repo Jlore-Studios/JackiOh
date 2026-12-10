@@ -11101,13 +11101,6 @@
     "6299": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48464341483",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-10T03:36:08Z",
-        "until": "2026-12-10T04:06:08Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T03:35:56Z",
         "difficulty": "hard",
@@ -11116,6 +11109,19 @@
         "why": "Engine rules: the fix changes Fill the board's backrow placement in crates/engine/src/effects/summon.rs and zones.rs"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6301
+        ],
+        "building": [
+          6301
+        ],
+        "ends": "2026-12-10T05:38:25Z",
+        "paths": [
+          "spec/07-tokens.md"
+        ],
+        "since": "2026-12-10T03:38:25Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-10T03:31:56Z",
