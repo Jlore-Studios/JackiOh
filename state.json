@@ -11156,15 +11156,8 @@
       "taken_asks": []
     },
     "6300": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48464456958",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-10T03:35:17Z",
-        "until": "2026-12-10T04:05:17Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T03:35:06Z",
         "difficulty": "hard",
@@ -11183,10 +11176,9 @@
         "reason": "planned on opus",
         "trail": "ription\": \"Find the spec text on where a Starsh\u2026\n- Bash: {\"command\": \"sed -n '43p' spec/06-keywords/6.1-unit-keywords.md | fold -w 2000; grep -n \\\"^| Starship |\\\" spec/06-keywords/6.1-unit-keywords.md | cut -c1-3000\", \"description\": \"Read the Starship Piec\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6300/.bot-plan.md\", \"content\": \"(draft in progress \\u2014 planner run on Opus, rated hard: engine rules in crates/engine/src/starship.rs)\\n\\nFound so \u2026\n- Bash: {\"command\": \"sed -n '185,235p' crates/engine/tests/rules/board_geometry.rs; grep -n \\\"BlackHole\\\\|lock_zone\\\\|pile_at\\\\|stands_in_backrow\\\" crates/engine/src/testkit*.rs crates/engine/src/testkit/*.r\u2026\n- Bash: {\"command\": \"sed -n '1,40p' crates/engine/tests/rules/board_geometry.rs; grep -n \\\"phoenix\\\\|countdown\\\\|pub static\\\\|pub const\\\\|lock_zone\\\" crates/engine/tests/rules/fixtures/starship.rs | head -30\u2026\n- Bash: {\"command\": \"grep -rn \\\"black_hole\\\\|BlackHole\\\\|open_black_hole\\\" crates/engine/tests/rules/starship*.rs crates/engine/tests/rules/fixtures/starship*.rs | head; grep -rln \\\"hull\\\\b\\\\|DORMANT_STARSHI\u2026\n- Bash: {\"command\": \"sed -n '70,100p' crates/engine/tests/rules/fixtures/starship.rs; grep -n \\\"fn lock_zone\\\" -r crates/engine/src | head -3\", \"description\": \"Read the hull and phoenix fixtures and find loc\u2026\n- Bash: {\"command\": \"grep -n \\\"MAX_LINES\\\\|max_lines\\\\|LINE_CAP\\\\|lines_max\\\\|_LINES:\\\" crates/tools/tests/acceptance.rs | head; grep -n \\\"starship\\\" crates/engine/tests/rules/mod.rs\", \"description\": \"Check \u2026\n- Bash: {\"command\": \"grep -rn \\\"starship\\\" crates/engine/tests/rules.rs crates/engine/tests/rules_2.rs crates/engine/tests/rules_3.rs crates/engine/tests/rules/mod*.rs 2>/dev/null | head; ls crates/engine/te\u2026\n- Bash: {\"command\": \"grep -n \\\"classify\\\" -A 12 crates/tools/README.md | head -60\", \"description\": \"Read what classify and its claims check do\"}\n- Bash: {\"command\": \"grep -n \\\"^#\\\\|fragment\\\\|patches/pending\\\\|Patch:\\\" docs/issues-and-patches.md | head -60\", \"description\": \"Survey the issues-and-patches doc for fragment rules\"}\n- Bash: {\"command\": \"ls crates/engine/tests/ crates/tools/tests/ | head -60; grep -n \\\"golden\\\" .github/ci/rust-test.toml | head\", \"description\": \"List the engine's and tools' test binaries and find the gold\u2026\n- Bash: {\"command\": \"sed -n '1,20p' crates/engine/tests/golden.rs; echo ----; sed -n '1,15p' crates/tools/tests/golden.rs; sed -n '110,135p' .github/ci/rust-test.toml\", \"description\": \"Read the golden test h\u2026\n- Bash: {\"command\": \"grep -rln \\\"open_black_hole\\\\|BlackHole\\\\|black_hole\\\" crates/cards/src crates/cards/tests crates/ai/tests crates/engine/tests | xargs grep -ln -i \\\"starship\\\\|dormant\\\" 2>/dev/null\", \"d\u2026\n- Bash: {\"command\": \"grep -n -i \\\"starship\\\\|hull\\\" crates/engine/tests/rules/board_geometry.rs | head -20; grep -n -i \\\"black_hole\\\\|BlackHole\\\" crates/cards/tests/cross/invariants.rs | head -5; grep -n -i \u2026\n- Bash: {\"command\": \"grep -n -i \\\"starship\\\" spec/03-zones.md | cut -c1-400; grep -n \\\"^#\\\" spec/03-zones.md\", \"description\": \"Check whether \\u00a73 mentions Starship placement\"}\n- said: Progress: \u00a73 never mentions the hull, so \u00a76.1's Starship Piece row is the only spec text the change has to edit. Checking the token's catalog row and the cards crate's hull tests next.\n- Bash: {\"command\": \"grep -rn -i \\\"dormant starship\\\" spec/08-catalog/*.md spec/07-tokens.md | grep -i \\\"lane\\\" | cut -c1-500; sed -n '200,235p' crates/cards/src/scripts/stinkyscape/t_dormant_starship.rs\", \"\u2026\n- Bash: {\"command\": \"sed -n '214p' spec/08-catalog/8.10-stinkyscape.md | grep -o -i \\\".\\\\{200\\\\}lane.\\\\{200\\\\}\\\"\", \"description\": \"Read the placement text in the Dormant Starship token row\"}\n- Bash: {\"command\": \"grep -rln \\\"08-catalog\\\" crates/tools/src crates/cards/build.rs crates/cards/src/*.rs 2>/dev/null | head; grep -n \\\"spec/\\\\|SPEC\\\" scripts/ci-scope.sh | head -10\", \"description\": \"Check \u2026\n- Bash: {\"command\": \"grep -rln \\\"06-keywords\\\" apps/web/src crates --include=*.ts --include=*.tsx --include=*.rs | head; \", \"description\": \"Find tests that parse the keyword spec notes\"}\n- Bash: {\"command\": \"grep -n \\\"06-keywords\\\" -B3 -A25 apps/web/src/cards/rules.test.ts | head -60\", \"description\": \"See what the web rules test reads from \\u00a76\"}\n- Bash: {\"command\": \"grep -rn -i \\\"lane.3\\\\|lane 3\\\\|middle\\\" crates/shared/src/*.json crates/shared/data 2>/dev/null | grep -i \\\"starship\\\" | cut -c1-300 | head -5; ls crates/shared/\", \"description\": \"Check\u2026\n- Bash: {\"command\": \"grep -rln -i \\\"starship\\\" crates/shared/data | head; grep -rn -i \\\"starship\\\" crates/shared/data/*glossary* 2>/dev/null | grep -i \\\"lane\\\\|middle\\\\|backrow\\\" | cut -c1-300 | head -5\", \"d\u2026\n- Bash: {\"command\": \"sed -n '1,30p' spec/rulings/R767000.md | cut -c1-1500\", \"description\": \"Read R767000 on replays under older versions\"}\n- Bash: {\"command\": \"c=$(git log --format=%h -S \\\"R5380001\\\" -- crates/engine/src/starship.rs | tail -1); git show --stat --format='%h %s' $c | head -30\", \"description\": \"See what files the comparable R53800\u2026\n- Bash: {\"command\": \"grep -n -i \\\"starship\\\\|in_hole\\\" crates/engine/src/testkit/invariants.rs | head -20\", \"description\": \"Check the fuzz monitor's invariants for Starship or hole rules\"}\n- Bash: {\"command\": \"c=$(git log --diff-filter=A --format=%h -- 'spec/pending/*.md' | head -1); git show $c --stat --format='%h %s' | grep pending; f=$(git show $c --name-only --format= | grep spec/pending |\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6300/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **One ruling, R6300000** (the lowest free in #6300's block; `spec/rulings/` holds no `R63000xx` yet;\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6300/.bot-plan.md\", \"old_string\": \"Only when it is inside, take the first lane of `STARSHIP_LANE_ORDER` that `in_hole` rejects n\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Engine rules: the fix changes how starship_zone in crates/engine/src/starship.rs places a dying piece's new hull, which is engine rules code\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-10T03:27:04Z",
       "owner_why": "handed off from `muse-2`: its owner `muse-2` has no strong seat, which it needs",
@@ -11199,9 +11191,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-10T02:59:25Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48464456958",
+      "run_id": "pending:9eeeb301-1796873871",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T03:27:04Z",
+      "started_at": "2026-12-10T03:38:37Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -11672,9 +11664,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T03:27:04Z",
+    "at": "2026-12-10T03:38:37Z",
     "url": "",
-    "what": "plan #6300 on claude-4"
+    "what": "build #6300 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-10T03:16:05Z",
