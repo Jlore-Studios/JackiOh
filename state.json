@@ -22584,6 +22584,13 @@
     "6632": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T22:51:38Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: one README prose row naming I24-I28, not engine rules, AI, cross-crate, migration, or big, so medium."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
