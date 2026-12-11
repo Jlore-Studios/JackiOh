@@ -14800,16 +14800,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-7",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "crates/tools/README.md"
+          ],
+          "from": "617a532f19597d390abb27809e6f112ff177730e",
+          "main": "cfaff992350121419ccdb19a28b4a9d14d44fb60"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-7",
-            "run": "48632183321",
+            "run": "48679817293",
             "tier": "strong"
           }
         ],
-        "sha": "617a532f19597d390abb27809e6f112ff177730e",
+        "sha": "f88465ce882aa551d74f7744b83cf77193ebf0a0",
         "tiers": {
           "claude": "strong"
         }
