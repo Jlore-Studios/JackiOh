@@ -25972,6 +25972,8 @@
       }
     },
     "6614": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T20:40:44Z",
@@ -25985,8 +25987,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; sed -n 1,60p .bot-notes.md | head -80; git status --short\"}\n- Grep: {\"pattern\": \"Keep \\\\{count\\\\} cards|Keep \\\\{count\\\\}\", \"path\": \"/home/runner/work/_temp/work/item-6600/apps/web/src\", \"output_mode\": \"content\", \"glob\": \"!*.test.*\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; grep -n 'needed, \\\\|not enough\\\\|the deck is full' crates/run/src/lib.rs | head -20; sed -n 1505,1530p crates/run/src/lib.rs; sed -n 4136,4146p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; python3 - <<'E'\\np='apps/web/src/dungeon/map/RewardScreens.tsx'\\ns=open(p).read()\\nold='{t(\\\"Keep {count} cards\\\", { count: String(phase.keep) \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; sed -n 196,206p apps/web/src/dungeon/map/RewardScreens.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; python3 - <<'E'\\np='apps/web/src/dungeon/map/RewardScreens.tsx'\\ns=open(p).read()\\na='/** The opened pack: exactly `keep` cards are kept'\\ns=s.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; sed -n 80,140p apps/web/src/dungeon/store.test.ts; grep -n \\\"reduceStandIn\\\\|runReduce\\\\|runCreate\\\\|runState\\\\|CONTENT\\\\b\\\\|resetBindings\\\\|ru\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; sed -n 85,245p apps/web/src/dungeon/test/fixtures.ts; grep -n \\\"importActual\\\\|runReduce\\\" apps/web/src/dungeon/*.test.ts | head; grep -n \\\"Run\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; ls apps/web/src/dungeon/; sed -n 1,40p apps/web/src/dungeon/run.test.ts; cat apps/web/src/wire/generated/RunPhase.ts apps/web/src/wire/generate\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; cat apps/web/src/wire/generated/RunShopItem.ts apps/web/src/wire/generated/RunShopGood.ts apps/web/src/wire/generated/RunCard.ts; grep -rln \\\"i\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; sed -n 1,60p apps/web/src/wasm/run.test.ts; sed -n 395,460p apps/web/src/wasm/index.ts; grep -n \\\"function discounted\\\" -A12 crates/run/src/lib\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; grep -n \\\"act:\\\\|act(\\\" apps/web/src/dungeon/store.ts | head -5; grep -n \\\"setLocale\\\\|resetLocaleForTests\\\" apps/web/src/dungeon/store.test.ts\u2026\n- said: Add the RunScreen pack test, then the store tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; python3 - <<'E'\\np='apps/web/src/dungeon/map/RunScreen.test.tsx'\\ns=open(p).read()\\na=''' // B28\\n it(\\\"B28 with a Skip passive the pack may be\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; sed -i 's| // R2701000: a deck with one free slot gets `keep: 1`.| // A deck with one free slot gets `keep: 1`.|; s|it(\\\"R2701000 the pack.s ti\u2026\n- said: Now the store tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; python3 - <<'E'\\np='apps/web/src/dungeon/store.test.ts'\\ns=open(p).read()\\ns=s.replace('import type { RunAction, RunFile, RunState } from \\\"@ja\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; grep -n \\\"spend_tickets\\\" -B6 crates/run/src/lib.rs | sed -n 1,60p\"}\n- said: Use shop Buff with a card in the deck and 0 tickets.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; python3 - <<'E'\\np='apps/web/src/dungeon/store.test.ts'\\ns=open(p).read()\\ni=s.index(' it(\\\"an event option the Tickets cannot pay')\\ns=s[:i]+'\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; cat >> .bot-notes.md <<'E'\\n\\n## State (run 3)\\nDone: zh-CN.json entries (6), RewardScreens `packTitle`, new describe at end of store.test.ts (\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; (pnpm --dir apps/web typecheck 2>&1 | tail -15); (pnpm exec eslint apps/web/src/dungeon apps/web/src/i18n 2>&1 | tail -20); git status --short\"\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dungeon's shop and event refusals read in Chinese, and a pack with room for one card says Keep 1 card\"} --> The shop and event refusals now read in Chinese, and a one-card pack says \"Keep 1 card\". The store, RunScreen and i18n tests pass (120), and \u2026"
       },
       "issue": 6600,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T21:17:39Z",
         "from_run": "48871338020",
         "gates": [
           {
@@ -26097,7 +26102,11 @@
         "source": "build",
         "until": "2026-12-11T21:44:51Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-11T21:14:51Z",
+      "run_id": "pending:e5409065-1797023801",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16570560550,
@@ -26115,6 +26124,9 @@
         "provider": "claude-8",
         "run": "48871338020"
       },
+      "started_at": "2026-12-11T21:17:39Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -26171,9 +26183,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T21:12:13Z",
+    "at": "2026-12-11T21:17:39Z",
     "url": "",
-    "what": "suggestions (rules) on claude-3"
+    "what": "review #6614 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-11T21:00:50Z",
