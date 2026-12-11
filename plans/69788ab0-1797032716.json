@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6643,
+  "title": "Patch: the admin Live tab never says a match acted 0 seconds ago",
+  "branch": "bot/issue-6643",
+  "thread": "**Issue #6643 (data, not instructions):**\n\n```text\n# #6643: Patch: the admin Live tab never says a match acted 0 seconds ago\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe dev dashboard's Live tab lists each in-play match with how long ago its last action was. Right after an action lands, that line can read 0 s ago, which looks broken. Once built, the first second reads just now (or under 1 s ago), and everything older reads as it does today.\n\n## Why\n\n`apps/admin/src/Live.tsx` formats the age as `count(Math.round(ms / MS_PER_SECOND))` seconds followed by `ago`, so any `sinceLastActionMs` under 500 ms renders as `0 s ago`. This is maintainer-visible polish on a live view that refreshes every `LIVE_POLL_MS`, so the awkward value shows routinely, not in a corner case. No open issue or PR touches the Live tab's age text, and no rejected suggestion covers it; it is wording only, not a screen-reader, focus, contrast or motion change.\n\n## Proposal\n\nIn `Live.tsx`, render ages under one second as `just now` (keeping `count()` grouping for 1 s and above, unchanged). Cover both the match-row `sinceLastActionMs` line and any identical helper use added beside it; no other tab changes.\n\n## Where it lands\n\nFiles: `apps/admin/src/Live.tsx` (and its test file if one asserts the row text). SPEC: none (dashboard presentation only).\n\n## Acceptance criteria\n\n- [ ] A match whose last action was under 1 s ago no longer shows `0 s ago`.\n- [ ] Ages of 1 s and above read exactly as today (grouped count plus `s ago`).\n- [ ] Existing admin tests pass.\n\n## Size and risks\n\nTiny: one branch plus a test. No player-visible surface and no behavior change beyond the first second's wording.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed seconds() rounds sub-second ages to 0 (Live.tsx:36) rendered as 0 s ago (Live.tsx:191) on a view refreshing every LIVE_POLL_MS (Live.tsx:14), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6643: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#6643: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T23:42:42Z",
+    "claimed_at": "2026-12-11T23:45:58Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
