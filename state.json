@@ -18682,15 +18682,8 @@
       "taken_asks": []
     },
     "6482": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48735049709",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-11T07:28:56Z",
-        "until": "2026-12-11T07:58:56Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T07:28:44Z",
         "difficulty": "medium",
@@ -18709,10 +18702,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium, since this is web-only audio client code (no engine, AI, cross-crate or migration change). Next I'll read the code.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6482/apps/web/src/audio/AudioControls.tsx\", \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6482/apps/web/src/audio/crowd.ts\", \"limit\": 130}\n- Grep: {\"pattern\": \"SFX_RETRIGGER_MS|crowdOutput|patron\", \"path\": \"/home/runner/work/_temp/work/item-6482/apps/web/src\", \"output_mode\": \"content\", \"glob\": \"!*.test.*\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6482/apps/web/src/audio/engine.ts\", \"offset\": 575, \"limit\": 100}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6482/apps/web/src/audio/engine.ts\", \"offset\": 1325, \"limit\": 20}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6482/apps/web/src/audio/AudioControls.test.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6482/apps/web/src/audio/crowd.test.ts\", \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6482/apps/web/src/audio/crowd.ts\", \"offset\": 130, \"limit\": 120}\n- Bash: {\"command\": \"cd apps/web/src/audio && sed -n 245,265p engine.ts; grep -n \\\"export function getAudioEngine\\\" -A12 engine.ts; grep -n \\\"crowdOutput\\\\|sfxOutput\\\\|export function fakeAudioEngine\\\" -B2 -\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6482/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Export from `crowd.ts`, not a method on the engine.** `crowd.ts` already reads the bus as `(engine\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Web-only audio client change (one helper in crowd.ts, one branch in AudioControls, tests) touching no engine rules, AI, migration, cross-crate contract or 40+ files, so none of the five hard lines holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-11T07:16:59Z",
       "owner_why": "it plans it",
@@ -18725,9 +18717,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-11T07:06:38Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48735049709",
+      "run_id": "pending:df4c9bdc-1796974812",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T07:16:59Z",
+      "started_at": "2026-12-11T07:41:02Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -19176,9 +19168,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T07:39:59Z",
+    "at": "2026-12-11T07:41:02Z",
     "url": "",
-    "what": "build #6481 on claude-7"
+    "what": "build #6482 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-11T07:00:43Z",
