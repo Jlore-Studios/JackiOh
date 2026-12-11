@@ -16681,6 +16681,8 @@
       "taken_asks": []
     },
     "6447": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T01:10:49Z",
@@ -16694,8 +16696,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cd apps/admin/src; ls; cat section.ts | sed -n 20,60p; grep -n \\\"String(\\\\|shown(\\\" Traffic.tsx Live.tsx Leaderboard.tsx Holdings.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6429/apps/admin/src\\ncat > count.ts <<'EOF'\\n/** Digit groups for a count, in a fixed locale so the grouping does not follow the browser's. */\\nconst\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6429/apps/admin/src\\nsed -i 's#^import { useRead, type SectionProps } from \\\"./section.ts\\\";#import { count } from \\\"./count.ts\\\";\\\\n&#' Traffic.tsx\\\u2026\n- Bash: {\"command\": \"pnpm --dir apps/admin typecheck 2>&1 | tail -5; pnpm exec eslint apps/admin 2>&1 | tail -15; git status --short\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dev dashboard groups its counts' digits\"} --> The dev dashboard's counts now print with digit separators (`50,000`, `1,053`), through one new helper in the admin app. **What changed** - `apps/admin/src/count.ts` is new. `count(value)` formats in a f\u2026"
       },
       "issue": 6429,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T01:52:10Z",
         "from_run": "48687992700",
         "gates": [
           {
@@ -16803,7 +16808,11 @@
         "source": "build",
         "until": "2026-12-11T02:16:29Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-11T01:46:29Z",
+      "run_id": "pending:53fb2089-1796953866",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16477026377,
@@ -16821,6 +16830,9 @@
         "provider": "claude-6",
         "run": "48687992700"
       },
+      "started_at": "2026-12-11T01:52:10Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -17404,9 +17416,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T01:36:25Z",
+    "at": "2026-12-11T01:52:10Z",
     "url": "",
-    "what": "revise #6410 on muse-1"
+    "what": "review #6447 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-11T01:29:08Z",
