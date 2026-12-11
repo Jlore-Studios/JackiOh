@@ -47846,7 +47846,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6570": {
+        "at": "2026-12-11T15:51:56Z",
+        "why": "Confirmed: 33-almanac.cy.ts:115 looks for draggable=\"true\", which no pool card carries any more, so that line can never fail. Build the shared selector and the spec 33 fix. Skip the new jsdom test: almanac.test.tsx:160-162 already checks real Almanac cards for draggable and data-legal."
+      }
+    },
     "auto_approved": [
       "2026-12-10T19:06:30Z",
       "2026-12-10T19:20:34Z",
