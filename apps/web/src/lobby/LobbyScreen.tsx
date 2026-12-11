@@ -102,11 +102,6 @@ function roleOf(shown: SeatShown): LobbyRole | null {
   return shown.kind === "player" ? shown.seat.role : shown.role;
 }
 
-/** A refusal in the server's words. */
-function refusalOf(cause: unknown): string {
-  return t(messageOf(cause));
-}
-
 type Read =
   | { kind: "loading" }
   | { kind: "ready"; value: LobbyRead }
@@ -240,10 +235,8 @@ export function LobbyScreen({ token, code }: LobbyScreenProps): ReactElement {
 function Lobby({ token, view, removed, reload }: { token: string; view: LobbyView; removed: boolean; reload: () => void }): ReactElement {
   const [busy, setBusy] = useState(false);
   // R3874000: an invite refused on Play together opens this lobby saying why, once; the next request clears it.
-  const [error, setError] = useState<string | null>(() => {
-    const refused = takeInviteRefusal(view.code);
-    return refused === null ? null : t(refused);
-  });
+  // The English sentence is kept and worded when drawn, so a later language switch rewords it.
+  const [error, setError] = useState<string | null>(() => takeInviteRefusal(view.code));
   const [copied, setCopied] = useState<"code" | "shared" | "copied" | null>(null);
   // R3954000: Ready is drawn in the action bar, so YourDeck portals it into this slot.
   const [readySlot, setReadySlot] = useState<HTMLElement | null>(null);
@@ -257,7 +250,8 @@ function Lobby({ token, view, removed, reload }: { token: string; view: LobbyVie
       .then(
         () => undefined,
         (cause: unknown) => {
-          setError(refusalOf(cause));
+          // The English sentence is kept and worded when drawn, so a later language switch rewords it.
+          setError(messageOf(cause));
           onRefused?.();
         },
       )
@@ -393,7 +387,7 @@ function Lobby({ token, view, removed, reload }: { token: string; view: LobbyVie
 
       {error === null ? null : (
         <p className="lobby__error" role="alert" data-testid={lobbyTestid.error}>
-          {error}
+          {t(error)}
         </p>
       )}
       {started ? <Countdown view={view} /> : null}
@@ -1026,7 +1020,8 @@ function RoomJoinCard({ token, room }: { token: string; room: RoomView | CoopRoo
         return;
       }
       const choice = choiceOf(mode, deck?.id ?? null, trio?.id ?? null, lean);
-      if (choice === null) throw new Error(t("Pick a deck first."));
+      // The English sentence is kept and worded when drawn, so a later language switch rewords it.
+      if (choice === null) throw new Error("Pick a deck first.");
       const joined = await joinRoom(token, room.code, choice);
       const board = joined.seriesId !== null ? paths.series(joined.seriesId) : joined.matchId !== null ? paths.match(joined.matchId) : paths.play;
       navigate(board, { force: true });
@@ -1034,7 +1029,8 @@ function RoomJoinCard({ token, room }: { token: string; room: RoomView | CoopRoo
       () => undefined,
       (cause: unknown) => {
         setBusy(false);
-        setError(refusalOf(cause));
+        // The English sentence is kept and worded when drawn, so a later language switch rewords it.
+        setError(messageOf(cause));
       },
     );
   };
@@ -1082,7 +1078,7 @@ function RoomJoinCard({ token, room }: { token: string; room: RoomView | CoopRoo
       }} /> : null}
       {error === null ? null : (
         <p className="lobby__error" role="alert" data-testid={lobbyTestid.error}>
-          {error}
+          {t(error)}
         </p>
       )}
       <button type="submit" className="button-primary" data-testid={lobbyTestid.joinRoom} disabled={busy}>

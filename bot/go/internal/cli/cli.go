@@ -72,6 +72,9 @@ var SubprocessRun = subprocessRun
 
 var Sweep = sweep.Sweep
 
+// StartNow is the loop's fast tick of deliveries and starts (`sweep.StartNow`, #148); a test variable.
+var StartNow = sweep.StartNow
+
 var GithubEnv = config.GithubEnv
 
 var saying sync.Mutex
@@ -120,6 +123,7 @@ type Args struct {
 	RunnersEvery int
 	RewriteEvery int
 	GateEvery    int
+	PlanEvery    int
 	ForSeconds   int
 	Sweep        bool
 	Stats        bool
@@ -147,7 +151,7 @@ func argsOf(ns map[string]any) *Args {
 		Plan: s("plan"), WorkDir: s("work_dir"), Ref: s("ref"), Check: b("check"),
 		Action: s("action"), Number: s("number"), Provider: s("provider"),
 		Name: s("name"), Payload: s("payload"),
-		Every: n("every"), RunnersEvery: n("runners_every"), RewriteEvery: n("rewrite_every"), GateEvery: n("gate_every"), ForSeconds: n("for_seconds"),
+		Every: n("every"), RunnersEvery: n("runners_every"), RewriteEvery: n("rewrite_every"), GateEvery: n("gate_every"), PlanEvery: n("plan_every"), ForSeconds: n("for_seconds"),
 		Sweep: b("sweep"), Stats: b("stats"), Companions: b("companions"), Controller: b("controller"),
 		SectionOnly: b("section_only"), Offline: b("offline"), Work: b("work"),
 		RepoSettings: b("repo_settings"), UsageCommand: s("usage_command"), Since: s("since"),
@@ -1004,6 +1008,15 @@ func dashboardLoop(cfg *config.Config, args *Args) int {
 				say("statistics: counted afresh")
 			}})
 	}
+	// A lane that frees up starts its next run within `--plan-every` seconds, not at the end of the
+	// next whole sweep (#148): only the deliveries and the planning, under `sweep.Starting`.
+	if start := float64(max(0, args.PlanEvery)); start > 0 && args.Sweep && cfg.ControllerLoop {
+		jobs = append(jobs, &loopJob{every: start, due: start + Monotonic(), rest: true, away: true,
+			run: func(float64) {
+				now, _ := shared()
+				startTick(now)
+			}})
+	}
 	if gate := float64(max(0, args.GateEvery)); gate > 0 {
 		jobs = append(jobs, &loopJob{every: gate, due: start + gate, away: true, run: func(float64) {
 			now, _ := shared()
@@ -1120,6 +1133,24 @@ func sweepTick(cfg *config.Config) {
 	}); err != nil {
 		// one bad tick must not end the loop
 		say(redact.Redact("::warning::the sweep failed: "+herr.Str(err), nil))
+	}
+}
+
+// startTick delivers the night bot's finished runs and starts what may start (`sweep.StartNow`),
+// saying only what it did; under `RewriteRateFloor` REST calls left this hour it waits for the sweep.
+func startTick(cfg *config.Config) {
+	if err := herr.Try(func() {
+		if left, ok := RateLeft(cfg.WriteToken()); ok && left.Remaining < RewriteRateFloor {
+			return
+		}
+		for _, line := range StartNow(Ctx(cfg, true)) {
+			if strings.HasPrefix(line, "nothing more to start") {
+				continue
+			}
+			say(redact.Redact("start: "+line, nil))
+		}
+	}); err != nil {
+		say(redact.Redact("::warning::the runs were not started: "+herr.Str(err), nil))
 	}
 }
 
@@ -1670,6 +1701,8 @@ func Parser() *ArgumentParser {
 		"the rewrites; 0 draws it only with them").isInt = true
 	dash.option("--gate-every", 0, "seconds between ticks of the runner gate (cigate), on a clock "+
 		"of their own; 0 ticks it only with the sweep").isInt = true
+	dash.option("--plan-every", 0, "seconds from one delivery and start of the night bot's runs to the "+
+		"next, beside the sweep, with --sweep and --controller (#148); 0 starts them only with the sweep").isInt = true
 	forSeconds := dash.option("--for", 0, "how long to keep rewriting it, in seconds")
 	forSeconds.isInt, forSeconds.dest = true, "for_seconds"
 	dash.flag("--sweep", "sweep at each tick (--every), as the ten-minute sweep does")

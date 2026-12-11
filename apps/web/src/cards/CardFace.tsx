@@ -155,6 +155,7 @@ import { RulesText, printedValue } from "./RulesText.tsx";
 import { EquippedGear, StarshipPieces } from "./StarshipPieces.tsx";
 import { setAccentOf, setMarkOf, watermarkOf } from "./setMark.ts";
 import { useCardSettings } from "./settings.ts";
+import { useSetting as usePanelSetting } from "../settings/store.ts";
 import { pixelNameUri } from "./pixelName.ts";
 import { useCardTilt, type TiltBox, type TiltMode } from "./tilt.ts";
 import {
@@ -374,6 +375,7 @@ function CardFace({
   tilt = "off", tiltAnchor, turn = false }: CardFaceProps): ReactElement {
   useLocale();
   const settings = useCardSettings();
+  const panelHover = usePanelSetting("hoverPreviews");
   // R1313000: a full art prints on the viewer's own copy (`worn`) once they own it, where ownership decides;
   // R2725000, R3015005: the look its pick names, one level (R2655000's tiers among them).
   const cardLook = useCardLook(face.defId, worn);
@@ -399,7 +401,7 @@ function CardFace({
   const { shown, short, less } = faceText(face, ascentLevel, fullArtOn);
   // #912: the hover preview shows the whole card, so the native tooltip only stands in for it
   // while hover previews are off, as Card.tsx's root title does (B19).
-  const tooltip = settings.hoverPreviews || face.text.full === "" ? undefined : face.text.full;
+  const tooltip = (settings.hoverPreviews && panelHover) || face.text.full === "" ? undefined : face.text.full;
   const printed = printedText(face, shown.full);
   const names = nameTier(face.name);
   const texts = textTier(printed);

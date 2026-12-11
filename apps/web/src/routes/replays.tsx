@@ -31,7 +31,7 @@ import ReplayPlayer from "../replay/ReplayPlayer.tsx";
 import { downloadFile, onlineGame, practiceGame, readReplayJsonFile, replayJsonFile, replayPortraitsOf, replayStepsOf } from "../replay/download.ts";
 import type { ReplayJsonGame } from "../replay/download.ts";
 import { memoryReplaySource, replayFailureOf, replayFailureText } from "../replay/source.ts";
-import type { ReplaySource } from "../replay/source.ts";
+import type { ReplayFailure, ReplaySource } from "../replay/source.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { WhenEngineReady } from "../wasm/WhenEngineReady.tsx";
 import { onlineReplaySource, practiceReplaySource } from "../replay/sources.ts";
@@ -111,7 +111,8 @@ function turnsText(turns: number): string {
  */
 function DownloadJson({ testKey, game, open }: { testKey: string; game: ReplayJsonGame; open: () => ReplaySource | null }): ReactElement {
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState<string | null>(null);
+  // The failure is kept and worded when drawn, so a later language switch rewords it.
+  const [failed, setFailed] = useState<ReplayFailure | null>(null);
   const save = (): void => {
     const source = open();
     if (source === null || saving) return;
@@ -119,7 +120,7 @@ function DownloadJson({ testKey, game, open }: { testKey: string; game: ReplayJs
     setFailed(null);
     replayJsonFile(game, source, Date.now())
       .then(downloadFile, (cause: unknown) => {
-        setFailed(replayFailureText(replayFailureOf(cause)));
+        setFailed(replayFailureOf(cause));
       })
       .finally(() => {
         setSaving(false);
@@ -129,7 +130,7 @@ function DownloadJson({ testKey, game, open }: { testKey: string; game: ReplayJs
     <>
       {failed === null ? null : (
         <span role="alert" className="replays__why" data-testid={replaysTestid.downloadFailed(testKey)}>
-          {failed}
+          {replayFailureText(failed)}
         </span>
       )}
       <button type="button" data-testid={replaysTestid.download(testKey)} onClick={save} disabled={saving}>
@@ -146,7 +147,8 @@ function DownloadJson({ testKey, game, open }: { testKey: string; game: ReplayJs
  */
 function OpenReplayJson({ ready, onOpen }: { ready: boolean; onOpen: (opened: Open) => void }): ReactElement {
   const [reading, setReading] = useState(false);
-  const [failed, setFailed] = useState<string | null>(null);
+  // The failure is kept and worded when drawn, so a later language switch rewords it.
+  const [failed, setFailed] = useState<ReplayFailure | null>(null);
   const choose = (event: ChangeEvent<HTMLInputElement>): void => {
     const input = event.currentTarget;
     const file = input.files?.[0];
@@ -163,7 +165,7 @@ function OpenReplayJson({ ready, onOpen }: { ready: boolean; onOpen: (opened: Op
           : { key, source: memoryReplaySource(replayStepsOf(json), replayPortraitsOf(json)) };
       })
       .then(onOpen, (cause: unknown) => {
-        setFailed(replayFailureText(replayFailureOf(cause)));
+        setFailed(replayFailureOf(cause));
       })
       .finally(() => {
         setReading(false);
@@ -183,7 +185,7 @@ function OpenReplayJson({ ready, onOpen }: { ready: boolean; onOpen: (opened: Op
       />
       {failed === null ? null : (
         <span role="alert" className="replays__why" data-testid={replaysTestid.openFailed}>
-          {failed}
+          {replayFailureText(failed)}
         </span>
       )}
     </p>

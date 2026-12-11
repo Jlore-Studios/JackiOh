@@ -6,7 +6,10 @@
 # A tick of the sweep (below: the sweep with its planning and deliveries, Squishy's process, the
 # disk issue) runs on a goroutine of its own, five minutes after the last one ended, as before; so
 # does the statistics count, every 10 minutes (a closed pull request is read once a loop), and the
-# runner gate, every 30 seconds. The loop's own thread alone writes the issue: a rewrite every two
+# runner gate, every 30 seconds, and the delivering and starting of the night bot's runs alone
+# (`sweep.StartNow`, `PLAN_EVERY_SECONDS`) every minute after the last ended, so a lane that frees
+# up starts its next run within a minute, not at the end of the next whole sweep (#148: the
+# sweeps ended 10 to 25 minutes apart). The loop's own thread alone writes the issue: a rewrite every two
 # minutes (`REWRITE_EVERY_SECONDS`), with the newest sections and count, and the runners redrawn
 # every minute between. Each keeps its pace from when it started, and one still going when the
 # next is due skips that one; a body that would not change is not written. While the bot's token
@@ -62,8 +65,9 @@
 # Every 30 seconds the loop also ticks the runner gate (bot/go/internal/cigate, bot/README.md "The
 # runner gate"): a pull request's CI, `main`'s and the super run wait in the `ci-runners`
 # environment, holding no runner, and the bot's account, its one required reviewer, approves them
-# once the gate's budget has room: the CI and CD runs going hold at most 45 jobs (#6038), counted from
-# each run's `gate` job, and a run of six jobs or fewer never waits; the merge queue's builds and the deploys
+# once the hosted runners have room: the gate fills GitHub's 60 to 57 (95%), counting every workflow's
+# jobs on them and a share of what CI's runs going have yet to ask for (each run's size from its `gate`
+# job), and a run of six jobs or fewer never waits; the merge queue's builds and the deploys
 # first (they never wait), then staging's and production's checks, then `main`'s CI, then pull
 # requests'. Each sweep ticks it too, bot-commands' scheduled one among them, so
 # while this loop is down CI still starts, at the sweep's pace.
@@ -93,6 +97,7 @@ env:
   REWRITE_EVERY_SECONDS: "120"
   RUNNERS_EVERY_SECONDS: "60"
   GATE_EVERY_SECONDS: "30"
+  PLAN_EVERY_SECONDS: "60"
   LOOP_SECONDS: "19800"
 
 jobs:
@@ -152,7 +157,8 @@ jobs:
           harness dashboard --sweep --stats --companions --controller \
             --every "${EVERY_SECONDS}" --rewrite-every "${REWRITE_EVERY_SECONDS}" \
             --runners-every "${RUNNERS_EVERY_SECONDS}" \
-            --gate-every "${GATE_EVERY_SECONDS}" --for "${LOOP_SECONDS}"
+            --gate-every "${GATE_EVERY_SECONDS}" --plan-every "${PLAN_EVERY_SECONDS}" \
+            --for "${LOOP_SECONDS}"
 
       # Not after a cancellation, so a person can stop the loop, nor after a refused BOT_GITHUB_TOKEN,
       # which would start a loop that fails at once, again and again: the hourly schedule tries again.

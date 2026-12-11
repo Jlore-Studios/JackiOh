@@ -463,8 +463,9 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmi
     return answer;
   }
   if (!isServerPath(pathname)) return notFound();
-  // #6003, R6003000: an unrouted path starts no container. Its 404 is in the invocation's own log line.
-  if (!isRoutedRequest(request.method, pathname)) return notFound();
+  // #6003, R6003000, R6416000: an unrouted path starts no container; only a preflight `OPTIONS` passes.
+  if (!isRoutedRequest(request.method, pathname, request.headers.has("Access-Control-Request-Method")))
+    return notFound();
   // R6165000: wakes nothing.
   if (isLoadingCheck(request)) return loadingCheck(() => server(env).fetchIfAwake(forServer(request)));
   // R4691002 (catalog) and R5365000 (statistics) from this data centre's cache.

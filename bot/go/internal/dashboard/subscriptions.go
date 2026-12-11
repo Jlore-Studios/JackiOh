@@ -1,7 +1,6 @@
 package dashboard
 
 import (
-	"math"
 	"slices"
 	"sort"
 	"strconv"
@@ -123,52 +122,4 @@ func readAgo(ctx *hctx.Context, entry *pyjson.Object) string {
 		text = "just now"
 	}
 	return hover(text, "read at "+clockText(ctx, observed), "")
-}
-
-// UsageChart is the usage charts' colours: the cap behind in grey, the reading over it in green.
-var UsageChart = `%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": ` +
-	`"#d0d7de, #1f883d"}}}}%%`
-
-// UsageCharts is each subscription's 5-hour and 7-day usage as bars over its cap, for every one
-// with a reading; the others are named under the chart.
-func UsageCharts(ctx *hctx.Context, state *pyjson.Object) []string {
-	pool := ctx.Cfg.Pool
-	var lines []string
-	for _, w := range [][2]string{{"five_hour", "5-hour session"}, {"seven_day", "7-day week"}} {
-		window, name := w[0], w[1]
-		var names, used, caps, unread []string
-		for _, provider := range pool.Ordered() {
-			entry := providers.PeekRecord(state, provider.ID)
-			value, _, _, ok := windowReading(ctx, provider, entry, window)
-			capValue := provider.CapsAt(ctx.Now(), ctx.Cfg.Timezone,
-				providers.CurrentUsage(provider, entry), time.Time{}).Get(window)
-			if !ok {
-				if window == "five_hour" || capValue != nil {
-					unread = append(unread, "`"+provider.ID+"`")
-				}
-				continue
-			}
-			names = append(names, `"`+provider.ID+`"`)
-			used = append(used, strconv.Itoa(py.Round(math.Min(value, 1.0)*100)))
-			c := 1.0
-			if capValue != nil {
-				c, _ = pyjson.AsFloat(capValue)
-			}
-			caps = append(caps, strconv.Itoa(py.Round(c*100)))
-		}
-		if len(names) == 0 {
-			continue
-		}
-		lines = append(lines, "```mermaid", UsageChart, "xychart-beta",
-			`    title "`+name+`: usage now (green) against its cap (grey), %"`,
-			"    x-axis ["+strings.Join(names, ", ")+"]",
-			`    y-axis "% used" 0 --> 100`,
-			"    bar ["+strings.Join(caps, ", ")+"]",
-			"    bar ["+strings.Join(used, ", ")+"]", "```")
-		if len(unread) > 0 {
-			lines = append(lines, "<sub>No "+name+" reading yet: "+strings.Join(unread, ", ")+".</sub>")
-		}
-		lines = append(lines, "")
-	}
-	return lines
 }

@@ -10,6 +10,8 @@ export type ChartRow = { label: string; bar: number; line: number };
 const WIDTH = 360;
 const HEIGHT = 160;
 const BAR_WIDTH = 24;
+// A bar takes at most this share of its day's slot, so crowded charts keep a gap between bars.
+const BAR_SHARE = 0.8;
 
 function maxOf(values: number[]): number {
   return values.reduce((max, value) => (value > max ? value : max), 0);
@@ -20,6 +22,7 @@ export function Chart({ rows }: { rows: ChartRow[] }): ReactElement {
   const barMax = Math.max(1, maxOf(rows.map((row) => row.bar)));
   const lineMax = Math.max(1, maxOf(rows.map((row) => row.line)));
   const step = rows.length <= 1 ? WIDTH : WIDTH / rows.length;
+  const barWidth = Math.min(BAR_WIDTH, step * BAR_SHARE);
   const barY = (value: number): number => HEIGHT - (value / barMax) * HEIGHT;
   const lineY = (value: number): number => HEIGHT - (value / lineMax) * HEIGHT;
   const centerX = (index: number): number => step * index + step / 2;
@@ -55,9 +58,9 @@ export function Chart({ rows }: { rows: ChartRow[] }): ReactElement {
         {rows.map((row, index) => (
           <rect
             key={row.label}
-            x={centerX(index) - BAR_WIDTH / 2}
+            x={centerX(index) - barWidth / 2}
             y={barY(row.bar)}
-            width={BAR_WIDTH}
+            width={barWidth}
             height={HEIGHT - barY(row.bar)}
             onPointerMove={() => {
               setHovered(index);

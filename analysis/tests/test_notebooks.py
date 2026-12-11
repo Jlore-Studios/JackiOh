@@ -44,10 +44,12 @@ def sweep_line(
     unswept=False,
     face="base",
     raw_timeouts=None,
+    first_failure=None,
 ):
     """A pass-1 line; a Radiant one names its face (#4466), a base one writes none, as the sweep does. One with no
     `raw_timeouts` writes no `rawTimeouts`, as a line that predates the field (R977000); one with no `playable`
-    or `losing` writes no `playableTurns` or `losingPlays`, as a line from a slice before R2425000."""
+    or `losing` writes no `playableTurns` or `losingPlays`, as a line from a slice before R2425000; one with no
+    `first_failure` writes no `firstFailure`, as a line from an older slice."""
     line = {
         "defId": card,
         "games": games,
@@ -70,6 +72,8 @@ def sweep_line(
         line["playableTurns"] = playable
     if losing is not None:
         line["losingPlays"] = losing
+    if first_failure is not None:
+        line["firstFailure"] = first_failure
     return line
 
 
@@ -125,7 +129,13 @@ def flagged_sweep(tmp_path):
     ban_turns = int(ai_sweep()["ban_affordable_turns"])
     harm_plays = int(ai_sweep()["ban_harm_plays"])
     lines = [
-        sweep_line("core-002", "easy", ["error"], errors=1),
+        sweep_line(
+            "core-002",
+            "easy",
+            ["error"],
+            errors=1,
+            first_failure={"seed": "sweep:easy:core-002:3", "error": {"seat": "p2", "message": "controller ai threw: replay me"}},
+        ),
         sweep_line("core-002", "hard", ["timeout"], timeouts=2, raw_timeouts=9),
         sweep_line("core-011", "easy", ["neverPlayed"], affordable=5, plays=0),
         # Twelve slow decisions the re-timer cleared: counted 0, raw 12, and no flag.
@@ -252,6 +262,9 @@ def test_the_sweep_notebook_runs_on_a_sweep_with_flags(monkeypatch, flagged_swee
     assert "first_failure_seed" in text
     assert "sweep2:hard:core-011:radiant:7" in text
     assert "controller ai threw: canned boom" in text
+    # The pass-1 flagged table names the first failing game of a flagged row too, display only.
+    assert "sweep:easy:core-002:3" in text
+    assert "controller ai threw: replay me" in text
 
     # Pass 2, the pass that bans: each state under its own heading, a ban apart from a cleared-but-watched card.
     assert "6 pass-2 rows: 4 at-risk cards at 2 tiers, 144 games dealt, 3 banned, 1 watched, 1 cleared, 1 unswept" in text
