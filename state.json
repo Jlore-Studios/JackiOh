@@ -24718,6 +24718,7 @@
         "question": "Should #6592 be closed as no longer reproducing on main?",
         "why": "the fresh sweep clears every face of the card on main, the cause the plan suspected is ruled out, and the plan itself says a run that finds the blind spot gone builds nothing and a person closes the issue"
       },
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-11T19:12:17Z",
         "difficulty": "hard",
