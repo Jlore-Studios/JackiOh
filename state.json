@@ -51780,6 +51780,9 @@
   "usage_spool": {
     "readings": [
       "2026-12-11T17:09:53Z,claude-8,ping,before,48832719487,85,2026-12-11T20:20:00Z,,,allowed,85,,"
+    ],
+    "runs": [
+      "2026-12-11T17:09:53Z,48832719487,claude-8,sonnet+opus,review,6558,medium,interrupted,5-hour cap,0,0,0,0,,85,85,,,1.6,claude-8,none,,0,,,"
     ]
   },
   "version": 1
