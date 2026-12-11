@@ -22635,20 +22635,26 @@
     "what": "plan #6631 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-11T22:10:40Z",
+    "at": "2026-12-11T22:25:44Z",
     "notes": [
-      "#6596: approved and green, so its strikes are cleared",
-      "delivered review #6625 on claude-3 (run 48885949025): approved",
-      "delivered plan #6620 on claude-1 (run 48885048890): planned",
-      "delivered suggest on muse-4 (run 48884380515): suggested",
-      "started build #6617 on claude-3 (run 48887451468)",
-      "started plan #6626 on muse-4 (run 48887601178)",
-      "started plan #6627 on claude-1 (run 48887749552)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6603 behind #6359, #6615 and #6617 (being built now) (`crates/server/src/api/replays.rs`, `crates/server/src/config.rs`, `crates/tools/tests/acceptance.rs`), until 16:31 at most; #6620 behind #6554 (being built now), #6557 and #6578 (`crates/engine/src/testkit/invariants.rs`, `crates/engine/tests/rules/invariants.rs`, `spec/06-keywords/6.1-unit-keywords.md`), until 18:16 at most",
-      "#6628: typed it Task",
-      "#6627: typed it Task",
-      "#6626: typed it Task",
-      "#6596: closed, so `bot:merging` is off"
+      "delivered plan #6627 on claude-1 (run 48887749552): planned",
+      "delivered plan #6626 on muse-4 (run 48887601178): planned",
+      "delivered suggest on claude-6 (run 48886561238): suggested",
+      "delivered suggest on muse-2 (run 48886399563): suggested",
+      "delivered suggest on muse-1 (run 48886244637): suggested",
+      "delivered build #6602 on claude-6 (run 48885197059): interrupted",
+      "delivered review #6621 on claude-8 (run 48880271456): approved",
+      "started build #6626 on muse-4 (run 48890562692)",
+      "started build #6603 on muse-1 (run 48890704473)",
+      "started plan #6628 on muse-2 (run 48890831010)",
+      "started plan #6630 on claude-1 (run 48890961129)",
+      "started plan #6631 on claude-8 (run 48891086006)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 59%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-11T23:10:00Z; it can start a build or a plan again in 29m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6602 held for `claude-6` until 17:10 (5-hour usage is 59%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)); not built yet, as work ahead of them edits the same files: #6620 behind #6554 (being built now), #6557 and #6578 (`crates/engine/src/testkit/invariants.rs`, `crates/engine/tests/rules/invariants.rs`, `spec/06-keywords/6.1-unit-keywords.md`), until 18:16 at most; #6627 behind #6626 (being built now) (`apps/web/src/i18n/zh-CN.json`), until 18:37 at most",
+      "#6632: typed it Task",
+      "#6631: typed it Task",
+      "#6630: typed it Task",
+      "#6625: closed, so `bot:merging` is off",
+      "#6613: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23352,7 +23358,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T22:10:40Z",
+  "loop_tick": "2026-12-11T22:25:44Z",
   "machine_disk": {
     "issue": null,
     "reading": {
