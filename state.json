@@ -20415,6 +20415,13 @@
     "6522": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T10:57:05Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "The change is confined to the fuzz monitor in crates/engine/src/testkit/invariants.rs, its tests and a doc line in crates/tools/src/fuzz.rs. It touches no engine rules (rule 1), the AI, several crates, a migration, or about 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
