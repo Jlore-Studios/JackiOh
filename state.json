@@ -22869,6 +22869,7 @@
           }
         ],
         "head": "6167ef822c745689baa001ab04c3532eaf732e6f",
+        "interruptions": 0,
         "kind": "revise",
         "model": "sonnet",
         "provider": "claude-8",
