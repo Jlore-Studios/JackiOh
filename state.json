@@ -19467,15 +19467,19 @@
         "behind": [
           6478,
           6464,
-          6467
+          6467,
+          6474
         ],
         "building": [
-          6467
+          6467,
+          6474
         ],
         "ends": "2026-12-11T11:33:02Z",
         "paths": [
           "crates/ai/tests/ai/discount_lines.rs",
-          "crates/ai/src/config.rs"
+          "crates/ai/src/config.rs",
+          "spec/rulings/R6495000.md",
+          "spec/pending/6495.md"
         ],
         "since": "2026-12-11T09:33:02Z"
       },
