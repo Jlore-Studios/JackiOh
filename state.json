@@ -22809,6 +22809,13 @@
     "6562": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T16:06:44Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "CLAUDE.md rule 11 line: hard needs engine rules, AI, cross-crate design, migration, or ~40 files; this is one crate's README plus one test file."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
