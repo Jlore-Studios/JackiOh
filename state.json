@@ -21373,7 +21373,9 @@
     },
     "48766650445": {
       "at": "2026-12-11T10:55:23Z",
+      "done": true,
       "ref": "baae4bbe-1796985841",
+      "status": "interrupted",
       "tries": 1
     }
   },
