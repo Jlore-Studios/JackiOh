@@ -70,14 +70,220 @@ impl CodeGuesses {
     }
 
     /// A lookup of the path's code: its answer is given only once the code is claimed.
+    ///
+    /// When the caller's allowance is already spent on codes no pair holds yet, the lookup is
+    /// refused before the door runs, with the same 429 `claim` would give, so a spent caller
+    /// costs no lookup. The peek counts nothing: the check and the count stay one step after the
+    /// lookup, which still refuses whatever slipped past the peek in between.
     pub async fn lookup<T>(
         &self,
         req: &Req,
         account: &str,
         door: impl Future<Output = Result<T, ApiError>>,
     ) -> Result<T, ApiError> {
+        if let Some(code) = code_of(req) {
+            let now = now_ms();
+            let account_bucket = account_key(account);
+            let address_bucket = address_key(&req.address);
+            let account_pair = format!("{account_bucket}|{code}");
+            let address_pair = format!("{address_bucket}|{code}");
+            if self.claimed.retry_after_ms(&account_pair, now) == 0
+                && self.claimed.retry_after_ms(&address_pair, now) == 0
+            {
+                for (allowance, bucket) in [
+                    (&self.per_account, &account_bucket),
+                    (&self.per_address, &address_bucket),
+                ] {
+                    let wait = allowance.retry_after_ms(bucket, now);
+                    if wait > 0 {
+                        return Err(rate_limited(REFUSED_MESSAGE, wait));
+                    }
+                }
+            }
+        }
         let outcome = door.await;
         self.claim(req, account, false)?;
         outcome
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+    use indexmap::IndexMap;
+    use serde_json::Value;
+
+    use super::*;
+    use crate::api::http::ApiErrorCode;
+    use crate::config::{
+        CODE_ALPHABET, CODE_TRIES_PER_ACCOUNT_PER_HOUR, CODE_TRIES_PER_ADDRESS_PER_HOUR, ROOM_CODE_LENGTH,
+    };
+
+    const ADDRESS: &str = "test-address-1";
+
+    /// A well-formed room code holding `n`, distinct for every `n` below either allowance.
+    fn code(n: usize) -> String {
+        let alphabet: Vec<char> = CODE_ALPHABET.chars().collect();
+        let base = alphabet.len();
+        let mut rest = n;
+        let mut digits = Vec::new();
+        for _ in 0..ROOM_CODE_LENGTH {
+            digits.push(alphabet[rest % base]);
+            rest /= base;
+        }
+        digits.into_iter().rev().collect()
+    }
+
+    fn request(code: &str, address: &str) -> Req {
+        Req {
+            caller: None,
+            params: [("code".to_string(), code.to_string())].into_iter().collect(),
+            query: IndexMap::new(),
+            body: Value::Null,
+            address: address.to_string(),
+            headers: axum::http::HeaderMap::new(),
+        }
+    }
+
+    /// A door future that records being polled, then answers `Ok`.
+    fn door(ran: &Arc<AtomicBool>) -> impl Future<Output = Result<&'static str, ApiError>> + use<> {
+        let ran = Arc::clone(ran);
+        async move {
+            ran.store(true, Ordering::SeqCst);
+            Ok("through")
+        }
+    }
+
+    #[tokio::test]
+    async fn lookup_refuses_before_running_the_door_once_the_accounts_allowance_is_spent() {
+        let guesses = CodeGuesses::default();
+        for n in 0..CODE_TRIES_PER_ACCOUNT_PER_HOUR {
+            guesses
+                .claim(&request(&code(n), ADDRESS), "account", false)
+                .expect("within the allowance");
+        }
+        let ran = Arc::new(AtomicBool::new(false));
+        let refused = guesses
+            .lookup(&request(&code(1000), ADDRESS), "account", door(&ran))
+            .await
+            .expect_err("past the allowance the door never runs");
+        assert_eq!(refused.code, ApiErrorCode::RateLimited);
+        assert!(!ran.load(Ordering::SeqCst), "the door never ran");
+        // The account scope names itself first, as `claim` would.
+        let wait = guesses
+            .per_account
+            .retry_after_ms(&account_key("account"), now_ms());
+        assert!(wait > 0);
+        assert_eq!(refused.retry_after_ms, Some(wait));
+    }
+
+    #[tokio::test]
+    async fn lookup_refuses_with_the_address_scope_and_its_retry_delay() {
+        let guesses = CodeGuesses::default();
+        let mut spent = 0;
+        let mut who = 0;
+        while spent < CODE_TRIES_PER_ADDRESS_PER_HOUR {
+            let account = format!("account-{who}");
+            who += 1;
+            for _ in 0..CODE_TRIES_PER_ACCOUNT_PER_HOUR.min(CODE_TRIES_PER_ADDRESS_PER_HOUR - spent) {
+                guesses
+                    .claim(&request(&code(spent), ADDRESS), &account, false)
+                    .expect("within both allowances");
+                spent += 1;
+            }
+        }
+        let ran = Arc::new(AtomicBool::new(false));
+        let refused = guesses
+            .lookup(&request(&code(1000), ADDRESS), "fresh", door(&ran))
+            .await
+            .expect_err("past the address allowance the door never runs");
+        assert_eq!(refused.code, ApiErrorCode::RateLimited);
+        assert!(!ran.load(Ordering::SeqCst), "the door never ran");
+        // A fresh account holds its own allowance: the refusal names the address scope.
+        assert_eq!(
+            guesses
+                .per_account
+                .retry_after_ms(&account_key("fresh"), now_ms()),
+            0
+        );
+        let wait = guesses
+            .per_address
+            .retry_after_ms(&address_key(ADDRESS), now_ms());
+        assert!(wait > 0);
+        assert_eq!(refused.retry_after_ms, Some(wait));
+    }
+
+    #[tokio::test]
+    async fn lookup_runs_the_door_for_an_already_counted_code_and_for_a_malformed_one() {
+        let guesses = CodeGuesses::default();
+        let counted = code(0);
+        guesses
+            .claim(&request(&counted, ADDRESS), "account", false)
+            .expect("one guess");
+        for n in 1..CODE_TRIES_PER_ACCOUNT_PER_HOUR {
+            guesses
+                .claim(&request(&code(n), ADDRESS), "account", false)
+                .expect("within the allowance");
+        }
+        // The lobby's poll re-reads a counted code: the door runs and its answer passes through.
+        let ran = Arc::new(AtomicBool::new(false));
+        let outcome = guesses
+            .lookup(&request(&counted, ADDRESS), "account", door(&ran))
+            .await
+            .expect("a counted code passes through");
+        assert_eq!(outcome, "through");
+        assert!(ran.load(Ordering::SeqCst), "the door ran");
+        // A malformed code is refused unread and counts nothing, as before.
+        let ran = Arc::new(AtomicBool::new(false));
+        let flag = Arc::clone(&ran);
+        let outcome = guesses
+            .lookup(&request("ZZZ", ADDRESS), "account", async move {
+                flag.store(true, Ordering::SeqCst);
+                Err::<&str, ApiError>(ApiError::new(ApiErrorCode::NotFound, "that room is not open"))
+            })
+            .await
+            .expect_err("the door's answer passes through");
+        assert_eq!(outcome.code, ApiErrorCode::NotFound);
+        assert!(ran.load(Ordering::SeqCst), "the door ran");
+    }
+
+    #[tokio::test]
+    async fn lookup_still_claims_after_the_door_while_the_allowance_holds() {
+        let guesses = CodeGuesses::default();
+        let runs = Arc::new(AtomicUsize::new(0));
+        // A wrong code inside the allowance runs the door, and re-reading it (the lobby's poll)
+        // runs it again: the poll costs nothing extra.
+        for _ in 0..2 {
+            let runs = Arc::clone(&runs);
+            let outcome = guesses
+                .lookup(&request(&code(0), ADDRESS), "account", async move {
+                    runs.fetch_add(1, Ordering::SeqCst);
+                    Ok::<&str, ApiError>("wrong")
+                })
+                .await
+                .expect("inside the allowance");
+            assert_eq!(outcome, "wrong");
+        }
+        assert_eq!(runs.load(Ordering::SeqCst), 2);
+        // The code above counted exactly once: nine more distinct codes spend the allowance.
+        for n in 1..CODE_TRIES_PER_ACCOUNT_PER_HOUR {
+            let runs = Arc::clone(&runs);
+            guesses
+                .lookup(&request(&code(n), ADDRESS), "account", async move {
+                    runs.fetch_add(1, Ordering::SeqCst);
+                    Ok::<&str, ApiError>("wrong")
+                })
+                .await
+                .expect("inside the allowance");
+        }
+        let ran = Arc::new(AtomicBool::new(false));
+        let refused = guesses
+            .lookup(&request(&code(1000), ADDRESS), "account", door(&ran))
+            .await
+            .expect_err("the allowance is spent");
+        assert_eq!(refused.code, ApiErrorCode::RateLimited);
+        assert!(!ran.load(Ordering::SeqCst), "the door never ran");
     }
 }
