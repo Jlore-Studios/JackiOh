@@ -50584,17 +50584,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "4": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-11T15:21:48Z",
-        "provider": "claude-8",
-        "rejudge": [],
-        "run_id": "48812668049",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "taken_asks": []
   },
   "usage": null,
