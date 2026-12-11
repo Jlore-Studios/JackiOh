@@ -14450,9 +14450,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-10T19:21:29Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48659000326",
+      "run_id": "pending:84b3d131-1796954291",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T22:07:40Z",
+      "started_at": "2026-12-11T01:59:08Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -17464,9 +17464,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T01:57:58Z",
+    "at": "2026-12-11T01:59:08Z",
     "url": "",
-    "what": "revise #6408 on claude-6"
+    "what": "build #6402 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-11T01:29:08Z",
