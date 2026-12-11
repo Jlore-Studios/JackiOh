@@ -22880,6 +22880,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6570": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -47933,13 +47936,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T21:57:14Z",
-        "number": 5857,
-        "title": "Patch: the inbox says when it is still checking, or could not check, your daily games, friend requests and shared replays, instead of saying nothing is waiting, and Equip or buy does the same for your",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-07T21:58:06Z",
         "number": 5859,
         "reason": "Deck Piece grants are really unpriced but every forced play reads -1.3 to -1.8 with no screen, so the gain is unmeasured",
@@ -49359,6 +49355,13 @@
         "at": "2026-12-11T15:39:32Z",
         "number": 6569,
         "title": "Patch: drop the dead Token-tag conjunct after deckable in two card-test pools",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T15:52:04Z",
+        "number": 6570,
+        "title": "Patch: the Almanac's no-drag check in e2e spec 33 looks for the marker the deck builder's drag actually reads, so it can fail again",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
