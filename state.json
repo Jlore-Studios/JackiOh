@@ -23022,11 +23022,14 @@
         ],
         "building": [],
         "ends": "2026-12-11T18:15:04Z",
+        "lifted": true,
+        "lifted_at": "2026-12-11T16:21:27Z",
         "paths": [
           "crates/server/src/db/pg.rs",
           "crates/server/tests/store/contract.rs"
         ],
-        "since": "2026-12-11T16:15:04Z"
+        "since": "2026-12-11T16:15:04Z",
+        "why": "#6525, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
