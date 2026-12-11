@@ -22245,7 +22245,7 @@
       "verdict_rounds": 1
     },
     "6627": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-11T22:30:20Z",
@@ -22279,25 +22279,24 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"game starts in|Starting\\u2026\", \"path\": \"apps/web/src\", \"output_mode\": \"content\", \"glob\": \"!*.json\"}\n- Grep: {\"pattern\": \"game starts in|\\\"Starting\\u2026\\\"\", \"path\": \"apps/web/src/i18n\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6627/apps/web/src/lobby/LobbyScreen.tsx\", \"offset\": 950, \"limit\": 50}\n- Grep: {\"pattern\": \"starts in|Countdown|countdown\", \"path\": \"apps/web/src/lobby/LobbyScreen.test.tsx\", \"output_mode\": \"content\", \"-n\": true, \"-C\": 6}\n- Grep: {\"pattern\": \" second\\\"|\\\" seconds\\\"|1 second\", \"path\": \"apps/web/src\", \"output_mode\": \"content\", \"glob\": \"*.{ts,tsx,json}\", \"head_limit\": 20}\n- Bash: {\"command\": \"cd apps/web/src/i18n && ls; grep -n \\\"it(\\\" i18n.test.ts | head -30; sed -n 4450,4462p zh-CN.json\"}\n- Bash: {\"command\": \"sed -n 315,332p i18n.test.ts; sed -n 312,322p zh-CN.json\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6627/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Locale keys.** The issue says \\\"one new entry\\\", but the branch needs two literals: the singular a\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No rule line holds: a one-file presentation branch in apps/web's LobbyScreen, one zh-CN entry and one test; no engine, AI, cross-crate, migration or ~40-file change.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-1",
-      "owner_since": "2026-12-11T22:18:35Z",
-      "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-4",
+      "owner_since": "2026-12-11T23:44:09Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-11T22:30:23Z",
       "planned_by": "`claude-1` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-1",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-1",
+      "provider": "muse-4",
       "queued_at": "2026-12-11T22:15:03Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48887749552",
+      "run_id": "pending:d0f75970-1797032600",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T22:18:35Z",
+      "started_at": "2026-12-11T23:44:09Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -23213,9 +23212,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T23:40:39Z",
+    "at": "2026-12-11T23:44:09Z",
     "url": "",
-    "what": "suggestions (tests) on muse-2"
+    "what": "build #6627 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-11T23:21:47Z",
