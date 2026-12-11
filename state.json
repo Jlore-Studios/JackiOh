@@ -51785,6 +51785,10 @@
       "6627": {
         "at": "2026-12-11T22:14:40Z",
         "why": "Confirmed LobbyScreen.tsx:987 renders a unit-less `The game starts in {seconds}` over a 3-2-1-0 count (serverConfig.ts:48) while zh-CN.json:4458 carries the unit (\u79d2)."
+      },
+      "6628": {
+        "at": "2026-12-11T22:14:45Z",
+        "why": "Confirmed play.tsx:102-105 fills the hourly count with a raw String(games) while the client convention is formatNumber, and R640002 plus queue.rs count bot games in the hourly window so four figures are reachable."
       }
     },
     "auto_approved": [
