@@ -24444,6 +24444,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-11T18:47:14Z",
+        "family": "claude",
+        "kind": "draft",
+        "notes": "",
+        "provider": "claude-4",
+        "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
+        "trail": "- said: I'll start with the scan code.\n- Bash: {\"command\": \"sed -n 520,760p crates/tools/tests/acceptance.rs\"}\n- Bash: {\"command\": \"cd crates/cards/src/scripts/felinors_vs_humans; ls | wc -l; ls | grep -v '^c[0-9]\\\\{3\\\\}_' ; ls | grep '^c[0-9]\\\\{3\\\\}_[0-9]'; cd /home/runner/work/_temp/work/item-6589; awk -F'|' '{prin\u2026\n- Bash: {\"command\": \"grep -n \\\"ROW_AUDITED\\\\|row_rulings\\\\|row_audit\\\" -r crates docs spec --include=* -l | head; ls spec/pending | head -3\"}\n- Bash: {\"command\": \"cat > /tmp/sim.py <<'EOF'\\nimport os,re\\nnote=open('spec/08-catalog/8.14-felinors-vs-humans.md').read()\\nd='crates/cards/src/scripts/felinors_vs_humans'\\nfiles=sorted(f for f in os.listd\u2026\n- Bash: {\"command\": \"sed -i 's/print(\\\\x27\\\\\\\\n\\\\x27.join(gaps\\\\[:80\\\\]))/import collections;print(len(set(g.split(\\\" \\\")[0].split(\\\":\\\")[0] for g in gaps)));print(sum(\\\"build\\\" in g for g in gaps))/' /tmp/s\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 5 (about 40 files or more): I re-ran the scan's logic offline with sub-row pairing, and about 140 of the 232 felinors_vs_humans scripts (about 226 missing ruling cites) would need header edits, so the item is far larger than the issue's 'mostly mechanic\u2026"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
