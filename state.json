@@ -22043,9 +22043,11 @@
         "sha": "fa46be8b48fb45cf866f2865965bb97c77ee1a17"
       },
       "cross_rounds": 0,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T13:25:49Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T13:47:00Z",
         "family": "claude",
@@ -22055,6 +22057,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; grep -n \\\"error\\\\|retrying\\\" apps/web/src/packs/PackOpening.tsx | sed -n 1,80p\"}\n- Bash: {\"command\": \"cd apps/web/src/packs; sed -n 340,380p PackOpening.tsx; sed -n 560,690p PackOpening.tsx; sed -n 950,962p PackOpening.tsx; grep -n \\\"useState\\\" PackOpening.tsx | head -20\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6543; grep -n \\\"set-state-in-effect\\\\|react-hooks\\\" eslint.config.js | head; grep -n \\\"setState\\\\|set(\\\" apps/web/src/packs/PackOpening.tsx | grep -n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6543/apps/web/src/packs; sed -n 244,252p PackOpening.tsx\"}\n- bash: {\"command\": \"true\"}\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6543/apps/web/src/packs/PackOpening.tsx\", \"old_string\": \" const [sealedHaul, setSealedHaul] = useState(false);\\n const spendOut \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6543/apps/web/src/packs/PackOpening.tsx\", \"old_string\": \" if (error !== null) resetTear();\\n drag.current = { pointerId\", \"new_s\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6543/apps/web/src/packs/PackOpening.tsx\", \"old_string\": \" const visualPhase = error !== null ? \\\"sealed\\\"\", \"new_string\": \" cons\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6543/apps/web/src/packs/PackOpening.tsx\", \"old_string\": \" const visibleProgress = error === null ? tearProgress : 0;\", \"new_stri\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6543/apps/web/src/packs/PackOpening.tsx\", \"old_string\": \" {error === null ? null : (\\n <p className=\\\"notice\\\" role=\\\"alert\\\" da\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6543/apps/web/src/packs/PackOpening.tsx\", \"old_string\": \" // the spring-back from `error`, while the next press resets the remai\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6543/apps/web/src/packs/PackOpening.test.tsx\", \"old_string\": \" it(\\\"the sealed pack is a PackObject at scene size: tracking on i\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6543; grep -n \\\"tear-progress\\\" apps/web/src/packs/PackOpening.test.tsx | head -5; grep -n \\\"onTear\\\" apps/web/src/packs/PackOpening.test.tsx | head \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6543; pnpm --dir apps/web typecheck 2>&1 | tail -8; pnpm exec eslint apps/web/src/packs 2>&1 | tail -15; git status --short\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a swipe to retry a failed pack open tears under the finger and clears the old refusal, instead of staying sealed until it suddenly tears at 60%\"} --> After a refused pack open, a retry swipe now tears under the finger like the first swipe, and the old r\u2026"
       },
+      "interruptions": 0,
       "issue": 6543,
       "kind": "review",
       "live": "reviewing",
