@@ -17647,6 +17647,7 @@
     "6458": {
       "action": "revise",
       "asks": [],
+      "audit_tier": "",
       "ci_early": true,
       "ci_fixes": 0,
       "ci_on_head": true,
@@ -17670,7 +17671,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-11T07:58:23Z",
+      "feedback_since": "2026-12-11T08:48:01Z",
       "forced": false,
       "handoff": {
         "at": "2026-12-11T08:09:05Z",
