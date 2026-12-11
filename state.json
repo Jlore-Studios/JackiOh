@@ -14182,6 +14182,15 @@
       "failures": 0,
       "feedback_since": "2026-12-11T05:29:28Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-11T05:39:25Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-8",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; git diff origin/main...HEAD -- crates/ai | grep -n '^+[^/]*//[^/]'; git diff origin/main...HEAD -- crates/ai | grep -n '^+\\\\s*//[^/]'; git stat\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; git worktree add -q --detach /tmp/mainwt origin/main && cd /tmp/mainwt && /home/runner/work/JackiOh/JackiOh/target/release/jackioh comments rep\u2026\n- tool error: Exit code 1 /bin/bash: line 1: /home/runner/work/JackiOh/JackiOh/target/release/jackioh: No such file or directory Traceback (most recent call last): File \"<string>\", line 1, in <module> import json,\u2026\n- said: Fresh checkout; the binary is gone. Build it (background) and measure both trees.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; cargo build --release -p jackioh-tools 2>&1 | tail -2; B=$(cargo metadata --format-version 1 --no-deps 2>/dev/null | python3 -c \\\"import json,s\u2026\n- Bash: {\"command\": \"until grep -q \\\"^{\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6395/2f5c1eb7-aa1a-46e1-a317-2a51aab413ff/tasks/b8vh3ljkr.output 2>/dev/null; do sleep 15; done; cat /tmp/claude-1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; git worktree remove --force /tmp/mainwt; cargo test --workspace --test acceptance --features jackioh-engine/testkit,jackioh-engine/ts -- --exac\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's text-phrase holds are pinned to the catalog's wordings\", \"ci_local\": \"passed\"} --> I changed nothing in this run. The failing check, `comments_density_stays_under_each_ceiling`, passes locally on the branch as it stands, with `main` merged in. \u2026"
+      },
       "interruptions": 0,
       "issue": 6380,
       "kind": "revise",
