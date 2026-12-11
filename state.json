@@ -24970,6 +24970,8 @@
       }
     },
     "6596": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T18:13:33Z",
@@ -24983,8 +24985,11 @@
         "trail": "- Spec check is still compiling; its result will wake me and I'll report then.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: document the Hall of Fame route and cover the README route tables with a test\"} -->\n- What changed and why: the server's README route tables missed `GET /api/stats/hall-of-fame` (served at `crates/server/src/app.rs:704-709`, `AuthLevel::None`, R4681001), so I added that row in ROUTES order in the HTTP surface table, plus the likewise undocumented Worker-only `GET /daily-next` beside\u2026\n- How I tested it: `cargo test -p jackioh-server --test export_routes` passes 6/6. Removing the hall-of-fame row fails with `missing: GET /api/stats/hall-of-fame (expected none)`; flipping the catalog row's `none` to `active` fails with `auth mismatch: GET /api/catalog (documented active, expected no\u2026\n- Decisions not settled by the task: none \u2014 the build follows the plan's Decisions section exactly (R4681001 cited in the row, plain test name to stay clear of `spec check`'s `r<n>` proofs, sockets checked against prose, both suffix readings counted). No alternatives were rejected beyond what the pla\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6562 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6562/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6562,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T19:00:28Z",
         "from_run": "48844942775",
         "gates": [
           {
@@ -25097,7 +25102,14 @@
         "source": "build",
         "until": "2026-12-11T19:28:56Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-11T18:58:56Z",
+      "run_id": "pending:6c28147f-1797015576",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T19:00:28Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -25111,9 +25123,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T18:57:11Z",
+    "at": "2026-12-11T19:00:28Z",
     "url": "",
-    "what": "plan #6592 on claude-1"
+    "what": "review #6596 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-11T18:38:04Z",
