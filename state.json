@@ -13343,11 +13343,13 @@
           6587,
           6359,
           6554,
-          6562
+          6562,
+          6563
         ],
         "building": [
           6554,
-          6562
+          6562,
+          6563
         ],
         "ends": "2026-12-11T19:16:56Z",
         "paths": [
@@ -13360,7 +13362,8 @@
           "crates/server/tests/store/contract.rs",
           "crates/server/tests/store/migrations_pinned.rs",
           "crates/server/tests/sql/run.sh",
-          "crates/server/README.md"
+          "crates/server/README.md",
+          "crates/server/src/api/decks.rs"
         ],
         "since": "2026-12-11T17:16:56Z"
       },
