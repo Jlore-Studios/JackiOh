@@ -23725,19 +23725,15 @@
     "what": "review #6580 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-11T15:57:10Z",
+    "at": "2026-12-11T16:16:52Z",
     "notes": [
-      "delivered plan #6562 on muse-3 (run 48820199171): planned",
-      "delivered build #6533 on claude-3 (run 48814955307): interrupted",
-      "nothing more to start: no subscription can take the queue now: `claude-3` 5-hour usage is 50%, too close to its 50% cap to start a long run (it starts under 45%); it resets at 2026-12-11T19:50:00Z; it can start a build or a plan again in 3h 40m; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6524 behind #6548 and #6578 (`crates/tools/src/fuzz.rs`, `crates/engine/README.md`, `crates/tools/README.md` and 1 more), until 10:57 at most; #6544 behind #6555 (`apps/web/src/daily/DailyBoard.tsx`), until 10:58 at most; #6554 behind #6548, #6557 and #6578 (`crates/engine/src/testkit/invariants.rs`, `crates/engine/src/state.rs`, `crates/engine/src/effects/add_to_hand.rs` and 4 more), until 11:43 at most; #6561 behind #6577 (`apps/admin/src/Stats.tsx`, `apps/admin/src/Stats.test.tsx`), until 12:01 at most; #6562 behind #6525 and #6527 (`crates/server/README.md`), until 12:09 at most",
-      "#6576: typed it Task",
-      "#6575: typed it Task",
-      "#6574: typed it Feature",
-      "#6573: typed it Feature",
-      "#6571: typed it Bug",
-      "#6570: typed it Bug",
-      "#6553: closed, so `bot:merging` is off",
-      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (90 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#6458: approved and green, so its strikes are cleared",
+      "delivered build #6560 on muse-2 (run 48819906235): built",
+      "started review #6580 on muse-2 (run 48824063310)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` 5-hour usage is 50%, too close to its 50% cap to start a long run (it starts under 45%); it resets at 2026-12-11T19:50:00Z; it can start a build or a plan again in 3h 27m; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6524 behind #6359, #6548, #6565 (being built now) and #6578 (`crates/tools/src/fuzz.rs`, `crates/engine/README.md`, `crates/tools/README.md` and 2 more), until 10:57 at most; #6554 behind #6359, #6548, #6557 and #6578 (`crates/engine/src/testkit/invariants.rs`, `crates/engine/src/state.rs`, `crates/engine/src/effects/add_to_hand.rs` and 4 more), until 11:43 at most; #6561 behind #6577 (`apps/admin/src/Stats.tsx`, `apps/admin/src/Stats.test.tsx`), until 12:01 at most; #6562 behind #6359 and #6527 (`crates/server/README.md`), until 12:09 at most",
+      "#6555: closed, so `bot:merging` is off",
+      "#6525: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 4 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24437,7 +24433,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T15:57:10Z",
+  "loop_tick": "2026-12-11T16:16:52Z",
   "machine_disk": {
     "issue": null,
     "reading": {
