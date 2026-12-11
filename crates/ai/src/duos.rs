@@ -33,7 +33,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::baselines::greedy_action;
 use crate::config::{
-    AI_EVAL, AI_GATE_BUDGET, AI_SEARCH, DUOS_GATE_GREEDY_WIN_FLOOR, DUOS_GATE_WIN_FLOOR,
+    AI_EVAL, AI_SEARCH, DUOS_GATE_BUDGET, DUOS_GATE_GREEDY_WIN_FLOOR, DUOS_GATE_WIN_FLOOR,
     DUOS_PASS_MARGIN_PER_COST, DUOS_PASS_MAX_FOLLOWUPS, DUOS_PASS_MIN_GAIN, DUOS_PASS_PROBE_SEED,
 };
 use crate::decide::decide_with_pool_loss;
@@ -785,9 +785,10 @@ pub fn duos_gate_report(opponent: DuosOpponent, played: &[DuosGateGame]) -> Duos
 }
 
 /// Game n of the series against `opponent`, the gate's own: the AI team on `duos_decision` at
-/// AI_GATE_BUDGET (`duos_gate_game_with`).
+/// DUOS_GATE_BUDGET, the budget the server deals every AI-played Duos seat (R6467000;
+/// `duos_gate_game_with`).
 pub fn duos_gate_game(n: usize, series: &str, opponent: DuosOpponent) -> DuosGateGame {
-    duos_gate_game_with(n, series, opponent, AI_GATE_BUDGET, duos_decision)
+    duos_gate_game_with(n, series, opponent, DUOS_GATE_BUDGET, duos_decision)
 }
 
 /// How an AI-team seat decides in a gate game: `duos_decision`, or a test's weakened stand-in (#1760).

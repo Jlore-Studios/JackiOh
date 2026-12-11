@@ -56,8 +56,8 @@ pub const AI_SKILL_MISS_TEMPERATURE: f64 = 4.0;
 
 /// The practice AI's budget (SPEC §9.9), the same at every difficulty (R180). R2575000 (#2575): 1200 nodes
 /// and 300 lethal nodes; a fat state still scales from at most `AI_SEARCH.fat_budget_nodes`; the server's
-/// mid-strength ladder bots and Duos seats keep 600 and 150 (`BOT_MID_STRENGTH_BUDGET`, `DUOS_AI_BUDGET` in
-/// `crates/server/src/config.rs`).
+/// mid-strength ladder bots and Duos seats keep 600 and 150 (`BOT_MID_STRENGTH_BUDGET` in `jackioh-shared`,
+/// `DUOS_AI_BUDGET` below).
 pub const AI_BUDGET: SearchBudget = SearchBudget {
     nodes: 1200,
     lethal_nodes: 300,
@@ -69,9 +69,29 @@ pub const AI_BUDGET: SearchBudget = SearchBudget {
     finalists: 3,
 };
 
-/// The quality gates' and the shadow-ban sweep's budget: the browser's, so that the gates
+/// The 1v1 quality gates' and the shadow-ban sweep's budget: the browser's, so that the gates
 /// (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B28–B31) and the sweep (R186) measure the AI that ships.
+/// The Duos gate plays at `DUOS_GATE_BUDGET` instead (R6467000).
 pub const AI_GATE_BUDGET: SearchBudget = AI_BUDGET;
+
+/// R2575000: the search budget of each AI-played Duos seat (the server's `duos::actor`, cut short at its
+/// `BOT_DECISION_DEADLINE_MS`): the practice AI's before it doubled, so the server's work per AI step
+/// does not double. Written out rather than spread from `AI_BUDGET`, so a change to the practice AI's
+/// shape moves no Duos seat. The server re-exports it; no client reads it.
+pub const DUOS_AI_BUDGET: SearchBudget = SearchBudget {
+    nodes: 600,
+    lethal_nodes: 150,
+    determinizations: 3,
+    beam_width: 4,
+    root_branching: 20,
+    branching: 6,
+    max_depth: 8,
+    finalists: 3,
+};
+
+/// R6467000: the Duos gate's budget (`duos::duos_gate_game`): the one the server deals every AI-played
+/// Duos seat, so the gate measures the co-op AI that ships, as `AI_GATE_BUDGET` follows the browser's.
+pub const DUOS_GATE_BUDGET: SearchBudget = DUOS_AI_BUDGET;
 
 /// R3498000: the share of a host's time limit, counted from its start, after which the beam explores no
 /// further (`AiOptions.wrap_up`). The rest pays for the open lines' endTurns, the finalists' replies and
@@ -117,8 +137,8 @@ pub const UNSTOPPABLE_LETHAL_NODES: usize = 2 * AI_BUDGET.nodes;
 pub const UNSTOPPABLE_LETHAL_REPLY_NODES: usize = AI_BUDGET.lethal_nodes;
 
 /// #936 B32: the games the Duos gate plays by default (`cargo jackioh gate --duos`): the Easy AI team
-/// (`duos_decide` at AI_GATE_BUDGET) against each opponent team, §10.7's random policy and the greedy
-/// baseline, `duos.rs`'s `duos_gate_game`.
+/// (`duos_decide` at DUOS_GATE_BUDGET, R6467000) against each opponent team, §10.7's random policy and
+/// the greedy baseline, `duos.rs`'s `duos_gate_game`.
 pub const DUOS_GATE_GAMES_SMOKE: usize = 20;
 
 /// #936 B32: the share of its games the Easy AI team must win against the random-policy team. Only

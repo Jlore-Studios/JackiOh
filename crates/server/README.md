@@ -470,7 +470,8 @@ holds, with four seats:
 
 - the seat is stamped from the verified token, the host's A1 and the guest's A2 (a 2v2's four people
   each at the seat its row names, `b1` and `b2` among them, R3731002); B1 and B2 are otherwise the
-  AI's, played here through `duos_decide` at `DUOS_AI_BUDGET` (R2575000), one action every
+  AI's, played here through `duos_decide` at `DUOS_AI_BUDGET` (R2575000; `jackioh_ai`'s, re-exported by
+  `config.rs`, the budget the Duos gate plays at, R6467000), one action every
   `DUOS_AI_STEP_DELAY_MS`, whenever they owe one;
 - every applied action goes to `duos_match_actions` and pushes fresh views to both human seats; an
   illegal action answers `illegal_action` with its nonce and changes nothing; a rebuilt actor folds the

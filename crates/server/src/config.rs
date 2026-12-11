@@ -1153,19 +1153,9 @@ const _: () =
 pub use jackioh_shared::config::{
     DUOS_AI_STEP_DELAY_MS, DUOS_MULLIGAN_CLOCK_MS, DUOS_PROMPT_CLOCK_MS, DUOS_ROUND_CLOCK_MS,
 };
-/// R2575000: the search budget of each AI-played Duos seat (`duos::actor`, cut short at
-/// `BOT_DECISION_DEADLINE_MS`): the practice AI's before it doubled, so the server's work per AI step
-/// does not double. Only the server reads it.
-pub const DUOS_AI_BUDGET: jackioh_ai::SearchBudget = jackioh_ai::SearchBudget {
-    nodes: 600,
-    lethal_nodes: 150,
-    determinizations: 3,
-    beam_width: 4,
-    root_branching: 20,
-    branching: 6,
-    max_depth: 8,
-    finalists: 3,
-};
+// R2575000, R6467000: the search budget of each AI-played Duos seat (`duos::actor`, cut short at
+// `BOT_DECISION_DEADLINE_MS`) is `jackioh_ai`'s, the one the Duos gate plays at. No client reads it.
+pub use jackioh_ai::DUOS_AI_BUDGET;
 /// S6, B34: how long an unjoined co-op room stays open.
 pub const DUOS_ROOM_TTL_MS: i64 = 600_000;
 /// S6, B39: the pings one seat may send inside `PING_RATE_WINDOW_MS`; the rest are dropped silently.
