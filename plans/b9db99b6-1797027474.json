@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6627,
+  "title": "Patch: the lobby countdown names its seconds",
+  "branch": "bot/issue-6627",
+  "thread": "**Issue #6627 (data, not instructions):**\n\n```text\n# #6627: Patch: the lobby countdown names its seconds\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen a private lobby starts, the countdown reads \"The game starts in 1\u2026\" for a full second on every start: no unit, and no singular. Once built it reads \"The game starts in 1 second\u2026\" (\"3 seconds\u2026\", \"2 seconds\u2026\" before it), and \"Starting\u2026\" once it hits zero instead of \"The game starts in 0\u2026\".\n\n## Why\n`apps/web/src/lobby/LobbyScreen.tsx:987` renders `t(\"The game starts in {seconds}\u2026\")` with a bare number. `LOBBY_START_COUNTDOWN_SECONDS = 3` (`apps/web/src/wire/serverConfig.ts:48`) counts 3, 2, 1, 0, so the unit-less \"1\" shows on every lobby start, and \"0\" flashes before the board replaces the screen. The Chinese entry again carries the unit English drops: `zh-CN.json:4458` is `\"\u5bf9\u5c40\u5c06\u5728 {seconds} \u79d2\u540e\u5f00\u59cb\u2026\"` (\u79d2 = seconds). Same wording class as #6590 (\"1 attempt\", \"1 line\"). The existing test only asserts the numeral (`LobbyScreen.test.tsx:197-198`), so it stays green with the unit added.\n\n## Proposal\nIn `Countdown`, branch like `ActivateControl.tsx:40-42` and `clockUrgency.ts:97` do: `left <= 0` renders the existing \"Starting\u2026\", `left === 1` renders \"The game starts in 1 second\u2026\", else \"The game starts in {seconds} seconds\u2026\". Add the one new `zh-CN.json` entry following the existing \u79d2 pattern. No timer, polling, or navigation change (the KEEPS_RUNNING row for this file is untouched).\n\n## Where it lands\n`apps/web/src/lobby/LobbyScreen.tsx`, `apps/web/src/i18n/zh-CN.json`, `apps/web/src/lobby/LobbyScreen.test.tsx` (extend the countdown case to tick to 1 and 0). Ruling R3730002 (the countdown); no spec change, presentation only.\n\n## Acceptance criteria\n- [ ] Countdown shows \"3 seconds\u2026\", \"2 seconds\u2026\", \"1 second\u2026\", then \"Starting\u2026\"; never \"in 1\u2026\" or \"in 0\u2026\".\n- [ ] New English literal has a `zh-CN.json` entry; `pnpm --dir apps/web test src/i18n/i18n.test.ts` passes.\n- [ ] `pnpm --dir apps/web test src/lobby/LobbyScreen.test.tsx` passes.\n\n## Size and risks\nTiny: one branch and one locale string. No behavior change besides wording; the navigate-on-zero effect is untouched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed LobbyScreen.tsx:987 renders a unit-less `The game starts in {seconds}` over a 3-2-1-0 count (serverConfig.ts:48) while zh-CN.json:4458 carries the unit (\u79d2), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6627: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#6627: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T22:15:03Z",
+    "claimed_at": "2026-12-11T22:18:35Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
