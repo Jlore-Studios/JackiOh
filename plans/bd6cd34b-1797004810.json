@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6562,
+  "title": "Patch: the server's README lists the Hall of Fame route, and a test fails any served route its route tables leave out or give the wrong sign-in level",
+  "branch": "bot/issue-6562",
+  "thread": "**Issue #6562 (data, not instructions):**\n\n```text\n# #6562: Patch: the server's README lists the Hall of Fame route, and a test fails any served route its route tables leave out or give the wrong sign-in level\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe server's documentation keeps a table of every web address the server answers, who may call it and what it does. Other code and people rely on that table as the server's contract. One public address, the statistics page's Hall of Fame, is served but missing from the table, and nothing noticed.\n\nAfter this patch the table lists it. A test then fails whenever a route is added without a row, or a row says a route is open to anyone when it needs a sign-in, or the other way round.\n\n## Why\n- `crates/server/src/app.rs:704-709` serves `GET /api/stats/hall-of-fame` (`AuthLevel::None`, R4681001), and the Worker caches it (`apps/edge/src/routing.ts:115`). No line of `crates/server/README.md` names it.\n- I checked all 169 routes in `apps/edge/src/serverRoutes.ts` against the README's tables. That file is generated from `ROUTES` and `SOCKET_PATHS` by `crates/server/tests/export_routes.rs`.\n  - Every other route is listed, in the HTTP surface table (`README.md:196-288`) or the daily games table (`:360-376`).\n  - Every listed route's Auth cell matches its `AuthLevel`.\n  - So the new check starts green once the one row is added.\n- CLAUDE.md, Where things are: each crate's README is its contract. Rule 15: a correction lands with the check that fails on it. Today `export_routes.rs` holds the Worker's route list to `ROUTES`, but nothing holds the README to it.\n\n## Proposal\n1. Add the row: `GET` | `/api/stats/hall-of-fame` | none | the four Hall of Fame lists over `?mode=`, public and cached as the versions are (R4681001).\n2. Add a test in `crates/server/tests/export_routes.rs`, which already has `served()`.\n   - It reads `../README.md` with `include_str!`.\n   - For each served `(method, path)` it finds a route-table row whose path cell names that path and whose Auth cell names its level, case aside.\n   - A row names a path in any of these forms:\n     - written whole, or after a method, as in `POST /api/daily/seeks`;\n     - as a `/\u2026` suffix after a full path in the same cell, as in `/api/series/:id`, `/pick` (read as either child or sibling);\n     - as a member of a brace group, as in `/api/lobbies/:code/{enter,leave}`;\n     - with a query after it, as in `?name=\u2026`.\n   - The failure names each missing route and each mismatched level.\n3. Socket upgrades and Worker-only routes are checked too. Every one of them is documented today.\n\n## Where it lands\n`crates/server/README.md` (HTTP surface) and `crates/server/tests/export_routes.rs`. The README is inside the crate, so `scripts/ci-scope.sh` needs no change.\n\n## Acceptance criteria\n- [ ] The README lists `GET /api/stats/hall-of-fame` with auth none.\n- [ ] The new test passes on the branch, and fails naming the route if that row is removed.\n- [ ] It fails naming the route if a documented route's Auth cell is changed, e.g. `none` for an `Active` route.\n- [ ] It checks every served route from `ROUTES` and `SOCKET_PATHS`, not a hand-kept list.\n- [ ] `cargo test -p jackioh-server --test export_routes`, `cargo fmt --check` and `cargo clippy -p jackioh-server --all-targets -- -D warnings` pass.\n\n## Size and risks\nSmall: one README row and a test of about 80 lines. Each later route needs its README row, which the contract already asks for. The risk is a parser so loose it catches nothing; the two failing-case criteria hold it to the misses that matter.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: app.rs:704-709 serves GET /api/stats/hall-of-fame and no row of crates/server/README.md names it, and no server test reads the README's route tables; keep the row parser simple, with the two failing cases as its bar, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6562: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T15:37:06Z",
+    "claimed_at": "2026-12-11T16:01:21Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6544: now waits behind #6555, which edits the same files (`apps/web/src/daily/DailyBoard.tsx`), until 10:58 at most",
+    "#6561: not built yet, waits behind #6577, which edits the same files (`apps/admin/src/Stats.tsx`, `apps/admin/src/Stats.test.tsx`), until 12:01 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
