@@ -22669,6 +22669,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6562": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -47711,14 +47714,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T12:43:06Z",
-        "number": 5768,
-        "reason": "The code facts hold: upgrade_token still reads ?token= when no jackioh.bearer. protocol is offered (crates/server/src/actor/ws_server.rs:400-408), and all four doors share it through admit (:764), against \u00a79.1 and \u00a79.2; every in-tree client offers the subprotocol, and production has carried that change since 35a3320a2b, with its last promotion f8b82f2ff6 on 2026-11-30; but this disables a way into",
-        "title": "Patch: a socket signs in only through the credential its handshake offers, so a sign-in token in a socket's address opens nothing",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-07T12:50:17Z",
         "number": 5769,
         "title": "Patch: a card search finds a name whichever apostrophe or accent it is typed with, so jlockeed's finds Jlockeed\u2019s Forever War and montana finds Monta\u00f1a Giant",
@@ -49139,6 +49134,13 @@
         "at": "2026-12-11T15:36:54Z",
         "number": 6561,
         "title": "Patch: the dev dashboard's Statistics tab shows the selected range's rows, not the previous range's, while it loads or after a failed read",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T15:37:02Z",
+        "number": 6562,
+        "title": "Patch: the server's README lists the Hall of Fame route, and a test fails any served route its route tables leave out or give the wrong sign-in level",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
