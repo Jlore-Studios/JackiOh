@@ -35,6 +35,45 @@ export function copiedTestids(text: string, exported: ReadonlySet<string>): stri
     .map(([, name, value]) => `${name} = "${value}"`);
 }
 
+/** #6539: an engine or server number under the name a spec used to retype it (CLAUDE.md rule 9). */
+const RESTATED_ALIASES: Readonly<Record<string, string>> = {
+  DISCOVER_OPTION_LIMIT: "PROMPT_CARD_OPTION_LIMIT",
+  LANE_COUNT: "UNIT_ZONES",
+  ZONES: "UNIT_ZONES",
+  HAND_SIZE: "HAND_CAP",
+};
+
+/** Every `export const NAME = <number>;` of the generated engine and server configs. */
+export function engineNumbers(...texts: readonly string[]): Map<string, number> {
+  const values = new Map<string, number>();
+  for (const text of texts) {
+    for (const [, name, digits] of text.matchAll(/^export const ([A-Za-z_$][\w$]*) = (\d[\d_]*);$/gm)) {
+      if (name !== undefined && digits !== undefined) values.set(name, Number(digits.replace(/_/g, "")));
+    }
+  }
+  return values;
+}
+
+/**
+ * #6539: each `const NAME = <number>;` line of `text` whose name is an engine or server number
+ * (or one of `RESTATED_ALIASES`) carrying that number's own value, as `file: line` hits. The value
+ * comparison keeps deliberate stand-ins out: a same-name declaration with another value is no restatement.
+ */
+export function restatedEngineNumbers(file: string, text: string, values: ReadonlyMap<string, number>): string[] {
+  const hits: string[] = [];
+  text.split("\n").forEach((line, index) => {
+    const found = line.match(/^\s*(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*(?::[^=]*)?=\s*(\d[\d_]*)\s*(?:as\s+const)?;/);
+    if (found === null) return;
+    const [, name, digits] = found;
+    if (name === undefined || digits === undefined) return;
+    const canonical = values.has(name) ? name : RESTATED_ALIASES[name];
+    if (canonical !== undefined && values.get(canonical) === Number(digits.replace(/_/g, ""))) {
+      hits.push(`${file}:${String(index + 1)}: ${name} = ${digits}`);
+    }
+  });
+  return hits;
+}
+
 /** The `export const` and `export function` names of each `support` file that no file of `all` names but its declaration. */
 export function unreadExports(support: ReadonlyMap<string, string>, all: ReadonlyMap<string, string>): string[] {
   const counts = new Map<string, number>();
@@ -69,6 +108,37 @@ describe("#5269 e2e/support holds no copy of a web test id", () => {
       copiedTestids(text, exported).map((copy) => `${file}: ${copy}`),
     );
     expect(copies, "import these from the web's own testids.ts (or contract.ts's testid) instead").toEqual([]);
+  });
+});
+
+describe("#6539 no e2e spec restates an engine or server number", () => {
+  it("#6539 the scan finds a planted same-name restatement", () => {
+    const values = engineNumbers("export const HAND_CAP = 10;\nexport const UNIT_ZONES = 5;\n");
+    const text = 'const READY = true;\nconst HAND_CAP = 10;\nconst ZONES = 5;\n';
+    expect(restatedEngineNumbers("e2e/cypress/e2e/planted.cy.ts", text, values)).toEqual([
+      "e2e/cypress/e2e/planted.cy.ts:2: HAND_CAP = 10",
+      "e2e/cypress/e2e/planted.cy.ts:3: ZONES = 5",
+    ]);
+  });
+
+  it("#6539 the scan passes an imported constant and a deliberate stand-in", () => {
+    const values = engineNumbers(
+      "export const HAND_CAP = 10;\nexport const HERO_HEALTH = 30;\nexport const PROMPT_CARD_OPTION_LIMIT = 4;\n",
+    );
+    const text = "const HAND_CAP = constants.HAND_CAP;\nconst HERO_HEALTH = 999;\nconst TESLA_DAMAGE = 4;\n";
+    expect(restatedEngineNumbers("e2e/cypress/e2e/planted.cy.ts", text, values)).toEqual([]);
+  });
+
+  it("#6539 no spec restates an engine or server number", () => {
+    const values = engineNumbers(
+      readFileSync(join(ROOT, "apps/web/src/wire/engineConfig.ts"), "utf8"),
+      readFileSync(join(ROOT, "apps/web/src/wire/serverConfig.ts"), "utf8"),
+    );
+    expect(values.size).toBeGreaterThan(100);
+    const hits = [...tracked("e2e/cypress", /\.(ts|tsx)$/), ...tracked("e2e/support", /\.(ts|tsx)$/)].flatMap(
+      ([file, text]) => restatedEngineNumbers(file, text, values),
+    );
+    expect(hits, "read the engine's constant instead of retyping its number").toEqual([]);
   });
 });
 
