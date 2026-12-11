@@ -75,8 +75,9 @@ export function screenNameFor(path: string): string | null {
 
 /**
  * The match and co-op screens replace this tab title with "Your turn · JackiOh" while the game waits
- * on the player (`awaitsYou`, game/net.ts), and the Daily screen with "Your move (n) · JackiOh" while
- * n daily games do (#3727).
+ * on the player (`awaitsYou`, game/net.ts), the Daily screen with "Your move (n) · JackiOh" while
+ * n daily games do (#3727), and a daily game's board with "Your move · JackiOh" while its move is the
+ * player's (#6480).
  */
 export function documentTitleFor(path: string): string {
   const name = screenNameFor(path);

@@ -33,6 +33,9 @@
 // A finished game that is not voided tells the page it paid (R5231000): `announceWallet()` and `reloadOwnProficiency()`,
 // once, as the match screen does (R4977000).
 //
+// While the move is the player's the tab reads "Your move · JackiOh" (#6480), and goes back to the page's own
+// title once the move has passed on or the game is over.
+//
 // CLAUDE.md rule 7: who holds the move, its deadline, what is legal and every refusal are the server's.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
@@ -48,7 +51,7 @@ import { ModifierList } from "../game/ModifierList.tsx";
 import { pollWhileVisible } from "../game/net.ts";
 import { outcomeFor } from "../game/Result.tsx";
 import { formatDateTime, t, useLocale } from "../i18n/i18n.ts";
-import { Loading, ShellPanel } from "../main.tsx";
+import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
 import { ApiRequestError } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { getDailyGame, sendDailyAction, type DailyExpiredGame, type DailyGame } from "../net/daily.ts";
@@ -114,7 +117,7 @@ function ExpiredGame({ game }: { game: DailyExpiredGame }): ReactElement {
 }
 
 export default function DailyBoard({ matchId }: { matchId: string }): ReactElement {
-  useLocale();
+  const locale = useLocale();
   const lookup = useCatalogLookup();
   const now = useNow();
   const [game, setGame] = useState<DailyGame | null>(null);
@@ -169,6 +172,14 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
       canceled = true;
     };
   }, [matchId, reads]);
+
+  // #6480: the tab says when the move is the player's, as the match and co-op boards say Your turn (#1792), so a
+  // game left open in a background tab can be found. Any other state, an expired game or a failed read included,
+  // keeps the page's own title. The bell's hidden-tab count leaves this title alone for that reason (R4039001).
+  const yourMove = game !== null && !game.over && game.hasMove;
+  useEffect(() => {
+    document.title = yourMove ? `${t("Your move")} · ${SITE_NAME}` : documentTitleFor(paths.dailyGame(matchId));
+  }, [yourMove, matchId, locale]);
 
   // The games waiting on the player changed: the opponent may have moved here.
   const waitingSeen = useRef(dailyWaiting);
