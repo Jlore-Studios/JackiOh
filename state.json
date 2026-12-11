@@ -21977,28 +21977,19 @@
     "what": "build #6522 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-11T13:01:22Z",
+    "at": "2026-12-11T13:35:28Z",
     "notes": [
-      "delivered plan #6539 on muse-2 (run 48785571617): planned",
-      "delivered review #6546 on claude-7 (run 48784942898): approved",
-      "delivered review #6464 on claude-6 (run 48784743916): approved",
-      "delivered revise #6501 on muse-1 (run 48781154203): built",
-      "delivered build #6495 on claude-6 (run 48775326731): built",
-      "delivered build #6369 on claude-7 (run 48761444451): built",
-      "started review #6548 on claude-7 (run 48789883853)",
-      "started review #6527 on claude-1 (run 48790089033)",
-      "started review #6547 on claude-6 (run 48790309721)",
-      "started review #6501 on muse-1 (run 48790514108)",
-      "started build #6539 on muse-2 (run 48790732962)",
-      "started revise #6464 on claude-6 (run 48790974779)",
-      "started build #6540 on claude-4 (run 48791208098)",
-      "started build #6541 on claude-3 (run 48791443649)",
-      "started build #6542 on claude-8 (run 48791683079)",
-      "started build #6543 on claude-8 (run 48791937117)",
-      "started revise #6458 on claude-7 (run 48792196817)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6526 behind #6519, #6530 and #6548 (`crates/tools/README.md`), until 07:37 at most; #6533 behind #6521 (`docs/implicit-states.md`), until 08:18 at most",
-      "#6492: closed, so `bot:merging` is off",
-      "runner gate: started 0 of 13 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
+      "delivered review #6501 on muse-1 (run 48790514108): approved",
+      "delivered review #6547 on claude-6 (run 48790309721): approved",
+      "delivered review #6548 on claude-7 (run 48789883853): approved",
+      "delivered build #6534 on muse-4 (run 48785154010): built",
+      "started review #6549 on muse-4 (run 48794620637)",
+      "started build #6526 on muse-1 (run 48794851110)",
+      "started build #6516 on claude-6 (run 48795078638)",
+      "started build #6522 on claude-7 (run 48795314472)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6533 behind #6521 (`docs/implicit-states.md`), until 08:18 at most",
+      "pruned 1 plan file(s) older than 7 days",
+      "runner gate: started 0 of 12 waiting run(s); 12 wait for room (50 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -22700,7 +22691,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T13:01:22Z",
+  "loop_tick": "2026-12-11T13:35:28Z",
   "machine_disk": {
     "issue": null,
     "reading": {
