@@ -18067,13 +18067,6 @@
     "6467": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48728990345",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-11T06:44:55Z",
-        "until": "2026-12-11T07:14:55Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T06:44:46Z",
         "difficulty": "hard",
@@ -18082,6 +18075,29 @@
         "why": "Rule 2 (The AI) plus rule 3: the Duos gate's search budget in crates/ai/src changes, and the ai, server and spec must agree on one shared constant"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6464,
+          6461,
+          6454,
+          6452,
+          6410,
+          6407
+        ],
+        "building": [],
+        "ends": "2026-12-11T08:50:10Z",
+        "paths": [
+          "crates/ai/src/config.rs",
+          "spec/09-architecture/9.9-practice-ai.md",
+          "crates/server/src/config.rs",
+          "crates/server/README.md",
+          "crates/ai/src/duos.rs",
+          "crates/ai/tests/ai/duos_gate.rs",
+          "crates/ai/README.md",
+          "spec/13-duos.md"
+        ],
+        "since": "2026-12-11T06:50:10Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T06:37:14Z",
