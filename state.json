@@ -18441,6 +18441,13 @@
     "6477": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T07:31:05Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "touches only crates/tools/tests/acceptance.rs, so none of the hard lines (engine rules, AI, cross-crate, migration, 40+ files) holds"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
