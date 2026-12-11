@@ -21330,7 +21330,7 @@
       "queued_at": "2026-12-11T15:30:54Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "48807913823",
+      "run_id": "pending:835aeb67-1797003076",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -21350,7 +21350,7 @@
         "run": "48807913823"
       },
       "source": "ci",
-      "started_at": "2026-12-11T14:56:48Z",
+      "started_at": "2026-12-11T15:32:25Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -22662,9 +22662,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T15:31:02Z",
+    "at": "2026-12-11T15:32:25Z",
     "url": "",
-    "what": "revise #6458 on muse-2"
+    "what": "revise #6538 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-11T15:05:24Z",
