@@ -65,10 +65,8 @@ fn daily_pair_count(total: usize) -> usize {
     total.div_ceil(DAILY_PAIR_CYCLE_DAYS)
 }
 
-/// The most pairs a pull request plays for the cards it changed (#3113), about 20 seconds on the gate's
-/// runner: a changed card with a fused text pairs against every fusable Unit, so even one plays a stride
-/// sample of its pairs; a larger change shares the cap among its families and each keeps at least one pair
-/// (`changed_sample::sample`), naming the families a wider change leaves out.
+/// The most pairs a pull request plays for its changed cards (#3113): one text meets every fusable
+/// Unit, so the cap is shared per family (`changed_sample::sample`).
 const CHANGED_PAIRS_MAX: usize = 600;
 
 /// The seconds in a day, in which `today` counts the clock.
@@ -155,9 +153,7 @@ fn pairs_holding(changed: &[String]) -> Vec<(String, String)> {
         .collect()
 }
 
-/// The pairs a pull request plays for its changed cards (#3113): `pairs_holding` capped per changed
-/// family at `max` (`changed_sample::sample`), how many pairs hold a changed card in all, and the sorted
-/// families the sample left out (a wider change's, more families than the cap).
+/// `pairs_holding` capped per changed family at `max`, its total, and the families left out.
 fn changed_pairs(changed: &[String], max: usize) -> (Vec<(String, String)>, usize, Vec<String>) {
     let holding = pairs_holding(changed);
     let total = holding.len();
@@ -801,7 +797,7 @@ mod tests {
         assert!(failures.is_empty(), "{}", report(&failures));
     }
 
-    /// The greatest common divisor, Euclidean: the stride test below needs it and `std` has none.
+    /// Greatest common divisor: the stride test needs it.
     fn gcd(mut a: usize, mut b: usize) -> usize {
         while b != 0 {
             (a, b) = (b, a % b);
@@ -811,10 +807,7 @@ mod tests {
 
     #[test]
     fn changed_pairs_samples_every_changed_text_once() {
-        // #6385: the old stride over the body-major walk lands on text (s·k mod m), so when k and m
-        // share a factor only m/g of the texts ever play fused. m comes from the live lists (36 today:
-        // 617 bodies times 36 texts cap at k = 38, gcd 2): the assert below fails loudly, not vacuously,
-        // when the catalog drifts past every collision.
+        // #6385: m collides with the old stride (36 today); the assert fails loudly when it stops.
         let bodies = FUSABLE_UNITS.len();
         let mut body_families = BTreeSet::new();
         for body in FUSABLE_UNITS.iter() {
@@ -824,8 +817,7 @@ mod tests {
         for id in FUSED_TEXTS.iter() {
             *text_runs.entry(family(id)).or_default() += 1;
         }
-        // Solo text-only families: no body and no other text shares one, so each changed family below
-        // is exactly one text paired against every body.
+        // Solo text-only families: each is one text against every body.
         let texts: Vec<String> = FUSED_TEXTS
             .iter()
             .filter(|id| {
@@ -861,8 +853,7 @@ mod tests {
 
     #[test]
     fn changed_pairs_covers_bodies_texts_and_units_with_text_within_cap() {
-        // #6385: a change spanning pure bodies, text-only cards and Units with text keeps every changed
-        // family at least once without passing the cap.
+        // #6385: bodies, text-only cards and Units with text each keep a pair.
         let pure_bodies: Vec<String> = FUSABLE_UNITS
             .iter()
             .filter(|id| !FUSED_TEXTS.contains(id))
@@ -921,9 +912,7 @@ mod tests {
 
     #[test]
     fn one_changed_card_samples_exactly_todays_stride() {
-        // #6385: one family keeps the old stride byte-for-byte. The stride below is what `at_most` did
-        // before the per-family sample replaced it: every kth pair of the same list, the fewest k that
-        // leaves at most max.
+        // #6385: one family keeps the old stride byte-for-byte.
         for id in ["stinkyscape-112", "traininggrounds-030"] {
             let changed = vec![id.to_string()];
             let (sample, total, omitted) = changed_pairs(&changed, CHANGED_PAIRS_MAX);

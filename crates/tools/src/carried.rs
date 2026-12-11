@@ -65,9 +65,7 @@ const ERA_STEP_BOUND: usize = (SCRIPT_TURNS + ERA_TURNS) as usize * AI_PLAYOUT_S
 /// Each seat's mana bonus and cap (R181), past `MAX_MANA`, so the card is played with mana to spare.
 const SWEEP_MANA: i32 = 10;
 
-/// The most eras a pull request plays for the changed cards (#4382): the eras run card by card, so a
-/// wide change shares the cap among the changed families and each keeps at least one era
-/// (`changed_sample::sample`), naming the families a wider change leaves out.
+/// The most eras a pull request plays for its changed cards (#4382), shared per family.
 const CHANGED_ERAS_MAX: usize = 300;
 
 const COVERAGE_SHOWN: usize = 20;
@@ -155,9 +153,7 @@ fn eras_holding(changed: &[String]) -> Vec<Era> {
         .collect()
 }
 
-/// `eras` holding a changed card capped per changed family at `max` (`changed_sample::sample`): an era
-/// holds its card's family, a token's through its carrier as `eras_holding` maps it (R279). The sorted
-/// families the sample left out come back too, for the summary line.
+/// `eras` capped per changed family at `max`, and the families left out.
 fn sample_eras(eras: Vec<Era>, max: usize) -> (Vec<Era>, Vec<String>) {
     crate::changed_sample::sample(
         eras.into_iter()
@@ -845,9 +841,7 @@ mod tests {
 
     #[test]
     fn changed_eras_keep_every_changed_card_with_a_small_cap() {
-        // #6385: the old stride over the card-major eras could step clean over a card whose run of eras
-        // is shorter than the stride. One long-run card with four one-era cards, capped at one era a
-        // family, keeps every card without passing the cap.
+        // #6385: one long-run card plus four one-era cards, capped at one era a family.
         register_all();
         let all = all_eras();
         let mut runs: BTreeMap<&str, usize> = BTreeMap::new();
