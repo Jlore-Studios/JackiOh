@@ -16248,7 +16248,8 @@
     "6439": {
       "owner": "muse-4",
       "owner_since": "2026-12-11T00:34:44Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6440": {
       "owner": "muse-4",
@@ -40907,13 +40908,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-30T04:18:59Z",
-        "number": 5500,
-        "title": "Patch: the fuzz monitor's Dormant check (I19) learns from the engine which card's effect made each change, as its Immune to Spells check now does, instead of guessing it from animation markers",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-30T04:19:05Z",
         "number": 5501,
         "title": "Patch: the engine's rules tests read a card through the harness's live, and the shared-helper check catches a lookup copy that hands the card back by value",
@@ -42339,6 +42333,13 @@
         "at": "2026-12-11T00:34:57Z",
         "number": 6438,
         "title": "Patch: the watch clock pauses while the tab is hidden",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T00:35:06Z",
+        "number": 6439,
+        "title": "Patch: the daily clock pauses while the tab is hidden",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
