@@ -56,6 +56,9 @@
 //!    build issue's item (`fn b5_…`).
 //!  - Shell (#6298): the shell scripts pass `shellcheck --severity=warning`, and the fuzz slice
 //!    refuses an empty Duos seed count.
+//!  - Ranges (#6524): no tracked file but `BUILD.md` and `spec/history/` names a stale invariant
+//!    range (an `I1`-to-`I<n>` range in either dash); the fuzz's help, READMEs and headers point at
+//!    the list `testkit::invariants` keeps instead.
 //!  - GIGA fit (#6477, R5966000): every `first_free_zone` gate on the unit row goes through
 //!    the fit-aware path, the scorer's one-zone read the named exception.
 
@@ -5443,6 +5446,77 @@ fn shell_scripts_pass_shellcheck() {
         "shellcheck --severity=warning:\n{}{}",
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+/// Whether `text` holds a stale invariant range (#6524): an `I1`-to-`I<n>` range in the tree's
+/// en dash (U+2013) or the ASCII hyphen. It matches only a range that starts at `I1`, so single
+/// ids and the module doc's own one-per-line list stay quiet.
+fn names_invariant_range(text: &str) -> bool {
+    for (at, _) in text.match_indices('I') {
+        if text[..at].chars().next_back().is_some_and(char::is_alphanumeric) {
+            continue;
+        }
+        let after = &text[at + 1..];
+        let Some(second) = after
+            .strip_prefix('1')
+            .and_then(|rest| rest.strip_prefix('–').or_else(|| rest.strip_prefix('-')))
+            .and_then(|rest| rest.strip_prefix('I'))
+        else {
+            continue;
+        };
+        if second.chars().next().is_some_and(|next| next.is_ascii_digit()) {
+            return true;
+        }
+    }
+    false
+}
+
+#[test]
+fn the_invariant_range_scan_finds_a_stale_range_and_passes_a_true_one() {
+    // The en dash is spelled as an escape so this file holds no literal range for the tree scan.
+    assert!(names_invariant_range("the I1\u{2013}I23 invariants hold"));
+    assert!(names_invariant_range(&format!(
+        "the I1-{} invariants hold",
+        "I23"
+    )));
+    assert!(!names_invariant_range("the I14 invariant holds"));
+    assert!(!names_invariant_range("I1 holds and I28 holds"));
+    assert!(!names_invariant_range(
+        "//!   I1 no sick attack is offered.\n//!   I2 one declared attack per stint.\n"
+    ));
+    assert!(!names_invariant_range("nothing to do with invariants here"));
+}
+
+#[test]
+fn no_tracked_file_names_an_invariant_range() {
+    let root = repo();
+    let listed = Command::new("git")
+        .args(["ls-files"])
+        .current_dir(&root)
+        .output()
+        .expect("git runs");
+    assert!(
+        listed.status.success(),
+        "git ls-files: {}",
+        String::from_utf8_lossy(&listed.stderr)
+    );
+    let mut offenders = Vec::new();
+    for path in String::from_utf8_lossy(&listed.stdout).lines() {
+        // BUILD.md's milestones record what was built then, and spec/history/ files each fold.
+        if path.ends_with("BUILD.md") || path.starts_with("spec/history/") {
+            continue;
+        }
+        let Ok(text) = fs::read_to_string(root.join(path)) else {
+            continue;
+        };
+        if names_invariant_range(&text) {
+            offenders.push(path.to_string());
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "these tracked files name a stale invariant range (#6524): an `I1`-to-`I<n>` range in either dash. Reword each to the invariants `testkit::invariants` lists (crates/engine/src/testkit/invariants.rs), never to a new last number: {offenders:?}"
     );
 }
 
