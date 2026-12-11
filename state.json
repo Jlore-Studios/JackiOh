@@ -20723,6 +20723,13 @@
     "6524": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T14:41:52Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard line holds: doc wording plus a guard scan, no engine rules/AI/cross-crate design/migration/40 files, so it is medium."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
