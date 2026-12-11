@@ -23483,6 +23483,13 @@
     "6575": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T17:45:09Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Rule 3 (design across crates) doesn't hold: the change is a few lines in three components of apps/web/src/duos plus two test files. It touches no engine, AI or migration and is far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
