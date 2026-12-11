@@ -21589,15 +21589,8 @@
       "taken_asks": []
     },
     "6542": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48786394465",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-11T13:04:08Z",
-        "until": "2026-12-11T13:34:08Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T13:03:58Z",
         "difficulty": "medium",
@@ -21616,10 +21609,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6542/apps/web/src/game/Dialog.tsx\"}\n- Grep: {\"pattern\": \"busy\", \"path\": \"/home/runner/work/_temp/work/item-6542/apps/web/src\", \"glob\": \"**/*.tsx\", \"output_mode\": \"count\"}\n- Bash: {\"command\": \"grep -rln \\\"<Dialog\\\" apps/web/src | grep -v test; ls spec/pending | head; grep -rn \\\"Dialog\\\" spec/rulings/*.md | head -5; cargo jackioh spec next 6542 2>&1 | tail -2\"}\n- Bash: {\"command\": \"cd apps/web/src; grep -rn \\\"busy\\\" --include=*.tsx . | grep -v test | grep -E \\\"busy:|busy=\\\\{|busy ===|busy \\\\?\\\" | grep -n \\\"\\\" | head -80; ls /home/runner/work/_temp/work/item-6542/sp\u2026\n- Bash: {\"command\": \"cd apps/web/src; grep -rnE \\\"disabled: \\\" --include=*.tsx . | grep -v test | grep -v \\\"^./game/Dialog.tsx\\\"; sed -n 160,200p routes/GameBanner.tsx; sed -n 160,175p collection/LooksScreen\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542/apps/web/src; sed -n 145,165p routes/QueuePanel.tsx; sed -n 255,280p shop/PackDetail.tsx; sed -n 100,170p together/ChallengeDialog.tsx; sed -n 7\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542; cat spec/rulings/R3221000.md | head -20; grep -n \\\"6428\\\\|6420\\\" spec/rulings/R6428000.md | head; head -12 spec/rulings/R6428000.md; cat /tmp/c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542; cat > .bot-plan.md <<'EOF'\\n## Decisions\\n\\n- **The rule lives in `Dialog`, computed once.** `const locked = actions.some(a => a.busy === true)\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"client-only change to one shared Dialog component plus about six call sites, tests and a ruling note; it touches no engine, AI, migration or multi-crate contract, and is far under 40 files.\"} -->\n- Bash: {\"command\": \"tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-6542/2dd14156-906a-44a3-bdb8-1c64f90f155a/tasks/bh6buj05i.output\"}\n- said: The background check finished. `cargo jackioh spec next 6542` gives `R6542000`, the same id the plan uses, so the plan needs no change. <!-- bot: {\"difficulty\": \"medium\", \"why\": \"client-only change to one shared Dialog component plus about six call sites, tests and a ruling note; it touches no engi\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-11T12:51:54Z",
       "owner_why": "it plans it",
@@ -21632,9 +21624,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-11T12:36:04Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48786394465",
+      "run_id": "pending:12f64a7e-1796995381",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T12:51:54Z",
+      "started_at": "2026-12-11T13:24:15Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -22125,9 +22117,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T13:22:47Z",
+    "at": "2026-12-11T13:24:15Z",
     "url": "",
-    "what": "build #6541 on claude-3"
+    "what": "build #6542 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-11T12:30:01Z",
