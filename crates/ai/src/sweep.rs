@@ -11,7 +11,8 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::{
     AI_DIFFICULTY, ActionBody, CostOptions, DeckMark, Difficulty, GameState, OffFieldZone, PerPlayer,
-    PerPlayerOpt, Phase, PlayerId, Rng, create_rng, effective_cost, legal_actions, opponent_of, zone_cards,
+    PerPlayerOpt, Phase, PlayerId, Rng, create_rng, effective_cost, find_instance, legal_actions,
+    opponent_of, zone_cards,
 };
 use serde::{Deserialize, Serialize};
 
@@ -173,6 +174,10 @@ pub fn first_error_of(record: &MatchRecord, ai_seat: PlayerId) -> Option<ThrownE
     })
 }
 
+fn is_zero(count: &i32) -> bool {
+    *count == 0
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SweepStats {
@@ -187,6 +192,13 @@ pub struct SweepStats {
     #[serde(default)]
     pub playable_turns: i32,
     pub plays: i32,
+    /// R6496000: the AI seat's `Activate` actions on an instance of the card, on any turn. Report only.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub uses: i32,
+    /// R6496000: plays whose instance the AI then Activated before that turn ended, once per play.
+    /// Report only. A zero count is left out of the line, so a line with none reads as it did before.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub landed_uses: i32,
     pub errors: i32,
     pub timeouts: i32,
     /// R977000: timeouts before the re-timer: every decision the clock found slow, every game past
@@ -541,6 +553,8 @@ fn empty_face_stats(def_id: &str, face: SweepFace) -> SweepStats {
         affordable_turns: 0,
         playable_turns: 0,
         plays: 0,
+        uses: 0,
+        landed_uses: 0,
         errors: 0,
         timeouts: 0,
         raw_timeouts: 0,
@@ -582,6 +596,8 @@ fn add_stats(into: &mut SweepStats, from: &SweepStats) {
     into.affordable_turns += from.affordable_turns;
     into.playable_turns += from.playable_turns;
     into.plays += from.plays;
+    into.uses += from.uses;
+    into.landed_uses += from.landed_uses;
     into.errors += from.errors;
     into.timeouts += from.timeouts;
     into.raw_timeouts += from.raw_timeouts;
@@ -625,6 +641,51 @@ pub fn record_sweep_play(stats: &mut SweepStats, before: &GameState, after: &Gam
         Some(Some(winner)) if winner == seat => stats.winning_plays += 1,
         Some(Some(_)) => stats.losing_plays += 1,
         Some(None) => {}
+    }
+}
+
+/// R6496000: what a play and an Activate by the AI seat add to the sweep's counters. A `Play` of a tracked
+/// card counts in `plays` (`record_sweep_play`) and notes its instance with the turn it landed in `landed`;
+/// an `Activate` of a tracked card's instance counts in `uses`, and in `landed_uses` once when that
+/// instance was played this very turn. Any other action, and any action of the other seat, counts nowhere.
+/// Report only: no flag reads either counter.
+pub fn record_sweep_action(
+    cards: &mut [SweepStats],
+    landed: &mut IndexMap<String, i32>,
+    before: &GameState,
+    after: &GameState,
+    seat: PlayerId,
+    ai_seat: PlayerId,
+    action: &ActionBody,
+) {
+    if seat != ai_seat {
+        return;
+    }
+    match action {
+        ActionBody::Play { instance_id, .. } => {
+            let played_def = zone_cards(before, ai_seat, OffFieldZone::Hand)
+                .iter()
+                .find(|instance| instance.id == *instance_id)
+                .map(|card| card.def_id.clone());
+            if let Some(played_def) = played_def
+                && let Some(stats) = cards.iter_mut().find(|entry| entry.def_id == played_def)
+            {
+                record_sweep_play(stats, before, after, ai_seat);
+                landed.insert(instance_id.clone(), before.turn);
+            }
+        }
+        ActionBody::Activate { instance_id, .. } => {
+            let used_def = find_instance(before, instance_id).map(|card| card.def_id.as_str());
+            if let Some(used_def) = used_def
+                && let Some(stats) = cards.iter_mut().find(|entry| entry.def_id == used_def)
+            {
+                stats.uses += 1;
+                if landed.shift_remove(instance_id.as_str()) == Some(before.turn) {
+                    stats.landed_uses += 1;
+                }
+            }
+        }
+        _ => {}
     }
 }
 
@@ -744,6 +805,7 @@ fn play_sweep_game(
     let mut raw_timeouts = 0;
     let mut capped_games = 0;
     let mut counted_turn: Option<i32> = None;
+    let mut landed: IndexMap<String, i32> = IndexMap::new();
     let mut slow_decisions = 0;
     let mut raw_slow_decisions = 0;
 
@@ -757,19 +819,7 @@ fn play_sweep_game(
                         record_sweep_turn(&mut cards, after, ai_seat);
                     }
 
-                    if seat == ai_seat
-                        && let ActionBody::Play { instance_id, .. } = action
-                    {
-                        let played_def = zone_cards(before, ai_seat, OffFieldZone::Hand)
-                            .iter()
-                            .find(|instance| instance.id == *instance_id)
-                            .map(|card| card.def_id.clone());
-                        if let Some(played_def) = played_def
-                            && let Some(stats) = cards.iter_mut().find(|entry| entry.def_id == played_def)
-                        {
-                            record_sweep_play(stats, before, after, ai_seat);
-                        }
-                    }
+                    record_sweep_action(&mut cards, &mut landed, before, after, seat, ai_seat, action);
                 },
             )),
             ..MatchHooks::default()
