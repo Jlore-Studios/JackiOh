@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6569,
+  "title": "Patch: drop the dead Token-tag conjunct after deckable in two card-test pools",
+  "branch": "bot/issue-6569",
+  "thread": "**Issue #6569 (data, not instructions):**\n\n```text\n# #6569: Patch: drop the dead Token-tag conjunct after deckable in two card-test pools\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo test helpers that list every card a deck may hold check the deckable rule and then check for Tokens a second time. The second check can never fire, because the deckable rule already excludes Tokens. Removing the dead repetition leaves two lines shorter with identical behaviour, and fixes comments that describe the pool without mentioning the rule-made exclusion.\n\n## Why\n\n- `crates/engine/src/catalog.rs:1215-1217`: `deckable` requires `!def.is_token()` (plus rule-made and open set).\n- `crates/engine/src/wire/catalog_types.rs:1463-1465`: `is_token` is `token || tags.contains(Token)`, so it already covers the tag the extra conjunct tests.\n- `crates/cards/tests/cross/game_summary.rs:22` filters `deckable(def) && !def.tags.contains(&Tag::Token)`; `crates/cards/tests/cross/lesson_pools.rs:60-63` repeats the same dead conjunct in `unheld_pool`.\n- The `pool()` comment at `game_summary.rs:18` describes the pool as (no Token, a set that ships, R1420) with no mention of the rule-made exclusion (R5497000), the same incomplete teaching as the validator field doc.\n\n## Proposal\n\n- Delete the `&& !def.tags.contains(&Tag::Token)` conjunct at both sites (the `deckable` call already subsumes it).\n- Reword the `game_summary.rs:18` comment to the full exclusion: no Token, no card only a rule makes, a set that ships (R1420, R5497000).\n\n## Where it lands\n\n- `crates/cards/tests/cross/game_summary.rs`, `crates/cards/tests/cross/lesson_pools.rs` (test-only; SPEC \u00a79.4 L3/D3, R1420, R5497000 for the comment)\n\n## Acceptance criteria\n\n- [ ] Both pool builders return byte-identical id lists before and after (run the cross tests unchanged and green).\n- [ ] No `deckable(def) && !.*[Tt]oken` pattern remains in `crates/cards/tests`.\n- [ ] `cargo fmt --check` and the clippy gate for the touched crate pass.\n\n## Size and risks\n\nTrivial: three lines. No behaviour change is possible by construction (`deckable` implies the removed conjunct); the only risk would be a future `deckable` that stops excluding Tokens, which its own contract (R1420/L3) forbids.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: catalog.rs:1215 deckable already excludes every Token through is_token, so the extra Token-tag filter in both card-test pools can never fire, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6569: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model",
+    "#6569: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-1` owns it from this run"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T15:39:35Z",
+    "claimed_at": "2026-12-11T16:37:40Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
