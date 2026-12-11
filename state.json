@@ -51645,6 +51645,10 @@
       "6622": {
         "at": "2026-12-11T21:39:33Z",
         "why": "Confirmed on main: sweeps list cast-on-draw cards unswept (sweep-2026-12-08.md:890, sweep-2026-10-18.md:12), c041 sets cast_on_draw (c041_coercive_compute_build_out.rs:13), and unswept is affordable_turns==0 (sweep.rs:973) counted only from hand (sweep.rs:714-723,731)."
+      },
+      "6623": {
+        "at": "2026-12-11T21:39:38Z",
+        "why": "Confirmed on main: vs_random lacks the missing-value guard vs_parent has (03-ai-sweep-and-generations.ipynb:365-367), and hand.jsonl:1 is generation 14 with both gates null, uncovered by fixtures."
       }
     },
     "auto_approved": [
