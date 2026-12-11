@@ -261,7 +261,7 @@ describe("R3016001 a card's equip and buy screen", () => {
     await screenOf(owning(VERSION_SKETCH_ID), MAX_COPIES - 1);
     expect(screen.getByTestId(T.looksBuy(VERSION_SKETCH_FULL_ART_ID))).toBeDisabled();
     expect(screen.getByTestId(T.looksMissing(VERSION_SKETCH_FULL_ART_ID))).toHaveTextContent(
-      `Collect ${String(MAX_COPIES)} copies of this card to buy its looks`,
+      `Collect ${String(MAX_COPIES)} ${MAX_COPIES === 1 ? "copy" : "copies"} of this card to buy its looks`,
     );
   });
 
