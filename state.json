@@ -21405,6 +21405,8 @@
       }
     },
     "6531": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T10:15:30Z",
@@ -21418,8 +21420,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the shared logic reads its hour from its config instead of declaring its own, and a scan fails a module that redeclares a config constant\"} -->\n- ## What changed and why\n- - [fallback.rs](/home/runner/work/_temp/work/item-6485/crates/shared/src/bots/fallback.rs) drops its private `const MS_PER_HOUR` and imports it from `crate::config`, beside the other numbers it already reads there.\n- - [quests.rs](/home/runner/work/_temp/work/item-6485/crates/shared/src/economy/quests.rs) reads `QUEST_INTERVAL_HOURS * MS_PER_HOUR` instead of working the hour out by hand; the now-unused `MS_PER_SECOND` import is swapped for `MS_PER_HOUR`.\n- - [names/mod.rs](/home/runner/work/_temp/work/item-6485/crates/shared/src/bots/names/mod.rs) replaces both `.unwrap_or(666)` and `.unwrap_or(69)` with `.unwrap_or_default()` (`Rng::pick` returns `Option`, so this is `0i64` on the unreachable empty-list path; drawn names are unchanged).\n- - [stats.rs](/home/runner/work/_temp/work/item-6485/crates/engine/src/wire/stats.rs) drops its local `const PERCENT: f64` and uses `f64::from(crate::config::PERCENT)` (added to the existing `use` list) at both call sites; printed rates are byte-identical since `f64::from(100i32)` is exactly `100.0`.\n- - [play_versions.rs](/home/runner/work/_temp/work/item-6485/crates/engine/src/wire/stats/play_versions.rs) (not in the issue's file list) imported `PERCENT` via `super::` and used it at two more sites; it now imports `PERCENT` from `crate::config` with `f64::from` at both sites. The compiler forced\u2026\n- - [acceptance.rs](/home/runner/work/_temp/work/item-6485/crates/tools/tests/acceptance.rs) gains `config_no_module_redeclares_a_config_constant`, which collects the `pub const` names of each of the five config crates' `config.rs` and fails naming file and line on any same-named `const` declaration \u2026\n- The scan matches `const` declarations only (identifier after `const`, any visibility), strips line comments, skips each crate's own `config.rs`, ignores `const _` assertions, and covers test modules. `DECIMALS`, `NO_FIGURE`, `EXACT_EXTRA_DIGITS` in `stats.rs` stay: they are not config names.\n- ## How I tested it\n- - `cargo test -p jackioh-tools --test acceptance -- config_no_module_redeclares_a_config_constant config_the_redeclaration_scan_finds_each_copy` \u2014 2 passed; full acceptance file \u2014 93 passed, 0 failed.\n- - `cargo test -p jackioh-shared --features jackioh-engine/testkit` \u2014 338 lib + 720 integration passed (2 ignored daily); targeted quest/hour/bot-name tests \u2014 31 passed.\n- - `cargo test -p jackioh-engine --features testkit --lib` \u2014 352 passed; targeted stats-format tests (`format_tally`, `format_delta`, play versions) \u2014 22 passed.\n- - `cargo fmt --check` clean (`cargo fmt` touched only the 6 edited files); `cargo clippy -p jackioh-shared -p jackioh-engine -p jackioh-tools --all-targets -- -D warnings` clean, no new allows.\n- - Grep acceptance: `MS_PER_HOUR` in shared `src/` now only declared in `config.rs`; no `60 * 60` in `quests.rs`, no `unwrap_or(666)/(69)` in `names/mod.rs`, no `const PERCENT` outside engine `config.rs`.\n- - No `spec check`: nothing cited a new ruling and no value or SPEC text changed.\n- ## Decisions the issue did not settle\n- - `play_versions.rs` fix (above): the only deviation from the plan, forced by the compiler \u2014 the plan counted two `PERCENT` sites, there were four.\n- - Bare `cargo test -p jackioh-shared` does not compile even on the base (integration tests use `jackioh_engine::testkit` unconditionally; CI provides it through the workspace invocation), so I ran it with `--features jackioh-engine/testkit` instead. Pre-existing, not caused by this change.\n- - Scan helper skips `const _` and never trips on `use` imports or longer names holding a constant (`TRUE_CRAFT_POINTS_PERCENT` vs `PERCENT`), per the plan.\n- Reviewer, look twice at: the `redeclared_config_constants` tokenizer (substring `const` inside identifiers like `deconstruct` is guarded by identifier-boundary checks, covered by the self-test) and the `f64::from(PERCENT)` call sites (value-identical, covered by the format tests).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6485 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6485/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6485,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T11:36:22Z",
         "from_run": "48761921094",
         "gates": [
           {
@@ -21535,7 +21540,14 @@
         "source": "build",
         "until": "2026-12-11T11:59:54Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-11T11:29:54Z",
+      "run_id": "pending:be320f41-1796988915",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T11:36:22Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -21549,9 +21561,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T11:35:00Z",
+    "at": "2026-12-11T11:36:22Z",
     "url": "",
-    "what": "review #6530 on claude-4"
+    "what": "review #6531 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-11T10:54:00Z",
