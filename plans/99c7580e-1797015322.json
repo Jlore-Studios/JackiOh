@@ -1,0 +1,65 @@
+{
+  "action": "plan",
+  "number": 6589,
+  "title": "Patch: Felinors vs Humans joins the row-citation scan, with sub-row pairing",
+  "branch": "bot/issue-6589",
+  "thread": "**Issue #6589 (data, not instructions):**\n\n```text\n# #6589: Patch: Felinors vs Humans joins the row-citation scan, with sub-row pairing\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe test that holds every card script to its catalog row (header cites each ruling the row's Engine cell links, one script per row, no test named for a build item) currently covers only Stinkyscape++. After this change it also covers Felinors vs Humans, the largest unaudited set. Players notice nothing; future FvH edits cannot drop a ruling citation from a header without failing loudly.\n## Why\n`ROW_AUDITED_SETS` in `crates/tools/tests/acceptance.rs:555` holds only `stinkyscape_plus_plus`, while the comment says a set joins once its pass lands (#6149). Joining FvH needs a real pairing fix first, verified by hand: sorted prefix pairing matches row 19, whose Engine cell links R384, R64 and R129 (`spec/08-catalog/8.14-felinors-vs-humans.md:27`), against `c019_1_wall_of_bricks.rs` (`'1' < 't'`), whose header cites only R385 and R638 (`crates/cards/src/scripts/felinors_vs_humans/c019_1_wall_of_bricks.rs:1-2`) \u2014 three deterministic gaps \u2014 while the true card script `c019_trowel.rs` cites R384, R64 and R129 (`:1-4`) but loses the pairing. Worse, row 19.1 (`8.14:28`) is silently skipped: `row_rulings` parses `\"19.1\"` as neither `u32` nor a `T-` key, so the token script is never checked against its row. No open issue or pull request covers this extension.\n## Proposal\n1. Extend `row_rulings` pairing to `x.1`-style sub-rows (e.g. prefix `c019_1_` pairs with row 19.1; longest-prefix wins so row 19 keeps `c019_trowel.rs`).\n2. Run the scan over `felinors_vs_humans`; add each missing ruling cite to the paired script's header (header-only, no logic changes) and remove any `fn b<digits>_` build-item test names it reports.\n3. Add `(\"felinors_vs_humans\", \"spec/08-catalog/8.14-felinors-vs-humans.md\")` to `ROW_AUDITED_SETS`, including the scan's own pairing unit test update for a sub-row case.\n## Where it lands\n`crates/tools/tests/acceptance.rs` (`row_rulings`, `row_audit_gaps`, both row tests) and `//!` header lines of FvH scripts under `crates/cards/src/scripts/felinors_vs_humans/`.\n## Acceptance criteria\n- [ ] The row scan passes with both sets joined; row 19 pairs with `c019_trowel.rs` and row 19.1 with `c019_1_wall_of_bricks.rs`.\n- [ ] No script logic, catalog data, costs, stats or spec rows change; diff is headers (and any build-item test rename the scan demands).\n- [ ] The scan's pairing unit test covers the sub-row case.\n## Size and risks\nMedium: 232 scripts, but fully mechanical \u2014 the scan enumerates every gap itself. Per-change cost afterwards is citing the row's Engine-cell rulings in the header. Risk is header-only churn with no behavior change; the pairing fix must land first or row 19 keeps flagging the wrong file.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: ROW_AUDITED_SETS at acceptance.rs:555 holds only S++, spec 8.14:27 row 19 pairs with c019_1_wall_of_bricks.rs instead of c019_trowel.rs, and row_rulings at acceptance.rs:567 drops 19.1, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "claude-4"
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6589: needs a plan; `claude-4` (claude, `opus`, strong) writes it in a lane of `claude-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "handoff": {
+    "at": "2026-12-11T18:47:14Z",
+    "family": "claude",
+    "kind": "draft",
+    "notes": "",
+    "provider": "claude-4",
+    "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
+    "trail": "- said: I'll start with the scan code.\n- Bash: {\"command\": \"sed -n 520,760p crates/tools/tests/acceptance.rs\"}\n- Bash: {\"command\": \"cd crates/cards/src/scripts/felinors_vs_humans; ls | wc -l; ls | grep -v '^c[0-9]\\\\{3\\\\}_' ; ls | grep '^c[0-9]\\\\{3\\\\}_[0-9]'; cd /home/runner/work/_temp/work/item-6589; awk -F'|' '{prin\u2026\n- Bash: {\"command\": \"grep -n \\\"ROW_AUDITED\\\\|row_rulings\\\\|row_audit\\\" -r crates docs spec --include=* -l | head; ls spec/pending | head -3\"}\n- Bash: {\"command\": \"cat > /tmp/sim.py <<'EOF'\\nimport os,re\\nnote=open('spec/08-catalog/8.14-felinors-vs-humans.md').read()\\nd='crates/cards/src/scripts/felinors_vs_humans'\\nfiles=sorted(f for f in os.listd\u2026\n- Bash: {\"command\": \"sed -i 's/print(\\\\x27\\\\\\\\n\\\\x27.join(gaps\\\\[:80\\\\]))/import collections;print(len(set(g.split(\\\" \\\")[0].split(\\\":\\\")[0] for g in gaps)));print(sum(\\\"build\\\" in g for g in gaps))/' /tmp/s\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 5 (about 40 files or more): I re-ran the scan's logic offline with sub-row pairing, and about 140 of the 232 felinors_vs_humans scripts (about 226 missing ruling cites) would need header edits, so the item is far larger than the issue's 'mostly mechanic\u2026"
+  },
+  "journal": "# Journal of #6589\n\nEvery night-bot run on #6589, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-11 18:52 UTC \u00b7 plan #6589 \u00b7 `claude-4` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48850821900) on `claude-4` (`opus` (strong)). It ended **planned**: rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating\nModel calls: 1, 0.3 model minutes.\nTokens: 10 in / 2397 out / 138969 cached, $0.13.\nSession: fresh: none was kept for this item. This run's: kept no session: this plan ended planned, so no run of #6589 goes on from it.\nIts work ended at `450349bdde2e` on `bot/issue-6589`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 18:46 | start | from `origin/main` |  | at `450349bdde2e` |\n| 2 | 18:46 | plan (`sonnet`) | plan the item before anyone builds it | 0.3 min, 2407 tok, $0.13 | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-11T18:08:34Z",
+    "claimed_at": "2026-12-11T18:56:09Z",
+    "previous_provider": "claude-4",
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6533 is held for `claude-8` until 13:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
