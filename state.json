@@ -19022,9 +19022,11 @@
         "by": "`claude` (strong)",
         "sha": "d1e5af58d74e0bbe5433617981f9c0f2106e5db2"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T07:43:11Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T08:08:25Z",
         "family": "claude",
@@ -19034,6 +19036,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"sed -n 1,30p .bot-notes.md; sed -n 440,470p apps/edge/src/index.ts; sed -n 1985,2040p apps/edge/src/index.test.ts; sed -n 20,42p apps/edge/src/index.test.ts; sed -n 76,92p apps/edge/READ\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='apps/edge/src/index.ts'\\ns=open(p).read()\\ns=s.replace(''' if (request.method !== \\\"GET\\\") return ownAnswer(\\\"Method not allowed\\\", 405);\\n const answer = \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the site Worker's awake report and its wrong-method refusal carry the Worker's static security headers, and the refusal names the method it takes\"} --> The awake route's 200 now carries the Worker's static security headers, and its 405 refusal now sends\u2026"
       },
+      "interruptions": 0,
       "issue": 6484,
       "kind": "review",
       "live": "reviewing",
