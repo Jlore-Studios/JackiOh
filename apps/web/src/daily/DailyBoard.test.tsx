@@ -685,6 +685,124 @@ describe("R3840000 the open daily board reads a game that ended", () => {
   });
 });
 
+describe("R6544000 the open daily board reads a game that ended while the move was the player's", () => {
+  const GAME = "/api/daily/games/g-1";
+
+  const SOCIAL = { incoming: [], outgoing: [], unread: {} };
+
+  it("R6544000 a drop in dailyWaiting while the board holds the move reads the game again and shows it as over", async () => {
+    let ended = false;
+    let waiting = 1;
+    const over = dailyGame({
+      seq: 8,
+      over: true,
+      hasMove: false,
+      legal: [],
+      holds: [],
+      view: baseView({ result: { winner: "p1", reason: "concede" } }),
+    });
+    const server = stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/social") {
+        return { status: 200, body: { ...SOCIAL, dailyWaiting: waiting } };
+      }
+      if (call.method === "GET" && call.path === GAME) {
+        return { status: 200, body: ended ? over : dailyGame() };
+      }
+      return undefined;
+    });
+    render(<BoardWithPoll />);
+    await screen.findByTestId("end-turn", undefined, SLOW);
+    await waitFor(() => {
+      expect(server.to("GET", "/api/social").length).toBeGreaterThan(0);
+    }, SLOW);
+    const reads = server.to("GET", GAME).length;
+
+    ended = true;
+    waiting = 0;
+    act(() => {
+      reloadSocial();
+    });
+    await screen.findByTestId("result-overlay", undefined, SLOW);
+    expect(server.to("GET", GAME)).toHaveLength(reads + 1);
+  });
+
+  it("R6544000 a rise in dailyWaiting while the board holds the move reads nothing", async () => {
+    let waiting = 1;
+    const server = stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/social") {
+        return { status: 200, body: { ...SOCIAL, dailyWaiting: waiting } };
+      }
+      if (call.method === "GET" && call.path === GAME) return { status: 200, body: dailyGame() };
+      return undefined;
+    });
+    render(<BoardWithPoll />);
+    await screen.findByTestId("end-turn", undefined, SLOW);
+    await waitFor(() => {
+      expect(server.to("GET", "/api/social").length).toBeGreaterThan(0);
+    }, SLOW);
+    const reads = server.to("GET", GAME).length;
+    const socialReads = server.to("GET", "/api/social").length;
+
+    waiting = 2;
+    act(() => {
+      reloadSocial();
+    });
+    await waitFor(() => {
+      expect(server.to("GET", "/api/social")).toHaveLength(socialReads + 1);
+    }, SLOW);
+    await flush();
+    expect(server.to("GET", GAME)).toHaveLength(reads);
+    expect(screen.queryByTestId("result-overlay")).toBeNull();
+  });
+
+  it("R6544000 a drop while the board's own action is in flight reads nothing until the action answers", async () => {
+    let waiting = 1;
+    let releaseAction: ((reply: Reply) => void) | null = null;
+    const after = dailyGame({ seq: 8, hasMove: false, legal: [CONCEDE], view: baseView({ active: "p2" }), holds: [] });
+    const server = stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/social") {
+        return { status: 200, body: { ...SOCIAL, dailyWaiting: waiting } };
+      }
+      if (call.method === "GET" && call.path === GAME) return { status: 200, body: dailyGame() };
+      if (call.method === "POST" && call.path === `${GAME}/actions`) {
+        return new Promise<Reply>((resolve) => {
+          releaseAction = resolve;
+        });
+      }
+      return undefined;
+    });
+    render(<BoardWithPoll />);
+    fireEvent.click(await screen.findByTestId("end-turn", undefined, SLOW));
+    await waitFor(() => {
+      expect(server.to("POST", `${GAME}/actions`)).toHaveLength(1);
+    }, SLOW);
+    await waitFor(() => {
+      expect(server.to("GET", "/api/social").length).toBeGreaterThan(0);
+    }, SLOW);
+    const reads = server.to("GET", GAME).length;
+    const socialReads = server.to("GET", "/api/social").length;
+
+    waiting = 0;
+    act(() => {
+      reloadSocial();
+    });
+    await waitFor(() => {
+      expect(server.to("GET", "/api/social")).toHaveLength(socialReads + 1);
+    }, SLOW);
+    await flush();
+    expect(server.to("GET", GAME)).toHaveLength(reads);
+
+    await act(async () => {
+      releaseAction?.({ status: 200, body: after });
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId(dailyTestid.board)).toHaveAttribute("data-has-move", "false");
+    }, SLOW);
+    await flush();
+    expect(server.to("GET", GAME)).toHaveLength(reads);
+  });
+});
+
 describe("R3934000 a finished game whose moves are no longer kept", () => {
   const GAME = "/api/daily/games/g-1";
 
