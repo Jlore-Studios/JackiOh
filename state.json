@@ -25072,15 +25072,8 @@
       "taken_asks": []
     },
     "6599": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48858983216",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-11T19:33:38Z",
-        "until": "2026-12-11T20:03:38Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T19:33:25Z",
         "difficulty": "medium",
@@ -25099,10 +25092,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6599/apps/web/src/replay/ShareGif.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6599/apps/web/src/replay/ShareGif.test.tsx\"}\n- Grep: {\"pattern\": \"export (async )?function (turnRange|clampClip)\", \"path\": \"/home/runner/work/_temp/work/item-6599/apps/web/src/replay/steps.ts\", \"output_mode\": \"content\", \"-A\": 14}\n- Bash: {\"command\": \"ls docs/patches 2>/dev/null | head -3; grep -rn \\\"ShareGif\\\\|R513000\\\" --include=*.md -l . 2>/dev/null | grep -v node_modules | head; git log -3 --stat --format=%s -- apps/web/src/replay\u2026\n- Bash: {\"command\": \"git show --stat --format=%s c7646ece1 | head -20; grep -n \\\"ShareGif\\\\|Share as GIF\\\" apps/web/README.md | head\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6599/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Where the range comes from.** `make` learns `[first, last]` only after `await turnRange(cache, cur\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"One web file and its test (apps/web/src/replay/ShareGif.tsx); no engine, AI, cross-crate, migration or 40-file change, so no line of the rule holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-11T19:30:47Z",
       "owner_why": "it plans it",
@@ -25115,9 +25107,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-11T19:23:34Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48858983216",
+      "run_id": "pending:1ad80125-1797017898",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T19:30:47Z",
+      "started_at": "2026-12-11T19:39:08Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -25354,9 +25346,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T19:38:04Z",
+    "at": "2026-12-11T19:39:08Z",
     "url": "",
-    "what": "review #6593 on claude-6"
+    "what": "build #6599 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-11T19:11:02Z",
