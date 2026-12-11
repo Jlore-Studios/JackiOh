@@ -56,6 +56,8 @@
 //!    build issue's item (`fn b5_…`).
 //!  - Shell (#6298): the shell scripts pass `shellcheck --severity=warning`, and the fuzz slice
 //!    refuses an empty Duos seed count.
+//!  - GIGA fit (#6477, R5966000): every `first_free_zone` gate on the unit row goes through
+//!    the fit-aware path, the scorer's one-zone read the named exception.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -1691,6 +1693,105 @@ mod tests {
     );
 }
 
+/// #6485 (CLAUDE.md rule 9): a module's `const` declarations that reuse a name its crate's
+/// `config.rs` declares, as (name, 1-based line). Only declarations trip: `use` imports name
+/// constants without declaring them, and a longer name only holding one (`TRUE_CRAFT_POINTS_PERCENT`
+/// beside `PERCENT`) is no copy. `const _` compile-time assertions are not declarations.
+fn redeclared_config_constants(config: &str, module: &str) -> Vec<(String, usize)> {
+    let is_ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    let declared: BTreeSet<String> = config_constants(config).into_iter().collect();
+    let mut found = Vec::new();
+    for (at, line) in without_line_comments(module).lines().enumerate() {
+        let mut rest = line;
+        while let Some(pos) = rest.find("const") {
+            let (before, after) = rest.split_at(pos);
+            rest = &after["const".len()..];
+            if before.chars().next_back().is_some_and(is_ident) || !rest.starts_with(|c: char| !is_ident(c)) {
+                continue;
+            }
+            let name: String = rest.trim_start().chars().take_while(|c| is_ident(*c)).collect();
+            if !name.is_empty() && name != "_" && declared.contains(&name) {
+                found.push((name, at + 1));
+            }
+        }
+    }
+    found
+}
+
+/// #6485 (CLAUDE.md rule 9): every number lives once, in its crate's settings file, so no file
+/// under `crates/{engine,run,shared,ai,server}/src` but that crate's own `config.rs` declares a
+/// `const` of a name the `config.rs` holds. Test modules count: the rule has no test exemption.
+#[test]
+fn config_no_module_redeclares_a_config_constant() {
+    let root = repo();
+    let mut offenders = Vec::new();
+    for krate in ["engine", "run", "shared", "ai", "server"] {
+        let config_path = format!("crates/{krate}/src/config.rs");
+        let config = fs::read_to_string(root.join(&config_path)).expect("the crate's config.rs");
+        let mut files = Vec::new();
+        rust_sources(&root.join(format!("crates/{krate}/src")), &mut files);
+        for file in files {
+            if file.ends_with("src/config.rs") {
+                continue;
+            }
+            let module = fs::read_to_string(&file).expect("a source file reads");
+            for (name, line) in redeclared_config_constants(&config, &module) {
+                let relative = file
+                    .strip_prefix(&root)
+                    .unwrap_or(&file)
+                    .to_string_lossy()
+                    .into_owned();
+                offenders.push(format!(
+                    "{relative}:{line}: const {name} redeclares {config_path}'s (CLAUDE.md rule 9)"
+                ));
+            }
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "modules redeclaring a constant their crate's config.rs holds: {offenders:?}"
+    );
+}
+
+#[test]
+fn config_the_redeclaration_scan_finds_each_copy() {
+    let config = "pub const MS_PER_HOUR: i64 = 3_600_000;\npub const OTHER: i32 = 1;\n";
+    assert_eq!(
+        redeclared_config_constants(
+            config,
+            "use crate::config::MS_PER_HOUR;\n\nconst MS_PER_HOUR: i64 = 3_600_000;\n",
+        ),
+        [("MS_PER_HOUR".to_string(), 3)]
+    );
+    assert_eq!(
+        redeclared_config_constants(config, "pub(crate) const OTHER: i32 = 2;\n"),
+        [("OTHER".to_string(), 1)]
+    );
+    // An import alone is no declaration; neither are `const _` assertions, `const fn`
+    // items, comments, or longer names only holding one.
+    assert!(
+        redeclared_config_constants(
+            config,
+            "use crate::config::MS_PER_HOUR;\n\
+             const _: () = assert!(MS_PER_HOUR > 0);\n\
+             pub const fn helper() -> i32 { 0 }\n\
+             // const MS_PER_HOUR: i64 = 3_600_000;\n\
+             const MS_PER_HOUR_ADJUSTED: i64 = 1;\n",
+        )
+        .is_empty()
+    );
+    // A `const MS_PER_HOUR` put back in `fallback.rs` fails the scan, naming file and line.
+    let root = repo();
+    let shared = fs::read_to_string(root.join("crates/shared/src/config.rs")).expect("the shared config.rs");
+    let fallback =
+        fs::read_to_string(root.join("crates/shared/src/bots/fallback.rs")).expect("fallback.rs reads");
+    let planted = fallback + "\nconst MS_PER_HOUR: i64 = 3_600_000;\n";
+    assert_eq!(
+        redeclared_config_constants(&shared, &planted),
+        [("MS_PER_HOUR".to_string(), planted.lines().count())]
+    );
+}
+
 /// One family of test helpers defined once, in its home, which every test under its trees takes
 /// rather than copying (#1777, #1826, #1997, #2023, #2160, #2930, #3913).
 struct SharedHelpers {
@@ -2571,6 +2672,249 @@ fn discards_the_check_refuses_a_planted_let_in_each_covered_tree() {
     found.sort();
     expected.sort();
     assert_eq!(found, expected);
+}
+
+/// R5966000 (#6477): the tree holding the unit-room gates: every `first_free_zone` call aimed
+/// at the unit row must go through the fit-aware path, so a new single-zone gate fails loudly.
+const UNIT_ROOM_GATE_ROOT: &str = "crates/engine/src";
+
+/// R5966000 (#6477): the shared fit-aware room helper's home, as `(file, function)`: calls
+/// inside it are the fit path itself, not gates around it. No such helper exists yet, so this
+/// names the definition the gates fall back to (`zones::first_free_zone`); the helper's own
+/// function joins this list when it lands, and nothing else ever does.
+const FIT_HELPERS: &[(&str, &str)] = &[("crates/engine/src/zones.rs", "first_free_zone")];
+
+/// R5966000 (#6477): the one deliberate single-zone unit read, as `(file, function)`: the
+/// lethal scorer's one-zone read of a Charge Unit, whose Why keeps it.
+const UNIT_ROOM_EXCEPTION: (&str, &str) = ("crates/engine/src/subsystems/scorer.rs", "has_room_to_play");
+
+/// The `fn` item `code` opens, if any: `fn`, `pub fn` or `pub(crate) fn` on its own line, as
+/// rustfmt writes every item in the engine.
+fn fn_item_name(code: &str) -> Option<String> {
+    let mut line = code.trim_start();
+    for prefix in ["pub(crate)", "pub(super)", "pub", "unsafe", "async"] {
+        if let Some(rest) = line.strip_prefix(prefix) {
+            line = rest.trim_start();
+        }
+    }
+    let rest = line.strip_prefix("fn ")?;
+    let name: String = rest
+        .chars()
+        .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+        .collect();
+    if name.is_empty() || !rest[name.len()..].trim_start().starts_with('(') {
+        return None;
+    }
+    Some(name)
+}
+
+/// R5966000 (#6477): each `first_free_zone` call in `text` that can serve the unit row while
+/// reading a single open zone instead of the GIGA fit, as `path:line`. A call naming
+/// `Row::Backrow` is no unit gate; a `row` variable counts when its function reads
+/// `row_for_card` or `Row::Units` beside it. A gate is fit-aware when its function is a
+/// `FIT_HELPERS` entry, the `UNIT_ROOM_EXCEPTION`, or checks `enters_giga` and takes the fit
+/// (`first_anchor`) before falling to the single-zone read. `//` comments never count, `use`
+/// lines never count, and a call split across lines counts once, at its opening line.
+fn bare_unit_room_gates(path: &str, text: &str) -> Vec<String> {
+    const CALL: &str = "first_free_zone";
+    let code: Vec<String> = text
+        .lines()
+        .map(|line| line.split("//").next().unwrap_or("").to_string())
+        .collect();
+    let mut enclosing: Vec<String> = vec![String::new(); code.len()];
+    let mut fn_start: Vec<Option<usize>> = vec![None; code.len()];
+    let mut current = String::new();
+    let mut start = None;
+    for (index, line) in code.iter().enumerate() {
+        if let Some(name) = fn_item_name(line) {
+            current = name;
+            start = Some(index);
+        }
+        enclosing[index] = current.clone();
+        fn_start[index] = start;
+    }
+    let mut bare = Vec::new();
+    let mut index = 0;
+    let mut in_use = false;
+    while index < code.len() {
+        let line = code[index].clone();
+        let trimmed = line.trim_start().to_string();
+        if trimmed.starts_with("use ") || trimmed.starts_with("pub use ") {
+            in_use = true;
+        }
+        if in_use {
+            if line.contains(';') {
+                in_use = false;
+            }
+            index += 1;
+            continue;
+        }
+        let mut rest_from = 0;
+        while let Some(found) = code[index][rest_from..].find(CALL) {
+            let absolute = rest_from + found;
+            let after = &code[index][absolute + CALL.len()..];
+            if !after.trim_start().starts_with('(') {
+                rest_from = absolute + CALL.len();
+                continue;
+            }
+            // Join the call's lines until its parentheses balance.
+            let mut depth = 0_i32;
+            let mut opened = false;
+            let mut args = String::new();
+            let mut cursor = index;
+            let mut column = absolute + CALL.len();
+            let mut end_column = code[index].len();
+            let mut closed_here = false;
+            'call: while cursor < code.len() {
+                let piece = &code[cursor][column..];
+                for (offset, ch) in piece.char_indices() {
+                    if ch == '(' {
+                        depth += 1;
+                        opened = true;
+                    } else if ch == ')' {
+                        depth -= 1;
+                    }
+                    args.push(ch);
+                    if opened && depth == 0 {
+                        if cursor == index {
+                            end_column = column + offset + 1;
+                            closed_here = true;
+                        }
+                        break 'call;
+                    }
+                }
+                cursor += 1;
+                column = 0;
+            }
+            let func = &enclosing[index];
+            let unit_row = if args.contains("Row::Units") {
+                true
+            } else if args.contains("Row::Backrow") {
+                false
+            } else {
+                fn_start[index].is_some_and(|first| {
+                    code[first..index]
+                        .iter()
+                        .any(|before| before.contains("row_for_card") || before.contains("Row::Units"))
+                })
+            };
+            if unit_row
+                && !FIT_HELPERS
+                    .iter()
+                    .any(|(file, gate)| *file == path && *gate == func)
+                && !(UNIT_ROOM_EXCEPTION.0 == path && UNIT_ROOM_EXCEPTION.1 == *func)
+            {
+                let guarded = fn_start[index].is_some_and(|first| {
+                    let before = &code[first..index];
+                    before
+                        .iter()
+                        .rposition(|line| line.contains("enters_giga"))
+                        .is_some_and(|check| before[check..].iter().any(|line| line.contains("first_anchor")))
+                });
+                if !guarded {
+                    bare.push(format!("{path}:{}", index + 1));
+                }
+            }
+            if closed_here {
+                rest_from = end_column;
+            } else {
+                break;
+            }
+        }
+        index += 1;
+    }
+    bare
+}
+
+/// R5966000 (#6477): each bare unit-room gate under `root`, as `path:line`, sorted.
+fn bare_unit_room_gate_sites(root: &Path) -> Vec<String> {
+    let mut files = Vec::new();
+    rust_sources(&root.join(UNIT_ROOM_GATE_ROOT), &mut files);
+    let mut sites = Vec::new();
+    for file in &files {
+        let text = fs::read_to_string(file).unwrap_or_default();
+        let path = file.strip_prefix(root).unwrap_or(file).display().to_string();
+        sites.extend(bare_unit_room_gates(&path, &text));
+    }
+    sites.sort();
+    sites
+}
+
+#[test]
+fn giga_fit_every_unit_room_gate_goes_through_the_fit_path() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(UNIT_ROOM_GATE_ROOT), &mut files);
+    assert!(
+        files.len() > 200,
+        "only {} files found under {UNIT_ROOM_GATE_ROOT}",
+        files.len()
+    );
+    let found = bare_unit_room_gate_sites(&root);
+    assert_eq!(
+        found,
+        ["crates/engine/src/discard_cast.rs:17"],
+        "a unit-room gate reads a single open zone without the fit-aware path (R5966000): \
+         route it through the shared helper or document a deliberate exception with its ruling: \
+         {found:?}"
+    );
+}
+
+#[test]
+fn giga_fit_the_scan_names_each_bare_gate() {
+    let bare = "fn room_to_cast(state: &GameState, card: &CardInstance) -> bool {\n    needs_unit(state, card)\n        || crate::zones::first_free_zone(state, card.owner, Row::Units).is_some()\n}\n";
+    assert_eq!(
+        bare_unit_room_gates("crates/engine/src/discard_cast.rs", bare),
+        ["crates/engine/src/discard_cast.rs:3"]
+    );
+    let guarded = "fn default_zone_for(state: &GameState, player: PlayerId, card: &CardInstance) -> Option<ZoneSlot> {\n    let row = row_for_card(state, card);\n    if crate::giga::enters_giga(state, card) {\n        return crate::giga::first_anchor(player, row, |slot| crate::zones::is_open(state, slot));\n    }\n    crate::zones::first_free_zone(state, player, row)\n}\n";
+    assert!(
+        bare_unit_room_gates("crates/engine/src/play_choices.rs", guarded).is_empty(),
+        "an enters_giga else-branch with the fit is no bare gate"
+    );
+    let scorer = "fn has_room_to_play(state: &GameState, viewer: PlayerId, face: &CardFace) -> bool {\n    if crate::zones::first_free_zone(state, viewer, Row::Units).is_some() {\n        return true;\n    }\n    false\n}\n";
+    assert!(
+        bare_unit_room_gates("crates/engine/src/subsystems/scorer.rs", scorer).is_empty(),
+        "the scorer's one-zone read is the named exception (R5966000)"
+    );
+    assert_eq!(
+        bare_unit_room_gates("crates/engine/src/other.rs", scorer),
+        ["crates/engine/src/other.rs:2"],
+        "the exception names its file and function, not the shape"
+    );
+    let backrow =
+        "fn f(state: &GameState) {\n    crate::zones::first_free_zone(state, player, Row::Backrow);\n}\n";
+    assert!(
+        bare_unit_room_gates("crates/engine/src/other.rs", backrow).is_empty(),
+        "a backrow read is no unit gate"
+    );
+}
+
+#[test]
+fn giga_fit_the_check_refuses_a_planted_bare_gate() {
+    let scratch = Scratch(std::env::temp_dir().join(format!(
+        "jackioh-giga-fit-{}-{}",
+        std::process::id(),
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
+    )));
+    let root = scratch.0.as_path();
+    let _ = fs::remove_dir_all(root);
+    let dir = root.join(UNIT_ROOM_GATE_ROOT);
+    fs::create_dir_all(&dir).expect("the planted directory");
+    fs::write(
+        dir.join("planted.rs"),
+        "fn room_to_cast(state: &GameState, player: PlayerId) -> bool {\n    let unit = true;\n    unit && crate::zones::first_free_zone(state, player, Row::Units).is_some()\n}\n",
+    )
+    .expect("the planted file");
+    fs::write(
+        dir.join("clean.rs"),
+        "fn room_to_cast(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {\n    if crate::giga::enters_giga(state, card) {\n        return crate::giga::first_anchor(player, Row::Units, |slot| crate::zones::is_open(state, slot)).is_some();\n    }\n    crate::zones::first_free_zone(state, player, Row::Units).is_some()\n}\n",
+    )
+    .expect("a clean file");
+    assert_eq!(
+        bare_unit_room_gate_sites(root),
+        [format!("{UNIT_ROOM_GATE_ROOT}/planted.rs:3")]
+    );
 }
 
 const RANDOM_FUSE_CALLS: [&str; 2] = ["fuse_random_into(", "fuse_generated("];

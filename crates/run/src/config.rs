@@ -433,6 +433,14 @@ pub const WALK_TURNS_MAX: i32 = 12;
 /// Seeds per content the map fuzz test (`map_fuzz_tests`) walks, fight reports stubbed.
 #[cfg(test)]
 pub const MAP_FUZZ_SEEDS: usize = 10;
+/// Seeds per content the abandon walk (`map_fuzz_tests`) runs: each stops at a step its own rng picks and
+/// abandons.
+#[cfg(test)]
+pub const MAP_FUZZ_ABANDON_SEEDS: usize = 40;
+/// The abandon walk draws its stop step below this: about a run's length in steps, so the abandons reach
+/// the later phases as well as the first fights.
+#[cfg(test)]
+pub const MAP_FUZZ_ABANDON_STEP_MAX: i32 = 60;
 /// Seeds per content the ignored daily map fuzz sweep walks.
 #[cfg(test)]
 pub const MAP_FUZZ_DAILY_SEEDS: usize = 300;
