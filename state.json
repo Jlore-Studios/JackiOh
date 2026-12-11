@@ -50179,6 +50179,9 @@
   "usage_spool": {
     "readings": [
       "2026-12-11T14:36:38Z,muse-4,usage-command,after,48803248119,0,2026-12-11T18:34:00Z,15,2026-12-14T00:00:00Z,allowed,100,100,"
+    ],
+    "runs": [
+      "2026-12-11T14:36:38Z,48803248119,muse-4,muse-spark-1.3-contributor,plan,6544,medium,planned,,2.4,0,0,0,,0,0,15,15,114.9,,none,,1,,,"
     ]
   },
   "version": 1
