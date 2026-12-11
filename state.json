@@ -22953,6 +22953,8 @@
       }
     },
     "6638": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-11T22:28:55Z",
@@ -22966,8 +22968,11 @@
         "trail": "r, keeping its verdict in step with the Rust:\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='analysis/jackioh_records/__init__.py'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,(a,s.count(a))\\n s=s.replace(a,b)\\nrep(''' \\\"affordable_tur\u2026\n- Bash: {\"command\": \"sed -n 428,440p analysis/tests/test_card_stats.py; sed -n 622,720p analysis/tests/test_card_stats.py\", \"description\": \"Read relevant python tests\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='analysis/jackioh_records/__init__.py'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,(a,s.count(a))\\n s=s.replace(a,b)\\ni=s.index('PASS2_COLUMNS\u2026\n- Bash: {\"command\": \"grep -n \\\"unswept\\\\|dormant\\\\|never-affordable\\\" analysis/fixtures/sweep-verdict.jsonl analysis/fixtures/sweep-verdict.expected.json; tail -c 600 analysis/fixtures/sweep-verdict.expected\u2026\n- said: Adding the fixture line and its expected row right after `dormant`:\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='analysis/fixtures/sweep-verdict.jsonl'\\nlines=open(p).read().split('\\\\n')\\ni=next(k for k,l in enumerate(lines) if l.startswith('{\\\"forced\\\":\\\"dormant\\\"'))\\nnew='{\\\u2026\n- said: Now `analysis/README.md`:\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='analysis/README.md'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,(a,s.count(a))\\n s=s.replace(a,b)\\nrep(\\\"(some line forced it; a filler-only \u2026\n- Bash: {\"command\": \"grep -n \\\"uv run\\\\|pytest\\\" .github/workflows/super.yml | head -5; timeout 120 python3 -m pip install --user uv 2>&1 | tail -2\", \"description\": \"Find super.yml command; try installing uv\u2026\n- Bash: {\"command\": \"timeout 600 python3 -m uv run --project analysis pytest analysis/tests/test_card_stats.py -q 2>&1 | tail -15\", \"description\": \"Run the analysis card-stats tests\", \"timeout\": 660000}\n- said: The analysis tests pass (45). Checking that uv left nothing untracked behind:\n- Bash: {\"command\": \"git status --short; ls -a analysis | head -30\", \"description\": \"Check for stray files\"}\n- said: Clean (`.venv` is ignored). Now the spec: reading the three notes to amend and the ruling format.\n- Bash: {\"command\": \"cat spec/rulings/R0186.md; echo ----; cat spec/rulings/R2425000.md; echo ----; cat spec/rulings/R1675000.md; echo ----; ls spec/pending | head; \", \"description\": \"Read rulings to amend\"}\n- Bash: {\"command\": \"grep -n \\\"Adding a ruling\\\" -A40 spec/README.md | head -60\", \"description\": \"Read Adding a ruling section\"}\n- Bash: {\"command\": \"grep -nE \\\"^R(0186|2425000|1675000)\\\\b|R0186|R2425000|R1675000\\\" crates/tools/ruling-notes-unrewritten.txt; head -5 crates/tools/ruling-notes-unrewritten.txt; cargo jackioh spec next 662\u2026\n- Bash: {\"command\": \"grep -rhoE \\\"cards: .*(S\\\\+\\\\+ #[0-9]+|M\\\\+ #[0-9]+)[^,\\\\\\\"]*\\\" spec/rulings | head -3; wc -c spec/rulings/R0186.md spec/rulings/R2425000.md spec/rulings/R1675000.md\", \"description\": \"Ch\u2026\n- said: Writing the new ruling note and amending the three existing ones:\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6622/spec/rulings/R6622000.md\", \"content\": \"---\\nid: R6622000\\ntitle: \\\"The shadow-ban sweep counts a cast-on-draw card swept when its games draw-cast\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef edit(p,a,b):\\n s=open(p).read(); assert s.count(a)==1,(p,a); open(p,'w').write(s.replace(a,b))\\nedit('spec/rulings/R0186.md','A card that was never affordable at a\u2026\n- said: Spec check passes. Now fmt, clippy and the existing sweep tests:\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head -40\", \"description\": \"Check formatting\"}\n- Bash: {\"command\": \"rustfmt --edition 2024 crates/ai/src/sweep.rs crates/ai/tests/ai/shadow_ban.rs 2>&1 | head; cargo fmt --check && echo FMT_OK; git diff --stat\", \"description\": \"Format the two edited file\u2026\n- Bash: {\"command\": \"cargo clippy -p jackioh-ai -p jackioh-tools --all-targets -- -D warnings 2>&1 | grep -E \\\"^(error|warning)\\\" -A8 | head -50; echo CLIPPY_DONE\", \"description\": \"Run clippy on ai and tools\u2026\n- Bash: {\"command\": \"echo \\\"- fmt, clippy (ai, tools) clean; spec check ok; python 45 pass. Running existing ai tests (lib sweep::, ai_slow shadow_ban::).\\\" >> .bot-notes.md; cargo test -p jackioh-ai --lib s\u2026\n- said: Existing tests pass: lib `sweep::` 4/4, and `shadow_ban::` 82/82, which includes the analysis-fixture parity test. Next, the tools' sweep tests, which compare serialized lines byte for byte:\n- Bash: {\"command\": \"cargo test -p jackioh-tools --bin jackioh sweep 2>&1 | grep -E \\\"test result|FAILED|panicked|failed\\\" | head\", \"description\": \"Run tools sweep tests\", \"timeout\": 1800000}\n- said: Tools sweep tests: 44 passed. Now the issue's manual check, a real `cargo jackioh sweep --json` of S++ #41:\n- Bash: {\"command\": \"echo \\\"- existing ai lib/ai_slow shadow_ban (82) and tools sweep (44) pass. Running manual cargo jackioh sweep --json stinkyscapeplusplus-041.\\\" >> .bot-notes.md; time timeout 1500 cargo\u2026\n- said: Acceptance check met: all four lines (Easy and Hard, base and Radiant) show `drawCastGames` 3 to 6, `affordableTurns` 0, no flags, `\"unswept\": false`. Reviewing the final Rust diff:\n- Bash: {\"command\": \"git diff crates/ai/src/sweep.rs\", \"description\": \"Show sweep.rs diff\"}\n- Bash: {\"command\": \"grep -n \\\"affordable_turns == 0\\\\|affordable_turns > 0\\\\|\\\\.unswept\\\" crates/tools/src/*.rs crates/ai/src/*.rs apps/web/src -r 2>/dev/null | grep -v \\\"^crates/ai/src/sweep.rs\\\" | head\", \u2026\n- said: Every other reader goes through the `unswept` flag, so `Cleared ids:` and the report pick up the change on their own. Updating the notes' State:\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\na=s.index('## State'); b=s.index('## Log')\\ns=s[:a]+'''## State\\n\\n- DONE (build pass 1, opus, 2026-12-11), per plan, no departure\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the sweep counts a cast-on-draw card swept when its forced games draw-cast it\"} --> The sweep now counts a cast-on-draw card as swept when the AI draws it and its cast resolves. Until now every sweep listed such cards (S++ #41 Coercive Compute Build Out\u2026"
       },
       "issue": 6622,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T23:24:34Z",
         "from_run": "48889366754",
         "gates": [
           {
@@ -23082,7 +23087,11 @@
         "source": "build",
         "until": "2026-12-11T23:53:15Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-11T23:23:15Z",
+      "run_id": "pending:93d301d4-1797031435",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16580183635,
@@ -23100,6 +23109,9 @@
         "provider": "claude-4",
         "run": "48889366754"
       },
+      "started_at": "2026-12-11T23:24:34Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -23113,9 +23125,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T23:18:44Z",
+    "at": "2026-12-11T23:24:34Z",
     "url": "",
-    "what": "review #6636 on muse-2"
+    "what": "review #6638 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-11T23:10:41Z",
