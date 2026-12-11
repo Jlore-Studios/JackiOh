@@ -16345,6 +16345,13 @@
     "6438": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T01:00:02Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard-rule line holds (not engine rules, AI, cross-crate design, migration, or ~40 files): one display-only client component plus its test, math untouched."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
