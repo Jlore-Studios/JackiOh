@@ -23180,6 +23180,8 @@
       "taken_asks": []
     },
     "6645": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T23:11:45Z",
@@ -23193,8 +23195,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6602; grep -n \\\"let counts = \\\\*counted\\\" -B1 -A2 crates/server/tests/api/seats.rs; git status --short\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6602; grep -n \\\"counted.lock\\\" crates/server/tests/api/seats.rs; (cargo fmt --check && cargo clippy -p jackioh-server --all-targets -- -D warnings 2>\u2026\n- said: Clippy and fmt are clean. Re-run the targeted tests and spec check after the merge.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6602; cargo test -p jackioh-server --test server r1523000 2>&1 | grep -E \\\"FAILED|test result|panicked\\\"; cargo test -p jackioh-server --test server_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6602; cat > .bot-notes.md <<'E'\\n## State\\nDone: duos_matches_live_full (pg + fake + wrapper), read_record uses it, tests added (seats.rs api x2, sto\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the seat reconcile reads every live co-op match in one statement\"} --> The seat reconcile now reads every live co-op match in one statement. The server test suite passed in full on the first run. After a later clippy fix and merging `main`, I re-ran onl\u2026"
       },
       "issue": 6602,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T23:52:17Z",
         "from_run": "48895744251",
         "gates": [
           {
@@ -23304,7 +23309,11 @@
         "source": "build",
         "until": "2026-12-12T00:20:59Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-11T23:50:59Z",
+      "run_id": "pending:f0c710fc-1797033098",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16582976409,
@@ -23322,6 +23331,9 @@
         "provider": "claude-6",
         "run": "48895744251"
       },
+      "started_at": "2026-12-11T23:52:17Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -23335,9 +23347,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T23:46:53Z",
+    "at": "2026-12-11T23:52:17Z",
     "url": "",
-    "what": "plan #6644 on claude-8"
+    "what": "review #6645 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-11T23:38:42Z",
