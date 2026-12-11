@@ -30,6 +30,7 @@ import {
 import { advanceTo, type Rng } from "./rng.ts";
 
 import type { AiDeckConstants } from "../wasm/index.ts";
+import type { Format } from "./generated/Format.ts";
 import type { GameState } from "./generated/GameState.ts";
 import type { ActionBody, PlayerId, SetName } from "./index.ts";
 
@@ -131,6 +132,11 @@ export type AiDeckOptions = {
    * Stinkyscape++ set alone since its release, R5677000); pass [] beside `banned: []` for a human's random deck.
    */
   gatedSets?: readonly SetName[];
+  /**
+   * R6368000: the format whose sets alone are dealt, on top of `gatedSets`; absent, every shipped set, the
+   * deck the seed always dealt. A `leanSet` or an `include` outside it is refused.
+   */
+  format?: Format;
 };
 
 export type { AiDeckConstants };
