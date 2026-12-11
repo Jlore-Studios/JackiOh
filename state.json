@@ -50323,15 +50323,6 @@
         "run_id": "48812137685",
         "taken_asks": []
       },
-      "3": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-11T15:20:25Z",
-        "provider": "claude-8",
-        "rejudge": [],
-        "run_id": "48812405601",
-        "taken_asks": []
-      },
       "4": {
         "area": "client",
         "count": 4,
