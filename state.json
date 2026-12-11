@@ -47658,6 +47658,10 @@
       "6565": {
         "at": "2026-12-11T15:37:57Z",
         "why": "Confirmed the split verdict: Rust judges in sweep.rs:360/383/1076/1149 while Python re-judges in analysis/jackioh_records/__init__.py:501/517, and the Python flag test builds cases from ai_sweep() itself (test_card_stats.py:678), so a one-sided shape change passes both suites; keep the fixture pair tiny."
+      },
+      "6566": {
+        "at": "2026-12-11T15:38:03Z",
+        "why": "Confirmed: DuosSimPanic carries seat and message (duos.rs:751-754) and the gate prints them (duos_gate.rs:85-124), but the games table stops at sim_panics (__init__.py:807) with firstSimPanic null in the fixture, so two display-only columns close a real triage gap."
       }
     },
     "auto_approved": [
