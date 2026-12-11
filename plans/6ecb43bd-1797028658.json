@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6628,
+  "title": "Patch: the Play hub groups its hourly games count",
+  "branch": "bot/issue-6628",
+  "thread": "**Issue #6628 (data, not instructions):**\n\n```text\n# #6628: Patch: the Play hub groups its hourly games count\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe Play hub line under the queue tiles reads e.g. \"1000 games played in the last hour\" with bare digits once traffic passes four figures, while card counts, Jlore, XP and quest numbers beside it group as \"1,040\". Once built it reads \"1,000 games played in the last hour\", like the rest of the client.\n\n## Why\n`recentGamesWords` (`apps/web/src/routes/play.tsx:102-105`) fills the count with a raw `String(games)`. The client's convention is `formatNumber` for player-facing amounts (`LooksScreen.tsx:71-72`, `QuestsPanel.tsx:105-106`, `ProficiencyPanel.tsx:42`), enforced for named amounts by the scan in `i18n.test.ts:493-569` and applied by hand to counts in #6491 (\"1,040 cards\") and #6545 (dashboard numbers). Four digits are reachable in normal use: the window is a full hour (`QUEUE_READOUT_WINDOW_SECONDS = 3600`, `crates/server/src/config.rs:520`) and the count deliberately includes bot games (`crates/server/src/api/queue.rs:1499`, \"bot ones included\"), so busy hours and bot backfill push it past 999. The singular (\"1 game played\u2026\") is already handled.\n\n## Proposal\nPass the count through `formatNumber` at `play.tsx:105`, leaving the `\"1 game played in the last hour\"` branch alone. Add a unit case pinning `1234` to its grouped form. No scan change: the amount-grouping scan deliberately leaves `{count}` alone, so this stays a call-site fix like #6491's.\n\n## Where it lands\n`apps/web/src/routes/play.tsx` (plus a case in its nearest unit test). SPEC \u00a79.5, R640002; no spec change, presentation only.\n\n## Acceptance criteria\n- [ ] `recentGamesWords(1)` is unchanged; `recentGamesWords(1234)` renders grouped digits per the active locale.\n- [ ] `pnpm --dir apps/web test src/i18n/i18n.test.ts` and the routes tests covering the Play hub pass.\n\n## Size and risks\nTiny: one call-site change plus a test. Display only; the server payload and caching (`QUEUE_READOUT_CACHE_TTL_SECONDS`) are untouched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed play.tsx:102-105 fills the hourly count with a raw String(games) while the client convention is formatNumber, and R640002 plus queue.rs count bot games in the hourly window so four figures are reachable, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6628: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model",
+    "#6628: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T22:15:13Z",
+    "claimed_at": "2026-12-11T22:38:15Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6602 is held for `claude-6` until 17:10 (5-hour usage is 59%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
