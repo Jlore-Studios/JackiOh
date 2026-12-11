@@ -148,14 +148,16 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   window and the timeout) are generated into `src/alertConstants.ts` from `crates/server/src/config.rs`
   (`crates/server/tests/export_alerts.rs`, which fails when the file differs: run it and commit the file after
   changing one). The Worker needs them baked in, since it uses them when the server cannot be reached.
-- **Only the server's own routes wake it** (R6003000, #6003). The server writes every route it answers
+- **Only the server's own routes wake it** (R6003000, R6416000, #6003). The server writes every route it answers
   under `/api/` and `/ws/`, method and path pattern, to `src/serverRoutes.ts`
   (`crates/server/tests/export_routes.rs`, which fails when the file is not the router's: run it and
   commit the file after changing a route). The Worker hands
   an `/api/*` or `/ws/*` request to the `Server` object only when a listed route takes it (its method, or
-  a CORS preflight's `OPTIONS`; `isRoutedRequest`); anything else, and a path holding `/.` or ending in
+  a CORS preflight's `OPTIONS`, which is an `OPTIONS` carrying `Access-Control-Request-Method`, as the
+  server's CORS layer reads one; `isRoutedRequest`); anything else, and a path holding `/.` or ending in
   `.php`, `.env`, `.git` or `.sql` even under a real route (`PROBE_PATH`), gets the Worker's own 404 and
-  starts nothing. It logs nothing of its own for one: Workers Logs already holds every invocation with
+  starts nothing. A `:name` segment that decodes to a NUL takes no route either, as the server's router
+  refuses it (R5160000). It logs nothing of its own for one: Workers Logs already holds every invocation with
   its path and status. The server's other routes (`/readyz`, `/healthz`, `/daily-sweep`, `/daily-next`)
   are not on the list and answer 404 from outside, as before; the Worker's cron and object call them.
   `AWAKE_PATH` (#6022, above) is no server route: it is answered before this gate, through the `Admin`
