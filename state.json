@@ -47603,6 +47603,10 @@
       "6562": {
         "at": "2026-12-11T15:36:35Z",
         "why": "Confirmed: app.rs:704-709 serves GET /api/stats/hall-of-fame and no row of crates/server/README.md names it, and no server test reads the README's route tables; keep the row parser simple, with the two failing cases as its bar."
+      },
+      "6563": {
+        "at": "2026-12-11T15:36:41Z",
+        "why": "Confirmed: freeze_choice calls own_deck once per trio slot (decks.rs:1191-1196) and import_trio loops decks_get (:822-829), one query each (pg.rs:2565); the plan should state three deck reads become one, not four, and keep slot order and duplicates."
       }
     },
     "auto_approved": [
