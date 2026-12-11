@@ -21515,6 +21515,13 @@
     "6541": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48786185791",
+        "model": "sonnet",
+        "provider": "claude-3",
+        "since": "2026-12-11T13:04:56Z",
+        "until": "2026-12-11T13:34:56Z"
+      },
       "difficulty_by": {
         "at": "2026-12-11T13:04:45Z",
         "difficulty": "medium",
