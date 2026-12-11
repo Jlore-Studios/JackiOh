@@ -20568,7 +20568,6 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6487,
           6369
         ],
         "building": [
@@ -20576,7 +20575,6 @@
         ],
         "ends": "2026-12-11T13:08:15Z",
         "paths": [
-          "crates/engine/src/testkit/invariants.rs",
           "crates/tools/src/fuzz.rs"
         ],
         "since": "2026-12-11T11:08:15Z"
