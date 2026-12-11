@@ -20632,12 +20632,10 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6548,
-          6522
+          6578,
+          6548
         ],
-        "building": [
-          6522
-        ],
+        "building": [],
         "ends": "2026-12-11T16:57:56Z",
         "paths": [
           "crates/tools/src/fuzz.rs",
