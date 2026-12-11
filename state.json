@@ -21215,6 +21215,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "6538": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T11:13:59Z",
@@ -21228,8 +21230,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -nE '; (9|5|6)\\\\]' crates/run/src/lib.rs crates/run/src/assault/day.rs crates/run/src/assault/mod.rs; sed -n 365,395p crates/run/src/config.rs; grep -n\u2026\n- Bash: {\"command\": \"sed -n 8,13p crates/run/src/assault/day.rs; grep -n 'ASSAULT_UPGRADES' crates/run/src/assault/day.rs | head -3\\nsed -i 's/pub slot_ladder: Vec<\\\\[usize; 6\\\\]>/pub slot_ladder: Vec<[usize\u2026\n- said: Duplicate doc line remains above; fix, then import in day.rs.\n- Bash: {\"command\": \"sed -n 370,373p crates/run/src/config.rs\"}\n- Bash: {\"command\": \"sed -i '372d' crates/run/src/config.rs\\nsed -i '12s/ASSAULT_SEED_PREFIX, ASSAULT_START_SLOTS, ASSAULT_UPGRADES,/ASSAULT_RARITIES, ASSAULT_SEED_PREFIX, ASSAULT_START_SLOTS, ASSAULT_UPGRAD\u2026\n- Bash: {\"command\": \"sleep 100; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-6498/99e0f6a3-fce5-47d7-9e48-518c34636421/tasks/bfyn6m2zs.output\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-6498/99e0f6a3-fce5-47d7-9e48-518c34636421/tasks/bfyn6m2zs.output. To wait for a condition, u\u2026\n- Monitor: {\"command\": \"until grep -qE 'test result|error' /tmp/claude-1001/-home-runner-work--temp-work-item-6498/99e0f6a3-fce5-47d7-9e48-518c34636421/tasks/bfyn6m2zs.output; do sleep 5; done; tail -20 /tmp/cl\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-6498/99e0f6a3-fce5-47d7-9e48-518c34636421/tasks/bfyn6m2zs.output; timeout 110 bash -c \\\"until grep -qE 'test result: .*\\\\n?|error\\\\[|\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6498/99e0f6a3-fce5-47d7-9e48-518c34636421/tasks/bfyn6m2zs.output | head -30; grep -n 'ts' crates/run/Cargo.toml | head\"}\n- said: Tests pass and the generated types are unchanged. Now clippy.\n- Bash: {\"command\": \"cargo clippy -p jackioh-run --all-targets -- -D warnings 2>&1 | tail -5; cargo fmt --check && echo fmt ok; git status --porcelain -- apps/web/src/wire\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dungeon run's slot ladder, the Assault's upgrade stacks and its rarity buckets take their sizes from the config tables they restate\"} --> The dungeon run and Assault code now read array sizes from the config tables instead of typing 9, 5 and 6 by ha\u2026"
       },
       "issue": 6498,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T12:17:04Z",
         "from_run": "48771150773",
         "gates": [
           {
@@ -21335,7 +21340,11 @@
         "source": "build",
         "until": "2026-12-11T12:45:14Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-11T12:15:14Z",
+      "run_id": "pending:9ca677f3-1796991360",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16519653961,
@@ -21353,6 +21362,9 @@
         "provider": "claude-4",
         "run": "48771150773"
       },
+      "started_at": "2026-12-11T12:17:04Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -21366,9 +21378,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T12:01:18Z",
+    "at": "2026-12-11T12:17:04Z",
     "url": "",
-    "what": "suggestions (tests) on claude-4"
+    "what": "review #6538 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-11T11:50:17Z",
