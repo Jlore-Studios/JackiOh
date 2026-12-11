@@ -1,0 +1,67 @@
+{
+  "action": "plan",
+  "number": 6495,
+  "title": "Patch: the beam keeps a Laser Drill's and an Above Sky Hangar's line for its Activate's use, as it does a Starpiece Assembler's",
+  "branch": "bot/issue-6495",
+  "thread": "**Issue #6495 (data, not instructions):**\n\n```text\n# #6495: Patch: the beam keeps a Laser Drill's and an Above Sky Hangar's line for its Activate's use, as it does a Starpiece Assembler's\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOn Hard, the practice AI is dealt two cards whose whole worth is a button they press after they land. Laser Drill is a field card that, once a turn, hands its owner three free Minerals or Resources. Above Sky Hangar is a sturdy wall that, once a turn, launches a small ship that arms itself. Hard almost never plays either today. In the card sweep's games it could have played them on 8 and 11 turns and played neither once. After this change the AI's look-ahead keeps 'play it, then press its button' as a line worth finishing, as it already does for the Miners and the Starpiece Assemblers. A practice opponent dealt one then puts it down and uses it, instead of carrying a dead card.\n\n## Why\n- The AI deals itself every card (`SHADOW_BAN` is empty, `crates/ai/src/shadow_ban.rs:59`), so a card it never plays is a dead slot in its deck.\n- Measured on `main` at `ef5d8310b` with `jackioh sweep --json stinkyscapeplus-053` and `jackioh sweep --json stinkyscapeplusplus-036`. This was pass 1: 8 seeds per tier and face at `AI_GATE_BUDGET`, two processes on 4 cores, about 5 minutes.\n  - Laser Drill (S+ #53), Hard, base face: 14 affordable turns, 8 playable, **0 plays**, flagged `neverPlayed`. Radiant face: 1 play in 5 playable turns.\n  - Above Sky Hangar (S++ #36), Hard, base face: 13 affordable, 11 playable, **0 plays**, `neverPlayed`. Radiant face: 2 plays in 4.\n- The sweep of record agrees for the Hangar. `training/history/sweep-2026-12-08.md:46` has Hard base at 8 playable turns and 0 plays. Its pass 2 (`:813-814`) has 5 plays in 36 playable turns on the base face and 1 in 8 on the Radiant face. The mean evaluation change when it is played is +4.0 and +5.9, so the plays it does make help it.\n- No sweep has measured Laser Drill as it now plays. #5946 (`50923fc0d`, 2026-12-08 16:30 UTC) made its finds an Activate (R5888007). That landed after the sweep of record's tree (`44ae8e6`, 04:02 UTC), so its watch row (`shadow_ban.rs:1298-1300`, 1 play in 69 playable turns) measured the old end-of-turn card. The run above is the first on the Activate, and Hard still never plays it.\n- Both cards have the shape that R5679001, R6340000 and R6420000 fixed. Played alone, each is a poor body: a (4) GIGA Field Spell with no stats, or a 1/6 for 4 with Overload 4. Its worth is a use one or more steps later.\n  - `AI_SEARCH.activation_line_def_ids` (`crates/ai/src/config.rs:186-190`, `:333-340`) keeps such a line past the beam's width (`discount_played`, `crates/ai/src/search.rs:73-90`).\n  - R5679001 rejected keeping every Activate card's line. So the list grows by id, one card at a time, each from a sweep flag, as these two would.\n\n## Proposal\n1. Add `stinkyscapeplus-053` and `stinkyscapeplusplus-036` to `AI_SEARCH.activation_line_def_ids`, sorted. Name them and the new ruling in its doc comment and in its unscreened note (`config.rs:186-190`, `:331-332`).\n2. Add pinned beam tests to `crates/ai/tests/ai/discount_lines.rs`, built like R6420000's module (`:539-601`). A beam one line wide (`beam_width: 1`) at 4 mana, holding the card beside a bigger play, plays the card first and Activates it in the same line, on each face. Laser Drill's scene leaves room for a GIGA. The Hangar's scene leaves an open unit zone for the Radi (R5966000).\n3. Add a ruling `R<N>000` (from the issue's block) and its \u00a711 paragraph in `spec/pending/<N>.md`. It records:\n   - the decision and the numbers measured above;\n   - what it covers: both faces. Laser Drill's finds are random, so the kept line plays whatever its world deals. The Hangar's use opens the Radi's Discover, and the line answers it whether or not it counts as the listed card's own prompt in R5419001's answer room;\n   - what it leaves alone: Airblast Drill (S+ #52), which has no Activate, and Pneumatic Drill, which the AI already plays.\n\n## Where it lands\n- `crates/ai/src/config.rs` (`AI_SEARCH.activation_line_def_ids`)\n- `crates/ai/tests/ai/discount_lines.rs`\n- `spec/rulings/R<N>000.md`, `spec/pending/<N>.md`; SPEC \u00a79.9\n- The cards' rows: \u00a78.12 S+ #53 (`spec/08-catalog/8.12-stinkyscape-plus.md:43`) and \u00a78.15 S++ #36 (`spec/08-catalog/8.15-stinkyscape-plus-plus.md:42`)\n- No engine, card or client change.\n\n## Acceptance criteria\n- [ ] `activation_line_def_ids` lists both ids, sorted, and `ai_card_lists_name_catalog_cards_of_their_shape` (`config.rs:1651`) passes for them (an Activate on each face).\n- [ ] Four beam tests named `r<N>000_\u2026` cover Laser Drill and Above Sky Hangar on each face. Each asserts a line that plays the card and then Activates that instance, and each fails with its id taken off the list (shown in the pull request).\n- [ ] Every other `discount_lines.rs` test still passes, and so does R5309000's Laser Drill scene (`crates/ai/tests/ai/giga_hand.rs:242-272`).\n- [ ] `cargo jackioh spec check`, `cargo fmt --check` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass.\n- [ ] The pull request reports the two pass-1 sweeps above re-run on its head, with Hard's plays next to these numbers, for the record (not a gate).\n\n## Size and risks\nSmall: two ids, about 80 lines of tests and one ruling. It takes `difficulty:hard`, as an AI change.\n- The listing keeps at most `discount_lines` (1) extra line per depth. The node budget is unchanged, and only games that deal either card change.\n- A kept line is still judged by its end-of-turn score. If the Hangar's Overload or the Drill's four zones make the line worse, the AI still passes on it. The beam tests prove the use is reached, and the re-run sweep shows whether the AI then plays the card.\n- It is unscreened, as R5224002's and R6420000's listings are.\n- #6402 (PR #6464) adds Miners to the same list. This adds neither Miner, and merging the two is a one-line conflict.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: activation_line_def_ids (crates/ai/src/config.rs:333-340) lists neither stinkyscapeplus-053 nor stinkyscapeplusplus-036, both rows have an Activate, and the sweep of record has the Hangar's hard base face neverPlayed (training/history/sweep-2026-12-08.md:46); R5679001 adds by id one card at a time, as this does, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-2"
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6495: needs a plan; `claude-4` (claude, `opus`, strong) writes it in a lane of `claude-4`, which its build then takes on the same model",
+    "#6495: handed off from its owner `muse-2` (its owner `muse-2` has no strong seat, which it needs); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "handoff": {
+    "at": "2026-12-11T08:50:49Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-2",
+    "reason": "rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI: its decisions or its search, crates/ai/src/) decides it because the change edits AI_SEARCH.activation_line_def_ids in crates/ai/src/config.rs\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6495 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6495/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #6495\n\nEvery night-bot run on #6495, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-11 09:07 UTC \u00b7 plan #6495 \u00b7 `muse-2` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48748261719) on `muse-2` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating\nModel calls: 1, 0.2 model minutes.\nIts work ended at `8d487f27b416` on `bot/issue-6495`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 08:50 | start | from `origin/main` |  | at `8d487f27b416` |\n| 2 | 08:50 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.2 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-11T08:43:19Z",
+    "claimed_at": "2026-12-11T09:14:28Z",
+    "previous_provider": "muse-2",
+    "handed_off": "handed off from `muse-2`: its owner `muse-2` has no strong seat, which it needs"
+  },
+  "housekeeping": [
+    "#6474: it waited 120 minutes behind #6369, #6395, #6407, #6410, #6464 and #6467, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
