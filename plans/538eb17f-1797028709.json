@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6630,
+  "title": "Patch: a deck-cast Unit with no room stays in its library",
+  "branch": "bot/issue-6630",
+  "thread": "**Issue #6630 (data, not instructions):**\n\n```text\n# #6630: Patch: a deck-cast Unit with no room stays in its library\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA card that casts itself from the deck while its condition holds will stay in the deck when no unit zone fits it, instead of resolving and ending up in the graveyard. Only one printed card has this power and it is a Spell, so players see nothing change today. The patch closes the last cast path with no room gate before a future Unit gets the power. Example: a future giant whose deck condition holds while one zone is free stays put, as its discarded twin already does, instead of firing its Cry and sliding to the graveyard.\n\n## Why\n\n- `crates/engine/src/deck_cast.rs:55-83` (`run_deck_cast`): no room check of any kind, unlike the draw offer (`crates/engine/src/draw.rs:671-676`, `room_to_cast`) and the discard run (`crates/engine/src/discard_cast.rs:47-53`, via `castable`).\n- Unplaced casts keep resolving: `crates/engine/src/play_steps.rs:1659-1663` leaves the card in `Resolving`, and step 7 sends anything still resolving to the graveyard (`crates/engine/src/echo.rs:288-317`, B5 E5) after its Cry fired (a cast's Cry resolving is the documented Animosity behavior in `crates/cards/src/scripts/stinkyscape_plus/c089_animosity.rs:5-11`).\n- The siblings keep the card where it was, uncast: to the hand (R459) and to the graveyard (R5865010 row). The deck row (`spec/06-keywords/6.2-triggers-and-timing.md:31`, R3558007) is silent on no room.\n- Unfired today: the only shipped user is Animosity, a Spell (`c089_animosity.rs`), which never needs a zone; same approved guard category as its discard twin.\n\n## Proposal\n\n- Gate `run_deck_cast` on the same shared GIGA-aware room helper for Units (Spells unaffected): with no fit the card stays in the library, uncast, mirroring R459/R5865010.\n- Add one sentence to the Cast from the deck row (`6.2-triggers-and-timing.md:31`): a Unit with no fit (a GIGA's four zones) stays in the library; plus a ruling note in the issue's block per CLAUDE.md rule 3 (R3558007 family).\n- Add rules tests in the `vg-cod-` fixture style: a Unit with `cast_from_deck_when` and GIGA, one zone free, stays in the library with no Cry events; four free, casts; existing Animosity tests unchanged.\n\n## Where it lands\n\n- `crates/engine/src/deck_cast.rs`, shared helper from the discard-cast patch (`crates/engine/src/giga.rs`)\n- `crates/engine/tests/rules/` (deck-cast test module, fixture style of `vg_cast_on_discard.rs`)\n- `spec/06-keywords/6.2-triggers-and-timing.md:31`, one new note under `spec/rulings/`\n\n## Acceptance criteria\n\n- [ ] New tests fail before the gate (card leaves the library / Cry fires with one zone free) and pass after (stays in the library, uncast).\n- [ ] `cargo test -p jackioh-cards c089_animosity` still passes (Spell path untouched).\n- [ ] `cargo fmt --check`, `cargo clippy -p jackioh-engine --all-targets -- -D warnings`, and `cargo jackioh spec check` pass.\n\n## Size and risks\n\nSmall: one gate, one spec sentence, one ruling note, tests. Risk is none observable: Spells (the only shipped users) skip the gate, so all live paths are byte-identical.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed run_deck_cast in deck_cast.rs:56-83 casts with no room gate while the draw and discard twins gate theirs, and the only shipped user is the Spell Animosity, so gating Units to stay in the library is behavior-neutral today, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6630: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#6630: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T22:32:28Z",
+    "claimed_at": "2026-12-11T22:39:07Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6602 is held for `claude-6` until 17:10 (5-hour usage is 59%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
