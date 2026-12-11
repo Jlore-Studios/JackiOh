@@ -19582,6 +19582,9 @@
         "sha": "e25c460f8393b0bee6268559e269311d6057fe15",
         "tiers": {}
       }
+    },
+    "6495": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -44443,13 +44446,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-01T23:22:25Z",
-        "number": 5646,
-        "title": "Patch: the fuzz monitor checks each extra attack against what the attacker had when it declared the attack, recorded by the engine, instead of rebuilding it from the board the action left",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-01T23:23:15Z",
         "number": 5647,
         "title": "Patch: after a Glitch seat swap, the practice AI's answer to your emote shows on its own hero, and both emote mutes silence it",
@@ -45873,6 +45869,13 @@
         "at": "2026-12-11T07:07:46Z",
         "number": 6486,
         "title": "Patch: the client's reading of a card's picked art level is held to the shared logic's, case by case, from one table the Rust side writes",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T08:43:17Z",
+        "number": 6495,
+        "title": "Patch: the beam keeps a Laser Drill's and an Above Sky Hangar's line for its Activate's use, as it does a Starpiece Assembler's",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
