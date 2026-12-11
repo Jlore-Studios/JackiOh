@@ -25409,6 +25409,13 @@
     "6603": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T20:26:20Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "no hard line holds: shared const with server call-site uses plus a test-only scan change, not engine/AI/cross-crate design/migration/40-files"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
