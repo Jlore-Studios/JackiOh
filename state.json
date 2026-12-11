@@ -26081,7 +26081,7 @@
       "taken_asks": []
     },
     "6617": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-11T21:36:55Z",
@@ -26115,10 +26115,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"set_ships|early_returns_for_shipped_sets|slips past\", \"path\": \"/home/runner/work/_temp/work/item-6617/crates/tools/tests/acceptance.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6617/crates/tools/tests/acceptance.rs\", \"offset\": 4085, \"limit\": 210}\n- Grep: {\"pattern\": \"!set_ships\", \"path\": \"/home/runner/work/_temp/work/item-6617/crates\", \"output_mode\": \"content\", \"glob\": \"*.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6617; sed -n 312,330p crates/cards/tests/cross/activate_listed.rs; sed -n 1120,1136p crates/cards/tests/cross/query.rs; grep -n \\\"SHIPPED_SETS\\\" crat\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6617; grep -n \\\"SHIPPED_SETS\\\" -A12 crates/engine/src/wire/catalog_types.rs | sed -n 1,30p; sed -n 1095,1120p crates/cards/tests/cross/query.rs; sed \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6617/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The issue misdescribes one census site.** `crates/cards/tests/cross/query.rs:1128` is not a `conti\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 5 and rules 1-4 don't hold: one scan function plus unit tests in crates/tools/tests/acceptance.rs, with no engine, AI, cross-crate or migration change.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-11T21:34:25Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -26131,9 +26130,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-11T21:21:33Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48880576991",
+      "run_id": "pending:709388a7-1797027347",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T21:34:25Z",
+      "started_at": "2026-12-11T22:16:44Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -26625,9 +26624,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T22:11:15Z",
+    "at": "2026-12-11T22:16:44Z",
     "url": "",
-    "what": "suggestions (ai) on claude-6"
+    "what": "build #6617 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-11T21:57:42Z",
