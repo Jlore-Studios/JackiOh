@@ -490,6 +490,11 @@ const UNIQUE_DRAW_AUDITED_SETS: &[&str] = &[
     "meditative",
     "meditative_plus",
     "training_grounds",
+    "stinkyscape",
+    "stinkyscape_plus",
+    "felinors_vs_humans",
+    "stinkyscape_plus_plus",
+    "infinite_assault",
 ];
 
 /// Fewer scripts than this in an audited folder means the scan lost them (Meditative+, the smallest, has 33).
