@@ -25216,9 +25216,11 @@
         "by": "`muse` (medium)",
         "sha": "c62351433b38639411253962692bd76434531498"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T18:39:57Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T19:15:51Z",
         "family": "muse",
@@ -25228,6 +25230,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Nothing changed since the last message: the scope named here \u2014 the \u00a79.9 body and every ruling proving into this file \u2014 was already exhaustively searched, and no sentence in it states 8 or -40.0. The two pins therefore stay out, since adding them with ruling citations would fabricate grounding the s\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6567 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6567/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6567,
       "kind": "review",
       "live": "reviewing",
