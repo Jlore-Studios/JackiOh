@@ -22981,11 +22981,14 @@
         ],
         "building": [],
         "ends": "2026-12-11T18:01:07Z",
+        "lifted": true,
+        "lifted_at": "2026-12-11T17:07:18Z",
         "paths": [
           "apps/admin/src/Stats.tsx",
           "apps/admin/src/Stats.test.tsx"
         ],
-        "since": "2026-12-11T16:01:07Z"
+        "since": "2026-12-11T16:01:07Z",
+        "why": "#6577, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
