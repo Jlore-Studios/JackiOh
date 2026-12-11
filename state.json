@@ -20516,9 +20516,11 @@
         "by": "`claude` (strong)",
         "sha": "b6e5944a21ca36acdd448513b2e73ed2cc253234"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T09:12:11Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T09:51:28Z",
         "family": "claude",
@@ -20528,6 +20530,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; cat crates/run/src/invariants.rs; grep -n \\\"MAP_FUZZ\\\" -r crates/run/src | head -30\"}\n- Bash: {\"command\": \"cat crates/run/src/map_fuzz_tests.rs; sed -n 420,445p crates/run/src/config.rs; grep -n \\\"walk_hp_while_dead_fails\\\" -B3 -A12 crates/run/src/walk_tests.rs; grep -n \\\"fn phase_name\\\" -A5 \u2026\n- Bash: {\"command\": \"sed -n 225,340p crates/run/src/walk_tests.rs; sed -n 380,450p crates/run/src/walk_tests.rs; sed -n 1955,2000p crates/run/src/tests.rs; sed -n 1780,1840p crates/run/src/lib.rs; grep -n \\\"\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/run/src/invariants.rs'\\ns=open(p).read()\\ns=s.replace(''' if matches!(state.phase, RunPhase::Dead) {\\n if state.hp != 0 {\\n return Err(format!(\\\"walk: hp {} \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/run/src/config.rs'\\ns=open(p).read()\\ns=s.replace('''/// Seeds per content the ignored daily map fuzz sweep walks.\\n''','''/// Seeds per content the abandon \u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nBuilt: check_run_step + Dead hp 0..=max (invariants.rs), step check in drive and walk, abandon_walk + per-PR test + daily call (map_fuzz_tests.r\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-run --no-run 2>&1 | grep -A15 \\\"^.*error\\\" | head -40\"}\n- said: Make the constant an `i32`.\n- Bash: {\"command\": \"sed -i 's/pub const MAP_FUZZ_ABANDON_STEP_MAX: usize = 60;/pub const MAP_FUZZ_ABANDON_STEP_MAX: i32 = 60;/' crates/run/src/config.rs\\nsed -i 's/let stop = rng.int(MAP_FUZZ_ABANDON_STEP_M\u2026\n- Bash: {\"command\": \"sed -i 's| assert!(\\\\n seen.len() >= 3|&|; /let abandoned = (0..MAP_FUZZ_ABANDON_SEEDS)/,/count();/{/count();/a\\\\ eprintln!(\\\"DBG {tag} {abandoned} {seen:?}\\\");\\n}' crates/run/src/map_fu\u2026\n- said: Good margin. Remove debug, update docs, run everything.\n- Bash: {\"command\": \"sed -i '/eprintln!(\\\"DBG/d' crates/run/src/map_fuzz_tests.rs; sed -n 181p docs/implicit-states.md\"}\n- Bash: {\"command\": \"(cargo test -p jackioh-run 2>&1 | tail -6; cargo clippy -p jackioh-run --all-targets -- -D warnings 2>&1 | tail -5; cargo fmt --check && echo fmt ok) 2>&1 | tail -20\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='docs/implicit-states.md'\\ns=open(p).read()\\nold=\\\"and the run keeps the HP it held, where `crates/run/src/invariants.rs`'s `check_run_invariants` holds a dead run t\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dungeon run's random walks abandon runs midway, and the run monitor holds an abandoned run to the HP it kept\"} --> The run monitor now agrees with `Abandon`, and a new per-PR walk abandons from several phases on both contents. Nothing in `spec/` cha\u2026"
       },
+      "interruptions": 0,
       "issue": 6497,
       "kind": "review",
       "live": "reviewing",
