@@ -48686,6 +48686,10 @@
       "6648": {
         "at": "2026-12-11T23:56:03Z",
         "why": "Confirmed on main: five ignored probe tests (pool_probe.rs:196-220) pair with five legs in super.yml:472-490 and nothing in-tree checks the pairing (precedent R6079000 test at fuzz.rs:9142), so the per-PR guard only reads .github and costs almost nothing."
+      },
+      "6649": {
+        "at": "2026-12-11T23:56:07Z",
+        "why": "Confirmed on main: check-fixtures.mjs:115 requires only a non-empty spec string while shard-specs.mjs:158 never selects by it, and all 45 fixtures name real cy.ts files, so the existence check passes as-is and only future typos trip it."
       }
     },
     "auto_approved": [
