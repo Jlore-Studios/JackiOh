@@ -4,12 +4,13 @@
 //! refused, none may come off a fallback path (#1385), no AI seat's search may catch a panic (#1429), and
 //! every game must fold from its own action log to its live end state; a failure names each game's seed, which `duos_gate_game(n, "gate", opponent)` replays. A seat that passes
 //! its first card first still clears the random floor and fails the greedy one, the greedy matchup's reason.
+//! Every game here plays the AI team at DUOS_GATE_BUDGET, the gate's own (R6467000).
 //! It plays whole Duos games, so it runs in `ai_slow.rs`, daily (`#[ignore]`).
 
 use std::collections::BTreeSet;
 
 use jackioh_ai::{
-    AI_GATE_BUDGET, AiOptions, DUOS_GATE_GAMES_SMOKE, DUOS_GATE_GREEDY_WIN_FLOOR, DecisionReason,
+    AiOptions, DUOS_GATE_BUDGET, DUOS_GATE_GAMES_SMOKE, DUOS_GATE_GREEDY_WIN_FLOOR, DecisionReason,
     DuosDecision, DuosDecisionRow, DuosGateGame, DuosGateReport, DuosOpponent, SearchBudget, SearchStats,
     duos_decision, duos_gate_game, duos_gate_game_with, duos_gate_report, duos_gate_subject,
 };
@@ -117,7 +118,7 @@ fn passes_its_first_card_first(
 fn weakened_run(opponent: DuosOpponent) -> DuosGateReport {
     register_cards();
     let played: Vec<DuosGateGame> = (1..=DUOS_GATE_GAMES_SMOKE)
-        .map(|n| duos_gate_game_with(n, "gate", opponent, AI_GATE_BUDGET, passes_its_first_card_first))
+        .map(|n| duos_gate_game_with(n, "gate", opponent, DUOS_GATE_BUDGET, passes_its_first_card_first))
         .collect();
     duos_gate_report(opponent, &played)
 }
@@ -263,7 +264,7 @@ fn b32_a_starved_ai_team_counts_its_fallbacks_and_fails_the_duos_gate() {
     let starved = SearchBudget {
         nodes: 0,
         lethal_nodes: 0,
-        ..AI_GATE_BUDGET
+        ..DUOS_GATE_BUDGET
     };
     let game = duos_gate_game_with(1, "gate", DuosOpponent::Random, starved, duos_decision);
     assert!(game.fallbacks > 0, "{game:?}");
@@ -331,7 +332,7 @@ fn b32_each_opponent_deals_its_own_seeds() {
 const STARVED: SearchBudget = SearchBudget {
     nodes: 0,
     lethal_nodes: 0,
-    ..AI_GATE_BUDGET
+    ..DUOS_GATE_BUDGET
 };
 
 fn fallback_rows(game: &DuosGateGame) -> usize {
