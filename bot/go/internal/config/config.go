@@ -636,10 +636,14 @@ type Config struct {
 	// SuggestionsWorkReserve: the share of the dearest run work could still need that a survey on any
 	// other subscription keeps free in its 5-hour window (`providers.Excess`, #5841); 1 keeps all of it.
 	SuggestionsWorkReserve float64
-	AutoApprove            AutoApprove
-	Quiet                  *Quiet
-	ForbiddenPaths         []string
-	ReviewPaths            []string
+	// SuggestionsFallbackHours: a subscription `SuggestionsSurveyOn` does not name surveys only once none it
+	// names has claimed a survey for this many hours (`suggest.survey_on_at`, #6051); 0 lets it whenever
+	// its window has room, as before.
+	SuggestionsFallbackHours float64
+	AutoApprove              AutoApprove
+	Quiet                    *Quiet
+	ForbiddenPaths           []string
+	ReviewPaths              []string
 	// MigrationPaths and LockFiles merge themselves on a condition (#2986, `merge.go`): a migration
 	// with no data-losing or access-changing statement, a lock that gains no package.
 	MigrationPaths []string

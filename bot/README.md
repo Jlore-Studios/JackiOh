@@ -1343,7 +1343,9 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
    many suggestions await a verdict (open with `bot:suggestion`: an approved one loses the label, a
    rejected one closes), a judge that has stopped answering; 0 never pauses them. A survey goes first to a subscription
    `suggestions.survey_on` names (Muse, `muse-1` to `muse-4`, medium seat, no excess rule), which
-   owns what it opens (`plan.Own`). Anywhere else it runs on excess compute alone
+   owns what it opens (`plan.Own`). Anywhere else it runs only once no such subscription has surveyed
+   for `suggestions.fallback_hours` (24; `suggest.survey_on_at` is its last claim, and one running now
+   counts), the owners' choice on #6051, and then on excess compute alone
    (`plan.SurveyProvider`, `plan.SurveyExcess`, `plan.SurveyCount`, `providers.SurveyRoom`): on a
    strong seat, by the load balancer's order, in a 5-hour window that holds a survey of one
    suggestion (`run_costs.suggest`: `any`, 25%, the survey itself, plus `each`, 7%, a suggestion and

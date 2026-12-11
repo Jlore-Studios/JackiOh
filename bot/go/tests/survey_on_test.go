@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/clock"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/dashboard"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/fakes"
@@ -52,13 +53,48 @@ func TestSurveyOn_PlansAtTheSeatsEffortAndBuildsAtBuildEffort(t *testing.T) {
 }
 
 // The committed config: Muse surveys, surveys pause while twenty suggestions await a verdict, one asks for
-// up to four (#6293), and a survey elsewhere keeps half of the dearest run free.
+// up to four (#6293), a survey elsewhere keeps half of the dearest run free, and runs only after a day
+// with no Muse survey (#6051).
 func TestSurveyOn_TheCommittedConfig(t *testing.T) {
 	cfg := config.Load("", map[string]string{})
 	assertEqual(t, cfg.SuggestionsSurveyOn, []string{"muse-1", "muse-2", "muse-3", "muse-4"})
 	assertEqual(t, cfg.SuggestionsMaxOpen, 20)
 	assertEqual(t, cfg.SuggestionsPerSurvey, 4)
 	assertEqual(t, cfg.SuggestionsWorkReserve, 0.5)
+	assertEqual(t, cfg.SuggestionsFallbackHours, 24.0)
+}
+
+// #6051 (the owners' option b): an account `survey_on` does not name surveys only once no Muse survey has
+// run for `fallback_hours`: not while one runs, nor within a day of the last one claimed; after that, or with
+// no claim on record, its window decides as before. With no `fallback_hours` the wait is off.
+func TestSurveyOn_ClaudeSurveysOnlyAfterADayWithoutAMuseSurvey(t *testing.T) {
+	ctx := spareNight(20, 6)
+	ctx.Cfg.SuggestionsFallbackHours = 24
+	claude := ctx.Cfg.Pool.Get("claude-3")
+	stamp := func(ago time.Duration, running string) {
+		ctx.Store.Update(func(s *pyjson.Object) any {
+			suggest := pyjson.Obj(s.SetDefault("suggest", pyjson.New()))
+			suggest.Set("survey_on_at", clock.ISO(ctx.Now().Add(-ago)))
+			held := pyjson.New()
+			if running != "" {
+				held.Set("1", pyjson.New("provider", running, "run_id", "9"))
+			}
+			suggest.Set("running", held)
+			return nil
+		}, "test")
+	}
+	assertEqual(t, plan.SurveyExcess(ctx, ctx.Store.Load(), claude, false), "")
+	stamp(5*time.Hour, "")
+	assertIn(t, "surveyed 5 hours ago; the rest survey only after 24 hours without one",
+		plan.SurveyExcess(ctx, ctx.Store.Load(), claude, false))
+	assertEqual(t, plan.SurveyCount(ctx, ctx.Store.Load(), claude, false, 4), 0)
+	stamp(25*time.Hour, "")
+	assertEqual(t, plan.SurveyExcess(ctx, ctx.Store.Load(), claude, false), "")
+	stamp(25*time.Hour, ctx.Cfg.SuggestionsSurveyOn[0])
+	assertIn(t, "is surveying now", plan.SurveyExcess(ctx, ctx.Store.Load(), claude, false))
+	assertEqual(t, plan.SurveyExcess(ctx, ctx.Store.Load(), ctx.Cfg.Pool.Get(ctx.Cfg.SuggestionsSurveyOn[0]), false), "")
+	ctx.Cfg.SuggestionsFallbackHours = 0
+	assertEqual(t, plan.SurveyExcess(ctx, ctx.Store.Load(), claude, false), "")
 }
 
 // With Muse's lanes spare beside the Claude accounts', the survey goes to Muse, on its medium seat, and
@@ -68,6 +104,7 @@ func TestSurveyOn_MuseSurveysFirstAndOwnsWhatItSuggests(t *testing.T) {
 	testsupport.IdleFor(h.ctx)
 	planned, _ := h.night(suggestionPrioritySurvey(suggestionPriorityIdea("Idea A"), suggestionPriorityIdea("Idea B")))
 	assertEqual(t, []any{planned.Get("action"), planned.Get("provider")}, []any{"suggest", "muse"})
+	assertTrue(t, h.ctx.Store.Load().Obj("suggest").Truthy("survey_on_at"), "a Muse claim is stamped (#6051)")
 	made := suggestionPriorityOpened(h)
 	assertEqual(t, len(made), 2)
 	for title, thread := range made {

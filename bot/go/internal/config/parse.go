@@ -436,6 +436,7 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 	c.AutoApprove = autoApprove(suggestions.GetOr("auto_approve", pyjson.New()))
 	c.SuggestionsSurveyOn = mustStrs(suggestions.GetOr("survey_on", []any{}))
 	c.SuggestionsWorkReserve = workReserve(suggestions.GetOr("work_reserve", 1.0))
+	c.SuggestionsFallbackHours = fallbackHours(suggestions.GetOr("fallback_hours", 0))
 	c.Quiet = quiet(raw.Get("quiet"))
 	c.ForbiddenPaths = mustStrs(raw.Get("forbidden_paths"))
 	c.ReviewPaths = mustStrs(raw.Get("review_paths"))
@@ -615,6 +616,15 @@ func githubEnv() map[string]string {
 		out[k] = os.Getenv(k)
 	}
 	return out
+}
+
+// fallbackHours is `suggestions.fallback_hours` (#6051): hours, 0 or more.
+func fallbackHours(raw any) float64 {
+	hours, ok := pyjson.AsFloat(raw)
+	if !ok || hours < 0 {
+		raiseConfig("%s: suggestions.fallback_hours must be a number of hours, 0 or more", ConfigPath)
+	}
+	return hours
 }
 
 // workReserve is `suggestions.work_reserve` (#5841): a share from 0 to 1.
