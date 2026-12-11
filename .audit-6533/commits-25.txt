@@ -1,4 +1,0 @@
-files: apps/web/src/net/api.ts apps/web/src/tutorial/accountSync.ts apps/web/src/tutorial/progress.ts
-4966bb871 Patch: the players directory pages by cursor, so a stats update mid-scroll skips or repeats no row (#6410)
-ca01e48ee Patch: the recent-games list pages by cursor, so a match ending mid-scroll skips or repeats no row (#6229)
-1cc6d52e4 Patch: the Shop is rebuilt as a card pack storefront (#5950)

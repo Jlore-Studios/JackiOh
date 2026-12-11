@@ -1,3 +1,0 @@
-files: apps/web/src/game/deckbuilder/DeckWorkshop.tsx apps/web/src/together/useFriendActions.ts apps/web/src/undo/UndoToast.tsx apps/web/src/undo/hold.ts
-a24e8687a Patch: land 5 ready web pull requests in one build: the hooks rules, the Almanac test timeouts and board choices (#6130)
-d13d9d786 Patch: the routes' and settings' components follow the React hooks rules, with no suppressions (#5891)

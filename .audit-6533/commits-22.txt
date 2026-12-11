@@ -1,3 +1,0 @@
-files: apps/web/src/fx/settings.ts apps/web/src/settings/SettingsPanel.tsx apps/web/src/settings/accountSync.ts apps/web/src/settings/groups.ts
-bcff95d10 Patch: sort week 2970's mutation survivors (#5764)
-d13d9d786 Patch: the routes' and settings' components follow the React hooks rules, with no suppressions (#5891)
