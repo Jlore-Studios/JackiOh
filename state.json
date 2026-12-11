@@ -47850,6 +47850,10 @@
       "6570": {
         "at": "2026-12-11T15:51:56Z",
         "why": "Confirmed: 33-almanac.cy.ts:115 looks for draggable=\"true\", which no pool card carries any more, so that line can never fail. Build the shared selector and the spec 33 fix. Skip the new jsdom test: almanac.test.tsx:160-162 already checks real Almanac cards for draggable and data-legal."
+      },
+      "6571": {
+        "at": "2026-12-11T15:51:59Z",
+        "why": "Confirmed: catalog.rs:2110 returns as soon as set_ships(Stinkyscape) is true, and Stinkyscape has been stage: Shipped since catalog_types.rs:449, so the rest of that test never runs. The other set_ships guards (cross/catalog.rs:3970, patches.rs:4145) still assert. Keep the scan a cheap text check."
       }
     },
     "auto_approved": [
