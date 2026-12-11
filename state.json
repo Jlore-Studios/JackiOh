@@ -17424,6 +17424,8 @@
       }
     },
     "6457": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T02:38:46Z",
@@ -17437,8 +17439,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the tag census counts gated sets through one helper\"} -->\n- Collapsed the seven private gated helpers in [crates/cards/src/census.rs](/home/runner/work/_temp/work/item-6444/crates/cards/src/census.rs) into one `shipped_count(set: SetName, count: usize)` helper, and rewrote all 127 call sites (e.g. `meditative(16)` became `shipped_count(SetName::Meditative, \u2026\n- How tested:\n- - `cargo test -p jackioh-cards --features jackioh-engine/testkit`: 1385 passed, 0 failed, including the proving test `r1420_each_tag_s_census_count_is_the_shipped_entries_that_carry_it`.\n- - `cargo jackioh catalog check`: ok; `cargo jackioh spec check`: ok (3231 rulings, 7538 proofs).\n- - `cargo clippy -p jackioh-cards --all-targets -- -D warnings` and `cargo fmt --check`: green.\n- - Byte-identity: a script compared every per-(helper, count) pair before and after \u2014 all 127 call sites match 1:1 with identical counts, so census totals are unchanged.\n- Decisions made beyond the plan, with rejected alternatives:\n- - Kept rustfmt's rewrapping of single-line arms (e.g. `Tag::Book`, `Tag::Weapon`) into blocks, since the longer `shipped_count(SetName::\u2026)` lines exceed the width limit; rejected hand-wrapping them differently, since `cargo fmt` output is canonical.\n- - Verified the mapping with an independent count-comparison script rather than trusting the edit script's output, because the edit script itself rewrote the helper definitions too (repaired by replacing the whole block with the single helper).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6444 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6444/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6444,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T03:25:15Z",
         "from_run": "48699755637",
         "gates": [
           {
@@ -17553,7 +17558,14 @@
         "source": "build",
         "until": "2026-12-11T03:52:46Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-11T03:22:46Z",
+      "run_id": "pending:e1b88216-1796959457",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T03:25:15Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -17708,9 +17720,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T03:12:02Z",
+    "at": "2026-12-11T03:25:15Z",
     "url": "",
-    "what": "build #6442 on claude-6"
+    "what": "review #6457 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-11T03:08:00Z",
