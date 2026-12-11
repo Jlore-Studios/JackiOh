@@ -646,7 +646,6 @@
     "cargo tests": {
       "recent": [
         false,
-        false,
         true,
         false,
         false,
@@ -664,6 +663,7 @@
         false,
         false,
         true,
+        false,
         false
       ]
     },
@@ -717,6 +717,7 @@
     },
     "install": {
       "recent": [
+        false,
         false,
         false,
         false,
@@ -823,8 +824,8 @@
         false,
         false,
         false,
-        false,
         true,
+        false,
         false,
         false,
         false
