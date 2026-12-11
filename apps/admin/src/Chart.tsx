@@ -3,6 +3,7 @@
 
 import { useState, type ReactElement } from "react";
 
+import { count } from "./count.ts";
 import { testids } from "./testids.ts";
 
 export type ChartRow = { label: string; bar: number; line: number };
@@ -50,10 +51,10 @@ export function Chart({ rows }: { rows: ChartRow[] }): ReactElement {
         }}
       >
         <text x={0} y={10}>
-          {`bar max ${String(barMax)}`}
+          {`bar max ${count(barMax)}`}
         </text>
         <text x={WIDTH} y={10} textAnchor="end">
-          {`line max ${String(lineMax)}`}
+          {`line max ${count(lineMax)}`}
         </text>
         {rows.map((row, index) => (
           <rect
@@ -81,7 +82,7 @@ export function Chart({ rows }: { rows: ChartRow[] }): ReactElement {
         ))}
       </svg>
       <output data-testid={testids.chartValue}>
-        {hoveredRow === null ? "Hover a row" : `${hoveredRow.label}: bar ${String(hoveredRow.bar)}, line ${String(hoveredRow.line)}`}
+        {hoveredRow === null ? "Hover a row" : `${hoveredRow.label}: bar ${count(hoveredRow.bar)}, line ${count(hoveredRow.line)}`}
       </output>
       <table>
         <thead>
@@ -95,8 +96,8 @@ export function Chart({ rows }: { rows: ChartRow[] }): ReactElement {
           {rows.map((row) => (
             <tr key={row.label}>
               <td>{row.label}</td>
-              <td>{String(row.bar)}</td>
-              <td>{String(row.line)}</td>
+              <td>{count(row.bar)}</td>
+              <td>{count(row.line)}</td>
             </tr>
           ))}
         </tbody>

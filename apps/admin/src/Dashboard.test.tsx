@@ -175,6 +175,16 @@ describe("#6022 Server", () => {
     expect(screen.getByTestId(testids.awakeInFlight)).toHaveTextContent("0");
   });
 
+  it("groups a large in-flight count", async () => {
+    open({
+      "GET /api/admin/awake": {
+        body: { ...ASLEEP, running: true, startedAt: AT + 3000, inFlight: 12345 },
+      },
+    });
+    await loadedOverview();
+    expect(await screen.findByTestId(testids.awakeInFlight)).toHaveTextContent("12,345");
+  });
+
   it("shows the Worker's refusal word for word", async () => {
     open({ "GET /api/admin/awake": { status: 403, body: { error: { code: "forbidden", message: "Access said no." } } } });
     expect(await within(screen.getByTestId(testids.awake)).findByTestId(testids.loadError)).toHaveTextContent(
@@ -210,6 +220,24 @@ describe("#6028 Pipeline", () => {
     expect(rows[1]).not.toHaveClass("error");
   });
 
+  it("#6028 reads 1 commit singular", async () => {
+    const branches =
+      PIPELINE.branches.available === false
+        ? PIPELINE.branches
+        : {
+            ...PIPELINE.branches,
+            value: PIPELINE.branches.value.map((head) =>
+              head.branch === "_staging" ? { ...head, behind: 1, hoursBehind: 1 } : head,
+            ),
+          };
+    const opened = open({ "GET /api/admin/pipeline": { body: { ...PIPELINE, branches } } });
+    await loadedOverview();
+    await openTab(opened.user, "pipeline");
+    await screen.findAllByTestId(testids.pipelineBranch);
+    const rows = screen.getAllByTestId(testids.pipelineBranch);
+    expect(rows[1]).toHaveTextContent("1 commit, 1 h");
+  });
+
   it("shows what each site's deploy put live, and none found as none found", async () => {
     await openPipeline();
     const [main, staging, production] = screen.getAllByTestId(testids.pipelineDeployed);
@@ -235,8 +263,8 @@ describe("#6028 Pipeline", () => {
       expect(within(screen.getByTestId(testids.pipelineChart(id))).getByTestId(testids.chart)).toBeInTheDocument();
     }
     const database = screen.getByTestId(testids.pipelineChart("database"));
-    expect(within(database).getByText("2026-10-30").closest("tr")).toHaveTextContent("2857");
-    expect(within(database).getByText("2026-10-31").closest("tr")).toHaveTextContent("2860");
+    expect(within(database).getByText("2026-10-30").closest("tr")).toHaveTextContent("2,857");
+    expect(within(database).getByText("2026-10-31").closest("tr")).toHaveTextContent("2,860");
     expect(within(screen.getByTestId(testids.pipelineChart("gather"))).getByText("2026-10-31 0.3.8").closest("tr")).toHaveTextContent("150");
   });
 
@@ -532,6 +560,7 @@ describe("Leaderboard", () => {
     });
     expect(fake.sent("GET", "/api/admin/leaderboard?ladder=random")).toHaveLength(1);
     expect(screen.getByTestId(testids.ladder("random"))).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId(testids.leaderboardSeason)).toHaveTextContent("Season 2026-11, Random: 1 row");
   });
 });
 

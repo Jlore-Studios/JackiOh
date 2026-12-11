@@ -77,6 +77,18 @@ describe("Chart", () => {
     expect(screen.getByTestId(testids.chartValue)).toHaveTextContent("Day 11: bar 11, line 22");
   });
 
+  it("groups large maxima, readouts and table cells", () => {
+    render(<Chart rows={[{ label: "Big", bar: 12345, line: 678901 }]} />);
+    const figure = screen.getByTestId(testids.chart);
+    expect(figure).toHaveTextContent("bar max 12,345");
+    expect(figure).toHaveTextContent("line max 678,901");
+    fireEvent.pointerMove(figure.querySelectorAll("rect")[0] as SVGRectElement);
+    expect(screen.getByTestId(testids.chartValue)).toHaveTextContent("Big: bar 12,345, line 678,901");
+    const rows = within(figure).getAllByRole("row");
+    expect(rows[1]).toHaveTextContent("12,345");
+    expect(rows[1]).toHaveTextContent("678,901");
+  });
+
   it("shows the same rows as a table", () => {
     render(<Chart rows={ROWS} />);
     const figure = screen.getByTestId(testids.chart);
