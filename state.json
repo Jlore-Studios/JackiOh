@@ -17702,24 +17702,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
         "built_by": "muse-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-1",
-            "run": "48705806832",
-            "tier": "medium"
-          }
-        ],
-        "sha": "f4d21ec23a566081f739f4022533812bb9aecade",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "be712d929b76401ca3f03e89bd009f02662b745b",
+        "tiers": {}
       }
     },
     "6461": {
