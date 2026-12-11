@@ -1,6 +1,7 @@
 //! Stinkyscape+ E8's hand, deck and fuse verbs (#3558) on the `hand_deck_fuse` fixture scripts, pinned before
 //! a card uses them, so the engine never imports `crates/cards`; the cards' tests play the real scripts.
 
+use jackioh_engine::config::DECK_CAST_ACTION_CAP;
 use jackioh_engine::effects;
 use jackioh_engine::hand_order::{MEET_MARK, MEET_MARK_COLOR};
 use jackioh_engine::revealed_hand::hand_revealed_to;
@@ -636,6 +637,72 @@ fn r3920001_a_deck_cast_is_no_play() {
         GameEvent::CardResolved { def_id, on_draw, .. } if def_id == ANIMOSITY_FX => *on_draw,
     );
     assert_eq!(resolved, vec![Some(true)]);
+}
+
+/// R3558007: a self-replenishing deck cast stops at `DECK_CAST_ACTION_CAP` in one action: each cast
+/// shuffles one copy of itself back into the library, so only the cap ends the loop.
+#[test]
+fn r3558007_a_deck_cast_loop_stops_at_the_cap() {
+    let mut s = board(
+        json!({
+            "hand": [EXILER, EXILER, EXILER, EXILER, EXILER],
+            "graveyard": [BOTTOM_A, BOTTOM_A, BOTTOM_A, BOTTOM_A, BOTTOM_A],
+            "library": [DECK_LOOP],
+            "mana": 10,
+        }),
+        json!({}),
+    );
+    let before = hero_health(s.state(), P2);
+    for _ in 0..4 {
+        play_exiler(&mut s);
+    }
+    assert_eq!(exile_count(s.state(), P1), 4);
+    assert!(
+        !s.events().iter().any(|event| matches!(
+            GameEvent::CardPlayed { def_id, .. } if def_id == DECK_LOOP
+        )),
+        "four exiled cast nothing"
+    );
+
+    play_exiler(&mut s);
+    assert_eq!(exile_count(s.state(), P1), 5);
+    let looped: Vec<Option<bool>> = collect_events!(
+        s.events(),
+        GameEvent::CardPlayed { def_id, on_draw, .. } if def_id == DECK_LOOP => *on_draw,
+    );
+    assert_eq!(
+        looped.len(),
+        DECK_CAST_ACTION_CAP as usize,
+        "the loop casts up to the cap, no further"
+    );
+    assert!(
+        looped.iter().all(|on_draw| *on_draw == Some(true)),
+        "every deck cast is a cast, not a play (R3920001)"
+    );
+    assert_eq!(
+        s.state().players[P1].turn_log.cards_played,
+        5,
+        "the five Exilers alone are plays"
+    );
+    assert_eq!(
+        s.pile(P1, "graveyard")
+            .iter()
+            .filter(|card| card.def_id == DECK_LOOP)
+            .count(),
+        DECK_CAST_ACTION_CAP as usize,
+        "each cast rests in the graveyard"
+    );
+    assert_eq!(
+        s.pile(P1, "library")
+            .iter()
+            .filter(|card| card.def_id == DECK_LOOP)
+            .count(),
+        1,
+        "one fresh copy waits for the next action"
+    );
+    assert_eq!(hero_health(s.state(), P2), before, "the loop deals no damage");
+    assert!(s.state().trigger_queue.is_empty(), "nothing left queued");
+    assert!(s.state().pending.is_none(), "no prompt owed");
 }
 
 /// R3558007.
