@@ -46189,13 +46189,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-05T05:12:04Z",
-        "number": 5723,
-        "title": "Patch: a pull request that changes only the Go comment scanner runs the tools tests that run it, and the scope scan sees a read through a passed-in repository root",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-07T03:52:02Z",
         "number": 5736,
         "title": "Patch: a Mythic or full-art card in the Collection reaches its preview, so a card token can unlock it on a phone",
@@ -47619,6 +47612,14 @@
         "title": "Patch: the fuzz's help, READMEs and testkit header point at the monitor's own list, not an out-of-date I1\u2013I23",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T12:11:52Z",
+        "number": 6535,
+        "reason": "The check already exists: dev_run.rs:127 already asserts generation.json matches hand.jsonl's tip on generation, lane, parent, tree and date, so the no-test claim is wrong on main",
+        "title": "Patch: hold generation.json to the tip of its training history lane",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -48798,6 +48799,13 @@
         "number": 6404,
         "reason": "Its only-3-absent-reads claim is wrong on main: kept scripts also read mana (c006_cloaked_toe_cracker.rs:75), draw (c024_book_of_knowledge.rs:36), divisor (c129_jlockeeds_missile_pod.rs:73) and damage (c053_flak_v3.rs:112), so the 3-entry allowlist test would fail",
         "title": "Patch: a cross-test holds every live script's param key to its card's declared params",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-11T12:11:52Z",
+        "number": 6535,
+        "reason": "The check already exists: dev_run.rs:127 already asserts generation.json matches hand.jsonl's tip on generation, lane, parent, tree and date, so the no-test claim is wrong on main",
+        "title": "Patch: hold generation.json to the tip of its training history lane",
         "why": "rejected by the judge"
       }
     ],
