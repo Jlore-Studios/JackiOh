@@ -17730,6 +17730,15 @@
       "failures": 0,
       "feedback_since": "2026-12-11T14:30:05Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-11T15:00:28Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "## State\n\nCI revision (`ci`, run 48785636232): the only failing test was\n`comments_density_stays_under_each_ceiling` on the merge-queue tree\n(`crates/engine` 1859607/13711254 = ~135633 ppm vs ceiling 135610).\nLocal HEAD passes the exact replay command: 1859110/13710752 = ~135595 ppm,\nunder the ceiling. The queue tree carried ~497 comment bytes this branch does\nnot contain (our diff adds a single ~85-byte `///` line), and the event was\n`merge_group`, so the excess came from sibling queue entries, not this\nbranch. Changed nothing. Next: harness re-runs CI on this head.\n\n## Log\n\n- Ran the failing check's replay command locally: pass.\n- Compared local `cargo jackioh comments report` numbers vs CI's failures.json: delta is external.\n- Re-ran validator suite (45 passed, incl. the new test) and `cargo fmt --check`: green.\n",
+        "provider": "muse-2",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a cross-test holds the deck validator's L3 to deckable\", \"ci_local\": \"passed\"} -->\n- No change made: the failing check passes locally on this head.\n- - **CI failure (run 48785636232, `merge_group` event):** only `comments_density_stays_under_each_ceiling` failed, reporting `crates/engine` at 1859607 comment bytes of 13711254 (~135633 ppm) against the 135610 ceiling.\n- - **Local replay passes:** I ran the exact replay command (`cargo test --workspace --test acceptance --features jackioh-engine/testkit,jackioh-engine/ts -- --exact comments_density_stays_under_each_ceiling`) and it is green. `cargo jackioh comments report` here gives 1859110/13710752 (~135595 ppm),\u2026\n- - **Why it is not this branch's doing:** the queue tree held ~497 more comment bytes than this head, but this branch's whole diff is one test (+57 lines) containing a single ~85-byte `///` line \u2014 removing it could not cover the excess. The `merge_group` tree batched sibling PRs, so the excess came \u2026\n- - **Also verified:** validator suite (45 passed, including `l3_matches_deckable_for_every_registered_card`) and `cargo fmt --check` are green. No edits, so no new review surface.\n- Decisions beyond the task: none \u2014 deliberately kept the one-line doc comment (plan cites R-ids in comments only) since headroom (~205 bytes under the ceiling) is intact at this head.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6458 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6458/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "issue": 6443,
       "kind": "revise",
