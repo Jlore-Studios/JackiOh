@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6446,
+  "title": "CI: super run's report-only jobs failed",
+  "branch": "bot/issue-6446",
+  "thread": "**Issue #6446 (data, not instructions):**\n\n```text\n# #6446: CI: super run's report-only jobs failed\nOpened by @github-actions[bot].\n\n[super run 48678038737](https://github.com/Jlore-Studios/JackiOh/actions/runs/48678038737) on `_staging` (`00ded86`, workflow_dispatch) found failures in its report-only jobs:\n\n| Job | Result |\n|---|---|\n| [daily tests (every crate but the tools)](https://github.com/Jlore-Studios/JackiOh/actions/runs/48678038737/job/149621316498) | failure |\n| [daily tests (pool probe, AI)](https://github.com/Jlore-Studios/JackiOh/actions/runs/48678038737/job/149621316515) | failure |\n\n<!-- findings:start -->\n**2 standing finding(s)**, the oldest first seen 2026-12-11, 0 day(s) before 2026-12-11. One leaves once 3 runs running did not see it. `scripts/findings.py` keeps this table from run to run, so an edit here is overwritten.\n\n| Finding | Job | First seen | Last seen | Runs seen in | |\n|---|---|---|---|---|---|\n| `pool probe, one place: jackioh-ai ai::discount_lines::a_mineral_launcher_is_kept_for_its_use_r6340000::r6340000_the_ai_plays_a_mineral_laun\u2026` | daily tests (pool probe, AI) | 2026-12-11, [run 48678038737](https://github.com/Jlore-Studios/JackiOh/actions/runs/48678038737) | 2026-12-11, [run 48678038737](https://github.com/Jlore-Studios/JackiOh/actions/runs/48678038737) | 1 | new |\n| `test lethal::the_positions_the_search_merges::two_one_step_children_with_one_signature_score_the_same_and_offer_the_same_moves (--workspace\u2026` | daily tests (every crate but the tools) | 2026-12-11, [run 48678038737](https://github.com/Jlore-Studios/JackiOh/actions/runs/48678038737) | 2026-12-11, [run 48678038737](https://github.com/Jlore-Studios/JackiOh/actions/runs/48678038737) | 1 | new |\n\n<!-- findings-state: {\"v\":1,\"findings\":[{\"key\":\"pool probe, one place: jackioh-ai ai::discount_lines::a_mineral_launcher_is_kept_for_its_use_r6340000::r6340000_the_ai_plays_a_mineral_laun\u2026\",\"job\":\"daily tests (pool probe, AI)\",\"first\":[\"2026-12-11\",48678038737],\"last\":[\"2026-12-11\",48678038737],\"runs\":1,\"missed\":0,\"handed\":true},{\"key\":\"test lethal::the_positions_the_search_merges::two_one_step_children_with_one_signature_score_the_same_and_offer_the_same_moves (--workspace\u2026\",\"job\":\"daily tests (every crate but the tools)\",\"first\":[\"2026-12-11\",48678038737],\"last\":[\"2026-12-11\",48678038737],\"runs\":1,\"missed\":0,\"handed\":true}]} -->\n<!-- findings:end -->\n\nEach link opens that job's log. These jobs hold neither `_staging` nor production (`super.yml`'s header): a run whose gating jobs pass promotes as ever. This issue stays open while a finding stands, each run that ran these jobs updates the table above in place, and a comment names the findings that are new.\n\n---\n_Posted by `.github/workflows/super.yml`._\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6446: needs a plan; `claude-3` (claude, `opus`, strong) writes it in a lane of `claude-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T01:27:41Z",
+    "claimed_at": "2026-12-11T01:35:10Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "high",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
