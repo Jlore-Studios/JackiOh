@@ -22646,9 +22646,11 @@
         "by": "`claude` (strong)",
         "sha": "a9f472a0f096b17029f28416a935813014ae6a10"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T22:16:44Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T22:50:00Z",
         "family": "claude",
@@ -22658,6 +22660,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"head -c 1500 .bot-notes.md | head -30; grep -n \\\"early_returns_for_shipped_sets\\\\|SHIPPED_SETS\\\\|slips past\\\" crates/tools/tests/acceptance.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6617/crates/tools/tests/acceptance.rs\", \"offset\": 4145, \"limit\": 150}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6617/crates/tools/tests/acceptance.rs\", \"offset\": 24, \"limit\": 12}\n- Bash: {\"command\": \"cat > /tmp/new_fn.rs <<'EOF'\\n/// The 1-based lines of `text` where a `#[test]` guards with `if !set_ships(\\u2026)` naming a set\\n/// `SHIPPED_SETS` lists and the guard leaves the test v\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6617/c2aacdfb-12e3-4243-baa2-3a0d9f1f82ca/tasks/bbwu2hf8m.output | tail -30\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6617/c2aacdfb-12e3-4243-baa2-3a0d9f1f82ca/tasks/bbwu2hf8m.output tail -30. To wait for a conditi\u2026\n- Monitor: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6617/c2aacdfb-12e3-4243-baa2-3a0d9f1f82ca/tasks/bbwu2hf8m.output; do sleep 5; done; tail -30 /tmp\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|^error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6617/c2aacdfb-12e3-4243-baa2-3a0d9f1f82ca/tasks/bbwu2hf8m.output; do sleep 5; done; tail -30 /tm\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo FMT_OK; timeout 550 cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -15; git status --short\", \"timeout\": 580000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the shipped-set skip scan also fails the negated-guard shape\"} --> The shipped-set scan in `crates/tools/tests/acceptance.rs` now also fails a `#[test]` that an `if !set_ships(<shipped set>)` guard switches off. Only that file changed. **What changed** \u2026"
       },
+      "interruptions": 0,
       "issue": 6617,
       "kind": "review",
       "live": "reviewing",
