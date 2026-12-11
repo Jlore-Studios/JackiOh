@@ -22742,7 +22742,8 @@
     "6568": {
       "owner": "muse-3",
       "owner_since": "2026-12-11T15:39:10Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6569": {
       "owner": "muse-3",
@@ -47785,13 +47786,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T19:15:56Z",
-        "number": 5804,
-        "title": "Patch: a Duos round closed by a card that ends a turn applies the other duel's turn end before the game is judged, so both pools emptied in that close is a draw",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-07T21:57:04Z",
         "number": 5856,
         "title": "Patch: the Ctrl+K menu, the Friends search and the Cosmetics search find a name whichever apostrophe or accent it is typed with, as the card searches do",
@@ -49211,6 +49205,13 @@
         "at": "2026-12-11T15:38:31Z",
         "number": 6567,
         "title": "Patch: pin the sweep's absolute counts to the spec's",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T15:39:23Z",
+        "number": 6568,
+        "title": "Patch: the draft D3 test helper refuses cards only a rule makes, as the queue check does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
