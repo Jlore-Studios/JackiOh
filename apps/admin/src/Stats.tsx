@@ -1,13 +1,14 @@
 // Statistics (R6026000): the server's stored figures by UTC day over the range picked, a chart and a table
-// per group, and a rebuild of one day. Every number is one the server sent; a figure a row lacks is "—".
+// per group, the open day's peaks so far (R6081000), and a rebuild of one day. Every number is one the
+// server sent; a figure a row lacks is "—".
 
 import { useCallback, useId, useState, type ReactElement } from "react";
 
 import { Chart } from "./Chart.tsx";
 import { useRead, when, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
-import type { DailyFigures, DailyRow, Spread } from "./types.ts";
-import { ADMIN_DAILY_RANGES_DAYS } from "./wire.ts";
+import type { DailyFigures, DailyRow, Peak, Spread } from "./types.ts";
+import { ADMIN_DAILY_RANGES_DAYS, MS_PER_SECOND } from "./wire.ts";
 
 type Figure = number | null | undefined;
 
@@ -38,6 +39,26 @@ function spreadColumns(label: string, unit: string, pick: (figures: DailyFigures
   ];
 }
 
+/** The UTC time of day a peak was reached, as the days are UTC. */
+const clock = (at: number): string =>
+  new Date(at).toLocaleTimeString("en-GB", { timeZone: "UTC", hour: "2-digit", minute: "2-digit" });
+
+const peakText = (peak: Peak | undefined, shown: (value: number) => number = (value) => value): string =>
+  peak === undefined ? NONE : `${String(shown(peak.value))} at ${clock(peak.at)}`;
+
+const seconds = (ms: number): number => Math.round(ms / MS_PER_SECOND);
+
+function peakColumn(label: string, pick: (figures: DailyFigures) => Peak | undefined, shown?: (value: number) => number): Column {
+  return {
+    label,
+    value: (figures) => {
+      const value = pick(figures)?.value;
+      return value === undefined || shown === undefined ? value : shown(value);
+    },
+    text: (figures) => peakText(pick(figures), shown),
+  };
+}
+
 function groupsOf(rows: DailyRow[]): Group[] {
   const cohorts = rows.reduce((most, row) => Math.max(most, row.figures.players?.cohorts.length ?? 0), 0);
   const cohortDays = (at: number): string => {
@@ -48,6 +69,7 @@ function groupsOf(rows: DailyRow[]): Group[] {
   const outcomes = keysOf(rows, (figures) => figures.practice?.byOutcome);
   const reasons = keysOf(rows, (figures) => figures.economy?.jloreGrantedByReason);
   const runModes = [...new Set(rows.flatMap((row) => Object.keys(row.figures.runs ?? {})))].sort();
+  const queues = [...new Set(rows.flatMap((row) => Object.keys(row.figures.peaks?.queues ?? {})))].sort();
   return [
     {
       id: "games",
@@ -63,6 +85,26 @@ function groupsOf(rows: DailyRow[]): Group[] {
         { label: "Bot v bot", value: (f) => f.games?.bySeats.botVsBot },
         { label: "Abandoned", value: (f) => f.games?.abandoned },
         { label: "Lost on time", value: (f) => f.games?.lostOnTime },
+      ],
+    },
+    {
+      id: "peaks",
+      title: "Peaks",
+      bar: 1,
+      line: 2,
+      columns: [
+        {
+          label: "Sampled minutes",
+          value: (f) => f.peaks?.sampledMinutes,
+          text: (f) => (f.peaks === undefined ? NONE : f.peaks.sampledMinutes === 0 ? "Asleep" : String(f.peaks.sampledMinutes)),
+        },
+        peakColumn("Online", (f) => f.peaks?.online),
+        peakColumn("Live games", (f) => f.peaks?.liveMatches),
+        peakColumn("Sockets", (f) => f.peaks?.sockets),
+        ...queues.flatMap((mode) => [
+          peakColumn(`${mode} queue`, (f: DailyFigures) => f.peaks?.queues?.[mode]?.depth),
+          peakColumn(`${mode} longest wait (s)`, (f: DailyFigures) => f.peaks?.queues?.[mode]?.longestWaitMs, seconds),
+        ]),
       ],
     },
     {
@@ -186,13 +228,15 @@ export function Stats({ api, revision, working, run }: SectionProps): ReactEleme
     revision,
   );
   const rows = read.value?.rows ?? null;
+  const newest = rows?.at(-1);
+  const today = newest === undefined || newest.final ? undefined : newest.figures.peaks;
 
   return (
     <section data-testid={testids.stats} aria-labelledby={`${ids}-heading`}>
       <h2 id={`${ids}-heading`}>Statistics</h2>
       <p className="note">
         One row a UTC day, built by the server; today&apos;s and yesterday&apos;s are open and rebuilt hourly while it is
-        awake, older ones final.
+        awake, older ones final. Peaks are sampled each minute the server is awake; a day it slept through reads Asleep.
       </p>
       <div className="row" role="group" aria-label="Days">
         {ADMIN_DAILY_RANGES_DAYS.map((range) => (
@@ -219,7 +263,18 @@ export function Stats({ api, revision, working, run }: SectionProps): ReactEleme
       ) : rows.length === 0 ? (
         <p data-testid={testids.statsEmpty}>No day in this range has been built yet.</p>
       ) : (
-        groupsOf(rows).map((group) => <GroupView key={group.id} group={group} rows={rows} />)
+        <>
+          {today === undefined || newest === undefined ? null : (
+            <p data-testid={testids.statsToday}>
+              {today.sampledMinutes === 0
+                ? `${newest.day} so far: asleep, no minute sampled.`
+                : `${newest.day} so far: ${peakText(today.online)} online, ${peakText(today.liveMatches)} live games, ${peakText(today.sockets)} sockets, over ${String(today.sampledMinutes)} sampled minutes.`}
+            </p>
+          )}
+          {groupsOf(rows).map((group) => (
+            <GroupView key={group.id} group={group} rows={rows} />
+          ))}
+        </>
       )}
       <form
         className="row"

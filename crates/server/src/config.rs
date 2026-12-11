@@ -19,6 +19,8 @@ use jackioh_engine::wire::{CATALOG_SETS, CodeFormat, SetName};
 pub use jackioh_shared::config::MS_PER_SECOND;
 /// Nanoseconds in a millisecond, for `time::OffsetDateTime`.
 pub const NANOS_PER_MS: i128 = 1_000_000;
+/// Seconds in a minute.
+pub const SECONDS_PER_MINUTE: i64 = 60;
 
 // ---- R79: match lifecycle defaults (SPEC §9.5, BUILD §2: never rename these) ----
 
@@ -1340,6 +1342,8 @@ pub const ADMIN_DAILY_COHORT_DAYS: [i64; 3] = [1, 7, 30];
 pub const ADMIN_DAILY_MEDIAN_PERCENT: i64 = 50;
 /// R6026000: the percentile each time figure's high end is, by nearest rank.
 pub const ADMIN_DAILY_HIGH_PERCENT: i64 = 90;
+/// R6081000: the minutes between samples of who is on, each counted as sampled.
+pub const ADMIN_PEAKS_SAMPLE_MINUTES: i64 = 1;
 
 // ---- The match actor's speed ----
 // `tests/actor/perf.rs`, daily: bot-against-bot matches on the in-memory store. No R-row; never exported.

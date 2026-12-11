@@ -918,7 +918,14 @@ names an older day, so its row is final; a dev rebuilds one by hand (`POST /api/
 A build reads each source once through an index that leads with its time column (`*_SQL`, each looked up
 row by row through a scalar subquery rather than a join a planner may hash; `tests/store/admin_daily_plans.rs`
 plans each), counts in `figures_of` for both stores alike, and merges its groups into the stored object, so a
-group it does not build (#6081's peaks) is kept.
+group it does not build is kept.
+
+The same loop samples every `ADMIN_PEAKS_SAMPLE_MINUTES` (R6081000, `admin::peaks`) what the Live tab reads:
+people online, live games (finished ones left out), open sockets and each queue's depth and longest wait. A
+sample only reads; memory keeps each figure's peak on the UTC day and when it was reached, and each pass, and
+the drain before `db.close`, stores them as the row's `peaks` group with the minutes sampled, the larger of
+stored and held, so a restart never lowers a stored peak. A day with zero sampled minutes is one the server
+slept through. A rebuild by hand keeps the stored peaks.
 
 ## Daily games (§9.13, #3727)
 

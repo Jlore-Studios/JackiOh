@@ -1,4 +1,5 @@
-// Statistics (R6026000): the server's rows shown as sent, the ranges asked for, a rebuild sent as typed.
+// Statistics (R6026000): the server's rows shown as sent, the ranges asked for, a rebuild sent as typed, and
+// each day's peaks (R6081000).
 
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -11,7 +12,7 @@ import { fakeFetch, type Route } from "./test/fakes.ts";
 import { testids } from "./testids.ts";
 import { ADMIN_DAILY_RANGES_DAYS } from "./wire.ts";
 
-const GROUPS = ["games", "players", "times", "practice", "runs", "economy"];
+const GROUPS = ["games", "peaks", "players", "times", "practice", "runs", "economy"];
 
 function open(routes: Record<string, Route> = {}) {
   window.location.hash = "#/stats";
@@ -56,6 +57,42 @@ describe("Statistics", () => {
     // A group the open day's row was built without shows nothing worked out.
     expect(cells("runs", "2026-11-01")).toEqual(["2026-11-01 (open)", "—", "—", "—", "—"]);
     expect(cells("economy", "2026-10-31")).toEqual(["2026-10-31", "1200", "300", "3", "2", "1000", "200"]);
+  });
+
+  it("R6081000 shows each day's peaks with the UTC time each was reached, and the open day's so far", async () => {
+    open();
+    await screen.findAllByTestId(testids.statsRow);
+    expect(headings("peaks")).toEqual([
+      "Day",
+      "Sampled minutes",
+      "Online",
+      "Live games",
+      "Sockets",
+      "bo1 queue",
+      "bo1 longest wait (s)",
+    ]);
+    // A day built before peaks were kept shows nothing worked out.
+    expect(cells("peaks", "2026-10-31")).toEqual(["2026-10-31", "—", "—", "—", "—", "—", "—"]);
+    expect(cells("peaks", "2026-11-01")).toEqual([
+      "2026-11-01 (open)",
+      "540",
+      "7 at 14:05",
+      "3 at 13:00",
+      "12 at 14:05",
+      "2 at 13:30",
+      "45 at 13:30",
+    ]);
+    expect(screen.getByTestId(testids.statsToday)).toHaveTextContent(
+      "2026-11-01 so far: 7 at 14:05 online, 3 at 13:00 live games, 12 at 14:05 sockets, over 540 sampled minutes.",
+    );
+  });
+
+  it("R6081000 shows a day the server slept through as asleep, not as nobody", async () => {
+    const asleep = { day: "2026-11-02", builtAt: 0, final: false, figures: { peaks: { sampledMinutes: 0 } } };
+    open({ "GET /api/admin/stats/daily?days=7": { body: { rows: [asleep] } } });
+    await screen.findAllByTestId(testids.statsRow);
+    expect(cells("peaks", "2026-11-02")).toEqual(["2026-11-02 (open)", "Asleep", "—", "—", "—"]);
+    expect(screen.getByTestId(testids.statsToday)).toHaveTextContent("2026-11-02 so far: asleep, no minute sampled.");
   });
 
   it("R6026000 asks for each range's days", async () => {

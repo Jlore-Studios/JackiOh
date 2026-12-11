@@ -76,9 +76,10 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   `online` counts the dev too, so the stop reads the sockets.
 - **Statistics** (`src/tabs/stats.tsx`, order 20; `src/Stats.tsx`, R6026000): how the game is doing by UTC
   day over the last 7, 30 or 90 days (`ADMIN_DAILY_RANGES_DAYS`, `GET /api/admin/stats/daily?days=`): per
-  group (games, players, times, practice, runs, the economy) a chart of two of its figures and a table of
-  all of them by day, each as the server stored it (a cohort as "played of created", a figure a row lacks
-  as "—", an open day marked), then Rebuild of one typed day (`POST /api/admin/stats/daily/rebuild`). The
+  group (games, peaks, players, times, practice, runs, the economy) a chart of two of its figures and a table
+  of all of them by day, each as the server stored it (a cohort as "played of created", a peak as its value
+  and the UTC time it was reached, a day with no sampled minute as "Asleep" (R6081000), a figure a row lacks
+  as "—", an open day marked), the newest open day's peaks so far above the groups, then Rebuild of one typed day (`POST /api/admin/stats/daily/rebuild`). The
   rows change hourly, so it reads on mount, on a range and after a request, never through `usePoll`.
 - **Account** (`src/tabs/account.tsx`, order 50): the username and profile id, whether the server is
   strict, whether two-step sign-in is on, and Sign out (which forgets the tab's session and revokes it,
@@ -228,7 +229,8 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
 - `src/App.test.tsx`: each way to sign in, the two-step step, the 403, 401 and fault screens, the e2e boot.
 - `src/Dashboard.test.tsx`: every section from canned answers, and every button's request.
 - `src/Stats.test.tsx`: each group's chart and table from a canned answer, each range's `days`, a rebuild
-  sent as typed and a refusal shown word for word (R6026000).
+  sent as typed and a refusal shown word for word (R6026000); each day's peaks, a day slept through as
+  Asleep and the open day's so far (R6081000).
 - `src/Live.test.tsx`: asleep or refused, only the awake read; awake, the rows, counts and queues; the poll's
   stop when nobody else is on, and its click; no live read after the idle wait (fake timers).
 - `src/no-raw-html.test.ts`, `src/env.test.ts` (the two `.env` files hold only the web's same two values).
@@ -273,7 +275,7 @@ with `admin-live-{asleep,nobody,again,online,queue}` (`queue` with `data-mode`),
 (`admin-news-row` with `data-post-id`, `data-taken-down`), `admin-audit-row` (with `data-action-id`),
 `admin-audit-refresh`, `admin-audit-profile`, `admin-audit-route`, `admin-audit-since`, `admin-audit-until`, `admin-audit-apply`, `admin-audit-clear`,
 `admin-audit-older`, the Statistics' `admin-stats`, `admin-stats-range-<days>`, `admin-stats-group-<group>`,
-`admin-stats-row` (with `data-day`, `data-final`), `admin-stats-empty`, `admin-stats-day` and
+`admin-stats-row` (with `data-day`, `data-final`), `admin-stats-empty`, `admin-stats-today`, `admin-stats-day` and
 `admin-stats-rebuild`, the Pipeline `admin-pipeline-*` (`branch` with `data-branch` and `data-stale`, `deployed`, `super-run` with `data-conclusion`, `failed-job`, `alert`, `unavailable`, `chart-<database|awake|gather>`), and the Traffic `admin-traffic` with `admin-traffic-days` holding one
 `admin-traffic-day-<days>` per window, `admin-traffic-note`, one `admin-traffic-host-<hostname>` per
 hostname, `admin-traffic-workers` and `admin-traffic-containers`.

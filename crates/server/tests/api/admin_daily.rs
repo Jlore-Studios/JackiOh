@@ -1,18 +1,20 @@
 //! R6026000: the dashboard's figures by day (`src/admin/daily.rs`, migration 0111; issue #6026): the
 //! pass that keeps today's and yesterday's rows, the read of the window, the rebuild and who may reach
-//! either route. Over the in-memory store; `tests/store/admin_daily.rs` holds the figures against both.
+//! either route, and R6081000's peaks (`src/admin/peaks.rs`; issue #6081). Over the in-memory store;
+//! `tests/store/admin_daily.rs` holds the figures against both.
 
 use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-use jackioh_server::admin::daily::{AdminDailyRow, build_pass, day_of, day_start, parse_day};
+use jackioh_server::admin::daily::{AdminDailyRow, build_pass, day_of, day_start, parse_day, store_peaks};
+use jackioh_server::admin::peaks::{Sample, sample};
 use jackioh_server::app::{App, now_ms};
-use jackioh_server::config::{ADMIN_DAILY_DAYS_MAX, MS_PER_DAY};
+use jackioh_server::config::{ADMIN_DAILY_DAYS_MAX, ADMIN_PEAKS_SAMPLE_MINUTES, MS_PER_DAY, PRESENCE_TTL_MS};
 
 use crate::support::common::api;
 use crate::support::deps::{TestAppOptions, add_user, test_app_with};
-use crate::support::store::{fake_lock, from};
+use crate::support::store::{fake_lock, from, record_calls};
 
 const DEV: &str = "d0000000-0000-4000-8000-000006026000";
 const OTHER: &str = "d0000000-0000-4000-8000-000006026001";
@@ -20,17 +22,20 @@ const HOUR_MS: i64 = MS_PER_DAY / 24;
 const READ: &str = "/api/admin/stats/daily";
 const REBUILD: &str = "/api/admin/stats/daily/rebuild";
 
-/// A lax server (no two-step code) with the dev's and the other account's tokens.
-async fn admin_app() -> (Arc<App>, String, String) {
-    let app = test_app_with(TestAppOptions {
+fn admin_options() -> TestAppOptions {
+    TestAppOptions {
         skip_fixtures: true,
         env: vec![
             ("DEV_PROFILE_IDS".to_string(), DEV.to_string()),
             ("DEV_STRICT".to_string(), "off".to_string()),
         ],
         ..TestAppOptions::default()
-    })
-    .await;
+    }
+}
+
+/// A lax server (no two-step code) with the dev's and the other account's tokens.
+async fn admin_app() -> (Arc<App>, String, String) {
+    let app = test_app_with(admin_options()).await;
     let mut tokens = Vec::new();
     for (n, id) in [(1, DEV), (2, OTHER)] {
         let user_id = format!("user-{n}");
@@ -211,4 +216,90 @@ async fn r6026000_a_non_dev_gets_403_from_both_stats_routes() {
         assert_eq!(answer["error"]["code"], "forbidden", "{method} {path}: {answer}");
     }
     assert_eq!(fake_lock(&app).await.tables.admin, Default::default(), "a refusal writes nothing");
+}
+
+fn online(people: i64) -> Sample {
+    Sample { online: people, live_matches: 0, sockets: 0, queues: Vec::new() }
+}
+
+fn peaks(row: &AdminDailyRow) -> Value {
+    row.figures["peaks"].clone()
+}
+
+#[tokio::test]
+async fn r6081000_peaks_keep_the_day_max_and_its_time() {
+    let (app, _, _) = admin_app().await;
+    let day = parse_day("2026-12-01").expect("a day");
+    for (hour, people) in [(1, 3), (2, 7), (3, 5)] {
+        app.peaks.record(&online(people), day + hour * HOUR_MS);
+    }
+    pass(&app, day + 4 * HOUR_MS).await;
+    let row = stored(&app, &day_of(day)).await.expect("the day's row");
+    assert_eq!(peaks(&row)["online"], json!({ "value": 7, "at": day + 2 * HOUR_MS }), "{}", row.figures);
+    assert_eq!(peaks(&row)["sampledMinutes"], json!(3 * ADMIN_PEAKS_SAMPLE_MINUTES));
+    assert_eq!(
+        peaks(&row)["liveMatches"],
+        json!({ "value": 0, "at": day + HOUR_MS }),
+        "a tie keeps the first"
+    );
+
+    pass(&app, day + 5 * HOUR_MS).await;
+    assert_eq!(peaks(&stored(&app, &day_of(day)).await.expect("the row")), peaks(&row));
+}
+
+#[tokio::test]
+async fn r6081000_a_restart_and_a_lower_sample_never_lower_a_stored_peak() {
+    let (app, _, _) = admin_app().await;
+    let day = parse_day("2026-12-01").expect("a day");
+    app.peaks.record(&online(7), day + HOUR_MS);
+    pass(&app, day + 2 * HOUR_MS).await;
+
+    let restarted = test_app_with(TestAppOptions { db: Some(app.db.clone()), ..admin_options() }).await;
+    restarted.peaks.record(&online(4), day + 3 * HOUR_MS);
+    pass(&restarted, day + 4 * HOUR_MS).await;
+    let row = stored(&restarted, &day_of(day)).await.expect("the day's row");
+    assert_eq!(peaks(&row)["online"], json!({ "value": 7, "at": day + HOUR_MS }), "{}", row.figures);
+    assert_eq!(peaks(&row)["sampledMinutes"], json!(2 * ADMIN_PEAKS_SAMPLE_MINUTES));
+}
+
+#[tokio::test]
+async fn r6081000_the_drain_stores_the_peaks_and_keeps_the_rest_of_the_row() {
+    let (app, _, _) = admin_app().await;
+    let day = parse_day("2026-12-01").expect("a day");
+    finish_game(&app, "game-1", day + HOUR_MS).await;
+    pass(&app, day + 2 * HOUR_MS).await;
+    let built = stored(&app, &day_of(day)).await.expect("the day's row");
+
+    app.peaks.record(&online(2), day + 3 * HOUR_MS);
+    assert_eq!(store_peaks(&app, day + 4 * HOUR_MS).await.expect("the drain's write"), vec![day_of(day)]);
+    let drained = stored(&app, &day_of(day)).await.expect("the day's row");
+    assert_eq!(peaks(&drained)["online"], json!({ "value": 2, "at": day + 3 * HOUR_MS }));
+    assert_eq!(peaks(&drained)["sampledMinutes"], json!(ADMIN_PEAKS_SAMPLE_MINUTES));
+    assert_eq!(total(&drained), total(&built));
+    assert_eq!(drained.built_at, built.built_at, "the drain builds nothing");
+
+    store_peaks(&app, day + 5 * HOUR_MS).await.expect("a second drain");
+    assert_eq!(stored(&app, &day_of(day)).await, Some(drained), "no minute is stored twice");
+}
+
+#[tokio::test]
+async fn r6081000_a_day_without_samples_has_no_peak_and_sampling_writes_nothing() {
+    let (app, _, _) = admin_app().await;
+    let day = parse_day("2026-12-01").expect("a day");
+    pass(&app, day + HOUR_MS).await;
+    let row = stored(&app, &day_of(day)).await.expect("the day's row");
+    assert_eq!(peaks(&row), json!({ "sampledMinutes": 0 }), "a day the server slept through");
+
+    let now = now_ms();
+    {
+        let mut data = fake_lock(&app).await;
+        data.tables.social.presence.insert(DEV.to_string(), now);
+        data.tables.social.presence.insert(OTHER.to_string(), now - 2 * PRESENCE_TTL_MS);
+    }
+    let calls = record_calls(&app).await;
+    let taken = sample(&app, now).await.expect("a sample");
+    assert_eq!(taken.online, 1, "only the profile seen within PRESENCE_TTL_MS");
+    assert_eq!(taken.live_matches, 0);
+    assert_eq!(taken.queues.len(), 3, "{:?}", taken.queues);
+    assert_eq!(*calls.lock().expect("the call log"), vec!["tickets.listOpen", "presence.countSince"]);
 }
