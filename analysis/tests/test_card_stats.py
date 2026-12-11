@@ -1029,16 +1029,29 @@ def _function_body(text: str, name: str) -> str:
     return found[0]
 
 
+# The functions that decide a card's verdict (`sweep_flags` and `half_flags` judge a stats row, `pass2_stats` folds
+# the games, `judge_card` and `face_flags` judge a face, `sweep_verdict` the card), and those among them that read a
+# threshold today. `flag_detail` and `numbers_of` only word the reason, and are left out.
+VERDICT_FUNCTIONS = ("sweep_flags", "half_flags", "pass2_stats", "judge_card", "face_flags", "sweep_verdict")
+VERDICT_FUNCTIONS_READING_A_THRESHOLD = ("sweep_flags", "half_flags", "judge_card")
+# Read only by `sweep_flags` for pass 1's strength: `judge_card` hands it `eval_delta_count` 0, so no pass-2
+# verdict reads it and the loader, which judges pass 2 alone, has no use for it.
+PASS_1_ONLY_THRESHOLDS = frozenset({"min_harm_plays"})
+
+
 def test_ai_sweep_fields_cover_every_threshold_the_pass_2_verdict_reads():
-    """The thresholds `half_flags` and `judge_card` read (the pass-2 verdict, R390) are `AI_SWEEP_FIELDS`
-    exactly. `sweep_flags` reads `min_harm_plays` for pass 1's strength, which the loader does not judge."""
+    """Every `AI_SWEEP.<name>` the verdict code reads (R390) is in `AI_SWEEP_FIELDS`, bar the pass-1-only ones, and
+    `AI_SWEEP_FIELDS` holds nothing else, so a threshold added to any verdict function fails here."""
     text = SWEEP_SOURCE_PATH.read_text(encoding="utf-8")
     read = set()
-    for name in ("half_flags", "judge_card"):
+    for name in VERDICT_FUNCTIONS:
         found = re.findall(r"\bAI_SWEEP\.(\w+)", _function_body(text, name))
-        assert found, f"fn {name} reads no AI_SWEEP threshold: the scan no longer finds them"
+        if name in VERDICT_FUNCTIONS_READING_A_THRESHOLD:
+            assert found, f"fn {name} reads no AI_SWEEP threshold: the scan no longer finds them"
         read.update(found)
-    assert read == set(AI_SWEEP_FIELDS)
+    # The exclusion is still read, so it cannot go stale and shield a later threshold of that name.
+    assert PASS_1_ONLY_THRESHOLDS <= read
+    assert read - PASS_1_ONLY_THRESHOLDS == set(AI_SWEEP_FIELDS)
 
 
 def test_load_generations_reads_the_fixture_repository_oldest_first():
