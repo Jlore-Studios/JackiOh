@@ -211,6 +211,8 @@ pub struct AiSearch {
     /// R5858000: the cards `clear_lines` keeps searching: FvH #104 Dark Skies, whose hits grow with the hand.
     /// Test-pinned: Spells.
     pub clear_def_ids: &'static [&'static str],
+    /// R5868000: lines that played a shipyard the beam keeps past its width per depth, as R5858000's clears.
+    pub yard_lines: i32,
     /// R5419003: how many of the steps `discount_answer_lines` keeps the beam leaves out of
     /// `SearchBudget.max_depth`, so Half-True Craft a Card's Discovers leave its line the steps the rest
     /// of the turn takes.
@@ -348,6 +350,8 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // r5858000_ tests settle it.
     clear_lines: 1,
     clear_def_ids: &["felinorsvshumans-104"],
+    // R5868000: screened with `yard_launch_pieces` (its comment).
+    yard_lines: 1,
     // R5419003: Half-True Craft a Card's three Discovers on its Radiant face; unscreened.
     discount_answer_depth: 3,
     // R5679003: 100 until #5679.
@@ -744,6 +748,9 @@ pub struct EvalWeights {
     /// for each time its controller's turn runs them) that `material` adds for each backrow card the seat
     /// can read, either side's, and `unit_worth` adds for each unit on the field.
     pub turn_hook: f64,
+    /// R5868000: the pieces a Dormant shipyard is expected to hold at its launch; `evaluate::yard_price`
+    /// counts a fuse for each still to come, at least one. At 1 it counts one (R3575402).
+    pub yard_launch_pieces: f64,
     /// R2564000: the share of what one use of a unit's Activate gives its controller
     /// (`evaluate::activation_price`) that `unit_worth` adds, inside the Brittle share, the seat's units
     /// and the enemy's alike. R2603000: `material` adds it, inside the card's Brittle share, for each
@@ -993,6 +1000,10 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R2477000: an untuned start, as R2424000's. At 1.0 Hard against Easy sat on its smoke floor of 16,
     // and #4448's screen at 1.0 was reverted.
     turn_hook: 0.5,
+    // R5868000: 4 left the open-board scene at 4 of 6 seeds. With `yard_lines` and `AI_YARD_PROBES`: 400 games
+    // on improve-dev, 199-201, edge -0.005 (-0.015 to 0.005), 1 decided (0-1), 4 diverged vs control 4e8e2fcc6:
+    // inconclusive (R4319000); the r5868000_ scene settles it.
+    yard_launch_pieces: 6.0,
     // R2564000: an untuned start, as R2477000's; #4448's screen at 1.0 was reverted.
     activation: 0.5,
     // R2688000: an untuned start, as R2564000's. #5007's screen at 1.0 was inconclusive (R4319000); its
@@ -1193,6 +1204,12 @@ pub const AI_ACTIVATION_PROBE_NODES: usize = 20;
 /// own beside `AI_ACTIVATION_PROBE_NODES`, so a hand full of Activates cannot starve the board's prices.
 pub const AI_HAND_ACTIVATION_PROBE_NODES: usize = 16;
 
+/// R5868000: the random pieces whose mean prices a shipyard's fuse and launch at the root. At 1, one.
+pub const AI_YARD_PROBES: usize = 4;
+
+/// R5868000: the nodes the Activate probes' slice grows by per launch probe past a shipyard's first.
+pub const AI_YARD_LAUNCH_PROBE_NODES: usize = 4;
+
 /// R4197000: the most nodes a decision's prompt-pick probe (`evaluate::prompt_activation_prices`) spends
 /// at the seat's own open prompt whose card can take a power: one answer, two turn ends and
 /// `AI_REPLY.visible_activations` uses for each of the three answers a Discover of a power offers. A slice
@@ -1324,6 +1341,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     slumber_waiting_share: 0.0,
     death: 0.0,
     turn_hook: 0.0,
+    yard_launch_pieces: 0.0,
     activation: 0.0,
     attack_hook: 0.0,
     awaken: 0.0,

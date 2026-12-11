@@ -36,6 +36,8 @@ mod duos;
 mod economy;
 #[path = "face.rs"]
 mod face;
+#[path = "formats.rs"]
+mod formats;
 #[path = "glicko2.rs"]
 mod glicko2;
 #[path = "host_boundary.rs"]
