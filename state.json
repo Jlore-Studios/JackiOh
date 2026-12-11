@@ -22498,24 +22498,25 @@
     "what": "plan #6544 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-11T13:54:12Z",
+    "at": "2026-12-11T14:16:01Z",
     "notes": [
-      "#6417: green and waiting for a person to merge it, so `claude-8` gives up its claim on it",
-      "#6359: green and waiting for a person to merge it, so `claude-6` gives up its claim on it",
-      "delivered review #6549 on muse-4 (run 48794620637): approved",
-      "delivered revise #6458 on claude-7 (run 48792196817): built",
-      "delivered build #6543 on claude-8 (run 48791937117): built",
-      "delivered build #6539 on muse-2 (run 48790732962): built",
-      "delivered build #6496 on claude-4 (run 48785783611): built",
-      "started review #6458 on claude-7 (run 48798086220)",
-      "started review #6551 on muse-2 (run 48798293500)",
-      "started review #6552 on claude-4 (run 48798510177)",
-      "started revise #6525 on claude-8 (run 48798733298)",
-      "started review #6550 on muse-4 (run 48798952702)",
+      "delivered review #6550 on muse-4 (run 48798952702): reviewed",
+      "delivered review #6551 on muse-2 (run 48798293500): approved",
+      "delivered review #6458 on claude-7 (run 48798086220): approved",
+      "delivered build #6526 on muse-1 (run 48794851110): blocked",
+      "delivered build #6542 on claude-8 (run 48791683079): built",
+      "delivered revise #6464 on claude-6 (run 48790974779): built",
+      "started review #6464 on claude-6 (run 48802061273)",
+      "started review #6553 on claude-8 (run 48802301156)",
+      "started build #6533 on claude-7 (run 48802530355)",
+      "started plan #6524 on muse-1 (run 48802757679)",
+      "started revise #6458 on muse-2 (run 48803014130)",
+      "started plan #6544 on muse-4 (run 48803248119)",
       "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "#6521: closed, so `bot:merging` is off",
-      "#6519: closed, so `bot:merging` is off",
-      "runner gate: started 1 of 13 waiting run(s) (run 48773578871 on bot/issue-6485, 45 job(s)); 12 wait for room (81 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#6530: closed, so `bot:merging` is off",
+      "#6529: closed, so `bot:merging` is off",
+      "#6520: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 11 waiting run(s); 11 wait for room (62 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23217,7 +23218,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T13:54:12Z",
+  "loop_tick": "2026-12-11T14:16:01Z",
   "machine_disk": {
     "issue": null,
     "reading": {
