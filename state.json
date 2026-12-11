@@ -21343,7 +21343,7 @@
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-11T12:15:14Z",
-      "run_id": "pending:9ca677f3-1796991360",
+      "run_id": "48780915846",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
