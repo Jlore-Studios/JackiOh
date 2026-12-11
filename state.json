@@ -48960,15 +48960,6 @@
         "rejudge": [],
         "run_id": "48778209142",
         "taken_asks": []
-      },
-      "5": {
-        "area": "tests",
-        "count": 4,
-        "last_run": "2026-12-11T12:01:18Z",
-        "provider": "claude-4",
-        "rejudge": [],
-        "run_id": "48778459816",
-        "taken_asks": []
       }
     },
     "taken_asks": []
