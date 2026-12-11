@@ -312,7 +312,7 @@ describe("13 — practice against the AI, with no account and no server (§9.9, 
     // §10.8 makes the concede overlay viewer-relative.
     reachHumanTurn();
     cy.concede();
-    cy.get(ts(gameTestid.result), { timeout: timeouts.view }).should("be.visible").and("contain.text", "Loss");
+    cy.get(ts(gameTestid.result), { timeout: timeouts.view }).should("be.visible").and("have.attr", "data-outcome", "loss");
     cy.get(ts(practiceTestid.result), { timeout: timeouts.view })
       .should("be.visible")
       .and("have.attr", "data-outcome", "loss")

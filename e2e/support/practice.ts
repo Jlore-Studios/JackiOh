@@ -33,14 +33,41 @@ export function keepWholeHand(bootTimeout: number): void {
   settledThroughAiTurn();
 }
 
-function answerFirstOption(): void {
-  cy.get(PROMPT).first().within(() => {
-    cy.get(ANY_PROMPT_OPTION).first().click();
-  });
+/** A greyed Confirm carries `aria-disabled`, never `disabled` (Prompt.tsx), as tutorial.ts's `submitIfStillOpen` reads it. */
+function confirmEnabled($prompt: JQuery<HTMLElement>): JQuery<HTMLElement> | null {
+  const submit = $prompt.find(ts(PROMPT_SUBMIT));
+  return submit.length > 0 && submit.attr("aria-disabled") !== "true" ? submit.first() : null;
+}
+
+/** Confirm the open prompt, picking its next unpicked option while Confirm stays greyed (one with no Confirm was answered). */
+function confirmOpenPrompt(picks: number): void {
   cy.get("body").then(($body) => {
-    const submit = $body.find(ts(PROMPT_SUBMIT));
-    if (submit.length > 0 && !submit.is(":disabled")) cy.wrap(submit.first()).click();
+    const $prompt = $body.find(PROMPT).first();
+    if ($prompt.find(ts(PROMPT_SUBMIT)).length === 0) return;
+    const submit = confirmEnabled($prompt);
+    if (submit !== null) {
+      cy.wrap(submit).click();
+      return;
+    }
+    const next = $prompt
+      .find(ANY_PROMPT_OPTION)
+      .toArray()
+      .map((option) => Cypress.$(option))
+      .find(($option) => !isPicked($option));
+    if (next === undefined || picks <= 0) return;
+    cy.wrap(next).click();
+    confirmOpenPrompt(picks - 1);
   });
+}
+
+function answerFirstOption(): void {
+  cy.get(PROMPT)
+    .first()
+    .then(($prompt) => {
+      const options = $prompt.find(ANY_PROMPT_OPTION);
+      cy.wrap(options.first()).click();
+      confirmOpenPrompt(options.length);
+    });
   settledThroughAiTurn();
 }
 

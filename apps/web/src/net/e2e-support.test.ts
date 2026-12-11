@@ -35,6 +35,13 @@ export function copiedTestids(text: string, exported: ReadonlySet<string>): stri
     .map(([, name, value]) => `${name} = "${value}"`);
 }
 
+/** Each `ts(gameTestid.result)` statement in `text` that reads the overlay with `contain.text`, not `data-outcome`. */
+export function looseResultChecks(text: string): string[] {
+  return [...text.matchAll(/ts\(gameTestid\.result\)[^;]*;/g)]
+    .map(([found]) => found)
+    .filter((found) => found.includes('"contain.text"') && !found.includes('"data-outcome"'));
+}
+
 /** The `export const` and `export function` names of each `support` file that no file of `all` names but its declaration. */
 export function unreadExports(support: ReadonlyMap<string, string>, all: ReadonlyMap<string, string>): string[] {
   const counts = new Map<string, number>();
@@ -84,5 +91,24 @@ describe("#5269 every e2e/support export is read", () => {
     const support = new Map([...all].filter(([file]) => /^e2e\/support\/[^/]+\.ts$/.test(file)));
     expect(support.size).toBeGreaterThan(10);
     expect(unreadExports(support, all), "delete these, or use them").toEqual([]);
+  });
+});
+
+describe("#6470 an e2e game result is read from the overlay's data-outcome", () => {
+  it("#6470 the scan finds contain.text on the result overlay without its data-outcome, and only that", () => {
+    const text = [
+      'cy.get(ts(gameTestid.result)).should("contain.text", "Draw");',
+      'cy.get(ts(gameTestid.result), { timeout: 1 })\n  .should("be.visible")\n  .and("contain.text", "Win");',
+      'cy.get(ts(gameTestid.result)).should("have.attr", "data-outcome", "draw");',
+      'cy.get(ts(gameTestid.result)).should("have.attr", "data-outcome", "loss").and("contain.text", "You conceded.");',
+    ].join("\n");
+    expect(looseResultChecks(text)).toHaveLength(2);
+  });
+
+  it("#6470 no file under e2e/ matches the result overlay's text, which holds the revealed hand's card text (R434)", () => {
+    const loose = [...tracked("e2e", /\.(ts|tsx)$/)].flatMap(([file, text]) =>
+      looseResultChecks(text).map((found) => `${file}: ${found}`),
+    );
+    expect(loose, "assert data-outcome instead").toEqual([]);
   });
 });

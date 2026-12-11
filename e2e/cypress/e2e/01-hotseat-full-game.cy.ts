@@ -134,8 +134,8 @@ describe("BUILD M8 01 — a seeded hotseat game played to completion through the
       const result = handle.state.result;
       expect(result, "the engine ended the game (§2.5)").to.not.eq(null);
       if (result === null) return;
-      const shown = result.winner === "draw" ? "Draw" : result.winner === handle.seat ? "Win" : "Loss";
-      cy.get(ts(gameTestid.result)).should("contain.text", shown);
+      const shown = result.winner === "draw" ? "draw" : result.winner === handle.seat ? "win" : "loss";
+      cy.get(ts(gameTestid.result)).should("have.attr", "data-outcome", shown);
       cy.get(ts(gameTestid.result)).should("have.attr", "data-reason", result.reason);
     });
 
