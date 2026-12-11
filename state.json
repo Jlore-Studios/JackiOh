@@ -22613,7 +22613,16 @@
       "failures": 0,
       "feedback_since": "2026-12-11T13:21:21Z",
       "issue": 6540,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "b1e4fdc9fb716d0c325d018d27df99156a716bf9",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
