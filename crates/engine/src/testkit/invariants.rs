@@ -3028,7 +3028,8 @@ struct LyingStep {
 /// I29 (R4665000): the cards lying on a unit zone in `state`, each judged off its own record and never by the
 /// zone code it checks: the top of a unit-row pile, no `position`, a printed type (its face's, else its
 /// definition's) that is no Unit. Keyed by id; the value names the zone. An animated card (R383) holds a
-/// position, so none is met here.
+/// position, so none is met here. A Unit set face-down (R1040, `set_as`) lies in the backrow, never on a unit
+/// zone, so the printed face alone judges.
 fn lying_cards(state: &GameState) -> IndexMap<String, String> {
     let mut lying = IndexMap::new();
     for player in PLAYER_IDS {
