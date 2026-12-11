@@ -18864,6 +18864,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6487": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-11T06:28:40Z",
+      "issue": 6469,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
