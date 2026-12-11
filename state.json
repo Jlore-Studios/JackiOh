@@ -25241,15 +25241,8 @@
       "verdict_rounds": 2
     },
     "6600": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48868374881",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-11T20:36:14Z",
-        "until": "2026-12-11T21:06:14Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T20:36:02Z",
         "difficulty": "medium",
@@ -25268,10 +25261,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; ls -a | head -50; cat .bot-notes.md 2>/dev/null | head -60; cat .bot-plan.md 2>/dev/null | head -80\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; cat .bot-journal.md | head -40; sed -n 695,750p apps/web/src/dungeon/store.ts; sed -n 150,185p apps/web/src/i18n/i18n.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; sed -n 225,275p apps/web/src/dungeon/map/RewardScreens.tsx; grep -n \\\"needed\\\\|not enough\\\\|deck is full\\\\|Keep {count}\\\\|Keep \\\" apps/web/src/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; sed -n 60,150p apps/web/src/i18n/i18n.ts; grep -n \\\"patternsOf\\\" -A25 apps/web/src/i18n/i18n.ts | head -50; grep -n \\\"Tickets\\\\|Coins\\\" apps/we\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; sed -n 975,1010p apps/web/src/dungeon/map/RunScreen.test.tsx; grep -n \\\"setLocale\\\\|zh-CN\\\\|Han\\\\|\\\\\\\\\\\\\\\\p{Script\\\" apps/web/src/dungeon/store\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; sed -n 15,112p apps/web/src/dungeon/store.test.ts; sed -n 420,447p apps/web/src/dungeon/store.test.ts; sed -n 1500,1530p crates/run/src/lib.rs;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; grep -n \\\"runReduce\\\\|export\\\" apps/web/src/dungeon/test/fixtures.ts | head -60; grep -rn \\\"setLocale\\\\|loadLocale\\\" apps/web/src/dungeon --inc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; sed -n 160,245p apps/web/src/dungeon/test/fixtures.ts; grep -rln \\\"runReduce\\\" apps/web/src --include=*.test.* | head; ls apps/web/src/wasm | h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; sed -n 1,80p apps/web/src/wasm/run.test.ts; grep -n \\\"shop\\\\|Shop\\\\|event\\\\|Event\\\" apps/web/src/wasm/run.test.ts | head -30; ls apps/web/src/d\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; sed -n 36,158p apps/web/src/dungeon/test/fixtures.ts; grep -n \\\"shopRun\\\\|function .*Run(\\\" apps/web/src/dungeon/map/RunScreen.test.tsx | head \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; grep -n \\\"\\\\\\\"1 line\\\\|\\\\\\\"1 pt\\\\|\\\\\\\"1 game\\\\|1 boost\\\\|\\\\\\\"Collect 1 copy\\\" apps/web/src/i18n/zh-CN.json | head; git show c7646ece1 --stat | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6600; git show c7646ece1 -- apps/web/src/collection/LooksScreen.tsx apps/web/src/i18n/zh-CN.json | head -60; git show c7646ece1 --stat | tail -12\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6600/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The store test cannot use the store's existing reducer stand-in.** `apps/web/src/dungeon/store.tes\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6600/.bot-plan.md\", \"old_string\": \" - Cover Coins and the event's `not enough to pay` (both the 4 refusals in the issue's list t\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only change in apps/web (dictionary entries, one title conditional, tests); touches no engine, AI, migration, multi-crate contract, and well under 40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-11T19:31:49Z",
       "owner_why": "it plans it",
@@ -25284,9 +25276,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-11T19:23:45Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48868374881",
+      "run_id": "pending:d480f397-1797021590",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T20:23:53Z",
+      "started_at": "2026-12-11T20:40:44Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -25904,9 +25896,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T20:34:21Z",
+    "at": "2026-12-11T20:40:44Z",
     "url": "",
-    "what": "plan #6604 on muse-4"
+    "what": "build #6600 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-11T20:25:07Z",
