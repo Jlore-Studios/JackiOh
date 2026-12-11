@@ -48177,6 +48177,9 @@
   "usage_spool": {
     "readings": [
       "2026-12-11T10:46:14Z,claude-1,ping,before,48766650445,100,2026-12-11T13:00:00Z,,,rejected,100,,"
+    ],
+    "runs": [
+      "2026-12-11T10:46:14Z,48766650445,claude-1,opus,plan,6524,medium,interrupted,5-hour cap,0,0,0,0,,100,100,,,15.2,,none,,0,,,"
     ]
   },
   "version": 1
