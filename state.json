@@ -23533,6 +23533,13 @@
     "6576": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T17:53:21Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "Rule 3: the change is confined to apps/web/src/audio (engine.ts, types.ts, director.ts and their tests), with no engine, AI, migration or cross-crate change, and about 5 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
