@@ -16766,12 +16766,19 @@
     "6446": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48691355078",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-11T02:35:39Z",
-        "until": "2026-12-11T03:05:39Z"
+      "file_wait": {
+        "behind": [
+          6452,
+          6402
+        ],
+        "building": [
+          6402
+        ],
+        "ends": "2026-12-11T04:37:13Z",
+        "paths": [
+          "crates/ai/tests/ai/discount_lines.rs"
+        ],
+        "since": "2026-12-11T02:37:13Z"
       },
       "handoff": {
         "at": "2026-12-11T02:18:04Z",
