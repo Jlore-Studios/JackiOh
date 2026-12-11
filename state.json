@@ -18503,6 +18503,9 @@
         "sha": "138232fc7569efcdb78adcbddc3fe6d58812bccb",
         "tiers": {}
       }
+    },
+    "6480": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -43328,13 +43331,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-01T15:32:11Z",
-        "number": 5626,
-        "title": "Patch: each pack of an Open all counts its set's progress from where the pack before it left it, and Reveal all slams a NEW stamp only for a new card still face down",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-01T15:32:21Z",
         "number": 5627,
         "title": "Patch: Skip to haul fills the token bars to where the whole batch left them, revealing every reward the skipped packs paid, and is offered on a sealed later pack too",
@@ -44759,6 +44755,13 @@
         "at": "2026-12-11T06:44:14Z",
         "number": 6477,
         "title": "Patch: a scan holds every unit-room gate to the GIGA fit",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T07:06:16Z",
+        "number": 6480,
+        "title": "Patch: a daily game's board says Your move in the tab's title while the move is the player's, as the live board says Your turn",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
