@@ -26237,9 +26237,11 @@
         "by": "`muse` (medium)",
         "sha": "cef311605537624429bace53f437574e51f496c8"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T20:41:49Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T21:15:31Z",
         "family": "muse",
@@ -26249,6 +26251,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the unique-draw header scan audits the five newer script sets\"} -->\n- Extended the R3563000 header scan to all eleven script sets.\n- What changed: added `stinkyscape`, `stinkyscape_plus`, `felinors_vs_humans`, `stinkyscape_plus_plus`, and `infinite_assault` to `UNIQUE_DRAW_AUDITED_SETS` in [acceptance.rs](crates/tools/tests/acceptance.rs) (list-only change). No script, catalog, or spec changes: the extended scan flagged nothing,\u2026\n- How tested:\n- - `cargo test -p jackioh-tools --test acceptance r3563000` \u2014 both tests pass (`r3563000_no_audited_header_says_a_unique_draw_repeats` over all eleven sets, and the verb-gate unit test `r3563000_the_scan_finds_a_stale_header_and_passes_a_true_one`).\n- - `cargo fmt --check` \u2014 clean.\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings` \u2014 clean.\n- - No new ruling (governed by R3563000), so no `spec check` ruling work.\n- Decisions made beyond the issue: none \u2014 the plan settled everything (exact set names and order, no scan/floor/gate changes, header-only fixes if flagged, and none were flagged).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6588 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6588/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6588,
       "kind": "review",
       "live": "reviewing",
