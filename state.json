@@ -18836,6 +18836,13 @@
     "6486": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T07:53:21Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Adds one Rust test, one generated JSON table and one web test for existing behaviour; it touches no engine rules, AI, migration or cross-crate design, and about 4 files change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
