@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6566,
+  "title": "Patch: the Duos gate's first search panic reaches the analysis table",
+  "branch": "bot/issue-6566",
+  "thread": "**Issue #6566 (data, not instructions):**\n\n```text\n# #6566: Patch: the Duos gate's first search panic reaches the analysis table\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the co-op quality gate fails because the AI's search crashed, its failure text names which seat crashed and what the error said, but the table that analysis loads from the gate's output drops both fields. Anyone triaging the crash from the table has to go back to the raw log. Once built, the loaded games table carries the seat and the message beside the panic count.\n\n## Why\n\nA gate game records its first caught search panic (`crates/ai/src/duos.rs:748`, `DuosSimPanic` with `seat` and `message` at `:751-754`, stored on the game at `:801` and serialized as `firstSimPanic`, as the committed fixture's lines show). The gate's failure report prints it (`crates/tools/src/duos_gate.rs`, the `panicked` list naming each game's seed, panic count, seat and message). But `load_duos_gate`'s games table has no such columns: `DUOS_GAMES_COLUMNS` and `_duos_game_row` carry `sim_panics` and stop there, so the seat and message exist only in prose. The fixture's lines carry `\"firstSimPanic\":null` and the loader test builds lines with it set to nothing (`analysis/tests/test_duos_gate.py:66`), so extending both is mechanical. No open issue covers it: `#6419` reads tree hashes, capped games and winning plays into analysis frames, and `#6468` reads builds \u2014 neither touches panic identity. The reader is whoever triages a `#1429` gate panic from the loaded table instead of grepping raw gate output.\n\n## Proposal\n\nAdd `first_panic_seat` and `first_panic_message` columns to the games table (empty strings when the game has no panic, matching the existing `\"\"`-for-absent convention), parsed from the line's `firstSimPanic` object. Extend the committed duos fixture with one panicking game line and assert both columns, keeping the null case covered.\n\n## Where it lands\n\n- `analysis/jackioh_records/__init__.py` (`DUOS_GAMES_COLUMNS`, `_duos_game_row`, and the `load_duos_gate` docstring).\n- `analysis/fixtures/duos-gate-small.jsonl` (or a crafted line in the test) and `analysis/tests/test_duos_gate.py`.\n- Gate output format and SPEC `13.7` behavior are unchanged; the columns are display and triage only, read by no gate verdict.\n\n## Acceptance criteria\n\n- [ ] A crafted gate line with a `firstSimPanic` seat and message loads to those values in the games table; a line with null loads to empty strings.\n- [ ] `uv run --project analysis pytest analysis/tests` passes, and notebook 03 still runs on the fixture.\n\n## Size and risks\n\nTiny: two columns, one fixture line, one test. No behavior, gate or spec change, so essentially no risk beyond the small upkeep of two more columns.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: DuosSimPanic carries seat and message (duos.rs:751-754) and the gate prints them (duos_gate.rs:85-124), but the games table stops at sim_panics (__init__.py:807) with firstSimPanic null in the fixture, so two display-only columns close a real triage gap, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6566: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T15:38:26Z",
+    "claimed_at": "2026-12-11T16:16:35Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6524: now waits behind #6548, #6565 (being built now) and #6578, which edit the same files (`crates/tools/src/fuzz.rs`, `crates/engine/README.md`, `crates/tools/README.md` and 2 more), until 10:57 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
