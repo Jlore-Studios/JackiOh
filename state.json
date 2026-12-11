@@ -17911,24 +17911,13 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-6",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-6",
-            "run": "48784743916",
-            "tier": "strong"
-          }
-        ],
-        "sha": "f2d3854e51d10409b7c560590fc83069af14d7c5",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "6f72d21c5d84ec6a6c154d40840dbc0cbc3a5194",
+        "tiers": {}
       }
     },
     "6465": {
