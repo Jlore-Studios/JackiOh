@@ -18118,7 +18118,8 @@
     "6477": {
       "owner": "muse-2",
       "owner_since": "2026-12-11T06:44:09Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -42919,13 +42920,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-01T10:55:13Z",
-        "number": 5617,
-        "title": "Patch: the full-screen card art closes when the game moves the player to another screen, such as a match found from the queue or an accepted rematch",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-01T15:32:11Z",
         "number": 5626,
         "title": "Patch: each pack of an Open all counts its set's progress from where the pack before it left it, and Reveal all slams a NEW stamp only for a new card still face down",
@@ -44350,6 +44344,13 @@
         "at": "2026-12-11T06:43:33Z",
         "number": 6476,
         "title": "Patch: the analysis suspect frame reads the suspect game's first error",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T06:44:14Z",
+        "number": 6477,
+        "title": "Patch: a scan holds every unit-room gate to the GIGA fit",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
