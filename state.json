@@ -19770,6 +19770,13 @@
     "6500": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T09:27:31Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "CLAUDE.md rule 11: hard needs engine rules, the AI, multi-crate design, a migration, or ~40 files; a single new integration test under crates/tools/tests with no production-code change meets none of those, so medium."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
