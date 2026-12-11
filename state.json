@@ -21257,28 +21257,23 @@
     "what": "suggestions (tests) on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-11T11:22:19Z",
+    "at": "2026-12-11T11:50:17Z",
     "notes": [
-      "delivered plan #6524 on claude-1 (run 48770716926): interrupted",
-      "delivered plan #6526 on muse-1 (run 48770496455): planned",
-      "delivered build #6523 on claude-3 (run 48770291548): built",
-      "delivered review #6527 on claude-1 (run 48769795368): interrupted",
-      "delivered build #6500 on muse-4 (run 48765760894): built",
-      "delivered build #6474 on claude-4 (run 48765280859): built",
-      "delivered build #6485 on muse-3 (run 48761921094): built",
-      "started review #6528 on claude-3 (run 48774002869)",
-      "started review #6529 on muse-4 (run 48774228245)",
-      "started review #6530 on claude-4 (run 48774424947)",
-      "started review #6531 on muse-3 (run 48774642029)",
-      "started plan #6533 on claude-8 (run 48774873985)",
-      "started revise #6464 on claude-6 (run 48775105079)",
-      "started build #6495 on claude-6 (run 48775326731)",
-      "started suggest on muse-1 (run 48775548491)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-11T13:00:00Z; it can start a build or a plan again in 1h 16m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6524 held for `claude-1` until 07:00 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%)); #6527 held for `claude-1` until 07:00 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%)); not built yet, as work ahead of them edits the same files: #6516 behind #6492 (`apps/web/src/daily/DailyBoard.tsx`), until 07:06 at most; #6522 behind #6369 (being built now) and #6487 (`crates/engine/src/testkit/invariants.rs`, `crates/tools/src/fuzz.rs`), until 07:08 at most; #6526 behind #6369 (being built now), #6519 and #6530 (`crates/tools/README.md`), until 07:37 at most",
-      "#6533: typed it Task",
-      "#6532: typed it Task",
-      "#6488: closed, so `bot:merging` is off",
-      "runner gate: started 0 of 17 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
+      "#6527 is held for `claude-1` until 07:00 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%))",
+      "#6524 is held for `claude-1` until 07:00 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%))",
+      "delivered review #6530 on claude-4 (run 48774424947): approved",
+      "delivered review #6529 on muse-4 (run 48774228245): approved",
+      "delivered review #6528 on claude-3 (run 48774002869): approved",
+      "delivered review #6525 on claude-8 (run 48764801525): approved",
+      "started suggest on muse-4 (run 48777809698)",
+      "started suggest on claude-3 (run 48778010118)",
+      "started suggest on claude-8 (run 48778209142)",
+      "started suggest on claude-4 (run 48778459816)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-11T13:00:00Z; it can start a build or a plan again in 57m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6524 held for `claude-1` until 07:00 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%)); #6527 held for `claude-1` until 07:00 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%)); not built yet, as work ahead of them edits the same files: #6516 behind #6492 (`apps/web/src/daily/DailyBoard.tsx`), until 07:06 at most; #6522 behind #6369 (being built now) and #6487 (`crates/engine/src/testkit/invariants.rs`, `crates/tools/src/fuzz.rs`), until 07:08 at most; #6526 behind #6369 (being built now), #6519 and #6530 (`crates/tools/README.md`), until 07:37 at most",
+      "#6493: closed, so `bot:merging` is off",
+      "#6491: closed, so `bot:merging` is off",
+      "#6490: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 16 waiting run(s); 16 wait for room (81 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21982,7 +21977,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T11:22:19Z",
+  "loop_tick": "2026-12-11T11:50:17Z",
   "machine_disk": {
     "issue": null,
     "reading": {
