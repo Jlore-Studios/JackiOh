@@ -24616,6 +24616,15 @@
       "failures": 0,
       "feedback_since": "2026-12-11T19:08:29Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-11T19:25:29Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-6",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; sed -n 1400,1460p apps/web/src/routes/match.test.tsx\"}\n- Bash: {\"command\": \"cd apps/web && for i in 1 2 3; do timeout 900 pnpm exec vitest run --project web src/routes/match.test.tsx -t \\\"takes a series game\\\" 2>&1 | tail -15; done\", \"timeout\": 600000}\n- said: Likely missing WASM build; run from the repo root as CI does.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6593 && (sh scripts/build-wasm.sh 2>&1 | tail -3) && for i in 1 2 3; do timeout 600 pnpm exec vitest run --project web src/routes/match.test.tsx -t \\\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web src/routes/match.test.tsx 2>&1 | grep -E \\\"Tests|Test Files|\\u2717|FAIL|\\u00d7\\\" | head; git diff 0d0991ecb...HEAD --stat | tail -1; git diff 0d0991ecb\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a finished Duos game's win or loss sting plays once, not again after Watch the replay and Back, and the teammate strip stops saying Waiting\", \"ci_local\": \"passed\"} --> **CI revision: the failing check passed locally, so I changed nothing.** **The failur\u2026"
+      },
       "interruptions": 0,
       "issue": 6575,
       "kind": "revise",
