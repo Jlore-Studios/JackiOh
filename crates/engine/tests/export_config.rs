@@ -1,8 +1,8 @@
 //! Writes `apps/web/src/wire/engineConfig.ts`, the engine constants the web imports as
 //! `@jackioh/engine/config` (docs/v0.3.0/SURFACE.md §5.1): SURFACE's twelve, `LIBRARY_CAP`, R768, R1382's
-//! `TRIBAL_TAGS`, Duos co-op's six, #936 S1, R1563006, #1843, R2652001, `SHIPPED_SETS` (R3114000) and others,
-//! generated from `crates/engine/src/config.rs` so the client never restates a rules number (CLAUDE.md rule
-//! 9). CI fails on a diff, as for `wire/generated/` (V20).
+//! `TRIBAL_TAGS`, Duos co-op's six, #936 S1, R1563006, #1843, R2652001, `SHIPPED_SETS` (R3114000),
+//! `FORMAT_TABLE` (R6368000) and others, generated from `crates/engine/src/config.rs` so the client never
+//! restates a rules number (CLAUDE.md rule 9). CI fails on a diff, as for `wire/generated/` (V20).
 //! Each constant is one line, `export const NAME<: type> = <JSON value>;`, sorted by name; the ts-rs type
 //! annotation keeps the client typechecking (`DIFFICULTIES` is `readonly Difficulty[]`).
 #![expect(
@@ -23,7 +23,7 @@ use jackioh_engine::config::{
     TUTORIAL_BARRED_RARITIES, TUTORIAL_CARD_SET, TUTORIAL_HUMAN, UNIT_ZONES, VERSIONS_SCHEME,
     VOTE_TALLY_SIZE,
 };
-use jackioh_engine::{RULE_MADE_DEF_IDS, SHIPPED_SETS};
+use jackioh_engine::{FORMAT_TABLE, RULE_MADE_DEF_IDS, SHIPPED_SETS};
 use serde::Serialize;
 
 /// Where the file goes, from this crate's manifest directory.
@@ -44,6 +44,7 @@ import type { CraftKeywordPrice } from \"./generated/CraftKeywordPrice.ts\";
 import type { CraftVerb } from \"./generated/CraftVerb.ts\";
 import type { CraftVerbPrice } from \"./generated/CraftVerbPrice.ts\";
 import type { DuosTeamRules } from \"./generated/DuosTeamRules.ts\";
+import type { FormatRow } from \"./generated/FormatRow.ts\";
 import type { GameOverReason } from \"./generated/GameOverReason.ts\";
 import type { Rarity } from \"./generated/Rarity.ts\";
 import type { SetName } from \"./generated/SetName.ts\";
@@ -141,6 +142,8 @@ fn engine_config_ts() -> String {
             Some("readonly GameOverReason[]"),
             LOSER_DRAWS_REASONS,
         ),
+        // R6368000: the formats.
+        constant("FORMAT_TABLE", Some("readonly FormatRow[]"), FORMAT_TABLE),
         constant("MAX_COPIES", None, &MAX_COPIES),
         constant("MAX_MANA", None, &MAX_MANA),
         // SPEC §2.1: the opening draws, which the specs read for opening-hand sizes; the
@@ -214,7 +217,7 @@ fn engine_config_ts() -> String {
 #[test]
 fn export_engine_config() {
     let text = engine_config_ts();
-    assert_eq!(text.matches("\nexport const ").count(), 59, "{text}");
+    assert_eq!(text.matches("\nexport const ").count(), 60, "{text}");
     std::fs::write(OUTPUT, text).unwrap_or_else(|error| panic!("could not write {OUTPUT}: {error}"));
 }
 

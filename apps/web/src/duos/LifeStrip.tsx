@@ -13,6 +13,7 @@ import type { DuosSeat } from "../wire/generated/DuosSeat.ts";
 import type { DuosSideLife } from "../wire/generated/DuosSideLife.ts";
 import type { DuosTeamView } from "../wire/generated/DuosTeamView.ts";
 import type { DuosView } from "../wire/generated/DuosView.ts";
+import { formatClock } from "../game/Clock.tsx";
 import { PERCENT } from "../game/clockConstants.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { acrossOf, duelOf, seatLabel, teammateOf } from "./seats.ts";
@@ -123,7 +124,7 @@ export function LifeStrip({ view }: { view: DuosView }): ReactElement {
   );
 }
 
-export type TeammateLink = { connected: boolean; aiPlaying: boolean } | null;
+export type TeammateLink = { connected: boolean; aiPlaying: boolean; graceMs?: number | null } | null;
 
 /** B63: the teammate at a glance, whichever board is showing. */
 export function TeammateStrip({ view, link }: { view: DuosView; link: TeammateLink }): ReactElement {
@@ -167,7 +168,21 @@ export function TeammateStrip({ view, link }: { view: DuosView; link: TeammateLi
       </span>
       {link !== null && !link.connected ? (
         <span className="duos-teammate__away" role="status">
-          {link.aiPlaying ? t("Disconnected: the AI is playing for them") : t("Disconnected")}
+          {link.aiPlaying ? (
+            t("Disconnected: the AI is playing for them")
+          ) : link.graceMs !== undefined && link.graceMs !== null && link.graceMs > 0 ? (
+            // R6428000: one sentence in one key, so a language orders the time as it likes; the timer role
+            // keeps the ticking digits from being read out every second (the status line announces the change).
+            <span
+              role="timer"
+              data-testid={duosTestid.teammateGrace}
+              data-ms={Math.round(link.graceMs)}
+            >
+              {t("Disconnected: the AI plays for them in {time}", { time: formatClock(link.graceMs) })}
+            </span>
+          ) : (
+            t("Disconnected")
+          )}
         </span>
       ) : null}
     </div>

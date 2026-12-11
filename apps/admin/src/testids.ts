@@ -140,6 +140,15 @@ export const testids = {
   auditClear: "admin-audit-clear",
   auditOlder: "admin-audit-older",
 
+  // Statistics (R6026000): every row carries `data-day` and `data-final`.
+  stats: "admin-stats",
+  statsRange: (days: number) => `admin-stats-range-${String(days)}`,
+  statsGroup: (group: string) => `admin-stats-group-${group}`,
+  statsRow: "admin-stats-row",
+  statsEmpty: "admin-stats-empty",
+  statsDay: "admin-stats-day",
+  statsRebuild: "admin-stats-rebuild",
+
   // Traffic: one chart and table per hostname, under the window's buttons.
   traffic: "admin-traffic",
   trafficDays: "admin-traffic-days",

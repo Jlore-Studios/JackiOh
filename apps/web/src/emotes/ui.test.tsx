@@ -4,7 +4,7 @@
 // `gate`, with no session and no clock but the bubble's `--emote-hold` span.
 
 import { StrictMode, useState, type ReactElement } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,9 +23,10 @@ import {
 
 import { guardLeaving, paths, usePathname } from "../net/navigate.ts";
 import { pressBack } from "../test/history.ts";
+import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { at } from "../test/stubServer.ts";
 import { EmojiArt, EMOJI_LABEL } from "./EmojiArt.tsx";
-import { EMOTE_MENU_EDGE_PX } from "./config.ts";
+import { EMOTE_MENU_EDGE_PX, EMOTE_MENU_TICK_MS } from "./config.ts";
 import { DEFAULT_EMOTE_HAND } from "./hand.ts";
 import { EmoteMenu, EmoteShow, MuteMenu, VOICE_LABEL, arcDrop, menuShift } from "./ui.tsx";
 import type { EmoteShow as EmoteShowState } from "./session.ts";
@@ -41,6 +42,8 @@ const LIMITED: EmoteGate = { ok: false, retryAfterMs: 2400, sentAt: [0] };
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.useRealTimers();
+  resetVisibility();
 });
 
 describe("R644 EmoteShow", () => {
@@ -162,6 +165,96 @@ describe("R643 R1343 the emote picker", () => {
 
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("R3205000 the picker's countdown rests while the tab is hidden", () => {
+  const WAIT_MS = 5_000;
+
+  /** A limited gate read off the fake clock, counting its reads: one per render of the menu. */
+  function countdown(): { gate: ReturnType<typeof vi.fn<() => EmoteGate>>; start: number } {
+    const start = Date.now();
+    const gate = vi.fn<() => EmoteGate>(() => ({
+      ok: false,
+      retryAfterMs: Math.max(0, WAIT_MS - (Date.now() - start)),
+      sentAt: [start],
+    }));
+    return { gate, start };
+  }
+
+  const shownWait = (): string | null => document.querySelector(".emote-wait")?.textContent ?? null;
+
+  it("R3205000 a visible tab's menu counts the wait down each tick", () => {
+    vi.useFakeTimers();
+    const { gate } = countdown();
+    render(<EmoteMenu side="you" hand={HAND} gate={gate} onPick={noop} onClose={noop} />);
+    expect(shownWait()).toBe("5");
+
+    act(() => {
+      vi.advanceTimersByTime(2_000);
+    });
+    expect(shownWait()).toBe("3");
+    act(() => {
+      vi.advanceTimersByTime(EMOTE_MENU_TICK_MS * 4);
+    });
+    expect(shownWait()).toBe("2");
+  });
+
+  it("R3205000 a hidden tab's menu repaints nothing", () => {
+    vi.useFakeTimers();
+    const { gate } = countdown();
+    render(<EmoteMenu side="you" hand={HAND} gate={gate} onPick={noop} onClose={noop} />);
+    act(() => {
+      setVisibility("hidden");
+    });
+    const reads = gate.mock.calls.length;
+
+    act(() => {
+      vi.advanceTimersByTime(EMOTE_MENU_TICK_MS * 8);
+    });
+
+    expect(gate).toHaveBeenCalledTimes(reads);
+    expect(shownWait()).toBe("5");
+  });
+
+  it("R3205000 showing the tab draws the caught-up wait at once, and a change that leaves it hidden draws nothing", () => {
+    vi.useFakeTimers();
+    const { gate } = countdown();
+    render(<EmoteMenu side="you" hand={HAND} gate={gate} onPick={noop} onClose={noop} />);
+    act(() => {
+      setVisibility("hidden");
+    });
+    act(() => {
+      vi.advanceTimersByTime(3_000);
+    });
+    expect(shownWait()).toBe("5");
+    const reads = gate.mock.calls.length;
+
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(gate).toHaveBeenCalledTimes(reads);
+    expect(shownWait()).toBe("5");
+
+    act(() => {
+      setVisibility("visible");
+    });
+    expect(shownWait()).toBe("2");
+  });
+
+  it("R3205000 a closed menu leaves no visibility listener behind", () => {
+    vi.useFakeTimers();
+    const { gate } = countdown();
+    const { unmount } = render(<EmoteMenu side="you" hand={HAND} gate={gate} onPick={noop} onClose={noop} />);
+    unmount();
+    const reads = gate.mock.calls.length;
+
+    act(() => {
+      setVisibility("visible");
+      vi.advanceTimersByTime(EMOTE_MENU_TICK_MS * 4);
+    });
+
+    expect(gate).toHaveBeenCalledTimes(reads);
   });
 });
 

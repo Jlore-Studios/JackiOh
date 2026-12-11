@@ -7,6 +7,7 @@
 //! - R3575404: a Dormant card's awakening Activate is priced, the launch among them (R1839002); for that use
 //!   alone the card need not be the instance left standing (R3539004).
 //! - R4799003: a Dormant Starship whose one ability is the engine's launch counts it in full too.
+//! - R5868000: a shipyard's coming fuses, its mean prices, and the beam's keep.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -152,8 +153,9 @@ fn r3575402_a_shipyards_turn_start_fuse_is_priced_in_hand_and_on_the_field() {
     let gained = evaluate_priced(&placed, AI, NextSwing::Enemy, &AI_EVAL, &priced)
         - evaluate_priced(&placed, AI, NextSwing::Enemy, &AI_EVAL, Prices::NONE);
     assert!(
-        (gained - AI_EVAL.turn_hook * price).abs() < 1e-9,
-        "outside the slumber share, the probe already read the hull at it: {gained} against {price}"
+        (gained - AI_EVAL.turn_hook * AI_EVAL.yard_launch_pieces.max(1.0) * price).abs() < 1e-9,
+        "outside the slumber share, the probe already read the hull at it, once for each piece still to come \
+         (R5868000): {gained} against {price}"
     );
     assert_eq!(
         evaluate_priced(&placed, AI, NextSwing::Enemy, &GREEDY_EVAL, &priced),
@@ -311,7 +313,11 @@ fn r5156000_a_played_shipyard_keeps_its_prices_once_a_piece_fuses_in() {
     assert!(yard.def_id != SHIPYARD);
     let gained = priced_gain(&fused, &prices);
     assert!(
-        (gained - (AI_EVAL.turn_hook * fuse + AI_EVAL.activation * launch)).abs() < 1e-9,
+        (gained
+            - (AI_EVAL.turn_hook * (AI_EVAL.yard_launch_pieces - 1.0).max(1.0) * fuse
+                + AI_EVAL.activation * launch))
+            .abs()
+            < 1e-9,
         "the fused yard ({}) reads the fuse and the launch its root probed: {gained} against {fuse} and {launch}",
         yard.def_id
     );
@@ -398,6 +404,264 @@ fn r5156000_the_ai_plays_a_shipyard_on_a_quiet_turn() {
                     .iter()
                     .map(|decision| &decision.action)
                     .collect::<Vec<_>>()
+            );
+        }
+    }
+}
+
+/// Keyword-only Starship Pieces.
+const HULL_BOOSTER: &str = "stinkyscape-098";
+const VAMP_ROUNDS: &str = "stinkyscape-122";
+
+fn dormant_yard(state: &GameState) -> CardInstance {
+    units_on_field_of(state, AI)
+        .into_iter()
+        .find(|card| is_dormant_starship(card))
+        .unwrap_or_else(|| panic!("the AI's Dormant shipyard"))
+        .clone()
+}
+
+#[test]
+fn r5868000_a_shipyard_counts_one_fuse_fewer_for_each_piece_it_holds() {
+    let mut s = board(
+        "ai-r5868000-pieces",
+        json!({
+            "hand": [SHIPYARD, HIT_JOB, HIT_JOB, HIT_JOB],
+            "field": [
+                { "def": AP_ROUNDS, "lane": 2 },
+                { "def": HULL_BOOSTER, "lane": 3 },
+                { "def": VAMP_ROUNDS, "lane": 4 },
+            ],
+            "mana": 10,
+        }),
+        json!({ "hand": [VANILLA], "field": [VANILLA] }),
+    );
+    s.play(SHIPYARD, json!({ "zone": 1 }));
+    for held in 0..=3_i32 {
+        let state = s.state().clone();
+        let yard = dormant_yard(&state);
+        assert_eq!(starship_pieces_of(&yard).len(), held as usize, "{yard:?}");
+        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let turn_hooks = turn_hook_prices(&state, AI, &counter);
+        let fuse = sole_price(&turn_hooks, &yard.def_id, |e| (&e.def_id, e.controller, e.price));
+        assert!(fuse != 0.0, "a fuse is priced with {held} pieces held");
+        let gained = priced_gain(
+            &state,
+            &Prices {
+                turn_hooks,
+                ..Prices::default()
+            },
+        );
+        let fuses = (AI_EVAL.yard_launch_pieces - f64::from(held)).max(1.0);
+        assert!(
+            (gained - AI_EVAL.turn_hook * fuses * fuse).abs() < 1e-9,
+            "{held} pieces held: {gained} against {fuses} fuses of {fuse}"
+        );
+        if held < 3 {
+            s.state_mut().players[AI].mana.current = 10;
+            let targets = pick::unit_at(&s, AI, held + 2);
+            s.play(HIT_JOB, json!({ "targets": targets }));
+        }
+    }
+}
+
+/// A Starship Piece with a Start of turn hook.
+const RR_5000: &str = "stinkyscape-107";
+
+#[test]
+fn r5868000_a_hull_whose_piece_holds_a_turn_hook_still_counts_its_coming_fuses() {
+    let mut s = board(
+        "ai-r5868000-hooked",
+        json!({
+            "hand": [SHIPYARD, HIT_JOB],
+            "field": [{ "def": RR_5000, "lane": 2 }],
+            "mana": 10,
+        }),
+        json!({ "hand": [VANILLA], "field": [VANILLA] }),
+    );
+    s.play(SHIPYARD, json!({ "zone": 1 }));
+    s.state_mut().players[AI].mana.current = 10;
+    let targets = pick::unit_at(&s, AI, 2);
+    s.play(HIT_JOB, json!({ "targets": targets }));
+    let state = s.state().clone();
+    let yard = dormant_yard(&state);
+    assert_eq!(
+        starship_pieces_of(&yard).len(),
+        1,
+        "the RR-5000 fused in: {yard:?}"
+    );
+    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let prices = Prices {
+        turn_hooks: turn_hook_prices(&state, AI, &counter),
+        ..Prices::default()
+    };
+    let fuse = sole_price(&prices.turn_hooks, &yard.def_id, |e| {
+        (&e.def_id, e.controller, e.price)
+    });
+    assert!(fuse != 0.0, "its fuse is priced");
+    let one_fuse = EvalWeights {
+        yard_launch_pieces: 1.0,
+        ..AI_EVAL
+    };
+    let more = evaluate_priced(&state, AI, NextSwing::Enemy, &AI_EVAL, &prices)
+        - evaluate_priced(&state, AI, NextSwing::Enemy, &one_fuse, &prices);
+    let coming = (AI_EVAL.yard_launch_pieces - 1.0).max(1.0) - 1.0;
+    assert!(
+        (more - AI_EVAL.turn_hook * coming * fuse).abs() < 1e-9,
+        "{more} against {coming} more fuses of {fuse}"
+    );
+}
+
+/// One fuse's gain from `cursor`, stepped as the root's probe, and the cursor after it.
+fn one_fuse(state: &GameState, cursor: u32) -> (f64, u32) {
+    let mut before = state.clone();
+    for player in PLAYER_IDS {
+        before.players[player].auto_end_turn = Some(false);
+    }
+    before.sandbox = Some(true);
+    before.rng_cursor = cursor;
+    let after = with_pool_hold(&before, || {
+        let mut next = before.clone();
+        sync_fused_scripts(&mut next);
+        let mut events: Vec<GameEvent> = Vec::new();
+        let mut rng = Rng::new(&next.seed, next.rng_cursor);
+        {
+            let mut sink = EngineSink::new(&mut next, &mut events, &mut rng);
+            yard_at_turn_start(&mut sink, AI);
+            settle(&mut sink, SettleOptions::default());
+        }
+        next.rng_cursor = rng.cursor();
+        next
+    });
+    let gained =
+        evaluate(&after, AI, NextSwing::Enemy, &AI_EVAL) - evaluate(&before, AI, NextSwing::Enemy, &AI_EVAL);
+    (gained, after.rng_cursor)
+}
+
+#[test]
+fn r5868000_a_shipyards_fuse_is_the_mean_of_several_pieces_and_its_launch_probed_as_often() {
+    let mut s = board(
+        "ai-r5868000-mean",
+        json!({ "hand": [SHIPYARD, VANILLA], "mana": 5 }),
+        json!({ "hand": [VANILLA], "field": [VANILLA] }),
+    );
+    s.play(SHIPYARD, json!({ "zone": 1 }));
+    let placed = s.state().clone();
+    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let turn_hooks = turn_hook_prices(&placed, AI, &counter);
+    assert_eq!(counter.used(), AI_YARD_PROBES, "one node for each piece fused in");
+    let fuse = sole_price(&turn_hooks, SHIPYARD, |e| (&e.def_id, e.controller, e.price));
+    let (mut cursor, mut gains) = (placed.rng_cursor, Vec::new());
+    for _ in 0..AI_YARD_PROBES {
+        let (gained, next) = one_fuse(&placed, cursor);
+        gains.push(gained);
+        cursor = next;
+    }
+    let mean = gains.iter().sum::<f64>() / gains.len() as f64;
+    assert!(
+        (fuse - mean).abs() < 1e-9,
+        "the price is the mean of the pieces fused in one after another on the stream: {fuse} against {gains:?}"
+    );
+    assert!(
+        gains.iter().any(|gain| (gain - gains[0]).abs() > 1e-9),
+        "the pieces differ, so one alone would misprice the yard: {gains:?}"
+    );
+
+    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let launches = activation_prices(&placed, AI, &counter);
+    let launch = sole_price(&launches, SHIPYARD, |e| (&e.def_id, e.controller, e.price));
+    assert!(launch > 0.0, "the launch is priced: {launch}");
+    assert!(
+        counter.used() >= 2 * AI_YARD_PROBES,
+        "two turn ends for each piece: {}",
+        counter.used()
+    );
+    assert!(
+        counter.used()
+            <= AI_ACTIVATION_PROBE_NODES
+                + AI_HAND_ACTIVATION_PROBE_NODES
+                + (AI_YARD_PROBES - 1) * AI_YARD_LAUNCH_PROBE_NODES,
+        "within the caps, grown for the shipyard's pieces past its first: {}",
+        counter.used()
+    );
+}
+
+#[test]
+fn r5868000_a_beam_one_line_wide_keeps_a_line_that_plays_a_shipyard() {
+    register_cards();
+    // The 1/1's attack keeps the shipyard's line open, so without the keep the beam cuts it.
+    let s = scenario(json!({
+        "seed": "ai-r5868000-beam", "active": AI, "turn": 9,
+        "p1": {
+            "hand": [SHIPYARD, "stand-in (4) 3/3"],
+            "field": [{ "def": "stand-in (1) 1/1", "lane": 3 }],
+            "mana": 4,
+            "library": LIBRARY,
+        },
+        "p2": { "hand": [VANILLA], "library": LIBRARY },
+    }));
+    let yard = s.card(SHIPYARD).id.clone();
+    let narrow = SearchBudget {
+        beam_width: 1,
+        ..AI_BUDGET
+    };
+    let lines = beam_search(
+        s.state(),
+        AI,
+        &create_node_counter(AI_BUDGET.nodes, None),
+        narrow,
+        Prices::NONE,
+    );
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.actions.iter().any(|action| matches!(action,
+            ActionBody::Play { instance_id, .. } if *instance_id == yard))),
+        "a line plays the shipyard: {:?}",
+        lines
+            .iter()
+            .map(|line| line.actions.iter().map(action_key).collect::<Vec<_>>())
+            .collect::<Vec<_>>()
+    );
+}
+
+fn open_board(beside: &[&str]) -> Scenario {
+    register_cards();
+    let mut hand = vec![SHIPYARD];
+    hand.extend_from_slice(beside);
+    scenario(json!({
+        "seed": "ai-r5868000-open", "active": AI, "turn": 9,
+        "p1": { "hand": hand, "mana": 4, "library": LIBRARY },
+        "p2": { "hand": [VANILLA], "library": LIBRARY },
+    }))
+}
+
+fn plays_shipyard(s: &Scenario, seed: &str, budget: SearchBudget) -> bool {
+    let yard = s.card(SHIPYARD).id.clone();
+    let turn = play_ai_turn(s.state(), AI, &mut ai_options(seed, budget));
+    turn.decisions.iter().any(|decision| {
+        matches!(&decision.action,
+        ActionBody::Play { instance_id, .. } if *instance_id == yard)
+    })
+}
+
+const OPEN_SEEDS: [&str; 6] = [
+    "r5868000-a",
+    "r5868000-b",
+    "r5868000-c",
+    "r5868000-d",
+    "r5868000-e",
+    "r5868000-f",
+];
+
+#[test]
+fn r5868000_the_ai_plays_a_shipyard_on_an_open_board() {
+    let s = open_board(&["stand-in (4) 3/3"]);
+    for budget in [AI_GATE_BUDGET, AI_BUDGET] {
+        for seed in OPEN_SEEDS {
+            assert!(
+                plays_shipyard(&s, seed, budget),
+                "the shipyard is not played at {budget:?} on {seed}"
             );
         }
     }

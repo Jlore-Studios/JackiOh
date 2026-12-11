@@ -395,6 +395,25 @@ func TestSweep_ADueSurveyCountsAsWorkToo(t *testing.T) {
 	assertEqual(t, len(w.gh.Dispatches), 1)
 }
 
+// #797, #6293: under the status loop, one tick sees the lanes spare and starts the clock; the next has a
+// build to start. A run starting on one lane no longer stops the others' clock: with lanes still spare
+// beside that build, a survey starts on them in the same tick.
+func TestSweep_WorkOnOneLaneLeavesTheOthersSurveying(t *testing.T) {
+	h := newFlowHarness(t, flowHarnessOpts{Overrides: pyjson.New("controller", true), Env: crossAll})
+	cfg := *h.cfg
+	cfg.ControllerLoop, cfg.RunID = true, "777"
+	ctx := testsupport.MakeCtx(h.gh, testsupport.Ctx{At: testsupport.Night, Cfg: &cfg})
+	controllerListing(h.gh)
+	first := sweep.NightRun(ctx, time.Time{})
+	assertEqual(t, len(controllerStarted(first)), 0)
+	assertIsNotNone(t, ctx.Store.Load().Obj("suggest").Get("idle_since"))
+	h.gh.AddIssue(12, fakes.Issue{Title: "Make the rules v2", Labels: []string{config.LabelBuild}})
+	testsupport.ClockOf(ctx).At = testsupport.Night.Add(10 * time.Minute)
+	second := controllerStarted(sweep.NightRun(ctx, time.Time{}))
+	assertTrue(t, controllerAny(second, "started build #12"), "the build starts")
+	assertTrue(t, controllerAny(second, "started suggest"), "a survey starts beside it")
+}
+
 func TestSweep_QueuedWorkForAFreeLaneStopsTheSurveyClock(t *testing.T) {
 	w := newSweepBase(t)
 	w.everyAccount()
