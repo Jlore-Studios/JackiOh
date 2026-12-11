@@ -23175,6 +23175,13 @@
     "6567": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T16:32:10Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Hard rule 2 (the AI's decisions or search) does not hold: the change only asserts sweep constants in crates/ai/tests, changing no decision or search code, and no other hard line holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
