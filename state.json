@@ -19593,6 +19593,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6496": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -44454,13 +44457,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-01T23:23:15Z",
-        "number": 5647,
-        "title": "Patch: after a Glitch seat swap, the practice AI's answer to your emote shows on its own hero, and both emote mutes silence it",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-02T02:58:41Z",
         "number": 5654,
         "reason": "The sweep picks its cards by a hand-kept verb list, the same kind of list it faults in crates/engine/tests/rules/immutable.rs:340, so a verb added or missed without the guard (both bugs it cites) gets past it unless someone remembers to list that verb; once suggestion 1 lands, every verb on its list already has the guard (buff.rs:72/192/244/266/558, turn_buff.rs:37/113, tune.rs:1355, secret_grant",
@@ -45884,6 +45880,13 @@
         "at": "2026-12-11T08:43:17Z",
         "number": 6495,
         "title": "Patch: the beam keeps a Laser Drill's and an Above Sky Hangar's line for its Activate's use, as it does a Starpiece Assembler's",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T08:43:23Z",
+        "number": 6496,
+        "title": "Patch: the shadow-ban sweep counts each card's Activate uses beside its plays, and how many of its plays it used the turn they landed",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
