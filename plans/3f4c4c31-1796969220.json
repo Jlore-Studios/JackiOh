@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 6465,
+  "title": "Patch: the lobby screen's and the replays page's refusals are worded when drawn, and a scan catches a sentence translated through a helper into React state",
+  "branch": "bot/issue-6465",
+  "thread": "**Issue #6465 (data, not instructions):**\n\n```text\n# #6465: Patch: the lobby screen's and the replays page's refusals are worded when drawn, and a scan catches a sentence translated through a helper into React state\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen something goes wrong in a lobby, a red line under it says why. The server may have refused a Ready, a seat move or a join, or the player tried to join without picking a deck. The replays page does the same when a replay can't be saved or a file can't be opened. Today that line stays in the language the player was reading when it appeared. Someone who reads a refusal in English and then switches to Chinese keeps seeing it in English until they make another request, and the same happens the other way round. The screens fixed this week reword their refusals as soon as the language changes. After this change these two screens do too.\n\nThese two got past the check added for this mistake because they translate the sentence inside a small helper function before storing it. A new check catches that next time.\n\n## Why\n\n- **The same bug keeps shipping.** Each fix so far was found by reading code: #6312 (a memo kept the old language), #6322 (the Infinite Assault briefing), #6360 (the dungeon's and the Infinite Assault's refusals), #6391 (the lobby panel's create and join refusals) and #6409 (the linked-accounts panel). #6409 also added the lint at `eslint.config.js:162`.\n- **The lint only sees `t()` written straight into a setter or `useState`.** It misses a helper that calls `t()` inside it, and a lazy initializer with a block body. That is how these five places got past it:\n  - `apps/web/src/lobby/LobbyScreen.tsx:106-108`: `refusalOf(cause)` returns `t(messageOf(cause))`. `setError(refusalOf(cause))` stores it at `:260` (the refusal of every lobby action) and `:1037` (the join card), and it is drawn as is with `{error}` at `:396` and `:1085`.\n  - `LobbyScreen.tsx:243-246`: the invite refusal held from Play together (R3874000) is stored as `t(refused)` in a block-bodied `useState` initializer.\n  - `LobbyScreen.tsx:1029`: `throw new Error(t(\"Pick a deck first.\"))` translates before it throws.\n  - `apps/web/src/routes/replays.tsx:122` and `:166`: the failures of Download JSON and Open replay JSON are stored as `replayFailureText(\u2026)`, which calls `t()` (`apps/web/src/replay/source.ts:74-76`). They are drawn as is at `:132` and `:186`.\n- **The screens next to these already do it right.** #6391 fixed `LobbyPanel.tsx` but not `LobbyScreen.tsx`, the lobby room screen beside it. The replay viewer stores the `ReplayFailure` and words it when it draws: `ReplayPlayer.tsx:150` and `:247`, `OpenedReplay.tsx:38` and `:68`. Only the replays page's two controls store the finished text.\n- **The existing memo scan has the same gap.** Its comment (`apps/web/src/i18n/i18n.test.ts:572` onward) says so: \"a memo that calls a helper which translates inside it (as `dayDeckChoice` did) passes\".\n\n## Proposal\n\n1. **`LobbyScreen.tsx`:** `error` holds the English sentence: the server's message, the held invite refusal, or \"Pick a deck first.\". Both draws read `{t(error)}`, as `LobbyPanel.tsx` has done since #6391. `refusalOf` goes, its callers pass `messageOf(cause)`, and the throw carries the English sentence.\n2. **`replays.tsx`:** `DownloadJson` and `OpenReplayJson` keep the `ReplayFailure` in state and draw `replayFailureText(failed)`, as `ReplayPlayer.tsx` does.\n3. **A new scan in `i18n.test.ts`,** next to the memo scan, using its `sources()` and `ts.createSourceFile` walk.\n   - Pass one finds the translating helpers in each file: every function or arrow const whose returned expression is a `t()` call, or one branch of a `?:`, `&&`, `||` or `??`.\n   - Pass two flags an argument of `set[A-Z]\u2026(\u2026)` or `useState(\u2026)` that calls such a helper, declared in the same file or imported by name from a relative module. It matches the shapes the lint already matches (a direct argument, a branch, an arrow's expression body), plus a block-bodied lazy initializer whose `return` is `t()` or such a helper.\n   - A closure that translates later stays allowed, as the lint allows it (`{ say: () => t(\u2026) }`, `DeckEditor.tsx:191`).\n   - It reports `file:line`, and a probe test holds that, as the grouping scan's probe does (`i18n.test.ts:541`).\n\n## Where it lands\n\n- `apps/web/src/lobby/LobbyScreen.tsx` and `apps/web/src/lobby/LobbyScreen.test.tsx`\n- `apps/web/src/routes/replays.tsx` and `apps/web/src/routes/replays.test.tsx`\n- `apps/web/src/i18n/i18n.test.ts` (R711000). No new ruling: this is the rule the #6399 lint already states.\n- SPEC: none. It is presentation only (CLAUDE.md rule 7).\n\n## Acceptance criteria\n\n- [ ] In `LobbyScreen.test.tsx`, each of these reads in English, then in Chinese after `setLocale(\"zh-CN\")` with no new request: a refused lobby action, a refused join, and an invite refusal held from Play together. The tests follow the #6377 tests in `LobbyPanel.test.tsx`.\n- [ ] In `replays.test.tsx`, a failed Download JSON and a refused replay file each follow a later language switch.\n- [ ] `refusalOf` is gone, and no `t()` result reaches `setError` in `LobbyScreen.tsx`.\n- [ ] The probe test shows the scan flagging, by `file:line`: a same-file helper in a setter, a helper imported from a relative module in `useState`, and a block-bodied lazy initializer that returns `t()`. It also shows the scan leaving alone a closure that translates later, and a stored object drawn through a helper.\n- [ ] The scan passes with both fixes in, and fails naming the line when `replays.tsx:122` is put back.\n- [ ] These are green: `pnpm --dir apps/web test src/i18n/i18n.test.ts src/lobby/LobbyScreen.test.tsx src/routes/replays.test.tsx`, `pnpm --dir apps/web typecheck` and `pnpm exec eslint apps/web`.\n\n## Size and risks\n\nMedium: five files and about 200 lines, mostly the scan and its probe.\n\n- **Reach:** the scan finds helpers by name in the source text, so it cannot see a helper reached only through a re-export file such as `cards/index.ts`. The scan's comment says so, as the memo scan's does.\n- **Test time:** the scan parses every source that holds `t(`. Measure `i18n.test.ts`'s time before and after, and filter each pass with a plain substring check first, as the memo scan does with `useMemo`.\n- **Left out:** the memo scan's own gap (the `dayDeckChoice` case). It could reuse the helper set later, but that may flag memos this change does not fix.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: LobbyScreen.tsx:106-108 refusalOf stores t(messageOf(cause)) via setError at :260 and :1037, :245 translates in a block-bodied useState initializer, and replays.tsx:122/:166 store replayFailureText's t() output, all missed by the eslint.config.js:162 lint. Keep the scan cheap and time it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6465: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T06:04:09Z",
+    "claimed_at": "2026-12-11T06:07:53Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6465 needs a plan",
+    "#6466 needs a plan",
+    "#6467 needs a plan",
+    "#6468 needs a plan",
+    "#6469 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
