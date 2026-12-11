@@ -751,7 +751,6 @@ fn round_robin(state: &GameState, seat: PlayerId, actions: &[ActionBody]) -> Vec
         }
     }
     for source in &mut sources {
-        // Ways in first-seen order, which the stable sort keeps among equals.
         let mut way_groups: IndexMap<WayKey, Vec<ActionBody>> = IndexMap::new();
         for action in std::mem::take(&mut source.variants) {
             way_groups.entry(way_key(&action)).or_default().push(action);
@@ -830,7 +829,6 @@ fn cap_tribute_sets(state: &GameState, seat: PlayerId, actions: Vec<ActionBody>)
         if sets.len() <= limit {
             continue;
         }
-        // Fewest own cards first; the stable sort keeps ties in order.
         let mut scored = sets;
         scored.sort_by_cached_key(|set| {
             set.iter()
@@ -1241,7 +1239,6 @@ fn in_move_order(
     let mut dead_trades: Vec<ActionBody> = Vec::new();
     // R1853004: Marketplace buys and sales (Credits, no mana); the opponent's are hidden (`observe::redact`).
     let mut market_deals: Vec<ActionBody> = Vec::new();
-    // Tier 4, each with `even_trade`'s value.
     let mut late_attacks: Vec<(ActionBody, Option<f64>)> = Vec::new();
     let mut switches: Vec<ActionBody> = Vec::new();
     let mut ends: Vec<ActionBody> = Vec::new();
@@ -1288,7 +1285,6 @@ fn in_move_order(
         }
     }
 
-    // Each attacker's best even trade (ties: the first) moves up; the rest stay late.
     let mut best: IndexMap<String, (usize, f64)> = IndexMap::new();
     for (at, (action, even)) in late_attacks.iter().enumerate() {
         if let (ActionBody::Attack { attacker_id, .. }, Some(value)) = (action, *even)

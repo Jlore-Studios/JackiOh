@@ -289,13 +289,11 @@ fn trade_and_play(state: &GameState) -> (usize, usize) {
 
 #[test]
 fn r5888008_old_grum_is_dead_in_hand_and_traded_first_until_a_card_of_the_ais_frees_it() {
-    // Its (2) is paid for, but with nothing to vanilla it or make it attack it is dead in hand.
     let state = scene("ai-grum-dead", 3, json!([GRUM, VANILLA]), json!([]), json!([]));
     assert!(dead_in_hand(&state, AI, &grum_of(&state)));
     let (trade, play) = trade_and_play(&state);
     assert!(trade < play, "Old Grum's Trade first: {trade} vs {play}");
-    // A card in hand that vanillas a Unit frees it: alive, its Trade after the plays and its play offered
-    // (R5691021's hold lifted).
+    // R5691021's hold lifted.
     let freed = scene(
         "ai-grum-silence",
         3,
@@ -307,7 +305,6 @@ fn r5888008_old_grum_is_dead_in_hand_and_traded_first_until_a_card_of_the_ais_fr
     let (trade, play) = trade_and_play(&freed);
     assert!(trade > play, "after the plays: {trade} vs {play}");
     assert!(offered(&freed, GRUM));
-    // So does a card of its field that makes its Unit attack, or vanillas one.
     let mutate = scene(
         "ai-grum-mutate",
         3,
