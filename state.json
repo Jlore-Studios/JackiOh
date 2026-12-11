@@ -18660,6 +18660,13 @@
     "6481": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T07:29:33Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "Rule 5 and rules 1-4 do not hold: it is a one-line web-only call-site change in FilterBar.tsx plus a test, with no engine, AI, cross-crate, migration or size concern."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
