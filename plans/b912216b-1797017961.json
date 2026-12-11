@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6601,
+  "title": "Patch: the deck editor keeps its card win rates across deck switches, and re-picking the shown portrait adds no Undo step or save",
+  "branch": "bot/issue-6601",
+  "thread": "**Issue #6601 (data, not instructions):**\n\n```text\n# #6601: Patch: the deck editor keeps its card win rates across deck switches, and re-picking the shown portrait adds no Undo step or save\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo small deck builder slips.\n\n**Win rates reload on every deck switch.** A player who sorts the card pool by Win % sees it fall back to cost order under 'Loading win rates\u2026' each time they open another deck, then re-sort. After 45 seconds on one deck, opening the next downloads every card's statistics again.\n\n**Re-picking the shown portrait counts as an edit.** Every new deck has no portrait picked and shows Mr. Vanilla. If the player opens the portrait menu and taps Mr. Vanilla again, Undo turns on, the deck reads 'not saved yet', and a save is sent, though nothing changed. The Undo that follows changes nothing on screen.\n\nAfter this, the win rates load once per visit to the deck builder, and tapping the portrait already shown just closes the menu.\n\n## Why\n\n**Win rates:**\n- `DeckWorkshop.tsx:595` keys `DeckEditor` by deck id, and the editor calls `useCardWinRates` (`DeckEditor.tsx:155`). The hook's `rates` state starts at null on every mount (`useCardWinRates.ts:27`), so its status reads `loading` (`:66`). `CardBrowser.tsx:85-94` then shows the cost-order notice until the fetch answers.\n- The hook's own doc says the rates are 'fetched the first time the pool is sorted by it and kept from then on' (`useCardWinRates.ts:21-24`).\n- The fetch is a cached read (`net/api.ts:1963`, `:305-312`) that stays fresh for `READ_CACHE_FRESH_MS = 45_000` (`net/readCache.ts:16`). After that, a deck switch is a network read again.\n- Keeping the sort across deck switches is intended (`DeckWorkshop.tsx:463`).\n\n**Portrait:**\n- A new deck stores `portrait: null` (`sync.ts:951`), which shows as `vanilla` (`DeckEditor.tsx:299`, `portraitOrDefault`, R641).\n- The picker reports any tile pressed, the selected one included (`emotes/PortraitPicker.tsx:166-170`).\n- `recorded` compares the raw values, so null against 'vanilla' becomes an Undo step (`history.ts:39-44`). `updateDeck` sees a different portrait and saves (`sync.ts:969`, `:981`).\n- No test re-picks the shown default; `DeckWorkshop.test.tsx:1378` picks a different portrait.\n\n## Proposal\n\n1. Call `useCardWinRates(sort.key)` in `DeckWorkshop`, which owns the sort and outlives deck switches, and pass `winRates` to `DeckEditor` as a prop. The Almanac's own call is left alone.\n2. When the tile pressed is the one shown (`id === portrait`), the portrait picker closes without reporting a pick.\n\n## Where it lands\n\n`apps/web/src/game/deckbuilder/DeckWorkshop.tsx`, `apps/web/src/game/deckbuilder/DeckEditor.tsx`, `apps/web/src/emotes/PortraitPicker.tsx`, and their tests.\n\n## Acceptance criteria\n\n- [ ] With the Win % sort, a test opens deck A, waits for the rates, then opens deck B. Deck B's first render shows no win-rate notice and the pool in win-rate order, and `getCardStats` was called once across both decks.\n- [ ] On a deck with a null portrait, a test opens the picker and presses Mr. Vanilla. The menu closes, Undo stays disabled, and no save is scheduled.\n- [ ] Picking a different portrait still records one step and saves (existing tests).\n\n## Size and risks\n\nSmall: one hook moved up a component, one guard, and two or three tests. Tests that render `DeckEditor` on its own will need the new prop; a default value keeps them working.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: DeckEditor is keyed by deck id (DeckWorkshop.tsx:595) and calls useCardWinRates (DeckEditor.tsx:155), whose rates start null on each mount (useCardWinRates.ts:27). The picker reports a tap on the tile already selected (PortraitPicker.tsx:166), and null vs vanilla counts as a change (history.ts:39-44), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6601: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T19:23:54Z",
+    "claimed_at": "2026-12-11T19:40:13Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6533 is held for `claude-8` until 14:20 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
