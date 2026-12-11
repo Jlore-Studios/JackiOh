@@ -42856,12 +42856,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6477": {
-        "at": "2026-12-11T06:44:10Z",
-        "why": "Confirmed on main: discard_cast.rs:17 is the only bare unit-room gate while the other first_free_zone sites sit in non-GIGA else-branches like play_steps.rs:1245-1249 and scorer.rs:160-171 stays single-zone per R5966000, and the scan follows the acceptance.rs planted-test pattern at tiny later cost"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-10T08:23:14Z",
       "2026-12-10T08:23:14Z",
@@ -42924,7 +42919,8 @@
       "2026-12-11T06:24:33Z",
       "2026-12-11T06:43:19Z",
       "2026-12-11T06:43:19Z",
-      "2026-12-11T06:43:19Z"
+      "2026-12-11T06:43:19Z",
+      "2026-12-11T06:44:13Z"
     ],
     "decided": [
       {
