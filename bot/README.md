@@ -1824,10 +1824,9 @@ opens, each unless its last is still open, two issues that hand cleanup to a bot
 `person merges`): `Architecture: weekly hygiene, dead files and archives, <date>` (`bot:build`, #3676)
 and `…, agent instructions, <date>` (`squishy:build`). The second carries a digest of Anthropic's
 guidance the workflow's model reads (on `CLAUDE_CODE_OAUTH_TOKEN`), and leaves the skills to a third
-issue. Squishy alone may change `.claude/skills/` (`!.claude/skills/` in `.squishy/config.json`, read
-by `git.Matches`; #3676), but Claude Code's own guard on `.claude/` refused that write the one time a
-bot's run tried it (#5674, #5782), and whether the exception stays is the owner's call (#6044). The
-third, `…, skills, <date>`, labelled `human` and `difficulty:medium` so no bot plans it, carries a table a person judges by: each
+issue. Neither bot may change `.claude/`, the skills included: Claude Code's own guard on `.claude/`
+refused that write the one time a bot's run tried it (#5674, #5782), so the owner took Squishy's
+exception out (#6044, reversing #3676) and the harness says no first. The third, `…, skills, <date>`, labelled `human` and `difficulty:medium` so no bot plans it, carries a table a person judges by: each
 skill's files, bytes and lines, its lines no commit touched for 60 days (`SETTLED_DAYS`), the files
 that cite it and the description that loads it (`branches.py skills`, #6044). `go/tests/skills_test.go`
 holds every skill to Markdown and to frontmatter that grants no tool and adds no hook.
