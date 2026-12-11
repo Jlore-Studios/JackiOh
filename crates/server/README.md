@@ -1685,6 +1685,19 @@ misses the versions already rolled up. A retcon after 0107 renames both tables' 
 co-played record ids (`crates/tools/src/retcon.rs`). `tests/sql/61_card_rollups.sql` holds the upserts'
 additions, the checks and a re-apply.
 
+Migration 0112 only adds an index (#6466), and `pg_trgm` in the `extensions` schema when the database has
+none (an existing `pg_trgm` stays where it is; the index looks its operator class up). A search of
+`GET /api/stats/players` (R1436) is its own statement, `PLAYER_STATS_SEARCH_PUBLIC_SQL`, matching
+`username_key || coalesce('#' || username_tag, '')` by a `like` whose `\`, `%` and `_` are escaped
+(`like_substring`), so it holds the same rows `position()` did; `profiles_username_search_trgm_idx`, a GIN
+trigram index keyed on that expression as the statement spells it, answers it, where `position()` walked
+0098's index row by row until the page filled. The page with no term is the other statement,
+`PLAYER_STATS_LIST_PUBLIC_SQL`, and still walks 0098's index; neither is a `$1 is null or …` catch-all,
+whose generic plan neither index serves (R5369000). The index serves a role that bypasses RLS, as
+`service_role` does: `like` is not leakproof, so under an RLS policy Postgres filters `profiles` first.
+`tests/store/player_stats_plans.rs` plans both statements generically and CHECK 26 with sequential scans
+off; a change to the searched expression needs a migration that rebuilds the index.
+
 ## Tests
 
 ```
