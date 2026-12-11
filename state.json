@@ -43324,24 +43324,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6483": {
-        "at": "2026-12-11T07:07:10Z",
-        "why": "Confirmed: every bar is BAR_WIDTH (24 px) wide (Chart.tsx:12, :58-60) while step is WIDTH/rows.length (:22), only 4 px at 90 rows, so bars overlap and the per-rect hover (:62-64) reads a later day. A small fix to a dashboard only the maintainer sees."
-      },
-      "6484": {
-        "at": "2026-12-11T07:07:12Z",
-        "why": "Confirmed: the awake 200 sets only Cache-Control (apps/edge/src/index.ts:461-462) while the Worker's other own answers call withSecurityHeaders (routing.ts:343), and its 405 (index.ts:460) sends no Allow header. A three-line fix; #6423's CORS work is a separate change in the same file."
-      },
-      "6485": {
-        "at": "2026-12-11T07:07:15Z",
-        "why": "Confirmed: fallback.rs:25 redeclares config.rs:1872's MS_PER_HOUR, quests.rs:279 writes 60 * 60, names/mod.rs:170,178 restate list entries, and stats.rs:3436 has a second PERCENT. A scan of the five config crates finds just those two redeclarations, so the new check starts green and costs later changes little."
-      },
-      "6486": {
-        "at": "2026-12-11T07:07:18Z",
-        "why": "Confirmed: versions.ts:186-460 copies cosmetics.rs's level_of_pick, levels_below and worn_level by hand, nothing in apps/web reads the Rust's answers, and versions.test.ts checks only hand-written ids. A cheap guard; keep the table a few hundred rows, through the cargo test that already writes cosmetics.ts."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-10T08:23:14Z",
       "2026-12-10T08:23:14Z",
@@ -43408,7 +43391,11 @@
       "2026-12-11T06:44:13Z",
       "2026-12-11T07:06:13Z",
       "2026-12-11T07:06:13Z",
-      "2026-12-11T07:06:13Z"
+      "2026-12-11T07:06:13Z",
+      "2026-12-11T07:07:20Z",
+      "2026-12-11T07:07:20Z",
+      "2026-12-11T07:07:20Z",
+      "2026-12-11T07:07:20Z"
     ],
     "decided": [
       {
