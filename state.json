@@ -26030,19 +26030,17 @@
     "what": "review #6612 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-11T20:25:07Z",
+    "at": "2026-12-11T20:43:52Z",
     "notes": [
-      "delivered plan #6603 on muse-3 (run 48867019831): planned",
-      "delivered review #6607 on muse-4 (run 48866658901): approved",
-      "delivered build #6574 on claude-6 (run 48864392818): built",
-      "delivered build #6592 on claude-1 (run 48856353773): blocked",
-      "started review #6610 on claude-6 (run 48869605749)",
-      "started plan #6611 on claude-1 (run 48869841671)",
-      "started revise #6593 on muse-3 (run 48870037610)",
-      "started plan #6604 on muse-4 (run 48870220221)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6602 behind #6359 and #6370 (being built now) (`crates/server/tests/store/contract.rs`), until 15:58 at most; #6603 behind #6359, #6370 (being built now), #6589 (being built now) and #6596 (`crates/tools/tests/acceptance.rs`, `crates/server/src/config.rs`, `crates/server/src/api/replays.rs`), until 16:31 at most",
-      "#6611: typed it Bug",
-      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (61 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#6557: `rust (test tools, wasm 1/4)`, `rust (test tools, wasm 3/4)` red in CI run 48867494290; stopped the rest of it; the run that holds it, or is queued for it, reads its CI",
+      "CI on #6596: #6596: queued a CI fix",
+      "#6593: approved and green, so its strikes are cleared",
+      "delivered build #6589 on claude-3 (run 48862942443): built",
+      "started review #6612 on claude-3 (run 48873550534)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6602 behind #6359 and #6370 (being built now) (`crates/server/tests/store/contract.rs`), until 15:58 at most; #6603 behind #6359, #6370 (being built now), #6588 (being built now), #6596 and #6612 (`crates/tools/tests/acceptance.rs`, `crates/server/src/config.rs`, `crates/server/src/api/replays.rs`), until 16:31 at most",
+      "#6608: closed, so `bot:merging` is off",
+      "#6607: closed, so `bot:merging` is off",
+      "#6605: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -26748,7 +26746,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T20:25:07Z",
+  "loop_tick": "2026-12-11T20:43:52Z",
   "machine_disk": {
     "issue": null,
     "reading": {
