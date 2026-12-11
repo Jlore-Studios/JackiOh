@@ -19527,11 +19527,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-11T09:07:10Z",
+        "at": "2026-12-11T09:28:14Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "Rule 2 (The AI: its decisions or its search, crates/ai/src/) decides it because the change edits AI_SEARCH.activation_line_def_ids in crates/ai/src/config.rs"
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "Rule 2 (The AI: its decisions or its search, crates/ai/src/): the change adds two ids to AI_SEARCH.activation_line_def_ids in crates/ai/src/config.rs, which changes which lines the beam search keeps"
       },
       "failures": 0,
       "forced": false,
