@@ -1,7 +1,10 @@
-//! C+ #50 Adaptive Growth (SPEC §8.7 row 50, §6.2, §10.4, R58, R70, R195).
+//! C+ #50 Adaptive Growth (SPEC §8.7 row 50, §6.2, §10.4, R58, R70, R195, R386, R4453000, R5113000,
+//! R767000, R6510007).
 //! Cast on draw (§6.2, R58): the counts are read as it resolves (Units on top of their piles). Buffs are
 //! permanent (§10.4 layer 4); −2/−2 lowers max health, so units at 0 die at the state check. Played from a
-//! hand it does the same (R70). `conditionMet` (R195) is the same `fewer` the Cry branches on.
+//! hand it does the same (R70). `conditionMet` (R195) is the same `fewer` the Cry branches on. R6510007:
+//! since issue #6510 either branch also gives the opponent `oppMana` more mana next turn, a `nextTurnMana`
+//! on the enemy as C+ #19.3 Mid Loser's; `script_before_6510` keeps the card without it (R767000).
 
 use jackioh_engine::effects::buff_all_units;
 use jackioh_engine::prelude::*;
@@ -12,49 +15,57 @@ fn fewer(state: &GameState, player: PlayerId) -> bool {
     active_units_of(state, player).len() < active_units_of(state, opponent_of(player)).len()
 }
 
-pub fn script() -> CardScripts {
+/// R6510007: the opponent's mana next turn, after either branch.
+fn opp_mana(ctx: &EffectContext<'_>) -> Effect {
+    next_turn_mana(json_as(
+        json!({ "amount": param(ctx, "oppMana"), "player": "enemy" }),
+    ))
+}
+
+fn growth(gift: bool) -> CardScripts {
     let condition_met: ConditionHook =
         condition_hook(|c| c.zone == ConditionZone::Hand && fewer(c.state, c.controller));
-    let base = Script {
+    let face = move |radiant: bool| Script {
         static_flags: Some(StaticFlags {
             cast_on_draw: Some(true),
             ..StaticFlags::default()
         }),
-        cry: Some(hook(|ctx| {
-            let amount = if fewer(&*ctx.state, ctx.controller) {
-                -param(&*ctx, "debuff")
-            } else {
-                param(&*ctx, "buff")
+        cry: Some(hook(move |ctx| {
+            let behind = fewer(&*ctx.state, ctx.controller);
+            let (amount, side) = match (behind, radiant) {
+                (true, false) => (-param(&*ctx, "debuff"), "both"),
+                (true, true) => (-param(&*ctx, "debuff"), "enemy"),
+                (false, false) => (param(&*ctx, "buff"), "both"),
+                (false, true) => (param(&*ctx, "buff"), "self"),
             };
-            vec![buff_all_units(json_as(json!({ "side": "both", "attack": amount, "health": amount })))]
+            let mut effects = vec![buff_all_units(json_as(
+                json!({ "side": side, "attack": amount, "health": amount }),
+            ))];
+            effects.extend(gift.then(|| opp_mana(&*ctx)));
+            effects
         })),
         condition_met: Some(condition_met.clone()),
         ..Script::default()
     };
-    let radiant = Script {
-        static_flags: Some(StaticFlags {
-            cast_on_draw: Some(true),
-            ..StaticFlags::default()
-        }),
-        cry: Some(hook(|ctx| {
-            if fewer(&*ctx.state, ctx.controller) {
-                let amount = -param(&*ctx, "debuff");
-                return vec![buff_all_units(json_as(
-                    json!({ "side": "enemy", "attack": amount, "health": amount }),
-                ))];
-            }
-            let amount = param(&*ctx, "buff");
-            vec![buff_all_units(json_as(json!({ "side": "self", "attack": amount, "health": amount })))]
-        })),
-        condition_met: base.condition_met.clone(),
-        ..Script::default()
-    };
-    CardScripts { base, radiant }
+    CardScripts {
+        base: face(false),
+        radiant: face(true),
+    }
+}
+
+pub fn script() -> CardScripts {
+    growth(true)
+}
+
+/// R767000: before issue #6510 it gave the opponent no mana; `KEPT_SCRIPTS` replays those games.
+pub fn script_before_6510() -> CardScripts {
+    growth(false)
 }
 
 // C+ #50 Adaptive Growth (SPEC §8.7 row 50, §5, R69).
 #[cfg(test)]
 mod tests {
+    use super::*;
     use crate::testing::*;
 
     const GROWTH: &str = "classicplus-050";
@@ -91,7 +102,13 @@ mod tests {
             assert!(s.events().iter().any(
                 |event| matches!(event, GameEvent::CardPlayed { instance_id, .. } if *instance_id == growth)
             ));
-            assert_eq!(s.hand(PlayerId::P1).iter().filter(|card| card.def_id == FILLER).count(), 2);
+            assert_eq!(
+                s.hand(PlayerId::P1)
+                    .iter()
+                    .filter(|card| card.def_id == FILLER)
+                    .count(),
+                2
+            );
         }
 
         #[test]
@@ -116,11 +133,9 @@ mod tests {
             let token = unit_id(&s, PlayerId::P2, 1);
             s.end_turn();
             s.expect_in_zone(&token, "graveyard");
-            assert!(
-                s.events()
-                    .iter()
-                    .any(|event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == token))
-            );
+            assert!(s.events().iter().any(
+                |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == token)
+            ));
         }
 
         /// R5113000: an Indestructible Unit is Immutable (R4353000), so the −2/−2 passes it by.
@@ -159,7 +174,12 @@ mod tests {
 
             let mut empty = drawn(false, json!([]), json!([]));
             empty.end_turn();
-            assert!(!empty.last_events().iter().any(|event| matches!(event, GameEvent::Buffed { .. })));
+            assert!(
+                !empty
+                    .last_events()
+                    .iter()
+                    .any(|event| matches!(event, GameEvent::Buffed { .. }))
+            );
             empty.expect_in_zone(GROWTH, "graveyard");
         }
 
@@ -211,11 +231,44 @@ mod tests {
         }
 
         #[test]
+        fn r6510007_either_branch_gives_the_opponent_1_mana_next_turn() {
+            let mut fewer = held(false, json!([VANILLA]), json!([VANILLA, VANILLA]));
+            fewer.play(GROWTH, json!({}));
+            assert_eq!(fewer.state().players.p2.mana.next_turn_mod, 1);
+            assert_eq!(fewer.state().players.p1.mana.next_turn_mod, 0);
+
+            let mut drawn = drawn(false, json!([VANILLA]), json!([]));
+            drawn.end_turn();
+            assert_eq!(drawn.state().players.p2.mana.next_turn_mod, 1, "cast on draw too");
+        }
+
+        #[test]
+        fn r386_r6510007_opp_mana_reads_through_param() {
+            let mut s = held(false, json!([VANILLA]), json!([]));
+            set_param(s.card_mut(GROWTH), "oppMana", 2);
+            s.play(GROWTH, json!({}));
+            assert_eq!(s.state().players.p2.mana.next_turn_mod, 2);
+        }
+
+        #[test]
+        fn r767000_r6510007_the_script_kept_before_6510_gives_no_mana() {
+            crate::under_kept(GROWTH, script_before_6510(), || {
+                let mut s = held(false, json!([VANILLA]), json!([]));
+                s.play(GROWTH, json!({}));
+                assert_eq!(s.state().players.p2.mana.next_turn_mod, 0);
+                let mine = unit_id(&s, PlayerId::P1, 1);
+                s.expect_stats(&mine, json!({ "attack": 6, "health": 6 }));
+            });
+        }
+
+        #[test]
         fn r4453000_the_minus_2_minus_2_passes_an_immune_enemy_unit_by() {
             // §6.1: a Spell's "all Units" passes a Unit Immune to Spells by.
             let mut s = held(false, json!([VANILLA]), json!([VANILLA, VANILLA]));
             let warded = unit_id(&s, PlayerId::P2, 1);
-            s.card_mut(warded.as_str()).granted_keywords.push(Keyword::ImmuneToSpells);
+            s.card_mut(warded.as_str())
+                .granted_keywords
+                .push(Keyword::ImmuneToSpells);
             s.play(GROWTH, json!({}));
             s.expect_stats(&warded, json!({ "attack": 4, "health": 4, "maxHealth": 4 }));
             for id in [unit_id(&s, PlayerId::P1, 1), unit_id(&s, PlayerId::P2, 2)] {
@@ -229,7 +282,11 @@ mod tests {
 
         #[test]
         fn fewer_units_only_enemy_units_get_3_3() {
-            let mut s = drawn(true, json!([VANILLA]), json!([VANILLA, { "def": VANILLA, "damage": 1 }]));
+            let mut s = drawn(
+                true,
+                json!([VANILLA]),
+                json!([VANILLA, { "def": VANILLA, "damage": 1 }]),
+            );
             s.end_turn();
             let mine = unit_id(&s, PlayerId::P1, 1);
             s.expect_stats(&mine, json!({ "attack": 4, "health": 4 }));
@@ -246,6 +303,15 @@ mod tests {
             s.expect_stats(&mine, json!({ "attack": 7, "health": 7 }));
             let theirs = unit_id(&s, PlayerId::P2, 1);
             s.expect_stats(&theirs, json!({ "attack": 4, "health": 4 }));
+        }
+
+        #[test]
+        fn r6510007_radiant_either_branch_gives_the_opponent_1_mana_next_turn() {
+            for theirs in [json!([VANILLA, VANILLA]), json!([])] {
+                let mut s = held(true, json!([VANILLA]), theirs);
+                s.play(GROWTH, json!({}));
+                assert_eq!(s.state().players.p2.mana.next_turn_mod, 1);
+            }
         }
 
         #[test]
