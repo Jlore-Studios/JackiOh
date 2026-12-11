@@ -1,6 +1,7 @@
 // Pre-flight for e2e/fixtures/decks/*.json: the checks the engine's `validateDeck` would make
 // (SPEC §9.4 L2/L3/L6, DECK_SIZE and LIBRARY_CAP read off the engine's generated config,
-// MAX_COPIES = 1, no Token cards), run without a browser or a built client so a bad fixture is
+// MAX_COPIES = 1, no Token cards, no card only a rule makes: RULE_MADE_DEF_IDS, read off the same
+// generated config, R674/R1857001), run without a browser or a built client so a bad fixture is
 // caught before the suite ever starts. e2e's `typecheck` runs it too, so CI's web job does on every
 // pull request it runs for (#2049).
 //
@@ -10,13 +11,14 @@
 // LIBRARY_CAP (R184) and an optional positive heroHealth (R290) — and L2 is then its deckSize.
 //
 //   pnpm --dir e2e check:fixtures
+//   node e2e/scripts/check-fixtures.mjs [decks-dir]   # a directory of fixtures to check instead
 
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
 const here = path.dirname(new URL(import.meta.url).pathname);
-const decksDir = path.join(here, "..", "fixtures", "decks");
+const decksDir = process.argv[2] === undefined ? path.join(here, "..", "fixtures", "decks") : path.resolve(process.argv[2]);
 const catalogPath = path.join(here, "..", "..", "crates", "cards", "catalog.json");
 const engineConfigPath = path.join(here, "..", "..", "apps", "web", "src", "wire", "engineConfig.ts");
 
@@ -35,11 +37,29 @@ function engineConstant(name) {
   return value;
 }
 
+/** A generated `readonly string[]` constant, read like `engineConstant`; an empty list fails too. */
+function engineStringList(name) {
+  const line = new RegExp(`^export const ${name}: readonly string\\[\\] = (\\[.*\\]);$`, "m").exec(engineConfig)?.[1];
+  let value;
+  try {
+    value = line === undefined ? undefined : JSON.parse(line);
+  } catch {
+    value = undefined;
+  }
+  if (!Array.isArray(value) || value.length === 0 || !value.every((item) => typeof item === "string")) {
+    console.error(`no "export const ${name}: readonly string[] = [...];" line in ${engineConfigPath}`);
+    process.exit(1);
+  }
+  return value;
+}
+
 /** §2.6 L2. */
 const DECK_SIZE = engineConstant("DECK_SIZE");
 /** R80: a library holds at most this many cards, so no handicap deck is larger (R184). */
 const LIBRARY_CAP = engineConstant("LIBRARY_CAP");
-const HANDICAP_FIELDS = ["deckSize", "manaBonus", "manaCap", "extraOpeningCards", "extraDrawsPerTurn"];
+/** R674/R1857001: the cards only a rule makes, which no deck holds. */
+const RULE_MADE_DEF_IDS = engineStringList("RULE_MADE_DEF_IDS");
+const HANDICAP_FIELDS =["deckSize", "manaBonus", "manaCap", "extraOpeningCards", "extraDrawsPerTurn"];
 
 const isCount = (value) => Number.isInteger(value) && value >= 0;
 
@@ -129,6 +149,8 @@ for (const file of files) {
     }
     if (def.token === true || (def.tags ?? []).includes("Token")) {
       problems.push(`${where}: "${card}" (${def.name}) is a Token card (L3)`);
+    } else if (RULE_MADE_DEF_IDS.includes(card)) {
+      problems.push(`${where}: "${card}" (${def.name}) is made only by a rule and no deck holds it (L3, R674, R1857001)`);
     }
   }
 }
