@@ -47868,7 +47868,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6573": {
+        "at": "2026-12-11T15:52:53Z",
+        "why": "Confirmed: LooksScreen.tsx:68 says 'Collect {count} copies' while MAX_COPIES is 1 (config.rs:28), CraftEditor.tsx:98/110 print '{lines} lines', stats.tsx:3068/3088/3111 '({games} games)' and DayScreen.tsx:133 '{count} boosts'. Coordinate the stats lines with open #6413."
+      }
+    },
     "auto_approved": [
       "2026-12-10T19:06:30Z",
       "2026-12-10T19:20:34Z",
