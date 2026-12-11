@@ -1,5 +1,6 @@
 [
 {"day":"2026-12-10","site":"account","usage_dollars":10.75},
 {"day":"2026-12-10","site":"production","database_mb":2866},
-{"day":"2026-12-10","site":"staging","database_mb":2871}
+{"day":"2026-12-10","site":"staging","database_mb":2871},
+{"day":"2026-12-11","site":"account","usage_dollars":11.48}
 ]
