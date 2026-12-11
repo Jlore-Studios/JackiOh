@@ -17584,6 +17584,8 @@
       }
     },
     "6461": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T03:12:02Z",
@@ -17597,8 +17599,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -n \\\"KY_COMPETITION\\\\|mod tests\\\\|^use \\\" crates/ai/src/config.rs | head -50\"}\n- Bash: {\"command\": \"sed -n 1560,1590p crates/ai/src/config.rs; tail -15 crates/ai/src/config.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\nassert s.endswith(\\\" }\\\\n}\\\\n\\\")\\ns=s[:-2]+'''\\n /// The streak a simulation plans for a quiz sequence at accuracy `p`: \u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6442/0e89044d-05f3-4270-a63e-ead40d1db784/tasks/bdn0azdac.output; do sleep 5; done; tail -8 /tmp/\u2026\n- said: Passes, and fmt is clean. Now the failure proof (scratch edits), then clippy and spec check.\n- Bash: {\"command\": \"f=crates/ai/src/config.rs\\nsed -i 's/^pub const AI_KY_COMPETITION_ACCURACY: f64 = 0.85;/pub const AI_KY_COMPETITION_ACCURACY: f64 = 0.90;/' $f\\ncargo test -p jackioh-ai --lib ky_competit\u2026\n- said: Both scratch edits fail the test and are reverted (diff is 23 test-only insertions). Now the full checks.\n- Bash: {\"command\": \"cargo fmt --check && cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -3; cargo test -p jackioh-ai 2>&1 | grep -E \\\"test result|FAILED\\\"; cargo jackioh spec check 2>&1\u2026\n- Bash: {\"command\": \"until grep -q \\\"patches\\\\|ok\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6442/0e89044d-05f3-4270-a63e-ead40d1db784/tasks/b5yrdqjb2.output && [ -n \\\"$(pgrep -f b5yrdqjb2)\u2026\n- Bash: {\"command\": \"pkill -f \\\"until grep\\\" ; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6442/0e89044d-05f3-4270-a63e-ead40d1db784/tasks/b5yrdqjb2.output; pgrep -a cargo | head\"}\n- tool error: Exit code 144\n- said: My pkill killed my own shell. Rerun the checks cleanly, one at a time.\n- Bash: {\"command\": \"cargo fmt --check && echo FMT_OK; cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -3\", \"timeout\": 600000, \"run_in_background\": true}\n- Monitor: {\"command\": \"tail -f /tmp/claude-1001/-home-runner-work--temp-work-item-6442/0e89044d-05f3-4270-a63e-ead40d1db784/tasks/b06up0p8h.output\", \"description\": \"clippy output\"}\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-6442/0e89044d-05f3-4270-a63e-ead40d1db784/tasks/b06up0p8h.output; for i in $(seq 1 55); do grep -qE \\\"Finished|error|warning\\\" $f && \u2026\n- said: Clippy and fmt are clean. Now the crate tests and the spec/patches checks.\n- Bash: {\"command\": \"(cargo test -p jackioh-ai 2>&1 | grep -E \\\"test result|FAILED|error\\\"; cargo jackioh spec check 2>&1 | tail -3; cargo jackioh patches check 2>&1 | tail -3; echo ALLDONE) > /tmp/b6442.out\u2026\n- Bash: {\"command\": \"for i in $(seq 1 56); do grep -q ALLDONE /tmp/b6442.out && break; sleep 10; done; cat /tmp/b6442.out\", \"timeout\": 590000}\n- Bash: {\"command\": \"for i in $(seq 1 56); do grep -q ALLDONE /tmp/b6442.out && break; sleep 10; done; tail -8 /tmp/b6442.out; git status --short\", \"timeout\": 590000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's KY answer-streak constants are pinned to their accuracies\"} --> I added a test that pins the AI's two K\u014dan Yards (KY) answer-streak constants to their accuracies. It touches only the existing `mod tests` in `crates/ai/src/config.rs`, with 23 ad\u2026"
       },
       "issue": 6442,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T04:14:26Z",
         "from_run": "48703996014",
         "gates": [
           {
@@ -17712,7 +17717,11 @@
         "source": "build",
         "until": "2026-12-11T04:42:41Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-11T04:12:41Z",
+      "run_id": "pending:365437a0-1796962403",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16486371052,
@@ -17730,6 +17739,9 @@
         "provider": "claude-6",
         "run": "48703996014"
       },
+      "started_at": "2026-12-11T04:14:26Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -17743,9 +17755,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T03:52:12Z",
+    "at": "2026-12-11T04:14:26Z",
     "url": "",
-    "what": "plan #6369 on claude-7"
+    "what": "review #6461 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-11T03:59:57Z",
