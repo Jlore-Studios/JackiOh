@@ -24456,10 +24456,13 @@
           6589
         ],
         "ends": "2026-12-11T20:35:08Z",
+        "lifted": true,
+        "lifted_at": "2026-12-11T20:35:12Z",
         "paths": [
           "crates/tools/tests/acceptance.rs"
         ],
-        "since": "2026-12-11T18:35:08Z"
+        "since": "2026-12-11T18:35:08Z",
+        "why": "it waited 120 minutes behind #6589 and #6596, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
