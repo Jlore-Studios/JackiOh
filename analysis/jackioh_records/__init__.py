@@ -13,8 +13,9 @@ the Rust's figures for the same files).
 
 `load_sweep` reads a shadow-ban sweep's pass-1 lines (`cargo jackioh sweep --json`), `load_sweep_pass2` its
 pass-2 lines (`--pass2`, the pass that bans), `load_sweep_suspects` the suspect games those pass-2 lines
-name and `load_generations` the AI's generations
-(`crates/ai/generation.json` and `training/history/*.jsonl`); none is a record file.
+name, `load_generations` the AI's generations (`crates/ai/generation.json` and `training/history/*.jsonl`)
+and `load_duos_gate` the Duos gate's games and their AI team's decisions (`cargo jackioh gate --duos`,
+R6382000); none is a record file.
 
 Only the fields named below are read; a field a record grows later is ignored. A record id is unique among
 records (R376), so `load` refuses a second record with an id it has read: files that overlap are the caller's
@@ -35,11 +36,13 @@ import pandas as pd
 __all__ = [
     "BREAKDOWNS",
     "CATALOG_PATH",
+    "DuosGate",
     "Records",
     "ai_sweep",
     "card_stats",
     "load",
     "load_catalog",
+    "load_duos_gate",
     "load_generations",
     "load_sweep",
     "load_sweep_pass2",
@@ -274,6 +277,9 @@ SWEEP_COLUMNS = {
     "losing_plays": "int64",
     "flags": "object",
     "unswept": "bool",
+    "first_failure_seed": "str",
+    "first_failure_seat": "str",
+    "first_failure_message": "str",
 }
 
 
@@ -282,6 +288,7 @@ def _sweep_row(line: dict) -> dict:
     face = line.get("face", "base")
     if face not in SWEEP_FACES:
         raise ValueError(f"face {face!r}")
+    seed, seat, message = _pass2_failure(line.get("firstFailure"))
     return {
         "card": line["defId"],
         "tier": line["tier"],
@@ -307,6 +314,9 @@ def _sweep_row(line: dict) -> dict:
         "losing_plays": line.get("losingPlays", 0),
         "flags": list(line["flags"]),
         "unswept": line["unswept"],
+        "first_failure_seed": seed,
+        "first_failure_seat": seat,
+        "first_failure_message": message,
     }
 
 
@@ -318,8 +328,11 @@ def load_sweep(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
     R2425000; 0 for a line that predates it), plays, errors, timeouts, raw_timeouts, eval_delta_sum,
     eval_delta_count, eval_delta_mean (NaN with no plays), losing_plays (the plays on which the AI lost the
     game, `selfKill`'s count; 0 for a line that predates it), flags (a list of `error`, `timeout`,
-    `neverPlayed`, `selfHarm` and `selfKill`, as the sweep wrote them) and unswept (never once affordable in
-    hand: no evidence either way). `timeouts` is what flags a card (after the sweep re-timed each slow
+    `neverPlayed`, `selfHarm` and `selfKill`, as the sweep wrote them), unswept (never once affordable in
+    hand: no evidence either way) and, for display only, first_failure_seed, first_failure_seat and
+    first_failure_message (the line's first game that erred, else its first that timed out, and its first
+    error's seat and message; "" where it has none, and in an older slice: no flag reads them).
+    `timeouts` is what flags a card (after the sweep re-timed each slow
     decision, R977000); `raw_timeouts` is the slow decisions before that re-timing, shown beside it and read
     by no flag (0 for a line that predates the field). A pass-2 line (`--pass2`'s, which names a `forced`
     card) is skipped, so the files of a whole sweep may be named together. A blank line is skipped; a line
@@ -459,7 +472,7 @@ def _pass2_entry(tier: str, entry: dict) -> tuple[tuple[str, str, str], dict]:
 
 
 def _pass2_failure(failure) -> tuple[str, str, str]:
-    """A pass-2 line's `firstFailure` as (seed, seat, message), each "" when there is none or it has no error."""
+    """A sweep line's `firstFailure` as (seed, seat, message), each "" when there is none or it has no error."""
     if failure is None:
         return ("", "", "")
     if not isinstance(failure, dict):
@@ -769,6 +782,150 @@ def load_generations(repo_root: str | Path) -> pd.DataFrame:
     rows.setdefault(current["generation"], current)
     ordered = [rows[number] for number in sorted(rows)]
     return pd.DataFrame(ordered, columns=list(GENERATION_COLUMNS)).astype(GENERATION_COLUMNS)
+
+
+# What `cargo jackioh gate --duos` writes before each line.
+DUOS_GATE_PREFIX = "[gate duos]"
+
+DUOS_GAMES_COLUMNS = {
+    "seed": "str",
+    "opponent": "str",
+    "subject": "str",
+    "won": "bool",
+    "drawn": "bool",
+    "reason": "str",
+    "actions": "int64",
+    "rejected": "int64",
+    "ai_rejected": "int64",
+    "fallbacks": "int64",
+    "sim_panics": "int64",
+    "decisions_cut": "int64",
+}
+# The 1v1 search's stats (`SearchStats`), NA on a row whose decision the search never answered.
+DUOS_STATS_COLUMNS = {
+    "nodes": "nodes",
+    "determinizations": "determinizations",
+    "lines": "lines",
+    "sim_errors": "simErrors",
+    "replied": "replied",
+    "worlds_scored": "worldsScored",
+    "replays_cut": "replaysCut",
+}
+DUOS_DECISIONS_COLUMNS = {
+    "seed": "str",
+    "at": "int64",
+    "seat": "str",
+    "sent": "str",
+    "pass_card": "str",
+    "decided": "str",
+    "reason": "str",
+    "fallback": "bool",
+    "sim_panics": "int64",
+    **{column: "Int64" for column in DUOS_STATS_COLUMNS},
+    "stopped_by": "str",
+    "score": "float64",
+    "body": "object",
+    "action": "object",
+}
+
+
+@dataclass(frozen=True)
+class DuosGate:
+    """The Duos gate's games and its AI team's decisions (R6382000). `seed` joins `decisions` to `games`."""
+
+    games: pd.DataFrame
+    decisions: pd.DataFrame
+
+
+def _duos_game_row(line: dict) -> dict:
+    return {
+        "seed": line["seed"],
+        "opponent": line["opponent"],
+        "subject": line["subject"],
+        "won": line["won"],
+        "drawn": line["drawn"],
+        "reason": line["reason"] or "",
+        "actions": line["actions"],
+        "rejected": line["rejected"],
+        "ai_rejected": line["aiRejected"],
+        "fallbacks": line["fallbacks"],
+        "sim_panics": line["simPanics"],
+        "decisions_cut": line.get("decisionsCut", 0),
+    }
+
+
+def _duos_decision_row(seed: str, row: dict) -> dict:
+    body = row["body"]
+    action = row["action"]
+    stats = row["stats"] or {}
+    score = stats.get("score")
+    duel = body.get("body") if body["kind"] == "duel" else None
+    return {
+        "seed": seed,
+        "at": row["at"],
+        "seat": row["seat"],
+        # A duel action by its `type`, else the Duos body's `kind` (`pass`, `concede`).
+        "sent": duel["type"] if duel is not None else body["kind"],
+        "pass_card": body.get("instanceId", "") if body["kind"] == "pass" else "",
+        "decided": action["type"] if action is not None else "",
+        "reason": row["reason"] or "",
+        "fallback": row["fallback"],
+        "sim_panics": row["simPanics"],
+        **{column: stats.get(name) for column, name in DUOS_STATS_COLUMNS.items()},
+        "stopped_by": stats.get("stoppedBy") or "",
+        "score": float("nan") if score is None else score,
+        "body": body,
+        "action": action,
+    }
+
+
+def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
+    """The Duos gate's game lines (`cargo jackioh gate --duos`'s output, R6382000) as two tables.
+
+    `games` is one row per game: seed, opponent (`random` or `greedy`), subject (the AI team, `A` or `B`), won,
+    drawn, reason ("" for a game that never ended), actions, rejected, ai_rejected, fallbacks, sim_panics and
+    decisions_cut (the AI team's decisions past the cap its line leaves out; 0 for a line that predates it).
+    `decisions` is one row per AI-team decision a line keeps: seed, at (the game's action number), seat, sent
+    (the duel action's `type`, else the Duos body's `kind`), pass_card (the passed instance id, else ""),
+    decided (the 1v1 decision's action `type`, "" when it answered nothing), reason ("" likewise), fallback,
+    sim_panics, the search's nodes, determinizations, lines, sim_errors, replied, worlds_scored and
+    replays_cut (NA when the search answered nothing), stopped_by ("" likewise), score (NaN likewise), and
+    body and action as the line wrote them. A line may hold the gate's `[gate duos] ` prefix or not; a blank
+    line and a report line (`games`, no `seed`) are skipped. A line that is not a game, or a seed an earlier
+    line holds, raises a ValueError naming its file and line.
+    """
+    if isinstance(paths, (str, Path)):
+        paths = [paths]
+    games: list[dict] = []
+    decisions: list[dict] = []
+    where: dict[str, str] = {}
+    for path in paths:
+        with open(path, encoding="utf-8") as lines:
+            for number, line in enumerate(lines, start=1):
+                text = line.strip()
+                if text.startswith(DUOS_GATE_PREFIX):
+                    text = text.removeprefix(DUOS_GATE_PREFIX).strip()
+                if not text:
+                    continue
+                here = f"{path}: line {number}"
+                try:
+                    parsed = json.loads(text)
+                    if "games" in parsed and "seed" not in parsed:
+                        continue
+                    game = _duos_game_row(parsed)
+                    rows = [_duos_decision_row(game["seed"], row) for row in parsed.get("decisions", [])]
+                except (AttributeError, KeyError, TypeError, ValueError) as error:
+                    raise ValueError(f"{here}: not a Duos gate game ({error!r})") from error
+                seed = game["seed"]
+                if seed in where:
+                    raise ValueError(f"{here}: game {seed} is also at {where[seed]}")
+                where[seed] = here
+                games.append(game)
+                decisions.extend(rows)
+    return DuosGate(
+        games=_table(games, DUOS_GAMES_COLUMNS),
+        decisions=_table(decisions, DUOS_DECISIONS_COLUMNS),
+    )
 
 
 def _one_of(name: str, value: str | None, allowed: tuple[str, ...]) -> None:

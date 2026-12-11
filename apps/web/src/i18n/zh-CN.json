@@ -1381,6 +1381,7 @@
   "Playing": "行动中",
   "Waiting": "等待中",
   "Disconnected: the AI is playing for them": "已断线：AI 正在代为操作",
+  "Disconnected: the AI plays for them in {time}": "已断线：{time} 后 AI 将代为操作",
   "Your team won": "你的队伍获胜",
   "Your team lost": "你的队伍落败",
   "Both pools ran out together.": "双方的生命池同时耗尽。",

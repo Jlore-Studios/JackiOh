@@ -309,7 +309,7 @@ describe("Holdings and Dev tools", () => {
     await loadedOverview();
     await openTab(user, "account");
     await loadedAccount();
-    expect(screen.getByTestId(testids.walletJlore)).toHaveTextContent("1234");
+    expect(screen.getByTestId(testids.walletJlore)).toHaveTextContent("1,234");
     const rows = screen.getAllByTestId(testids.questRow);
     expect(rows.map((row) => row.dataset["questId"])).toEqual(["q-1", "q-2"]);
     expect(rows[0]).toHaveTextContent("Win 3 games: 1 of 3, pays 50 Jlore and 100 XP");
@@ -950,14 +950,14 @@ describe("#6025 Traffic", () => {
     await loadedTraffic();
     const host = screen.getByTestId(testids.trafficHost("jackioh.com"));
     expect(host).toHaveTextContent("jackioh.com");
-    expect(host).toHaveTextContent("50000");
+    expect(host).toHaveTextContent("50,000");
     expect(host).toHaveTextContent("/api/catalog");
     expect(host).toHaveTextContent("United States");
     expect(host).toHaveTextContent("2xx");
     expect(screen.getByTestId(testids.trafficHost("staging.jackioh.com"))).toHaveTextContent("staging.jackioh.com");
     const workers = screen.getByTestId(testids.trafficWorkers);
     expect(workers).toHaveTextContent("jackioh");
-    expect(workers).toHaveTextContent("1053");
+    expect(workers).toHaveTextContent("1,053");
     expect(workers).toHaveTextContent("Not given");
     const containers = screen.getByTestId(testids.trafficContainers);
     expect(containers).toHaveTextContent("production");

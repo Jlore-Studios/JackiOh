@@ -17,6 +17,7 @@
 
 pub mod store;
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
@@ -247,28 +248,52 @@ async fn load(app: &App, code: &str, caller: &str) -> Result<Lobby, ApiError> {
         let mut dropped: Vec<Place> = Vec::new();
         let mut caller_blocked = false;
         if let Some(lobby) = &lobby {
+            // One read for every pair the loops below judge (R3730000, R3731000): each seated
+            // member against each earlier one, and — when the caller is not a member — each seated
+            // member against the caller.
+            let seated: Vec<&str> = places(lobby)
+                .iter()
+                .filter_map(|place| profile_at(lobby, *place))
+                .collect();
+            let mut pairs: Vec<(String, String)> = Vec::new();
+            for (index, member) in seated.iter().enumerate() {
+                for earlier in &seated[..index] {
+                    pairs.push((earlier.to_string(), member.to_string()));
+                }
+            }
+            let caller_member = is_member(lobby, caller);
+            if !caller_member {
+                for member in &seated {
+                    pairs.push((member.to_string(), caller.to_string()));
+                }
+            }
+            let blocked: BTreeSet<(String, String)> = if pairs.is_empty() {
+                BTreeSet::new()
+            } else {
+                t.blocks_between_many(&pairs).await?
+            };
             let mut kept: Vec<&str> = vec![lobby.host.as_str()];
             for place in places(lobby).iter().skip(1) {
                 let Some(member) = profile_at(lobby, *place) else {
                     continue;
                 };
-                let mut blocked = false;
+                let mut is_blocked = false;
                 for earlier in &kept {
-                    if t.blocks_between(earlier, member).await? {
-                        blocked = true;
+                    if blocked.contains(&(earlier.to_string(), member.to_string())) {
+                        is_blocked = true;
                         break;
                     }
                 }
-                if blocked {
+                if is_blocked {
                     dropped.push(*place);
                 } else {
                     kept.push(member);
                 }
             }
-            if !is_member(lobby, caller) {
+            if !caller_member {
                 let guarded = if two_v_two(lobby) { kept.len() } else { 1 };
                 for member in &kept[..guarded] {
-                    if t.blocks_between(member, caller).await? {
+                    if blocked.contains(&(member.to_string(), caller.to_string())) {
                         caller_blocked = true;
                         break;
                     }
@@ -919,11 +944,25 @@ pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
     };
     let friends = one_tx!(app.db, |t| {
         let mut unblocked = are_friends(&mut t, &profile.id, &friend_id).await?;
+        // One read for every pair the loop below judges: each guarded member but the inviter
+        // against the friend.
+        let mut pairs: Vec<(String, String)> = Vec::new();
+        for member in &guarded {
+            if *member == profile.id {
+                continue;
+            }
+            pairs.push((member.to_string(), friend_id.clone()));
+        }
+        let blocked: BTreeSet<(String, String)> = if pairs.is_empty() {
+            BTreeSet::new()
+        } else {
+            t.blocks_between_many(&pairs).await?
+        };
         for member in &guarded {
             if !unblocked || *member == profile.id {
                 continue;
             }
-            unblocked = !t.blocks_between(member, &friend_id).await?;
+            unblocked = !blocked.contains(&(member.to_string(), friend_id.clone()));
         }
         unblocked
     })?;

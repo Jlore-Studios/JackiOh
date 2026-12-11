@@ -682,6 +682,67 @@ describe("R654 public statistics route", () => {
     expect(asked()).not.toContainEqual({ search: "alp", page: "2" });
   });
 
+  it("R6388000 the players tab pages by the cursor a full page answers: Next sends before, not page, Previous goes back and a new search starts again", async () => {
+    const row = (profileId: string, username: string) => ({ ...MOCK_PLAYERS.players[0], profileId, username });
+    const pages: Record<string, { players: unknown[]; nextBefore: string | null }> = {
+      first: { players: [row("p-a", "AlphaPlayer"), row("p-b", "BetaPlayer")], nextBefore: "5_100_edge-one" },
+      "5_100_edge-one": { players: [row("p-c", "GammaPlayer"), row("p-d", "DeltaPlayer")], nextBefore: "4_90_edge-two" },
+      "4_90_edge-two": { players: [row("p-e", "EpsilonPlayer")], nextBefore: null },
+    };
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = new URL(String(input), window.location.origin);
+      if (url.pathname === "/api/stats/players") {
+        const answer = pages[url.searchParams.get("before") ?? "first"];
+        return Promise.resolve(new Response(JSON.stringify({ page: 1, limit: 2, ...answer }), { status: 200 }));
+      }
+      return Promise.resolve(new Response(JSON.stringify(MOCK_CARD_STATS_PROVISIONAL), { status: 200 }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+    render(<StatsRoute />);
+
+    const asked = (): { search: string | null; page: string | null; before: string | null }[] =>
+      fetchMock.mock.calls
+        .map(([input]) => new URL(String(input), window.location.origin))
+        .filter((url) => url.pathname === "/api/stats/players")
+        .map((url) => ({
+          search: url.searchParams.get("search"),
+          page: url.searchParams.get("page"),
+          before: url.searchParams.get("before"),
+        }));
+
+    await user.click(await screen.findByTestId(statsTestid.tabPlayers, undefined, SLOW));
+    await screen.findByText("BetaPlayer", undefined, SLOW);
+    expect(asked().every((call) => call.before === null && call.page === null)).toBe(true);
+    expect(screen.getByTestId(statsTestid.playersPrev)).toBeDisabled();
+
+    await user.click(screen.getByTestId(statsTestid.playersNext));
+    await screen.findByText("DeltaPlayer", undefined, SLOW);
+    expect(asked()).toContainEqual({ search: null, page: null, before: "5_100_edge-one" });
+    expect(screen.getByTestId(statsTestid.playersPager)).toHaveTextContent("Page 2");
+
+    await user.click(screen.getByTestId(statsTestid.playersNext));
+    await screen.findByText("EpsilonPlayer", undefined, SLOW);
+    expect(asked()).toContainEqual({ search: null, page: null, before: "4_90_edge-two" });
+    expect(screen.getByTestId(statsTestid.playersPager)).toHaveTextContent("Page 3");
+    expect(screen.getByTestId(statsTestid.playersNext)).toBeDisabled();
+    expect(asked().some((call) => call.page !== null)).toBe(false);
+
+    await user.click(screen.getByTestId(statsTestid.playersPrev));
+    await screen.findByText("DeltaPlayer", undefined, SLOW);
+    expect(screen.getByTestId(statsTestid.playersPager)).toHaveTextContent("Page 2");
+    await user.click(screen.getByTestId(statsTestid.playersPrev));
+    await screen.findByText("AlphaPlayer", undefined, SLOW);
+    expect(screen.getByTestId(statsTestid.playersPager)).toHaveTextContent("Page 1");
+
+    // A new search starts again at page 1, with no cursor.
+    await user.click(screen.getByTestId(statsTestid.playersNext));
+    await screen.findByText("GammaPlayer", undefined, SLOW);
+    fireEvent.change(screen.getByPlaceholderText("Search player by username…"), { target: { value: "alp" } });
+    await waitFor(() => expect(asked()).toContainEqual({ search: "alp", page: null, before: null }));
+    expect(asked().filter((call) => call.search === "alp").every((call) => call.before === null)).toBe(true);
+  });
+
   it("R654 site footer links to stats page", () => {
     render(<SiteFooter />);
     const footerLink = screen.getByTestId(siteFooterTestid.stats);

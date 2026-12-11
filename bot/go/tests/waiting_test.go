@@ -213,12 +213,10 @@ func TestWaiting_HaltedNothingStarts(t *testing.T) {
 	assertEqual(t, row.Waiting, "halted by /harness halt")
 }
 
-func TestWaiting_TheDifficultyLegendNamesEachTiersModels(t *testing.T) {
+func TestWaiting_TheQueueLegendNamesEachTiersModels(t *testing.T) {
 	w := newWaitingQueue()
-	legend := dashboard.DifficultyLegend(w.ctx.Cfg.Pool)
-	assertIn(t, "🔴 **hard**: a strong model only (Opus)", legend)
+	legend := dashboard.QueueLegend(w.ctx.Cfg.Pool)
+	assertIn(t, "🔴 hard to a strong one only (Opus)", legend)
 	assertIn(t, "a medium or strong model (muse, agy, gpt, Sonnet, lite, then Opus)", legend)
 	assertNotIn(t, "easy", legend)
-	assertIn(t, "the run's own reviewer's approval at its tier ships a change, and one it did not approve "+
-		"goes to a review run, on another subscription than the builder's first", legend)
 }

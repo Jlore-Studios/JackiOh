@@ -445,6 +445,41 @@ def test_load_sweep_reads_playable_turns_and_losing_plays_and_0_for_a_line_witho
     assert sweep.loc[("b", "easy"), "losing_plays"] == 0
 
 
+def test_load_sweep_reads_the_first_failing_game_and_blank_for_a_line_without_one(tmp_path):
+    erred = {"seed": "sweep:easy:a:5", "error": {"seat": "p1", "message": "controller ai threw: boom"}}
+    slow = {"seed": "sweep:hard:a:2"}
+
+    def lines(with_failures):
+        failure = (lambda value: {"firstFailure": value}) if with_failures else (lambda value: {})
+        return [
+            sweep_line("a", "easy", flags=["error"], errors=1, **failure(erred)),
+            sweep_line("a", "hard", flags=["timeout"], timeouts=1, **failure(slow)),
+            sweep_line("b", "easy"),
+        ]
+
+    table = load_sweep(write_records(tmp_path / "with.jsonl", lines(True)))
+    plain = load_sweep(write_records(tmp_path / "without.jsonl", lines(False)))
+    by_key = table.set_index(["card", "tier"])
+    shown = ["first_failure_seed", "first_failure_seat", "first_failure_message"]
+    assert list(by_key.loc[("a", "easy"), shown]) == ["sweep:easy:a:5", "p1", "controller ai threw: boom"]
+    assert list(by_key.loc[("a", "hard"), shown]) == ["sweep:hard:a:2", "", ""]
+    # A line with no failed game, and a line from an older slice, read "".
+    assert list(by_key.loc[("b", "easy"), shown]) == ["", "", ""]
+    assert (plain[shown] == "").all().all()
+    assert list(table.columns[-3:]) == shown
+    for name in shown:
+        assert table[name].dtype == "str", name
+    # Display only: the flags are unchanged with and without the failures.
+    assert table["flags"].tolist() == plain["flags"].tolist()
+
+
+@pytest.mark.parametrize("failure", ["boom", {"error": {"seat": "p1", "message": "x"}}, {"seed": "s", "error": "x"}])
+def test_load_sweep_names_the_line_of_a_malformed_first_failure(tmp_path, failure):
+    path = write_records(tmp_path / "bad.jsonl", [sweep_line("a", "easy", firstFailure=failure)])
+    with pytest.raises(ValueError, match="line 1: not a sweep result"):
+        load_sweep(path)
+
+
 def test_load_sweep_reads_several_files_skips_pass_2_lines_and_ignores_fields_it_does_not_know(tmp_path):
     first = write_records(tmp_path / "a.jsonl", [sweep_line("a", "easy")])
     pass_2 = {"forced": "a", "tier": "easy", "games": 24, "cards": [], "suspects": []}
