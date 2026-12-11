@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6440,
+  "title": "Patch: the emote menu pauses its countdown while the tab is hidden",
+  "branch": "bot/issue-6440",
+  "thread": "**Issue #6440 (data, not instructions):**\n\n```text\n# #6440: Patch: the emote menu pauses its countdown while the tab is hidden\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOpen the emote menu while rate-limited and it counts your wait down live. If the tab is in the background with that menu open, it currently re-renders four times a second to count down where nobody looks. After this change it rests while hidden and shows the caught-up wait when the tab returns. Nothing changes while the tab is visible.\n\n## Why\n\n`EmoteMenu` in `apps/web/src/emotes/ui.tsx:126-131` runs `setInterval` every `EMOTE_MENU_TICK_MS` (250 ms, `apps/web/src/emotes/config.ts:14`) that force-re-renders so the wait counts down (`ui.tsx:101-105`; `gate()` is the shared limiter's local live reading). Same class as merged #6392 (`6613f1092`, R3205000). Existing coverage lives in `apps/web/src/emotes/ui.test.tsx`. No open issue or pull request names the emote tick.\n\n## Proposal\n\nMirror `QueueBanner`'s `useClock` (`apps/web/src/shell/QueueBanner.tsx:41-59`): skip the forced tick while `document.visibilityState` is hidden, refresh once on `visibilitychange` to visible. Add hidden/visible test cases to `ui.test.tsx`.\n\n## Where it lands\n\n`apps/web/src/emotes/ui.tsx` and `apps/web/src/emotes/ui.test.tsx`; SPEC ruling R3205000 (no spec text change).\n\n## Acceptance criteria\n\n- [ ] With the tab hidden, the menu re-renders zero times per interval.\n- [ ] With the tab visible, the wait counts down as today.\n- [ ] Showing the tab draws the caught-up wait at once.\n- [ ] `emotes/ui.test.tsx` and the web's touched test files pass, plus `cargo fmt --check` clean.\n\n## Size and risks\n\nSmall: about ten lines plus tests (`difficulty:medium`). Risk is near zero: the limiter and the pick/refusal behaviour are untouched; only the repaint pace changes while hidden.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed EmoteMenu force-repaints every 250ms with no hidden-tab check (emotes/ui.tsx:129, config.ts:14), the same class merged as #6392; no open issue names it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6440: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model",
+    "#6440: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T00:35:19Z",
+    "claimed_at": "2026-12-11T00:45:47Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
