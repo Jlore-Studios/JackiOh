@@ -23393,6 +23393,13 @@
     "6573": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T17:20:19Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "Wording-only change in about 10 web files (client components, tests and zh-CN.json), with no engine, AI, migration or cross-crate design and far fewer than 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
