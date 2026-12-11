@@ -22956,6 +22956,8 @@
       "suggestion": true
     },
     "6577": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T15:16:19Z",
@@ -22969,8 +22971,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: group the dashboard's counts and fix 1 day, 1 commit and 1 row\"} -->\n- All dashboard numbers now read through `count()` with correct singulars, and a scan stops the next one slipping through.\n- **What changed**\n- - [count.ts](/home/runner/work/_temp/work/item-6545/apps/admin/src/count.ts) gained `plural(value, one, many)` (singular only for exactly 1).\n- - [Stats.tsx](/home/runner/work/_temp/work/item-6545/apps/admin/src/Stats.tsx): figures, cohort cells, cohort headings (`Joined 1 day before: played`), percentile labels and range buttons grouped; `Chart.tsx`: bar/line max labels, hover readout and table cells grouped; [Pipeline.tsx](/home/runner/w\u2026\n- - New [shown-counts.test.ts](/home/runner/work/_temp/work/item-6545/apps/admin/src/shown-counts.test.ts), shaped like `no-raw-html.test.ts`: fails any `String(` in non-test `.tsx` sources except JSX attributes (`key`, `data-*`, `aria-*`) and two reasoned exceptions (Chart `points` geometry; `#40`-s\u2026\n- - Tests: `plural` cases in `count.test.ts`; grouped `12,345` / `1,234 of 5,678` / `1 day` in `Stats.test.tsx`; grouped maxima/readout/table in `Chart.test.tsx`; `1 commit`, `1 row`, grouped in-flight in `Dashboard.test.tsx`. Two old assertions updated to the intended grouped form (`1,200`, `2,857`).\n- **How tested**\n- - `pnpm --dir apps/admin test`: 20 files, 324 tests passed.\n- - `pnpm --dir apps/admin typecheck`, `pnpm exec eslint apps/admin`, `cargo fmt --check`: clean.\n- - Clippy and `spec check` not run: no Rust crate touched and no ruling added or cited; the harness runs its own checks.\n- **Decisions the issue did not settle**\n- - Cohort heading with no day data keeps the plural (`Joined \u2014 days before: played`) since there is no value to agree with; alternative (defaulting to singular) rejected as it would assert a number that is not there.\n- - Exception matching is by file plus code snippet rather than line number, so the scan survives edits that shift lines; alternative (exact line numbers) rejected as brittle.\n- - `shown()`/`when()` left alone per the plan: ratings/dates are not counts.\n- A reviewer should look twice at the scan's attribute-stripper (one `${\u2026}` nesting level) and the two exceptions list.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6545 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6545/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6545,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T15:57:27Z",
         "from_run": "48811635806",
         "gates": [
           {
@@ -23081,7 +23086,14 @@
         "source": "build",
         "until": "2026-12-11T16:24:30Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-11T15:54:30Z",
+      "run_id": "pending:9648442c-1797004583",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T15:57:27Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -23256,9 +23268,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T15:47:29Z",
+    "at": "2026-12-11T15:57:27Z",
     "url": "",
-    "what": "revise #6464 on claude-6"
+    "what": "review #6577 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-11T15:32:14Z",
