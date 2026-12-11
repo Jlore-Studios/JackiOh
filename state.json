@@ -21543,6 +21543,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6546": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-11T11:07:00Z",
+      "issue": 6517,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
