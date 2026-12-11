@@ -24908,9 +24908,11 @@
         "by": "`muse` (medium)",
         "sha": "6071f582faa77730c754acb224e62a9d1c1e3168"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T18:13:33Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T18:52:13Z",
         "family": "muse",
@@ -24920,6 +24922,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Spec check is still compiling; its result will wake me and I'll report then.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: document the Hall of Fame route and cover the README route tables with a test\"} -->\n- What changed and why: the server's README route tables missed `GET /api/stats/hall-of-fame` (served at `crates/server/src/app.rs:704-709`, `AuthLevel::None`, R4681001), so I added that row in ROUTES order in the HTTP surface table, plus the likewise undocumented Worker-only `GET /daily-next` beside\u2026\n- How I tested it: `cargo test -p jackioh-server --test export_routes` passes 6/6. Removing the hall-of-fame row fails with `missing: GET /api/stats/hall-of-fame (expected none)`; flipping the catalog row's `none` to `active` fails with `auth mismatch: GET /api/catalog (documented active, expected no\u2026\n- Decisions not settled by the task: none \u2014 the build follows the plan's Decisions section exactly (R4681001 cited in the row, plain test name to stay clear of `spec check`'s `r<n>` proofs, sockets checked against prose, both suffix readings counted). No alternatives were rejected beyond what the pla\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6562 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6562/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6562,
       "kind": "review",
       "live": "reviewing",
