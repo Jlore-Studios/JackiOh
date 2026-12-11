@@ -22116,9 +22116,11 @@
         "by": "`muse` (medium)",
         "sha": "b2dfa4f3e45bd6aa4b600d2ce9e2aa8b7e3f2095"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T13:18:29Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T13:50:29Z",
         "family": "muse",
@@ -22128,6 +22130,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: e2e specs read hero health, the hand cap, the zone count and the Discover limit from the engine's config, and a scan fails a spec that redeclares an engine or server number\"} -->\n- ## What changed\n- Specs 29, 30 and 32 drop their hand-typed `const HERO_HEALTH = 30;` and use `constants.HERO_HEALTH` from `e2e/support/config.ts`, as specs 06, 08 and 16 already do. `e2e/support/playthrough.ts` drops `DISCOVER_OPTION_LIMIT = 4` and `LANE_COUNT = 5` and uses the engine's `PROMPT_CARD_OPTION_LIMIT` a\u2026\n- `apps/web/src/net/e2e-support.test.ts` gains the rule-15 check beside #5269's scans: `engineNumbers` parses every `export const NAME = <number>;` from the generated `engineConfig.ts` and `serverConfig.ts`, and `restatedEngineNumbers` fails on any `const NAME = <that same number>` under `e2e/cypress\u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/net/e2e-support.test.ts`: 7/7 pass (3 new #6539 tests: planted same-name plus renamed-alias hits are reported with file and line; `constants.HAND_CAP` import, `HERO_HEALTH = 999` and `TESLA_DAMAGE = 4` pass; repo-wide scan over `e2e/cypress` + `e2e/support` is empty).\n- - `pnpm --dir e2e typecheck` (45 deck fixtures OK) and `typecheck:component` pass; `cargo fmt --check` passes; `eslint` on all six changed files passes.\n- - Acceptance grep prints only `36-meditative-play-through.cy.ts:46: const HERO_HEALTH = 999;`.\n- - Cypress against an E2E=1 dev server: specs 29 (2/2), 30 (1/1), 32 (1/1) and component `meditative-faces` (63/63) pass, replay-hash checks included. A first spec-32 run failed only because `target/release/jackioh` was missing \u2014 this environment redirects `CARGO_TARGET_DIR` at the main checkout's t\u2026\n- ## Decisions the issue did not settle\n- - `meditative-faces` uses `HAND_CAP`/`UNIT_ZONES` at the use sites rather than keeping `const HAND_SIZE = HAND_CAP` aliases: the plan says to use the imports, and keeping the old names alive would blunt the scan. Rejected alternative: alias consts (smaller diff, but retains rule-9-adjacent names).\n- - The scan's declaration pattern tolerates `export`, type annotations, `as const` and `_` digits, but matches name plus value only \u2014 never value alone, so card numbers sharing a value (`TESLA_DAMAGE = 4`, lane lists) cannot trip it. Test 2 plants `PROMPT_CARD_OPTION_LIMIT = 4` in its values map pre\u2026\n- - Spec 36 untouched, and `DECK_SIZE = constants.DECK_SIZE` lines in specs 09/18/26 left alone (non-numeric right-hand side, already rule-9 clean).\n- - No local workspace `clippy` or `spec check` run: no Rust or spec files changed, so there is nothing in their scope from this diff; the harness runs them anyway.\n- Reviewers should look twice at the alias map in `e2e-support.test.ts` (any future renamed restatement needs a new entry) and at the `[^=]*` annotation pattern, which I simplified after `regexp/no-super-linear-backtracking` flagged the first version.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6539 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6539/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6539,
       "kind": "review",
       "live": "reviewing",
