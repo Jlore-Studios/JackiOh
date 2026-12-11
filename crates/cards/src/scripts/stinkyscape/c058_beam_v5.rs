@@ -1,7 +1,10 @@
-//! Stinkyscape #58 Beam mk5 (SPEC §8.10 row 58, R4285001, R1086, R1751000, R1852001, R1852000, R78).
+//! Stinkyscape #58 Beam mk5 (SPEC §8.10 row 58, R4285001, R1086, R1751000, R1852001, R1852000, R78,
+//! R4334000, R6510009).
 //! R1862000: the target is a declared enemy Unit (R81), never a hero (#2521). Cleave hits each Unit
-//! beside the target, read before the first hit; Pierce is `ignoreArmor` (R346). Once a turn (R384),
+//! beside the target, read before the first hit. Once a turn (R384),
 //! extra turn cooldown (R1841000); the number is the declared `damage` (R386), read through `param`.
+//! R6510009: since issue #6510 it has no Pierce, so Armor takes its share of each hit; `script_before_6510`
+//! keeps the Pierce, `ignoreArmor` (R346, R767000).
 
 use jackioh_engine::effects::{
     BoardScope, DamageEffectArgs, DamageFlagArgs, TargetSpec, adjacent_to_aimed, damage,
@@ -10,14 +13,15 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-058";
 
-fn shot(ctx: &EffectContext<'_>) -> Vec<Effect> {
+/// R6510009: `pierce` ignores Armor (R346), as before #6510.
+fn shot(ctx: &EffectContext<'_>, pierce: bool) -> Vec<Effect> {
     let amount = param(ctx, "damage");
     let hit = |to: TargetSpec| {
         damage(DamageEffectArgs {
             to,
             amount,
             flags: DamageFlagArgs {
-                ignore_armor: Some(true),
+                ignore_armor: pierce.then_some(true),
                 ..DamageFlagArgs::default()
             },
         })
@@ -33,31 +37,49 @@ fn shot(ctx: &EffectContext<'_>) -> Vec<Effect> {
     hits
 }
 
-fn beam() -> ActivationDecl {
+fn beam(pierce: bool) -> ActivationDecl {
+    let label = if pierce {
+        "with Cleave and Pierce"
+    } else {
+        "with Cleave"
+    };
     ActivationDecl {
         id: "beam".into(),
-        label: "Deal damage to an enemy Unit, with Cleave and Pierce".into(),
+        label: format!("Deal damage to an enemy Unit, {label}"),
         uses: ActivationUses::Count(1),
         cost: Some(ActivationCost {
             extra_turn_cooldown: Some(true),
             ..ActivationCost::default()
         }),
         // Enemy Units only, never a hero.
-        targets: vec![TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))],
+        targets: vec![TargetDecl::target(
+            1,
+            1,
+            json!({ "side": "enemy", "of": ["unit"] }),
+        )],
         modes: vec![],
         can_activate: None,
         has: None,
-        run: hook(|ctx| shot(ctx)),
+        run: hook(move |ctx| shot(ctx, pierce)),
     }
 }
 
-pub fn script() -> CardScripts {
+fn beam_script(pierce: bool) -> CardScripts {
     let base = Script {
-        activations: vec![beam()],
+        activations: vec![beam(pierce)],
         ..Script::default()
     };
     let radiant = base.clone();
     CardScripts { base, radiant }
+}
+
+pub fn script() -> CardScripts {
+    beam_script(false)
+}
+
+/// R767000, R6510009: before #6510 its hits had Pierce.
+pub fn script_before_6510() -> CardScripts {
+    beam_script(true)
 }
 
 /// R767000: as v0.5.11 ran it: the enemy hero a target too, hit halved, rounded down (R1841001).
@@ -128,12 +150,17 @@ mod tests {
         use super::*;
 
         #[test]
+        fn r767000_r6510009_the_script_kept_before_6510_pierces_armor() {
+            fam::beam_kept_pierces(ID, "s058", false, DAMAGE, script_before_6510);
+        }
+
+        #[test]
         fn r767000_the_script_kept_for_v0_5_11_halves_its_hit_on_the_enemy_hero() {
             fam::beam_kept_halves_hero(ID, "s058", DAMAGE, script_v0_5_11);
         }
 
         #[test]
-        fn r1862000_hits_the_chosen_unit_and_each_unit_beside_it_through_armor() {
+        fn r1862000_r6510009_hits_the_chosen_unit_and_each_unit_beside_it_armor_taking_its_share() {
             fam::beam_cleaves(ID, "s058", false, DAMAGE);
         }
 
@@ -172,7 +199,12 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r1862000_hits_the_chosen_unit_and_each_unit_beside_it_through_armor_twice_as_hard() {
+        fn r767000_r6510009_radiant_the_script_kept_before_6510_pierces_armor() {
+            fam::beam_kept_pierces(ID, "s058", true, RADIANT_DAMAGE, script_before_6510);
+        }
+
+        #[test]
+        fn r1862000_r6510009_hits_the_chosen_unit_and_each_unit_beside_it_twice_as_hard() {
             fam::beam_cleaves(ID, "s058", true, RADIANT_DAMAGE);
         }
 
