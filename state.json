@@ -19841,6 +19841,8 @@
       }
     },
     "6506": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T07:57:22Z",
@@ -19854,8 +19856,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; cat crates/server/tests/export_cosmetics.rs; ls apps/web/src/wire/generated | head -30\"}\n- Bash: {\"command\": \"cd crates/shared/src; sed -n 585,740p cosmetics.rs; grep -n \\\"FullArtPick\\\\|AUGMENT_ANIMATED_ID\\\\|AUGMENT_SIGNATURE_ID\\\\|pub fn level_of_pick\\\\|pub fn worn_level\\\\|pub fn levels_below\\\" \u2026\n- Bash: {\"command\": \"cd apps/web/src/cards; sed -n 60,130p versions.test.ts; sed -n 220,300p versions.test.ts; grep -n \\\"^export\\\" versions.ts | head -50; grep -rn \\\"\\\\.json\\\\\\\"\\\" ../wire/codes.test.ts ../st\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486/apps/web/src/cards; sed -n 60,130p versions.test.ts; sed -n 220,300p versions.test.ts; grep -n \\\"^export\\\" versions.ts | head -50; grep -n \\\"jso\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486; sed -n 440,475p apps/web/src/cards/versions.ts; sed -n 1,20p apps/web/src/cards/versions.test.ts; grep -n \\\"serde_json\\\\|^\\\\[\\\" crates/server/C\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486; python3 - <<'EOF'\\np='crates/server/tests/export_cosmetics.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"//! its first paint.\\n\\\"\\\"\\\",\\\"\\\"\\\"//! its \u2026\n- said: Meanwhile, the web test and README.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486; grep -n \\\"cosmetics.ts\\\" crates/shared/README.md; sed -n 14,22p apps/web/src/wire/codes.test.ts; grep -n \\\"resolveJsonModule\\\\|\\\\\\\"include\\\\\\\"\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486; sed -n 655,670p crates/shared/README.md; echo ----; sed -n 712,727p crates/shared/README.md; grep -n \\\"^## \\\\|^# \\\" crates/shared/README.md | s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486; python3 - <<'EOF'\\np='crates/shared/README.md'\\ns=open(p).read()\\nold=\\\"\\\"\\\"`cosmetics` module re-exports all of it, and `crates/server/tests/e\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486; while pgrep -f \\\"cargo test\\\" >/dev/null; do sleep 10; done; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6486/*/tasks/bj7744bde.outp\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486; tail -20 /tmp/claude-1001/-home-runner-work--temp-work-item-6486/*/tasks/bj7744bde.output; git status --short; wc -l apps/web/src/wire/generate\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486; cp apps/web/src/wire/generated/levelPicks.json /tmp/lp.json; cargo test -p jackioh-server --test export_cosmetics 2>&1 | grep \\\"test result\\\"; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486; timeout 580 pnpm --dir apps/web test src/cards/versions.test.ts 2>&1 | tail -20\", \"timeout\": 600000}\n- said: Passes. Now prove it bites, then run the remaining checks.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486; sed -n 425,440p apps/web/src/cards/versions.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486; cp apps/web/src/cards/versions.ts /tmp/versions.ts.bak\\nsed -i 's| const at = level === null ? null : levelOf(level);\\\\n||; s| if (at === null)\u2026\n- said: Bites, and `versions.ts` is restored. Now the remaining checks.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486; cargo fmt --check && echo fmt ok; pnpm exec eslint apps/web/src/cards/versions.test.ts 2>&1 | tail -10; (pnpm --dir apps/web typecheck 2>&1 | t\u2026\n- bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486; python3 - <<'EOF'\\np='apps/web/src/cards/versions.test.ts'\\ns=open(p).read()\\nold=''' for (const row of levelPicks.worn) {\\n expect(\\n wornLeve\u2026\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486; python3 - <<'EOF'\\np='apps/web/src/cards/versions.test.ts'\\ns=open(p).read()\\nold=''' for (const row of levelPicks.worn) {\\n expect(\\n wornLeve\u2026\n- said: Now clippy.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486; timeout 590 cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -15; git status --short\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the client's reading of a card's picked art level is held to the shared logic's, case by case, from one table the Rust side writes\"} --> A Rust test now writes the shared logic's level answers into a JSON table. The web test checks the client's copies a\u2026\n- said: That notification is only the background wait loop I started earlier. It was stopped at its time limit. It was only polling for the first `cargo test` run, which had already finished and passed, so nothing needs restarting and the work is unaffected. The final report above stands. The table is gene\u2026"
       },
       "issue": 6486,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T09:10:58Z",
         "from_run": "48740588159",
         "gates": [
           {
@@ -19967,7 +19972,11 @@
         "source": "build",
         "until": "2026-12-11T09:39:33Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-11T09:09:33Z",
+      "run_id": "pending:6c1cf3a8-1796980208",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16501077228,
@@ -19985,6 +19994,9 @@
         "provider": "claude-3",
         "run": "48740588159"
       },
+      "started_at": "2026-12-11T09:10:58Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -19998,9 +20010,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T08:55:25Z",
+    "at": "2026-12-11T09:10:58Z",
     "url": "",
-    "what": "plan #6499 on claude-6"
+    "what": "review #6506 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-11T08:38:43Z",
