@@ -17577,6 +17577,8 @@
       }
     },
     "6458": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T02:37:27Z",
@@ -17590,8 +17592,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a cross-test holds the deck validator's L3 to deckable\"} -->\n- Added `l3_matches_deckable_for_every_registered_card` to [crates/engine/tests/rules/validator.rs](/home/runner/work/_temp/work/item-6443/crates/engine/tests/rules/validator.rs), a top-level test next to the L1\u2013L6 suite. It registers the real catalog, builds one 25-card probe deck per registered car\u2026\n- How tested:\n- - New test passes on `main`-plus-change: `cargo test -p jackioh-engine --features testkit --test rules_3 validator` (45 passed).\n- - Arm-removal probe (temporary, reverted byte-identical): forcing the validator's `made_by_a_rule` arm false fails the new test, while the deckable-pinning suites (`fvh_set`, `spp_set`, `sets_not_shipped`) still pass \u2014 the drift the issue describes is now caught. The only other failures under the p\u2026\n- - `cargo fmt --check`, `cargo clippy -p jackioh-engine --all-targets --features testkit -- -D warnings`, full `--test rules_3` (943 passed), and `cargo jackioh spec check` (3231 rulings, 7538 proofs: ok) all green.\n- Decisions made beyond the plan: none \u2014 built exactly per plan, including citing R1420/R1857001/R5497000 in comments only with a descriptive (non-`r<n>`) test name, so no ruling note was needed. Rejected alternative (asserting on any L3 error rather than per card id) for the plan's reason: per-id sc\u2026\n- Reviewer note: the test iterates the whole registered catalog (~1k probes), but the full `rules_3` binary still finishes in under 2s.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6443 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6443/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6443,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T03:26:27Z",
         "from_run": "48699587162",
         "gates": [
           {
@@ -17706,7 +17711,14 @@
         "source": "build",
         "until": "2026-12-11T03:53:42Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-11T03:23:42Z",
+      "run_id": "pending:502c809a-1796959528",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T03:26:27Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -17720,9 +17732,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T03:25:15Z",
+    "at": "2026-12-11T03:26:27Z",
     "url": "",
-    "what": "review #6457 on muse-2"
+    "what": "review #6458 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-11T03:08:00Z",
