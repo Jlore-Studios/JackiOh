@@ -42838,20 +42838,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6474": {
-        "at": "2026-12-11T06:43:09Z",
-        "why": "Confirmed on main: 1v1 gate folds each game into replay_hash/replay_errors (gate.rs:304-316) while DuosGateGame carries none and passes checks wins/refusals/fallbacks/panics only (duos.rs:697-733); duos_fold exists unused by the gate (replay.rs:39); keep the fold to one cheap replay per gate game."
-      },
-      "6475": {
-        "at": "2026-12-11T06:43:14Z",
-        "why": "Confirmed: SweepResult carries first_failure (sweep.rs:226-234) and sweep --report prints both passes (sweep.rs:251-261), but _sweep_row ignores firstFailure (__init__.py:280-310); keep it to three display-only columns mirroring the pass-2 loader."
-      },
-      "6476": {
-        "at": "2026-12-11T06:43:18Z",
-        "why": "Confirmed: SweepSuspect carries first_error (sweep.rs:255-264) but _suspect_row keeps seed/errors/timeouts only (__init__.py:626-647); keep it to two display-only columns mirroring the pass-2 failure columns."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-10T08:23:14Z",
       "2026-12-10T08:23:14Z",
@@ -42911,7 +42898,10 @@
       "2026-12-11T06:05:33Z",
       "2026-12-11T06:06:25Z",
       "2026-12-11T06:24:33Z",
-      "2026-12-11T06:24:33Z"
+      "2026-12-11T06:24:33Z",
+      "2026-12-11T06:43:19Z",
+      "2026-12-11T06:43:19Z",
+      "2026-12-11T06:43:19Z"
     ],
     "decided": [
       {
