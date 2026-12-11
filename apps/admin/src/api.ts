@@ -7,6 +7,7 @@ import type {
   AwakeReport,
   Bar,
   ClearPart,
+  DailyRow,
   Ladder,
   LeaderboardResponse,
   LiveReport,
@@ -16,6 +17,7 @@ import type {
   QuestView,
   QuestsResponse,
   RatingResponse,
+  StatsDailyResponse,
   TrafficDays,
   TrafficNotConfigured,
   TrafficReport,
@@ -146,6 +148,12 @@ export function adminApi(token: TokenSource) {
     },
     // R6023000: wakes the server, so the Live tab asks `awake` first.
     live: () => call<LiveReport>("/api/admin/live"),
+    // R6026000.
+    statsDaily: (days?: number) =>
+      call<StatsDailyResponse>(
+        days === undefined ? "/api/admin/stats/daily" : `/api/admin/stats/daily?days=${String(days)}`,
+      ),
+    rebuildDay: (day: string) => call<{ row: DailyRow }>("/api/admin/stats/daily/rebuild", "POST", { day }),
 
     // SPEC §14.10, R1300000: apps/web/src/net/api.ts's bodies exactly.
     wallet: () => call<WalletResponse>("/api/wallet"),

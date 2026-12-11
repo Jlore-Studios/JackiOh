@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { tabs } from "./tabs.ts";
 
 describe("tabs", () => {
-  it("lists Overview, Live, Account, Leaderboard, News, Audit, Traffic, Pipeline in order", () => {
-    expect(tabs.map((tab) => tab.id)).toEqual(["overview", "live", "account", "leaderboard", "news", "audit", "traffic", "pipeline"]);
-    expect(tabs.map((tab) => tab.order)).toEqual([0, 10, 50, 60, 70, 80, 90, 100]);
+  it("lists Overview, Live, Statistics, Account, Leaderboard, News, Audit, Traffic, Pipeline in order", () => {
+    expect(tabs.map((tab) => tab.id)).toEqual(["overview", "live", "stats", "account", "leaderboard", "news", "audit", "traffic", "pipeline"]);
+    expect(tabs.map((tab) => tab.order)).toEqual([0, 10, 20, 50, 60, 70, 80, 90, 100]);
   });
 
   it("gives every tab a title, a Tile and a Panel", () => {
