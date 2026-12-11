@@ -22639,7 +22639,8 @@
     "6631": {
       "owner": "muse-1",
       "owner_since": "2026-12-11T22:33:01Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6632": {
       "owner": "muse-1",
@@ -47954,13 +47955,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T02:22:58Z",
-        "number": 6149,
-        "title": "Patch: Stinkyscape++ scripts' headers, test names and tests agree with their \u00a78.15 rows",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T02:23:44Z",
         "number": 6150,
         "title": "Patch: the fuzz changed-cards summary names the changed cards it could not force",
@@ -49370,6 +49364,13 @@
         "at": "2026-12-11T22:32:25Z",
         "number": 6630,
         "title": "Patch: a deck-cast Unit with no room stays in its library",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T22:33:12Z",
+        "number": 6631,
+        "title": "Patch: the pool-probe cards shard is held to pool_probe.rs's opt-levels",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
