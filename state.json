@@ -13125,6 +13125,13 @@
     "6369": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48708999926",
+        "model": "opus",
+        "provider": "claude-7",
+        "since": "2026-12-11T04:10:40Z",
+        "until": "2026-12-11T04:40:40Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
