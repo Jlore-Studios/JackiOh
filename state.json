@@ -21953,6 +21953,13 @@
         "sha": "8681398d36b74de5a2b68d2766df28cef4128b0d",
         "tiers": {}
       }
+    },
+    "6548": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-11T10:12:32Z",
+      "issue": 6369,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
