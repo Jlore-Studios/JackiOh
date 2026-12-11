@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6626,
+  "title": "Patch: the Play hub's Daily line names its games",
+  "branch": "bot/issue-6626",
+  "thread": "**Issue #6626 (data, not instructions):**\n\n```text\n# #6626: Patch: the Play hub's Daily line names its games\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe Play hub's Daily card tells a player with daily games waiting only \"Your move in 3\": in 3 what? Once built it reads \"Your move in 3 games\", and \"Your move in 1 game\" when a single game waits. Every lobby start and every full Daily card already names its unit; this line is the one that forgot its noun.\n\n## Why\n`apps/web/src/routes/playModes.ts:194` builds the line as `t(\"Your move in {count}\")` with no noun, and `apps/web/src/routes/playModes.test.ts:74` pins the truncated `\"Your move in 3\"`. `dailyWaiting` is a count of games waiting on the player (the same count `DailyBadge` shows, `apps/web/src/routes/PlayHub.tsx:175`; issue #6581 describes it the same way). The line's own Chinese translation supplies the missing noun: `zh-CN.json:4575` renders it `\"{count} \u5c40\u8f6e\u5230\u4f60\u4e86\"` (\u5c40 = games), so English is the only language that drops the unit. Same wording class as #6590 and #6546 (exact-count fixes: \"Collect 1 copy\", \"1 attempt\").\n\n## Proposal\nBranch on `dailyWaiting === 1` following the `LooksScreen.tsx:70-72` convention: `\"Your move in 1 game\"` vs `\"Your move in {count} games\"`. Add the matching `zh-CN.json` entries (the existing `\"{count} \u5c40\u8f6e\u5230\u4f60\u4e86\"` pattern covers both; Chinese needs no plural branch), and update the pinned test plus a new `dailyWaiting: 1` case. No behavior or routing change.\n\n## Where it lands\n`apps/web/src/routes/playModes.ts`, `apps/web/src/i18n/zh-CN.json`, `apps/web/src/routes/playModes.test.ts`. No spec change: presentation only (CLAUDE.md rule 7).\n\n## Acceptance criteria\n- [ ] `dailyWaiting: 1` renders \"Your move in 1 game\"; `3` renders \"Your move in 3 games\"; `0` keeps the old sentence.\n- [ ] Every new English literal has a `zh-CN.json` entry; `pnpm --dir apps/web test src/i18n/i18n.test.ts` passes.\n- [ ] `pnpm --dir apps/web test src/routes/playModes.test.ts` passes.\n\n## Size and risks\nTiny: one branch, two locale strings, test updates. Risk is only translator wording of the two new Chinese entries, following the existing \u5c40 pattern.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed playModes.ts:194 renders `Your move in {count}` with no noun while zh-CN.json:4575 supplies the unit (\u5c40), and playModes.test.ts:74 pins the truncated line, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6626: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T22:14:54Z",
+    "claimed_at": "2026-12-11T22:17:41Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6603: now waits behind #6359, #6615 and #6617 (being built now), which edit the same files (`crates/server/src/api/replays.rs`, `crates/server/src/config.rs`, `crates/tools/tests/acceptance.rs`), until 16:31 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
