@@ -25763,9 +25763,11 @@
         "by": "`claude` (strong)",
         "sha": "27bd9b909aad2e9edafcef73b2e122cb1f8abec5"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T20:01:24Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T20:23:05Z",
         "family": "claude",
@@ -25775,6 +25777,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -40; sed -n 270,340p apps/web/src/duos/DuosBoard.tsx\"}\n- Grep: {\"pattern\": \"concede|function duosView|round:\", \"path\": \"apps/web/src/duos/DuosBoard.test.tsx\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"sed -n 1240,1300p apps/web/src/duos/DuosBoard.test.tsx; grep -n \\\"function renderDuosBoard\\\" -A40 apps/web/src/duos/DuosBoard.test.tsx | head -80\"}\n- Bash: {\"command\": \"cd apps/web/src/duos; sed -n 735,760p DuosBoard.test.tsx; sed -n 1,20p DuosBoard.test.tsx | head -30; grep -n \\\"onConcede\\\\|ConcedeControl\\\" DuosBoard.tsx; grep -n \\\"userEvent\\\\|fireEven\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6574 && python3 - <<'EOF'\\np='apps/web/src/duos/DuosBoard.tsx'\\ns=open(p).read()\\ns=s.replace(''' const [armedFor, setArmedFor] = useState<DuosSeat |\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6574/*/tasks/b6mofysqq.output | tail -20\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6574/*/tasks/b6mofysqq.output tail -20. To wait for a condition, use Monitor with an until-loop \u2026\n- Monitor: {\"command\": \"until grep -qE \\\"Tests |FAIL|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6574/*/tasks/b6mofysqq.output; do sleep 3; done; tail -25 /tmp/claude-1001/-home-runner-work--temp\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"until grep -qE \\\"Tests |FAIL|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6574/*/tasks/b6mofysqq.output; do sleep 3; done; tail -25 /tmp/claude-1001/-home-runner-work--temp\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6574 && git stash push -q -m t6574 -- apps/web/src/duos/DuosBoard.tsx && (cd apps/web && npx vitest run src/duos/DuosBoard.test.tsx -t 6574 2>&1 | gr\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Duos teammate's new concede offer asks for both clicks again, instead of being agreed in one because an earlier offer was half-agreed\"} --> A teammate's new concede offer now starts again at \"Concede with your teammate\", even if an earlier offer from \u2026"
       },
+      "interruptions": 0,
       "issue": 6574,
       "kind": "review",
       "live": "reviewing",
