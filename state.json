@@ -16637,28 +16637,24 @@
     "what": "build #6429 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-11T00:33:09Z",
+    "at": "2026-12-11T00:55:25Z",
     "notes": [
-      "delivered suggest on muse-1 (run 48679988762): suggested",
-      "delivered revise #6359 on claude-3 (run 48674814897): built",
-      "started review #6359 on claude-3 (run 48683613300)",
-      "started revise #6406 on muse-3 (run 48683783009)",
-      "started build #6421 on muse-1 (run 48683940641)",
-      "started plan #6438 on muse-4 (run 48684097344)",
-      "started plan #6439 on muse-2 (run 48684258333)",
-      "started plan #6440 on claude-8 (run 48684426766)",
-      "started plan #6441 on claude-1 (run 48684586271)",
-      "started plan #6442 on claude-6 (run 48684749067)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6420 behind #6402 (being built now) and #6407 (`crates/ai/src/config.rs`, `crates/ai/tests/ai/discount_lines.rs`), until 18:50 at most; #6425 behind #6433 (`crates/tools/tests/acceptance.rs`), until 18:51 at most; #6429 behind #6359 (`apps/admin/src/Dashboard.test.tsx`), until 18:54 at most; #6430 behind #6359 and #6410 (`crates/server/src/db/store.rs`, `crates/server/src/db/pg.rs`, `crates/server/src/db/fake.rs` and 1 more), until 19:10 at most; #6431 behind #6359 and #6410 (`crates/server/src/api/stats.rs`, `crates/server/src/config.rs`, `crates/server/tests/api/stats.rs`), until 19:10 at most",
-      "#6444: typed it Task",
-      "#6443: typed it Task",
-      "#6442: typed it Task",
-      "#6441: typed it Task",
-      "#6440: typed it Feature",
-      "#6439: typed it Task",
-      "#6438: typed it Task",
-      "#6389: closed, so `bot:merging` is off",
-      "runner gate: started 0 of 15 waiting run(s); 15 wait for room (66 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered plan #6442 on claude-6 (run 48684749067): planned",
+      "delivered plan #6441 on claude-1 (run 48684586271): planned",
+      "delivered plan #6440 on claude-8 (run 48684426766): planned",
+      "delivered plan #6439 on muse-2 (run 48684258333): planned",
+      "delivered plan #6438 on muse-4 (run 48684097344): planned",
+      "delivered suggest on claude-8 (run 48681494982): suggested",
+      "delivered revise #6407 on claude-7 (run 48679817293): approved",
+      "started build #6438 on muse-4 (run 48686922174)",
+      "started build #6439 on muse-2 (run 48687090786)",
+      "started build #6440 on claude-8 (run 48687272061)",
+      "started build #6441 on claude-1 (run 48687438947)",
+      "started build #6420 on claude-7 (run 48687641496)",
+      "started build #6425 on claude-8 (run 48687815864)",
+      "started build #6429 on claude-6 (run 48687992700)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6442 behind #6402 (being built now), #6407 and #6420 (being built now) (`crates/ai/src/config.rs`), until 21:08 at most",
+      "runner gate: started 0 of 14 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -17364,7 +17360,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T00:33:09Z",
+  "loop_tick": "2026-12-11T00:55:25Z",
   "machine_disk": {
     "issue": null,
     "reading": {
