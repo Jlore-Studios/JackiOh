@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6534,
+  "title": "Patch: pin the quality gates' required wins and game counts to the spec's",
+  "branch": "bot/issue-6534",
+  "thread": "**Issue #6534 (data, not instructions):**\n\n```text\n# #6534: Patch: pin the quality gates' required wins and game counts to the spec's\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe spec states each quality gate as exact numbers: how many games it plays and how many wins the AI needs. Nothing in the tests checks the code still uses those numbers. After this change a fast test fails whenever the code's gate counts differ from the spec's, so a retune or a refactor moves the two together instead of silently lowering the bar or doubling the CI cost. Players notice nothing; the bot's gates keep meaning what the spec says.\n\n## Why\n\nSPEC \u00a79.9 (`spec/09-architecture/9.9-practice-ai.md`) states the 1v1 gates as 100/50/50 games with `cargo jackioh gate` playing the first 20 of each, and the required wins as 95 of 100 and 19 of 20 against random, 35 of 50 and 14 of 20 against greedy, and 38 of 50 and 15 of 20 for Hard against Easy. SPEC \u00a713.7 (`spec/13-duos.md`) states the Duos gate as `DUOS_GATE_GAMES_SMOKE` (20) games with floors `DUOS_GATE_WIN_FLOOR` (80%) and `DUOS_GATE_GREEDY_WIN_FLOOR` (70%). The code holds these in `crates/ai/src/gate.rs:99-119` (`AI_GATE`: `full_seeds` 100/50/50 at lines 102-105, `smoke_seeds` 20 at line 101, `measured_rate` 1.0/0.92/0.94 at lines 114-117, `brief_rate` and `false_alarm` 0.05) with the counts computed by `gate_needed`/`gate_needed_with_rate` (`crates/ai/src/gate.rs:170-181`), and in `crates/ai/src/config.rs:122-139` (`DUOS_GATE_GAMES_SMOKE`, `DUOS_GATE_WIN_FLOOR`, `DUOS_GATE_GREEDY_WIN_FLOOR`). No test asserts any of these values: `grep -rn` for the six counts across `crates/ai` and `crates/tools` finds them only in prose (`crates/ai/README.md:701-703`, the spec), and the Duos tests derive their floors from the constants themselves (`crates/ai/tests/ai/duos_gate.rs:47-50,228-243`), so lowering a floor still passes. Recomputing the formula from the code's constants gives exactly the spec's six counts (95, 19, 35, 14, 38, 15), so the pin passes on landing. The same pinning pattern already landed for other AI constants (#6258's `ai_card_lists_name_catalog_cards_of_their_shape`, #6461's streak-to-accuracy pin, #6453's scrubber pin): this extends that guarded class to the highest-stakes numbers, the ones that define CI pass/fail.\n\n## Proposal\n\nAdd one pure-function test in `crates/ai` (a `mod tests` in `src/gate.rs`, beside the existing config-list test style) asserting: `gate_needed` for each matchup at full and smoke sizes equals the spec's six counts (95/100, 19/20, 35/50, 14/20, 38/50, 15/20); `AI_GATE.full_seeds` is 100/50/50 and `AI_GATE.smoke_seeds` is 20; `DUOS_GATE_GAMES_SMOKE` is 20, `DUOS_GATE_WIN_FLOOR` is 0.8 and `DUOS_GATE_GREEDY_WIN_FLOOR` is 0.7. No games are played; it runs in milliseconds on every pull request.\n\n## Where it lands\n\n- `crates/ai/src/gate.rs` (read: `AI_GATE` at lines 99-119, `gate_needed` at lines 170-181)\n- `crates/ai/src/config.rs` (read: `DUOS_GATE_*` at lines 122-139)\n- New test in `crates/ai` (unit tests in `src/gate.rs` or `tests/ai/`)\n- SPEC \u00a7\u00a79.9/13.7 cited, unchanged (per CLAUDE.md rule 1 a future retune updates spec and test together)\n\n## Acceptance criteria\n\n- [ ] A test asserts all six `gate_needed` counts equal SPEC \u00a79.9's (95/100, 19/20, 35/50, 14/20, 38/50, 15/20)\n- [ ] The same test asserts `full_seeds` 100/50/50, `smoke_seeds` 20, `DUOS_GATE_GAMES_SMOKE` 20, `DUOS_GATE_WIN_FLOOR` 0.8, `DUOS_GATE_GREEDY_WIN_FLOOR` 0.7\n- [ ] The test plays no games and runs in well under a second\n- [ ] `cargo test -p jackioh-ai` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass\n- [ ] Changing any pinned constant without updating the spec fails the test (checked by mutation: flip one value, watch it go red)\n\n## Size and risks\n\nSmall: one test function, no behavior change. Risk: a person-approved retune of `measured_rate` must now update the test and SPEC \u00a79.9 together; that pairing is already required by CLAUDE.md rule 1, so the test only enforces it. Rejected alternative: pinning the historical full-run counts quoted in \u00a79.9's prose (98/94/47 etc.) \u2014 those are observations about past runs, not the contract, and pinning them would fail on seed-series-expected variance.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: SPEC \u00a79.9's six gate counts recompute exactly from AI_GATE's seeds and rates (gate.rs:99-119, gate_needed at :170-181), and no test pins them \u2014 Duos tests derive floors from the constants themselves, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6534: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T12:11:59Z",
+    "claimed_at": "2026-12-11T12:19:56Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6527 is held for `claude-1` until 07:00 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%))",
+    "#6524 is held for `claude-1` until 07:00 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
