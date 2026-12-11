@@ -25046,6 +25046,13 @@
     "6599": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T19:33:25Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "One web file and its test (apps/web/src/replay/ShareGif.tsx); no engine, AI, cross-crate, migration or 40-file change, so no line of the rule holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
