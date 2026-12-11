@@ -23309,11 +23309,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-11T16:31:30Z",
+        "at": "2026-12-11T17:13:25Z",
         "difficulty": "hard",
-        "provider": "muse-4",
-        "tier": "medium",
-        "why": "Rule 1 Engine rules (crates/engine/src/): touches crates/engine/src/validator.rs D3 doc, so hard despite test-helper-only risk"
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "Rule 1 (engine rules, crates/engine/src/): the change edits the is_deckable doc in crates/engine/src/validator.rs, and the earlier hard rating cannot be lowered"
       },
       "failures": 0,
       "forced": false,
