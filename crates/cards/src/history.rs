@@ -2350,6 +2350,99 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:s-tier-speciesist-and-plagiarized-eternal-return-fixes",
         crate::scripts::felinors_vs_humans::c188_eternal_return::script_before_6168,
     ),
+    // #6510 (R767000): Balance Changes II.
+    // R6510001: Plagiarized: Everything You've Ever Played summoned with replacement at printed stats.
+    (
+        crate::scripts::felinors_vs_humans::c191_everything_youve_ever_played::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::felinors_vs_humans::c191_everything_youve_ever_played::script_before_6510,
+    ),
+    // R6510002: the Warp Disruptors entered awake, the Radiant faces Brittle with First Strike.
+    (
+        crate::scripts::stinkyscape::c023_warp_disruptor::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::stinkyscape::c023_warp_disruptor::script_before_6510,
+    ),
+    (
+        crate::scripts::stinkyscape::c024_warp_disruptor_ii::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::stinkyscape::c024_warp_disruptor_ii::script_before_6510,
+    ),
+    // R6510003: Dingleberry Droat fused until (4), with no Overload.
+    (
+        crate::scripts::stinkyscape_plus::c005_dingleberry_droat::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::stinkyscape_plus::c005_dingleberry_droat::script_before_6510,
+    ),
+    // R6510004: Spacemine Launcher summoned S #49 Spacemines, twice a turn on Radiant.
+    (
+        crate::scripts::stinkyscape_plus_plus::c006_spacemine_launcher::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::stinkyscape_plus_plus::c006_spacemine_launcher::script_before_6510,
+    ),
+    // R6510005: the Ice Miners were "Activate 2".
+    (
+        crate::scripts::stinkyscape_plus_plus::c017_ice_miner_mk4::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::stinkyscape_plus_plus::c017_ice_miner_mk4::script_before_6510,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c018_ice_miner_mk5::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::stinkyscape_plus_plus::c018_ice_miner_mk5::script_before_6510,
+    ),
+    // R6510007: Adaptive Growth gave the opponent no mana.
+    (
+        crate::scripts::classic_plus::c050_adaptive_growth::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::classic_plus::c050_adaptive_growth::script_before_6510,
+    ),
+    // R6510008: The Last Meow filled with M #94 itself.
+    (
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::script_before_6510,
+    ),
+    // R6510009: the Beams pierced Armor.
+    (
+        crate::scripts::stinkyscape::c050_beam_v3::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::stinkyscape::c050_beam_v3::script_before_6510,
+    ),
+    (
+        crate::scripts::stinkyscape::c054_beam_v4::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::stinkyscape::c054_beam_v4::script_before_6510,
+    ),
+    (
+        crate::scripts::stinkyscape::c058_beam_v5::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::stinkyscape::c058_beam_v5::script_before_6510,
+    ),
+    // R6510010: Legacy: Glowy Jelly Bean surcharged its base pick, one pick on Radiant.
+    (
+        crate::scripts::training_grounds::c050_glowy_jelly_bean::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::training_grounds::c050_glowy_jelly_bean::script_before_6510,
+    ),
+    // R6510000: Hydrax was played with no Tribute.
+    (
+        crate::scripts::stinkyscape_plus_plus::c021_hydrax::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::stinkyscape_plus_plus::c021_hydrax::script_before_6510,
+    ),
+    // R6510011: Glowy Jelly Bean Buffed nothing.
+    (
+        crate::scripts::core::c026_glowy_jelly_bean::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        glowy_jelly_bean_before_6510,
+    ),
+    // R6510012: Phantom Shipyard was "Activate 3".
+    (
+        crate::scripts::stinkyscape_plus::c157_phantom_shipyard::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        phantom_shipyard_before_6510,
+    ),
 ];
 
 /// R767000, R6510012: S+ #157 Phantom Shipyard's "Activate 3" before #6510. Frozen here: in its file the copy
