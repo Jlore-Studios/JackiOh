@@ -18004,6 +18004,8 @@
         ],
         "building": [],
         "ends": "2026-12-11T08:50:10Z",
+        "lifted": true,
+        "lifted_at": "2026-12-11T08:50:51Z",
         "paths": [
           "crates/ai/src/config.rs",
           "spec/09-architecture/9.9-practice-ai.md",
@@ -18014,7 +18016,8 @@
           "crates/ai/README.md",
           "spec/13-duos.md"
         ],
-        "since": "2026-12-11T06:50:10Z"
+        "since": "2026-12-11T06:50:10Z",
+        "why": "it waited 120 minutes behind #6407, #6410 and #6464, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
