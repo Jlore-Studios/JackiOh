@@ -22404,19 +22404,24 @@
     "what": "review #6550 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-11T13:35:28Z",
+    "at": "2026-12-11T13:54:12Z",
     "notes": [
-      "delivered review #6501 on muse-1 (run 48790514108): approved",
-      "delivered review #6547 on claude-6 (run 48790309721): approved",
-      "delivered review #6548 on claude-7 (run 48789883853): approved",
-      "delivered build #6534 on muse-4 (run 48785154010): built",
-      "started review #6549 on muse-4 (run 48794620637)",
-      "started build #6526 on muse-1 (run 48794851110)",
-      "started build #6516 on claude-6 (run 48795078638)",
-      "started build #6522 on claude-7 (run 48795314472)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6533 behind #6521 (`docs/implicit-states.md`), until 08:18 at most",
-      "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 12 waiting run(s); 12 wait for room (50 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#6417: green and waiting for a person to merge it, so `claude-8` gives up its claim on it",
+      "#6359: green and waiting for a person to merge it, so `claude-6` gives up its claim on it",
+      "delivered review #6549 on muse-4 (run 48794620637): approved",
+      "delivered revise #6458 on claude-7 (run 48792196817): built",
+      "delivered build #6543 on claude-8 (run 48791937117): built",
+      "delivered build #6539 on muse-2 (run 48790732962): built",
+      "delivered build #6496 on claude-4 (run 48785783611): built",
+      "started review #6458 on claude-7 (run 48798086220)",
+      "started review #6551 on muse-2 (run 48798293500)",
+      "started review #6552 on claude-4 (run 48798510177)",
+      "started revise #6525 on claude-8 (run 48798733298)",
+      "started review #6550 on muse-4 (run 48798952702)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "#6521: closed, so `bot:merging` is off",
+      "#6519: closed, so `bot:merging` is off",
+      "runner gate: started 1 of 13 waiting run(s) (run 48773578871 on bot/issue-6485, 45 job(s)); 12 wait for room (81 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23118,7 +23123,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T13:35:28Z",
+  "loop_tick": "2026-12-11T13:54:12Z",
   "machine_disk": {
     "issue": null,
     "reading": {
