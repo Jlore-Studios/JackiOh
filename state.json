@@ -16368,6 +16368,13 @@
     "6439": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T00:59:15Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Client-only pause of a display tick in one hook plus a new test: none of the hard lines holds (no engine rules, no AI, no cross-crate design, no migration, far under 40 files)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
