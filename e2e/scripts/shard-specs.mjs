@@ -1,6 +1,6 @@
 // `node scripts/shard-specs.mjs [--smoke | --component] <k> <K>` (from e2e/): shard k of K's specs, one
 // comma-separated `--spec` list (.github/actions/e2e-shard). super.yml splits every spec over K jobs; a pull
-// request's `e2e smoke` (ci.yml, `--smoke`) runs SMOKE plus the specs its changed cards reach (#5099), the specs it
+// request's `e2e smoke` (ci.yml, `--smoke`) runs SMOKE plus the specs its changed cards reach (#5099, #6424: the spec quotes the card, a directly-imported support helper quotes its id, or either names a fixture deck holding it, quoted or as decks/<key>.json), the specs it
 // adds or code-changes (#5562), those quoting or path-naming a fixture deck it touches, directly or through a support
 // helper (#5924, #6151), and those SPEC_MAP lists for a folder it changes (#6013). Each job boots its own client and
 // server, so R144's reseed at boot still gives every shard a fresh server.
@@ -140,14 +140,15 @@ function importedSupport(text, support) {
   return found;
 }
 
-/** Spec -> { how, cards }: "names" when its source quotes a changed card's id or catalog name, else "deals" when it quotes the id of a fixture deck holding one. */
-export function reachedSpecs(ids, specs, { sources, decks, names }) {
+/** Spec -> { how, cards }: "names" when its source quotes a changed card's id or catalog name, or a support/ file it imports directly quotes the id, else "deals" when either names the id of a fixture deck holding one (quoted or as decks/<key>.json). A helper quoting a card's display name does not count: support/cards.ts tabulates every Core name, so it would reach every spec importing it for every Core card. */
+export function reachedSpecs(ids, specs, { sources, decks, names, support }) {
   const reached = new Map();
   for (const spec of specs) {
     if (NEVER_ADDED.includes(spec.slice(0, 2))) continue;
     const text = sources[spec];
-    const named = ids.filter((id) => quotes(text, id) || (names[id] !== undefined && quotes(text, names[id])));
-    const dealt = ids.filter((id) => Object.entries(decks).some(([deck, cards]) => cards.includes(id) && quotes(text, deck)));
+    const helpers = importedSupport(text, support ?? {});
+    const named = ids.filter((id) => quotes(text, id) || (names[id] !== undefined && quotes(text, names[id])) || helpers.some((source) => quotes(source, id)));
+    const dealt = ids.filter((id) => Object.entries(decks).some(([deck, cards]) => cards.includes(id) && [text, ...helpers].some((source) => namesDeck(source, deck))));
     if (named.length > 0) reached.set(spec, { how: "names", cards: named });
     else if (dealt.length > 0) reached.set(spec, { how: "deals", cards: dealt });
   }
