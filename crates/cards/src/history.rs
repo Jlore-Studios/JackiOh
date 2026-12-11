@@ -2352,6 +2352,18 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     ),
 ];
 
+/// R767000, R6510012: S+ #157 Phantom Shipyard's "Activate 3" before #6510. Frozen here: in its file the copy
+/// would move the card's code lines across the 40-line level, Standard (R5558000).
+pub(crate) fn phantom_shipyard_before_6510() -> CardScripts {
+    /// Its uses a turn before #6510.
+    const USES_BEFORE_6510: i32 = 3;
+    let face = crate::scripts::stinkyscape_plus::c157_phantom_shipyard::shipyard(USES_BEFORE_6510);
+    CardScripts {
+        base: face.clone(),
+        radiant: face,
+    }
+}
+
 /// R767000, R6510011: Core #26 Glowy Jelly Bean before it Buffed its picks. Frozen here, as Twinspell's: in
 /// its file the copy would move the card's code lines across the 20-line level, Simple (R5558000).
 pub(crate) fn glowy_jelly_bean_before_6510() -> CardScripts {
