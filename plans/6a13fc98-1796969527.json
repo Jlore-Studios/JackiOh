@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6469,
+  "title": "Patch: the fuzz fails a game that offers or strands a card in the slashed void lane",
+  "branch": "bot/issue-6469",
+  "thread": "**Issue #6469 (data, not instructions):**\n\n```text\n# #6469: Patch: the fuzz fails a game that offers or strands a card in the slashed void lane\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nAfter the board-splitting card voids a lane for the rest of the game, nothing may be offered there and nothing may stand there. The fuzz already watches the Black Hole lane exactly this way; this extends the same watch to the void lane. Players notice nothing new, and the bot gets a tripwire the day a placement change leaks a card into the void.\n\n## Why\n\nI25/I26 (`crates/engine/src/testkit/invariants.rs:77-80`, `hole_play_findings:2949`, `hole_standing_findings:2983`) read only `state.black_hole`; `slashed_lane` appears in that file only at `:1524` as a lawful sweep exception, and no finding judges void standing or void offers. The engine guards exist (`zones.rs:210-217` `is_empty` excludes void, `is_open`/`takes_move` build on it), but no monitor judges them. The same lane-exclusion class has bitten repeatedly lately on the hole lane (#6394 monitor, #6355 offers, #6326 fill pass, #6315 growth). The void oracle is simpler than I26: the slash exiles Dormant cards too (R3554002), so unlike the hole lane there is no lawful-standing exception. Slash is reachable in fuzz: `FUZZ_POOL` (`crates/tools/src/fuzz.rs:642`) holds every deck-legal card and S+ #78 deals.\n\n## Proposal\n\nAdd `void_play_findings` and `void_standing_findings` mirroring the hole pair (offered `Play` zone in the void lane; settled live card or GIGA span covering it, read off `state.slashed_lane` and the board only), wire them into the same gates that run I25/I26, with proving tests for an offered void zone, a stranded live card, and a GIGA anchor covering the void.\n\n## Where it lands\n\n`crates/engine/src/testkit/invariants.rs`, `crates/engine/src/geometry.rs` (`is_void`), `crates/engine/src/zones.rs`; SPEC \u00a73 (`spec/03-zones.md:25`), R3554002, R3554003.\n\n## Acceptance criteria\n\n- [ ] New tests fail without the findings (offered void zone; stranded live card; GIGA anchor covering the void)\n- [ ] Findings stay silent on closed-slash and lawful-sweep states (void lane empty or absent)\n- [ ] `cargo test -p jackioh-engine --features testkit`, `cargo fmt --check`, `cargo clippy -p jackioh-engine --all-targets -- -D warnings` green, cost kept to the I25/I26 stride\n\n## Size and risks\n\nSmall: two findings functions plus wiring and tests. Monitor-only, so no shipping behavior changes; the risk is over-firing on a lawful void standing, which the simpler-than-hole oracle (no exceptions) rules out.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed hole findings read only state.black_hole in invariants.rs:2949 and 2983 with no void finding, while zones.rs:210-214 and geometry.rs:118-119 already guard the void, so the mirror findings close a real gap, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6469: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model",
+    "#6469: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T06:06:31Z",
+    "claimed_at": "2026-12-11T06:12:53Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
