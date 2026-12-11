@@ -19329,6 +19329,8 @@
       }
     },
     "6491": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T07:39:59Z",
@@ -19342,8 +19344,11 @@
         "trail": "- Bash: {\"command\": \"head -c 1500 .bot-notes.md; sed -n 10,25p apps/web/src/game/deckbuilder/FilterBar.tsx; sed -n 310,325p apps/web/src/game/deckbuilder/FilterBar.tsx\"}\n- Grep: {\"pattern\": \"zh-CN|^import|DB_RESULT_COUNT\", \"path\": \"/home/runner/work/_temp/work/item-6481/apps/web/src/game/deckbuilder/browse.test.tsx\", \"output_mode\": \"content\", \"head_limit\": 60}\n- Bash: {\"command\": \"cd apps/web/src/game/deckbuilder; sed -n 1020,1060p browse.test.tsx; grep -n \\\"<FilterBar\\\" -A14 browse.test.tsx | head -40; grep -n \\\"export.*function FilterBar\\\\|Props\\\\b\\\" FilterBar.t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6481/apps/web/src/game/deckbuilder; sed -n 326,340p browse.test.tsx; sed -n 1310,1326p browse.test.tsx; sed -n 1336,1420p browse.test.tsx | grep -n \\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6481/apps/web/src/game/deckbuilder; sed -n 1385,1402p browse.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6481/apps/web/src/game/deckbuilder; python3 - <<'E'\\np='browse.test.tsx'\\ns=open(p).read()\\nanchor=''' expect(within(screen.getByTestId(DB_SORT)).get\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6481; cat > .bot-notes.md.new <<'E'\\n## State\\n- Plan in issue. Edited FilterBar.tsx (formatNumber in both branches) and added 2 tests in browse.test\u2026\n- Bash: {\"command\": \"sleep 90; tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-6481/bc4eaf85-ccbb-4e5c-95d4-2450b5a7cd18/tasks/bl7e5s3lc.output\"}\n- tool error: <tool_use_error>Blocked: sleep 90 followed by: tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-6481/bc4eaf85-ccbb-4e5c-95d4-2450b5a7cd18/tasks/bl7e5s3lc.output. To wait for a condition, u\u2026\n- Bash: {\"command\": \"until grep -q \\\"Tests \\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6481/bc4eaf85-ccbb-4e5c-95d4-2450b5a7cd18/tasks/bl7e5s3lc.output; do sleep 3; done; tail -25 /tmp/claude-1001/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6481; timeout 110 pnpm --dir apps/web typecheck 2>&1 | tail -8; git status --short\", \"timeout\": 120000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the card list's count groups its digits, so the Collection, the deck builder and the Almanac read 1,040 cards as the Owned count beside it does\"} --> The card list's count now groups its digits, so an unfiltered Collection reads \"1,040 cards\" like the O\u2026"
       },
       "issue": 6481,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T08:28:22Z",
         "from_run": "48738203162",
         "gates": [
           {
@@ -19451,7 +19456,11 @@
         "source": "build",
         "until": "2026-12-11T08:51:19Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-11T08:21:19Z",
+      "run_id": "pending:6d59b0d3-1796977653",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16500540806,
@@ -19469,6 +19478,9 @@
         "provider": "claude-7",
         "run": "48738203162"
       },
+      "started_at": "2026-12-11T08:28:22Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -19901,9 +19913,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T08:27:20Z",
+    "at": "2026-12-11T08:28:22Z",
     "url": "",
-    "what": "review #6490 on claude-1"
+    "what": "review #6491 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-11T08:05:31Z",
