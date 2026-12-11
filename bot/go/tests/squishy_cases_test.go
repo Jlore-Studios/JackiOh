@@ -600,10 +600,10 @@ func TestSquishyCases_ItsSectionOfTheStatusIssue(t *testing.T) {
 	assertIn(t, "| #50 | Huge | split for the night bot |", text)
 	assertIn(t, "| #51 | Parent | 1 of 2 closed", text)
 	assertIn(t, "`claude-squishy`", text)
-	assertIn(t, "### Last Squishy runs", text)
+	assertIn(t, "🏃 ", text) // its last runs, in a line
 }
 
-// The timeline and the lanes as boxes: one box for its one account, and no machine.
+// The lanes as boxes: one box for its one account, and no machine; no timeline.
 func TestSquishyCases_ItsSectionDrawsTheNightBotsChartsForItsOwnLanes(t *testing.T) {
 	squishyCasesModule(t)
 	world := newSquishyCasesWorld(t)
@@ -616,9 +616,9 @@ func TestSquishyCases_ItsSectionDrawsTheNightBotsChartsForItsOwnLanes(t *testing
 	}, "state")
 	world.gh.Runs.Set("901", pyjson.New("id", 901, "status", "in_progress"))
 	text := dashboard.Section(world.ctx)
-	assertEqual(t, strings.Count(text, "```mermaid"), 2)
-	assertIn(t, "gantt", text)
-	assertIn(t, "claude-squishy · building 60", text)
+	assertEqual(t, strings.Count(text, "```mermaid"), 1)
+	assertNotIn(t, "gantt", text)
+	assertIn(t, "| #60 | Busy | building | `claude-squishy`", text)
 	assertIn(t, "Squishy's Claude account, on GitHub's runners: 1 of 1 working", text)
 	assertIn(t, "🟢 building #60", text)
 	assertNotIn(t, "subgraph machine", text)
@@ -628,7 +628,7 @@ func TestSquishyCases_ItsSectionDrawsTheNightBotsChartsForItsOwnLanes(t *testing
 	assertEqual(t, strings.Count(idle, "Nothing is running right now."), 1)
 	assertNotIn(t, "Squishy's full status", text)
 	assertNotIn(t, "**Squishy status**", text)
-	assertIn(t, "`/squishy status` gives the same facts on demand", text)
+	assertIn(t, "`/squishy status` gives the full status", text)
 	assertIn(t, "classDef busy", text)
 	assertNotIn(t, "classDef broken", text)
 }

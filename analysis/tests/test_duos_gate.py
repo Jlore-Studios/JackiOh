@@ -1,0 +1,167 @@
+"""R6382000: the Duos gate's game lines into the `games` and `decisions` tables."""
+
+import json
+import math
+from pathlib import Path
+
+import pytest
+
+from jackioh_records import load_duos_gate
+
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
+DUOS_GATE = FIXTURES / "duos-gate-small.jsonl"
+
+
+def fixture_games():
+    """The fixture's game lines, as the gate wrote them."""
+    games = []
+    for line in DUOS_GATE.read_text(encoding="utf-8").splitlines():
+        parsed = json.loads(line.removeprefix("[gate duos]").strip())
+        if "seed" in parsed:
+            games.append(parsed)
+    return games
+
+
+def stats(nodes=12):
+    return {
+        "nodes": nodes,
+        "determinizations": 2,
+        "lines": 3,
+        "simErrors": 0,
+        "simPanics": 0,
+        "stoppedBy": "budget",
+        "replied": 1,
+        "worldsScored": 2,
+        "replaysCut": 0,
+        "score": 0.5,
+    }
+
+
+def row(at, seat="A1", body=None, action=None, reason="search", fallback=False, sim_panics=0, with_stats=True):
+    return {
+        "at": at,
+        "seat": seat,
+        "body": body or {"kind": "duel", "body": {"type": "endTurn"}},
+        "action": action if action is not None or reason is None else {"type": "endTurn"},
+        "reason": reason,
+        "stats": stats() if with_stats else None,
+        "fallback": fallback,
+        "simPanics": sim_panics,
+    }
+
+
+def game(seed, decisions, **fields):
+    line = {
+        "seed": seed,
+        "subject": "A",
+        "opponent": "random",
+        "won": True,
+        "drawn": False,
+        "reason": "poolEmptied",
+        "actions": 40,
+        "rejected": 0,
+        "aiRejected": 0,
+        "fallbacks": sum(1 for each in decisions if each["fallback"]),
+        "simPanics": sum(each["simPanics"] for each in decisions),
+        "firstSimPanic": None,
+        "decisions": decisions,
+        "decisionsCut": 0,
+    }
+    line.update(fields)
+    return line
+
+
+def report(opponent="random"):
+    return {"opponent": opponent, "games": 1, "wins": 1, "draws": 0, "rejected": 0, "fallbacks": 0, "simPanics": 0}
+
+
+def write(path, lines):
+    path.write_text("".join(line + "\n" for line in lines), encoding="utf-8")
+    return path
+
+
+def test_load_duos_gate_reads_the_fixtures_games_and_one_row_per_ai_decision():
+    lines = fixture_games()
+    assert len(lines) == 2
+    gate = load_duos_gate(DUOS_GATE)
+
+    assert list(gate.games["seed"]) == [line["seed"] for line in lines]
+    assert set(gate.games["opponent"]) == {"random", "greedy"}
+    for line in lines:
+        seed = line["seed"]
+        rows = gate.decisions[gate.decisions["seed"] == seed]
+        assert len(rows) == len(line["decisions"]) > 0
+        assert list(rows["at"]) == [each["at"] for each in line["decisions"]]
+        assert rows["at"].is_monotonic_increasing and rows["at"].is_unique
+        assert int(rows["fallback"].sum()) == line["fallbacks"]
+        assert int(rows["sim_panics"].sum()) == line["simPanics"]
+        assert all(seat.startswith(line["subject"]) for seat in rows["seat"])
+        played = gate.games[gate.games["seed"] == seed].iloc[0]
+        assert played["fallbacks"] == line["fallbacks"]
+        assert played["decisions_cut"] == line["decisionsCut"]
+        assert (rows["at"] < played["actions"]).all()
+    searched = gate.decisions[gate.decisions["reason"] == "search"]
+    assert not searched.empty
+    assert (searched["nodes"] > 0).all()
+
+
+def test_load_duos_gate_skips_report_and_blank_lines_and_reads_a_line_without_its_prefix(tmp_path):
+    passed = row(2, body={"kind": "pass", "instanceId": "c31"}, action={"type": "endTurn"})
+    path = write(
+        tmp_path / "gate.jsonl",
+        [
+            "[gate duos] " + json.dumps(game("duos-gate:v1:1", [row(0), passed])),
+            "",
+            "[gate duos] " + json.dumps(report()),
+            json.dumps(game("duos-gate:v1:greedy:1", [row(1, seat="B2")], opponent="greedy", subject="B")),
+            json.dumps(report("greedy")),
+        ],
+    )
+    gate = load_duos_gate(path)
+
+    assert list(gate.games["seed"]) == ["duos-gate:v1:1", "duos-gate:v1:greedy:1"]
+    assert list(gate.games["opponent"]) == ["random", "greedy"]
+    assert list(gate.decisions["seed"]) == ["duos-gate:v1:1", "duos-gate:v1:1", "duos-gate:v1:greedy:1"]
+    assert list(gate.decisions["sent"]) == ["endTurn", "pass", "endTurn"]
+    assert list(gate.decisions["pass_card"]) == ["", "c31", ""]
+    assert list(gate.decisions["decided"]) == ["endTurn", "endTurn", "endTurn"]
+    assert list(gate.decisions["nodes"]) == [12, 12, 12]
+    assert list(gate.decisions["stopped_by"]) == ["budget"] * 3
+    assert gate.decisions.iloc[1]["body"] == {"kind": "pass", "instanceId": "c31"}
+
+
+def test_load_duos_gate_reads_a_decision_the_1v1_search_never_answered_as_empty(tmp_path):
+    unanswered = row(
+        5,
+        body={"kind": "duel", "body": {"type": "mulligan", "replace": []}},
+        reason=None,
+        fallback=True,
+        with_stats=False,
+    )
+    old = game("duos-gate:v1:3", [unanswered])
+    del old["decisionsCut"]
+    gate = load_duos_gate(write(tmp_path / "gate.jsonl", [json.dumps(old)]))
+
+    decision = gate.decisions.iloc[0]
+    assert decision["sent"] == "mulligan"
+    assert decision["decided"] == ""
+    assert decision["reason"] == ""
+    assert decision["stopped_by"] == ""
+    assert decision["action"] is None
+    assert bool(decision["fallback"])
+    assert gate.decisions["nodes"].isna().all()
+    assert gate.decisions["worlds_scored"].isna().all()
+    assert math.isnan(decision["score"])
+    assert gate.games.iloc[0]["decisions_cut"] == 0
+    assert gate.games.iloc[0]["fallbacks"] == 1
+
+
+def test_load_duos_gate_names_the_file_and_line_it_cannot_read_and_a_seed_it_has_read(tmp_path):
+    broken = write(tmp_path / "broken.jsonl", [json.dumps(game("duos-gate:v1:1", [row(0)])), "[gate duos] {not json"])
+    with pytest.raises(ValueError, match=r"broken\.jsonl: line 2: not a Duos gate game"):
+        load_duos_gate(broken)
+
+    first = write(tmp_path / "first.jsonl", [json.dumps(game("duos-gate:v1:1", [row(0)]))])
+    again = write(tmp_path / "again.jsonl", ["", json.dumps(game("duos-gate:v1:1", [row(0)]))])
+    with pytest.raises(ValueError, match=r"again\.jsonl: line 2: game duos-gate:v1:1 is also at .*first\.jsonl: line 1"):
+        load_duos_gate([first, again])

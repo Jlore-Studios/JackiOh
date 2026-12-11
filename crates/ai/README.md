@@ -777,7 +777,7 @@ and any human seat the server hands it after a disconnect (§13.8).
 
 ```rust
 pub fn duos_decide(state: &DuosState, seat: DuosSeat, options: &mut AiOptions) -> Option<DuosActionBody>;
-pub fn duos_decision(state: &DuosState, seat: DuosSeat, options: &mut AiOptions) -> Option<DuosDecision>;   // { body, fallback, sim_panics, first_sim_panic }
+pub fn duos_decision(state: &DuosState, seat: DuosSeat, options: &mut AiOptions) -> Option<DuosDecision>;   // { body, fallback, sim_panics, first_sim_panic, decision }
 pub fn duos_passes(state: &DuosState, seat: DuosSeat) -> Vec<String>;
 pub fn duos_pool_loss(state: &DuosState, seat: DuosSeat) -> i32;   // R4188000
 pub fn duos_gate_game(n: usize, series: &str, opponent: DuosOpponent) -> DuosGateGame;
@@ -792,7 +792,9 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
 - `duos_decision` is `duos_decide` with where its action came from: `fallback` is true when the
   wrapper's own fallback picked it (`decide` answered nothing the seat may send) or `decide` itself
   fell back (`DecisionReason::Fallback`); `sim_panics` and `first_sim_panic` are the panics `decide`'s
-  search caught and the first one's message (#1429).
+  search caught and the first one's message (#1429); `decision` is the `Decision` `decide_with_pool_loss`
+  answered, kept when the wrapper sent something else (a `Pass` before its `endTurn`, or its own fallback),
+  `None` when it answered nothing (R6382000).
 - `duos_passes` names the hand cards to pass now, best first: a card its teammate can play this
   turn whether or not the seat can play it itself (a round seat that has not ended, can afford it
   and has a place for it: an open zone of its row or, failing that, any play of it the engine
@@ -842,6 +844,12 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
   fallback path and no panic an AI seat's search caught (`cargo jackioh gate --duos` plays both);
   `duos_gate_game_with` plays a game at another budget or with a stand-in decider (`DuosGateDecider`)
   for the AI team, which the tests use to show the gate catching a weakened pass.
+- Each `DuosGateGame` also keeps the AI team's decisions as `decisions` (R6382000), one `DuosDecisionRow` per
+  decision counted beside `fallbacks` and `sim_panics`: `at` (the game's action number), `seat`, the `body`
+  sent and the 1v1 decision's `action`, `reason` and `stats` (`None` when it answered nothing), with the
+  decision's `fallback` and `sim_panics`. A game keeps its first `DUOS_GATE_MAX_DECISION_ROWS` and past them
+  only the rows that fell back or caught a panic, counting the rest in `decisions_cut`, so the rows always
+  sum to the game's counts. No count, report or verdict reads them; `load_duos_gate` (`analysis/`) does.
 
 ## Commands
 

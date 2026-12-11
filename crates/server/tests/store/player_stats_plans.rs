@@ -4,14 +4,17 @@
 //! runs, so each statement is planned generically (`explain (generic_plan)`, Postgres 16) over tables
 //! sized so a seek and a scan differ: the page with no term must walk 0098's
 //! `player_stats_public_games_idx`, and a search must find its names through 0112's
-//! `profiles_username_search_trgm_idx`, never read `profiles` whole. Neither may leave an `IS NULL` in
-//! a plan condition (a catch-all's mark). Database only (`DATABASE_URL`, `tests/db/run.sh`); without one
+//! `profiles_username_search_trgm_idx`, never read `profiles` whole; each of the two again after a
+//! cursor (R6388000). None may leave an `IS NULL` in a plan condition (a catch-all's mark). Database only (`DATABASE_URL`, `tests/db/run.sh`); without one
 //! it returns.
 
 use serde_json::Value;
 use sqlx::{AssertSqlSafe, PgPool, Row};
 
-use jackioh_server::db::pg::{PLAYER_STATS_LIST_PUBLIC_SQL, PLAYER_STATS_SEARCH_PUBLIC_SQL};
+use jackioh_server::db::pg::{
+    PLAYER_STATS_LIST_PUBLIC_AFTER_SQL, PLAYER_STATS_LIST_PUBLIC_SQL, PLAYER_STATS_SEARCH_PUBLIC_AFTER_SQL,
+    PLAYER_STATS_SEARCH_PUBLIC_SQL,
+};
 
 use super::contract::{PG_SERIAL, TRUNCATE, admin_client, database_url};
 
@@ -94,22 +97,27 @@ async fn player_stats_reads_through_their_indexes() {
     assert_eq!(seeded, SEEDED_PROFILES, "the seed's size is what makes the planner choose");
 
     let mut failures = Vec::new();
-    let (page, page_text) = plan(&admin, "the page", PLAYER_STATS_LIST_PUBLIC_SQL).await;
-    if !uses_index(&page, "player_stats_public_games_idx") {
-        failures.push(format!("the page does not walk player_stats_public_games_idx:\n{page_text}"));
-    }
-    if leaves_is_null(&page) {
-        failures.push(format!("the page leaves an IS NULL in a condition:\n{page_text}"));
-    }
-    let (search, search_text) = plan(&admin, "the search", PLAYER_STATS_SEARCH_PUBLIC_SQL).await;
-    if !uses_index(&search, "profiles_username_search_trgm_idx") {
-        failures.push(format!("the search does not read profiles_username_search_trgm_idx:\n{search_text}"));
-    }
-    if search.iter().any(|node| node["Node Type"] == "Seq Scan" && node["Relation Name"] == "profiles") {
-        failures.push(format!("the search reads profiles whole:\n{search_text}"));
-    }
-    if leaves_is_null(&search) {
-        failures.push(format!("the search leaves an IS NULL in a condition:\n{search_text}"));
+    for (name, sql, searches) in [
+        ("the page", PLAYER_STATS_LIST_PUBLIC_SQL, false),
+        ("the page after a cursor", PLAYER_STATS_LIST_PUBLIC_AFTER_SQL, false),
+        ("the search", PLAYER_STATS_SEARCH_PUBLIC_SQL, true),
+        ("the search after a cursor", PLAYER_STATS_SEARCH_PUBLIC_AFTER_SQL, true),
+    ] {
+        let (nodes, text) = plan(&admin, name, sql).await;
+        if searches {
+            if !uses_index(&nodes, "profiles_username_search_trgm_idx") {
+                failures.push(format!("{name} does not read profiles_username_search_trgm_idx:\n{text}"));
+            }
+            if nodes.iter().any(|node| node["Node Type"] == "Seq Scan" && node["Relation Name"] == "profiles")
+            {
+                failures.push(format!("{name} reads profiles whole:\n{text}"));
+            }
+        } else if !uses_index(&nodes, "player_stats_public_games_idx") {
+            failures.push(format!("{name} does not walk player_stats_public_games_idx:\n{text}"));
+        }
+        if leaves_is_null(&nodes) {
+            failures.push(format!("{name} leaves an IS NULL in a condition:\n{text}"));
+        }
     }
     sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate every table");
     admin.close().await;
