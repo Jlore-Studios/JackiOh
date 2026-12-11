@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6466,
+  "title": "Patch: the players directory search reads through an index, as its unfiltered page does",
+  "branch": "bot/issue-6466",
+  "thread": "**Issue #6466 (data, not instructions):**\n\n```text\n# #6466: Patch: the players directory search reads through an index, as its unfiltered page does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSearching the Players tab by name stays as fast as scrolling it with no search typed. Today a search walks players in order until it has filled the page, so a rare name costs a long scan while the plain list costs almost nothing. After this change a search answers from an index, with the same rows in the same order. Players notice only that odd names come back quickly; the maintainer gets a second index built the same way as the first.\n\n## Why\n\n`player_stats_list_public` (`crates/server/src/db/pg.rs:7771`) filters with `position($1::text in (p.username_key || coalesce('#' || p.username_tag::text, ''))) > 0` and orders by the games expression, `updated_at`, `profile_id`. Migration 0098 (`crates/server/src/migrations/0098_stats_and_daily_pay_indexes.sql:29`) built `player_stats_public_games_idx` on exactly that order, and its own comment says the index lets a page walk it in order and stop after its rows. That holds only with no search term: a `position()` substring test matches no btree key, so a search walks the ordered index (or the join) filtering row by row until 50 match. Every keystroke of a search is its own URL, so neither the server's 60-second keep (`PLAYER_STATS_CACHE_TTL_SECONDS`, `crates/server/src/config.rs:965`) nor the edge copy keyed by full URL (`apps/edge/src/routing.ts:269`, R6190000) saves it; each keystroke scans. The search is spec'd (SPEC \u00a79.11, R1436: matches by NFKC case fold, computed in Rust in `pg.rs:7786`; R654/R3911000 for the listing), and the no-search case was already fixed this way once (migration 0098, issue #4468), so this is the same bug class in the sibling path. The totals reads already hold their plans to their keys in store tests (SPEC \u00a79.11, R5369000; precedent `crates/server/tests/store/admin_daily_plans.rs`), so holding this read's plan is the codebase's own pattern. Open issue #6410 (cursor pagination, same endpoint) changes page mechanics, not the `WHERE` clause this index serves, so the two compose; if #6410 lands first and changes the key, size the index to its final key per 0098's own rule.\n\n## Proposal\n\n1. Measure: seed `player_stats`/`profiles` at a realistic size and take `EXPLAIN ANALYZE` of the search query with a rare term and a common prefix, before and after, from the `db` suite's throwaway Postgres (as `sh crates/server/tests/sql/run.sh` does).\n2. Add migration `01xx`: `create extension if not exists pg_trgm` (verify it exists on the project's Postgres 16 image and on Supabase first) plus a GIN trigram index over the searched expression, so `position()` is served from the index; if the expression form blocks index use, reshape the predicate (e.g. match `username_key` by trigram plus the tag check) without changing which rows match.\n3. Hold it: extend the store plan test with the search query's plan (R5369000 pattern), and extend the `player_stats_list_public` contract cases (`crates/server/tests/store/contract.rs`, which already covers it) with searched terms so results are byte-identical.\n\n## Where it lands\n\n- `crates/server/migrations/01xx_players_search_trgm.sql` (new; `if not exists` throughout, per 0098)\n- `crates/server/src/db/pg.rs` (`player_stats_list_public`, only if the predicate needs reshaping)\n- `crates/server/tests/store/` (plan assertion plus contract search cases)\n- SPEC \u00a79.11 (`spec/09-architecture/9.11-card-statistics.md`): no behaviour change, so no ruling and no spec edit; `crates/server/src/db/fake.rs` untouched\n\n## Acceptance criteria\n\n- [ ] `EXPLAIN ANALYZE` on seeded data shows the rare-term search served from the new index, with wall time down versus the pre-index plan recorded in the suggestion thread\n- [ ] Contract cases pin identical rows and order for: no term, a common prefix, a rare substring, a tag-suffixed term (`name#3`), and a banned/private account excluded\n- [ ] `sh crates/server/tests/sql/run.sh` and the `db` suite pass; the plan assertion fails if the index is dropped\n- [ ] Compatible with #6410's cursor query (same `WHERE`/order, or the index re-sized to its final key)\n\n## Size and risks\n\nSmall: one index-only migration plus tests, no application behaviour change, rollback is `DROP INDEX`. Risks: `pg_trgm` must exist wherever migrations run (verify on Supabase and the CI Postgres image first; if unavailable, fall back to documenting the scan cost and closing this unbuilt). No fake-store or client changes; edge caching untouched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed pg.rs:7784 position() search can't use the order-only index in migrations/0098:29-33, with each term cached by full URL (routing.ts:269); plan must show EXPLAIN before/after and keep the plan test cheap, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6466: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T06:04:52Z",
+    "claimed_at": "2026-12-11T06:09:57Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
