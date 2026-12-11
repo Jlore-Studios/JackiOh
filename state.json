@@ -23401,15 +23401,8 @@
       "taken_asks": []
     },
     "6573": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48833384834",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-11T17:20:30Z",
-        "until": "2026-12-11T17:50:30Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T17:20:19Z",
         "difficulty": "medium",
@@ -23428,10 +23421,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium, since this is a web-only wording change across about 10 files. I'll check the sites before writing the plan.\n- Grep: {\"pattern\": \"copies of this card|\\\\{lines\\\\} lines|\\\\{points\\\\} pts|\\\\(\\\\{games\\\\} games\\\\)|\\\\{count\\\\} boosts\", \"path\": \"/home/runner/work/_temp/work/item-6573/apps/web/src\", \"output_mode\": \"content\u2026\n- Grep: {\"pattern\": \"attempts\", \"path\": \"/home/runner/work/_temp/work/item-6573/apps/web/src/assault/day/DayScreen.tsx\", \"output_mode\": \"content\", \"-C\": 3}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6573/apps/web/src && grep -n \\\"{date} \\u00b7 Best level\\\" i18n/zh-CN.json; sed -n 90,112p game/craft/CraftEditor.tsx; sed -n 680,700p game/craft/Craf\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6573/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Pattern.** Follow #6517 in `assault/day/DayScreen.tsx:171-181`: a `=== 1` ternary where each branc\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Wording-only change in about 10 web files (client components, tests and zh-CN.json), with no engine, AI, migration or cross-crate design and far fewer than 40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-11T17:11:03Z",
       "owner_why": "it plans it",
@@ -23444,9 +23436,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-11T15:53:12Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48833384834",
+      "run_id": "pending:2bd2b303-1797009988",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T17:11:03Z",
+      "started_at": "2026-12-11T17:27:22Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -24158,9 +24150,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T17:26:13Z",
+    "at": "2026-12-11T17:27:22Z",
     "url": "",
-    "what": "revise #6464 on claude-1"
+    "what": "build #6573 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-11T17:19:01Z",
