@@ -48505,13 +48505,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T02:23:52Z",
-        "number": 6151,
-        "title": "Patch: the smoke selection finds an edited fixture deck by its path and its support helper, not only its quoted key",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T04:50:43Z",
         "number": 6157,
         "reason": "Its claim that both the bot and people hit this fails: no bot gate or prompt runs --in-diff and its runner has no cargo-mutants, and a person runs it before pushing, when committed new files are already in the diff; the test also drags mutants.sh, kept off ci.yml on purpose (ci-scope.sh:50-58), into per-PR CI",
@@ -49923,6 +49916,14 @@
         "title": "Patch: the tools README's fuzz row names the five newest monitor checks",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T23:42:10Z",
+        "number": 6641,
+        "reason": "New /api/admin/* routes cannot 404 at the dashboard Worker: FORWARDED prefixes (routes.ts:21-22) forward them via forwards() (routes.ts:28-35), so that half of the claim is wrong",
+        "title": "Patch: the admin Worker's forwarded routes are held to the server's route table",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -51123,6 +51124,14 @@
         "number": 6564,
         "reason": "R6340000 already fixed this exact 0-on-29 Hard-base neverPlayed by listing stinkyscapeplusplus-005 in AI_SEARCH.activation_line_def_ids (config.rs:343), and it explicitly rejected pricing the Activate higher, which this proposes",
         "title": "Patch: price Mineral Launcher's launch so Hard plays its base face",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-11T23:42:10Z",
+        "number": 6641,
+        "reason": "New /api/admin/* routes cannot 404 at the dashboard Worker: FORWARDED prefixes (routes.ts:21-22) forward them via forwards() (routes.ts:28-35), so that half of the claim is wrong",
+        "salvage": "Hold only the server-reached exact FORWARDED paths (/api/auth/me, /api/quests, /api/wallet in routes.ts:15-25) to ROUTES, exempting worker-owned awake/traffic.",
+        "title": "Patch: the admin Worker's forwarded routes are held to the server's route table",
         "why": "rejected by the judge"
       }
     ],
