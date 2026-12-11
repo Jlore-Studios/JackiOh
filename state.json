@@ -22316,6 +22316,13 @@
         "sha": "b2dfa4f3e45bd6aa4b600d2ce9e2aa8b7e3f2095",
         "tiers": {}
       }
+    },
+    "6552": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-11T12:48:02Z",
+      "issue": 6496,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
