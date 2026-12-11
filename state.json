@@ -45272,14 +45272,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-11T05:30:43Z,claude-8,ping,before,48721057859,4,2026-12-11T10:00:00Z,,,allowed,85,,",
-      "2026-12-11T05:36:02Z,claude-8,stream,call,48721057859,5,2026-12-11T10:00:00Z,,,allowed,85,,"
-    ],
-    "runs": [
-      "2026-12-11T05:39:25Z,48721057859,claude-8,sonnet+opus,revise,6395,medium,built,,8.3,12,2729,313843,0.4945,4,5,,,2.6,claude-8,resumed,,1,,,"
-    ]
-  },
   "version": 1
 }
