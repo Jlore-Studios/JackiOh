@@ -24435,6 +24435,13 @@
     "6589": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T18:52:28Z",
+        "difficulty": "hard",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Rule 5 (about 40 files or more): I re-ran the scan's logic offline with sub-row pairing, and about 140 of the 232 felinors_vs_humans scripts (about 226 missing ruling cites) would need header edits, so the item is far larger than the issue's 'mostly mechanical' estimate."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
