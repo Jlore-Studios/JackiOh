@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6481,
+  "title": "Patch: the card list's count groups its digits, so the Collection, the deck builder and the Almanac read 1,040 cards as the Owned count beside it does",
+  "branch": "bot/issue-6481",
+  "thread": "**Issue #6481 (data, not instructions):**\n\n```text\n# #6481: Patch: the card list's count groups its digits, so the Collection, the deck builder and the Almanac read 1,040 cards as the Owned count beside it does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe card list in the Collection, the deck builder and the Almanac says how many cards it shows. With no filter on, the Collection shows 1,040 cards. The line above the list says \"1040 cards\", while the Owned count just below it reads \"\u2026 / 1,040\". After this change the list's count groups its digits like every other large number in the client, so both read \"1,040\". A Chinese reader sees \"1,040\u5f20\u724c\".\n\n## Why\n\n- `apps/web/src/game/deckbuilder/FilterBar.tsx:320` prints `t(\"{count} cards\", { count })` with the bare number. `t()` fills a parameter with `String()` (`apps/web/src/i18n/i18n.ts:147-148`), so the number never groups.\n- On the same screen, `apps/web/src/collection/OwnedCards.tsx:322-324` prints `formatNumber(ownedTotal) / formatNumber(total)`.\n- The shipped sets hold 1,040 non-token cards in `crates/cards/catalog.json`, so an unfiltered list passes 1,000 today. Per set: Core 100, Classic 90, Classic+ 78, Meditative 102, Meditative+ 26, Stinkyscape 178, Training Grounds 60, Stinkyscape+ 166, Felinors vs Humans 197, Stinkyscape++ 43.\n- The same `FilterBar` serves the deck builder and the Almanac (`apps/web/src/game/deckbuilder/CardBrowser.tsx:73-79`, `apps/web/src/routes/almanac.tsx:99`).\n- The R711000 grouping scan skips `{count}` on purpose. Its comment says an amount under any other name \"is grouped by hand at its call site instead\" (`apps/web/src/i18n/i18n.test.ts:560-566`), and this call site was missed. `apps/web/src/collection/LooksScreen.tsx:68` already passes `count: formatNumber(\u2026)`.\n- The open #6413 covers the stats page's tables, a card's Statistics block and the landing page, not this list.\n\n## Proposal\n\nAt `FilterBar.tsx:320`, keep choosing \"{count} card\" or \"{count} cards\" on the number, and pass `count: formatNumber(count)`. `data-count` stays the bare number, which the unit tests read. No other count changes: deck sizes, save limits and mana-curve bars never reach 1,000.\n\n## Where it lands\n\n- `apps/web/src/game/deckbuilder/FilterBar.tsx`.\n- A test in `apps/web/src/game/deckbuilder/browse.test.tsx` or `apps/web/src/collection/collection.test.tsx`.\n- R711000's grouped amounts are cited, with no new ruling.\n\n## Acceptance criteria\n\n- [ ] A test renders the list's count at 1040 and reads \"1,040 cards\". At 1 it reads \"1 card\", and at 999 \"999 cards\".\n- [ ] With the reader's language set to Chinese, 1040 reads \"1,040\u5f20\u724c\".\n- [ ] `data-count` still holds \"1040\". The existing `data-count` tests in `collection.test.tsx`, `browse.test.tsx`, `almanac.test.tsx` and `almanac.virtual.test.tsx` pass unchanged.\n- [ ] The R711000 grouped-amounts scan still passes.\n\n## Size and risks\n\nTiny: one line and a test, web only. Risk: a spec that reads the count's text would break. None does: searching `apps/web/src` and `e2e/` finds `db-result-count` read only through `data-count`.\n\nLeft out: the queue readout's \"{count} games played in the last hour\" (`apps/web/src/routes/play.tsx:105`) also passes a bare `String(games)`, but an hour's games stay well under 1,000.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: FilterBar.tsx:320 passes a bare count that t() fills with String() (i18n.ts:148), while OwnedCards.tsx:324 groups it; there are 1,040 non-token cards outside Infinite Assault. Plurals still work, since words() reads Number(count) and zh-CN has plain entries, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6481: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T07:06:29Z",
+    "claimed_at": "2026-12-11T07:16:05Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
