@@ -24174,9 +24174,11 @@
         "by": "`claude` (strong)",
         "sha": "ca853db3f58fb56353141aca32a56f2ba6fe026b"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T17:09:55Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T17:24:18Z",
         "family": "claude",
@@ -24186,6 +24188,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 150,260p apps/admin/src/Stats.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6561/apps/admin/src/Stats.test.tsx\"}\n- Bash: {\"command\": \"cd apps/admin/src; cat test/fakes.ts | head -60; grep -n \\\"never\\\\|loading\\\\|\\u2026\\\" Traffic.test.tsx Leaderboard.test.tsx | head -20; grep -n \\\"DAILY\\\" test/canned.ts | head; grep -n \\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6561/apps/admin/src; sed -n 1,45p section.ts; sed -n 36,50p Leaderboard.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6561/apps/admin/src; python3 - <<'E'\\np='Stats.tsx'\\ns=open(p).read()\\ns=s.replace(''' const read = useRead(\\n useCallback(() => api.statsDaily(days)\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6561/apps/admin/src; sed -i 's|^import { Chart } from \\\"./Chart.tsx\\\";|import { messageOf } from \\\"./api.ts\\\";\\\\nimport { Chart } from \\\"./Chart.tsx\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6561/apps/admin/src; python3 - <<'E'\\np='Stats.test.tsx'\\ns=open(p).read()\\ns=s.replace(''' it(\\\"R6026000 sends a rebuild as typed''',''' it(\\\"R60260\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6561; cp apps/admin/src/Stats.tsx /tmp/Stats.new; git checkout apps/admin/src/Stats.tsx; pnpm exec vitest run --project admin apps/admin/src/Stats.te\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dev dashboard's Statistics tab shows the selected range's rows, not the previous range's, while it loads or after a failed read\"} --> The Statistics tab now shows the loading mark while the selected range is being read. It shows only the error if th\u2026"
       },
+      "interruptions": 0,
       "issue": 6561,
       "kind": "review",
       "live": "reviewing",
