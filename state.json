@@ -18596,15 +18596,8 @@
       }
     },
     "6480": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48734792820",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-11T07:30:28Z",
-        "until": "2026-12-11T08:00:28Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T07:30:18Z",
         "difficulty": "medium",
@@ -18623,10 +18616,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd apps/web/src; sed -n 105,200p daily/DailyBoard.tsx; sed -n 345,360p routes/match.tsx; sed -n 60,90p net/head.ts; grep -n \\\"document.title\\\\|mock\\\\|describe(\\\\|^import\\\" daily/DailyBoa\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480/apps/web/src; sed -n 1,20p daily/DailyBoard.tsx | head -40; grep -n \\\"^import\\\" daily/DailyBoard.tsx | grep -n \\\"head\\\\|SITE_NAME\\\\|i18n\\\"; grep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480/apps/web/src; grep -n \\\"SITE_NAME\\\\|documentTitleFor\\\" routes/match.tsx | head -4; grep -n '\\\"Your move\\\"\\\\|\\\"Daily game\\\"' i18n/zh-CN.json; sed\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480; sed -i 's|Import `documentTitleFor` from `../net/head.ts` and `SITE_NAME` from where `match.tsx` imports it.|Import `SITE_NAME` and `documentTi\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Web-client-only: one effect in DailyBoard.tsx, its tests and a comment in head.ts; none of the rule's five lines (engine, AI, cross-crate design, migration, 40+ files) holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-11T07:15:07Z",
       "owner_why": "it plans it",
@@ -18639,9 +18631,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-11T07:06:19Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48734792820",
+      "run_id": "pending:0cf49f3e-1796974690",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T07:15:07Z",
+      "started_at": "2026-12-11T07:38:57Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -19192,9 +19184,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T07:37:57Z",
+    "at": "2026-12-11T07:38:57Z",
     "url": "",
-    "what": "build #6477 on muse-4"
+    "what": "build #6480 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-11T07:00:43Z",
