@@ -25190,7 +25190,7 @@
       "started_at": "2026-12-11T20:15:13Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [],
         "builder": "muse",
