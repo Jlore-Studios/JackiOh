@@ -21275,14 +21275,6 @@
         "reason": "`claude-8` stops mid-call: 5-hour usage is 85%, at or over its 85% cap; it resets at 2026-12-11T20:20:00Z",
         "trail": ".rs; sed -n 80,130p crates/server/src/social/watch.rs\"}\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6533/c4eb0670-cfc9-443a-8397-b028f8afda01/tasks/bam4jm8tp.output | wc -l\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; sed -n 80,130p crates/server/src/duos/protocol.rs; sed -n 240,330p crates/server/src/duos/protocol.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; sed -n 2745,2830p crates/server/tests/api/queue.rs; git log --oneline cfc78bd12f.. -S'match_win_rates' -- crates/server/src/api/queue.rs crates\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; git grep -nE '\\\\\\\\?\\\"type\\\\\\\\?\\\"\\\\s*:\\\\s*\\\\\\\\?\\\"[a-zA-Z]+|\\\"type\\\": \\\"[a-zA-Z]+\\\"' -- crates/server/src | grep -v '#\\\\[cfg(test)\\\\]' | grep -vE\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; git show --format= 8f2fdac51 -- crates/server/src/api/http.rs; git show --format= 1afa8d4f1 -- crates/server/src/api/results.rs\", \"description\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; sed -n 1,120p crates/server/src/social/live.rs | grep -nE 'type|enum|fn |frame' | head -40; sed -n 200,300p crates/server/src/social/live.rs | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; for c in e673afff1 11bb4cb7d 1b741d902 af75482d7 148df33a3 3e9f01837 ff5dd6fde; do echo \\\"=== $c\\\"; git show --format= $c -- crates/server/src/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; for f in push_social_after nudge_chat nudge_friends nudge_lobby send_lobby_invite_gone send_notification_gone send_lobby_invite send_notificati\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; echo \\\"- RG pre-fix: 2 failed | 5 passed (the two loadMore tests); restored fix\\\" >> .bot-notes.md; timeout 1200 pnpm exec vitest run --project\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; git grep -nE '\\\"type\\\": \\\"social\\\"|\\\"type\\\":\\\"social\\\"|type: \\\"social\\\"|\\\"forbidden\\\"' -- crates/server/src/social crates/server/src/actor/ws_s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; git show --format= d13d9d786 -- apps/web/src/net/liveGame.ts apps/web/src/routes/play.tsx\", \"description\": \"Show #5891's play.tsx and liveGame.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; git grep -nE '\\\"social\\\"' -- crates/server/src | grep -v '//' | head -5; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6533/c4eb0670-c\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.audit-6533/recheck-11.md'\\ns=open(p).read()\\ns=s.replace('(new; RESULT-WITHOUT-NOTEWRITE)', '(new; failed with `onPush`\\\\'s `noteWrite` taken out: \\\"the second pus\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; for v in View Ack Error Prompt Clock Portraits Emote Aim ChoiceHover Loadouts CardLoadouts SpectatorHand SpectatorEmote; do n=$(git grep -nE \\\"\u2026\n- Bash: {\"command\": \"timeout 1500 pnpm exec vitest run --project web apps/web/src/routes/practice.test.tsx apps/web/src/practice/resume.test.ts apps/web/src/practice/saveStore.test.ts apps/web/src/practice/c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; grep -nE '^pub fn \\\\w+' crates/server/src/actor/protocol.rs | sed -E 's/.*pub fn (\\\\w+).*/\\\\1/' | while read f; do n=$(git grep -nw \\\"$f\\\" -- c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; grep -n 'async fn r5159000_a_sweep_on_the_old_epoch_cancels_no_ticket' -A12 crates/server/tests/api/queue.rs | grep -n 'epoch'; ls apps/web/src\u2026\n- said: The WASM package is ready. Running the web tests for states 21 and 24.\n- Bash: {\"command\": \"timeout 500 pnpm exec vitest run --project web apps/web/src/stats/GamesPanel.test.tsx apps/web/src/packs/PackOpening.test.tsx apps/web/src/stats/LoadProgress.test.tsx 2>&1 | tail -25\", \"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; for t in hello action emote aim choiceHover ping; do echo \\\"== $t\\\"; git grep -nE \\\"type: \\\\\\\"$t\\\\\\\"\\\" -- apps/web/src | grep -v '\\\\.test\\\\.' |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; git grep -n 'room_code' -- crates/server/src/actor | grep -v 'protocol.rs' | head -5; git grep -n 'case \\\"teammate\\\"\\\\|\\\"teammate\\\"' -- apps/we\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; git grep -nE 'hello\\\\.room_code|message\\\\.room_code|room_code:' -- crates/server/src | grep -v '/tests/' | head; git grep -nE 'pub room_code|ro\u2026\n- Bash: {\"command\": \"sleep 60; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6533/c4eb0670-cfc9-443a-8397-b028f8afda01/tasks/bam4jm8tp.output\"}\n- tool error: <tool_use_error>Blocked: sleep 60 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6533/c4eb0670-cfc9-443a-8397-b028f8afda01/tasks/bam4jm8tp.output. To wait for a condition, use Mo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; git grep -ohE '\\\\b(normal|duos|pkg|wasm|preview)\\\\.([a-z_]+)\\\\(' -- apps/web/src ':!*.test.*' | sed -E 's/.*\\\\.//;s/\\\\(//' | sort | uniq -c > /\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; for n in run_fight_report find_instance series loadout ranked bot_decide economy bots host face game_log; do echo \\\"== $n: $(git grep -nwE \\\"$n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; for n in $(cat /tmp/aud/wasm.txt); do nt=$(git grep -nE \\\"\\\\b(normal|duos|pkg|wasm|preview)\\\\.$n\\\\(|exports\\\\.$n\\\\(|call\\\\(host, \\\\\\\"$n\\\\\\\"\\\" -\u2026\n- Bash: {\"command\": \"timeout 500 pnpm exec vitest run --project web apps/web/src/routes/stats.test.tsx apps/web/src/stats/GamesPanel.test.tsx -t \\\"states 6533\\\" --reporter=verbose 2>&1 | grep -E '\\u2713|\\u27\u2026\n- Bash: {\"command\": \"timeout 300 pnpm exec eslint apps/web/src/routes/stats.test.tsx apps/web/src/stats/GamesPanel.test.tsx 2>&1 | tail -15\", \"description\": \"Lint the two edited test files\", \"timeout\": 32000\u2026\n- tool error: Exit code 137\n- tool error: Exit code 137\n- tool error: Exit code 137\n- tool error: Exit code 137\n- tool error: Exit code 137 renamed 625 as-lines 0"
       },
-      "hold": {
-        "ends": "2026-12-11T19:22:35Z",
-        "lifted": "2026-12-11T19:20:15Z",
-        "owner": "claude-8",
-        "since": "2026-12-11T17:22:35Z",
-        "until": "2026-12-11T19:20:00Z",
-        "why": "5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -21304,7 +21296,7 @@
       "provider": "claude-8",
       "queued_at": "2026-12-11T15:28:43Z",
       "round_tier": "strong",
-      "run_id": "48829798938",
+      "run_id": "pending:be512139-1797016783",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -21323,7 +21315,7 @@
         "provider": "claude-8",
         "run": "48829798938"
       },
-      "started_at": "2026-12-11T16:51:58Z",
+      "started_at": "2026-12-11T19:20:34Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
@@ -25013,9 +25005,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T19:19:29Z",
+    "at": "2026-12-11T19:20:34Z",
     "url": "",
-    "what": "build #6370 on claude-4"
+    "what": "build #6533 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-11T18:53:20Z",
