@@ -48710,24 +48710,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6646": {
-        "at": "2026-12-11T23:55:54Z",
-        "why": "Confirmed on main: pool_probe.rs:8-9 lists Marketplace pool_ids as out of reach while marketplace.rs:127-167 builds Set/SetKeyword/Tagged pools in catalog order, so a new card moves later offers; the rotation is zero-cost behind the existing feature."
-      },
-      "6647": {
-        "at": "2026-12-11T23:55:58Z",
-        "why": "Confirmed on main: play_seeds runs under seed_watch::watched (fuzz.rs:3761) but regress replays records through a bare par_iter (fuzz.rs:4326-4328) with 37 records in fuzz-corpus and no watch, so a hung record burns the job unnamed; the fix only adds the existing heartbeat."
-      },
-      "6648": {
-        "at": "2026-12-11T23:56:03Z",
-        "why": "Confirmed on main: five ignored probe tests (pool_probe.rs:196-220) pair with five legs in super.yml:472-490 and nothing in-tree checks the pairing (precedent R6079000 test at fuzz.rs:9142), so the per-PR guard only reads .github and costs almost nothing."
-      },
-      "6649": {
-        "at": "2026-12-11T23:56:07Z",
-        "why": "Confirmed on main: check-fixtures.mjs:115 requires only a non-empty spec string while shard-specs.mjs:158 never selects by it, and all 45 fixtures name real cy.ts files, so the existence check passes as-is and only future typos trip it."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T00:34:54Z",
       "2026-12-11T00:34:54Z",
@@ -48812,7 +48795,11 @@
       "2026-12-11T22:33:09Z",
       "2026-12-11T23:42:27Z",
       "2026-12-11T23:42:27Z",
-      "2026-12-11T23:42:27Z"
+      "2026-12-11T23:42:27Z",
+      "2026-12-11T23:56:09Z",
+      "2026-12-11T23:56:09Z",
+      "2026-12-11T23:56:09Z",
+      "2026-12-11T23:56:09Z"
     ],
     "decided": [
       {
