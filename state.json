@@ -21492,6 +21492,13 @@
     "6540": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T13:05:33Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "The change is confined to the testkit (`crates/engine/src/testkit/invariants.rs`) and its rules tests. It changes no engine rules, AI, other crates or migrations, and touches about 2 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
