@@ -22399,18 +22399,27 @@
       "taken_asks": []
     },
     "6628": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "owner": "muse-4",
-      "owner_since": "2026-12-11T22:14:43Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "live": "planning",
+      "owner": "muse-2",
+      "owner_since": "2026-12-11T22:38:15Z",
+      "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
       "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-11T22:15:13Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:6ecb43bd-1797028658",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T22:38:15Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     },
     "6629": {
       "action": "review",
@@ -22603,9 +22612,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T22:37:25Z",
+    "at": "2026-12-11T22:38:15Z",
     "url": "",
-    "what": "build #6603 on muse-1"
+    "what": "plan #6628 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-11T22:10:40Z",
