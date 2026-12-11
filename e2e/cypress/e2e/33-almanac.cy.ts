@@ -18,6 +18,7 @@ import {
   DB_DETAIL_ADD,
   DB_FILTER_OWNED,
   DB_RESULT_COUNT,
+  DECK_DRAG_CARD,
 } from "../../../apps/web/src/game/deckbuilder/testids.ts";
 
 /** The cost chip the spec filters by, and the words every card it keeps carries in its name (R432). */
@@ -112,7 +113,7 @@ describe("Spec 33 — the Card Almanac (R630)", () => {
     cy.get(ts(CARD_POOL)).find(".db-card").should("have.length.greaterThan", 0);
     cy.get(ts(DB_FILTER_OWNED)).should("not.exist");
     cy.get(ts(CARD_POOL)).find(".db-add").should("not.exist");
-    cy.get(ts(CARD_POOL)).find('.db-card[draggable="true"]').should("not.exist");
+    cy.get(ts(CARD_POOL)).find(DECK_DRAG_CARD).should("not.exist");
 
     cy.get(ts(DB_RESULT_COUNT))
       .invoke("attr", "data-count")

@@ -57,6 +57,23 @@ it("the ladder names every level, its enemy and its commander marks", () => {
   expect(commander).toHaveTextContent("Checkpoint");
 });
 
+it("the strength panel counts its boosts, singular at 1", () => {
+  const level = (upgrades: Assault["day"]["levels"][number]["upgrades"]): Assault["day"] => ({
+    ...DAY,
+    levels: DAY.levels.map((l) => (l.level === 2 ? { ...l, upgrades } : l)),
+  });
+  const { unmount } = render(<DayScreen assault={assault({ day: level([{ kind: "heroArmor", stacks: 1 }]) })} saved={NO_SAVED} />);
+  expect(screen.getByText("1 boost")).toBeInTheDocument();
+  unmount();
+  render(
+    <DayScreen
+      assault={assault({ day: level([{ kind: "heroArmor", stacks: 1 }, { kind: "heroHealth", stacks: 2 }]) })}
+      saved={NO_SAVED}
+    />,
+  );
+  expect(screen.getByText("2 boosts")).toBeInTheDocument();
+});
+
 it("the record shows best and checkpoints, and Start offers level 1 and the highest checkpoint", () => {
   const start = vi.fn(() => null);
   render(<DayScreen assault={assault({ start })} saved={NO_SAVED} />);
