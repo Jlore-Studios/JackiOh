@@ -21211,6 +21211,13 @@
     "6536": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T12:31:47Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: the change touches only tests and fixtures, not the rules or resolution loop in crates/engine/src, so it is medium by elimination."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
