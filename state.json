@@ -24363,6 +24363,13 @@
     "6588": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T18:31:41Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "none of the five hard lines holds: one-list test extension, no engine loop, AI, cross-crate design, migration, or 40-file scope"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
