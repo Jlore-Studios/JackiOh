@@ -20708,6 +20708,8 @@
         "why": "In the failed run's log (GitHub Actions -> patches ship -> run 48767169861 -> the `cut the day's patch` step) read the exact refusal line, then rerun the workflow by hand with `cut` ticked (Actions -> patches ship -> Run workflow). The tool and the history are healthy \u2014 I reproduced the whole sequence and it cuts fine \u2014 so the failure came from outside `cargo jackioh patches cut`'s logic (the step's fetch/`gh` lines or runner infra), and only the log can say which."
       },
       "asks": [],
+      "died": 0,
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T11:23:28Z",
         "family": "muse",
@@ -20717,9 +20719,11 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- Planned.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6526 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6526/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "last_findings": [],
       "live": "building",
       "owner": "",
+      "pending_request": false,
       "planned_at": "2026-12-11T11:24:48Z",
       "planned_by": "`muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse-1",
