@@ -51636,7 +51636,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6622": {
+        "at": "2026-12-11T21:39:33Z",
+        "why": "Confirmed on main: sweeps list cast-on-draw cards unswept (sweep-2026-12-08.md:890, sweep-2026-10-18.md:12), c041 sets cast_on_draw (c041_coercive_compute_build_out.rs:13), and unswept is affordable_turns==0 (sweep.rs:973) counted only from hand (sweep.rs:714-723,731)."
+      }
+    },
     "auto_approved": [
       "2026-12-10T22:03:46Z",
       "2026-12-10T22:03:46Z",
