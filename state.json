@@ -23526,11 +23526,9 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6575
+          6593
         ],
-        "building": [
-          6575
-        ],
+        "building": [],
         "ends": "2026-12-11T19:55:51Z",
         "paths": [
           "apps/web/src/duos/DuosBoard.tsx",
