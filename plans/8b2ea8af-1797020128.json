@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6603,
+  "title": "Patch: the config-redeclaration scan holds re-exported names, and the three server copies go",
+  "branch": "bot/issue-6603",
+  "thread": "**Issue #6603 (data, not instructions):**\n\n```text\n# #6603: Patch: the config-redeclaration scan holds re-exported names, and the three server copies go\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe project rule says every number lives in exactly one place, and an automated check enforces it. But the check is blind to numbers a crate borrows from another crate, so three spots in the server each keep their own private copy of the same hour and minute lengths. After this change those spots use the shared copy, and the check watches borrowed names too, so the next copy fails the build instead of slipping in.\n\n## Why\nThe #6485 scan (`config_no_module_redeclares_a_config_constant`, `crates/tools/tests/acceptance.rs:1727`) collects its name set in `config_constants` (`acceptance.rs:1561`), which only matches lines starting with `pub const `. Names that reach `crates/server/src/config.rs` through `pub use` re-exports are invisible to it \u2014 including `MS_PER_HOUR`, re-exported from the shared config at `crates/server/src/config.rs:1358-1362` (canonical value `crates/shared/src/config.rs:1872`). Three live duplicates slip through today, all equal so nothing breaks yet: `crates/server/src/economy/idempotency.rs:33` (`const MS_PER_HOUR: i64 = 3_600_000`, excused as \"Unit conversion, not configuration\"), `crates/server/src/social/mod.rs:43-44` (`MS_PER_MINUTE`/`MS_PER_HOUR` built from a local `60_000`), and `crates/server/src/api/replays.rs:53` (`MS_PER_MINUTE` from `60 * MS_PER_SECOND`). Each feeds rate limiters (`social/mod.rs:67-74`, `replays.rs:67`), so editing one copy later would silently desynchronise identical limits. The same restated-number class was fixed several times lately by reading code (#6531, #6506, #6454), which is exactly when a scan hole should be closed.\n\n## Proposal\nPoint the three modules at the canonical constants: use the re-exported `MS_PER_HOUR` in `idempotency.rs` and `social/mod.rs`; add a canonical `MS_PER_MINUTE` to the shared config, re-export it from the server config, and use it in `social/mod.rs` and `replays.rs`. Extend `config_constants` to also collect names from `pub use` items (including brace lists) so the scan fails a future same-name declaration of a borrowed constant, and extend its fixture test with a re-export case.\n\n## Where it lands\n- `crates/server/src/economy/idempotency.rs`, `crates/server/src/social/mod.rs`, `crates/server/src/api/replays.rs`\n- `crates/shared/src/config.rs` (new `MS_PER_MINUTE`), `crates/server/src/config.rs` (re-export)\n- `crates/tools/tests/acceptance.rs` (scan plus fixture)\n- CLAUDE.md rule 9 (no wording change needed)\n\n## Acceptance criteria\n- [ ] No `const MS_PER_MINUTE` or `const MS_PER_HOUR` remains outside a `config.rs`\n- [ ] A planted same-name `const` of a re-exported name fails the scan test, naming file and line\n- [ ] The config-coverage scans (every constant read where its rule is played) stay green\n- [ ] `cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts` (touched crates at minimum), `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings` pass\n\n## Size and risks\nSmall-medium: three one-line server edits, one shared constant plus re-export, a few lines of scan code. Risk: the scan loops over all five pure crates, so extending it could name pre-existing borrowed-name copies in engine, run, ai or shared lanes; those stay for their lanes (or ride along trivially) and do not block the three server fixes here.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: The scan hole is real: config_constants (acceptance.rs:1561) ignores pub use re-exports, so three equal MS_PER copies slip through; keep the scan change to borrowed names, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6603: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model",
+    "#6603: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T19:24:57Z",
+    "claimed_at": "2026-12-11T20:16:12Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6533 is held for `claude-8` until 14:20 (it refused a call)",
+    "#6600 is held for `claude-8` until 14:20 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
