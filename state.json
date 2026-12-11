@@ -25147,6 +25147,13 @@
       "asks": [],
       "failures": 0,
       "forced": false,
+      "hold": {
+        "ends": "2026-12-11T21:43:41Z",
+        "owner": "claude-8",
+        "since": "2026-12-11T19:43:41Z",
+        "until": "2026-12-11T20:20:00Z",
+        "why": "it refused a call"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
