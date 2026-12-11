@@ -2,6 +2,7 @@
 
 import type { ReactElement } from "react";
 
+import { playersNameOfHash } from "../hash.ts";
 import { Players as PlayersSection } from "../Players.tsx";
 import type { Tab, TabPanelProps } from "../tabs.ts";
 import { testids } from "../testids.ts";
@@ -17,8 +18,9 @@ function PlayersTile(): ReactElement {
   );
 }
 
+// A Live seat's link (`#/players?name=`) opens this tab with that name in the box, unsent.
 function PlayersPanel({ api }: TabPanelProps): ReactElement {
-  return <PlayersSection api={api} />;
+  return <PlayersSection api={api} initialName={playersNameOfHash(window.location.hash)} />;
 }
 
 export const tab: Tab = { id: "players", title: "Players", order: 65, Tile: PlayersTile, Panel: PlayersPanel };

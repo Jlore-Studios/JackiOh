@@ -4,6 +4,7 @@
 import { Fragment, useCallback, useEffect, useId, useState, type ReactElement } from "react";
 
 import { messageOf, type AdminApi } from "./api.ts";
+import { playersHref } from "./hash.ts";
 import { Paused, usePoll } from "./poll.tsx";
 import { when } from "./section.ts";
 import { testids } from "./testids.ts";
@@ -37,6 +38,16 @@ const seconds = (ms: number): string => `${String(Math.round(ms / MS_PER_SECOND)
 function seatText(seat: LiveSeat): string {
   const name = seat.name === "" ? "Deleted account" : seat.name;
   return seat.kind === "person" ? name : `${name} (${seat.kind === "bot" ? "bot" : "AI"})`;
+}
+
+/** A person's name opens the Players tab with it in the search box (#6080); the dev still sends the search. */
+function Seat({ seat }: { seat: LiveSeat }): ReactElement {
+  if (seat.kind !== "person" || seat.name === "") return <>{seatText(seat)}</>;
+  return (
+    <a href={playersHref(seat.name)} data-testid={testids.liveSeatPlayer} data-name={seat.name}>
+      {seat.name}
+    </a>
+  );
 }
 
 type Look = { kind: "reading" } | { kind: "asleep" } | { kind: "awake" } | { kind: "failed"; message: string };
@@ -184,7 +195,14 @@ function LiveView({ report }: { report: LiveReport }): ReactElement {
                   <code>{entry.matchId}</code>
                 </td>
                 <td>{MODE_NAMES[entry.mode]}</td>
-                <td>{entry.seats.map(seatText).join(", ")}</td>
+                <td data-testid={testids.liveSeats}>
+                  {entry.seats.map((seat, index) => (
+                    <Fragment key={index}>
+                      {index === 0 ? null : ", "}
+                      <Seat seat={seat} />
+                    </Fragment>
+                  ))}
+                </td>
                 <td>{String(entry.turn)}</td>
                 <td>{when(entry.startedAt)}</td>
                 <td>{`${seconds(entry.sinceLastActionMs)} ago`}</td>

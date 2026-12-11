@@ -15,9 +15,10 @@ function opponentName(opponent: MatchOpponent): string {
   return opponent.kind === "bot" ? `${opponent.username} (bot)` : opponent.username;
 }
 
-export function Players({ api }: { api: AdminApi }): ReactElement {
+/** `initialName` only fills the search box (a Live seat's link, #6080): nothing is sent until a submit. */
+export function Players({ api, initialName = "" }: { api: AdminApi; initialName?: string }): ReactElement {
   const ids = useId();
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialName);
   const [found, setFound] = useState<PlayersResponse | null>(null);
   const [chosen, setChosen] = useState<AdminPlayer | null>(null);
   const [matches, setMatches] = useState<AdminPlayerMatch[] | null>(null);

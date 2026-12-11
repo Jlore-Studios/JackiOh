@@ -9,7 +9,7 @@ import { Dashboard } from "./Dashboard.tsx";
 import { NO_REWARD_NOTE } from "./News.tsx";
 import { json, when } from "./section.ts";
 import { tabs } from "./tabs.ts";
-import { ASLEEP, AT, AUDIT, CONSTRUCTED, dashboardRoutes, ME, NEWS, PIPELINE, QUESTS, TRAFFIC_UNCONFIGURED } from "./test/canned.ts";
+import { ASLEEP, AT, AUDIT, AWAKE, CONSTRUCTED, dashboardRoutes, ME, NEWS, PIPELINE, QUESTS, TRAFFIC_UNCONFIGURED } from "./test/canned.ts";
 import { fakeFetch, type Reply, type Route } from "./test/fakes.ts";
 import { testids } from "./testids.ts";
 import { BARS, CLEAR_PARTS } from "./types.ts";
@@ -108,6 +108,28 @@ describe("Tabs", () => {
     expect(fake.sent("GET", "/api/admin/leaderboard?ladder=constructed")).toHaveLength(1);
     void user;
     void fake;
+  });
+
+  it("a Live seat's name opens Players with that name in the box, and only the dev's submit sends it", async () => {
+    const { fake, user } = open({
+      "GET /api/admin/awake": { body: AWAKE },
+      "GET /api/admin/players?name=Ada%233": { body: { players: [], more: false } },
+    });
+    await loadedOverview();
+    await openTab(user, "live");
+    const [ada] = await screen.findAllByTestId(testids.liveSeatPlayer);
+    if (ada === undefined) throw new Error("Ada's seat link");
+    await user.click(ada);
+    await waitFor(() => {
+      expect(screen.getByTestId(testids.tab("players"))).toHaveAttribute("aria-selected", "true");
+    });
+    expect(window.location.hash).toBe("#/players?name=Ada%233");
+    expect(screen.getByTestId(testids.playersName)).toHaveValue("Ada#3");
+    expect(fake.calls.filter((call) => call.url.startsWith("/api/admin/players"))).toEqual([]);
+    await user.click(screen.getByTestId(testids.playersSearch));
+    await waitFor(() => {
+      expect(fake.sent("GET", "/api/admin/players?name=Ada%233")).toHaveLength(1);
+    });
   });
 
   it("falls back to Overview for an unknown hash", async () => {

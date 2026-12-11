@@ -41,10 +41,10 @@ const MAX = player("p-max", "Max");
 const MAXINE = player("p-maxine", "Maxine", true);
 const CURSOR = `${String(AT)}_m-2`;
 
-function open(routes: Record<string, Route>) {
+function open(routes: Record<string, Route>, initialName?: string) {
   const fake = fakeFetch(routes);
   const user = userEvent.setup();
-  render(<Players api={adminApi(() => Promise.resolve("dev-token"))} />);
+  render(<Players api={adminApi(() => Promise.resolve("dev-token"))} initialName={initialName} />);
   return { fake, user };
 }
 
@@ -94,6 +94,16 @@ describe("Players", () => {
     await user.type(screen.getByTestId(testids.playersName), "maxine");
     expect(fake.calls).toEqual([]);
     expect(screen.queryByTestId(testids.playerRow)).toBeNull();
+  });
+
+  it("a name handed in (a Live seat's link) fills the box and sends nothing until submitted", async () => {
+    const { fake, user } = open({ "GET /api/admin/players?name=Ada%233": { body: { players: [MAX], more: false } } }, "Ada#3");
+    expect(screen.getByTestId(testids.playersName)).toHaveValue("Ada#3");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fake.calls).toEqual([]);
+    await user.click(screen.getByTestId(testids.playersSearch));
+    await screen.findAllByTestId(testids.playerRow);
+    expect(fake.calls.map((call) => call.url)).toEqual(["/api/admin/players?name=Ada%233"]);
   });
 
   it("Enter in the box submits the search", async () => {
