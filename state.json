@@ -50106,6 +50106,10 @@
       "6600": {
         "at": "2026-12-11T19:23:11Z",
         "why": "Confirmed: the run's refusals (run/src/lib.rs:1515, :1524, :1931, :2014, :2017) reach the screen through t() (store.ts:709-713) but have no zh-CN entry, and the pack title always uses Keep {count} cards (RewardScreens.tsx:237, :264), so a keep of 1 reads Keep 1 cards."
+      },
+      "6601": {
+        "at": "2026-12-11T19:23:14Z",
+        "why": "Confirmed: DeckEditor is keyed by deck id (DeckWorkshop.tsx:595) and calls useCardWinRates (DeckEditor.tsx:155), whose rates start null on each mount (useCardWinRates.ts:27). The picker reports a tap on the tile already selected (PortraitPicker.tsx:166), and null vs vanilla counts as a change (history.ts:39-44)."
       }
     },
     "auto_approved": [
