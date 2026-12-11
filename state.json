@@ -19555,6 +19555,7 @@
       "planned_at": "2026-12-11T09:28:17Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
       "planned_by_id": "claude-4",
+      "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-4",
       "queued_at": "2026-12-11T08:43:19Z",
