@@ -25302,14 +25302,12 @@
       "file_wait": {
         "behind": [
           6615,
-          6596,
           6359
         ],
         "building": [],
         "ends": "2026-12-11T22:31:59Z",
         "paths": [
           "crates/server/src/api/replays.rs",
-          "crates/tools/tests/acceptance.rs",
           "crates/server/src/config.rs"
         ],
         "since": "2026-12-11T20:31:59Z"
