@@ -20112,7 +20112,16 @@
       "failures": 0,
       "feedback_since": "2026-12-11T09:15:33Z",
       "issue": 6471,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "0009a2331ae233f142588ed8382465828e66b34a",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
