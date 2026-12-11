@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6554,
+  "title": "Patch: Lucky and Unlucky cancel each other out, like +1/+1 and -1/-1 counters",
+  "branch": "bot/issue-6554",
+  "thread": "**Issue #6554 (data, not instructions):**\n\n```text\n# #6554: Patch: Lucky and Unlucky cancel each other out, like +1/+1 and -1/-1 counters\nOpened by @MaxGoetzmann.\n\n### What it does\n\nRight now Lucky and Unlucky only **net out when a roll happens**: `query::lucky_on` (`crates/engine/src/query.rs`) returns Lucky \u2212 Unlucky, but both keywords stay on the card and both print on its keyword line ([[R5236020]], \u00a76.1's Unlucky row, [[R4747000]]). A card with Lucky 3 and Unlucky 3 keeps both, and if the Unlucky later goes away, the Lucky 3 is back.\n\nThis change makes them **cancel and delete each other like +1/+1 and -1/-1 counters in MTG** (CR 704.5q): whenever a card has both Lucky and Unlucky, N of each is removed, where N is the smaller of the two. The card is left with only the difference, as Lucky or as Unlucky, or with neither if they were equal. The cancellation is **permanent**: what was removed does not come back when either source later goes away.\n\nThe behavior to build (the planner may change the representation, but not these outcomes):\n\n- **When it happens.** Right after anything puts Lucky or Unlucky on a card instance, wherever that card is (a hand, the field, a pile): a grant (the `lucky` rider of Add to hand, M #101 Gachaholic, [[R1438]]), a Nerf adding or raising Unlucky or a Buff's X row ([[R5236021]]), a fusion summing its ingredients' Lucky and Unlucky ([[R5359002]], [[R102]]), and a card entering play or being created with both printed on its face. It is checked as the change is applied, not deferred to a roll, so no view ever shows a card with both.\n- **What cancels.** Every lasting Lucky and Unlucky on the instance: what its face prints as tuning leaves it, what was given, and what was tuned. A card printing Lucky 2 that is given Unlucky 1 is left with Lucky 1 and no Unlucky, and its keyword line shows `Lucky 1`. Printed Lucky that was cancelled has to be removed from the instance, not from the shared definition.\n- **What does not cancel.** The controller's Luck ([[R987]]) stays a separate bonus added at roll time, as it is today. If an aura or other continuous effect gives Lucky or Unlucky, it does not cancel (like an MTG static effect, as opposed to a counter); `lucky_on` still nets it at roll time. If no aura grants either keyword today, the ruling says so and this case needs no code.\n- **Resetting.** The cancellation is part of the instance's state and resets when the instance's other lasting changes reset (given keywords and tuning, as the card leaves the field, [[R78]]). It does not reset because a source of Lucky or Unlucky was removed.\n- **Buff and Nerf.** [[R5236021]] stands. A Nerf adds Unlucky 1 or raises it by 1, and that Unlucky now cancels Lucky at once. A Buff on a card with Unlucky lowers it by 1. A Buff on a card with no Unlucky still has nothing to lower; the Buff does not restore Lucky that was cancelled. Whether the X row still offers Unlucky on a card whose Unlucky was cancelled to 0 follows the existing liveness rule (Luck-based or printing Unlucky, [[R1444]]).\n- **Rolls.** `Rng::lucky`, `lucky_coin`, the worst-of behavior below 0 and every reader of `lucky_on` ([[R5414000]], [[R5744000]], [[R5865003]], the odds the view shows, [[R4707001]]) keep working on the net they read. After this change that net is just the single remaining keyword plus any aura's. `given_lucky_on` (the fixed roll tuning never reaches) has to read the given Lucky left after cancellation.\n\nThe spec changes with the code (CLAUDE.md): a new ruling note in this issue's block (`cargo jackioh spec next <N>`), with its \u00a711 paragraph in `spec/pending/<N>.md`. It supersedes R5236020's reading that both keywords stay and only net at roll time. The \u00a76.1 Lucky and Unlucky rows get updated in the same PR. Hearthstone has no Unlucky; the designer's call is to follow MTG's counter rule.\n\nCards that print or give these keywords and so have to keep passing their tests: S++ #15 Strip Miner mk4 and #16 Strip Miner mk5 (Unlucky 1), M #101 Gachaholic, M #86 Mayor Medinamogger, C+ #25 Soul Shot, Core #23 and TG #49 Reoccurring Dream, S #145 Fortify Flesh, and every fusion of a Lucky card with an Unlucky one.\n\n### Acceptance\n\n- A proving test named after the new ruling (`fn r<id>_\u2026`): a card printing Lucky 2 given Unlucky 1 reads Lucky 1 with no Unlucky in its keywords (`layers::card_keywords`) and in `view_for`, and rolls as Lucky 1.\n- Lucky 1 plus Unlucky 1 leaves neither keyword on the card, and its next roll is one plain draw.\n- Permanence: a card whose Lucky was cancelled by a Nerf's Unlucky does not get it back when a Buff is applied afterwards.\n- Cancellation happens in a hand too: a card given Lucky in a hand while it has Unlucky shows only the difference there.\n- A fusion of a Lucky 2 card and an Unlucky 1 card has Lucky 1 and no Unlucky.\n- The controller's Luck ([[R987]]) is still added at roll time and is not cancelled.\n- Cancellation resets as the instance's lasting changes do when it leaves the field ([[R78]]).\n- \u00a76.1's Lucky and Unlucky rows and the new ruling note agree; `cargo jackioh spec check`, `cargo jackioh fuzz --seeds 200` and the cards' own tests are green.\n\n### Blocked by, part of\n\n_No response_\n\n### Difficulty (a guess)\n\nhard: engine rules, the AI, design across crates, a migration, or about 40 files or more\n\n### Priority\n\nNo priority\n\n### Who does it\n\nThe night bot (bot:build)\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6554: needs a plan; `claude-6` (claude, `opus`, strong) writes it in a lane of `claude-6`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T14:37:27Z",
+    "claimed_at": "2026-12-11T14:58:16Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6524: not built yet, waits behind #6522 (being built now) and #6548, which edit the same files (`crates/tools/src/fuzz.rs`, `crates/engine/README.md`, `crates/tools/README.md` and 1 more), until 10:57 at most",
+    "#6544: not built yet, waits behind #6553 and #6555, which edit the same files (`apps/web/src/daily/DailyBoard.tsx`, `apps/web/src/daily/DailyBoard.test.tsx`), until 10:58 at most"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
