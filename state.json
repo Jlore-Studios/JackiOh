@@ -13186,7 +13186,7 @@
       "verdict_rounds": 2
     },
     "6369": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -13216,10 +13216,9 @@
         "reason": "planned on opus",
         "trail": "escription\": \"Check golden check command and golden tests\"}\n- Bash: {\"command\": \"grep -rn \\\"shuffle(&\\\" crates/engine/src --include=*.rs | grep -v \\\"testkit\\\\|tests\\\\|wire/stats\\\" | head -30\", \"description\": \"Find shuffle-and-take pool sites in the engine\"}\n- Bash: {\"command\": \"sed -n 1455,1480p crates/engine/src/effects/choose.rs; echo ----; sed -n 25,42p crates/engine/src/effects/hidden_nerfs.rs; echo ----; sed -n 195,225p crates/engine/src/subsystems/night_m\u2026\n- Bash: {\"command\": \"sed -n 3280,3300p crates/ai/src/evaluate.rs; sed -n 60,80p crates/engine/src/subsystems/scorer.rs\", \"description\": \"Check AI evaluate's hold scope and scorer pool\"}\n- Bash: {\"command\": \"grep -rln \\\"deckSets\\\\|winRates\\\" apps/web/src e2e --include=*.ts --include=*.tsx | grep -v generated | head; grep -rn \\\"deck_sets\\\\|deckSets\\\" docs/v0.3.0/SURFACE.md | head -3\", \"descri\u2026\n- Bash: {\"command\": \"sed -n 60,130p crates/ai/src/match_.rs\", \"description\": \"Read AI match fold args construction\"}\n- Bash: {\"command\": \"grep -rn \\\"const START_STATE_SHARE\\\\|const ENDINGS_SHARE\\\\|const RUN_START_SHARE\\\" crates/tools/src | head; grep -n \\\"fn stream\\\\|\\\\\\\"format\\\\|format-\\\" crates/tools/src/fuzz.rs | head\",\u2026\n- Bash: {\"command\": \"grep -n \\\"GameSetup\\\\|fuzz::\\\\|decks_for_seed\\\" crates/tools/src/golden.rs | head -20; grep -rn \\\"GameSetup::gate\\\\|GameSetup::plain\\\" crates/tools/src --include=*.rs | grep -v \\\"^crates\u2026\n- Bash: {\"command\": \"sed -n 3520,3545p crates/tools/src/fuzz.rs; sed -n 3705,3725p crates/tools/src/fuzz.rs; sed -n 2915,2935p crates/tools/src/fuzz.rs\", \"description\": \"Read gate seed runner and play_wave s\u2026\n- Bash: {\"command\": \"grep -n \\\"^| \\\\`classify\\\" crates/tools/README.md | cut -c1-2500\", \"description\": \"Read classify command docs\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport re,subprocess\\nfiles=subprocess.run(['git','ls-files','*.rs'],capture_output=True,text=True).stdout.split()\\npat=re.compile(r'\\\\b(CreateGameOptions|CreateGam\u2026\n- Bash: {\"command\": \"sed -n 1,12p crates/cards/src/scripts/stinkyscape/t_anomaly_found.rs; grep -o \\\"fn r[0-9]*_\\\" crates/cards/src/scripts/stinkyscape/t_anomaly_found.rs | sort -u\", \"description\": \"Check An\u2026\n- Bash: {\"command\": \"grep -n \\\"R6286000\\\" crates/tools/src/spec.rs | head -5\", \"description\": \"Locate the header citation check\"}\n- Bash: {\"command\": \"sed -n 1699,1810p crates/tools/src/spec.rs | grep -n \\\"range\\\\|\\u2013\\\\|fn \\\\|header\\\" | head -20\", \"description\": \"Check whether header check expands ranges\"}\n- Bash: {\"command\": \"cd crates/cards/src; for f in $(grep -rl \\\"query(\\\\|pool(\\\\|pool_ids(\\\" scripts); do awk '/#\\\\[cfg\\\\(test\\\\)\\\\]/{exit} {print FILENAME\\\":\\\"NR\\\": \\\"$0}' $f; done | grep -E \\\"shuffle\\\\(|pi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6369/crates/cards/src/scripts; sed -n 15,35p meditative/c008_reach_the_summit.rs; echo ---; sed -n 60,80p felinors_vs_humans/c045_subject_9.rs; echo \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6369; sed -n 470,530p crates/engine/src/effects/transform.rs\", \"description\": \"Read transform's random pool code\"}\n- Bash: {\"command\": \"grep -n \\\"fn resource_def_ids\\\\|fn pooled_resource_def_ids\\\" -A15 crates/engine/src/resources.rs | head -40\", \"description\": \"See how Resource ids are listed\"}\n- Bash: {\"command\": \"sed -n 18,40p crates/cards/src/scripts/meditative/c010_double_counting.rs; echo ---; sed -n 292,310p crates/cards/src/scripts/classic_plus/c037_wardrum.rs; echo ---; sed -n 100,120p crat\u2026\n- Bash: {\"command\": \"for f in summon cast fruit shuffle_random fuse add_to_hand; do echo \\\"== $f\\\"; grep -n \\\"query(\\\\|pick_unique\\\\|pick_generated\\\\|rng.pick(\\\\|shuffle(\\\" crates/engine/src/effects/$f.rs | \u2026\n- Bash: {\"command\": \"grep -n \\\"held_out\\\\|pick_unique\\\\|query(\\\" crates/cards/README.md | head; grep -n \\\"pub use\\\\|held_out\\\" crates/engine/src/prelude.rs | head -20\", \"description\": \"Check cards README and\u2026\n- Bash: {\"command\": \"sed -n 255,285p crates/cards/README.md\", \"description\": \"Read cards README query section\"}\n- Bash: {\"command\": \"grep -n \\\"pub const DECK_SIZE\\\\|pub const RUN_START_DECK_MAX\\\" crates/engine/src/config.rs crates/tools/src/fuzz.rs; grep -c \\\"set\\\\\\\": \\\\\\\"Core\\\\\\\"\\\" crates/cards/catalog.json; grep -n \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6369/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue's Classic example is wrong about Prime: Classic+ holds two Prime tokens (C+ #38.1 Solarius Prime,\u2026\n- Bash: {\"command\": \"grep -n \\\"RULE_4_STATICS\\\" crates/tools/tests/acceptance.rs | head; grep -n \\\"^fn .*rule_4\\\\|fn .*statics\\\" crates/tools/tests/acceptance.rs | head; grep -n \\\"string_union\\\" -A12 crates/\u2026\n- Bash: {\"command\": \"ls crates/tools/src/lib.rs crates/tools/src/main.rs 2>&1; grep -n \\\"^\\\\[\\\\[bin\\\\]\\\\]\\\\|^\\\\[lib\\\\]\\\" -A3 crates/tools/Cargo.toml | head\", \"description\": \"Check tools crate targets\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6369/.bot-plan.md\", \"old_string\": \"- `r6369000_the_gate_plays_a_share_of_its_seeds_in_each_format_from_its_sets` and `r6369000_a\u2026\n- Bash: {\"command\": \"grep -n \\\"cfg(test)\\\" crates/cards/src/scripts/classic_plus/c068_organic_produce.rs crates/cards/src/scripts/classic/c055_book_of_wildfire.rs; sed -n 55,72p crates/cards/src/scripts/clas\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6369/.bot-plan.md\", \"old_string\": \"Build those pools as `query_whole(..)` plus the filter, and let the primitive apply the prefe\u2026\n- Bash: {\"command\": \"sed -n 236,246p crates/engine/src/effects/fuse.rs; grep -n \\\"let pool\\\" crates/engine/src/effects/fuse.rs | head; sed -n 385,400p crates/engine/src/starship.rs\", \"description\": \"Verify f\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6369/.bot-plan.md\", \"old_string\": \"- **A filter after `query` must come before the preference.** `transform.rs`'s `can_replace` \u2026\n- Bash: {\"command\": \"wc -w -c .bot-plan.md; git status --porcelain\", \"description\": \"Check plan size and that the tree is clean\"}\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-11T03:52:12Z",
       "owner_why": "it plans it",
@@ -13232,9 +13231,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-10T14:10:02Z",
       "requested_by": "jgoetzmann",
-      "run_id": "48708999926",
+      "run_id": "pending:ce4b579e-1796970532",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T03:52:12Z",
+      "started_at": "2026-12-11T06:29:33Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -18071,9 +18070,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T06:28:40Z",
+    "at": "2026-12-11T06:29:33Z",
     "url": "",
-    "what": "build #6469 on claude-6"
+    "what": "build #6369 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-11T06:02:32Z",
