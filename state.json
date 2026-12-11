@@ -26792,21 +26792,16 @@
     "what": "review #6613 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-11T21:27:21Z",
+    "at": "2026-12-11T21:42:39Z",
     "notes": [
-      "delivered review #6615 on claude-1 (run 48877895865): reviewed",
-      "delivered review #6614 on claude-8 (run 48877702749): approved",
-      "delivered suggest on claude-3 (run 48876745830): suggested",
-      "delivered build #6533 on claude-8 (run 48868185736): built",
-      "started review #6621 on claude-8 (run 48880271456)",
-      "started build #6554 on claude-8 (run 48880429082)",
-      "started plan #6617 on claude-3 (run 48880576991)",
-      "started revise #6615 on claude-1 (run 48880762119)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6602 behind #6359 and #6615 (`crates/server/tests/store/contract.rs`), until 15:58 at most; #6603 behind #6359, #6596, #6615 and #6618 (`crates/tools/tests/acceptance.rs`, `crates/server/src/api/replays.rs`, `crates/server/src/config.rs`), until 16:31 at most",
-      "#6620: typed it Bug",
-      "#6619: typed it Bug",
-      "#6612: closed, so `bot:merging` is off",
-      "#6593: closed, so `bot:merging` is off"
+      "delivered plan #6622 on muse-4 (run 48882310371): planned",
+      "delivered plan #6620 on muse-1 (run 48882152649): planned",
+      "delivered revise #6613 on claude-6 (run 48879110380): built",
+      "started review #6613 on claude-6 (run 48883231474)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is idle, but nothing queued is for it; `muse-2` is busy; `muse-3` is busy; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6602 behind #6359 and #6615 (`crates/server/tests/store/contract.rs`), until 15:58 at most; #6603 behind #6359, #6596, #6615 and #6618 (`crates/tools/tests/acceptance.rs`, `crates/server/src/api/replays.rs`, `crates/server/src/config.rs`), until 16:31 at most; #6617 behind #6596 and #6618 (`crates/tools/tests/acceptance.rs`), until 17:43 at most",
+      "#6623: typed it Task",
+      "#6622: typed it Task",
+      "#6614: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -27510,7 +27505,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T21:27:21Z",
+  "loop_tick": "2026-12-11T21:42:39Z",
   "machine_disk": {
     "issue": null,
     "reading": {
