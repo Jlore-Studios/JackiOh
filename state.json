@@ -48442,6 +48442,10 @@
       "6643": {
         "at": "2026-12-11T23:42:21Z",
         "why": "Confirmed seconds() rounds sub-second ages to 0 (Live.tsx:36) rendered as 0 s ago (Live.tsx:191) on a view refreshing every LIVE_POLL_MS (Live.tsx:14)."
+      },
+      "6644": {
+        "at": "2026-12-11T23:42:25Z",
+        "why": "Confirmed headers.ts:5 claims equality but the dashboard serves four headers (index.test.ts:150-156) versus the site's six (config.test.ts:263-271), values held to game _headers (headers.test.ts:92-106)."
       }
     },
     "auto_approved": [
