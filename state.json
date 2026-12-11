@@ -42794,7 +42794,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6470": {
+        "at": "2026-12-11T06:24:28Z",
+        "why": "Confirmed: expectResult uses contain.text on the whole overlay (commands.ts:1076), which also renders the revealed hand's card faces (Result.tsx:212) and has data-outcome at :204. practice.ts:42 checks :disabled, but prompt-submit only ever sets aria-disabled (Prompt.tsx:1817)."
+      }
+    },
     "auto_approved": [
       "2026-12-10T08:23:14Z",
       "2026-12-10T08:23:14Z",
