@@ -58,14 +58,15 @@ one row per card with `<breakdown>_games`, `_wins`, `_draws` and `_rate` for `in
 `load` reads the fields it names and ignores the rest, names a bad line by file and line, and refuses a record id
 it has already read (`stats report` would count the game twice), so files that overlap are trimmed first.
 
-Two more loaders read what is not a record file:
+More loaders read what is not a record file:
 
 ```python
-from jackioh_records import load_generations, load_sweep, load_sweep_pass2
+from jackioh_records import load_duos_gate, load_generations, load_sweep, load_sweep_pass2
 
 sweep = load_sweep(["sweep-1.jsonl", "sweep-2.jsonl"])  # cargo jackioh sweep --json's lines
 verdicts = load_sweep_pass2(["sweep-1.jsonl", "sweep-2.jsonl", "pass2.jsonl"])  # cargo jackioh sweep --pass2's
 generations = load_generations(".")  # a repository root
+duos = load_duos_gate("duos-gate.jsonl")  # cargo jackioh gate --duos's output
 ```
 
 `load_sweep` is one row per card, tier and face (`card`, `tier`, `face` (`base` or `radiant`; `base` when a line
@@ -102,6 +103,17 @@ none; display only, read by no flag or status.
 generation, oldest first, from `training/history/*.jsonl` and `crates/ai/generation.json` under the root (the
 history's line for a generation wins over `generation.json`'s, which holds the newest again and generation 0);
 `vs_random_wins` and `vs_random_games`, `vs_parent_wins` and `vs_parent_games` are the gate's `"93/100"` split in two.
+
+`load_duos_gate` reads the Duos gate's output (`cargo jackioh gate --duos`, SPEC §13.7, R6382000), each line with
+its `[gate duos] ` prefix or without, into two tables. `duos.games` is one row per game (`seed`, `opponent`,
+`subject` (the AI team), `won`, `drawn`, `reason` ("" unfinished), `actions`, `rejected`, `ai_rejected`, `fallbacks`,
+`sim_panics` and `decisions_cut`, the AI team's decisions past the cap the line leaves out). `duos.decisions` is one
+row per AI-team decision the line keeps, joined to the game by `seed`: `at` (the game's action number), `seat`,
+`sent` (the duel action's `type`, else `pass` or `concede`), `pass_card` (the passed card, else ""), `decided` and
+`reason` (the 1v1 decision's action `type` and reason, "" when it answered nothing), `fallback`, `sim_panics`, the
+search's `nodes`, `determinizations`, `lines`, `sim_errors`, `replied`, `worlds_scored` and `replays_cut` (NA
+likewise), `stopped_by` ("" likewise), `score` (NaN likewise), and `body` and `action` as written. Its fallback rows
+and `sim_panics` sum to the game's counts. It skips report lines and refuses a seed it has already read.
 
 ## The notebooks
 
@@ -172,6 +184,7 @@ exactly, means to three places).
 | `fixtures/counts.report.json` | `stats report --games --source=all` over it, as JSON: the figures notebook 02's switch and upgrade columns are held to; `crates/tools/src/stats.rs`'s R1994000 test holds it to the command |
 | `fixtures/live-40.jsonl` | 40 more AI games, filed as live ones: `make_live.py` gives them live ids, patches v0.2.5e (16) and v0.2.5f (24), the modes bo1 and bo3 and a human first seat. Not played by anyone: the notebooks' live and patch comparisons need records of that shape |
 | `fixtures/sweep-small.jsonl` | `cargo jackioh sweep --json` over four cards (pass 1 at Easy and Hard), then `sweep --pass2` over the one at-risk id `core-001` (four lines: Easy and Hard, base and Radiant), as it wrote them |
+| `fixtures/duos-gate-small.jsonl` | `cargo jackioh gate --duos --games 1`'s output, as it wrote it: one game against each opponent team, each with its AI team's decisions, and each matchup's report line |
 | `fixtures/repo/` | The files `load_generations` reads under a repository root: `crates/ai/generation.json` and `training/history/*.jsonl`. **Made up**: three promotions on two lanes, so the charts have a line |
 
 To remake them (after a change to the record's shape or to R377's arithmetic, never to quiet a failing test):
@@ -185,6 +198,7 @@ cargo jackioh stats report --games --source=all --json analysis/fixtures/dev-40.
 cargo jackioh stats report --games --source=all --json analysis/fixtures/counts.jsonl > analysis/fixtures/counts.report.json   # counts.jsonl is hand-written; only its report is remade
 cargo jackioh sweep --json core-002 core-011 classic-020 classicplus-005 > analysis/fixtures/sweep-small.jsonl   # about 70 seconds
 cargo jackioh sweep --pass2 analysis/fixtures/sweep-small.jsonl core-001 >> analysis/fixtures/sweep-small.jsonl   # minutes; any id in SHADOW_WATCH (an id that is not at risk plays nothing)
+cargo jackioh gate --duos --games 1 > analysis/fixtures/duos-gate-small.jsonl   # exits 1 when a one-game matchup is lost; the lines are written all the same
 ```
 
 The fixture is a snapshot: it is a file, so a later change to the engine, the cards or the AI leaves it as it is,
