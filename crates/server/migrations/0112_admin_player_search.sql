@@ -1,0 +1,32 @@
+-- ============================================================================
+-- Migration 0112: The dev dashboard's player search reads through an index
+-- (issue #6080, part of #5996)
+-- ============================================================================
+-- GET /api/admin/players?name= (R6080000, src/api/admin.rs) lists the accounts
+-- whose username key (R1434, 0028's NFKC case fold) starts with the text,
+-- first by key, then by tag. 0028's profiles_username_unique is
+-- (username_key, coalesce(username_tag, 0)) under the database's collation,
+-- which is not C on a real project (postgres:16 defaults to en_US), so neither
+-- a LIKE prefix nor a range on the key can seek it: the search would read
+-- every profile. And a LIKE with a bound pattern never seeks in a generic plan,
+-- since the planner pulls a prefix only out of a constant.
+--
+-- profiles_username_key_c_idx is the same key under the C collation (bytes,
+-- as Rust's str order and the memory store sort), so profiles_search_username
+-- (src/db/pg.rs) reads `username_key collate "C" >= $1 and < $2`, the prefix
+-- and the prefix followed by U+10FFFF, ordered by the index's own
+-- expressions, and walks it in order, sorting nothing and stopping after the
+-- page. 0041's `collate "C"` is the precedent.
+--
+-- Its cost: one more entry per profile, written on every insert and every
+-- username change, and a SHARE lock on profiles while it builds (no
+-- `concurrently`: the runner applies each file in a transaction), which holds
+-- sign-ups and username changes for the build. The server's README gives the
+-- size and build time measured on a seed.
+--
+-- Apply order: 0028 (usernames) -> ... -> 0110 -> 0111 -> 0112 (this file).
+-- Safe to re-apply: `create index if not exists`.
+-- ============================================================================
+
+create index if not exists profiles_username_key_c_idx
+  on public.profiles ((username_key collate "C"), (coalesce(username_tag, 0)));

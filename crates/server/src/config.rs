@@ -1319,6 +1319,12 @@ pub const DEV_RATING_MIN: f64 = 100.0;
 pub const DEV_RATING_MAX: f64 = 3000.0;
 /// §14.10, R3074000: the page size of `GET /api/admin/audit`, newest first, `nextBeforeId` naming the cursor.
 pub const ADMIN_AUDIT_PAGE: i64 = 200;
+/// §14.10, R6080000: the most accounts `GET /api/admin/players?name=` answers; never paged.
+pub const ADMIN_PLAYERS_PAGE: i64 = 25;
+/// §14.10, R6080000: the page size of `GET /api/admin/players/:profileId/matches`.
+pub const ADMIN_PLAYER_MATCHES_PAGE: i64 = 25;
+/// §14.10, R6080000: the shortest base the player search takes, a username's own floor.
+pub const ADMIN_PLAYERS_NAME_MIN_LENGTH: usize = USERNAME_MIN_LENGTH;
 /// §14.13, R3074003: the newest posts `GET /api/admin/news` answers, taken down or not.
 pub const NEWS_POSTS_PAGE: i64 = 100;
 /// §14.13, R3074003: the most characters a post's title holds. Exported.

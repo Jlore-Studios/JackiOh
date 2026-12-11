@@ -238,11 +238,13 @@ account, its presence to friends, written at most once a `PRESENCE_TOUCH_EVERY_M
 | `GET` | `/api/admin/me` | active | the dev dashboard's entry (§14.10, R3074000): `{ profileId, username, strict, secondFactor }`. Every `/api/admin/*` route answers 403 `forbidden` to an account `DEV_PROFILE_IDS` does not list and, while `DEV_STRICT` is on, to a dev account whose token is not `aal2` |
 | `GET`, `PUT` | `/api/admin/rating` | active | the caller's own hidden rating on each ladder, `{ ladders: [{ ladder, rating, deviation, volatility, handSet, earned }] }`, Constructed first; `PUT { ladder, rating }` hand-sets one, `rating` from `DEV_RATING_MIN` to `DEV_RATING_MAX`, keeping the rating its games earned, a `rating_grants` row marked `dev` and an audit row (R3074001) |
 | `POST` | `/api/admin/rating/reset` | active | `{ ladder }`: puts the earned rating back and ends the hand-set one, a ledger row and an audit row; 409 `conflict` for a ladder that is not hand-set (R3074001) |
-| `GET` | `/api/admin/leaderboard` | active | `?ladder=`: every season row of the ladder, highest rating first, `{ season, ladder, rows: [{ profileId, username, kind: person \| bot, rating, games, wins, losses, draws, rank, handSet, you, bot: { strength, persona, retired } \| null }] }`: with `/api/admin/live`, one of the two reads that mark a bot (R3074002) |
+| `GET` | `/api/admin/leaderboard` | active | `?ladder=`: every season row of the ladder, highest rating first, `{ season, ladder, rows: [{ profileId, username, kind: person \| bot, rating, games, wins, losses, draws, rank, handSet, you, bot: { strength, persona, retired } \| null }] }`: with `/api/admin/live` and the player lookups (R6080000), one of the reads that mark a bot (R3074002) |
 | `GET`, `POST` | `/api/admin/news` | active | the newest `NEWS_POSTS_PAGE` posts, `{ posts: [{ id, title, summary, postedAt, postedBy, takenDownAt }] }`; `POST { title, summary }` posts one with no reward, checked as `news.json`'s entries are, 201 `{ post }`, 400 naming every problem (R3074003) |
 | `DELETE` | `/api/admin/news/:postId` | active | takes a post down, `{ post }`; 404 for no such post, 409 for one down already (R3074003) |
 | `GET` | `/api/admin/audit` | active | the newest `ADMIN_AUDIT_PAGE` audit rows matching `?before_id=<id>&profile_id=<id>&route=<METHOD path>` (all optional: `before_id` the cursor naming the shown page's last row, answered in the `(at, id)` sort key's order, the other two exact matches), `{ actions: [{ id, profileId, username, route, request, before, after, at }], nextBeforeId: <id> \| null }`, newest first; `nextBeforeId` is the last row's id when the page is full, else `null` (R3074000); a moderation lever's row (`CLI moderate …`, #4141) has `profileId` and `username` empty |
 | `GET` | `/api/admin/live` | active | what is in play now, from memory and three small reads, holding no game state (R6023000): `{ matches: [{ matchId, mode: ranked \| casual \| botVsBot \| duos, seats: [{ name, kind: person \| bot \| ai }], turn, startedAt, sinceLastActionMs, watchers, finished }], sockets: { social, match, watch }, yourSockets, online, queues: [{ mode, depth, longestWaitMs }] }`. Every game the registries hold, oldest first, one finished inside its rematch window marked `finished`; `yourSockets` is the caller's share of `sockets`; `online` counts the profiles seen within `PRESENCE_TTL_MS`, the caller among them; `queues` lists `bo1`, `bo3` and `random`, `longestWaitMs` `null` when empty |
+| `GET` | `/api/admin/players` | active | `?name=`: the people whose username starts with the text, case ignored (R1434's key), first by name then by tag, at most `ADMIN_PLAYERS_PAGE`, or, for a whole `name#tag`, that account alone; `{ players: [{ profileId, username, createdAt, lastSeenAt, rating: { constructed, random }, banned }], more }`, never an email; ladder bots left out; 400 for a base under `ADMIN_PLAYERS_NAME_MIN_LENGTH` characters or a `#` without a tag. One audit row naming the text and the accounts answered (R6080000) |
+| `GET` | `/api/admin/players/:profileId/matches` | active | `?before=`: the account's finished 1v1 matches, newest first, `ADMIN_PLAYER_MATCHES_PAGE` at a time over `GET /api/replays`'s keyset, those with a purged log too; `{ matches: [{ matchId, mode, opponent: { profileId, username, kind: person \| bot \| null }, result, endedAt, turns, logKept }], nextBefore }`; 404 for no such account. One audit row naming the account and the matches answered (R6080000) |
 | `GET` | `/api/admin/stats/daily` | active | `?days=` (1 to `ADMIN_DAILY_DAYS_MAX`, the default; else 400): the stored figures of the last `days` UTC days, today included, `{ rows: [{ day, figures, builtAt, final }] }`, oldest first, no row for a day never built; `final` once the day is older than every day a build names (R6026000, [The dashboard's figures by day](#the-dashboards-figures-by-day-r6026000)) |
 | `POST` | `/api/admin/stats/daily/rebuild` | active | `{ day }` (`YYYY-MM-DD`, today back `ADMIN_DAILY_DAYS_MAX - 1` days; else 400): builds the day's figures again, a final day's too, `{ row }`, and an audit row with the figures before (`null` for a day never built) and after (R6026000) |
 | `POST` | `/api/dev/bar/:bar` | active | a dev tool: fills the caller's `card` or `cosmetic` token bar so it pays at once, a card token or the cosmetic token cycle's next step, the cosmetic bar to its current step's size (R1305000, R1305001, R2728000), every row reason `dev`, marked `dev`; 404 `no such bar` for any other `:bar`. 403 `forbidden` to any account that is not a dev account (R1310003) |
@@ -1639,6 +1641,19 @@ to 2 ms, the sample from 4 ms to under 0.1 ms and the reaper's pass over 400 liv
 `tests/sql/01_schema_invariants.sql` CHECK 29 holds each index to its shape and plans each read with sequential
 scans off.
 
+Migration 0112 only adds `profiles_username_key_c_idx` (#6080, R6080000), `(username_key collate "C",
+coalesce(username_tag, 0))`, for the dev dashboard's player search (`profiles_search_username`). Under the
+database's own collation (postgres:16's default is `en_US.utf8`) neither a `like` prefix nor a range can seek
+0028's `profiles_username_unique`, and a bound `like` pattern seeks nothing in a generic plan, so the search reads
+the range `>= prefix` and `< prefix || U+10FFFF` under the C collation and orders by the index's own expressions,
+walking it in order and stopping after the page. It costs one more index entry per profile, written on every new
+account and every username change, and its build holds a SHARE lock on `profiles` (sign-ups and username
+changes wait) for as long as it takes. Measured on postgres:16 with 100,000 profiles, half of them named and half
+`Player#n`: 3,178,496 bytes (about 32 bytes a profile, beside the 15.8 MB table), built in 60 ms on the test
+container's in-memory data directory with fsync off, so a lower bound for a real disk.
+`tests/sql/01_schema_invariants.sql` CHECK 30 holds the index to its shape and `tests/store/admin_plans.rs` the
+search's and an account's matches' generic plans to their indexes.
+
 Migration 0104 drops `cards_tags_check` (R5435000), the closed tag list 0002 added and 0010, 0015, 0020, 0026,
 0030, 0043, 0058, 0065, 0069, 0070, 0083, 0088, 0099, 0102 and 0103 each put back with their patch's tags.
 `seed-catalog` checks each entry's tags against the engine's `Tag::ALL` before it connects, so a new tag needs no
@@ -1723,6 +1738,7 @@ runs every case against `Db::Fake` always and against `Db::Pg` when `DATABASE_UR
 what `tests/db/run.sh` sets, so a change to the store goes there. RLS and triggers are a property of
 real Postgres, so only the three Docker suites check them (CI's `db` job).
 `tests/store/stats_plans.rs` seeds the statistics' tables and holds each read's generic plan to its key (R5369000).
+`tests/store/admin_plans.rs` does the same for the dev dashboard's player search and an account's matches (R6080000).
 
 `actor::perf` (#3429) plays random-policy matches at once through the actor on the in-memory store, on
 a runtime of `SERVER_PERF_WORKER_THREADS` workers. Daily, `perf_server_holds_its_budgets` holds the

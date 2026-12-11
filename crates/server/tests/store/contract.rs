@@ -851,7 +851,7 @@ mod r1434_usernames {
     }
 
     /// Claims `base` at the tag the store would give it now, as a fresh preview's save does.
-    async fn claim(harness: &StoreHarness, profile_id: &str, base: &str, at: i64) -> Option<i64> {
+    pub(super) async fn claim(harness: &StoreHarness, profile_id: &str, base: &str, at: i64) -> Option<i64> {
         let key = username_key(base);
         let tag = q!(harness, profiles_username_tag_for(profile_id, &key));
         let outcome = q!(harness, profiles_claim_username(&claim_of(profile_id, base, tag, at)));
@@ -6530,7 +6530,7 @@ mod replays {
 
     /// `actions` long, finished at `ended_at` with a result unless `result` is false (no `ended_at`:
     /// live).
-    async fn a_match(
+    pub(super) async fn a_match(
         harness: &StoreHarness,
         (p1, p2): (&str, &str),
         actions: i64,
@@ -7180,7 +7180,7 @@ mod bots {
 
     const DAY: i64 = 86_400_000;
 
-    fn new_bot(strength: usize, created_at: i64, seed_rating: f64) -> NewBot {
+    pub(super) fn new_bot(strength: usize, created_at: i64, seed_rating: f64) -> NewBot {
         from(json!({
             "profileId": id(),
             "strength": strength,
@@ -14435,4 +14435,84 @@ mod r4039000_notifications {
         r5535000_unread_counts_a_request_or_challenge_only_while_it_waits,
         r5604000_unread_counts_a_share_only_while_it_is_held,
     );
+}
+
+mod r6080000_player_lookup {
+    use super::bots::new_bot;
+    use super::r1434_usernames::claim;
+    use super::replays::a_match;
+    use super::*;
+
+    async fn found(harness: &StoreHarness, prefix: &str, limit: i64) -> Vec<String> {
+        q!(harness, profiles_search_username(prefix, limit)).into_iter().map(|profile| profile.id).collect()
+    }
+
+    async fn page(
+        harness: &StoreHarness,
+        profile_id: &str,
+        limit: i64,
+        before: Option<ReplayCursor>,
+    ) -> Vec<String> {
+        q!(harness, matches_of_profile(profile_id, limit, before)).into_iter().map(|row| row.id).collect()
+    }
+
+    /// R6080000: a prefix of keys in byte order (the C collation: `max_z` before `maximus`, where a
+    /// language's collation, ignoring the `_`, puts it last), a bare name before its tags, people only;
+    /// an account's matches newest first, its purged log among them, paged strictly below a cursor whose
+    /// time another match shares.
+    async fn r6080000_a_prefix_and_a_match_page_read_the_same_in_both_stores(harness: &StoreHarness) {
+        let [max, max_1, maxine, maximus, max_z, mia] = active_profiles(harness).await;
+        let at = harness.now();
+        assert_eq!(claim(harness, &max.id, "Max", at).await, None);
+        assert_eq!(claim(harness, &max_1.id, "Max", at).await, Some(1));
+        claim(harness, &maxine.id, "Maxine", at).await;
+        claim(harness, &maximus.id, "MAXIMUS", at).await;
+        claim(harness, &max_z.id, "Max_z", at).await;
+        claim(harness, &mia.id, "Mia", at).await;
+        let bot = new_bot(0, at, 1000.0);
+        q!(harness, bots_create(&bot));
+        claim(harness, &bot.profile_id, "Maxbot", at).await;
+
+        let every =
+            vec![max.id.clone(), max_1.id.clone(), max_z.id.clone(), maximus.id.clone(), maxine.id.clone()];
+        assert_eq!(found(harness, "max", 10).await, every, "{}", harness.name);
+        assert_eq!(found(harness, "max", 2).await, every[..2].to_vec(), "{}", harness.name);
+        assert_eq!(found(harness, "maxi", 10).await, every[3..].to_vec(), "{}", harness.name);
+        assert_eq!(found(harness, "mi", 10).await, vec![mia.id.clone()], "{}", harness.name);
+        assert!(found(harness, "maxb", 10).await.is_empty(), "{}: a bot is never found", harness.name);
+        assert!(found(harness, "mb", 10).await.is_empty(), "{}", harness.name);
+
+        let (a, b, c) = (&max.id, &mia.id, &maxine.id);
+        let now = harness.now();
+        let oldest = a_match(harness, (a, b), 2, Some(now - 4_000), true).await;
+        let purged = a_match(harness, (b, a), 0, Some(now - 3_000), true).await;
+        let tied_one = a_match(harness, (a, c), 1, Some(now - 1_000), true).await;
+        let tied_two = a_match(harness, (c, a), 1, Some(now - 1_000), true).await;
+        a_match(harness, (a, b), 1, None, false).await;
+        a_match(harness, (a, b), 1, Some(now), false).await;
+        a_match(harness, (b, c), 1, Some(now), true).await;
+        let (high, low) = if tied_one > tied_two { (tied_one, tied_two) } else { (tied_two, tied_one) };
+
+        let listed = q!(harness, matches_of_profile(a, 10, None));
+        let ids: Vec<&str> = listed.iter().map(|row| row.id.as_str()).collect();
+        assert_eq!(
+            ids,
+            vec![high.as_str(), low.as_str(), purged.as_str(), oldest.as_str()],
+            "{}",
+            harness.name
+        );
+        let actions: Vec<i64> = listed.iter().map(|row| row.actions).collect();
+        assert_eq!(actions, vec![1, 1, 0, 2], "{}", harness.name);
+        let kept = q!(harness, replays_list_with_modes(a, 10, None));
+        assert_eq!(kept.len(), 3, "{}: the replays list leaves the purged log out", harness.name);
+
+        let cursor = |id: &str, ended_at: i64| Some(ReplayCursor { ended_at, id: id.to_string() });
+        assert_eq!(page(harness, a, 1, None).await, vec![high.clone()]);
+        assert_eq!(page(harness, a, 2, cursor(&high, now - 1_000)).await, vec![low.clone(), purged.clone()]);
+        assert_eq!(page(harness, a, 2, cursor(&purged, now - 3_000)).await, vec![oldest.clone()]);
+        assert!(page(harness, a, 2, cursor(&oldest, now - 4_000)).await.is_empty());
+        assert!(page(harness, &id(), 2, None).await.is_empty(), "{}", harness.name);
+    }
+
+    both_stores!(r6080000_a_prefix_and_a_match_page_read_the_same_in_both_stores);
 }

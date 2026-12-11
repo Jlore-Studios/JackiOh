@@ -1830,4 +1830,25 @@ begin
 end $$;
 rollback;
 
+\echo '=== CHECK 30 (#6080): migration 0112''s index exists, the username key under the C collation, then the tag ==='
+-- The dev dashboard's player search (profiles_search_username in src/db/pg.rs, R6080000) reads a range of
+-- `username_key collate "C"` ordered by it and then `coalesce(username_tag, 0)`, and walks
+-- profiles_username_key_c_idx in order only while the index is exactly those two expressions: under the
+-- database's own collation the range seeks nothing. The plan itself is held by
+-- tests/store/admin_plans.rs (a generic plan, as the server prepares it).
+do $$
+declare
+  definition text;
+begin
+  select indexdef into definition from pg_indexes
+   where schemaname = 'public' and indexname = 'profiles_username_key_c_idx';
+  if not found then
+    raise exception 'FAIL (CHECK 30): index public.profiles_username_key_c_idx is missing';
+  end if;
+  if definition !~ 'ON public\.profiles USING btree \(username_key COLLATE "C", COALESCE\(username_tag, 0\)\)$' then
+    raise exception E'FAIL (CHECK 30): index public.profiles_username_key_c_idx is not the shape migration 0112 built:\n%', definition;
+  end if;
+  raise notice 'OK (CHECK 30): profiles_username_key_c_idx is (username_key COLLATE "C", COALESCE(username_tag, 0))';
+end $$;
+
 \echo '=== ALL CHECKS RAN ==='

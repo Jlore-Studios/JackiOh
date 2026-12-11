@@ -1927,6 +1927,39 @@ pub async fn profiles_get_by_username(
         .transpose()
 }
 
+/// R6080000: a range and an `order by` on 0112's `profiles_username_key_c_idx`'s own expressions.
+pub const PROFILES_SEARCH_USERNAME_SQL: &str = concat!(
+    "select ",
+    profile_columns!(),
+    " ",
+    profile_from!(),
+    " where (p.username_key collate \"C\") >= $1::text and (p.username_key collate \"C\") < $2::text
+     and p.kind = 'human'
+   order by (p.username_key collate \"C\"), coalesce(p.username_tag, 0)
+   limit $3::bigint"
+);
+
+/// No key holds it: a base is BMP only (R1432).
+pub const USERNAME_PREFIX_END: char = char::MAX;
+
+pub async fn profiles_search_username(
+    t: &mut PgTx<'_>,
+    prefix_key: &str,
+    limit: i64,
+) -> Result<Vec<Profile>, StoreError> {
+    run_as(t, None).await?;
+    let rows = sqlx::query(PROFILES_SEARCH_USERNAME_SQL)
+        .bind(prefix_key)
+        .bind(format!("{prefix_key}{USERNAME_PREFIX_END}"))
+        .bind(limit)
+        .fetch_all(&mut **t)
+        .await
+        .map_err(db_error)?;
+    rows.iter()
+        .map(|row| ProfileRow::read(row).and_then(to_profile))
+        .collect()
+}
+
 /// §9.4's account "exists the moment auth says so": 0001's `on_auth_user_created` trigger usually made the
 /// row; this covers a project whose trigger has not run. `email` is ignored; the `auth.users` row must
 /// exist (KNOWN DIVERGENCES, profile email).
@@ -3584,55 +3617,144 @@ pub async fn replays_list_with_modes(
     .fetch_all(&mut **t)
     .await
     .map_err(db_error)?;
-    let mut replays = Vec::with_capacity(rows.len());
-    for row in &rows {
-        let p1_portrait: Option<String> = get(row, "p1_portrait")?;
-        let p2_portrait: Option<String> = get(row, "p2_portrait")?;
-        // R376, R672: `matches_mode_of`'s precedence.
-        let own: Option<String> = get(row, "mode")?;
-        let room_code: Option<String> = get(row, "room_code")?;
-        let room_mode: Option<String> = get(row, "room_mode")?;
-        let ticket_mode: Option<String> = get(row, "ticket_mode")?;
-        let mode = if get::<bool>(row, "in_series")? {
-            from_literal("bo3").map(Some)?
-        } else if let Some(own) = own.as_deref() {
-            queue_mode_of(own).map(Some)?
-        } else if room_code.is_some() {
-            match room_mode.as_deref() {
-                None => from_literal("bo1").map(Some)?,
-                Some(mode) => queue_mode_of(mode).map(Some)?,
-            }
-        } else {
-            ticket_mode.as_deref().map(queue_mode_of).transpose()?
-        };
-        replays.push(ReplayListRow {
-            id: uuid_text(row, "id")?,
-            // As `to_match` reads them (KNOWN DIVERGENCES, deleted accounts).
-            players: (
-                uuid_text_or_null(row, "p1_profile_id")?.unwrap_or_default(),
-                uuid_text_or_null(row, "p2_profile_id")?.unwrap_or_default(),
-            ),
-            catalog_version: get(row, "catalog_version")?,
-            ranked: get::<bool>(row, "ranked")?.then_some(true),
-            portraits: portraits_of(p1_portrait.as_deref(), p2_portrait.as_deref()),
-            result: to_result(ResultDbRow {
-                match_id: uuid_text(row, "r_match_id")?,
-                p1_profile_id: uuid_text_or_null(row, "r_p1_profile_id")?,
-                p2_profile_id: uuid_text_or_null(row, "r_p2_profile_id")?,
-                winner_profile_id: uuid_text_or_null(row, "r_winner_profile_id")?,
-                reason: get(row, "r_reason")?,
-                turns: get(row, "r_turns")?,
-                p1_rating_before: get(row, "r_p1_rating_before")?,
-                p1_rating_after: get(row, "r_p1_rating_after")?,
-                p2_rating_before: get(row, "r_p2_rating_before")?,
-                p2_rating_after: get(row, "r_p2_rating_after")?,
-                ended_at: get(row, "r_ended_at")?,
-            })?,
-            actions: get(row, "actions")?,
-            mode,
-        });
+    rows.iter().map(replay_list_row).collect()
+}
+
+fn replay_list_row(row: &PgRow) -> Result<ReplayListRow, StoreError> {
+    let p1_portrait: Option<String> = get(row, "p1_portrait")?;
+    let p2_portrait: Option<String> = get(row, "p2_portrait")?;
+    // R376, R672: `matches_mode_of`'s precedence.
+    let own: Option<String> = get(row, "mode")?;
+    let room_code: Option<String> = get(row, "room_code")?;
+    let room_mode: Option<String> = get(row, "room_mode")?;
+    let ticket_mode: Option<String> = get(row, "ticket_mode")?;
+    let mode = if get::<bool>(row, "in_series")? {
+        from_literal("bo3").map(Some)?
+    } else if let Some(own) = own.as_deref() {
+        queue_mode_of(own).map(Some)?
+    } else if room_code.is_some() {
+        match room_mode.as_deref() {
+            None => from_literal("bo1").map(Some)?,
+            Some(mode) => queue_mode_of(mode).map(Some)?,
+        }
+    } else {
+        ticket_mode.as_deref().map(queue_mode_of).transpose()?
+    };
+    Ok(ReplayListRow {
+        id: uuid_text(row, "id")?,
+        // As `to_match` reads them (KNOWN DIVERGENCES, deleted accounts).
+        players: (
+            uuid_text_or_null(row, "p1_profile_id")?.unwrap_or_default(),
+            uuid_text_or_null(row, "p2_profile_id")?.unwrap_or_default(),
+        ),
+        catalog_version: get(row, "catalog_version")?,
+        ranked: get::<bool>(row, "ranked")?.then_some(true),
+        portraits: portraits_of(p1_portrait.as_deref(), p2_portrait.as_deref()),
+        result: to_result(ResultDbRow {
+            match_id: uuid_text(row, "r_match_id")?,
+            p1_profile_id: uuid_text_or_null(row, "r_p1_profile_id")?,
+            p2_profile_id: uuid_text_or_null(row, "r_p2_profile_id")?,
+            winner_profile_id: uuid_text_or_null(row, "r_winner_profile_id")?,
+            reason: get(row, "r_reason")?,
+            turns: get(row, "r_turns")?,
+            p1_rating_before: get(row, "r_p1_rating_before")?,
+            p1_rating_after: get(row, "r_p1_rating_after")?,
+            p2_rating_before: get(row, "r_p2_rating_before")?,
+            p2_rating_after: get(row, "r_p2_rating_after")?,
+            ended_at: get(row, "r_ended_at")?,
+        })?,
+        actions: get(row, "actions")?,
+        mode,
+    })
+}
+
+/// R6080000: no `$3 is null` catch-all (R5369000). `in_series` counts, since an `exists` scans `series`.
+macro_rules! matches_of_profile_sql {
+    ($($keyset:tt)*) => {
+        concat!(
+            "with page as (
+           select u.id, u.ended_at from (
+             (select m.id, m.ended_at from public.matches m
+               where m.status = 'over' and m.p1_profile_id = $1::uuid
+                 and exists (select 1 from public.results r where r.match_id = m.id)",
+            $($keyset)*,
+            "
+               order by m.ended_at desc nulls last, m.id desc
+               limit $2::bigint)
+             union all
+             (select m.id, m.ended_at from public.matches m
+               where m.status = 'over' and m.p2_profile_id = $1::uuid
+                 and exists (select 1 from public.results r where r.match_id = m.id)",
+            $($keyset)*,
+            "
+               order by m.ended_at desc nulls last, m.id desc
+               limit $2::bigint)
+           ) u
+           order by u.ended_at desc nulls last, u.id desc
+           limit $2::bigint
+         )
+         select m.id, m.p1_profile_id, m.p2_profile_id, m.catalog_version, m.ranked, m.p1_portrait,
+                m.p2_portrait, m.mode, m.room_code, m.room_mode,
+                r.match_id as r_match_id, r.p1_profile_id as r_p1_profile_id,
+                r.p2_profile_id as r_p2_profile_id, r.winner_profile_id as r_winner_profile_id,
+                r.reason as r_reason, r.turns as r_turns,
+                r.p1_rating_before as r_p1_rating_before, r.p1_rating_after as r_p1_rating_after,
+                r.p2_rating_before as r_p2_rating_before, r.p2_rating_after as r_p2_rating_after,
+                r.ended_at as r_ended_at,
+                (select count(*) from public.match_actions a where a.match_id = m.id) as actions,
+                (select t.mode from public.tickets t where t.match_id = m.id
+                  order by t.enqueued_at, t.id limit 1) as ticket_mode,
+                (select count(*) > 0 from public.series s where s.state -> 'games'
+                  @> jsonb_build_array(jsonb_build_object('matchId', m.id::text))) as in_series
+           from page
+           join public.matches m on m.id = page.id
+           join public.results r on r.match_id = m.id
+          order by page.ended_at desc nulls last, page.id desc"
+        )
+    };
+}
+
+pub const MATCHES_OF_PROFILE_SQL: &str = matches_of_profile_sql!("");
+
+pub const MATCHES_OF_PROFILE_BEFORE_SQL: &str = matches_of_profile_sql!(
+    "
+                 and (m.ended_at < ",
+    ts!("$3"),
+    " or (m.ended_at = ",
+    ts!("$3"),
+    " and m.id < $4::uuid))"
+);
+
+pub async fn matches_of_profile(
+    t: &mut PgTx<'_>,
+    profile_id: &str,
+    limit: i64,
+    before: Option<ReplayCursor>,
+) -> Result<Vec<ReplayListRow>, StoreError> {
+    if !is_uuid(profile_id) {
+        return Ok(Vec::new());
     }
-    Ok(replays)
+    run_as(t, None).await?;
+    let rows = match before {
+        None => {
+            sqlx::query(MATCHES_OF_PROFILE_SQL)
+                .bind(profile_id)
+                .bind(limit)
+                .fetch_all(&mut **t)
+                .await
+        }
+        Some(cursor) => {
+            sqlx::query(MATCHES_OF_PROFILE_BEFORE_SQL)
+                .bind(profile_id)
+                .bind(limit)
+                .bind(cursor.ended_at)
+                .bind(cursor.id)
+                .fetch_all(&mut **t)
+                .await
+        }
+    }
+    .map_err(db_error)?;
+    rows.iter().map(replay_list_row).collect()
 }
 
 pub async fn replays_get(t: &mut PgTx<'_>, match_id: &str) -> Result<Option<ReplayRow>, StoreError> {

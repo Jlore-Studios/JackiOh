@@ -70,6 +70,36 @@ export type AuditAction = {
 
 export type AuditResponse = { actions: AuditAction[]; nextBeforeId: number | null };
 
+/** R6080000: an account `GET /api/admin/players` found. Times are epoch ms; never seen is `null`. */
+export type AdminPlayer = {
+  profileId: string;
+  username: string;
+  createdAt: number;
+  lastSeenAt: number | null;
+  rating: { constructed: Glicko; random: Glicko };
+  banned: boolean;
+};
+
+/** `GET /api/admin/players?name=…`: `more` when the server found more than it answered. */
+export type PlayersResponse = { players: AdminPlayer[]; more: boolean };
+
+/** A seat a deleted account left is the empty id and name, of no kind. */
+export type MatchOpponent = { profileId: string; username: string; kind: "person" | "bot" | null };
+
+/** R6080000: one of an account's finished matches; `logKept` says whether its replay can still exist. */
+export type AdminPlayerMatch = {
+  matchId: string;
+  mode: string | null;
+  opponent: MatchOpponent;
+  result: "win" | "loss" | "draw";
+  endedAt: number;
+  turns: number;
+  logKept: boolean;
+};
+
+/** `GET /api/admin/players/:profileId/matches?before=…`, newest first. */
+export type PlayerMatchesResponse = { matches: AdminPlayerMatch[]; nextBefore: string | null };
+
 /** `POST /api/dev/clear/:part`: one holding or all five, in SPEC §14.10's order. */
 export const CLEAR_PARTS = ["cards", "cosmetics", "jlore", "counters", "tracks", "everything"] as const;
 export type ClearPart = (typeof CLEAR_PARTS)[number];

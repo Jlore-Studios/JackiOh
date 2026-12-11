@@ -1647,6 +1647,15 @@ impl Tx<'_> {
         dispatch!(self, profiles_get_by_username(key, tag))
     }
 
+    /// R6080000: people whose key starts with `prefix_key`, in byte order, then by tag.
+    pub async fn profiles_search_username(
+        &mut self,
+        prefix_key: &str,
+        limit: i64,
+    ) -> StoreResult<Vec<Profile>> {
+        dispatch!(self, profiles_search_username(prefix_key, limit))
+    }
+
     /// At `rating`, with a new player's deviation and volatility (R603).
     pub async fn profiles_create(&mut self, input: &ProfileCreateInput) -> StoreResult<Profile> {
         dispatch!(self, profiles_create(input))
@@ -1994,6 +2003,16 @@ impl Tx<'_> {
         before: Option<ReplayCursor>,
     ) -> StoreResult<Vec<ReplayListRow>> {
         dispatch!(self, replays_list_with_modes(profile_id, limit, before))
+    }
+
+    /// R6080000: as `replays_list_with_modes`, purged logs included.
+    pub async fn matches_of_profile(
+        &mut self,
+        profile_id: &str,
+        limit: i64,
+        before: Option<ReplayCursor>,
+    ) -> StoreResult<Vec<ReplayListRow>> {
+        dispatch!(self, matches_of_profile(profile_id, limit, before))
     }
 
     // rooms

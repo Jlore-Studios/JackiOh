@@ -5,15 +5,18 @@
 //! else 403 `forbidden` before it reads the request's body. Routes: `/api/admin/me`, `/api/admin/rating`
 //! and `/reset` (R3074001), `/api/admin/leaderboard` (R3074002), `/api/admin/news` and
 //! `/api/admin/news/:postId` (R3074003), `/api/admin/audit` (R3074000), `/api/admin/live` (R6023000),
-//! `/api/admin/stats/daily` and `/rebuild` (R6026000).
+//! `/api/admin/stats/daily` and `/rebuild` (R6026000), `/api/admin/players` and
+//! `/api/admin/players/:profileId/matches` (R6080000).
 //!
 //! Every write is one transaction that writes its audit row ([`audit`]) beside what it changes, as every
-//! `api::dev` and quest tool does.
+//! `api::dev` and quest tool does, and so are the two player lookups (R6080000).
 
 use std::sync::Arc;
 
 use indexmap::IndexMap;
 use serde_json::{Value, json};
+use unicode_normalization::UnicodeNormalization;
+use unicode_segmentation::UnicodeSegmentation;
 
 use crate::actor::match_actor::{LiveSeatKind, LiveSummary};
 use crate::admin::daily::{AdminDailyRow, build_day, day_of, day_start, is_final, parse_day};
@@ -26,16 +29,20 @@ use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, Req, bad_request, caller_of, json, ok_of, query_trimmed,
 };
 use crate::api::ranked::{dev_leaderboard, usernames_of};
+use crate::api::replays::{cursor_text, opponent_of, parse_cursor, result_for};
 use crate::app::{App, now_ms};
+use crate::auth::is_uuid;
 use crate::config::{
-    ADMIN_AUDIT_PAGE, ADMIN_DAILY_DAYS_MAX, DEV_RATING_MAX, DEV_RATING_MIN, MS_PER_DAY, NEWS_POSTS_PAGE,
-    PRESENCE_TTL_MS,
+    ADMIN_AUDIT_PAGE, ADMIN_DAILY_DAYS_MAX, ADMIN_PLAYER_MATCHES_PAGE, ADMIN_PLAYERS_NAME_MIN_LENGTH,
+    ADMIN_PLAYERS_PAGE, DEV_RATING_MAX, DEV_RATING_MIN, MS_PER_DAY, NEWS_POSTS_PAGE, PRESENCE_TTL_MS,
+    USERNAME_INPUT_MAX_CHARS,
 };
-use crate::db::store::{Profile, QueueMode, Tx};
+use crate::db::store::{Profile, ProfileKind, ProfileStatus, QueueMode, ReplayCursor, ReplayListRow, Tx};
 use crate::duos::registry::registry_if_made;
 use crate::economy::news::post_problems;
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::Ladder;
+use crate::username::{parse_username, username_key};
 
 const TWO_STEP_MESSAGE: &str =
     "The dev dashboard needs your two-step code on this server: sign in with your authenticator app.";
@@ -617,4 +624,200 @@ pub async fn post_rebuild_daily(app: &Arc<App>, req: Req) -> ApiResult {
     tx.commit().await?;
     log_admin(&profile, "stats.daily.rebuild");
     Ok(json(200, json!({ "row": daily_view(&after, now) })))
+}
+
+// ---- Finding a player and their games (R6080000) ----
+
+/// A prefix of username keys, or the one account a full username names.
+#[derive(Debug, PartialEq, Eq)]
+enum NameSearch {
+    Prefix(String),
+    Exact(String, i64),
+}
+
+/// R6080000: read as a sign-in reads a username; a bare base is a prefix of the keys, `base#n` one account.
+fn name_search(text: &str) -> Result<NameSearch, ApiError> {
+    if text.chars().count() > USERNAME_INPUT_MAX_CHARS {
+        return Err(bad_request(format!(
+            "Search with at most {USERNAME_INPUT_MAX_CHARS} characters."
+        )));
+    }
+    let read: String = text.nfkc().collect();
+    let (base, tag) = parse_username(&read)
+        .ok_or_else(|| bad_request("After # comes the tag, a whole number from 1: Max#2."))?;
+    if base.graphemes(true).count() < ADMIN_PLAYERS_NAME_MIN_LENGTH {
+        return Err(bad_request(format!(
+            "Type at least {ADMIN_PLAYERS_NAME_MIN_LENGTH} characters of the username."
+        )));
+    }
+    let key = username_key(base);
+    Ok(match tag {
+        None => NameSearch::Prefix(key),
+        Some(tag) => NameSearch::Exact(key, tag),
+    })
+}
+
+/// Field by field: `Profile` carries the email, so it is never serialized whole.
+fn player_view(profile: &Profile, last_seen_at: Option<i64>) -> Value {
+    json!({
+        "profileId": profile.id,
+        "username": profile.username(),
+        "createdAt": profile.created_at,
+        "lastSeenAt": last_seen_at,
+        "rating": {
+            "constructed": glicko_view(&profile.glicko(Ladder::Constructed)),
+            "random": glicko_view(&profile.glicko(Ladder::Random)),
+        },
+        "banned": profile.status == ProfileStatus::Banned,
+    })
+}
+
+/// `GET /api/admin/players?name=` (R6080000): `{ players, more }`, people only, never paged.
+pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
+    let profile = admin_caller(app, &req)?;
+    let name = query_trimmed(&req, "name").unwrap_or_default();
+    let search = name_search(&name)?;
+    let at = now_ms();
+    let mut tx = app.db.begin(Some(&profile.id)).await?;
+    let mut found: Vec<Profile> = match &search {
+        NameSearch::Prefix(key) => tx.profiles_search_username(key, ADMIN_PLAYERS_PAGE + 1).await?,
+        NameSearch::Exact(key, tag) => tx
+            .profiles_get_by_username(key, Some(*tag))
+            .await?
+            .into_iter()
+            .filter(|found| found.kind == ProfileKind::Human)
+            .collect(),
+    };
+    let more = found.len() as i64 > ADMIN_PLAYERS_PAGE;
+    found.truncate(usize::try_from(ADMIN_PLAYERS_PAGE).unwrap_or(0));
+    let ids: Vec<String> = found.iter().map(|found| found.id.clone()).collect();
+    let seen = tx.presence_last_seen(&ids).await?;
+    let players: Vec<Value> = found
+        .iter()
+        .map(|found| player_view(found, seen.get(&found.id).copied()))
+        .collect();
+    audit(
+        &mut tx,
+        &profile.id,
+        "GET /api/admin/players".to_string(),
+        json!({ "name": name }),
+        Value::Null,
+        json!({ "answered": ids }),
+        at,
+    )
+    .await?;
+    tx.commit().await?;
+    log_admin(&profile, "players.search");
+    Ok(json(200, json!({ "players": players, "more": more })))
+}
+
+/// `logKept` is read from the rows, since the purge can run late.
+fn player_match_view(row: &ReplayListRow, profile_id: &str, opponents: &[Profile]) -> Value {
+    let opponent = opponent_of(&row.players, profile_id);
+    let found = opponents.iter().find(|found| found.id == opponent);
+    json!({
+        "matchId": row.id,
+        "mode": row.mode,
+        "opponent": {
+            "profileId": opponent,
+            "username": found.map(Profile::username).unwrap_or_default(),
+            "kind": found.map(|found| match found.kind {
+                ProfileKind::Bot => "bot",
+                ProfileKind::Human => "person",
+            }),
+        },
+        "result": result_for(&row.result, profile_id),
+        "endedAt": row.result.ended_at,
+        "turns": row.result.turns,
+        "logKept": row.actions > 0,
+    })
+}
+
+/// `GET /api/admin/players/:profileId/matches?before=` (R6080000): `{ matches, nextBefore }`.
+pub async fn get_player_matches(app: &Arc<App>, req: Req) -> ApiResult {
+    let profile = admin_caller(app, &req)?;
+    let profile_id = req.params.get("profileId").cloned().unwrap_or_default();
+    let now = now_ms();
+    let before_text = query_trimmed(&req, "before");
+    let before: Option<ReplayCursor> = before_text
+        .as_deref()
+        .map(|text| {
+            parse_cursor(text, now)
+                .ok_or_else(|| bad_request("\"before\" must be the nextBefore a page answered"))
+        })
+        .transpose()?;
+    let no_account = || ApiError::new(ApiErrorCode::NotFound, "No account has that id.");
+    if !is_uuid(&profile_id) {
+        return Err(no_account());
+    }
+    let mut tx = app.db.begin(Some(&profile.id)).await?;
+    if tx.profiles_get_by_id(&profile_id).await?.is_none() {
+        return Err(no_account());
+    }
+    let page = usize::try_from(ADMIN_PLAYER_MATCHES_PAGE).unwrap_or(0);
+    let mut rows = tx
+        .matches_of_profile(&profile_id, ADMIN_PLAYER_MATCHES_PAGE + 1, before)
+        .await?;
+    let more = rows.len() > page;
+    rows.truncate(page);
+    let opponent_ids: Vec<String> = rows
+        .iter()
+        .map(|row| opponent_of(&row.players, &profile_id))
+        .filter(|opponent| !opponent.is_empty())
+        .map(str::to_string)
+        .collect();
+    let opponents = tx.profiles_get_many(&opponent_ids).await?;
+    let matches: Vec<Value> = rows
+        .iter()
+        .map(|row| player_match_view(row, &profile_id, &opponents))
+        .collect();
+    let next_before = if more {
+        rows.last().map(|last| {
+            cursor_text(&ReplayCursor {
+                ended_at: last.result.ended_at,
+                id: last.id.clone(),
+            })
+        })
+    } else {
+        None
+    };
+    let answered: Vec<&str> = rows.iter().map(|row| row.id.as_str()).collect();
+    audit(
+        &mut tx,
+        &profile.id,
+        format!("GET /api/admin/players/{profile_id}/matches"),
+        json!({ "profileId": profile_id, "before": before_text }),
+        Value::Null,
+        json!({ "answered": answered }),
+        now,
+    )
+    .await?;
+    tx.commit().await?;
+    log_admin(&profile, "players.matches");
+    Ok(json(
+        200,
+        json!({ "matches": matches, "nextBefore": next_before }),
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn r6080000_a_name_search_folds_as_a_username_and_splits_off_a_full_tag() {
+        let search = |text: &str| name_search(text).ok();
+        assert_eq!(search("STRAS"), Some(NameSearch::Prefix("stras".to_string())));
+        assert_eq!(search("Straße"), Some(NameSearch::Prefix("strasse".to_string())));
+        assert_eq!(
+            search("Player#4821"),
+            Some(NameSearch::Exact("player".to_string(), 4821))
+        );
+        // Two characters, a username's floor, even as two CJK graphemes.
+        assert_eq!(search("名前"), Some(NameSearch::Prefix("名前".to_string())));
+        for refused in ["M", "", "Max#", "Max#x", "Max#0", "M#2", "#12"] {
+            assert!(name_search(refused).is_err(), "{refused:?}");
+        }
+        assert!(name_search(&"a".repeat(USERNAME_INPUT_MAX_CHARS + 1)).is_err());
+    }
 }

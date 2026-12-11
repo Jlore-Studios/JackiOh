@@ -1,15 +1,15 @@
 //! The dev dashboard's routes (`src/api/admin.rs`, SPEC §14.10, §14.13; issue #3074): who may reach
 //! them (R3074000), the hand-set rating (R3074001), the whole ladder (R3074002), news posts
-//! (R3074003), the audit row every dev and admin write leaves (R3074000) and what is in play now
-//! (R6023000).
+//! (R3074003), the audit row every dev and admin write leaves (R3074000), what is in play now
+//! (R6023000), and finding a player and their games (R6080000).
 
 use std::sync::Arc;
 
 use indexmap::IndexMap;
 use serde_json::{Value, json};
 
-use jackioh_engine::PlayerId;
-
+use jackioh_engine::{Action, ActionBody, PlayerId};
+use jackioh_server::actor::clock::initial_clocks;
 use jackioh_server::actor::ws_server::{Socket, SocketFrame};
 use jackioh_server::admin::store::{
     MODERATE_BAN_ROUTE, MODERATE_REDEMPTION_ROUTE, MODERATE_REVOKE_CODE_ROUTE, MODERATE_UNBAN_ROUTE,
@@ -20,17 +20,18 @@ use jackioh_server::api::crypto::canonical_invite_code;
 use jackioh_server::app::{self, App, now_ms};
 use jackioh_server::cli::moderate::{ban_profile, revoke_code, set_redemption, unban_profile};
 use jackioh_server::config::{
-    DEV_JLORE_PER_REQUEST_MAX, DEV_RATING_MAX, DEV_RATING_MIN, DEV_XP_PER_REQUEST_MAX, MS_PER_DAY,
-    NEWS_TTL_DAYS, PRESENCE_TTL_MS, RANK_PLACEMENT_GAMES, RATING_START,
+    ADMIN_PLAYER_MATCHES_PAGE, ADMIN_PLAYERS_NAME_MIN_LENGTH, ADMIN_PLAYERS_PAGE, DEV_JLORE_PER_REQUEST_MAX,
+    DEV_RATING_MAX, DEV_RATING_MIN, DEV_XP_PER_REQUEST_MAX, MS_PER_DAY, NEWS_TTL_DAYS, PRESENCE_TTL_MS,
+    RANK_PLACEMENT_GAMES, RATING_START,
 };
-use jackioh_server::db::store::NewBot;
+use jackioh_server::db::store::{MatchActionRow, MatchRow, NewBot, ResultRow};
 use jackioh_server::env::{SERVER_ONLY_ENV_VARS, load_env};
 use jackioh_server::ranked::ladder::{GrapeTier, Ladder, fresh_rank, tier_bottom};
 use jackioh_server::ranked::season::season_id_of;
 
 use crate::support::common::{api, duos_match, start_live_match};
 use crate::support::deps::{TestAppOptions, add_user, call, fake_auth, test_app_with};
-use crate::support::store::{Account, account as person, fake_lock, from, q};
+use crate::support::store::{Account, account as person, fake_lock, from, q, to_json};
 
 const DEV: &str = "d0000000-0000-4000-8000-000000307400";
 const OTHER: &str = "d0000000-0000-4000-8000-000000307401";
@@ -87,7 +88,9 @@ fn admin_routes() -> Vec<(&'static str, String)> {
     app::ROUTES
         .iter()
         .filter(|(_, path, _, _)| path.starts_with("/api/admin/"))
-        .map(|(method, path, _, _)| (*method, path.replace(":postId", "post-abc")))
+        .map(|(method, path, _, _)| {
+            (*method, path.replace(":postId", "post-abc").replace(":profileId", OTHER))
+        })
         .collect()
 }
 
@@ -118,6 +121,8 @@ async fn r3074000_every_admin_route_answers_403_to_a_non_dev_and_401_unsigned_wr
             ("DELETE", "/api/admin/news/post-abc".to_string()),
             ("GET", "/api/admin/audit".to_string()),
             ("GET", "/api/admin/live".to_string()),
+            ("GET", "/api/admin/players".to_string()),
+            ("GET", format!("/api/admin/players/{OTHER}/matches")),
             ("GET", "/api/admin/stats/daily".to_string()),
             ("POST", "/api/admin/stats/daily/rebuild".to_string()),
         ]
@@ -936,6 +941,281 @@ async fn r3074003_a_post_expires_with_the_news_days() {
     assert!(!news.to_string().contains("post-old"), "{news}");
     let answer = expect(&app, "POST", "/api/news/post-old/claim", &tokens.other, json!({}), 409).await;
     assert_eq!(answer["error"]["message"], "That news has expired.");
+}
+
+// Finding a player and their games (R6080000)
+
+/// The `n`th seeded account's or match's id: a uuid, as both routes ask.
+fn seeded_id(lead: &str, n: i64) -> String {
+    format!("{lead}0000000-0000-4000-8000-{n:012}")
+}
+
+fn seed_person(app_data: &mut jackioh_server::db::fake::FakeData, id: &str, username: &str, extra: Value) {
+    let mut input = json!({ "id": id, "status": "active", "username": username, "usernamePrompted": true });
+    if let (Some(input), Value::Object(extra)) = (input.as_object_mut(), extra) {
+        input.extend(extra);
+    }
+    app_data.seed_profile(input);
+}
+
+async fn players(app: &Arc<App>, token: &str, name: &str) -> Value {
+    expect(app, "GET", &format!("/api/admin/players?name={name}"), token, Value::Null, 200).await
+}
+
+fn ids_of(list: &Value, key: &str, field: &str) -> Vec<String> {
+    list[key]
+        .as_array()
+        .unwrap_or_else(|| panic!("a {key} list in {list}"))
+        .iter()
+        .map(|row| row[field].as_str().unwrap_or("").to_string())
+        .collect()
+}
+
+#[tokio::test]
+async fn r6080000_a_prefix_finds_people_whatever_its_case_and_the_answer_holds_no_email() {
+    let (app, tokens) = admin_app(false).await;
+    let banned = seeded_id("e", 1);
+    let strasse = seeded_id("e", 2);
+    {
+        let mut data = fake_lock(&app).await;
+        seed_person(&mut data, &banned, "Admin3", json!({ "status": "banned", "createdAt": 77 }));
+        seed_person(&mut data, &seeded_id("b", 1), "AdminBot", json!({ "kind": "bot" }));
+        seed_person(&mut data, &strasse, "Straße", json!({}));
+    }
+    q!(app, presence_touch(OTHER, 1_234));
+
+    let found = players(&app, &tokens.dev, "aDM").await;
+    assert_eq!(
+        ids_of(&found, "players", "profileId"),
+        vec![DEV.to_string(), OTHER.to_string(), banned.clone()]
+    );
+    assert_eq!(found["more"], false);
+    let text = found.to_string();
+    assert!(!text.contains("email") && !text.contains("@example.test"), "{found}");
+    let other = &found["players"][1];
+    // Every field, and no other (the object's keys in order).
+    assert_eq!(
+        other.as_object().map(|fields| fields.keys().cloned().collect::<Vec<_>>()),
+        Some(
+            ["banned", "createdAt", "lastSeenAt", "profileId", "rating", "username"]
+                .map(str::to_string)
+                .to_vec()
+        ),
+        "{other}"
+    );
+    assert_eq!(other["username"], "Admin2");
+    assert_eq!(other["lastSeenAt"], 1_234);
+    assert_eq!(other["banned"], false);
+    assert_eq!(other["rating"]["constructed"]["rating"], json!(RATING_START));
+    assert_eq!(other["rating"]["random"]["rating"], json!(RATING_START));
+    let third = &found["players"][2];
+    assert_eq!((third["banned"].clone(), third["createdAt"].clone()), (json!(true), json!(77)));
+    assert_eq!(third["lastSeenAt"], Value::Null, "never seen");
+
+    // R1434's fold: `STRAS` is a prefix of `Straße`'s key, `strasse`.
+    let found = players(&app, &tokens.dev, "STRAS").await;
+    assert_eq!(ids_of(&found, "players", "profileId"), vec![strasse]);
+    assert!(ids_of(&players(&app, &tokens.dev, "adminb").await, "players", "profileId").is_empty());
+
+    {
+        let mut data = fake_lock(&app).await;
+        for n in 0..=ADMIN_PLAYERS_PAGE {
+            seed_person(&mut data, &seeded_id("f", n), &format!("Many{n}"), json!({}));
+        }
+    }
+    let many = players(&app, &tokens.dev, "many").await;
+    assert_eq!(many["players"].as_array().map(Vec::len), usize::try_from(ADMIN_PLAYERS_PAGE).ok());
+    assert_eq!(many["more"], true);
+}
+
+#[tokio::test]
+async fn r6080000_a_name_under_the_minimum_or_a_bare_tag_is_refused_writing_nothing() {
+    let (app, tokens) = admin_app(false).await;
+    let short = "A".repeat(ADMIN_PLAYERS_NAME_MIN_LENGTH - 1);
+    for path in [
+        "/api/admin/players".to_string(),
+        "/api/admin/players?name=".to_string(),
+        format!("/api/admin/players?name=%20{short}%20"),
+        "/api/admin/players?name=Max%23".to_string(),
+        "/api/admin/players?name=Max%23x".to_string(),
+        "/api/admin/players?name=Max%230".to_string(),
+        format!("/api/admin/players?name={short}%231"),
+        format!("/api/admin/players?name={}", "a".repeat(300)),
+    ] {
+        let answer = expect(&app, "GET", &path, &tokens.dev, Value::Null, 400).await;
+        assert_eq!(answer["error"]["code"], "bad_request", "{path}: {answer}");
+    }
+    let answer = expect(&app, "GET", "/api/admin/players?name=A", &tokens.dev, Value::Null, 400).await;
+    assert!(
+        answer["error"]["message"]
+            .as_str()
+            .is_some_and(|message| message.contains(&ADMIN_PLAYERS_NAME_MIN_LENGTH.to_string())),
+        "{answer}"
+    );
+    // The floor is a username's: a two-character name is found.
+    players(&app, &tokens.dev, "ad").await;
+    assert_eq!(audit_rows(&app).await.len(), 1, "only the search that answered wrote a row");
+}
+
+#[tokio::test]
+async fn r6080000_a_username_with_its_tag_finds_that_account_alone() {
+    let (app, tokens) = admin_app(false).await;
+    let (bare, tagged, default) = (seeded_id("e", 1), seeded_id("e", 2), seeded_id("e", 3));
+    let default_name = {
+        let mut data = fake_lock(&app).await;
+        seed_person(&mut data, &bare, "Max", json!({}));
+        seed_person(&mut data, &tagged, "Max", json!({}));
+        data.seed_profile(json!({ "id": default, "status": "active" })).username()
+    };
+    assert!(default_name.starts_with("Player#"), "{default_name}");
+    let found = players(&app, &tokens.dev, "max").await;
+    assert_eq!(ids_of(&found, "players", "profileId"), vec![bare.clone(), tagged.clone()]);
+    assert_eq!(found["players"][1]["username"], "Max#1");
+    let found = players(&app, &tokens.dev, "MAX%231").await;
+    assert_eq!(ids_of(&found, "players", "profileId"), vec![tagged]);
+    let found = players(&app, &tokens.dev, &default_name.replace('#', "%23")).await;
+    assert_eq!(ids_of(&found, "players", "profileId"), vec![default]);
+    assert!(ids_of(&players(&app, &tokens.dev, "Max%239").await, "players", "profileId").is_empty());
+}
+
+/// When the first seeded match ended, epoch ms; each later one a minute after.
+const FIRST_ENDED_AT: i64 = 1_760_000_000_000;
+const MINUTE_MS: i64 = 60_000;
+
+/// A finished 1v1 match the first seat won, its action log purged when `purged`.
+async fn finished(app: &Arc<App>, id: &str, (p1, p2): (&str, &str), ended_at: i64, purged: bool) {
+    let created_at = ended_at - MINUTE_MS / 2;
+    let row: MatchRow = from(json!({
+        "id": id,
+        "seed": format!("seed-{id}"),
+        "players": [p1, p2],
+        "decks": [[], []],
+        "catalogVersion": jackioh_cards::catalog_version(),
+        "status": "live",
+        "createdAt": created_at,
+        "finishedAt": null,
+        "clocks": to_json(&initial_clocks(created_at)),
+    }));
+    q!(app, matches_create(&row));
+    if !purged {
+        q!(
+            app,
+            matches_append_actions(&[MatchActionRow {
+                match_id: id.to_string(),
+                seq: 1,
+                action: Action::new(ActionBody::Concede, PlayerId::P1, format!("nonce-{id}")),
+                at: created_at,
+            }])
+        );
+    }
+    let result: ResultRow = from(json!({
+        "matchId": id,
+        "players": [p1, p2],
+        "winnerProfileId": p1,
+        "reason": "concede",
+        "turns": 7,
+        "endedAt": ended_at,
+        "ratingBefore": [1000, 1000],
+        "ratingAfter": [1000, 1000],
+    }));
+    q!(app, results_insert(&result));
+    q!(app, matches_finish(id, ended_at));
+}
+
+#[tokio::test]
+async fn r6080000_an_accounts_matches_are_its_own_newest_first_and_page_by_before() {
+    let (app, tokens) = admin_app(false).await;
+    let bot = seeded_id("b", 1);
+    let third = seeded_id("e", 1);
+    {
+        let mut data = fake_lock(&app).await;
+        seed_person(&mut data, &bot, "Botty", json!({ "kind": "bot" }));
+        seed_person(&mut data, &third, "Third", json!({}));
+    }
+    let total = ADMIN_PLAYER_MATCHES_PAGE + 2;
+    let mut own = Vec::new();
+    for n in 0..total {
+        let id = seeded_id("c", n);
+        let seats = if n == total - 1 {
+            (OTHER, bot.as_str())
+        } else if n % 2 == 0 {
+            (OTHER, DEV)
+        } else {
+            (DEV, OTHER)
+        };
+        finished(&app, &id, seats, FIRST_ENDED_AT + n * MINUTE_MS, n == total - 2).await;
+        own.push(id);
+    }
+    finished(&app, &seeded_id("c", 900), (DEV, &third), FIRST_ENDED_AT + total * MINUTE_MS, false).await;
+    own.reverse();
+
+    let path = format!("/api/admin/players/{OTHER}/matches");
+    let first = expect(&app, "GET", &path, &tokens.dev, Value::Null, 200).await;
+    let page = usize::try_from(ADMIN_PLAYER_MATCHES_PAGE).expect("a page size");
+    assert_eq!(ids_of(&first, "matches", "matchId"), own[..page].to_vec());
+    let newest = &first["matches"][0];
+    assert_eq!(
+        newest,
+        &json!({
+            "matchId": own[0],
+            "mode": null,
+            "opponent": { "profileId": bot, "username": "Botty", "kind": "bot" },
+            "result": "win",
+            "endedAt": FIRST_ENDED_AT + (total - 1) * MINUTE_MS,
+            "turns": 7,
+            "logKept": true,
+        })
+    );
+    let purged = &first["matches"][1];
+    assert_eq!(purged["logKept"], false, "{purged}");
+    assert_eq!(purged["result"], "loss", "{purged}");
+    assert_eq!(purged["opponent"], json!({ "profileId": DEV, "username": "Admin1", "kind": "person" }));
+    let next = first["nextBefore"].as_str().expect("a full page names its cursor").to_string();
+
+    let second = expect(&app, "GET", &format!("{path}?before={next}"), &tokens.dev, Value::Null, 200).await;
+    assert_eq!(ids_of(&second, "matches", "matchId"), own[page..].to_vec());
+    assert_eq!(second["nextBefore"], Value::Null, "the last page names none");
+
+    expect(&app, "GET", &format!("{path}?before=yesterday"), &tokens.dev, Value::Null, 400).await;
+    let none =
+        expect(&app, "GET", &format!("/api/admin/players/{third}/matches"), &tokens.dev, Value::Null, 200)
+            .await;
+    assert_eq!(ids_of(&none, "matches", "matchId"), vec![seeded_id("c", 900)]);
+}
+
+#[tokio::test]
+async fn r6080000_each_lookup_writes_one_audit_row_and_a_refusal_none() {
+    let (app, tokens) = admin_app(true).await;
+    let dev = &tokens.dev_aal2;
+    let id = seeded_id("c", 1);
+    finished(&app, &id, (OTHER, DEV), FIRST_ENDED_AT, false).await;
+
+    players(&app, dev, "%20Adm%20").await;
+    let path = format!("/api/admin/players/{OTHER}/matches");
+    expect(&app, "GET", &path, dev, Value::Null, 200).await;
+    assert_eq!(audit_rows(&app).await.len(), 2);
+
+    // Refused: a non-dev, a dev without the two-step code, no such account, an id that is not one, a
+    // cursor no page answered, a name too short.
+    expect(&app, "GET", &path, &tokens.other_aal2, Value::Null, 403).await;
+    expect(&app, "GET", "/api/admin/players?name=adm", &tokens.dev, Value::Null, 403).await;
+    expect(&app, "GET", &format!("/api/admin/players/{}/matches", seeded_id("e", 9)), dev, Value::Null, 404)
+        .await;
+    expect(&app, "GET", "/api/admin/players/not-an-id/matches", dev, Value::Null, 404).await;
+    expect(&app, "GET", &format!("{path}?before=1_2"), dev, Value::Null, 400).await;
+    expect(&app, "GET", "/api/admin/players?name=a", dev, Value::Null, 400).await;
+
+    let rows = audit_rows(&app).await;
+    assert_eq!(rows.len(), 2, "{rows:?}");
+    let (search, listed) = (&rows[0], &rows[1]);
+    assert_eq!(search.profile_id.as_deref(), Some(DEV));
+    assert_eq!(search.route, "GET /api/admin/players");
+    assert_eq!(search.request, json!({ "name": "Adm" }));
+    assert_eq!(search.before, Value::Null);
+    assert_eq!(search.after, json!({ "answered": [DEV, OTHER] }));
+    assert_eq!(listed.route, format!("GET /api/admin/players/{OTHER}/matches"));
+    assert_eq!(listed.request, json!({ "profileId": OTHER, "before": null }));
+    assert_eq!(listed.after, json!({ "answered": [id] }));
 }
 
 // What is in play now (R6023000)

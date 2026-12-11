@@ -775,6 +775,29 @@ pub fn profiles_get_by_username(
         .cloned())
 }
 
+/// R6080000: Postgres's C-collation order is byte order, which `str`'s `Ord` is.
+pub fn profiles_search_username(
+    f: &mut FakeTx<'_>,
+    prefix_key: &str,
+    limit: i64,
+) -> Result<Vec<Profile>, StoreError> {
+    call(f, "profiles.searchUsername")?;
+    let mut found: Vec<Profile> = f
+        .tables()
+        .profiles
+        .iter()
+        .filter(|profile| profile.kind == ProfileKind::Human && profile.username_key.starts_with(prefix_key))
+        .cloned()
+        .collect();
+    found.sort_by(|a, b| {
+        a.username_key
+            .cmp(&b.username_key)
+            .then_with(|| a.username_tag.unwrap_or(0).cmp(&b.username_tag.unwrap_or(0)))
+    });
+    found.truncate(usize::try_from(limit).unwrap_or(0));
+    Ok(found)
+}
+
 pub fn profiles_create(f: &mut FakeTx<'_>, input: &ProfileCreateInput) -> Result<Profile, StoreError> {
     call(f, "profiles.create")?;
     if f.tables()
@@ -1563,12 +1586,24 @@ pub fn replays_list_with_modes(
 ) -> Result<Vec<ReplayListRow>, StoreError> {
     call(f, "replays.listWithModes")?;
     let tables: &FakeTables = f.tables();
+    Ok(replay_page_in(tables, profile_id, limit, before.as_ref(), true))
+}
+
+/// The finished matches with a result `profile_id` sat in, newest ended first, at most `limit` strictly
+/// below `before`, each with its mode; only those whose log is kept when `kept_only`.
+fn replay_page_in(
+    tables: &FakeTables,
+    profile_id: &str,
+    limit: i64,
+    before: Option<&ReplayCursor>,
+    kept_only: bool,
+) -> Vec<ReplayListRow> {
     let mut rows: Vec<ReplayRow> = tables
         .matches
         .iter()
         .filter(|row| row.players.0 == profile_id || row.players.1 == profile_id)
         .filter_map(|row| replay_row_in(tables, row))
-        .filter(|replay| replay.actions > 0)
+        .filter(|replay| !kept_only || replay.actions > 0)
         .collect();
     rows.sort_by(|a, b| {
         b.row
@@ -1576,7 +1611,7 @@ pub fn replays_list_with_modes(
             .cmp(&a.row.finished_at)
             .then_with(|| b.row.id.cmp(&a.row.id))
     });
-    if let Some(cursor) = before.as_ref() {
+    if let Some(cursor) = before {
         // Strictly below the cursor in the sort's order, as the Postgres arm predicate reads it; a
         // finished row always carries `finished_at`, and a null one answers no page, as SQL's null
         // comparison selects nothing.
@@ -1587,14 +1622,25 @@ pub fn replays_list_with_modes(
             None => false,
         });
     }
-    Ok(rows
-        .into_iter()
+    rows.into_iter()
         .take(usize::try_from(limit).unwrap_or(0))
         .map(|replay| {
             let mode = match_mode_in(tables, &replay.row.id);
             ReplayListRow::of(replay, mode)
         })
-        .collect())
+        .collect()
+}
+
+/// R6080000: `replays_list_with_modes` with the purged logs kept.
+pub fn matches_of_profile(
+    f: &mut FakeTx<'_>,
+    profile_id: &str,
+    limit: i64,
+    before: Option<ReplayCursor>,
+) -> Result<Vec<ReplayListRow>, StoreError> {
+    call(f, "matches.ofProfile")?;
+    let tables: &FakeTables = f.tables();
+    Ok(replay_page_in(tables, profile_id, limit, before.as_ref(), false))
 }
 
 pub fn replays_get(f: &mut FakeTx<'_>, match_id: &str) -> Result<Option<ReplayRow>, StoreError> {

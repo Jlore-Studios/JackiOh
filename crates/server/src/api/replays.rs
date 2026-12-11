@@ -260,7 +260,7 @@ fn query_number(req: &Req, name: &str, default: usize) -> Result<usize, ApiError
 
 const CURSOR_SEPARATOR: char = '_';
 
-fn cursor_text(cursor: &ReplayCursor) -> String {
+pub(crate) fn cursor_text(cursor: &ReplayCursor) -> String {
     format!("{}{CURSOR_SEPARATOR}{}", cursor.ended_at, cursor.id)
 }
 
@@ -269,7 +269,7 @@ fn cursor_text(cursor: &ReplayCursor) -> String {
 /// as chat's cursor is (#4838): match ids are uuids, and anything else would make Postgres's
 /// `m.id < $4::uuid` cast error while the memory store filters lexically, answering different statuses
 /// for the same page. The time is bounded the same way, before `to_timestamp` errors the same way.
-fn parse_cursor(text: &str, now: i64) -> Option<ReplayCursor> {
+pub(crate) fn parse_cursor(text: &str, now: i64) -> Option<ReplayCursor> {
     let (time, id) = text.split_once(CURSOR_SEPARATOR)?;
     let parsed_time = time.parse::<i64>().ok()?;
     if parsed_time < 0 || parsed_time > now.saturating_add(REPLAY_CURSOR_FUTURE_MAX_MS) {
@@ -327,7 +327,7 @@ fn records_winner(result: &ResultRow, winner: Winner) -> bool {
 
 /// The caller's result as their record counts it (`results_record_for`): a winnerless row is a loss when
 /// its reason names a winner, else a draw; R1843004: the other player's `fled` is a draw for the caller.
-fn result_for(result: &ResultRow, profile_id: &str) -> ReplayResult {
+pub(crate) fn result_for(result: &ResultRow, profile_id: &str) -> ReplayResult {
     match result.winner_profile_id.as_deref() {
         Some(winner) if winner == profile_id => ReplayResult::Win,
         Some(_) if jackioh_engine::config::LOSER_DRAWS_REASONS.contains(&result.reason) => ReplayResult::Draw,
@@ -485,7 +485,7 @@ fn portraits_of(portraits: Option<(PortraitId, PortraitId)>) -> PerPlayer<Portra
     PerPlayer::new(p1, p2)
 }
 
-fn opponent_of<'a>(players: &'a (String, String), profile_id: &str) -> &'a str {
+pub(crate) fn opponent_of<'a>(players: &'a (String, String), profile_id: &str) -> &'a str {
     match home_seat(players, profile_id) {
         PlayerId::P1 => &players.1,
         PlayerId::P2 => &players.0,

@@ -367,7 +367,7 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::quests::dev_complete_quest),
     ),
-    // The dev dashboard (R3074000-R3074003, R6023000)
+    // The dev dashboard (R3074000-R3074003, R6023000, R6080000)
     ("GET", "/api/admin/me", AuthLevel::Active, h!(api::admin::get_me)),
     (
         "GET",
@@ -422,6 +422,19 @@ pub static ROUTES: &[Route] = &[
         "/api/admin/live",
         AuthLevel::Active,
         h!(api::admin::get_live),
+    ),
+    // R6080000: finding a player and their games.
+    (
+        "GET",
+        "/api/admin/players",
+        AuthLevel::Active,
+        h!(api::admin::get_players),
+    ),
+    (
+        "GET",
+        "/api/admin/players/:profileId/matches",
+        AuthLevel::Active,
+        h!(api::admin::get_player_matches),
     ),
     (
         "GET",

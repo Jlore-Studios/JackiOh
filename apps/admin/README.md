@@ -1,8 +1,8 @@
 # `@jackioh/admin`: the dev dashboard
 
 The dev dashboard of issue #3074: one page, at its own hostname, where a dev account sees and changes
-its own rating, reads every row of the leaderboard (bots included), posts and takes down news, reads the
-audit trail of every admin action, and uses everything the web's Dev tools panel offers
+its own rating, reads every row of the leaderboard (bots included), finds a player by username and lists
+their matches, posts and takes down news, reads the audit trail of every admin action, and uses everything the web's Dev tools panel offers
 (`apps/web/src/routes/DevTools.tsx`). It is a separate Vite + React app with its own Cloudflare Worker;
 the player site (`apps/web`) does not link to it.
 
@@ -53,8 +53,8 @@ Titles, summaries, usernames and audit entries are React text, never markup: no 
 
 Tabs (`src/Dashboard.tsx`, the registry in `src/tabs.ts`), one request at a time; only the open tab is
 mounted, so only its reads issue, and each request the server answers, success or refusal, reads the open
-tab again (an unreachable one reads nothing). The tab lives in the URL hash (`#/<id>`), so a reload keeps
-it. One file per tab under `src/tabs/` exporting `tab`, found by an eager glob and sorted by `order`, so a
+tab again (an unreachable one reads nothing). The tab lives in the URL hash (`#/<id>`, `src/hash.ts`), so a
+reload keeps it; the Players tab's may carry `?name=`, which fills its search box and sends nothing. One file per tab under `src/tabs/` exporting `tab`, found by an eager glob and sorted by `order`, so a
 later part adds its own file and nothing else. A view that refreshes by itself polls only through `usePoll`
 (`src/poll.tsx`), which runs while the tab is shown and used, pauses hidden (R3576000) or idle (R4691001)
 with "Paused. Click to refresh", never overlaps two reads, and stops when its view says so.
@@ -65,7 +65,8 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   the server, so Overview reads awake alone; the e2e server has no such route (the Worker answers it), so
   there it shows the 404's message.
 - **Live** (`src/tabs/live.tsx`, order 10; `src/Live.tsx`, #6023, R6023000): the games the server holds
-  now, each with its mode, seats (a bot or the co-op AI marked), turn, start, time since its last action,
+  now, each with its mode, seats (a bot or the co-op AI marked; a person's name links to the Players tab,
+  below), turn, start, time since its last action,
   watchers and whether it is finished (a finished one stays listed through its rematch window), then the
   people online, the open sockets by kind with the dev's own share, and each queue's depth and longest
   wait (`GET /api/admin/live`). It reads awake first: asleep, it says "The server is asleep: no games,
@@ -93,6 +94,19 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
 - **Leaderboard** (`src/tabs/leaderboard.tsx`, order 60; `src/Leaderboard.tsx`): every row of either
   ladder, people and bots marked, a bot's strength and persona beside its row (read-only), hand-set ratings
   marked.
+- **Players** (`src/tabs/players.tsx`, order 65; `src/Players.tsx`, R6080000): a search box that sends
+  on submit (the button or Enter), never on a keystroke (`GET /api/admin/players?name=`); the accounts the
+  server found, each with its profile id, when it was created and last seen, both ratings and whether it
+  is banned, and a note when more matched than it answered; choosing one lists its matches, newest first
+  (`GET /api/admin/players/{id}/matches`), each with its match id, mode, the other seat (a bot marked),
+  the result, when it ended, its turns and whether its log is kept, and Older appends the next page
+  (`?before=`). Every answered lookup writes an audit row on the server, so this tab reads only on a dev's
+  own submit or click: never from an effect (StrictMode runs one twice in development and e2e builds) and
+  never again when `revision` moves, unlike the other tabs. An answer a newer search or choice has
+  overtaken is dropped. The server's refusal (a name too short, a tag that is not a number) is shown word
+  for word; the tab checks no length itself. A match row shows its id until #6024's replay route lands. A
+  person seat's name on the Live tab links here (`#/players?name=<name#tag>`): the name fills the box, and
+  the dev's own submit sends it, as an exact lookup since a seat's name carries its tag.
 - **News posts** (`src/tabs/news.tsx`, order 70; `src/News.tsx`): post (`POST /api/admin/news`), the
   newest `NEWS_POSTS_PAGE` posts newest first, Take down (`DELETE /api/admin/news/{id}`). A post pays no
   reward; a reward goes in `crates/server/news.json` by pull request.
@@ -227,10 +241,16 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
   renewal ahead of expiry.
 - `src/App.test.tsx`: each way to sign in, the two-step step, the 403, 401 and fault screens, the e2e boot.
 - `src/Dashboard.test.tsx`: every section from canned answers, and every button's request.
+- `src/Players.test.tsx`: a submitted name lists the accounts and choosing one lists its matches, typing
+  alone sends nothing, a handed-in name filling the box unsent, the refusal word for word, Older, and a
+  newer search dropping an older answer.
+- `src/hash.test.ts`: the tab id and the Players `?name=` in the hash.
 - `src/Stats.test.tsx`: each group's chart and table from a canned answer, each range's `days`, a rebuild
   sent as typed and a refusal shown word for word (R6026000).
 - `src/Live.test.tsx`: asleep or refused, only the awake read; awake, the rows, counts and queues; the poll's
-  stop when nobody else is on, and its click; no live read after the idle wait (fake timers).
+  stop when nobody else is on, and its click; no live read after the idle wait (fake timers); a person
+  seat's link to the Players tab, and none for a bot, the AI or a deleted seat. `src/Dashboard.test.tsx`
+  follows that link to a prefilled, unsent search.
 - `src/no-raw-html.test.ts`, `src/env.test.ts` (the two `.env` files hold only the web's same two values).
 - `worker/pipeline.test.ts`: the pipeline route from canned GitHub and data-branch answers (every part, the
   `main` and `_staging` runs apart, the ten-minute cache, a part that cannot be read, `SITE` never called).
@@ -265,12 +285,15 @@ drives: `admin-sign-in-*` (`email`, `password`, `submit`, `method-password`, `me
 per tab, the Overview `admin-overview` with one `admin-overview-tile-<id>` per tab, the poll's `admin-paused`
 ("Paused. Click to refresh"), the chart's `admin-chart` with `admin-chart-value`, and per section `admin-account-*`, `admin-awake-*`
 (`state` with `data-running`, `last-request`, `sleeps-at`, `in-flight`, `commit`, `wake` with `data-kind`), `admin-live`
-with `admin-live-{asleep,nobody,again,online,queue}` (`queue` with `data-mode`), `admin-live-sockets-<kind>` and
-`admin-live-match` (with `data-match-id`, `data-finished`), `admin-xp-*`,
+with `admin-live-{asleep,nobody,again,online,queue,seats}` (`queue` with `data-mode`), `admin-live-sockets-<kind>`,
+`admin-live-match` (with `data-match-id`, `data-finished`) and `admin-live-seat-player` (with `data-name`), `admin-xp-*`,
 `admin-jlore-*`, `admin-fill`, `admin-unlock-cosmetics`, `admin-bar-<bar>`, `admin-clear-<part>`, `admin-quest-*`,
 `admin-rating-{value,deviation,volatility,hand-set,earned,input,set,reset}-<ladder>`, `admin-ladder-<ladder>`,
 `admin-leaderboard-row` (with `data-profile-id`, `data-kind`, `data-hand-set`, `data-you`), `admin-news-*`
-(`admin-news-row` with `data-post-id`, `data-taken-down`), `admin-audit-row` (with `data-action-id`),
+(`admin-news-row` with `data-post-id`, `data-taken-down`), `admin-players`, `admin-players-name`,
+`admin-players-search`, `admin-players-error`, `admin-players-more`, `admin-player-row` (with
+`data-profile-id`, `data-banned`), `admin-player-choose`, `admin-player-matches`, `admin-player-match-row`
+(with `data-match-id`, `data-log-kept`), `admin-player-matches-older`, `admin-audit-row` (with `data-action-id`),
 `admin-audit-refresh`, `admin-audit-profile`, `admin-audit-route`, `admin-audit-since`, `admin-audit-until`, `admin-audit-apply`, `admin-audit-clear`,
 `admin-audit-older`, the Statistics' `admin-stats`, `admin-stats-range-<days>`, `admin-stats-group-<group>`,
 `admin-stats-row` (with `data-day`, `data-final`), `admin-stats-empty`, `admin-stats-day` and
