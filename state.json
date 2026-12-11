@@ -18229,14 +18229,14 @@
       "question": "",
       "queued_at": "2026-12-11T06:05:39Z",
       "requested_by": "jgoetzmann-bot",
-      "round_tier": "",
+      "round_tier": "strong",
       "run_id": "48748760316",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-11T08:52:16Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 2
     },
     "6468": {
       "action": "plan",
