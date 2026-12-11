@@ -40886,7 +40886,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6443": {
+        "at": "2026-12-11T00:37:24Z",
+        "why": "Confirmed validator.rs:327-374 repeats deckable's three arms from catalog.rs:1213-1217, drifted once in #5531, per-set suites pin deckable (fvh_set.rs:242-247) with no L3-to-deckable cross-test, and the change is one test with no production code."
+      }
+    },
     "auto_approved": [
       "2026-12-10T01:24:13Z",
       "2026-12-10T01:24:13Z",
