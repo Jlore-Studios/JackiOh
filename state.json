@@ -50970,15 +50970,6 @@
         "rejudge": [],
         "run_id": "48897850706",
         "taken_asks": []
-      },
-      "2": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-11T23:31:04Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "48898504691",
-        "taken_asks": []
       }
     },
     "taken_asks": []
