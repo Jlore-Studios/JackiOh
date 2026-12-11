@@ -43247,7 +43247,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6480": {
+        "at": "2026-12-11T07:06:04Z",
+        "why": "Confirmed: DailyBoard.tsx never sets document.title, so /daily/:id keeps 'Daily game' (head.ts:72), while match.tsx:354-357 shows 'Your turn' and inbox/title.ts:22-24 plus R4039001 assume a board's title says whose move it is. 'Your move' already has a zh-CN entry (zh-CN.json:1778)."
+      }
+    },
     "auto_approved": [
       "2026-12-10T08:23:14Z",
       "2026-12-10T08:23:14Z",
