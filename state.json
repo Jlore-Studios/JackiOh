@@ -22357,13 +22357,17 @@
         "behind": [
           6578,
           6557,
-          6359
+          6359,
+          6524
         ],
-        "building": [],
+        "building": [
+          6524
+        ],
         "ends": "2026-12-11T17:43:25Z",
         "paths": [
           "crates/engine/src/testkit/invariants.rs",
-          "docs/v0.3.0/SURFACE.md"
+          "docs/v0.3.0/SURFACE.md",
+          "crates/engine/README.md"
         ],
         "since": "2026-12-11T15:43:25Z"
       },
