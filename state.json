@@ -43284,6 +43284,10 @@
       "6483": {
         "at": "2026-12-11T07:07:10Z",
         "why": "Confirmed: every bar is BAR_WIDTH (24 px) wide (Chart.tsx:12, :58-60) while step is WIDTH/rows.length (:22), only 4 px at 90 rows, so bars overlap and the per-rect hover (:62-64) reads a later day. A small fix to a dashboard only the maintainer sees."
+      },
+      "6484": {
+        "at": "2026-12-11T07:07:12Z",
+        "why": "Confirmed: the awake 200 sets only Cache-Control (apps/edge/src/index.ts:461-462) while the Worker's other own answers call withSecurityHeaders (routing.ts:343), and its 405 (index.ts:460) sends no Allow header. A three-line fix; #6423's CORS work is a separate change in the same file."
       }
     },
     "auto_approved": [
