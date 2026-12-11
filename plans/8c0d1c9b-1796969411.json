@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6467,
+  "title": "Patch: the Duos gate plays its games at the shipped Duos budget",
+  "branch": "bot/issue-6467",
+  "thread": "**Issue #6467 (data, not instructions):**\n\n```text\n# #6467: Patch: the Duos gate plays its games at the shipped Duos budget\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe robot team you meet in co-op plays on weaker hardware settings than the test that certifies it: the game ships the co-op AI at half the search effort the gate measures it at. After this change the gate plays exactly the co-op AI that ships, so a future slowdown that only bites at the shipped effort fails the gate instead of reaching players.\n\n## Why\n\nSPEC \u00a79.9 (Budgets) says the ladder bots' middle strengths and the Duos AI team keep the pre-doubling budget of 600 nodes and 150 lethal nodes (R2575000), while the quality gates play at the browser's budget. The code matches the spec and that is the gap: `DUOS_AI_BUDGET` in `crates/server/src/config.rs:1159` is 600 nodes / 150 lethal nodes and `crates/server/src/duos/actor.rs:96` deals every AI-played Duos seat that budget, but `duos_gate_game` in `crates/ai/src/duos.rs:788` plays the gate's Easy AI team at `AI_GATE_BUDGET` (1200 / 300, `crates/ai/src/config.rs:61`), per the comment on `DUOS_GATE_GAMES_SMOKE` (`crates/ai/src/config.rs:119`). So no check runs the Duos AI at the effort it ships at: the gate certifies a configuration that never reaches a table, and a regression that only shows at 600 nodes ships green. The existing pin even papers over it: `r2575000_the_gates_the_sweep_and_the_lethal_hint_follow_the_practice_budget` (`crates/ai/tests/ai/budget.rs:33`) asserts the gates follow `AI_BUDGET`, which the Duos gate obeys only by testing a stronger agent than production runs. The related decision is named, not undone: halving the shipped Duos budget for server cost (R2575000, `crates/server/src/config.rs:1157`) stays; only the gate follows it. This is not #4979 (Medium/Hard Duos teams, rejected for 3x runtime with no failing game): the gate keeps its Easy-only matchups and its 20-game smoke shape, just at the shipped effort.\n\n## Proposal\n\n- Play `duos_gate_game` at the shipped 600/150 shape instead of `AI_GATE_BUDGET`, keeping the same opponents, floors and smoke size to start.\n- Share the shape instead of restating it: move the 600-node budget next to `AI_BUDGET` in `crates/ai` (purity: `crates/ai` cannot take the server's constant, CLAUDE.md rule 4) with the server reading it, or restate it with a tools-side test holding the two equal; the plan picks one.\n- Run `cargo jackioh gate --duos` and re-pin `DUOS_GATE_WIN_FLOOR` / `DUOS_GATE_GREEDY_WIN_FLOOR` only if the measured run says the old floors no longer fit a 600-node team; publish the run with the change.\n- Extend the budget pin test so the Duos gate's budget follows the shipped one, failing if they drift apart again.\n\n## Where it lands\n\n- SPEC \u00a79.9 (`spec/09-architecture/9.9-practice-ai.md`, Budgets and Quality gates)\n- `crates/ai/src/duos.rs` (`duos_gate_game`), `crates/ai/src/config.rs` (`DUOS_GATE_*`, `AI_GATE_BUDGET` docs), `crates/ai/tests/ai/budget.rs`\n- `crates/server/src/config.rs` (`DUOS_AI_BUDGET`), `crates/tools/src/duos_gate.rs` (verdict and its floor tests)\n\n## Acceptance criteria\n\n- [ ] `cargo jackioh gate --duos` (smoke) plays the AI team at the same node budget the server deals Duos seats, not at 1200 nodes.\n- [ ] A committed test fails if the gate's budget and the shipped Duos budget differ.\n- [ ] `cargo test -p jackioh-ai` and the `duos_gate` tests in `crates/tools` pass; any floor change cites the measured gate run.\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nSmall: one call site, one shared constant and one pin test, plus one gate run to check the floors. Risk is a floor that no longer fits a 600-node team; the plan measures first and moves a floor only on that run's numbers, never to reach green.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the gap: duos_gate_game plays at 1200-node AI_GATE_BUDGET (crates/ai/src/duos.rs:789) while the server ships 600-node DUOS_AI_BUDGET (crates/server/src/config.rs:1159, actor.rs:96), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6467: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T06:05:39Z",
+    "claimed_at": "2026-12-11T06:10:56Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
