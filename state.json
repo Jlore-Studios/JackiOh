@@ -25107,13 +25107,6 @@
     "6602": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48863138031",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-11T19:57:27Z",
-        "until": "2026-12-11T20:27:27Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T19:57:15Z",
         "difficulty": "medium",
@@ -25122,6 +25115,20 @@
         "why": "One new store method in two backends and one caller in crates/server, with no engine, AI or migration change. It touches about 4 files, so none of the hard rule's lines hold."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6359,
+          6370
+        ],
+        "building": [
+          6370
+        ],
+        "ends": "2026-12-11T21:58:50Z",
+        "paths": [
+          "crates/server/tests/store/contract.rs"
+        ],
+        "since": "2026-12-11T19:58:50Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T19:56:10Z",
