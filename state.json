@@ -18090,7 +18090,8 @@
     "6475": {
       "owner": "muse-3",
       "owner_since": "2026-12-11T06:43:12Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6476": {
       "owner": "muse-3",
@@ -42897,13 +42898,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-01T10:39:28Z",
-        "number": 5613,
-        "title": "Patch: the e2e component specs take the deck pool from the client's own poolFrom, and a lint stops a spec copying its rule again",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-01T10:55:04Z",
         "number": 5616,
         "title": "Patch: a card wearing the Set showcase look no longer freezes the practice AI or stops it waiting on the card it just played",
@@ -44328,6 +44322,13 @@
         "at": "2026-12-11T06:43:21Z",
         "number": 6474,
         "title": "Patch: the Duos gate folds each game and fails on a replay error",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T06:43:27Z",
+        "number": 6475,
+        "title": "Patch: the analysis pass-1 frame reads each line's first failure",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
