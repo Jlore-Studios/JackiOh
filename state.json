@@ -20207,9 +20207,11 @@
         "by": "`muse` (medium)",
         "sha": "0009a2331ae233f142588ed8382465828e66b34a"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T09:15:33Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T09:51:31Z",
         "family": "muse",
@@ -20219,6 +20221,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: think names no seat to act on a finished game\"} -->\n- `think` no longer reports a seat to act on a finished game, and its determinism test now checks the clockless stop the repeat-every-run guarantee rests on.\n- What changed\n- - `crates/tools/src/think.rs`, `inspect`: `seat_to_act` is `None` when the folded `state.result` is `Some`, so the text reads `seatToAct none` and the JSON carries `\"seatToAct\": null`. The viewing seat still defaults to `--seat` if given, else `seat_to_act`'s answer (today the active player), keepi\u2026\n- - `crates/tools/src/think.rs`: removed the unreachable `let Some(seat) \u2026 else { bail!(\"no seat owes an action\u2026\") }` (`seat_to_act` always returns `Some`, so it could never fire). The only remaining `bail!` is the reachable `--at`-past-the-end one in `fold_at`.\n- - `crates/tools/src/think.rs`, `think_is_deterministic_mid_game`: replaced the exhaustive three-variant `matches!` (which could never fail) with `assert_ne!(stats.stopped_by, StoppedBy::Clock)` plus a message tying it to the guarantee (`think` passes `should_stop: None, wrap_up: None`, the only two\u2026\n- - `crates/tools/src/think.rs`, `think_at_zero_is_the_opening_and_past_the_end_is_an_error`: the ended-game case now asserts `whole.seat_to_act == None`, `render` contains `seatToAct none`, and the JSON contains `\"seatToAct\":null`.\n- - `crates/tools/README.md`: the `think` row's `Does` cell notes that on a finished game it names no seat to act.\n- How I tested it\n- - `cargo test -p jackioh-tools think`: all 7 think tests pass, including the extended ended-game test and the unchanged mid-game `seatToAct p2` assertion.\n- - `cargo fmt --check`: clean (after folding two of my own lines to rustfmt's shape).\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings`: clean.\n- - `cargo jackioh spec check`: ran as a sanity run (no ruling added).\n- Decisions not settled by the issue\n- - Finished means `result.is_some()` and nothing else; I did not touch the engine's `seat_to_act` (73 call sites plus WASM bindings read it, and the issue scopes the fix to the dev tool). Rejected alternative: making the engine return a bare seat, a wider change.\n- - Kept the viewing `seat` and the reported `seat_to_act` distinct on finished games, so the board still prints from the active player's view. Rejected alternative: defaulting the viewing seat to `None`/erroring, which would change the board print.\n- - Extended the existing ended-game test in place rather than adding a new test function.\n- - README wording went into the `Does` cell only, since `tests/acceptance.rs` parses the first cell as command lines.\n- A reviewer should look twice at the `unwrap_or(state.active)` backend stop: it is unreachable today (the engine always returns `Some`) and exists only so no input can fail there.\n- Spec check confirmed clean: 3235 rulings, 7549 proofs, 86180 citations \u2014 ok. All verification gates pass.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6471 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6471/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6471,
       "kind": "review",
       "live": "reviewing",
