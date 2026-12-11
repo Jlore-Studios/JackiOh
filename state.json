@@ -17737,12 +17737,17 @@
     "what": "revise #6410 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-11T03:08:00Z",
+    "at": "2026-12-11T03:19:58Z",
     "notes": [
-      "delivered review #6454 on claude-1 (run 48702384462): approved",
-      "started build #6442 on claude-6 (run 48703996014)",
+      "delivered review #6455 on muse-3 (run 48702548396): approved",
+      "delivered build #6444 on muse-2 (run 48699755637): built",
+      "delivered build #6443 on muse-1 (run 48699587162): built",
+      "started review #6457 on muse-2 (run 48705657527)",
+      "started review #6458 on muse-1 (run 48705806832)",
+      "started revise #6410 on muse-3 (run 48705961618)",
       "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6446 behind #6402 (being built now) and #6452 (`crates/ai/tests/ai/discount_lines.rs`), until 22:37 at most",
-      "runner gate: started 0 of 23 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
+      "#6362: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 24 waiting run(s); 24 wait for room (121 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -18448,7 +18453,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T03:08:00Z",
+  "loop_tick": "2026-12-11T03:19:58Z",
   "machine_disk": {
     "issue": null,
     "reading": {
