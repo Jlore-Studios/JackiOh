@@ -51350,6 +51350,10 @@
       "6616": {
         "at": "2026-12-11T21:21:14Z",
         "why": "Confirmed on main: trace.rs:27 documents three matchups but tests/trace.rs:23 runs only ai-vs-greedy, and each matchup takes its own game_config path (gate.rs:189)."
+      },
+      "6617": {
+        "at": "2026-12-11T21:21:19Z",
+        "why": "Confirmed on main: acceptance.rs:4097 admits the if !set_ships guard slips past, and the same stale-test class already needed two read-code fixes (#6586, #6571)."
       }
     },
     "auto_approved": [
