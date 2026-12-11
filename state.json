@@ -22756,7 +22756,8 @@
     "6569": {
       "owner": "muse-3",
       "owner_since": "2026-12-11T15:39:16Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -47794,13 +47795,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T21:57:04Z",
-        "number": 5856,
-        "title": "Patch: the Ctrl+K menu, the Friends search and the Cosmetics search find a name whichever apostrophe or accent it is typed with, as the card searches do",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-07T21:57:14Z",
         "number": 5857,
         "title": "Patch: the inbox says when it is still checking, or could not check, your daily games, friend requests and shared replays, instead of saying nothing is waiting, and Equip or buy does the same for your",
@@ -49220,6 +49214,13 @@
         "at": "2026-12-11T15:39:23Z",
         "number": 6568,
         "title": "Patch: the draft D3 test helper refuses cards only a rule makes, as the queue check does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T15:39:32Z",
+        "number": 6569,
+        "title": "Patch: drop the dead Token-tag conjunct after deckable in two card-test pools",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
