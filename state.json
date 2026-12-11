@@ -25356,6 +25356,13 @@
     "6600": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T20:36:02Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "Client-only change in apps/web (dictionary entries, one title conditional, tests); touches no engine, AI, migration, multi-crate contract, and well under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
