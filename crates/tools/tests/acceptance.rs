@@ -4968,11 +4968,7 @@ fn r5715000_the_scan_finds_a_logged_password_and_passes_a_clean_tree() {
 /// The bots' and the workflows' own.
 const SHELLCHECK_SKIPPED_DIRS: &[&str] = &["bot/", ".github/", ".harness/", ".squishy/"];
 /// `scripts/ci-scope.sh`'s skip list, which nothing in `crates/` may read (#6157).
-const SHELLCHECK_SKIPPED: &[&str] = &[
-    "scripts/mutants.sh",
-    "scripts/mutants-runner.sh",
-    "scripts/pool-probe.sh",
-];
+const SHELLCHECK_SKIPPED: &[&str] = &["scripts/mutants.sh", "scripts/mutants-runner.sh"];
 
 #[test]
 fn shell_scripts_pass_shellcheck() {

@@ -55,6 +55,7 @@ fn human_deck(seed: &str, choice: &PracticeDeckChoice) -> Result<Vec<String>, St
                 gated_sets: Some(Vec::new()),
                 strength: None,
                 win_rates: None,
+                format: None,
             },
         )),
         PracticeDeckChoice::Preset {

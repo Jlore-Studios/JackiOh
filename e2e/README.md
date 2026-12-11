@@ -303,16 +303,6 @@ pnpm --dir apps/web exec vite preview --port 5173 --strictPort
 E2E_BASE_URL=http://localhost:5173 pnpm --dir e2e exec cypress run --spec cypress/e2e/14-landing-and-sign-in.cy.ts
 ```
 
-Spec 99 (`99-online-smoke.cy.ts`) is the deployed stack, in a real Chromium with two real accounts: Cloudflare serving the bundle, Supabase issuing a token to a real password, the server's container verifying it, and Postgres behind it. Every other spec drives a local client against fixtures (A6). It is skipped unless `online` is `"true"` and is never part of the M8 gate: the daily run lists it and it reports as skipped, since CI sets none of the variables. Every value comes from the environment, nothing is committed, and `onlineReset` needs `E2E_DATABASE_URL`:
-
-```
-E2E_BASE_URL=https://jackioh.com E2E_ONLINE=true E2E_SUPABASE_URL=… E2E_SUPABASE_KEY=… \
-  E2E_SERVER_URL=… E2E_TEST_PASSWORD=… E2E_DATABASE_URL=… \
-  pnpm exec cypress run --browser chrome --spec cypress/e2e/99-online-smoke.cy.ts
-```
-
-`E2E_PLAYER1` and `E2E_PLAYER2` name the two accounts.
-
 ## The frame probe (spec 50, issue #3605)
 
 Spec `50-busy-board-frames.cy.ts` measures how smoothly the worst-case board draws: both sides

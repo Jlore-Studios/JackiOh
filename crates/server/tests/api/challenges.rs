@@ -34,8 +34,9 @@ async fn challenge(app: &Arc<App>, from: &Account, body: Value) -> (u16, Value) 
     api(app, "POST", "/api/challenges", &from.token, body).await
 }
 
+/// The caller's open challenges, as the social read lists them (R3210000, R6055000).
 async fn listed(app: &Arc<App>, who: &Account) -> Value {
-    api_expect(200, app, "GET", "/api/challenges", &who.token, Value::Null).await
+    api_expect(200, app, "GET", "/api/social", &who.token, Value::Null).await
 }
 
 fn len(list: &Value) -> usize {
