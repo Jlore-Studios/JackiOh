@@ -20157,6 +20157,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6518": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-11T09:41:07Z",
+      "issue": 6476,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
