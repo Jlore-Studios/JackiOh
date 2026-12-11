@@ -50098,6 +50098,10 @@
       "6598": {
         "at": "2026-12-11T19:23:04Z",
         "why": "Confirmed: the keydown listener is attached at mount (ReplayPlayer.tsx:195), current reads 0 while at is null (:122), goTurn bumps wanted (:165) so the opening answer is dropped (:131) when previousTurn(0) returns 0 (steps.ts:89), and Pause only calls setPlaying (ReplayToolbar.tsx:127)."
+      },
+      "6599": {
+        "at": "2026-12-11T19:23:08Z",
+        "why": "Confirmed: with nothing marked, make draws turnRange(cache, current) when pressed (ShareGif.tsx:106), only the mark and shape buttons call forget (:139-155), and the label still says Clip: this turn (:193), so Share sends a GIF of the turn the player left."
       }
     },
     "auto_approved": [
