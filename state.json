@@ -19978,6 +19978,8 @@
       "suggestion": true
     },
     "6518": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T09:41:07Z",
@@ -19991,8 +19993,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; grep -n \\\"SUSPECT_COLUMNS\\\\|_suspect_row\\\\|_pass2_failure\\\\|def load_sweep_suspects\\\" analysis/jackioh_records/__init__.py\"}\n- Bash: {\"command\": \"sed -n 455,490p analysis/jackioh_records/__init__.py; sed -n 605,690p analysis/jackioh_records/__init__.py; grep -n \\\"suspect\\\" analysis/tests/test_card_stats.py | head -40; grep -n \\\"su\u2026\n- Bash: {\"command\": \"sed -n 800,880p analysis/tests/test_card_stats.py; sed -n 318,355p analysis/notebooks/03-ai-sweep-and-generations.ipynb; grep -n \\\"first_failure_message\\\\|first_failure\\\" analysis/notebo\u2026\n- Bash: {\"command\": \"sed -n 240,275p crates/ai/src/sweep.rs; grep -n \\\"struct ThrownError\\\" -B4 -A8 crates/ai/src/match_.rs; sed -n 225,240p analysis/notebooks/03-ai-sweep-and-generations.ipynb\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='analysis/jackioh_records/__init__.py'\\ns=open(p).read()\\ns=s.replace('''def _pass2_mean(totals''','''def _suspect_first_error(error) -> tuple[str, str]:\\\u2026\n- said: Now the tests.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='analysis/tests/test_card_stats.py'\\ns=open(p).read()\\ncols='[\\\"forced\\\", \\\"tier\\\", \\\"face\\\", \\\"suspect\\\", \\\"seed\\\", \\\"errors\\\", \\\"timeouts\\\"] # fmt: skip'\\nnewcols=\u2026\n- Bash: {\"command\": \"cd analysis; which python3 pytest; python3 -m pytest tests 2>&1 | tail -8; python3 -m ruff --version\"}\n- tool error: Exit code 1 /usr/bin/python3 /usr/bin/python3: No module named pytest /usr/bin/python3: No module named ruff\n- Bash: {\"command\": \"cd analysis; python3 -c \\\"import pandas, nbformat\\\" 2>&1; ls ~/.local/bin .venv 2>&1 | head; timeout 60 pip install pytest pandas 2>&1 | tail -2\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6476/analysis; python3 -m pytest tests/test_card_stats.py -q 2>&1 | tail -8; python3 -c \\\"import json;json.load(open('notebooks/03-ai-sweep-and-gener\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6476; grep -rn \\\"line-length\\\" analysis/pyproject.toml pyproject.toml ruff.toml 2>/dev/null; awk 'length>120{print FILENAME\\\": \\\"FNR\\\": \\\"length}' an\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6476; printf '\\\\n## State\\\\nBuilt per plan: loader columns, notebook line, tests. test_card_stats.py passes (39). Notebook execution not run (no uv/n\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the analysis suspect frame reads the suspect game's first error\"} --> `load_sweep_suspects` now returns `first_error_seat` and `first_error_message` for each suspect. Notebook 03's suspect listing prints the message when a game has one. I ran only `anal\u2026"
       },
       "issue": 6476,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T10:03:53Z",
         "from_run": "48756434800",
         "gates": [
           {
@@ -20098,7 +20103,11 @@
         "source": "build",
         "until": "2026-12-11T10:26:51Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-11T09:56:51Z",
+      "run_id": "pending:1b08d39d-1796983341",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16507578057,
@@ -20116,6 +20125,9 @@
         "provider": "claude-3",
         "run": "48756434800"
       },
+      "started_at": "2026-12-11T10:03:53Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -20571,9 +20583,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T09:45:37Z",
+    "at": "2026-12-11T10:03:53Z",
     "url": "",
-    "what": "suggestions (tests) on claude-1"
+    "what": "review #6518 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-11T09:34:29Z",
