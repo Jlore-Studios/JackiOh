@@ -22913,6 +22913,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6574": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -47976,13 +47979,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T21:58:18Z",
-        "number": 5858,
-        "title": "Patch: the Hard AI casts Dark Skies for its hand-scaled damage and Combo draw",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-07T22:10:56Z",
         "number": 5861,
         "title": "Patch: a spec next command prints an issue's lowest free ruling number",
@@ -49400,6 +49396,13 @@
         "at": "2026-12-11T15:53:09Z",
         "number": 6573,
         "title": "Patch: the Looks screen says Collect 1 copy, and Craft a Card, a card's statistics breakdown and the Assault's strength panel say 1 line, 1 pt, 1 game and 1 boost",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T15:53:18Z",
+        "number": 6574,
+        "title": "Patch: a Duos teammate's new concede offer asks for both clicks again, instead of being agreed in one because an earlier offer was half-agreed",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
