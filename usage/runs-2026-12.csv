@@ -1458,3 +1458,12 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-11T11:14:52Z,48765760894,muse-4,muse-spark-1.3-contributor,build,6500,medium,built,,7.1,0,0,0,,0,0,14,14,96.2,muse-4,none,,1,,,
 2026-12-11T11:14:51Z,48765280859,claude-4,sonnet+opus,build,6474,medium,built,,14.2,36,9329,938687,0.4016,0,2,,,233.2,claude-4,fresh,,1,,,
 2026-12-11T11:09:43Z,48761921094,muse-3,muse-spark-1.3-contributor,build,6485,medium,built,,24.8,0,0,0,,0,0,14,14,187.8,muse-2,none,other,1,,,
+2026-12-11T11:45:27Z,48774424947,claude-4,sonnet+opus,review,6530,medium,approved,,8.8,30,6254,889839,0.7859,2,4,,,6.2,,none,,1,,,
+2026-12-11T11:41:04Z,48774228245,muse-4,muse-spark-1.3-contributor,review,6529,medium,approved,,5.3,0,0,0,,1,1,14,14,6,,none,,1,,,
+2026-12-11T11:35:35Z,48774002869,claude-3,sonnet+opus,review,6528,medium,approved,,1.9,26,10335,605839,0.746,5,7,,,6.3,,none,,1,,,
+2026-12-11T11:43:52Z,48764801525,claude-8,opus,review,6525,hard,approved,,49,114,41717,3694805,3.0979,0,11,,,2.3,,fresh,,3,,,
+2026-12-11T12:06:28Z,48777809698,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,7.8,0,0,0,,1,1,14,14,,,none,,2,2,1,4
+2026-12-11T11:52:07Z,48775548491,muse-1,muse-spark-1.3-contributor,suggest,,,suggested,,6.7,0,0,0,,1,1,14,14,,,none,,2,2,2,4
+2026-12-11T11:57:16Z,48774873985,claude-8,opus,plan,6533,hard,planned,,18.1,252,72092,18963548,7.0793,7,21,,,3.1,,fresh,,1,,,
+2026-12-11T11:57:56Z,48774642029,muse-3,muse-spark-1.3-contributor,review,6531,medium,approved,,19.9,0,0,0,,1,1,14,14,6.5,,none,,1,,,
+2026-12-11T11:59:40Z,48771150773,claude-4,sonnet+opus,build,6498,medium,built,,4.2,20,3314,337944,0.1614,2,2,,,149.8,claude-1,fresh,other,1,,,
