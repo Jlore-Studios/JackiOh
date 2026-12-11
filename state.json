@@ -21262,11 +21262,6 @@
       "owner": "claude-6",
       "owner_since": "2026-12-11T19:54:21Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
-      "paused": {
-        "at": "2026-12-11T22:34:00Z",
-        "interrupt": "usage",
-        "provider": "claude-6"
-      },
       "pending_request": false,
       "planned_at": "2026-12-11T19:57:19Z",
       "planned_by": "`claude-6` (claude, `sonnet`, medium)",
