@@ -16418,13 +16418,14 @@
     "what": "review #6395 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-10T23:50:28Z",
+    "at": "2026-12-11T00:00:53Z",
     "notes": [
-      "delivered review #6436 on muse-2 (run 48675129428): reviewed",
-      "delivered build #6427 on muse-4 (run 48666877658): built",
-      "started review #6437 on muse-4 (run 48676715286)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is idle, but nothing queued is for it; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6420 behind #6389, #6400, #6402 (being built now) and #6407 (`crates/ai/src/config.rs`, `crates/ai/tests/ai/discount_lines.rs`), until 18:50 at most; #6421 behind #6407 (`analysis/jackioh_records/__init__.py`), until 18:27 at most; #6425 behind #6433 (`crates/tools/tests/acceptance.rs`), until 18:51 at most; #6429 behind #6359 and #6417 (`apps/admin/src/Live.tsx`, `apps/admin/src/Dashboard.test.tsx`), until 18:54 at most; #6430 behind #6359 and #6410 (`crates/server/src/db/store.rs`, `crates/server/src/db/pg.rs`, `crates/server/src/db/fake.rs` and 1 more), until 19:10 at most; #6431 behind #6359, #6410 and #6417 (`crates/server/src/config.rs`, `crates/server/src/api/stats.rs`, `crates/server/tests/api/stats.rs`), until 19:10 at most",
-      "runner gate: started 0 of 18 waiting run(s); 18 wait for room (11 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #6437 on muse-4 (run 48676715286): approved",
+      "delivered revise #6395 on claude-8 (run 48669850028): built",
+      "started review #6395 on claude-8 (run 48678257774)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is idle, but nothing queued is for it; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6420 behind #6389, #6402 (being built now) and #6407 (`crates/ai/src/config.rs`, `crates/ai/tests/ai/discount_lines.rs`), until 18:50 at most; #6421 behind #6407 (`analysis/jackioh_records/__init__.py`), until 18:27 at most; #6425 behind #6433 (`crates/tools/tests/acceptance.rs`), until 18:51 at most; #6429 behind #6359 and #6417 (`apps/admin/src/Live.tsx`, `apps/admin/src/Dashboard.test.tsx`), until 18:54 at most; #6430 behind #6359 and #6410 (`crates/server/src/db/store.rs`, `crates/server/src/db/pg.rs`, `crates/server/src/db/fake.rs` and 1 more), until 19:10 at most; #6431 behind #6359, #6410 and #6417 (`crates/server/src/config.rs`, `crates/server/src/api/stats.rs`, `crates/server/tests/api/stats.rs`), until 19:10 at most",
+      "#6400: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 18 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -17130,7 +17131,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T23:50:28Z",
+  "loop_tick": "2026-12-11T00:00:53Z",
   "machine_disk": {
     "issue": null,
     "reading": {
