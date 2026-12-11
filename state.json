@@ -15463,10 +15463,13 @@
         ],
         "building": [],
         "ends": "2026-12-11T00:27:06Z",
+        "lifted": true,
+        "lifted_at": "2026-12-11T00:39:59Z",
         "paths": [
           "analysis/jackioh_records/__init__.py"
         ],
-        "since": "2026-12-10T22:27:06Z"
+        "since": "2026-12-10T22:27:06Z",
+        "why": "it waited 120 minutes behind #6407, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
