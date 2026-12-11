@@ -25916,23 +25916,25 @@
     },
     "6611": {
       "action": "plan",
+      "archived": {
+        "at": "2026-12-11T20:46:16Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "open the two job logs linked in #6611 ([db (sql invariants)](https://github.com/Jlore-Studios/JackiOh/actions/runs/48865036703/job/150266117567), [db (store contract)](https://github.com/Jlore-Studios/JackiOh/actions/runs/48865036703/job/150266117594)) and post on the issue which step failed and its last 40 or so lines. If the step is `pre-pull postgres`, `setup`, or a runner that was lost or shut down (anything but the step that runs `sh \"$SCRIPT\"`), re-run it with `gh workflow run super.yml --ref _staging`: a run that passes closes #6611 and lifts staging's freeze. If the step that runs `sh \"$SCRIPT\"` failed, paste the `!!!`/`FAIL`/`ERROR` lines (sql) or the `failures:` block (store) and put `bot:build` back. The bot cannot open a job's log, and the db jobs upload no `failures-*` artifact, so the issue has nothing under its table. Both suites pass on `main` (below), so the bot has nothing to fix without the log."
+      },
       "asks": [],
-      "in_lane": true,
-      "kind": "build",
       "live": "planning",
-      "owner": "claude-1",
-      "owner_since": "2026-12-11T20:32:12Z",
-      "owner_why": "it plans it",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-11T20:46:05Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
       "planned_by_id": "claude-1",
       "planned_tier": "strong",
       "provider": "claude-1",
+      "question": "open the two job logs linked in #6611 ([db (sql invariants)](https://github.com/Jlore-Studios/JackiOh/actions/runs/48865036703/job/150266117567), [db (store contract)](https://github.com/Jlore-Studios/JackiOh/actions/runs/48865036703/job/150266117594)) and post on the issue which step failed and its last 40 or so lines. If the step is `pre-pull postgres`, `setup`, or a runner that was lost or shut down (anything but the step that runs `sh \"$SCRIPT\"`), re-run it with `gh workflow run super.yml --ref _staging`: a run that passes closes #6611 and lifts staging's freeze. If the step that runs `sh \"$SCRIPT\"` failed, paste the `!!!`/`FAIL`/`ERROR` lines (sql) or the `failures:` block (store) and put `bot:build` back. The bot cannot open a job's log, and the db jobs upload no `failures-*` artifact, so the issue has nothing under its table. Both suites pass on `main` (below), so the bot has nothing to fix without the log.",
       "run_id": "48869841671",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-11T20:32:12Z",
-      "stop_requested": false,
       "taken_asks": []
     }
   },
