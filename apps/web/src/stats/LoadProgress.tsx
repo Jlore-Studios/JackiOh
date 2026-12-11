@@ -100,7 +100,8 @@ export type LoadCarry = { since: number; share: number };
 /**
  * The progress bar, drawn while it is mounted (the page mounts it while its read waits). From
  * `STATS_LOADING_AFTER_MS` on, whether or not the server has answered, it redraws every
- * `STATS_LOADING_TICK_MS` on the page's own clock, and asks the server every `STATS_LOADING_POLL_MS`. A
+ * `STATS_LOADING_TICK_MS` on the page's own clock, and asks the server every `STATS_LOADING_POLL_MS`
+ * (R3205000: neither while the tab is hidden; showing the tab asks and draws at once). A
  * reported load's elapsed time is carried forward between answers; with none reported, the page's own wait
  * stands in. The bar never draws less than it drew (R5219000), mounted again or not when the page passes a
  * `carryRef`: the page's wait and the share drawn are kept there, so a bar mounted again while the same read
@@ -110,6 +111,11 @@ export type LoadCarry = { since: number; share: number };
 export function StatsLoadProgress({ carryRef }: { carryRef?: { current: LoadCarry | null } }): ReactElement | null {
   const [view, setView] = useState<BarView | null>(null);
 
+  // R3205000: a hidden tab neither asks nor redraws (the bar holds no ticket), and showing the tab
+  // asks and draws the caught-up share at once. One effect, not `pollWhileVisible`: the ask and the draw
+  // share `heard` and `carry`, and the helper would also go quiet on an idle tab (R4691001), freezing a
+  // visible bar. A bare `visibilitychange` wake, not `pageWake`: an `online` wake would ask with nobody
+  // looking.
   useEffect(() => {
     const controller = new AbortController();
     const carry = carryRef?.current ?? { since: Date.now(), share: 0 };
@@ -117,16 +123,29 @@ export function StatsLoadProgress({ carryRef }: { carryRef?: { current: LoadCarr
     let heard: { answer: StatsLoading; at: number } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let ticker: ReturnType<typeof setInterval> | undefined;
+    let started = false;
+    // One ask at a time: a wake that lands while an ask is still in flight must not start a
+    // second one, or both completions would each arm a timer and two chains would poll forever.
+    let asking = false;
     const ask = async (): Promise<void> => {
+      if (asking || controller.signal.aborted) return;
+      asking = true;
       try {
-        const answer = await getStatsLoading(controller.signal);
-        if (!controller.signal.aborted) heard = { answer, at: Date.now() };
-      } catch {
-        // A failed ask leaves the bar on its own clock; the next may answer.
+        if (document.visibilityState !== "hidden") {
+          try {
+            const answer = await getStatsLoading(controller.signal);
+            if (!controller.signal.aborted) heard = { answer, at: Date.now() };
+          } catch {
+            // A failed ask leaves the bar on its own clock; the next may answer.
+          }
+        }
+      } finally {
+        asking = false;
       }
       if (!controller.signal.aborted) timer = setTimeout(() => void ask(), STATS_LOADING_POLL_MS);
     };
     const draw = (): void => {
+      if (document.visibilityState === "hidden") return;
       const now = Date.now();
       const last = heard;
       const answer = last?.answer ?? null;
@@ -134,18 +153,37 @@ export function StatsLoadProgress({ carryRef }: { carryRef?: { current: LoadCarr
       carry.share = Math.max(carry.share, loadShare(elapsed, answer?.expectedMs ?? null));
       setView({ share: carry.share, words: loadWords(answer, elapsed) });
     };
+    const begin = (): void => {
+      started = true;
+      void ask();
+      draw();
+      ticker = setInterval(draw, STATS_LOADING_TICK_MS);
+    };
     timer = setTimeout(
-      () => {
-        void ask();
-        draw();
-        ticker = setInterval(draw, STATS_LOADING_TICK_MS);
-      },
+      begin,
       Math.max(0, carry.since + STATS_LOADING_AFTER_MS - Date.now()),
     );
+    const onShow = (): void => {
+      if (document.visibilityState !== "visible") return;
+      // Before the delayed start there is nothing to catch up to: the start still to come shows the bar.
+      if (Date.now() < carry.since + STATS_LOADING_AFTER_MS) return;
+      clearTimeout(timer);
+      if (!started) {
+        begin();
+        return;
+      }
+      // Ask and draw at once, and start the ask's pace over so the wake does not bunch with its timer.
+      // When an ask is still in flight the wake's ask is a no-op (`asking` above) and the in-flight
+      // ask's completion restarts the pace, so still only one chain polls on.
+      void ask();
+      draw();
+    };
+    document.addEventListener("visibilitychange", onShow);
     return () => {
       controller.abort();
       clearTimeout(timer);
       clearInterval(ticker);
+      document.removeEventListener("visibilitychange", onShow);
     };
   }, [carryRef]);
 

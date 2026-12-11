@@ -1,6 +1,5 @@
 //! The 1v1 match host's machine (#3101; SPEC §9.2, §9.3, §9.5, R79, R265, R268, R638, R672, R738, R744,
-//! R776000, R1253000, R1452, R639000, R4848000), on the real catalog: a `Table` stands in for a host and
-//! nothing else decides.
+//! R776000, R1253000, R1452, R639000, R4848000) on the real catalog, a `Table` standing in for a host.
 
 use jackioh_ai::{AiDeckOptions, build_ai_deck};
 use jackioh_engine::PlayerId::{self, P1, P2};
@@ -45,11 +44,7 @@ fn opening(seed: &str) -> GameState {
         build_ai_deck(
             &mut Rng::new(&format!("{seed}:{salt}"), 0),
             DECK_SIZE,
-            &AiDeckOptions {
-                banned: Some(vec![]),
-                gated_sets: Some(vec![]),
-                ..AiDeckOptions::default()
-            },
+            &AiDeckOptions { banned: Some(vec![]), gated_sets: Some(vec![]), ..AiDeckOptions::default() },
         )
     };
     let options = serde_json::from_value(serde_json::json!({
@@ -154,8 +149,7 @@ impl Table {
                         self.timers.push((key, id, at));
                     }
                     TimerCommand::Cancel { key, id } => {
-                        self.timers
-                            .retain(|(held, held_id, _)| !(*held == key && *held_id == id));
+                        self.timers.retain(|(held, held_id, _)| !(*held == key && *held_id == id));
                     }
                 },
                 DuelOutput::Send { home, message } => match home {
@@ -223,11 +217,7 @@ impl Table {
     }
 
     fn act(&mut self, home: PlayerId, nonce: &str, body: ActionBody) -> ActionAnswer {
-        self.feed(DuelEvent::Action {
-            by: ActionBy::Home { home },
-            nonce: nonce.to_string(),
-            body,
-        });
+        self.feed(DuelEvent::Action { by: ActionBy::Home { home }, nonce: nonce.to_string(), body });
         self.answer(nonce)
     }
 
@@ -241,10 +231,7 @@ impl Table {
     }
 
     fn timer(&self, key: TimerKey) -> Option<i64> {
-        self.timers
-            .iter()
-            .find(|(held, _, _)| *held == key)
-            .map(|(_, _, at)| *at)
+        self.timers.iter().find(|(held, _, _)| *held == key).map(|(_, _, at)| *at)
     }
 
     fn nonces(&self) -> Vec<String> {
@@ -311,13 +298,9 @@ mod the_opening {
             )),
             "{timers:?}"
         );
-        assert!(!timers.iter().any(|command| matches!(
-            command,
-            TimerCommand::Set {
-                key: TimerKey::Turn,
-                ..
-            }
-        )));
+        assert!(
+            !timers.iter().any(|command| matches!(command, TimerCommand::Set { key: TimerKey::Turn, .. }))
+        );
         assert_eq!(host.clocks().prompt_deadline, Some(EPOCH + mulligan_ms()));
         assert_eq!(host.remaining_for(P1, EPOCH), Some(mulligan_ms()));
         assert_eq!(host.remaining_for(P2, EPOCH), Some(mulligan_ms()));
@@ -334,12 +317,7 @@ mod the_opening {
         assert_eq!(table.nonces(), vec!["srv-mulligan-1", "srv-mulligan-2"]);
         assert_eq!(table.log[0].1.player_id, P1);
         assert_eq!(table.log[1].1.player_id, P2);
-        assert!(
-            table
-                .log
-                .iter()
-                .all(|(_, action)| action.body == ActionBody::Timeout)
-        );
+        assert!(table.log.iter().all(|(_, action)| action.body == ActionBody::Timeout));
         assert!(table.host.game().turn >= 1);
         let first = table.active();
         assert_eq!(table.host.remaining_for(first, table.now), Some(turn_ms()));
@@ -356,10 +334,7 @@ mod the_opening {
         let deadline = table.host.clocks().prompt_deadline;
         table.sleep(20 * SECOND);
         let keep = table.keep_hand(P1);
-        assert!(matches!(
-            table.act(P1, "mine", keep),
-            ActionAnswer::Ack { seq: 1 }
-        ));
+        assert!(matches!(table.act(P1, "mine", keep), ActionAnswer::Ack { seq: 1 }));
         assert_eq!(table.host.clocks().prompt_deadline, deadline);
         table.sleep(mulligan_ms() - 20 * SECOND);
         assert_eq!(table.nonces(), vec!["mine", "srv-mulligan-2"]);
@@ -380,10 +355,7 @@ mod the_opening {
             .p1
             .iter()
             .filter(|message| {
-                matches!(
-                    message,
-                    SeatMessage::PromptForYou { .. } | SeatMessage::PromptForOpponent { .. }
-                )
+                matches!(message, SeatMessage::PromptForYou { .. } | SeatMessage::PromptForOpponent { .. })
             })
             .collect();
         assert!(
@@ -399,9 +371,8 @@ mod the_opening {
             }
         }
     }
-    /// R79, R268: a host rebuilt for an earlier match arms the ceiling for what is left of it and the
-    /// mulligan clock afresh; the ceiling first is the match's draw, under the server's nonce (#4550,
-    /// docs/implicit-states.md §13 T18).
+    /// R79, R268: a host rebuilt for an earlier match arms the ceiling for what is left and the mulligan
+    /// clock afresh; the ceiling's draw comes first, under the server's nonce (implicit-states §13 T18).
     #[test]
     fn r79_r268_a_rebuilt_host_arms_the_ceiling_left_and_the_mulligans_afresh_and_the_ceiling_draws() {
         let created_at = EPOCH - MATCH_CEILING_MINUTES * MINUTE + 30 * SECOND;
@@ -442,10 +413,7 @@ mod the_turn_clock {
         assert_eq!(action.nonce, format!("srv-turn-{next_seq}"));
         assert_eq!(*seq, next_seq);
         assert_eq!(table.active(), first.opponent());
-        assert_eq!(
-            table.host.remaining_for(first.opponent(), table.now),
-            Some(turn_ms())
-        );
+        assert_eq!(table.host.remaining_for(first.opponent(), table.now), Some(turn_ms()));
         assert!(table.notes.iter().any(|note| matches!(
             note,
             HostNote::ClockExpired { kind, player } if kind == "turn" && *player == first
@@ -463,28 +431,21 @@ mod the_turn_clock {
         table.failing_appends = 1;
         table.sleep(turn_ms());
         assert_eq!(table.log.len(), before);
-        assert_eq!(
-            table.host.next_seq(),
-            next_seq,
-            "the state did not move over a row the log refused"
-        );
+        assert_eq!(table.host.next_seq(), next_seq, "the state did not move over a row the log refused");
         assert!(table.notes.iter().any(|note| matches!(
             note,
             HostNote::ClockRetrying { kind, in_ms, .. } if kind == "turn" && *in_ms == MATCH_SERVER_ACTION_RETRY_MS
         )));
-        assert_eq!(
-            table.timer(TimerKey::Turn),
-            Some(table.now + MATCH_SERVER_ACTION_RETRY_MS)
-        );
+        assert_eq!(table.timer(TimerKey::Turn), Some(table.now + MATCH_SERVER_ACTION_RETRY_MS));
         table.sleep(MATCH_SERVER_ACTION_RETRY_MS);
         let (_, action) = table.log.last().expect("the retry landed");
         assert_eq!(action.nonce, format!("srv-turn-{next_seq}"));
         assert_eq!(table.active(), first.opponent());
     }
 
-    /// R79, R776000: the turn clock running out while the active seat's own row is in flight finds the log
-    /// busy, so no timeout is recorded and the clock runs out again a retry later; the row landing ends the
-    /// turn and takes that retry back (#4550, docs/implicit-states.md §13 T10).
+    /// R79, R776000: the turn clock running out while the active seat's row is in flight finds the log busy,
+    /// so it runs out again a retry later; the row landing ends the turn and takes the retry back
+    /// (implicit-states §13 T10).
     #[test]
     fn a_clock_running_out_while_a_seats_row_is_in_flight_is_tried_again_and_a_new_turn_cancels_it() {
         let mut table = Table::new(setup(opening("turn-3")));
@@ -503,19 +464,11 @@ mod the_turn_clock {
         table.sleep(1);
         let timeout = table.answer(&format!("srv-turn-{seq}"));
         assert!(matches!(timeout, ActionAnswer::NotRecorded), "{timeout:?}");
-        assert_eq!(
-            table.timer(TimerKey::Turn),
-            Some(table.now + MATCH_SERVER_ACTION_RETRY_MS)
-        );
+        assert_eq!(table.timer(TimerKey::Turn), Some(table.now + MATCH_SERVER_ACTION_RETRY_MS));
         table.holding_appends = false;
-        table.feed(DuelEvent::Logged {
-            outcome: LogOutcome::Written,
-        });
+        table.feed(DuelEvent::Logged { outcome: LogOutcome::Written });
         let ended = table.answer("end");
-        assert!(
-            matches!(ended, ActionAnswer::Ack { seq: acked } if acked == seq),
-            "{ended:?}"
-        );
+        assert!(matches!(ended, ActionAnswer::Ack { seq: acked } if acked == seq), "{ended:?}");
         assert_eq!(table.active(), first.opponent());
         assert_eq!(table.timer(TimerKey::Turn), Some(table.now + turn_ms()));
         table.sleep(MATCH_SERVER_ACTION_RETRY_MS);
@@ -539,9 +492,7 @@ mod actions {
         let rows = table.log.len();
         let seat = table.active();
         let first = table.act(seat, "end-1", ActionBody::EndTurn);
-        let ActionAnswer::Ack { seq } = first else {
-            panic!("{first:?}")
-        };
+        let ActionAnswer::Ack { seq } = first else { panic!("{first:?}") };
         assert_eq!(table.log.len(), rows + 1);
         let again = table.act(seat, "end-1", ActionBody::EndTurn);
         assert_eq!(again, ActionAnswer::Ack { seq });
@@ -574,16 +525,10 @@ mod actions {
         let hash = jackioh_engine::hash_state(table.host.game());
         let seat = table.active();
         table.failing_appends = 1;
-        assert_eq!(
-            table.act(seat, "end-1", ActionBody::EndTurn),
-            ActionAnswer::NotRecorded
-        );
+        assert_eq!(table.act(seat, "end-1", ActionBody::EndTurn), ActionAnswer::NotRecorded);
         assert_eq!(table.host.next_seq(), seq);
         assert_eq!(jackioh_engine::hash_state(table.host.game()), hash);
-        assert_eq!(
-            table.act(seat, "end-1", ActionBody::EndTurn),
-            ActionAnswer::Ack { seq }
-        );
+        assert_eq!(table.act(seat, "end-1", ActionBody::EndTurn), ActionAnswer::Ack { seq });
     }
 
     #[test]
@@ -600,18 +545,8 @@ mod actions {
             },
             table.now,
         );
-        let outputs = table.host.step(
-            DuelEvent::Logged {
-                outcome: LogOutcome::Diverged,
-            },
-            table.now,
-        );
-        assert!(outputs.iter().any(|output| matches!(
-            output,
-            DuelOutput::LetGo {
-                reason: LetGo::Diverged
-            }
-        )));
+        let outputs = table.host.step(DuelEvent::Logged { outcome: LogOutcome::Diverged }, table.now);
+        assert!(outputs.iter().any(|output| matches!(output, DuelOutput::LetGo { reason: LetGo::Diverged })));
 
         let mut stopped = Table::new(setup(opening("act-4")));
         stopped.feed(DuelEvent::Arm);
@@ -626,17 +561,8 @@ mod actions {
             },
             stopped.now,
         );
-        let outputs = stopped.host.step(
-            DuelEvent::Logged {
-                outcome: LogOutcome::Diverged,
-            },
-            stopped.now,
-        );
-        assert!(
-            !outputs
-                .iter()
-                .any(|output| matches!(output, DuelOutput::LetGo { .. }))
-        );
+        let outputs = stopped.host.step(DuelEvent::Logged { outcome: LogOutcome::Diverged }, stopped.now);
+        assert!(!outputs.iter().any(|output| matches!(output, DuelOutput::LetGo { .. })));
     }
 
     #[test]
@@ -644,15 +570,9 @@ mod actions {
         let mut table = Table::new(setup(opening("act-5")));
         table.feed(DuelEvent::Arm);
         table.through_the_mulligans();
-        assert!(matches!(
-            table.act(P1, "gg", ActionBody::Concede),
-            ActionAnswer::Ack { .. }
-        ));
+        assert!(matches!(table.act(P1, "gg", ActionBody::Concede), ActionAnswer::Ack { .. }));
         assert_eq!(table.records.len(), 1);
-        assert_eq!(
-            table.act(P2, "late", ActionBody::EndTurn),
-            ActionAnswer::MatchOver
-        );
+        assert_eq!(table.act(P2, "late", ActionBody::EndTurn), ActionAnswer::MatchOver);
     }
 
     #[test]
@@ -688,16 +608,10 @@ mod being_here {
         table.feed(DuelEvent::Left { home: P2 });
         table.feed(DuelEvent::Disconnected { home: P2 });
         assert_eq!(table.clocks_p2_grace(), Some(table.now + grace_ms()));
-        assert_eq!(
-            table.timer(TimerKey::Grace { player: P2 }),
-            Some(table.now + grace_ms())
-        );
+        assert_eq!(table.timer(TimerKey::Grace { player: P2 }), Some(table.now + grace_ms()));
         // §9.5: the grace is stored on the match, and the other seat's clock frame carries it.
         assert_eq!(table.persisted.len(), persisted + 1);
-        assert_eq!(
-            table.persisted.last().expect("stored").grace_deadline.p2,
-            Some(table.now + grace_ms())
-        );
+        assert_eq!(table.persisted.last().expect("stored").grace_deadline.p2, Some(table.now + grace_ms()));
         let clock = table.sent.p1[told..]
             .iter()
             .find_map(|message| match message {
@@ -746,20 +660,11 @@ mod being_here {
         table.connect(P2);
         assert_eq!(table.clocks_p2_grace(), None);
         table.sleep(grace_ms());
-        assert_eq!(
-            table.log.len(),
-            rows + 1,
-            "only the turn clock acted: {:?}",
-            table.nonces()
-        );
+        assert_eq!(table.log.len(), rows + 1, "only the turn clock acted: {:?}", table.nonces());
         assert!(table.records.is_empty());
         assert_eq!(
             table.greetings,
-            vec![
-                (P2, GreetingPart::Before),
-                (P2, GreetingPart::After),
-                (P2, GreetingPart::Watchers)
-            ]
+            vec![(P2, GreetingPart::Before), (P2, GreetingPart::After), (P2, GreetingPart::Watchers)]
         );
         let kinds: Vec<&str> = table.sent.p2[told..]
             .iter()
@@ -779,15 +684,9 @@ mod being_here {
         // Nobody has attached: nothing starts at boot (R112).
         assert_eq!(table.host.clocks().grace_deadline, PerPlayer::new(None, None));
         table.connect(P1);
-        assert_eq!(
-            table.host.clocks().grace_deadline,
-            PerPlayer::new(None, Some(table.now + grace_ms()))
-        );
+        assert_eq!(table.host.clocks().grace_deadline, PerPlayer::new(None, Some(table.now + grace_ms())));
         // The grace is stored, and p2 coming back ends it.
-        assert_eq!(
-            table.persisted.last().expect("stored").grace_deadline.p2,
-            Some(table.now + grace_ms())
-        );
+        assert_eq!(table.persisted.last().expect("stored").grace_deadline.p2, Some(table.now + grace_ms()));
         table.connect(P2);
         assert_eq!(table.clocks_p2_grace(), None);
     }
@@ -843,7 +742,7 @@ mod being_here {
     }
 
     /// §9.5, R776000: a seat back before the log answers its forfeit's row still forfeits: the refused row is
-    /// derived again a retry later, though the seat is here by then (#4550, docs/implicit-states.md §13 T12).
+    /// derived again a retry later (implicit-states §13 T12).
     #[test]
     fn a_seat_back_before_its_failed_forfeit_is_answered_still_forfeits_on_the_retry() {
         let mut table = Table::new(setup(opening("here-8")));
@@ -859,9 +758,7 @@ mod being_here {
         table.connect(P2);
         assert_eq!(table.clocks_p2_grace(), None);
         table.holding_appends = false;
-        table.feed(DuelEvent::Logged {
-            outcome: LogOutcome::Failed,
-        });
+        table.feed(DuelEvent::Logged { outcome: LogOutcome::Failed });
         let forfeit = table.answer(&format!("srv-grace-{seq}"));
         assert!(matches!(forfeit, ActionAnswer::NotRecorded), "{forfeit:?}");
         assert!(table.records.is_empty());
@@ -874,9 +771,8 @@ mod being_here {
         assert_eq!(table.records[0].outcome.reason, GameOverReason::Disconnect);
     }
 
-    /// §9.5, R744, R3767000: a socket that drops while being seated starts its seat's grace like any other
-    /// drop: the dead `Attached` finds the seat gone, the grace keeps running, nobody is greeted, and past
-    /// the deadline the match ends on `Disconnect`.
+    /// §9.5, R744, R3767000: a socket dropping while seated starts its seat's grace like any drop: nobody is
+    /// greeted, and past the deadline the match ends on `Disconnect`.
     #[test]
     fn s9_5_a_socket_dropped_while_being_seated_leaves_the_grace_running() {
         let mut table = Table::new(setup(opening("here-9")));
@@ -896,10 +792,7 @@ mod being_here {
         assert_eq!(table.clocks_p2_grace(), Some(deadline));
         assert_eq!(table.timer(TimerKey::Grace { player: P2 }), Some(deadline));
         assert_eq!(table.persisted.len(), persisted);
-        assert_eq!(
-            table.persisted.last().expect("stored").grace_deadline.p2,
-            Some(deadline)
-        );
+        assert_eq!(table.persisted.last().expect("stored").grace_deadline.p2, Some(deadline));
         assert_eq!(table.sent.p2.len(), sent_p2);
         assert_eq!(table.greetings.len(), greetings);
         let clock = table.sent.p1[told..]
@@ -922,8 +815,8 @@ mod being_here {
         assert_eq!(table.records[0].outcome.reason, GameOverReason::Disconnect);
     }
 
-    /// §9.5: a disconnect that runs after its seat's next socket attached is stale — the seat is
-    /// back, so no grace starts and the later `Attached` greets it normally.
+    /// §9.5: a disconnect after its seat's next socket attached is stale: no grace starts and `Attached`
+    /// greets.
     #[test]
     fn s9_5_a_stale_disconnect_after_a_reconnect_starts_no_grace() {
         let mut table = Table::new(setup(opening("here-10")));
@@ -942,11 +835,7 @@ mod being_here {
         assert_eq!(table.clocks_p2_grace(), None);
         assert_eq!(
             table.greetings,
-            vec![
-                (P2, GreetingPart::Before),
-                (P2, GreetingPart::After),
-                (P2, GreetingPart::Watchers)
-            ]
+            vec![(P2, GreetingPart::Before), (P2, GreetingPart::After), (P2, GreetingPart::Watchers)]
         );
         let kinds: Vec<&str> = table.sent.p2[told..]
             .iter()
@@ -959,14 +848,7 @@ mod being_here {
         assert_eq!(&kinds[..2], ["view", "clock"], "{kinds:?}");
         table.sleep(grace_ms());
         assert!(table.records.is_empty());
-        assert!(
-            table
-                .nonces()
-                .iter()
-                .all(|nonce| !nonce.starts_with("srv-grace-")),
-            "{:?}",
-            table.nonces()
-        );
+        assert!(table.nonces().iter().all(|nonce| !nonce.starts_with("srv-grace-")), "{:?}", table.nonces());
     }
 }
 
@@ -974,17 +856,11 @@ mod relays {
     use super::*;
 
     fn hero_aim() -> Aim {
-        Aim {
-            source: AimEnd::Hero { player: P1 },
-            target: Some(AimEnd::Hero { player: P2 }),
-        }
+        Aim { source: AimEnd::Hero { player: P1 }, target: Some(AimEnd::Hero { player: P2 }) }
     }
 
     fn other_aim() -> Aim {
-        Aim {
-            source: AimEnd::Hero { player: P1 },
-            target: None,
-        }
+        Aim { source: AimEnd::Hero { player: P1 }, target: None }
     }
 
     fn aims(sent: &[SeatMessage]) -> Vec<Option<Aim>> {
@@ -1004,37 +880,19 @@ mod relays {
         table.feed(DuelEvent::Arm);
         table.through_the_mulligans();
         let have = aims(&table.sent.p2).len();
-        table.feed(DuelEvent::Aim {
-            home: P1,
-            aim: Some(hero_aim()),
-        });
+        table.feed(DuelEvent::Aim { home: P1, aim: Some(hero_aim()) });
         assert_eq!(aims(&table.sent.p2)[have..], [Some(hero_aim())]);
         table.sleep(10);
-        table.feed(DuelEvent::Aim {
-            home: P1,
-            aim: Some(other_aim()),
-        });
-        table.feed(DuelEvent::Aim {
-            home: P1,
-            aim: Some(hero_aim()),
-        });
-        table.feed(DuelEvent::Aim {
-            home: P1,
-            aim: Some(other_aim()),
-        });
+        table.feed(DuelEvent::Aim { home: P1, aim: Some(other_aim()) });
+        table.feed(DuelEvent::Aim { home: P1, aim: Some(hero_aim()) });
+        table.feed(DuelEvent::Aim { home: P1, aim: Some(other_aim()) });
         assert_eq!(aims(&table.sent.p2)[have..], [Some(hero_aim())]);
         assert!(table.timer(TimerKey::Aim { player: P1 }).is_some());
         table.sleep(AIM_RELAY_INTERVAL_MS);
-        assert_eq!(
-            aims(&table.sent.p2)[have..],
-            [Some(hero_aim()), Some(other_aim())]
-        );
+        assert_eq!(aims(&table.sent.p2)[have..], [Some(hero_aim()), Some(other_aim())]);
         assert!(aims(&table.sent.p1).is_empty());
         table.sleep(AIM_RELAY_INTERVAL_MS);
-        table.feed(DuelEvent::Aim {
-            home: P1,
-            aim: Some(other_aim()),
-        });
+        table.feed(DuelEvent::Aim { home: P1, aim: Some(other_aim()) });
         assert_eq!(aims(&table.sent.p2)[have..].len(), 2);
     }
 
@@ -1046,30 +904,15 @@ mod relays {
         table.feed(DuelEvent::Arm);
         table.through_the_mulligans();
         let have = aims(&table.sent.p2).len();
-        table.feed(DuelEvent::Aim {
-            home: P1,
-            aim: Some(hero_aim()),
-        });
+        table.feed(DuelEvent::Aim { home: P1, aim: Some(hero_aim()) });
         table.sleep(AIM_RELAY_INTERVAL_MS);
-        let hidden = Aim {
-            source: AimEnd::Hand {
-                player: P1,
-                index: 999,
-            },
-            target: None,
-        };
-        table.feed(DuelEvent::Aim {
-            home: P1,
-            aim: Some(hidden),
-        });
+        let hidden = Aim { source: AimEnd::Hand { player: P1, index: 999 }, target: None };
+        table.feed(DuelEvent::Aim { home: P1, aim: Some(hidden) });
         assert_eq!(aims(&table.sent.p2)[have..], [Some(hero_aim()), None]);
         table.sleep(AIM_RELAY_INTERVAL_MS);
         table.feed(DuelEvent::Aim {
             home: P1,
-            aim: Some(Aim {
-                source: AimEnd::Hand { player: P2, index: 0 },
-                target: None,
-            }),
+            aim: Some(Aim { source: AimEnd::Hand { player: P2, index: 0 }, target: None }),
         });
         assert_eq!(aims(&table.sent.p2)[have..].len(), 2);
     }
@@ -1082,10 +925,7 @@ mod relays {
         table.feed(DuelEvent::Arm);
         table.through_the_mulligans();
         let have = aims(&table.sent.p2).len();
-        table.feed(DuelEvent::Aim {
-            home: P1,
-            aim: Some(hero_aim()),
-        });
+        table.feed(DuelEvent::Aim { home: P1, aim: Some(hero_aim()) });
         table.feed(DuelEvent::Left { home: P1 });
         assert_eq!(aims(&table.sent.p2)[have..], [Some(hero_aim()), None]);
 
@@ -1095,10 +935,7 @@ mod relays {
         ended.feed(DuelEvent::Arm);
         ended.through_the_mulligans();
         let have = aims(&ended.sent.p2).len();
-        ended.feed(DuelEvent::Aim {
-            home: P1,
-            aim: Some(hero_aim()),
-        });
+        ended.feed(DuelEvent::Aim { home: P1, aim: Some(hero_aim()) });
         ended.act(P1, "gg", ActionBody::Concede);
         assert_eq!(aims(&ended.sent.p2)[have..], [Some(hero_aim()), None]);
     }
@@ -1111,14 +948,9 @@ mod relays {
         table.feed(DuelEvent::Arm);
         table.through_the_mulligans();
         let told = table.sent.p2.len();
-        table.feed(DuelEvent::Hover {
-            home: P1,
-            index: Some(0),
-        });
+        table.feed(DuelEvent::Hover { home: P1, index: Some(0) });
         assert!(
-            !table.sent.p2[told..]
-                .iter()
-                .any(|message| matches!(message, SeatMessage::ChoiceHover { .. }))
+            !table.sent.p2[told..].iter().any(|message| matches!(message, SeatMessage::ChoiceHover { .. }))
         );
     }
 }
@@ -1127,12 +959,7 @@ mod bots {
     use super::*;
 
     fn bot_seat(hidden: bool) -> BotSeat {
-        BotSeat {
-            strength: 2,
-            speed: 1.0,
-            persona: PersonaName::Balanced,
-            hidden,
-        }
+        BotSeat { strength: 2, speed: 1.0, persona: PersonaName::Balanced, hidden }
     }
 
     fn match_on(seed: &str, hidden: bool, ranked: bool) -> Table {
@@ -1151,13 +978,7 @@ mod bots {
     }
 
     fn chose(body: Option<ActionBody>) -> BotChoice {
-        BotChoice {
-            body,
-            ai_cursor: 7,
-            legal_count: 5,
-            lethal: false,
-            aim: None,
-        }
+        BotChoice { body, ai_cursor: 7, legal_count: 5, lethal: false, aim: None }
     }
 
     fn decided(table: &mut Table, request: &DecideRequest, choice: BotChoice) {
@@ -1182,15 +1003,7 @@ mod bots {
         assert_eq!(table.decides.len(), 1);
         let job = table.host.job(&request).expect("a bot plays at p2");
         assert_eq!((job.home, job.seat, job.hidden), (P2, P2, false));
-        assert!(
-            table
-                .host
-                .job(&DecideRequest {
-                    home: P1,
-                    ..request.clone()
-                })
-                .is_none()
-        );
+        assert!(table.host.job(&DecideRequest { home: P1, ..request.clone() }).is_none());
 
         let keep = table.keep_hand(P2);
         decided(&mut table, &request, chose(Some(keep)));
@@ -1228,10 +1041,7 @@ mod bots {
 
     #[test]
     fn r738_a_hidden_bot_shows_its_aim_a_beat_before_its_move_and_takes_it_down_after() {
-        let aim = Aim {
-            source: AimEnd::Hero { player: P2 },
-            target: Some(AimEnd::Hero { player: P1 }),
-        };
+        let aim = Aim { source: AimEnd::Hero { player: P2 }, target: Some(AimEnd::Hero { player: P1 }) };
         let aims_p1 = |table: &Table| -> Vec<Option<Aim>> {
             table
                 .sent
@@ -1246,17 +1056,8 @@ mod bots {
         let mut table = with_bot_at_p2(true);
         let request = table.decides[0].clone();
         let keep = table.keep_hand(P2);
-        decided(
-            &mut table,
-            &request,
-            BotChoice {
-                aim: Some(aim),
-                ..chose(Some(keep))
-            },
-        );
-        let move_at = table
-            .timer(TimerKey::BotMove { player: P2 })
-            .expect("the move waits");
+        decided(&mut table, &request, BotChoice { aim: Some(aim), ..chose(Some(keep)) });
+        let move_at = table.timer(TimerKey::BotMove { player: P2 }).expect("the move waits");
         let aim_at = table.timer(TimerKey::BotAim { player: P2 }).unwrap_or(table.now);
         assert!(move_at - aim_at >= AIM_RELAY_INTERVAL_MS, "{aim_at} {move_at}");
         assert!(aims_p1(&table).is_empty() || aim_at == table.now);
@@ -1307,8 +1108,8 @@ mod bots {
         assert_eq!(stale.log.len(), 1, "{:?}", stale.nonces());
     }
 
-    /// R1452: a refused fresh move falls back to `fallback_action` once, under its own nonce; a refused move
-    /// decided on a stale state falls back to nothing, and the bot is asked again.
+    /// R1452: a refused fresh move falls back to `fallback_action` once, under its own nonce; a refused stale
+    /// one to nothing, and the bot is asked again.
     #[test]
     fn r1452_only_a_refused_fresh_move_falls_back() {
         let mut table = with_bot_at_p2(false);
@@ -1340,10 +1141,7 @@ mod bots {
         table.failing_appends = 1;
         decided(&mut table, &request, chose(Some(keep)));
         assert!(table.log.is_empty());
-        assert_eq!(
-            table.timer(TimerKey::BotRetry),
-            Some(table.now + BOT_WRITE_RETRY_MS)
-        );
+        assert_eq!(table.timer(TimerKey::BotRetry), Some(table.now + BOT_WRITE_RETRY_MS));
         table.sleep(BOT_WRITE_RETRY_MS);
         assert_eq!(table.decides.len(), 2);
     }
@@ -1370,8 +1168,7 @@ mod bots {
         (table, bot)
     }
 
-    /// R639000, R36: a bot's request says whether it opens the bot's own turn: not its mulligan, nor an
-    /// answer to a person's draw offer.
+    /// R639000, R36: a bot's request says if it opens its own turn: not a mulligan or a draw-offer answer.
     #[test]
     fn r639000_a_request_opens_the_bots_own_turn_only_on_that_turn() {
         let (mut table, bot) = seated("seed-own-turn", false, false);
@@ -1380,11 +1177,7 @@ mod bots {
         assert_eq!(mulligan.home, bot);
         assert!(mulligan.first_in_turn && !mulligan.own_turn_start, "{mulligan:?}");
         decided(&mut table, &mulligan, BotChoice::nothing(0));
-        assert_eq!(
-            table.decides.len(),
-            1,
-            "PREMISE: nothing owed on the person's turn"
-        );
+        assert_eq!(table.decides.len(), 1, "PREMISE: nothing owed on the person's turn");
         assert!(
             table.host.legal(person).contains(&ActionBody::OfferDraw),
             "PREMISE: the person may offer a draw"
@@ -1408,17 +1201,8 @@ mod bots {
             assert!(table.host.is_finished());
             let answers = table.answers.len();
             decided(&mut table, &request, chose(Some(keep)));
-            assert_eq!(
-                table.answers.len(),
-                answers,
-                "hidden {hidden}: {:?}",
-                &table.answers[answers..]
-            );
-            assert_eq!(
-                table.timer(TimerKey::BotMove { player: P2 }),
-                None,
-                "hidden {hidden}"
-            );
+            assert_eq!(table.answers.len(), answers, "hidden {hidden}: {:?}", &table.answers[answers..]);
+            assert_eq!(table.timer(TimerKey::BotMove { player: P2 }), None, "hidden {hidden}");
         }
     }
 
@@ -1441,14 +1225,11 @@ mod bots {
         assert!(row.nonce.starts_with("srv-bot-"), "{}", row.nonce);
     }
 
-    /// R738: a hidden bot's aim goes up its lead (`aim_lead_ms`) before the move; with no more than the lead
-    /// left, at once; with less than the relay's interval left, not at all.
+    /// R738: a hidden bot's aim goes up `aim_lead_ms` before the move; with no more left, at once; with less
+    /// than the relay's interval, not at all.
     #[test]
     fn r738_a_bots_aim_goes_up_its_lead_before_the_move_at_once_or_not_at_all() {
-        let aim = Aim {
-            source: AimEnd::Hero { player: P2 },
-            target: Some(AimEnd::Hero { player: P1 }),
-        };
+        let aim = Aim { source: AimEnd::Hero { player: P2 }, target: Some(AimEnd::Hero { player: P1 }) };
         let aims_p1 = |table: &Table| -> Vec<Option<Aim>> {
             table
                 .sent
@@ -1465,51 +1246,33 @@ mod bots {
             let request = table.decides[0].clone();
             let keep = table.keep_hand(P2);
             table.sleep(took);
-            decided(
-                &mut table,
-                &request,
-                BotChoice {
-                    aim: Some(aim),
-                    ..chose(Some(keep))
-                },
-            );
+            decided(&mut table, &request, BotChoice { aim: Some(aim), ..chose(Some(keep)) });
             (table, request)
         };
         let (table, request) = aimed_after(0);
-        let move_at = table
-            .timer(TimerKey::BotMove { player: P2 })
-            .expect("the move waits");
+        let move_at = table.timer(TimerKey::BotMove { player: P2 }).expect("the move waits");
         let think = move_at - table.now;
         let lead = aim_lead_ms("seed-host", P2, request.version);
-        assert!(
-            think > lead && lead >= AIM_RELAY_INTERVAL_MS,
-            "PREMISE: {think} {lead}"
-        );
+        assert!(think > lead && lead >= AIM_RELAY_INTERVAL_MS, "PREMISE: {think} {lead}");
         assert_eq!(table.timer(TimerKey::BotAim { player: P2 }), Some(move_at - lead));
         assert!(aims_p1(&table).is_empty());
 
         let (table, _) = aimed_after(think - lead);
         assert_eq!(table.timer(TimerKey::BotAim { player: P2 }), None);
         assert_eq!(aims_p1(&table), vec![Some(aim)]);
-        assert_eq!(
-            table.timer(TimerKey::BotMove { player: P2 }),
-            Some(table.now + lead)
-        );
+        assert_eq!(table.timer(TimerKey::BotMove { player: P2 }), Some(table.now + lead));
 
         let short = AIM_RELAY_INTERVAL_MS / 2;
         let (mut table, _) = aimed_after(think - short);
         assert!(aims_p1(&table).is_empty());
-        assert_eq!(
-            table.timer(TimerKey::BotMove { player: P2 }),
-            Some(table.now + short)
-        );
+        assert_eq!(table.timer(TimerKey::BotMove { player: P2 }), Some(table.now + short));
         table.sleep(short);
         assert_eq!(table.log.len(), 1, "{:?}", table.nonces());
         assert!(aims_p1(&table).is_empty());
     }
 
-    /// R645: the change that leaves the person the active seat arms the bot's long-turn wait
-    /// (`AI_EMOTE.long_turn_ms`); the bot's own turn and the game's end take it back.
+    /// R645: the person turning active arms the bot's long-turn wait; the bot's turn and the end take it
+    /// back.
     #[test]
     fn r645_a_persons_turn_arms_the_bots_long_turn_wait_and_its_own_turn_or_the_end_takes_it_back() {
         let (mut table, bot) = seated("seed-long-turn", true, false);
@@ -1528,8 +1291,7 @@ mod bots {
         assert_eq!(table.timer(long_turn), None);
     }
 
-    /// R645: once the person's turn has run `AI_EMOTE.long_turn_ms`, the bot's persona may emote by its own
-    /// roll: on some host seed it does.
+    /// R645: past `AI_EMOTE.long_turn_ms` of the person's turn the persona may emote: on some seed it does.
     #[test]
     fn r645_a_persons_long_turn_may_earn_an_emote_from_the_bot() {
         let after_the_wait = |seed: &str| {
@@ -1561,9 +1323,7 @@ mod bots {
             body: ActionBody::OfferDraw,
         });
         table.feed(DuelEvent::Stop);
-        table.feed(DuelEvent::Logged {
-            outcome: LogOutcome::Written,
-        });
+        table.feed(DuelEvent::Logged { outcome: LogOutcome::Written });
         assert!(matches!(table.answer("offer"), ActionAnswer::Ack { .. }));
         assert_eq!(table.timer(TimerKey::BotLongTurn { player: bot }), None);
         assert_eq!(table.decides.len(), asked, "{:?}", &table.decides[asked..]);
@@ -1587,33 +1347,19 @@ mod bots {
         let request = table.decides[0].clone();
         let keep = table.keep_hand(P2);
         decided(&mut table, &request, chose(Some(keep)));
-        let at = table
-            .timer(TimerKey::BotMove { player: P2 })
-            .expect("a think time");
+        let at = table.timer(TimerKey::BotMove { player: P2 }).expect("a think time");
         table.sleep(at - table.now);
         table.act(P1, "gg", ActionBody::Concede);
         assert_eq!(table.records.len(), 1);
         assert_eq!(table.host.presence(table.now), PerPlayer::new(true, true));
-        assert_eq!(
-            table.timer(TimerKey::BotOffer { player: P2 }),
-            Some(table.now + plan.offer_after_ms)
-        );
+        assert_eq!(table.timer(TimerKey::BotOffer { player: P2 }), Some(table.now + plan.offer_after_ms));
         table.sleep(plan.offer_after_ms);
         assert_eq!(table.offers, vec![(P2, STAKE_NORMAL, false)]);
-        table.feed(DuelEvent::RematchOffered {
-            from: P1,
-            stakes: STAKE_NORMAL,
-        });
-        assert_eq!(
-            table.timer(TimerKey::BotReply { player: P2 }),
-            Some(table.now + plan.reply_ms)
-        );
+        table.feed(DuelEvent::RematchOffered { from: P1, stakes: STAKE_NORMAL });
+        assert_eq!(table.timer(TimerKey::BotReply { player: P2 }), Some(table.now + plan.reply_ms));
         table.sleep(plan.reply_ms);
         assert_eq!(table.offers.last(), Some(&(P2, STAKE_NORMAL, true)));
-        table.feed(DuelEvent::RematchOffered {
-            from: P1,
-            stakes: STAKE_NORMAL,
-        });
+        table.feed(DuelEvent::RematchOffered { from: P1, stakes: STAKE_NORMAL });
         assert!(table.timer(TimerKey::BotReply { player: P2 }).is_none());
         table.sleep(plan.linger_ms);
         assert!(table.host.presence(table.now).p2);
@@ -1628,9 +1374,7 @@ mod bots {
         let request = table.decides[0].clone();
         let keep = table.keep_hand(P2);
         decided(&mut table, &request, chose(Some(keep)));
-        let at = table
-            .timer(TimerKey::BotMove { player: P2 })
-            .expect("a think time");
+        let at = table.timer(TimerKey::BotMove { player: P2 }).expect("a think time");
         table.sleep(at - table.now);
         table.act(P1, "gg", ActionBody::Concede);
         assert_eq!(table.records.len(), 1);
@@ -1643,14 +1387,8 @@ mod bots {
         let plan = rematch_plan(&seed, P2, &BOT_REMATCH_FIT);
         let mut table = conceded_to_the_bot(&seed);
         let end = table.now;
-        assert_eq!(
-            table.timer(TimerKey::BotLeaves { player: P2 }),
-            Some(end + plan.linger_ms)
-        );
-        table.feed(DuelEvent::RematchOffered {
-            from: P1,
-            stakes: STAKE_NORMAL,
-        });
+        assert_eq!(table.timer(TimerKey::BotLeaves { player: P2 }), Some(end + plan.linger_ms));
+        table.feed(DuelEvent::RematchOffered { from: P1, stakes: STAKE_NORMAL });
         table.sleep(plan.linger_ms.max(plan.reply_ms));
         assert_eq!(table.offers.last(), Some(&(P2, STAKE_NORMAL, true)));
         assert!(table.host.presence(table.now).p2);
@@ -1670,17 +1408,14 @@ mod bots {
         assert!(!table.host.presence(table.now).p2);
     }
 
-    /// R3213000: a bot's reply landing inside its linger is no change in who is here, nor is one landing past it
-    /// after the host stopped.
+    /// R3213000: a bot's reply inside its linger, or past it after the stop, changes nothing about who is
+    /// here.
     #[test]
     fn r3213000_a_reply_inside_the_linger_or_after_the_stop_changes_no_presence() {
         let seed = seed_where(|plan| plan.accepts && plan.reply_ms < plan.linger_ms);
         let plan = rematch_plan(&seed, P2, &BOT_REMATCH_FIT);
         let mut table = conceded_to_the_bot(&seed);
-        table.feed(DuelEvent::RematchOffered {
-            from: P1,
-            stakes: STAKE_NORMAL,
-        });
+        table.feed(DuelEvent::RematchOffered { from: P1, stakes: STAKE_NORMAL });
         table.sleep(plan.reply_ms);
         assert_eq!(table.offers.last(), Some(&(P2, STAKE_NORMAL, true)));
         table.feed(DuelEvent::RematchSent { home: P2 });
@@ -1689,10 +1424,7 @@ mod bots {
         let seed = seed_where(|plan| plan.accepts);
         let plan = rematch_plan(&seed, P2, &BOT_REMATCH_FIT);
         let mut table = conceded_to_the_bot(&seed);
-        table.feed(DuelEvent::RematchOffered {
-            from: P1,
-            stakes: STAKE_NORMAL,
-        });
+        table.feed(DuelEvent::RematchOffered { from: P1, stakes: STAKE_NORMAL });
         table.sleep(plan.linger_ms.max(plan.reply_ms));
         table.feed(DuelEvent::Stop);
         table.feed(DuelEvent::RematchSent { home: P2 });
@@ -1707,10 +1439,7 @@ mod bots {
         assert_eq!(table.records.len(), 1);
         assert!(table.timer(TimerKey::BotOffer { player: P2 }).is_none());
         assert!(!table.host.presence(table.now).p2);
-        table.feed(DuelEvent::RematchOffered {
-            from: P1,
-            stakes: STAKE_NORMAL,
-        });
+        table.feed(DuelEvent::RematchOffered { from: P1, stakes: STAKE_NORMAL });
         assert!(table.timer(TimerKey::BotReply { player: P2 }).is_none());
     }
 
@@ -1748,10 +1477,7 @@ mod bots {
                 table.act(P1, "p1-end", ActionBody::EndTurn);
             }
             assert_eq!((table.active(), table.host.game().turn), (P2, first));
-            table
-                .decides
-                .iter()
-                .any(|request| request.own_turn_start && request.turn == first)
+            table.decides.iter().any(|request| request.own_turn_start && request.turn == first)
         };
         assert!(!owes_a_move_on_its_own_turn(true));
         assert!(owes_a_move_on_its_own_turn(false));
@@ -1778,9 +1504,7 @@ mod bots {
         let mut table = match_on(&sent, true, true);
         table.through_the_mulligans();
         assert!(table.emotes.is_empty(), "no emote before its delay");
-        let due = table
-            .timer(TimerKey::BotEmote { player: P2 })
-            .expect("an emote is due");
+        let due = table.timer(TimerKey::BotEmote { player: P2 }).expect("an emote is due");
         assert!(due >= table.now + 800, "{due} {}", table.now);
         assert!(emotes_after_the_mulligans(&sent, false).0.is_empty());
     }
@@ -1795,10 +1519,7 @@ mod bots {
             if muted {
                 table.feed(DuelEvent::EmotesMuted);
             }
-            table.feed(DuelEvent::Emote {
-                home: P1,
-                emote: EmoteId::Greetings,
-            });
+            table.feed(DuelEvent::Emote { home: P1, emote: EmoteId::Greetings });
             table.sleep(10 * SECOND);
             table.emotes
         };
@@ -1806,13 +1527,7 @@ mod bots {
             .map(|k| format!("seed-reply-{k}"))
             .find(|seed| !reply(seed, false).is_empty())
             .expect("a seed whose bot answers a greeting");
-        assert_eq!(
-            reply(&seed, false)
-                .iter()
-                .map(|(home, _)| *home)
-                .collect::<Vec<_>>(),
-            vec![P2]
-        );
+        assert_eq!(reply(&seed, false).iter().map(|(home, _)| *home).collect::<Vec<_>>(), vec![P2]);
         assert!(reply(&seed, true).is_empty());
     }
 }
@@ -1838,10 +1553,7 @@ mod the_checkpoint {
         };
         let theirs = resumed.step(event.clone(), table.now);
         let ours = table.host.step(event, table.now);
-        assert_eq!(
-            serde_json::to_value(&theirs).unwrap(),
-            serde_json::to_value(&ours).unwrap()
-        );
+        assert_eq!(serde_json::to_value(&theirs).unwrap(), serde_json::to_value(&ours).unwrap());
         assert_eq!(resumed, table.host);
     }
 
@@ -1862,11 +1574,7 @@ mod the_checkpoint {
         let json = serde_json::to_string(&event).expect("event");
         assert_eq!(serde_json::from_str::<DuelEvent>(&json).expect("read"), event);
         let output = DuelOutput::Timer {
-            command: TimerCommand::Set {
-                key: TimerKey::Grace { player: P1 },
-                id: 3,
-                at: 99,
-            },
+            command: TimerCommand::Set { key: TimerKey::Grace { player: P1 }, id: 3, at: 99 },
         };
         let json = serde_json::to_string(&output).expect("output");
         assert_eq!(serde_json::from_str::<DuelOutput>(&json).expect("read"), output);
@@ -1877,9 +1585,8 @@ mod the_checkpoint {
         );
     }
 
-    /// Design rule 3 and `arm`'s row in the README ("clocks brought up to date"): a host made from its JSON
-    /// on another host keeps the saved timer ids, so `arm` sets no timer for a clock already running (#4550,
-    /// docs/implicit-states.md §13 T17).
+    /// Design rule 3, `arm`'s README row: a host made from its JSON elsewhere keeps the saved timer ids, so
+    /// `arm` sets no timer for a clock already running (implicit-states §13 T17).
     #[test]
     fn a_host_made_from_its_json_elsewhere_is_set_no_clock_timer_by_arm() {
         let mut table = Table::new(setup(opening("save-2")));
@@ -1927,12 +1634,7 @@ mod the_forecast {
                 _ => None,
             })
             .expect("p1 is sent a view");
-        Sent {
-            state,
-            target,
-            legal,
-            forecast,
-        }
+        Sent { state, target, legal, forecast }
     }
 
     #[test]
@@ -1962,19 +1664,16 @@ mod the_forecast {
             jackioh_engine::view_for(&hidden.state, P1),
             "the premise: p1 is shown the same board"
         );
-        let forecast = plain
-            .forecast
-            .expect("R3477000: a seat's view carries its forecast");
+        let forecast = plain.forecast.expect("R3477000: a seat's view carries its forecast");
         assert_eq!(Some(&forecast), hidden.forecast.as_ref());
         assert_eq!(forecast, jackioh_engine::combat_forecast(&plain.state, P1));
         let attacks: Vec<(String, String)> = plain
             .legal
             .iter()
             .filter_map(|body| match body {
-                ActionBody::Attack {
-                    attacker_id,
-                    target_id,
-                } => Some((attacker_id.clone(), target_id.clone())),
+                ActionBody::Attack { attacker_id, target_id } => {
+                    Some((attacker_id.clone(), target_id.clone()))
+                }
                 _ => None,
             })
             .collect();
@@ -2007,28 +1706,18 @@ mod the_forecast {
                 .collect();
             assert!(!views.is_empty());
             for message in views {
-                let SeatMessage::View { view, forecast, .. } = message else {
-                    unreachable!()
-                };
+                let SeatMessage::View { view, forecast, .. } = message else { unreachable!() };
                 assert_eq!(view.viewer, home);
-                assert!(
-                    forecast.is_some(),
-                    "R3477000: every seat's view carries a forecast"
-                );
+                assert!(forecast.is_some(), "R3477000: every seat's view carries a forecast");
             }
         }
         let active = table.active();
-        let Some(SeatMessage::View { forecast, .. }) = table.sent[active]
-            .iter()
-            .rev()
-            .find(|message| matches!(message, SeatMessage::View { .. }))
+        let Some(SeatMessage::View { forecast, .. }) =
+            table.sent[active].iter().rev().find(|message| matches!(message, SeatMessage::View { .. }))
         else {
             unreachable!()
         };
-        assert_eq!(
-            forecast.as_ref(),
-            Some(&jackioh_engine::combat_forecast(table.host.game(), active))
-        );
+        assert_eq!(forecast.as_ref(), Some(&jackioh_engine::combat_forecast(table.host.game(), active)));
     }
 }
 
@@ -2043,36 +1732,25 @@ mod reads_and_stops {
         table
     }
 
-    /// R268: the mulligan clock's timeouts, one for each seat still owing, run one after the other, each logged
-    /// before the next is reduced; a stop that lands between the two dispatches the second to no one.
+    /// R268: the mulligan timeouts, one per seat owing, run in turn, each logged before the next is reduced;
+    /// a stop between them dispatches the second to no one.
     #[test]
     fn r268_a_stop_between_the_mulligan_timeouts_dispatches_no_more_of_them() {
         let mut table = playing("stop-between-timeouts");
         let expired = |table: &Table| {
-            table
-                .notes
-                .iter()
-                .filter(|note| matches!(note, HostNote::ClockExpired { .. }))
-                .count()
+            table.notes.iter().filter(|note| matches!(note, HostNote::ClockExpired { .. })).count()
         };
         table.holding_appends = true;
         table.sleep(mulligan_ms());
-        assert_eq!(
-            expired(&table),
-            1,
-            "PREMISE: the first seat's timeout awaits its row"
-        );
+        assert_eq!(expired(&table), 1, "PREMISE: the first seat's timeout awaits its row");
         table.feed(DuelEvent::Stop);
-        table.feed(DuelEvent::Logged {
-            outcome: LogOutcome::Written,
-        });
+        table.feed(DuelEvent::Logged { outcome: LogOutcome::Written });
         assert!(table.host.is_stopped());
         assert_eq!(expired(&table), 1, "{:?}", table.notes);
     }
 
-    /// R268, R776000: a seat's grace running out while the first mulligan timeout awaits its row does not
-    /// replace the timeouts still owed: it is tried again a retry later, and once the row lands the second
-    /// seat is timed out too (#4550, docs/implicit-states.md §13 T4).
+    /// R268, R776000: a grace running out while the first mulligan timeout awaits its row leaves the timeouts
+    /// owed: it is retried, and once the row lands the second seat times out too (implicit-states §13 T4).
     #[test]
     fn r268_a_grace_running_out_between_the_mulligan_timeouts_still_times_out_the_second_seat() {
         let mut table = playing("grace-between-timeouts");
@@ -2088,9 +1766,7 @@ mod reads_and_stops {
         );
         table.connect(P2);
         table.holding_appends = false;
-        table.feed(DuelEvent::Logged {
-            outcome: LogOutcome::Written,
-        });
+        table.feed(DuelEvent::Logged { outcome: LogOutcome::Written });
         assert_eq!(table.nonces(), vec!["srv-mulligan-2"]);
         assert!(table.host.game().turn >= 1, "{:?}", table.notes);
         assert!(table.records.is_empty(), "{:?}", table.records);
@@ -2106,8 +1782,7 @@ mod reads_and_stops {
         assert_eq!(table.host.last_nonce(), Some("m-1"));
     }
 
-    /// R738, §9.5: once the host has stopped, a seat leaving takes no arrow back from the other seat, and a dropped
-    /// socket tells the other seat of no grace.
+    /// R738, §9.5: after the stop a leaving seat takes back no arrow, and a dropped socket tells of no grace.
     #[test]
     fn s9_5_a_seat_leaving_or_dropping_after_the_stop_tells_the_other_seat_nothing() {
         let mut table = playing("stopped-1");
@@ -2117,9 +1792,7 @@ mod reads_and_stops {
             home: me,
             aim: Some(Aim {
                 source: AimEnd::Hero { player: me },
-                target: Some(AimEnd::Hero {
-                    player: me.opponent(),
-                }),
+                target: Some(AimEnd::Hero { player: me.opponent() }),
             }),
         });
         table.feed(DuelEvent::Stop);
@@ -2130,10 +1803,7 @@ mod reads_and_stops {
         assert_eq!((table.sent.p1.len(), table.sent.p2.len()), told);
         table.feed(DuelEvent::Aim {
             home: me,
-            aim: Some(Aim {
-                source: AimEnd::Hero { player: me },
-                target: None,
-            }),
+            aim: Some(Aim { source: AimEnd::Hero { player: me }, target: None }),
         });
         assert_eq!(table.timer(TimerKey::Aim { player: me }), None);
     }
@@ -2146,21 +1816,13 @@ mod reads_and_stops {
         let me = table.active();
         let aim = |target: Option<AimEnd>| DuelEvent::Aim {
             home: me,
-            aim: Some(Aim {
-                source: AimEnd::Hero { player: me },
-                target,
-            }),
+            aim: Some(Aim { source: AimEnd::Hero { player: me }, target }),
         };
         let relayed_at = table.now;
-        table.feed(aim(Some(AimEnd::Hero {
-            player: me.opponent(),
-        })));
+        table.feed(aim(Some(AimEnd::Hero { player: me.opponent() })));
         table.sleep(10);
         table.feed(aim(None));
-        assert_eq!(
-            table.timer(TimerKey::Aim { player: me }),
-            Some(relayed_at + AIM_RELAY_INTERVAL_MS)
-        );
+        assert_eq!(table.timer(TimerKey::Aim { player: me }), Some(relayed_at + AIM_RELAY_INTERVAL_MS));
     }
 
     /// R744: until the first attach the stored grace is what the host writes back, never a clock without it.
@@ -2173,17 +1835,14 @@ mod reads_and_stops {
         let mut table = Table::new(rebuilt);
         table.feed(DuelEvent::Arm);
         assert!(
-            table
-                .persisted
-                .iter()
-                .all(|clocks| clocks.grace_deadline.p2 == Some(EPOCH + 10 * SECOND)),
+            table.persisted.iter().all(|clocks| clocks.grace_deadline.p2 == Some(EPOCH + 10 * SECOND)),
             "{:?}",
             table.persisted
         );
     }
 
-    /// MD-D29, R1127: while an acting card of the other seat hears emotes (p2's Radiant Pareto Optimality), a
-    /// seat's emote is also an engine action, logged under a server nonce.
+    /// MD-D29, R1127: while an acting card of the other seat hears emotes (p2's Radiant Pareto Optimality),
+    /// an emote is also an engine action under a server nonce.
     #[test]
     fn r1127_an_emote_a_card_hears_is_played_and_logged() {
         jackioh_cards::register_all();
@@ -2208,10 +1867,7 @@ mod reads_and_stops {
             .expect("PREMISE: p2's Radiant Pareto Optimality hears p1's emotes");
         table.feed(DuelEvent::Emote { home: P1, emote });
         assert!(
-            table
-                .log
-                .iter()
-                .any(|(_, action)| action.body == ActionBody::Emote { emote }),
+            table.log.iter().any(|(_, action)| action.body == ActionBody::Emote { emote }),
             "{:?}",
             table.log
         );
@@ -2227,8 +1883,7 @@ mod reads_and_stops {
         let keep = table.keep_hand(P2);
         table.act(P2, "m-1", keep);
         let owes = |sent: &[SeatMessage]| {
-            sent.iter()
-                .any(|message| matches!(message, SeatMessage::PromptForOpponent { .. }))
+            sent.iter().any(|message| matches!(message, SeatMessage::PromptForOpponent { .. }))
         };
         assert!(!(owes(&table.sent.p1[told.0..]) && owes(&table.sent.p2[told.1..])));
     }
@@ -2272,12 +1927,7 @@ mod the_choice_hover {
         let answer = table.act(P1, "play-007", play);
         assert!(matches!(answer, ActionAnswer::Ack { .. }), "{answer:?}");
         assert!(
-            table
-                .host
-                .game()
-                .pending
-                .as_ref()
-                .is_some_and(|pending| pending.player_id == P1),
+            table.host.game().pending.as_ref().is_some_and(|pending| pending.player_id == P1),
             "PREMISE: the Discover asks p1"
         );
         table
@@ -2292,8 +1942,8 @@ mod the_choice_hover {
             .collect()
     }
 
-    /// §10.6, R2739001: the prompt is pushed to the seat it asks; a hover reaches the other seat at once, one
-    /// inside the relay interval waits it out, and answering clears the outline.
+    /// §10.6, R2739001: the prompt goes to the seat it asks; a hover reaches the other seat at once or after
+    /// the relay interval, and answering clears the outline.
     #[test]
     fn r2739001_a_hover_is_relayed_held_out_its_interval_and_cleared_with_its_prompt() {
         let mut table = asking();
@@ -2305,21 +1955,12 @@ mod the_choice_hover {
                 .any(|message| matches!(message, SeatMessage::PromptForYou { player: P1, .. }))
         );
         let relayed_at = table.now;
-        table.feed(DuelEvent::Hover {
-            home: P1,
-            index: Some(0),
-        });
+        table.feed(DuelEvent::Hover { home: P1, index: Some(0) });
         assert_eq!(hovers(&table.sent.p2), vec![Some(0)]);
         table.sleep(10);
-        table.feed(DuelEvent::Hover {
-            home: P1,
-            index: Some(1),
-        });
+        table.feed(DuelEvent::Hover { home: P1, index: Some(1) });
         assert_eq!(hovers(&table.sent.p2), vec![Some(0)]);
-        assert_eq!(
-            table.timer(TimerKey::Hover { player: P1 }),
-            Some(relayed_at + AIM_RELAY_INTERVAL_MS)
-        );
+        assert_eq!(table.timer(TimerKey::Hover { player: P1 }), Some(relayed_at + AIM_RELAY_INTERVAL_MS));
         table.sleep(AIM_RELAY_INTERVAL_MS);
         assert_eq!(hovers(&table.sent.p2), vec![Some(0), Some(1)]);
         let answer = table
@@ -2329,10 +1970,7 @@ mod the_choice_hover {
             .find(|body| matches!(body, ActionBody::Answer { .. }))
             .expect("the prompt has an answer");
         table.act(P1, "answer-007", answer);
-        assert!(
-            table.host.game().pending.is_none(),
-            "PREMISE: the prompt is answered"
-        );
+        assert!(table.host.game().pending.is_none(), "PREMISE: the prompt is answered");
         assert_eq!(hovers(&table.sent.p2), vec![Some(0), Some(1), None]);
     }
 
@@ -2341,15 +1979,8 @@ mod the_choice_hover {
     fn r2739001_a_hover_past_the_prompts_options_is_dropped_silently() {
         let mut table = asking();
         let told = table.sent.p2.len();
-        table.feed(DuelEvent::Hover {
-            home: P1,
-            index: Some(99),
-        });
-        assert!(
-            hovers(&table.sent.p2[told..]).is_empty(),
-            "{:?}",
-            &table.sent.p2[told..]
-        );
+        table.feed(DuelEvent::Hover { home: P1, index: Some(99) });
+        assert!(hovers(&table.sent.p2[told..]).is_empty(), "{:?}", &table.sent.p2[told..]);
         assert_eq!(table.timer(TimerKey::Hover { player: P1 }), None);
     }
 
@@ -2357,24 +1988,18 @@ mod the_choice_hover {
     #[test]
     fn r2739001_a_hover_after_the_stop_is_not_held() {
         let mut table = asking();
-        table.feed(DuelEvent::Hover {
-            home: P1,
-            index: Some(0),
-        });
+        table.feed(DuelEvent::Hover { home: P1, index: Some(0) });
         table.sleep(5);
         table.feed(DuelEvent::Stop);
         table.sleep(5);
-        table.feed(DuelEvent::Hover {
-            home: P1,
-            index: Some(1),
-        });
+        table.feed(DuelEvent::Hover { home: P1, index: Some(1) });
         assert_eq!(table.timer(TimerKey::Hover { player: P1 }), None);
     }
 }
 
-/// Scripted cards on the real catalog, as the server's tests install them
-/// (`crates/server/tests/support/engine.rs`): a Glitch forced to swap the seats (R677), one forced to void
-/// the game (R679), a Field Spell whose turn's end panics (R1253000), each a 0-cost Quickdraw card.
+/// Scripted 0-cost Quickdraw cards on the real catalog (as `crates/server/tests/support/engine.rs`): a Glitch
+/// forced to swap the seats (R677), one forced to void the game (R679), a Field Spell whose turn's end panics
+/// (R1253000).
 mod scripted {
     use super::*;
     use indexmap::IndexMap;
@@ -2409,10 +2034,7 @@ mod scripted {
     }
 
     fn quickdraw() -> Option<StaticFlags> {
-        Some(StaticFlags {
-            quickdraw: Some(true),
-            ..StaticFlags::default()
-        })
+        Some(StaticFlags { quickdraw: Some(true), ..StaticFlags::default() })
     }
 
     fn glitch(outcome: GlitchOutcome) -> Script {
@@ -2420,10 +2042,7 @@ mod scripted {
             static_flags: quickdraw(),
             cry: Some(hook(move |_ctx| {
                 vec![Effect::new("test-glitch", move |ctx| {
-                    ctx.sink.events.push(GameEvent::Glitched {
-                        player: ctx.controller,
-                        outcome,
-                    });
+                    ctx.sink.events.push(GameEvent::Glitched { player: ctx.controller, outcome });
                     if outcome == GlitchOutcome::Void {
                         end_game(&mut ctx.sink, Winner::Draw, GameOverReason::Voided);
                     } else {
@@ -2441,48 +2060,20 @@ mod scripted {
         let mut scripts: IndexMap<String, CardScripts> = jackioh_cards::scripts_of();
         let panics = Script {
             static_flags: quickdraw(),
-            end_of_turn: Some(hook(|_ctx| {
-                panic!("test-panics-at-turn-end: the turn's end panicked")
-            })),
+            end_of_turn: Some(hook(|_ctx| panic!("test-panics-at-turn-end: the turn's end panicked"))),
             ..Script::default()
         };
         let mut cards = vec![
-            (
-                SWAP.to_string(),
-                "Spell",
-                "Quickdraw. Glitch: swap.",
-                glitch(GlitchOutcome::Swap),
-            ),
-            (
-                VOID.to_string(),
-                "Spell",
-                "Quickdraw. Glitch: void.",
-                glitch(GlitchOutcome::Void),
-            ),
-            (
-                PANICS_AT_TURN_END.to_string(),
-                "Field Spell",
-                "Quickdraw. End of turn: panics.",
-                panics,
-            ),
+            (SWAP.to_string(), "Spell", "Quickdraw. Glitch: swap.", glitch(GlitchOutcome::Swap)),
+            (VOID.to_string(), "Spell", "Quickdraw. Glitch: void.", glitch(GlitchOutcome::Void)),
+            (PANICS_AT_TURN_END.to_string(), "Field Spell", "Quickdraw. End of turn: panics.", panics),
         ];
         for n in 0..DECK_SIZE {
-            cards.push((
-                format!("{FILLER}{n}"),
-                "Spell",
-                "Does nothing.",
-                Script::default(),
-            ));
+            cards.push((format!("{FILLER}{n}"), "Spell", "Does nothing.", Script::default()));
         }
         for (index, (id, card_type, text, script)) in (FIRST_INDEX..).zip(cards) {
             defs.insert(id.clone(), def(&id, index, card_type, text));
-            scripts.insert(
-                id,
-                CardScripts {
-                    base: script.clone(),
-                    radiant: script,
-                },
-            );
+            scripts.insert(id, CardScripts { base: script.clone(), radiant: script });
         }
         register_catalog(defs);
         register_scripts(scripts);
@@ -2528,8 +2119,7 @@ mod scripted {
         holder
     }
 
-    /// R677: a Glitch swap moves the grace of the away account to the seat it plays now, restarted there, and
-    /// leaves the seat the present account plays now without one.
+    /// R677: a Glitch swap moves the away account's grace, restarted, to its new seat, and clears the other.
     #[test]
     fn r677_a_swap_moves_the_away_accounts_grace_to_the_seat_it_plays_now() {
         let mut table = holding("duel-swap", SWAP);
@@ -2540,11 +2130,7 @@ mod scripted {
         assert!(table.host.clocks().grace_deadline[away].is_some());
         table.sleep(SECOND);
         play(&mut table, SWAP, "swap");
-        assert_eq!(
-            table.host.game().seat_swaps,
-            Some(1),
-            "PREMISE: the seats swapped"
-        );
+        assert_eq!(table.host.game().seat_swaps, Some(1), "PREMISE: the seats swapped");
         let grace = table.host.clocks().grace_deadline;
         assert_eq!(grace[holder], Some(table.now + grace_ms()), "{grace:?}");
         assert_eq!(grace[away], None, "{grace:?}");
@@ -2560,36 +2146,23 @@ mod scripted {
         assert!(table.records.is_empty());
     }
 
-    /// R1253000, R112: a clock action whose `reduce` panics (the turn clock's timeout running a turn's end that
-    /// panics) ends the match as a ceiling draw, and an aim still held for the relay is never sent after it (R738).
+    /// R1253000, R112: a clock action whose `reduce` panics ends the match as a ceiling draw, and an aim held
+    /// for the relay is never sent after it (R738).
     #[test]
     fn r1253000_a_clock_action_that_panics_ends_the_match_as_a_ceiling_draw_and_relays_nothing_after() {
         let mut table = holding("duel-panics", PANICS_AT_TURN_END);
         let holder = play(&mut table, PANICS_AT_TURN_END, "field");
         let due = table.timer(TimerKey::Turn).expect("the turn clock runs");
-        let aim = |target: Option<AimEnd>| {
-            Some(Aim {
-                source: AimEnd::Hero { player: holder },
-                target,
-            })
-        };
+        let aim = |target: Option<AimEnd>| Some(Aim { source: AimEnd::Hero { player: holder }, target });
         table.sleep(due - table.now - AIM_RELAY_INTERVAL_MS / 2);
         table.feed(DuelEvent::Aim {
             home: holder,
-            aim: aim(Some(AimEnd::Hero {
-                player: holder.opponent(),
-            })),
+            aim: aim(Some(AimEnd::Hero { player: holder.opponent() })),
         });
         table.sleep(AIM_RELAY_INTERVAL_MS / 4);
-        table.feed(DuelEvent::Aim {
-            home: holder,
-            aim: aim(None),
-        });
+        table.feed(DuelEvent::Aim { home: holder, aim: aim(None) });
         let receiver = &table.sent[holder.opponent()];
-        let relayed = receiver
-            .iter()
-            .filter(|message| matches!(message, SeatMessage::Aim { .. }))
-            .count();
+        let relayed = receiver.iter().filter(|message| matches!(message, SeatMessage::Aim { .. })).count();
         table.sleep(AIM_RELAY_INTERVAL_MS);
         assert_eq!(table.ceiling_draws, 1);
         assert!(table.host.is_finished());
@@ -2600,8 +2173,8 @@ mod scripted {
         assert_eq!(after, relayed, "an aim was relayed after the draw");
     }
 
-    /// p1, a person on turn, with core-007 (a Discover, §10.6) to play and the panicking Field Spell in its
-    /// backrow; p2 is a person, or with `bot` a bot passing for one, so its persona watches p1 (R645).
+    /// p1, on turn, holds core-007 (a Discover, §10.6) and the panicking Field Spell in its backrow; p2 is a
+    /// person or, with `bot`, a bot passing for one whose persona watches p1 (R645).
     fn a_panicking_turn(seed: &str, bot: bool) -> Table {
         install();
         let built = jackioh_engine::testkit::scenario(json!({
@@ -2620,12 +2193,7 @@ mod scripted {
         if bot {
             setup.bots = PerPlayer::new(
                 None,
-                Some(BotSeat {
-                    strength: 2,
-                    speed: 1.0,
-                    persona: PersonaName::Balanced,
-                    hidden: true,
-                }),
+                Some(BotSeat { strength: 2, speed: 1.0, persona: PersonaName::Balanced, hidden: true }),
             );
         }
         let mut table = Table::new(setup);
@@ -2647,12 +2215,7 @@ mod scripted {
         let answer = table.act(P1, "play-007", play);
         assert!(matches!(answer, ActionAnswer::Ack { .. }), "{answer:?}");
         assert!(
-            table
-                .host
-                .game()
-                .pending
-                .as_ref()
-                .is_some_and(|pending| pending.player_id == P1),
+            table.host.game().pending.as_ref().is_some_and(|pending| pending.player_id == P1),
             "PREMISE: the Discover asks p1"
         );
     }
@@ -2666,43 +2229,31 @@ mod scripted {
             .collect()
     }
 
-    /// R1253000, R2739001: the turn clock's timeout answers p1's open Discover and runs the turn's end, which
-    /// panics: a ceiling draw, and the choice hover held for the relay is never sent after it (R738).
+    /// R1253000, R2739001: the turn clock's timeout answers p1's Discover and runs the panicking turn's end:
+    /// a ceiling draw, and the held choice hover is never sent (R738).
     #[test]
     fn r1253000_a_hover_held_for_the_relay_is_never_sent_after_the_ceiling_draw() {
         let mut table = a_panicking_turn("duel-panics-hover", false);
         let due = table.timer(TimerKey::Turn).expect("the turn clock runs");
         play_the_discover(&mut table);
         table.sleep(due - table.now - AIM_RELAY_INTERVAL_MS / 2);
-        table.feed(DuelEvent::Hover {
-            home: P1,
-            index: Some(0),
-        });
+        table.feed(DuelEvent::Hover { home: P1, index: Some(0) });
         table.sleep(AIM_RELAY_INTERVAL_MS / 4);
-        table.feed(DuelEvent::Hover {
-            home: P1,
-            index: Some(1),
-        });
+        table.feed(DuelEvent::Hover { home: P1, index: Some(1) });
         assert_eq!(hovers(&table.sent.p2), vec![Some(0)]);
         assert!(
-            table
-                .timer(TimerKey::Hover { player: P1 })
-                .is_some_and(|at| at > due),
+            table.timer(TimerKey::Hover { player: P1 }).is_some_and(|at| at > due),
             "PREMISE: the hover is held past the clock"
         );
         table.sleep(AIM_RELAY_INTERVAL_MS);
         assert_eq!(table.ceiling_draws, 1);
         assert!(table.host.is_finished());
-        assert_eq!(
-            hovers(&table.sent.p2),
-            vec![Some(0)],
-            "a hover was relayed after the draw"
-        );
+        assert_eq!(hovers(&table.sent.p2), vec![Some(0)], "a hover was relayed after the draw");
     }
 
-    /// R1253000, R645: a bot's reaction to the person's long turn never goes out after the ceiling draw. p1
-    /// plays the Discover just before the bot's first long-turn wait ends, which re-arms it past the turn
-    /// clock; twenty seeds hold the rule, as the persona reacts on some seed (R645).
+    /// R1253000, R645: a bot's reaction to a long turn never goes out after the ceiling draw. p1 plays the
+    /// Discover just before the first long-turn wait ends, re-arming it past the turn clock; twenty seeds
+    /// hold it, as the persona reacts on some.
     #[test]
     fn r1253000_a_long_turn_wait_left_running_earns_no_emote_after_the_ceiling_draw() {
         for k in 0..20 {
@@ -2724,12 +2275,7 @@ mod scripted {
             table.sleep(reacts_at - table.now + 10 * SECOND);
             assert_eq!(table.ceiling_draws, 1, "{seed}");
             assert!(table.host.is_finished(), "{seed}");
-            assert_eq!(
-                table.emotes.len(),
-                emotes,
-                "{seed}: {:?}",
-                &table.emotes[emotes..]
-            );
+            assert_eq!(table.emotes.len(), emotes, "{seed}: {:?}", &table.emotes[emotes..]);
         }
     }
 }
@@ -2740,8 +2286,8 @@ mod the_sequence {
 
     const COMPETITION: &str = "meditativeplus-020";
 
-    /// R1563006: the sequence clock's expiry answers Stop for the player whose question is open, and nothing for
-    /// the other.
+    /// R1563006: the sequence clock's expiry answers Stop for the open question's player, nothing for the
+    /// other.
     #[test]
     fn r1563006_a_sequence_expiry_answers_stop_for_the_question_holder_only() {
         jackioh_cards::register_all();
@@ -2766,18 +2312,8 @@ mod the_sequence {
         assert!(matches!(answer, ActionAnswer::Ack { .. }), "{answer:?}");
         let stop =
             jackioh_engine::prompts::stop_answer(table.host.game()).expect("PREMISE: a question is open");
-        assert_eq!(
-            table
-                .host
-                .server_actions_for(ClockExpiry::Sequence { player: P1 }),
-            vec![(P1, stop)]
-        );
-        assert!(
-            table
-                .host
-                .server_actions_for(ClockExpiry::Sequence { player: P2 })
-                .is_empty()
-        );
+        assert_eq!(table.host.server_actions_for(ClockExpiry::Sequence { player: P1 }), vec![(P1, stop)]);
+        assert!(table.host.server_actions_for(ClockExpiry::Sequence { player: P2 }).is_empty());
     }
 }
 
@@ -2845,32 +2381,16 @@ mod the_kept_views {
         let mut table = begun("kept-4", &[P1, P2]);
         end_turn(&mut table, "end-1");
         let before = table.host.views_built();
-        let aim = Aim {
-            source: AimEnd::Hero { player: P1 },
-            target: Some(AimEnd::Hero { player: P2 }),
-        };
-        table.feed(DuelEvent::Aim {
-            home: P1,
-            aim: Some(aim),
-        });
+        let aim = Aim { source: AimEnd::Hero { player: P1 }, target: Some(AimEnd::Hero { player: P2 }) };
+        table.feed(DuelEvent::Aim { home: P1, aim: Some(aim) });
         table.sleep(AIM_RELAY_INTERVAL_MS);
         table.feed(DuelEvent::Aim { home: P1, aim: None });
-        table.feed(DuelEvent::Hover {
-            home: P1,
-            index: Some(0),
-        });
+        table.feed(DuelEvent::Hover { home: P1, index: Some(0) });
         table.sleep(AIM_RELAY_INTERVAL_MS);
-        table.feed(DuelEvent::Hover {
-            home: P1,
-            index: None,
-        });
+        table.feed(DuelEvent::Hover { home: P1, index: None });
         assert_eq!(table.host.views_built(), before);
         assert!(
-            table
-                .sent
-                .p2
-                .iter()
-                .any(|message| matches!(message, SeatMessage::Aim { .. })),
+            table.sent.p2.iter().any(|message| matches!(message, SeatMessage::Aim { .. })),
             "the aim was relayed"
         );
         end_turn(&mut table, "end-2");
@@ -2883,10 +2403,7 @@ mod the_kept_views {
         end_turn(&mut table, "end-1");
         let aim = |target| DuelEvent::Aim {
             home: P1,
-            aim: Some(Aim {
-                source: AimEnd::Hero { player: P1 },
-                target,
-            }),
+            aim: Some(Aim { source: AimEnd::Hero { player: P1 }, target }),
         };
         let before = table.host.views_built();
         table.feed(aim(Some(AimEnd::Hero { player: P2 })));
@@ -2915,9 +2432,7 @@ mod the_kept_views {
         let mut original = table.host.clone();
         let mut theirs = resumed.step(event.clone(), table.now);
         let mut ours = original.step(event, table.now);
-        let written = DuelEvent::Logged {
-            outcome: LogOutcome::Written,
-        };
+        let written = DuelEvent::Logged { outcome: LogOutcome::Written };
         theirs.extend(resumed.step(written.clone(), table.now));
         ours.extend(original.step(written, table.now));
         assert_eq!(theirs, ours);
@@ -2929,14 +2444,14 @@ mod the_kept_views {
     }
 }
 
-/// R5710000: the seat not on turn is never asked: on a board that asked p2 four questions in a row on p1's
-/// turn (#4848), the host has nothing for p2 to answer and no prompt clock to run (§9.5, R79).
+/// R5710000: the seat not on turn is never asked: on a board that asked p2 four questions on p1's turn
+/// (#4848), p2 has nothing to answer and no prompt clock runs (§9.5, R79).
 mod the_seat_not_on_turn {
     use super::*;
     use jackioh_engine::testkit::{cursor_where, json, scenario};
 
-    /// S #22 Gatinsir, a Trap: "30% chance to reveal when an enemy Unit attacks: Summon 2 Warp Disruptors, then 2
-    /// Phalanxes. The attack goes on." Each Phalanx it summons runs its Cry for Gatinsir's controller (R2176000).
+    /// S #22 Gatinsir, a Trap: on an enemy attack, 30%: Summon 2 Warp Disruptors, then 2 Phalanxes, whose
+    /// Cries run for Gatinsir's controller (R2176000).
     const GATINSIR: &str = "stinkyscape-022";
     /// S #82 Phalanx: "Cry: Discover 2 Rare Weapons and Equip them into this", two Discovers in turn.
     const PHALANX: &str = "stinkyscape-082";
@@ -2984,15 +2499,12 @@ mod the_seat_not_on_turn {
             // Its Weapons fuse into it (R77), so the Phalanx's definition is named inside the fused one.
             .filter(|card| card.def_id.contains(PHALANX))
             .count();
-        assert_eq!(
-            phalanxes, 2,
-            "PREMISE: Gatinsir revealed and summoned its Phalanxes"
-        );
+        assert_eq!(phalanxes, 2, "PREMISE: Gatinsir revealed and summoned its Phalanxes");
         table
     }
 
-    /// SPEC §9.5, R79: the turn clock pauses only while a prompt is open for the seat not on turn. Gatinsir's
-    /// Phalanxes' Discovers are answered at random inside p1's attack (R5710000), so p2 is asked nothing.
+    /// SPEC §9.5, R79: the turn clock pauses only for a prompt open for the seat not on turn; the Phalanxes'
+    /// Discovers are answered at random inside the attack (R5710000).
     #[test]
     fn r5710000_a_trap_that_once_asked_the_seat_not_on_turn_four_questions_leaves_it_nothing_to_answer() {
         let table = gatinsir_revealed();
@@ -3003,10 +2515,7 @@ mod the_seat_not_on_turn {
         assert_eq!(table.host.clocks().prompt_deadline, None);
         assert!(table.timer(TimerKey::Turn).is_some(), "p1's turn clock runs");
         assert_eq!(
-            table
-                .log
-                .last()
-                .map(|(_, action)| (action.player_id, action.body.action_type())),
+            table.log.last().map(|(_, action)| (action.player_id, action.body.action_type())),
             Some((P1, ActionType::Attack)),
             "p2 logged no answer and no timeout: {:?}",
             table.nonces()

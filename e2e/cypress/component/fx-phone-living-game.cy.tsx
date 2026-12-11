@@ -1,13 +1,9 @@
-// R3351000: the living game on a phone (issue #3351, part of #3330). A full-board scenario at phone
-// size: five art-first Units (two Legendary and one Mythic among them) with tile auras, an Anomaly's
-// backdrop, a launched Starship and a hand of ten with one tilted, played at 390x844, 360x780 and
-// 844x390 (a phone on its side) under 4x CPU throttling. Through it play a Mythic takeover, a
-// Starship launch and broadside, a Drone Battleship arrival, a Terminus set piece, a hand-to-tile
-// flight and a riffle, each moment's beats mounting, with frame times sampled throughout and logged
-// against the one shared budget: the mean frame within FX_PHONE_FRAME_BUDGET_MS and the worst within
-// FX_PHONE_FRAME_WORST_MS. R3744000: this spec runs React's development build, so it reports those
-// numbers and never fails on them. A forced shed sheds motes first and a set piece's beats never.
-// Each retry plays events of its own (#3633, #3744): the runner plays only events it has not seen.
+// R3351000: the living game on a phone (#3351, part of #3330): a full board (five art-first Units with tile auras,
+// an Anomaly's backdrop, a launched Starship, a hand of ten with one tilted) at 390x844, 360x780 and 844x390 under 4x
+// CPU throttling, playing a Mythic takeover, a Starship launch and broadside, a Drone Battleship arrival, a Terminus
+// set piece, a hand-to-tile flight and a riffle, with frame times logged against FX_PHONE_FRAME_BUDGET_MS (mean) and
+// FX_PHONE_FRAME_WORST_MS (worst). R3744000: it runs React's development build, so it reports and never fails on
+// them. A forced shed sheds motes first and set-piece beats never. Each retry plays its own events (#3633, #3744).
 // Run: E2E_COMPONENT_PORT=5283 pnpm --dir e2e test:component --spec cypress/component/fx-phone-living-game.cy.tsx
 
 import { CATALOG } from "@jackioh/cards";
@@ -92,16 +88,11 @@ function summary(label: string, deltas: readonly number[]): { meanMs: number; wo
 }
 
 /**
- * R3744000 (amending R3351000): a moment's frame times are logged against the shared budget, its
- * mean frame against FX_PHONE_FRAME_BUDGET_MS and its worst single frame against
- * FX_PHONE_FRAME_WORST_MS, and never judged. The component server runs React's development build,
- * whose commits of a new view under 4x throttling take 350–580 ms (#3633), past the worst frame
- * alone, so the numbers are what #3604's work is measured by, and the spec fails only when a
- * moment's beats do not mount or its window starves. `scene` plays the moment, its beats mounting,
- * and returns a sample of it; a replay first rerenders the plain board, since the runner only plays
- * events it has not seen. A starved window, MIN_FRAMES or fewer (a moment's first play pays its
- * one-time costs, an image's decode among them), is played again, and the last of FRAME_ATTEMPTS
- * plays must sample more. Each sample is logged, as the report cites them.
+ * R3744000 (amending R3351000): frame times are logged against the budget and never judged, since React's
+ * development build commits a new view in 350–580 ms under 4x throttling (#3633). The spec fails only when a
+ * moment's beats do not mount or its window starves: a window of MIN_FRAMES or fewer is played again, and the last
+ * of FRAME_ATTEMPTS must sample more. A replay first rerenders the plain board, since the runner only plays events
+ * it has not seen.
  */
 function samplesMoment(label: string, scene: (attempt: number) => Cypress.Chainable<number[]>, attempt = 1): void {
   scene(attempt).then((deltas) => {
@@ -313,10 +304,8 @@ describe("R3351000 R3744000 the living game on a phone", () => {
       cy.get("[data-animating]", { timeout: 10_000 }).should("not.exist");
 
       /**
-       * Plays the moment's events over `shown` and samples its flight. A retry resets the board
-       * first, since the runner only plays events it has not seen: replaying the same events over
-       * the same board would sample an idle board and pass for nothing. `events` may name each
-       * attempt's own (the takeover's, the broadside's, the flight's and the riffle's, below).
+       * Plays the moment's events over `shown` and samples its flight. A retry resets the board first, or it would
+       * sample an idle board; `events` may name each attempt's own.
        */
       const moment = (label: string, shown: PlayerView, events: GameEvent[] | ((attempt: number) => GameEvent[]), flight: () => void): void => {
         samplesMoment(label, (attempt) => {
@@ -354,9 +343,7 @@ describe("R3351000 R3744000 the living game on a phone", () => {
         cy.get(`${FX_DOM} [data-fx="rift"]`).should("exist");
       });
 
-      // #3633: each attempt plays a Mythic of its own, as the forced shed's second takeover below does:
-      // the same card's takeover replayed over the plain board played no set piece (at 844x390 its
-      // second attempt never saw `data-takeover`).
+      // #3633: each attempt plays its own Mythic: a replayed takeover played no set piece.
       moment("Mythic takeover", dormant, (attempt) => {
         const instanceId = attempt === 1 ? "fx-yile" : `fx-yile-${String(attempt)}`;
         return [
@@ -443,10 +430,8 @@ describe("R3351000 R3744000 the living game on a phone", () => {
   }
 
   it("R3351000 a forced shed sheds motes first and a set piece's beats never", () => {
-    // The trip from slow windows to these same stages is the director's unit-pinned half (R5390000 puts the
-    // looping decorations' two stages ahead of these, loopBudget.test.tsx's); here the
-    // stages are forced through the store the director publishes, so the living board's shedding
-    // reads deterministically: unthrottled, one viewport.
+    // The director's unit tests pin the trip from slow windows to these stages (R5390000, loopBudget.test.tsx); here
+    // the stages are forced through its store, unthrottled, at one viewport.
     cy.viewport(390, 844);
     const living = livingBoard(1);
     const { play } = mountLiving(living);

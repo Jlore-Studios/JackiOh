@@ -102,6 +102,7 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual(out["web_unit_shards"], [1, 2, 3, 4, 5, 6])
         self.assertEqual(out["e2e_smoke_shards"], [1, 2, 3])
         self.assertEqual(out["fuzz_slice_shards"], [1, 2, 3, 4])
+        self.assertEqual(out["probe_cards_shards"], [1, 2])
         parts = {part["name"]: part for build in out["rust_test_build"] for part in build["parts"]}
         self.assertEqual(sorted(parts), sorted(PARTS))
         for n, name in enumerate(["rules", "rules_2", "rules_3"]):
@@ -305,9 +306,10 @@ class MatrixTests(unittest.TestCase):
         self.repo.edit(matrix.COUNTS, "unit = 6", "unit = 5")
         self.repo.edit(matrix.COUNTS, "smoke = 3", "smoke = 5")
         self.repo.edit(matrix.COUNTS, "slice = 4", "slice = 2")
+        self.repo.edit(matrix.COUNTS, "cards = 2", "cards = 3")
         out = self.repo.outputs()
-        self.assertEqual((out["web_unit_shards"], out["e2e_smoke_shards"], out["fuzz_slice_shards"]),
-                         ([1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2]))
+        self.assertEqual((out["web_unit_shards"], out["e2e_smoke_shards"], out["fuzz_slice_shards"],
+                          out["probe_cards_shards"]), ([1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2], [1, 2, 3]))
 
     def test_it_refuses_what_could_hide_a_job_or_flood_the_runners(self):
         for old, new, says in [
@@ -394,7 +396,8 @@ class ShardTests(unittest.TestCase):
         run = subprocess.run([sys.executable, str(SCRIPT), "matrix"], text=True, capture_output=True, check=True)
         self.assertEqual([line.split("=", 1)[0] for line in run.stdout.splitlines()],
                          ["rust_test_build", "rust_test", "rust_build_binaries", "web_left_out", "db_suites",
-                          "daily_tests_parts", "web_unit_shards", "e2e_smoke_shards", "fuzz_slice_shards"])
+                          "daily_tests_parts", "web_unit_shards", "e2e_smoke_shards", "fuzz_slice_shards",
+                          "probe_cards_shards"])
         self.assertIn("rust (build tests engine)", run.stderr)
         self.assertIn("rust (test tools, wasm 4/4)", run.stderr)
 
@@ -627,6 +630,10 @@ class JobsTests(unittest.TestCase):
                                                                     "daily_tests_others": "false"}))
         self.assertEqual(matrix.expected_jobs(self.lines(daily_tests="true", daily_tests_parts=tools), "pull_request"),
                          full + 1)
+        # The pool probe's cards leg in its shards, on a pull request alone (#6114).
+        probe = self.lines(pool_probe="true")
+        self.assertEqual(matrix.expected_jobs(probe, "pull_request"), full + 2)
+        self.assertEqual(matrix.expected_jobs(probe, "merge_group"), matrix.expected_jobs(self.lines(), "merge_group"))
 
     def test_the_command_reads_the_lines_and_prints_one_output(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -664,7 +671,8 @@ class WorkflowTests(unittest.TestCase):
     def test_ci_yml_reads_every_output_and_names_no_group_itself(self):
         text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         for output in ("rust_test_build", "rust_test", "rust_build_binaries", "web_left_out", "db_suites",
-                       "daily_tests_parts", "web_unit_shards", "e2e_smoke_shards", "fuzz_slice_shards"):
+                       "daily_tests_parts", "web_unit_shards", "e2e_smoke_shards", "fuzz_slice_shards",
+                       "probe_cards_shards"):
             self.assertIn(f"${{{{ steps.matrix.outputs.{output} }}}}", text)
             self.assertIn(f"needs.changes.outputs.{output}", text)
         self.assertNotIn("- group: ", text)

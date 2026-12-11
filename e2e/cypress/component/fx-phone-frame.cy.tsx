@@ -1,27 +1,14 @@
-// R2803000: the audit's phone frame-time spec. At the phone particle cap with a phone viewport,
-// every scene holds its mean frame time within FX_PHONE_FRAME_BUDGET_MS: the cap check, Twisting
-// Nether (scaled back for the budget: fewer pull/implode particles, a softer shake, and a smaller
-// vortex spiral with its mask retuned to the same visible arms), the Starship launch (R3334001: its
-// cinematic), the Drone Battleship's arrival (R3336000), a Mythic takeover (fewer Mythic-burst particles, a
-// softer shake, and takeover rays trimmed to the same visible disc), a board with 4 auras, and R3337003's
-// Anomaly cast (its rift, flare, title card and landing). R3332001: Felinor Fiender's signature, the first,
-// over the gallery's board with its three Felinors. R3389001: Classic's two heaviest signatures, In Too Deep's
-// (its own abyss takeover) and BOOM! Big Max's. R3402001: the heaviest of Core's other signatures, each a
-// Mythic takeover with its own art (R3402000): My Pawn's and Craft a Card's, which plan the most particles of
-// the ten (its strings and its forge), and Heroic Power's, whose rotunda draws the most shapes. R3338000:
-// Ceaseless Void's fold and Dice of Doom's 67.
-// R3340000: a board of six moving faces (every Mythic's art moves on the board, in the six motion slots).
-// R3344001: a hand with one face tilted under a pointer that keeps moving over it, its planes parallaxing
-// under its glare; R3350000: the face a Mythic's, its diorama's slices parallaxing and looping, and a Mythic takeover
-// flying through its diorama's slices. R3334002: a launched Starship's broadside of eight guns, at the slowest effects speed.
-// R3400001: Goetzmann Game Design's and Bob's Plan's signatures, the two heaviest of Meditative+'s and Training
-// Grounds', their takeovers drawing full-screen art. R3395000: Imitated Instrumentality's and Flak mk5's, the two
-// heaviest of Stinkyscape 001 to 090's, the MAGI landing with their own entrances under the boots (R3407000)
-// and Flak mk5's wave blooming over every enemy Unit.
-// R3407000: xxFreshJack's and Alteran Reach's, the two heaviest of Stinkyscape part two's, their takeovers
-// drawing their cards' own pictures full screen. R3405001: Keymaster Keenus's and Jlockeed's Headquarters',
-// the two heaviest of Meditative's, the second over its own takeover's art.
-// R3399000: Classic+'s two heaviest signatures (`PHONE_HEAVIEST_SIGNATURES`).
+// R2803000: at the phone particle cap in a phone viewport, every scene holds its mean frame time within
+// FX_PHONE_FRAME_BUDGET_MS. The scenes, each the heaviest of its kind:
+//   the cap check; Twisting Nether (scaled back for the budget); the Starship launch (R3334001) and its broadside of
+//   eight guns at the slowest effects speed (R3334002); the Drone Battleship's arrival (R3336000); a Mythic takeover;
+//   a board of 4 auras; the Anomaly cast (R3337003); Ceaseless Void and Dice of Doom's 67 (R3338000);
+//   six moving faces (R3340000); a hand with a tilted face under a moving pointer (R3344001), a Mythic's diorama
+//   among them (R3350000);
+//   signatures: Felinor Fiender (R3332001); In Too Deep and BOOM! Big Max (R3389001); My Pawn, Craft a Card and
+//   Heroic Power (R3402001, R3402000); Goetzmann Game Design and Bob's Plan (R3400001); Imitated Instrumentality and
+//   Flak mk5 (R3395000, R3407000); xxFreshJack and Alteran Reach (R3407000); Keymaster Keenus and Jlockeed's
+//   Headquarters (R3405001); Classic+'s two heaviest (R3399000, `PHONE_HEAVIEST_SIGNATURES`).
 // Run: E2E_COMPONENT_PORT=5281 pnpm --dir e2e test:component --spec cypress/component/fx-phone-frame.cy.tsx
 
 import { CATALOG } from "@jackioh/cards";
@@ -107,11 +94,8 @@ function summary(label: string, deltas: readonly number[]): { meanMs: number; li
 
 /**
  * R2803000: a scene holds its budget when its mean frame time is within FX_PHONE_FRAME_BUDGET_MS in any of
- * FRAME_ATTEMPTS fresh mounts. `scene` mounts the scene, waits for it to be in flight and returns a sample of it.
- * A frame time is a measurement a loaded runner inflates (a neighbour's burst, a stalled page: measured at a
- * mean of 73 ms with one 2,029 ms frame among 43, and at 75 ms with p50 43 ms, where the same scene runs at
- * about 17 ms alone), and noise only ever adds time, so the lowest of a few windows is the scene's own cost; a
- * scene that really breaks the budget breaks it in every window. Each sample is logged, as the report cites them.
+ * FRAME_ATTEMPTS fresh mounts. A loaded runner only ever adds time, so the lowest window is the scene's own cost; a
+ * scene really over budget is over in every window. Each sample is logged.
  */
 function holdsBudget(label: string, scene: () => Cypress.Chainable<number[]>, attempt = 1): void {
   scene().then((deltas) => {
@@ -347,9 +331,8 @@ describe("R2803000 the phone scenes hold the frame budget", () => {
     cy.get("[data-animating]", { timeout: 10_000 }).should("not.exist");
   });
 
-  // R3395000: Stinkyscape 001 to 090's two heaviest by burst particles (fx/cards/stinkyscape/signatures.test.ts
-  // HEAVIEST): Imitated Instrumentality's cast, each MAGI landing with its own entrance under its boot
-  // (R3407000), and Flak mk5's Activate sweeping every enemy Unit. Neither takes over the board.
+  // R3395000: Stinkyscape 001 to 090's two heaviest (signatures.test.ts HEAVIEST): Imitated Instrumentality's cast,
+  // each MAGI landing with its entrance (R3407000), and Flak mk5's sweep. Neither takes over the board.
   for (const [defId, name] of [
     ["stinkyscape-018", "Imitated Instrumentality"],
     ["stinkyscape-061", "Flak mk5"],
@@ -561,10 +544,9 @@ describe("R2803000 the phone scenes hold the frame budget", () => {
 
   it("R3344001 R3350000 a hand with one turning diorama holds the phone frame budget", () => {
     cy.viewport(PHONE.width, PHONE.height);
-    // A Mythic leads the hand, so its face has depth; the pointer circles over it for the whole sample, so the face
-    // tilts, its diorama's slices shift (R3350000: in place of the four planes, their loops running in its slot) and its
-    // glare moves on every frame. R3343001: a Mythic's Default is its Full art, which has depth; a Legendary's is Extended
-    // art, which keeps to one picture (R3344000), and this scene wears no picks.
+    // The pointer circles over the leading Mythic for the whole sample, so its diorama's slices shift (R3350000) and
+    // its glare moves every frame. R3343001: a Mythic's Default is Full art, which has depth; a Legendary's Extended
+    // art keeps one picture (R3344000). No picks are worn.
     const TILTED = "hand-card-fx-tilt";
     const view = fullBoardView();
     const hand = [

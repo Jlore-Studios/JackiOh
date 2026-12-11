@@ -216,7 +216,6 @@ mod r5865020_heroic {
         assert_eq!(mana(&s), MANA - MIGHTY_PRICE);
     }
 
-    /// R5865020: a choice that does not match its price is refused.
     #[test]
     fn r5865020_a_choice_not_matching_its_price_is_refused() {
         let mut s = board("vg-heroic", json!([HERO]));

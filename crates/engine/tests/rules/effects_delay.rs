@@ -15,20 +15,8 @@ use jackioh_engine::{
 };
 
 use super::fixtures::combat::indestructible;
-use super::fixtures::harness::{Bench, events_of_type, ids_of, in_hand, new_game, put_at, slot};
+use super::fixtures::harness::{Bench, events_of_type, ids_of, in_hand, new_game, put_at, put_radiant, slot};
 use crate::rules::fixtures::harness::{act, act_ok, json_of, matches_object};
-
-fn put_radiant(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
-    let player = at.player;
-    let mut card = new_instance(state, def_id, player, Zone::Hand { player });
-    card.radiant = true;
-    let id = card.id.clone();
-    assert!(
-        place_on_field(state, &mut card, at, Default::default()),
-        "could not place {def_id}"
-    );
-    find_instance(state, &id).cloned().expect("the placed card")
-}
 
 // Fixture cards, indexed above 1500.
 

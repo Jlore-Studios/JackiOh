@@ -7,22 +7,7 @@ use jackioh_engine::effects::{change_max_mana, destroy_all};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{new_game, put_at, run_effect, setup_catalog, slot};
-
-fn table(cards: Vec<(&str, i32, i32)>) -> WinRateTable {
-    WinRateTable {
-        patch: "v0.3.X".to_string(),
-        source: WinRateSource::Provisional,
-        cards: cards
-            .into_iter()
-            .map(|(id, wins, games)| WinRateRow {
-                id: id.to_string(),
-                wins,
-                games,
-            })
-            .collect(),
-    }
-}
+use crate::rules::fixtures::harness::{new_game, put_at, run_effect, setup_catalog, slot, table};
 
 /// A past `fx-1` with `attack`/`health` doubled on each face, oldest first.
 fn past_fx_1(version: &str, attack: i32) -> CardDef {

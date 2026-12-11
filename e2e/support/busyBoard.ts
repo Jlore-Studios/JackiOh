@@ -1,9 +1,7 @@
-// The busy-board fixture (issue #3605; SPEC §2's lane, backrow and hand caps, §3–§4's units,
-// §6's keywords): both sides at the lane cap with looping keyword treatments, Mythic and
-// Legendary animated faces (#3386), face-down backrow traps and a full hand of playable cards.
-// Parts 2–6 of #3604 quote this setup; it holds no probe logic. Every precondition asserts loudly,
-// so a catalog change that moves a cost, a keyword or a name fails here, in setup, never in a
-// measurement. Card facts (costs, keywords, names) are read off the catalog, never restated.
+// The busy-board fixture (#3605; SPEC §2's caps, §3–§4's units, §6's keywords): both sides at the lane cap with
+// looping keyword treatments, animated Mythic and Legendary faces (#3386), face-down traps and a full hand. Parts 2–6
+// of #3604 use it. Every precondition asserts, so a catalog change fails here in setup, never in a measurement, and
+// card facts are read off the catalog.
 
 import catalogJson from "../../crates/cards/catalog.json";
 import type { KeywordKind } from "@jackioh/shared";
@@ -14,9 +12,8 @@ import { cardId, handCountId, handRegionId, ts, zoneId } from "./testids.ts";
 import type { ActionInput, GameStateLike, Lane, PlayerId } from "./types.ts";
 
 /**
- * Issue #3605: the probe's seed (BUILD M8: every spec sets a seed). The first seed whose
- * shuffle deals every setup card in time: the mulligan keeps the ten wanted cards, both sides
- * play out by player-turn 4, and both hands refill to HAND_CAP by player-turn 7.
+ * #3605: the probe's seed (BUILD M8), the first that deals every setup card in time: the mulligan keeps the ten,
+ * both sides play out by player-turn 4 and refill to HAND_CAP by player-turn 7.
  */
 export const BUSY_BOARD_SEED = seedFor("50-busy-board-50");
 
@@ -54,11 +51,8 @@ export const BUSY_BOARD_UNITS_B: readonly BusyBoardUnit[] = [
 export const BUSY_BOARD_MYTHIC_ANCHOR = "stinkyscape-006";
 
 /**
- * The trap pool each side sets two of: My Pawn, Pocket Peptides, Explosive Runes, Prepare For
- * Liftoff, Traitorous Blood. None fires on a Unit play (lethal attack, own-unit combat death,
- * hero attack, Starship death, adjacent attack; §5.1), so unlike Shadowstep or Crop Dusting the
- * set traps survive the setup's own unit plays still to come. The first pool trap in hand takes
- * backrow lane 1, the second lane 2, so whichever two arrive first is the worst case either way.
+ * The trap pool each side sets two of. None fires on a Unit play (§5.1), so the set traps survive the setup's own
+ * plays; the first two in hand take backrow lanes 1 and 2.
  */
 export const BUSY_BOARD_TRAP_POOL: readonly string[] = [
   "core-096",
@@ -205,12 +199,8 @@ function setupTurn(player: PlayerId, units: readonly BusyBoardUnit[]): void {
     .then((plays) => {
       for (const play of plays) {
         cy.dispatchAction(play);
-        // The dispatch reaches the engine synchronously while the client renders it
-        // behind a queue of full-board renders; ending the turn while that queue is
-        // still draining races the End-turn control's legality on a loaded machine, so
-        // each play waits its own card into its zone first (issue #3605). A set trap is
-        // re-issued a fresh instance id as the hand card is consumed, so its wait reads
-        // the new id back off state instead of the played one.
+        // Each play waits for its card in its zone before the turn ends, or End turn's legality races the client's
+        // render queue on a loaded machine (#3605). A set trap gets a fresh instance id, read back off state.
         if (play.type === "play" && play.zone !== undefined) {
           const lane = play.zone.lane as Lane;
           if (play.zone.row === "backrow") {
@@ -286,18 +276,13 @@ function assertBusyBoard(): void {
 }
 
 /**
- * Build the worst case both sides share: five looping units and two set traps a side over the
- * first two turns, measuring at player-turn 7 with p1 to move. Turns 5–7 play nothing: each
- * side's start-of-turn draw refills its hand to HAND_CAP after its last setup play (p1 spends
- * player-turns 1 and 3, p2 player-turns 2 and 4), and nothing triggers on an empty turn, so the
- * board stands exactly as built. Setup only: `dispatchAction` reaches the precondition, never
- * exercises the behavior under test.
+ * The shared worst case: five looping units and two set traps a side over the first two turns, measured at
+ * player-turn 7 with p1 to move. Turns 5–7 play nothing, so draws refill both hands to HAND_CAP and the board stands
+ * as built. Setup only: `dispatchAction` reaches the precondition.
  */
 export function setupBusyBoard(): void {
   cy.seedGame({ seed: BUSY_BOARD_SEED, a: BUSY_BOARD_DECK_A, b: BUSY_BOARD_DECK_B, mulligan: "manual" });
-  // The setup mulligan keeps what the board needs and redraws the rest, so the two setup turns
-  // start from a hand already holding most of it. Answering a mulligan is setup, not the
-  // behavior under test, and `dispatchAction` reaches it the same way the picker would.
+  // The setup mulligan keeps what the board needs; answering it is setup, reached the way the picker would.
   for (const [player, units] of [
     ["p1", BUSY_BOARD_UNITS_A],
     ["p2", BUSY_BOARD_UNITS_B],

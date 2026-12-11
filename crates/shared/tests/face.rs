@@ -46,9 +46,7 @@ fn in_play(id: &str, radiant: bool, locale: Locale, extra: Value) -> FaceModel {
             source[key] = value.clone();
         }
     }
-    face_of(call(
-        json!({ "call": "card", "locale": locale_name(locale), "source": source }),
-    ))
+    face_of(call(json!({ "call": "card", "locale": locale_name(locale), "source": source })))
 }
 
 fn words(spans: &[Span]) -> String {
@@ -78,10 +76,7 @@ fn marked(spans: &[Span]) -> Vec<String> {
 #[test]
 fn a_unit_as_printed_has_its_name_type_stats_keywords_and_text() {
     let face = printed("core-020", false, Locale::En);
-    assert_eq!(
-        (face.name.as_str(), face.type_line.as_str(), face.known),
-        ("Pointmaster", "Unit", true)
-    );
+    assert_eq!((face.name.as_str(), face.type_line.as_str(), face.known), ("Pointmaster", "Unit", true));
     assert_eq!(face.text.full, "Rush, First Strike");
     let terms: Vec<&str> = flatten(&face.text.spans)
         .into_iter()
@@ -101,13 +96,7 @@ fn a_radiant_face_marks_what_the_base_face_lacks() {
     let face = printed("core-011", true, Locale::En);
     assert_eq!(face.text.full, "Charge, First Strike");
     assert_eq!(marked(&face.text.spans), vec!["Charge"]);
-    assert_eq!(
-        face.stats
-            .expect("stats")
-            .grew
-            .map(|grew| (grew.attack, grew.health)),
-        Some((true, true))
-    );
+    assert_eq!(face.stats.expect("stats").grew.map(|grew| (grew.attack, grew.health)), Some((true, true)));
 }
 
 #[test]
@@ -121,18 +110,10 @@ fn every_catalog_card_has_a_face_in_both_locales_whose_spans_say_its_text() {
         for radiant in [false, true] {
             for locale in [Locale::En, Locale::ZhCn] {
                 let face = printed(id, radiant, locale);
-                assert_eq!(
-                    words(&face.text.spans),
-                    face.text.full,
-                    "{id} {radiant} {locale:?}"
-                );
+                assert_eq!(words(&face.text.spans), face.text.full, "{id} {radiant} {locale:?}");
                 assert!(face.known && !face.name.is_empty(), "{id}");
                 if locale == Locale::En {
-                    let written = if radiant {
-                        &def.radiant.text
-                    } else {
-                        &def.base.text
-                    };
+                    let written = if radiant { &def.radiant.text } else { &def.base.text };
                     let filled = jackioh_engine::wire::fill_params(
                         def,
                         if radiant {
@@ -157,15 +138,9 @@ fn a_reader_of_chinese_reads_every_card_from_the_chinese_table() {
     assert_eq!(face.chinese, Some(true));
     assert_eq!(face.english_name.as_deref(), Some("Big D-fender"));
     assert_eq!(face.type_line, "单位");
+    assert_eq!(face.english_text.as_deref(), Some("Aura: Your Units in Defense Position have +2 Armor."));
     assert_eq!(
-        face.english_text.as_deref(),
-        Some("Aura: Your Units in Defense Position have +2 Armor.")
-    );
-    assert_eq!(
-        face.glossary
-            .iter()
-            .map(|entry| entry.id.as_str())
-            .collect::<Vec<_>>(),
+        face.glossary.iter().map(|entry| entry.id.as_str()).collect::<Vec<_>>(),
         vec!["Aura", "Armor"]
     );
     assert_eq!(face.glossary[0].label, "光环");
@@ -176,12 +151,8 @@ fn a_card_the_view_flags_chinese_is_chinese_for_a_reader_of_english() {
     let face = in_play("core-001", false, Locale::En, json!({ "chinese": true }));
     assert_eq!(face.name, "大D守卫");
     assert_eq!(face.flagged, Some(true));
-    let vanilla = in_play(
-        "core-001",
-        false,
-        Locale::En,
-        json!({ "chinese": true, "inPlay": { "vanilla": true } }),
-    );
+    let vanilla =
+        in_play("core-001", false, Locale::En, json!({ "chinese": true, "inPlay": { "vanilla": true } }));
     assert_eq!(vanilla.text.full, "Vanilla: its text is gone");
 }
 
@@ -202,36 +173,23 @@ fn a_card_nobody_can_name_is_drawn_by_its_id() {
     let face = printed("core-999", false, Locale::En);
     assert!(!face.known);
     assert_eq!(
-        (
-            face.name.as_str(),
-            face.cost.text.as_str(),
-            face.rarity,
-            face.index
-        ),
+        (face.name.as_str(), face.cost.text.as_str(), face.rarity, face.index),
         ("core-999", "?", None, None)
     );
 }
 
 #[test]
 fn a_heroic_power_prints_only_the_power_it_rolled() {
-    let face = in_play(
-        "core-098",
-        false,
-        Locale::En,
-        json!({ "inPlay": { "power": { "name": "recruit" } } }),
-    );
+    let face =
+        in_play("core-098", false, Locale::En, json!({ "inPlay": { "power": { "name": "recruit" } } }));
     assert_eq!(
         face.text.full,
         // R3551002: Expedition Map costs (2) since S01, (1) less than its old (3).
         "Indestructible\nExpedition Map\nActivate: Spend (2): Recruit a permanent."
     );
     assert!(face.printed.is_some(), "the collection's text is shown beside it");
-    let radiant = in_play(
-        "core-098",
-        true,
-        Locale::En,
-        json!({ "inPlay": { "power": { "name": "recruit" } } }),
-    );
+    let radiant =
+        in_play("core-098", true, Locale::En, json!({ "inPlay": { "power": { "name": "recruit" } } }));
     assert_eq!(marked(&radiant.text.spans), vec!["Make it Radiant"]);
 }
 
@@ -241,10 +199,7 @@ fn call_to_chaos_reads_question_marks_in_play_and_keeps_its_text_in_the_collecti
     assert_eq!(hidden.text.full, "???");
     assert!(hidden.printed.is_none());
     assert_ne!(printed("core-095", false, Locale::En).text.full, "???");
-    assert_eq!(
-        in_play("classicplus-073", true, Locale::En, json!({})).text.full,
-        "!!!"
-    );
+    assert_eq!(in_play("classicplus-073", true, Locale::En, json!({})).text.full, "!!!");
 }
 
 #[test]
@@ -259,14 +214,7 @@ fn a_vanilla_unit_says_its_text_is_gone_and_prints_its_keywords_as_gained() {
     assert!(face.vanilla);
     assert_eq!(face.gained_line.full, "First Strike");
     assert_eq!(
-        in_play(
-            "core-020",
-            false,
-            Locale::ZhCn,
-            json!({ "inPlay": { "vanilla": true } })
-        )
-        .text
-        .full,
+        in_play("core-020", false, Locale::ZhCn, json!({ "inPlay": { "vanilla": true } })).text.full,
         "白板化：它的文字已消失"
     );
 }
@@ -287,10 +235,8 @@ fn a_number_the_view_moved_is_a_span_that_says_which_way() {
         Locale::En,
         json!({ "inPlay": { "params": { param.key.clone(): param.base + 1 } } }),
     );
-    let numbers: Vec<&Span> = flatten(&face.text.spans)
-        .into_iter()
-        .filter(|span| matches!(span, Span::Number { .. }))
-        .collect();
+    let numbers: Vec<&Span> =
+        flatten(&face.text.spans).into_iter().filter(|span| matches!(span, Span::Number { .. })).collect();
     assert_eq!(numbers.len(), 1, "{id}");
     assert!(matches!(numbers[0], Span::Number { printed, .. } if *printed == param.base));
     assert!(face.tuning.is_some());
@@ -335,29 +281,15 @@ fn a_dormant_frozen_card_wears_its_badges_in_rail_order() {
     let kinds: Vec<String> = face
         .badges
         .iter()
-        .map(|badge| {
-            serde_json::to_value(badge.kind)
-                .unwrap()
-                .as_str()
-                .unwrap()
-                .to_string()
-        })
+        .map(|badge| serde_json::to_value(badge.kind).unwrap().as_str().unwrap().to_string())
         .collect();
     assert_eq!(kinds, vec!["brittle", "frozen", "dormant"]);
     assert_eq!(face.badges[0].words, "Brittle 2: crumbles at 0");
     assert_eq!(face.badges[2].text.as_deref(), Some("\u{263E}\u{FE0E}2"));
-    let chinese = in_play(
-        "core-020",
-        false,
-        Locale::ZhCn,
-        json!({ "inPlay": { "brittle": 2 } }),
-    );
+    let chinese = in_play("core-020", false, Locale::ZhCn, json!({ "inPlay": { "brittle": 2 } }));
     assert_eq!(chinese.badges[0].words, "易碎2：降至0时碎裂");
     assert_eq!(
-        face.glossary
-            .iter()
-            .map(|entry| entry.id.as_str())
-            .collect::<Vec<_>>(),
+        face.glossary.iter().map(|entry| entry.id.as_str()).collect::<Vec<_>>(),
         vec!["Rush", "First Strike", "Brittle"]
     );
 }
@@ -374,10 +306,7 @@ fn a_copier_prints_the_spell_text_the_view_says_it_has() {
     );
     let copied = jackioh_engine::wire::fill_params(spell, jackioh_engine::wire::FaceKind::Base, None);
     assert!(face.text.full.contains(&copied), "{}", face.text.full);
-    assert_eq!(
-        face.copying.as_ref().map(|copying| copying.def_id.as_str()),
-        Some("core-044")
-    );
+    assert_eq!(face.copying.as_ref().map(|copying| copying.def_id.as_str()), Some("core-044"));
 }
 
 #[test]
@@ -385,11 +314,7 @@ fn a_quest_card_prints_the_stage_it_stands_at() {
     let face = in_play("stinkyscape-007", false, Locale::En, json!({}));
     let quest = face.quest_box.expect("a quest box");
     assert!(quest.less);
-    assert!(
-        quest.text.full.contains("Stage 1 of 3, Initiation. Quest: "),
-        "{}",
-        quest.text.full
-    );
+    assert!(quest.text.full.contains("Stage 1 of 3, Initiation. Quest: "), "{}", quest.text.full);
 }
 
 #[test]
@@ -402,20 +327,14 @@ fn the_summit_prints_its_header_and_the_next_ascent_line() {
     );
     assert_eq!(face.ascent, Some(2));
     let summit = face.summit.expect("a summit text");
-    assert!(
-        summit.full.contains("Ascent 2:") && !summit.full.contains("Ascent 1:"),
-        "{}",
-        summit.full
-    );
+    assert!(summit.full.contains("Ascent 2:") && !summit.full.contains("Ascent 1:"), "{}", summit.full);
     assert!(face.has_short_form);
 }
 
 #[test]
 fn a_text_with_terms_is_spans_with_the_terms_in_bold() {
     let answer = call(json!({ "call": "text", "text": "Cry: Armor 2", "locale": "en" }));
-    let FaceAnswer::Rich { text } = answer else {
-        panic!("rich text")
-    };
+    let FaceAnswer::Rich { text } = answer else { panic!("rich text") };
     assert!(matches!(&text.spans[0], Span::Keyword { entry, .. } if entry.id == "Cry"));
     assert_eq!(text.full, "Cry: Armor 2");
 }
@@ -453,10 +372,9 @@ fn a_view() -> jackioh_engine::wire::PlayerView {
 #[test]
 fn a_view_gives_a_face_to_each_card_it_lists_and_none_to_a_card_it_hides() {
     let view = a_view();
-    let FaceAnswer::Faces { faces } = apply(&FaceCall::View {
-        view: Box::new(view.clone()),
-        locale: Locale::En,
-    }) else {
+    let FaceAnswer::Faces { faces } =
+        apply(&FaceCall::View { view: Box::new(view.clone()), locale: Locale::En })
+    else {
         panic!("faces")
     };
     let hand = match &view.you.hand {
@@ -465,21 +383,12 @@ fn a_view_gives_a_face_to_each_card_it_lists_and_none_to_a_card_it_hides() {
     };
     assert!(!hand.is_empty());
     for card in hand {
-        let face = faces
-            .get(&card.instance_id)
-            .unwrap_or_else(|| panic!("a face for {}", card.instance_id));
+        let face = faces.get(&card.instance_id).unwrap_or_else(|| panic!("a face for {}", card.instance_id));
         assert_eq!(face.def_id, card.def_id);
         assert!(face.in_play);
-        assert!(
-            face.badges
-                .iter()
-                .all(|badge| serde_json::to_value(badge.kind).unwrap() != "created")
-        );
+        assert!(face.badges.iter().all(|badge| serde_json::to_value(badge.kind).unwrap() != "created"));
     }
-    assert!(matches!(
-        view.opponent.hand,
-        jackioh_engine::wire::HandView::Count { .. }
-    ));
+    assert!(matches!(view.opponent.hand, jackioh_engine::wire::HandView::Count { .. }));
     assert_eq!(faces.len(), hand.len());
 }
 
@@ -500,13 +409,8 @@ fn a_card_the_view_names_has_a_face_unless_it_is_the_sentinel() {
     };
     assert!(matches!(named("hidden"), FaceAnswer::NoFace));
     assert!(matches!(named(""), FaceAnswer::NoFace));
-    let FaceAnswer::Face { face } = named("core-020") else {
-        panic!("a face")
-    };
-    assert_eq!(
-        (face.name.as_str(), face.cost.text.as_str()),
-        ("Pointmaster", "2")
-    );
+    let FaceAnswer::Face { face } = named("core-020") else { panic!("a face") };
+    assert_eq!((face.name.as_str(), face.cost.text.as_str()), ("Pointmaster", "2"));
 }
 
 #[test]
@@ -520,10 +424,8 @@ fn a_name_a_client_cannot_link_is_plain_again_with_its_terms_in_bold() {
         })
     };
     assert!(has(&face.text.spans, "card") && !has(&face.text.spans, "Rush"));
-    let unlinked = face
-        .text
-        .unlinked
-        .expect("a face that names a card also gives its words with no reference");
+    let unlinked =
+        face.text.unlinked.expect("a face that names a card also gives its words with no reference");
     assert!(has(&unlinked, "Rush") && !has(&unlinked, "card"));
     assert_eq!(words(&unlinked), face.text.full);
     assert!(printed("core-020", false, Locale::En).text.unlinked.is_none());
@@ -533,39 +435,23 @@ fn a_name_a_client_cannot_link_is_plain_again_with_its_terms_in_bold() {
 
 fn catalog_def(id: &str) -> jackioh_engine::wire::CardDef {
     ready();
-    registered_catalog()
-        .get(id)
-        .unwrap_or_else(|| panic!("the catalog has no {id}"))
-        .clone()
+    registered_catalog().get(id).unwrap_or_else(|| panic!("the catalog has no {id}")).clone()
 }
 
 /// `ingredients` fused as the Fuse builds one (R179, R468).
 fn fused(n: u32, ingredients: &[&jackioh_engine::wire::CardDef]) -> jackioh_engine::wire::CardDef {
     let spelled: Vec<String> = ingredients
         .iter()
-        .map(|def| {
-            if def.ingredients.is_some() {
-                format!("({})", def.id)
-            } else {
-                def.id.clone()
-            }
-        })
+        .map(|def| if def.ingredients.is_some() { format!("({})", def.id) } else { def.id.clone() })
         .collect();
     let mut def = ingredients[0].clone();
     def.id = format!("t-{n}:{}", spelled.join("+"));
     def.index = def.id.clone();
-    def.name = ingredients
-        .iter()
-        .map(|def| def.name.as_str())
-        .collect::<Vec<_>>()
-        .join(" + ");
+    def.name = ingredients.iter().map(|def| def.name.as_str()).collect::<Vec<_>>().join(" + ");
     def.ingredients = Some(
         ingredients
             .iter()
-            .map(|def| jackioh_engine::wire::FusedIngredient {
-                def_id: def.id.clone(),
-                radiant: None,
-            })
+            .map(|def| jackioh_engine::wire::FusedIngredient { def_id: def.id.clone(), radiant: None })
             .collect(),
     );
     def
@@ -587,9 +473,7 @@ fn face_of_def(
     for (key, value) in extra.as_object().expect("an object") {
         source[key] = value.clone();
     }
-    face_of(call(
-        json!({ "call": "card", "locale": locale_name(locale), "source": source }),
-    ))
+    face_of(call(json!({ "call": "card", "locale": locale_name(locale), "source": source })))
 }
 
 const HULL: &str = jackioh_shared::face::fused::DORMANT_STARSHIP_ID;
@@ -627,14 +511,8 @@ fn r3045000_a_starship_keeps_the_hulls_name_in_english() {
         );
         assert_eq!(launched.name, "Ember of Departure");
         assert!(launched.starship.as_ref().is_some_and(|ship| ship.launched));
-        assert_eq!(
-            face_of_def(def, false, Locale::En, json!({ "inPlay": {} })).name,
-            "Dormant Starship"
-        );
-        assert_eq!(
-            face_of_def(def, true, Locale::En, json!({})).name,
-            "Dormant Starship"
-        );
+        assert_eq!(face_of_def(def, false, Locale::En, json!({ "inPlay": {} })).name, "Dormant Starship");
+        assert_eq!(face_of_def(def, true, Locale::En, json!({})).name, "Dormant Starship");
     }
 }
 
@@ -645,14 +523,8 @@ fn r3045000_a_view_that_says_starship_names_even_a_definition_that_hides_its_pie
     let mut hidden = fused(2, &[&once, &catalog_def(BEAM)]);
     hidden.id = "t-9:#0123456789abcdef".to_string();
     hidden.ingredients = Some(vec![
-        jackioh_engine::wire::FusedIngredient {
-            def_id: "t-8:#fedcba9876543210".to_string(),
-            radiant: None,
-        },
-        jackioh_engine::wire::FusedIngredient {
-            def_id: BEAM.to_string(),
-            radiant: None,
-        },
+        jackioh_engine::wire::FusedIngredient { def_id: "t-8:#fedcba9876543210".to_string(), radiant: None },
+        jackioh_engine::wire::FusedIngredient { def_id: BEAM.to_string(), radiant: None },
     ]);
     let in_view = face_of_def(
         &hidden,
@@ -668,10 +540,7 @@ fn r3045000_a_view_that_says_starship_names_even_a_definition_that_hides_its_pie
 #[test]
 fn r3045000_the_hull_itself_and_every_other_fusion_are_named_as_they_were() {
     let hull = catalog_def(HULL);
-    assert_eq!(
-        face_of_def(&hull, false, Locale::En, json!({ "inPlay": {} })).name,
-        "Dormant Starship"
-    );
+    assert_eq!(face_of_def(&hull, false, Locale::En, json!({ "inPlay": {} })).name, "Dormant Starship");
     let joined = fused(3, &[&catalog_def("core-011"), &catalog_def("core-020")]);
     assert_eq!(
         face_of_def(&joined, false, Locale::En, json!({ "inPlay": {} })).name,
@@ -680,17 +549,12 @@ fn r3045000_the_hull_itself_and_every_other_fusion_are_named_as_they_were() {
     assert_eq!(printed("core-020", false, Locale::En).name, "Pointmaster");
 }
 
-/// R3941002 (issue #3941): a fused face prints its ingredients' keyword lines as one at its head, each
-/// once, in R4747000's fixed order.
+/// R3941002: a fused face prints its parts' keyword lines as one at its head, once each, in R4747000's order.
 #[test]
 fn r3941002_a_fused_face_prints_its_ingredients_keyword_lines_as_one() {
     let parts = ["core-011", "traininggrounds-041", "core-003"].map(catalog_def);
     let mut def = fused(4, &[&parts[0], &parts[1], &parts[2]]);
-    def.base.text = parts
-        .iter()
-        .map(|part| part.base.text.as_str())
-        .collect::<Vec<_>>()
-        .join("\n");
+    def.base.text = parts.iter().map(|part| part.base.text.as_str()).collect::<Vec<_>>().join("\n");
     assert_eq!(
         face_of_def(&def, false, Locale::En, json!({})).text.full,
         "Can't attack, Can't Defend, Rush, Taunt, First Strike, Divine Shield, Reborn\nCry: Destroy an enemy non-Human Unit."
@@ -730,14 +594,8 @@ fn r3045000_a_chinese_face_names_a_fused_dormant_starship_for_the_hull_in_chines
         );
     }
     let first = face_of_def(&once, false, Locale::ZhCn, json!({ "inPlay": {} }));
-    let parts = [
-        printed(HULL, false, Locale::ZhCn),
-        printed(MINER, false, Locale::ZhCn),
-    ];
-    assert_eq!(
-        first.text.full,
-        format!("{}\n{}", parts[0].text.full, parts[1].text.full)
-    );
+    let parts = [printed(HULL, false, Locale::ZhCn), printed(MINER, false, Locale::ZhCn)];
+    assert_eq!(first.text.full, format!("{}\n{}", parts[0].text.full, parts[1].text.full));
     let both = fused(3, &[&catalog_def("core-011"), &catalog_def("core-020")]);
     let joined = face_of_def(&both, false, Locale::ZhCn, json!({ "inPlay": {} }));
     assert_eq!(
@@ -765,9 +623,7 @@ fn r3038000_r3039000_the_starship_and_dormant_rules_say_what_the_spec_says() {
     );
     let dormant = entry("Dormant").expect("the Dormant term");
     assert!(
-        dormant
-            .rule
-            .ends_with("and its auras and triggers are off. An awakened card is never Dormant again"),
+        dormant.rule.ends_with("and its auras and triggers are off. An awakened card is never Dormant again"),
         "{}",
         dormant.rule
     );
@@ -849,40 +705,17 @@ fn r3134001_the_faces_the_balance_pass_put_over_the_limit_clamp() {
 #[test]
 fn r3337001_an_anomaly_found_holding_a_board_names_it() {
     const ANOMALY_FOUND: &str = "stinkyscape-t-anomaly-found";
-    let held = in_play(
-        ANOMALY_FOUND,
-        false,
-        Locale::En,
-        json!({ "inPlay": { "label": "WH" } }),
-    );
-    assert_eq!(
-        held.anomaly.as_deref(),
-        Some("WH"),
-        "its art draws the board it holds"
-    );
-    let rich = in_play(
-        ANOMALY_FOUND,
-        true,
-        Locale::En,
-        json!({ "inPlay": { "label": "FO" } }),
-    );
+    let held = in_play(ANOMALY_FOUND, false, Locale::En, json!({ "inPlay": { "label": "WH" } }));
+    assert_eq!(held.anomaly.as_deref(), Some("WH"), "its art draws the board it holds");
+    let rich = in_play(ANOMALY_FOUND, true, Locale::En, json!({ "inPlay": { "label": "FO" } }));
     assert_eq!(rich.anomaly.as_deref(), Some("FO"));
-    assert_eq!(
-        printed(ANOMALY_FOUND, false, Locale::En).anomaly,
-        None,
-        "a printed face holds none"
-    );
+    assert_eq!(printed(ANOMALY_FOUND, false, Locale::En).anomaly, None, "a printed face holds none");
     assert_eq!(
         in_play(ANOMALY_FOUND, false, Locale::En, json!({})).anomaly,
         None,
         "nor one that holds no board (an opponent's, R202)"
     );
-    let other = in_play(
-        "stinkyscape-166",
-        false,
-        Locale::En,
-        json!({ "inPlay": { "label": "WH" } }),
-    );
+    let other = in_play("stinkyscape-166", false, Locale::En, json!({ "inPlay": { "label": "WH" } }));
     assert_eq!(other.anomaly, None);
 }
 
@@ -924,10 +757,7 @@ fn r3556000_a_dormant_field_spell_in_the_backrow_wears_its_countdown() {
     let face = faces.get(&live.instance_id).expect("a face for the Projector");
     assert!(
         face.badges.iter().any(|badge| {
-            serde_json::to_value(badge.kind)
-                .unwrap()
-                .as_str()
-                .is_some_and(|kind| kind == "dormant")
+            serde_json::to_value(badge.kind).unwrap().as_str().is_some_and(|kind| kind == "dormant")
         }),
         "its face wears the dormant badge"
     );
@@ -954,25 +784,18 @@ fn named(
 }
 
 fn named_face(view: &jackioh_engine::wire::PlayerView, named: jackioh_shared::face::NamedCard) -> FaceModel {
-    face_of(apply(&FaceCall::Named {
-        view: Box::new(view.clone()),
-        named,
-        locale: Locale::En,
-    }))
+    face_of(apply(&FaceCall::Named { view: Box::new(view.clone()), named, locale: Locale::En }))
 }
 
 fn view_faces(view: jackioh_engine::wire::PlayerView) -> indexmap::IndexMap<String, FaceModel> {
-    let FaceAnswer::Faces { faces } = apply(&FaceCall::View {
-        view: Box::new(view),
-        locale: Locale::En,
-    }) else {
+    let FaceAnswer::Faces { faces } = apply(&FaceCall::View { view: Box::new(view), locale: Locale::En })
+    else {
         panic!("faces")
     };
     faces
 }
 
-/// R243: an event's card the view still lists is drawn as it stands, at the view's cost; one it lists nowhere
-/// is its definition, at the event's cost.
+/// R243: an event's card the view lists draws as it stands, at its cost; one listed nowhere, its definition.
 #[test]
 fn r243_a_named_card_the_view_lists_is_drawn_as_it_stands() {
     let view = a_view();
@@ -981,26 +804,13 @@ fn r243_a_named_card_the_view_lists_is_drawn_as_it_stands() {
     };
     let card = hand
         .iter()
-        .find(|card| {
-            matches!(
-                catalog_def(&card.def_id).cost,
-                jackioh_engine::wire::CardCost::Fixed(_)
-            )
-        })
+        .find(|card| matches!(catalog_def(&card.def_id).cost, jackioh_engine::wire::CardCost::Fixed(_)))
         .expect("a hand card of a fixed cost");
-    let listed = named_face(
-        &view,
-        named(&card.def_id, false, Some(&card.instance_id), Some(99)),
-    );
+    let listed = named_face(&view, named(&card.def_id, false, Some(&card.instance_id), Some(99)));
     assert_eq!(listed.cost.text, card.cost.to_string());
     let unlisted = named_face(&view, named("core-020", true, None, Some(5)));
     assert_eq!(
-        (
-            unlisted.def_id.as_str(),
-            unlisted.radiant,
-            unlisted.in_play,
-            unlisted.cost.text.as_str()
-        ),
+        (unlisted.def_id.as_str(), unlisted.radiant, unlisted.in_play, unlisted.cost.text.as_str()),
         ("core-020", true, true, "5")
     );
 }
@@ -1011,10 +821,7 @@ fn r3045000_a_named_fused_starship_the_view_only_defines_is_named_for_its_hull()
     let mut view = a_view();
     let ship = fused(31, &[&catalog_def(HULL), &catalog_def(MINER)]);
     view.defs = Some([(ship.id.clone(), ship.clone())].into_iter().collect());
-    assert_eq!(
-        named_face(&view, named(&ship.id, false, None, None)).name,
-        "Dormant Starship"
-    );
+    assert_eq!(named_face(&view, named(&ship.id, false, None, None)).name, "Dormant Starship");
 }
 
 /// #2437, R2179001: a Temporary card the view lists outside a hand carries no count.
@@ -1028,22 +835,14 @@ fn r2179001_a_temporary_card_outside_a_hand_shows_no_count() {
         "cost": 1,
         "keywords": [{ "kind": "Temporary", "n": 2 }],
     })));
-    assert_eq!(
-        named_face(&view, named("meditative-022-1", false, Some("g1"), None)).temporary,
-        None
-    );
+    assert_eq!(named_face(&view, named("meditative-022-1", false, Some("g1"), None)).temporary, None);
     assert_eq!(view_faces(view)["g1"].temporary, None);
 }
 
 /// #2437, R2179001: in its owner's hand a Temporary card shows its count, a plain Temporary's 1.
 #[test]
 fn r2179001_a_temporary_card_in_hand_shows_its_count() {
-    let face = in_play(
-        "meditative-022-1",
-        false,
-        Locale::En,
-        json!({ "inPlay": { "inHand": true } }),
-    );
+    let face = in_play("meditative-022-1", false, Locale::En, json!({ "inPlay": { "inHand": true } }));
     assert_eq!(face.temporary, Some(1));
 }
 
@@ -1125,23 +924,14 @@ fn r923_in_play_the_views_tags_are_the_cards() {
 #[test]
 fn r279_a_text_mentions_the_cards_it_names() {
     let face = printed("core-015", false, Locale::En);
-    let mentioned: Vec<&str> = face
-        .mentions
-        .iter()
-        .map(|mention| mention.def_id.as_str())
-        .collect();
+    let mentioned: Vec<&str> = face.mentions.iter().map(|mention| mention.def_id.as_str()).collect();
     assert_eq!(mentioned, vec!["core-t-rush"]);
 }
 
 /// R243: a card in play the view gives no keywords of its own gains none.
 #[test]
 fn r243_a_card_in_play_with_no_keywords_of_its_own_gains_none() {
-    let face = in_play(
-        "core-020",
-        false,
-        Locale::En,
-        json!({ "inPlay": { "vanilla": true } }),
-    );
+    let face = in_play("core-020", false, Locale::En, json!({ "inPlay": { "vanilla": true } }));
     assert!(face.gained.is_empty(), "{:?}", face.gained);
 }
 
@@ -1149,13 +939,7 @@ fn r243_a_card_in_play_with_no_keywords_of_its_own_gains_none() {
 #[test]
 fn r1848000_a_unit_frozen_forever_says_so() {
     assert!(
-        in_play(
-            "core-008",
-            false,
-            Locale::En,
-            json!({ "inPlay": { "frozenForever": true } })
-        )
-        .frozen_forever
+        in_play("core-008", false, Locale::En, json!({ "inPlay": { "frozenForever": true } })).frozen_forever
     );
     assert!(!in_play("core-008", false, Locale::En, json!({})).frozen_forever);
 }
@@ -1167,21 +951,15 @@ fn a_short_form_is_the_printed_texts_and_only_a_clamped_one_clamps() {
         printed("core-093", false, Locale::En).has_short_form,
         "PREMISE: core-093's base face has a short form"
     );
-    let vanilla = in_play(
-        "core-093",
-        false,
-        Locale::En,
-        json!({ "inPlay": { "vanilla": true } }),
-    );
+    let vanilla = in_play("core-093", false, Locale::En, json!({ "inPlay": { "vanilla": true } }));
     assert!(!vanilla.has_short_form);
     assert!(printed("stinkyscape-116", false, Locale::En).clamp);
     assert!(!printed("core-065", false, Locale::En).clamp);
     assert!(!printed("core-020", false, Locale::En).clamp);
 }
 
-/// R3941001 (issue #3941): a face over the limit prints written words, in the collection and in play, beside
-/// its whole text. A Radiant face marks what its base face's lack (R277); a tuned face prints its whole text
-/// (R386).
+/// R3941001: a face over the limit prints written words beside its whole text, in the collection and in play.
+/// A Radiant face marks what its base face lacks (R277); a tuned face prints its whole text (R386).
 #[test]
 fn r3941001_a_written_face_prints_its_words_filled_and_keeps_its_whole_text() {
     let face = printed("meditative-081", false, Locale::En);
@@ -1194,23 +972,15 @@ fn r3941001_a_written_face_prints_its_words_filled_and_keeps_its_whole_text() {
         )
     );
     assert!(
-        face.text
-            .full
-            .starts_with("Shuffle a copy of each card in your hand, and of this, into your deck."),
+        face.text.full.starts_with("Shuffle a copy of each card in your hand, and of this, into your deck."),
         "{}",
         face.text.full
     );
     let played = in_play("meditative-081", false, Locale::En, json!({}));
-    assert_eq!(
-        played.short.map(|short| short.full),
-        face.short.map(|short| short.full)
-    );
+    assert_eq!(played.short.map(|short| short.full), face.short.map(|short| short.full));
     let radiant = printed("stinkyscapeplus-082", true, Locale::En);
     let spans = radiant.short.expect("a written Radiant face").spans;
-    assert!(
-        marked(&spans).iter().any(|mark| mark.contains("Radiant")),
-        "{spans:?}"
-    );
+    assert!(marked(&spans).iter().any(|mark| mark.contains("Radiant")), "{spans:?}");
 }
 
 /// R3941001: a face's written words are its catalog text's, so other text under the same id clamps as it did.
@@ -1220,11 +990,7 @@ fn r3941001_an_older_text_of_a_written_face_clamps() {
     older.base.text = format!("{} Older.", older.base.text);
     let face = face_of_def(&older, false, Locale::En, json!({}));
     assert!(face.clamp && face.short.is_none());
-    assert!(
-        face_of_def(&catalog_def("meditative-081"), false, Locale::En, json!({}))
-            .short
-            .is_some()
-    );
+    assert!(face_of_def(&catalog_def("meditative-081"), false, Locale::En, json!({})).short.is_some());
 }
 
 /// R3941001: a face printed in Chinese whose written form has no Chinese words of its own clamps, as it did.
@@ -1252,9 +1018,7 @@ fn r3941001_every_written_face_names_only_its_faces_numbers() {
     };
     let mut written = 0;
     for (id, (base, radiant)) in SHORT_FORMS {
-        let def = registered_catalog()
-            .get(*id)
-            .unwrap_or_else(|| panic!("{id} is in the catalog"));
+        let def = registered_catalog().get(*id).unwrap_or_else(|| panic!("{id} is in the catalog"));
         for (form, face) in [(base, &def.base), (radiant, &def.radiant)] {
             let Some(ShortForm::Written { en, zh }) = form else {
                 continue;
@@ -1273,8 +1037,8 @@ fn r3941001_every_written_face_names_only_its_faces_numbers() {
     assert!(written > 0, "PREMISE: some face has written words");
 }
 
-/// R5038000: written words keep a whole text's trigger "While this is in your <zone>: …" word for word
-/// (C+ #37 Wardrum, M #87 Tatches the Totem); with no colon after the zone it is an aura.
+/// R5038000: written words keep "While this is in your <zone>: …" word for word (C+ #37 Wardrum, M #87
+/// Tatches the Totem); with no colon after the zone it is an aura.
 #[test]
 fn r5038000_written_words_keep_a_while_in_your_trigger_line_whole() {
     use jackioh_shared::face::data::{SHORT_FORMS, ShortForm};
@@ -1291,18 +1055,13 @@ fn r5038000_written_words_keep_a_while_in_your_trigger_line_whole() {
     ready();
     let mut kept = Vec::new();
     for (id, (base, radiant)) in SHORT_FORMS {
-        let def = registered_catalog()
-            .get(*id)
-            .unwrap_or_else(|| panic!("{id} is in the catalog"));
+        let def = registered_catalog().get(*id).unwrap_or_else(|| panic!("{id} is in the catalog"));
         for (form, face) in [(base, &def.base), (radiant, &def.radiant)] {
             let Some(ShortForm::Written { en, .. }) = form else {
                 continue;
             };
             for line in face.text.lines().filter(|line| trigger(line)) {
-                assert!(
-                    en.lines().any(|own| own == line),
-                    "{id}: {en:?} rewords or drops {line:?}"
-                );
+                assert!(en.lines().any(|own| own == line), "{id}: {en:?} rewords or drops {line:?}");
                 kept.push(*id);
             }
         }
@@ -1314,17 +1073,10 @@ fn r5038000_written_words_keep_a_while_in_your_trigger_line_whole() {
     );
     let tatches = printed("meditative-087", false, Locale::En);
     assert!(!tatches.has_short_form, "Tatches the Totem prints its whole text");
-    assert!(
-        tatches
-            .text
-            .full
-            .starts_with("While this is in your deck: After you play")
-    );
+    assert!(tatches.text.full.starts_with("While this is in your deck: After you play"));
     for radiant in [false, true] {
-        let wardrum = printed("classicplus-037", radiant, Locale::En)
-            .short
-            .expect("Wardrum has written words")
-            .full;
+        let wardrum =
+            printed("classicplus-037", radiant, Locale::En).short.expect("Wardrum has written words").full;
         assert!(
             wardrum.starts_with(
                 "While this is in your hand or deck: After you play 3 non-Units in a turn, summon this.\nEnd of turn: Recast "
@@ -1392,25 +1144,22 @@ fn r3941001_written_words_describe_their_cards_effect_honestly() {
 
     // S #39 The Narcor Project (Radiant): both Narcor and Red Narcor can be discarded for Activate.
     let narcor_radiant = printed("stinkyscape-039", true, Locale::En);
-    let narcor_short = narcor_radiant
-        .short
-        .expect("The Narcor Project radiant has written words")
-        .full;
+    let narcor_short = narcor_radiant.short.expect("The Narcor Project radiant has written words").full;
     assert!(
         narcor_short.contains("Discard a Narcor or Red Narcor:"),
         "The Narcor Project radiant must permit either Narcor or Red Narcor, got: {narcor_short}"
     );
 }
 
-/// SPEC §6.1 R4747000: a face sorts arriving keywords into the fixed line order: the line, `keywords` and
-/// `keywordWords` are paired index for index.
+/// SPEC §6.1 R4747000: arriving keywords sort into the fixed order; line, `keywords` and `keywordWords` pair
+/// up.
 fn r4747000_def_with_line(text: &str) -> Value {
     ready();
     let def = registered_catalog().get("core-003").expect("core-003").clone();
     let mut def = serde_json::to_value(def).expect("a def serializes");
     def["base"]["text"] = Value::from(text);
     def["radiant"]["text"] = Value::from(text);
-    // `keywords` keeps arrival order: only the line is in the fixed order, as the catalog rewrite writes it.
+    // `keywords` keeps arrival order; only the line is fixed, as the catalog rewrite writes it.
     let keywords = json!([{"kind": "Ranged"}, {"kind": "Flying"}, {"kind": "Can't Defend"}]);
     def["base"]["keywords"] = keywords.clone();
     def["radiant"]["keywords"] = keywords;
@@ -1430,27 +1179,18 @@ fn r4747000_a_face_sorts_arriving_keywords_into_line_order() {
     let face = r4747000_face(Locale::En, "Tribute 2, Can't Defend, Flying, Ranged");
     assert_eq!(face.text.full, "Tribute 2, Can't Defend, Flying, Ranged");
     let kinds: Vec<KeywordKind> = face.keywords.iter().map(Keyword::kind).collect();
-    assert_eq!(
-        kinds,
-        vec![KeywordKind::CantDefend, KeywordKind::Flying, KeywordKind::Ranged,]
-    );
+    assert_eq!(kinds, vec![KeywordKind::CantDefend, KeywordKind::Flying, KeywordKind::Ranged,]);
     assert_eq!(face.keyword_words, vec!["Can't Defend", "Flying", "Ranged"],);
     for (keyword, word) in face.keywords.iter().zip(face.keyword_words.iter()) {
         assert_eq!(word, &keyword_key(keyword));
     }
     let chinese = r4747000_face(Locale::ZhCn, "Tribute 2, Can't Defend, Flying, Ranged");
     let kinds: Vec<KeywordKind> = chinese.keywords.iter().map(Keyword::kind).collect();
-    assert_eq!(
-        kinds,
-        vec![KeywordKind::CantDefend, KeywordKind::Flying, KeywordKind::Ranged,]
-    );
+    assert_eq!(kinds, vec![KeywordKind::CantDefend, KeywordKind::Flying, KeywordKind::Ranged,]);
     assert_eq!(chinese.keyword_words, vec!["无法守备", "飞行", "远程"]);
     let core = printed("core-003", false, Locale::ZhCn);
     assert_eq!(core.text.full, "无法攻击，无法守备，嘲讽，圣盾，复生");
-    assert_eq!(
-        core.keyword_words,
-        vec!["无法攻击", "无法守备", "嘲讽", "圣盾", "复生"],
-    );
+    assert_eq!(core.keyword_words, vec!["无法攻击", "无法守备", "嘲讽", "圣盾", "复生"],);
 }
 
 #[test]
@@ -1472,17 +1212,14 @@ fn r4747000_a_gained_keyword_prints_at_its_place_in_the_order() {
             KeywordKind::Reborn,
         ]
     );
-    assert_eq!(
-        face.keyword_words,
-        vec!["Can't Defend", "Taunt", "Flying", "Divine Shield", "Reborn"],
-    );
+    assert_eq!(face.keyword_words, vec!["Can't Defend", "Taunt", "Flying", "Divine Shield", "Reborn"],);
     assert_eq!(face.gained_line.full, "Flying");
 }
 
 // ---- A fused text's numbers (issue #5049) ----
 
-/// `parts` fused as the Fuse joins them, each on the face `forced` marks (R469): the base face prints a marked
-/// part's Radiant text, the Radiant face every part's.
+/// `parts` fused as the Fuse joins them, on `forced`'s faces (R469): the base prints a marked part's Radiant
+/// text.
 fn fused_text(
     n: u32,
     parts: &[jackioh_engine::wire::CardDef],
@@ -1500,13 +1237,11 @@ fn fused_text(
         parts
             .iter()
             .zip(forced)
-            .map(|(part, marked)| {
-                if radiant || *marked {
-                    part.radiant.text.clone()
-                } else {
-                    part.base.text.clone()
-                }
-            })
+            .map(
+                |(part, marked)| {
+                    if radiant || *marked { part.radiant.text.clone() } else { part.base.text.clone() }
+                },
+            )
             .collect::<Vec<_>>()
             .join("\n")
     };
@@ -1526,35 +1261,22 @@ fn each_filled(
         .zip(faces)
         .zip(values)
         .map(|((part, radiant), values)| {
-            let face = if *radiant {
-                FaceKind::Radiant
-            } else {
-                FaceKind::Base
-            };
+            let face = if *radiant { FaceKind::Radiant } else { FaceKind::Base };
             fill_params(part, face, values.as_ref())
         })
         .collect::<Vec<_>>()
         .join("\n")
 }
 
-/// R5049000: a fused text's parts each print their own numbers, two that declare one key included (Normal
+/// R5049000: a fused text's parts each print their own numbers, two declaring one key included (Normal
 /// Grape's `amount` 2, Large Grape's 5), never a placeholder: on the fusion's face, as a Smoothie's gained
-/// text (R4440006), and on the Radiant face a part went in on (R469).
+/// text (R4440006), and on a part's Radiant face (R469).
 #[test]
 fn r5049000_each_part_of_a_fused_text_prints_its_own_numbers() {
-    let parts = [
-        "classicplus-065-2",
-        "classicplus-065-3",
-        "classicplus-059",
-        "core-047",
-    ]
-    .map(catalog_def);
+    let parts = ["classicplus-065-2", "classicplus-065-3", "classicplus-059", "core-047"].map(catalog_def);
     let none = [None, None, None, None];
     let def = fused_text(5049, &parts, &[false; 4]);
-    assert!(
-        def.base.text.contains("{amount}"),
-        "PREMISE: the Fuse joins the templates"
-    );
+    assert!(def.base.text.contains("{amount}"), "PREMISE: the Fuse joins the templates");
     let want = each_filled(&parts, &[false; 4], &none);
     for wanted in ["Deal 2 damage", "Deal 5 damage", "Heal your hero 2.", "20"] {
         assert!(want.contains(wanted), "PREMISE: {wanted} in {want}");
@@ -1576,15 +1298,13 @@ fn r5049000_each_part_of_a_fused_text_prints_its_own_numbers() {
     }
     let marked = fused_text(5050, &parts[..2], &[true, false]);
     assert_eq!(
-        face_of_def(&marked, false, Locale::En, json!({ "inPlay": {} }))
-            .text
-            .full,
+        face_of_def(&marked, false, Locale::En, json!({ "inPlay": {} })).text.full,
         each_filled(&parts[..2], &[true, false], &[None, None])
     );
 }
 
-/// R5049000: an Upgrade moves a fused text's key on every part that declares it, each from its own printed
-/// number by its own step, as the engine reads it (`params::tuned_value`).
+/// R5049000: an Upgrade moves a fused key on every part declaring it, each from its own number by its own
+/// step (`params::tuned_value`).
 #[test]
 fn r5049000_a_tuned_key_moves_on_each_part_from_its_own_number() {
     let parts = ["classicplus-065-2", "classicplus-065-3"].map(catalog_def);
@@ -1607,10 +1327,7 @@ fn r5049000_a_tuned_key_moves_on_each_part_from_its_own_number() {
         })
         .collect();
     let want = each_filled(&parts, &[false, false], &values);
-    assert!(
-        want.contains("Deal 3 damage") && want.contains("Deal 6 damage"),
-        "{want}"
-    );
+    assert!(want.contains("Deal 3 damage") && want.contains("Deal 6 damage"), "{want}");
     let face = face_of_def(&def, false, Locale::En, json!({ "inPlay": { "tuning": tuning } }));
     assert_eq!(face.text.full, want);
 }
@@ -1628,12 +1345,7 @@ fn r5049000_the_views_number_is_the_first_declarers_and_a_later_one_prints_its_o
     );
     assert!(face.text.full.contains("Deal 9 damage"), "{}", face.text.full);
     assert!(face.text.full.contains("Deal 5 damage"), "{}", face.text.full);
-    let radiant = face_of_def(
-        &def,
-        true,
-        Locale::En,
-        json!({ "inPlay": { "params": { "amount": 9 } } }),
-    );
+    let radiant = face_of_def(&def, true, Locale::En, json!({ "inPlay": { "params": { "amount": 9 } } }));
     assert!(
         radiant.text.full.contains("Deal 9 damage") && radiant.text.full.contains("Deal 10 damage"),
         "{}",
@@ -1641,8 +1353,7 @@ fn r5049000_the_views_number_is_the_first_declarers_and_a_later_one_prints_its_o
     );
 }
 
-/// R5049000: a fusion of fusions fills each leaf, the inner one read from the id it spells (R179) where the
-/// view carries only the outer definition (R243).
+/// R5049000: a fusion of fusions fills each leaf, the inner read from its id (R179) past the view (R243).
 #[test]
 fn r5049000_a_fusion_of_fusions_fills_each_leaf() {
     let parts = ["classicplus-065-2", "classicplus-059", "core-047"].map(catalog_def);
@@ -1652,9 +1363,7 @@ fn r5049000_a_fusion_of_fusions_fills_each_leaf() {
     outer.base.text = format!("{}\n{}", parts[0].base.text, inner.base.text);
     outer.radiant.text = format!("{}\n{}", parts[0].radiant.text, inner.radiant.text);
     assert_eq!(
-        face_of_def(&outer, false, Locale::En, json!({ "inPlay": {} }))
-            .text
-            .full,
+        face_of_def(&outer, false, Locale::En, json!({ "inPlay": {} })).text.full,
         each_filled(&parts, &[false; 3], &[None, None, None])
     );
 }
@@ -1669,16 +1378,13 @@ fn equipped_radi() -> jackioh_engine::wire::CardDef {
     fused(2, &[&catalog_def(BEAM), &once])
 }
 
-/// R5050000: a unit holding gear prints as a Starship does (R2249000): named for its host, its text filled,
-/// then the gear, oldest first, each on the face it reads on. One Weapon onto a Unit is gear as well.
+/// R5050000: a unit holding gear prints as a Starship (R2249000): named for its host, text filled, then the
+/// gear oldest first, each on its own face. A Weapon on a Unit is gear too.
 #[test]
 fn r5050000_a_unit_holding_gear_prints_its_host_and_lists_its_gear() {
     let radi = catalog_def(RADI);
     let def = equipped_radi();
-    assert_eq!(
-        def.name, "Beam mk3 + Repeater mk3 + Radi",
-        "PREMISE: the engine joins the names"
-    );
+    assert_eq!(def.name, "Beam mk3 + Repeater mk3 + Radi", "PREMISE: the engine joins the names");
     for radiant in [false, true] {
         let face = face_of_def(&def, radiant, Locale::En, json!({ "inPlay": {} }));
         assert_eq!(face.name, "Radi");
@@ -1687,17 +1393,11 @@ fn r5050000_a_unit_holding_gear_prints_its_host_and_lists_its_gear() {
         } else {
             jackioh_engine::wire::FaceKind::Base
         };
-        assert_eq!(
-            face.text.full,
-            jackioh_engine::wire::fill_params(&radi, kind, None)
-        );
+        assert_eq!(face.text.full, jackioh_engine::wire::fill_params(&radi, kind, None));
         let gear = face.equipped.expect("its gear listed");
         assert_eq!(gear.host, RADI);
         assert_eq!(
-            gear.list
-                .iter()
-                .map(|piece| (piece.def_id.as_str(), piece.radiant))
-                .collect::<Vec<_>>(),
+            gear.list.iter().map(|piece| (piece.def_id.as_str(), piece.radiant)).collect::<Vec<_>>(),
             vec![(REPEATER, radiant), (BEAM, radiant)]
         );
         assert!(gear.term.is_some(), "the Equip term heads the list");
@@ -1706,11 +1406,7 @@ fn r5050000_a_unit_holding_gear_prints_its_host_and_lists_its_gear() {
     let face = face_of_def(&one, false, Locale::En, json!({ "inPlay": {} }));
     assert_eq!(face.name, "Pointmaster");
     assert_eq!(face.text.full, "Rush, First Strike");
-    assert_eq!(
-        face.equipped.map(|gear| gear.list.len()),
-        Some(1),
-        "Beam mk3 equipped on Pointmaster"
-    );
+    assert_eq!(face.equipped.map(|gear| gear.list.len()), Some(1), "Beam mk3 equipped on Pointmaster");
 }
 
 /// R5050000: the keywords the gear lends read as gained, the host's printed ones as printed.
@@ -1725,14 +1421,11 @@ fn r5050000_what_the_gear_lends_reads_as_gained() {
             { "kind": "Rush" }, { "kind": "First Strike" }, { "kind": "Pierce" }
         ] } }),
     );
-    assert_eq!(
-        face.gained.iter().map(keyword_key).collect::<Vec<_>>(),
-        vec!["Pierce".to_string()]
-    );
+    assert_eq!(face.gained.iter().map(keyword_key).collect::<Vec<_>>(), vec!["Pierce".to_string()]);
 }
 
-/// R5050000: only a unit holding gear: a Starship lists its own pieces (R2249000), gear fused onto gear has no
-/// host, and a host that is itself two cards that are no gear prints as the Fuse joined it.
+/// R5050000: only a unit holds gear: a Starship lists its pieces (R2249000), gear fused onto gear has no
+/// host, and a host of two non-gear cards prints as the Fuse joined it.
 #[test]
 fn r5050000_a_starship_gear_alone_and_two_hosts_list_no_gear() {
     let hull = catalog_def(HULL);
@@ -1746,26 +1439,15 @@ fn r5050000_a_starship_gear_alone_and_two_hosts_list_no_gear() {
     assert!(starship.equipped.is_none());
     assert_eq!(starship.name, "Dormant Starship");
     let gear_only = fused(6, &[&catalog_def(BEAM), &catalog_def(REPEATER)]);
-    assert!(
-        face_of_def(&gear_only, false, Locale::En, json!({ "inPlay": {} }))
-            .equipped
-            .is_none()
-    );
-    let hosts = fused(
-        7,
-        &[
-            &catalog_def(BEAM),
-            &catalog_def("core-011"),
-            &catalog_def("core-020"),
-        ],
-    );
+    assert!(face_of_def(&gear_only, false, Locale::En, json!({ "inPlay": {} })).equipped.is_none());
+    let hosts = fused(7, &[&catalog_def(BEAM), &catalog_def("core-011"), &catalog_def("core-020")]);
     let face = face_of_def(&hosts, false, Locale::En, json!({ "inPlay": {} }));
     assert!(face.equipped.is_none());
     assert_eq!(face.name, hosts.name);
 }
 
-/// R5482006: Jilliax Deluxe holding two Modules prints as a unit holding gear does: named for itself, the
-/// Modules listed under Equipped, on either face; they are the cards its catalog entry refers to.
+/// R5482006: Jilliax Deluxe with two Modules prints as a unit holding gear: its own name, the Modules under
+/// Equipped, on either face, as its catalog entry refers to them.
 #[test]
 fn r5482006_jilliax_deluxe_lists_its_modules_as_equipped() {
     const JILLIAX: &str = "felinorsvshumans-112";
@@ -1774,15 +1456,10 @@ fn r5482006_jilliax_deluxe_lists_its_modules_as_equipped() {
     let jilliax = catalog_def(JILLIAX);
     let mut refs: Vec<String> = jilliax.refs.clone().unwrap_or_default();
     refs.sort();
-    let mut modules: Vec<String> = jackioh_shared::face::fused::JILLIAX_MODULE_IDS
-        .iter()
-        .map(|id| (*id).to_string())
-        .collect();
+    let mut modules: Vec<String> =
+        jackioh_shared::face::fused::JILLIAX_MODULE_IDS.iter().map(|id| (*id).to_string()).collect();
     modules.sort();
-    assert_eq!(
-        modules, refs,
-        "the Modules are the cards Jilliax Deluxe refers to"
-    );
+    assert_eq!(modules, refs, "the Modules are the cards Jilliax Deluxe refers to");
     let def = fused(9, &[&catalog_def(DURABILITY), &catalog_def(PERFECT), &jilliax]);
     for radiant in [false, true] {
         let face = face_of_def(&def, radiant, Locale::En, json!({ "inPlay": {} }));
@@ -1839,18 +1516,11 @@ fn r5722000_a_self_explanatory_term_is_bold_but_has_no_glossary_line() {
         let text: Vec<char> = row.label.chars().collect();
         assert_eq!(terms_in(&text), vec![id], "{id} is still matched, so bold");
         for in_chinese in [false, true] {
-            assert!(
-                glossary_for(&text, &[], &[], in_chinese).is_empty(),
-                "{id} has no line"
-            );
+            assert!(glossary_for(&text, &[], &[], in_chinese).is_empty(), "{id} has no line");
         }
         assert!(!entry(id).expect("an entry").tip, "{id}");
     }
-    for kind in [
-        KeywordKind::CantAttack,
-        KeywordKind::Untributable,
-        KeywordKind::CantDefend,
-    ] {
+    for kind in [KeywordKind::CantAttack, KeywordKind::Untributable, KeywordKind::CantDefend] {
         assert!(glossary_for(&[], &[kind], &[], false).is_empty(), "{kind:?}");
     }
     assert!(glossary_for(&[], &[], &["Buff".into(), "Nerf".into()], true).is_empty());
@@ -1911,11 +1581,8 @@ fn r5722000_a_card_prints_the_flagged_keyword_bold_and_lists_the_rest() {
         ]
     );
     for locale in [Locale::En, Locale::ZhCn] {
-        let ids: Vec<String> = printed("core-003", false, locale)
-            .glossary
-            .into_iter()
-            .map(|e| e.id)
-            .collect();
+        let ids: Vec<String> =
+            printed("core-003", false, locale).glossary.into_iter().map(|e| e.id).collect();
         assert_eq!(ids, ["Taunt", "Divine Shield", "Reborn"], "{locale:?}");
     }
 }
@@ -1928,9 +1595,9 @@ fn r5722000_an_entry_without_tip_on_the_wire_has_one() {
     assert!(entry.tip);
 }
 
-/// R5049000, R1301: a Chinese face fills its parts' Chinese templates with each part's own numbers, as the
-/// English fills its own (#5556): a Smoothie holding Fluffruit and a Radiant Juicy Kumquat Melon prints
-/// "+1/+1" and "减少(2)点", never `{stats}` or `{discount}`, as its gained text and on the fusion's own face.
+/// R5049000, R1301: a Chinese face fills each part's Chinese template with its own numbers (#5556): a
+/// Smoothie of Fluffruit and a Radiant Juicy Kumquat Melon prints "+1/+1" and "减少(2)点", never `{stats}` or
+/// `{discount}`, as gained text and on the fusion's face.
 #[test]
 fn r5049000_a_chinese_face_fills_each_parts_chinese_template() {
     let parts = ["felinorsvshumans-066", "meditative-004"].map(catalog_def);
@@ -1984,38 +1651,20 @@ fn r5693000_efficiency_dividend_spells_out_its_rules_on_both_faces() {
     let base = long_words_of(&printed("core-024", false, Locale::En));
     let damage = param_of(&def, "damage", false);
     let heal = param_of(&def, "heal", false);
-    assert!(
-        base.contains(&format!("deal {damage}X damage to a Unit")),
-        "{base}"
-    );
-    assert!(
-        base.contains(&format!("heal any Unit or hero by {heal}X")),
-        "{base}"
-    );
+    assert!(base.contains(&format!("deal {damage}X damage to a Unit")), "{base}");
+    assert!(base.contains(&format!("heal any Unit or hero by {heal}X")), "{base}");
     assert!(base.contains("X is the mana you pay for this"), "{base}");
-    assert!(
-        base.contains("returns from your graveyard to your hand"),
-        "{base}"
-    );
+    assert!(base.contains("returns from your graveyard to your hand"), "{base}");
 
     let radiant_face = printed("core-024", true, Locale::En);
     let radiant = long_words_of(&radiant_face);
     let damage = param_of(&def, "damage", true);
     let heal = param_of(&def, "heal", true);
-    assert!(
-        radiant.contains(&format!("deal {damage}X damage to a Unit")),
-        "{radiant}"
-    );
-    assert!(
-        radiant.contains(&format!("heal any Unit or hero by {heal}X")),
-        "{radiant}"
-    );
+    assert!(radiant.contains(&format!("deal {damage}X damage to a Unit")), "{radiant}");
+    assert!(radiant.contains(&format!("heal any Unit or hero by {heal}X")), "{radiant}");
     assert!(radiant.contains("X+1 extra mana"), "{radiant}");
     let spans = &radiant_face.long.as_ref().expect("a long description").spans;
-    assert!(
-        !marked(spans).is_empty(),
-        "the Radiant face marks what its base face's lacks"
-    );
+    assert!(!marked(spans).is_empty(), "the Radiant face marks what its base face's lacks");
 }
 
 #[test]
@@ -2037,28 +1686,12 @@ fn r5693000_a_tuned_number_moves_the_long_description() {
 
 #[test]
 fn r5693000_none_without_words_in_play_for_an_older_text_or_in_chinese() {
-    assert_eq!(
-        printed("core-020", false, Locale::En).long,
-        None,
-        "a card without words"
-    );
-    assert_eq!(
-        in_play("core-024", false, Locale::En, json!({})).long,
-        None,
-        "a face in play"
-    );
+    assert_eq!(printed("core-020", false, Locale::En).long, None, "a card without words");
+    assert_eq!(in_play("core-024", false, Locale::En, json!({})).long, None, "a face in play");
     let mut older = catalog_def("core-024");
     older.base.text.push_str(" Older.");
-    assert_eq!(
-        face_of_def(&older, false, Locale::En, json!({})).long,
-        None,
-        "an older text"
-    );
-    assert_eq!(
-        printed("core-024", false, Locale::ZhCn).long,
-        None,
-        "no Chinese words"
-    );
+    assert_eq!(face_of_def(&older, false, Locale::En, json!({})).long, None, "an older text");
+    assert_eq!(printed("core-024", false, Locale::ZhCn).long, None, "no Chinese words");
 }
 
 #[test]
@@ -2067,10 +1700,7 @@ fn r5693000_every_long_description_is_a_catalog_cards_with_its_numbers() {
     use jackioh_shared::face::long::long_text_problems;
     ready();
     assert!(!LONG_TEXTS.is_empty());
-    assert_eq!(
-        long_text_problems(LONG_TEXTS, registered_catalog()),
-        Vec::<String>::new()
-    );
+    assert_eq!(long_text_problems(LONG_TEXTS, registered_catalog()), Vec::<String>::new());
 }
 
 #[test]
@@ -2087,19 +1717,10 @@ fn r5693000_the_check_names_an_unknown_card_and_a_wrong_or_missing_number() {
         found[0].clone()
     };
     assert!(one("core-999", (words(right), None)).contains("no card"));
-    assert!(
-        one(
-            "core-024",
-            (words("{nope} {damage}X {heal}X"), Some(words(right)))
-        )
-        .contains("{nope}")
-    );
+    assert!(one("core-024", (words("{nope} {damage}X {heal}X"), Some(words(right)))).contains("{nope}"));
     assert!(one("core-024", (words("deal {damage}X damage."), Some(words(right)))).contains("leaves out"));
     assert!(one("core-024", (words(right), None)).contains("Radiant words"));
-    assert_eq!(
-        problems("core-024", (words(right), Some(words(right)))),
-        Vec::<String>::new()
-    );
+    assert_eq!(problems("core-024", (words(right), Some(words(right)))), Vec::<String>::new());
 }
 
 #[test]
@@ -2109,10 +1730,7 @@ fn r5693000_no_card_or_face_is_written_twice() {
     let twice = r#"{ "texts": { "core-024": { "base": { "en": "a" } }, "core-024": { "base": { "en": "b", "en": "c" } } } }"#;
     assert_eq!(
         repeated_keys(twice),
-        Some(vec![
-            "texts.core-024".to_string(),
-            "texts.core-024.base.en".to_string()
-        ])
+        Some(vec!["texts.core-024".to_string(), "texts.core-024.base.en".to_string()])
     );
     assert_eq!(repeated_keys("{ not json"), None);
 }
@@ -2127,15 +1745,9 @@ fn r5693000_the_file_keeps_the_catalogs_order_set_by_set() {
     let owned = |ids: &[&str]| ids.iter().map(|id| (*id).to_string()).collect::<Vec<_>>();
     let found = long_text_order_problems(&owned(&["core-024", "classic-006", "core-031"]), catalog);
     assert_eq!(found.len(), 1, "{found:?}");
-    assert!(
-        found[0].starts_with("core-031: a card of Core filed after classic-006"),
-        "{found:?}"
-    );
+    assert!(found[0].starts_with("core-031: a card of Core filed after classic-006"), "{found:?}");
     assert_eq!(
-        long_text_order_problems(
-            &owned(&["core-024", "core-999", "core-031", "classic-006"]),
-            catalog
-        ),
+        long_text_order_problems(&owned(&["core-024", "core-999", "core-031", "classic-006"]), catalog),
         Vec::<String>::new()
     );
     assert_eq!(written_ids("{ \"texts\": [] }"), None);

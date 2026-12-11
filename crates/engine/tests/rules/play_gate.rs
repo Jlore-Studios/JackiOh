@@ -9,7 +9,7 @@ use jackioh_engine::resolve::{HookOptions, apply_effects, make_context};
 use jackioh_engine::testkit::*;
 
 use super::fixtures::copied_text::{CT, register_copied_text};
-use super::fixtures::harness::{act, in_hand, put_at, slot};
+use super::fixtures::harness::{act, hero_health, in_hand, put_at, slot};
 use super::fixtures::play_gate::{dummy, gated, gated_cloaked, gated_echo, plain_spell, register_play_gate};
 use super::fixtures::prompt_harness::board;
 
@@ -26,10 +26,6 @@ fn playing(seed: &str) -> GameState {
     in_hand(&mut state, &dummy().id, P1, 1);
     in_hand(&mut state, &dummy().id, P2, 1);
     state
-}
-
-fn hero_health(state: &GameState, player: PlayerId) -> i32 {
-    state.players[player].hero.health
 }
 
 fn offers(state: &GameState, id: &str) -> bool {
