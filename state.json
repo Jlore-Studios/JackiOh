@@ -19604,6 +19604,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6497": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -44457,14 +44460,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-02T02:58:41Z",
-        "number": 5654,
-        "reason": "The sweep picks its cards by a hand-kept verb list, the same kind of list it faults in crates/engine/tests/rules/immutable.rs:340, so a verb added or missed without the guard (both bugs it cites) gets past it unless someone remembers to list that verb; once suggestion 1 lands, every verb on its list already has the guard (buff.rs:72/192/244/266/558, turn_buff.rs:37/113, tune.rs:1355, secret_grant",
-        "title": "Patch: every card that buffs, debuffs or grants keywords or abilities is played at Immutable cards on both faces, as every text-rewriting card already is",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-02T02:58:45Z",
         "number": 5653,
         "title": "Patch: Immutable keeps another card's granted Death and End-of-turn abilities off a card, so Scandalous Top Hat and Post Human Aesthetist leave an Immutable Unit as it is",
@@ -45887,6 +45882,13 @@
         "at": "2026-12-11T08:43:23Z",
         "number": 6496,
         "title": "Patch: the shadow-ban sweep counts each card's Activate uses beside its plays, and how many of its plays it used the turn they landed",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T08:44:01Z",
+        "number": 6497,
+        "title": "Patch: the dungeon run's random walks abandon runs midway, and the run monitor holds an abandoned run to the HP it kept",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
