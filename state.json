@@ -25350,12 +25350,10 @@
     "what": "build #6574 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-11T19:53:06Z",
+    "at": "2026-12-11T20:02:19Z",
     "notes": [
       "#6533 is held for `claude-8` until 14:20 (it refused a call)",
-      "#6600 is held for `claude-8` until 14:20 (it refused a call)",
-      "#6597: closed, so `bot:merging` is off",
-      "#6587: closed, so `bot:merging` is off"
+      "#6600 is held for `claude-8` until 14:20 (it refused a call)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -26061,7 +26059,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T19:53:06Z",
+  "loop_tick": "2026-12-11T20:02:19Z",
   "machine_disk": {
     "issue": null,
     "reading": {
