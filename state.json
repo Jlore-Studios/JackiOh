@@ -26384,6 +26384,13 @@
     "6620": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T21:48:15Z",
+        "difficulty": "hard",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Rule 1 Engine rules decides it because the change edits crates/engine/src/testkit/invariants.rs"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
