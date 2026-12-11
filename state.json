@@ -19601,6 +19601,13 @@
     "6495": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T09:07:10Z",
+        "difficulty": "hard",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Rule 2 (The AI: its decisions or its search, crates/ai/src/) decides it because the change edits AI_SEARCH.activation_line_def_ids in crates/ai/src/config.rs"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
