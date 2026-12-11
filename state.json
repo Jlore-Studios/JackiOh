@@ -24369,13 +24369,6 @@
     "6588": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48847001779",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-11T18:31:50Z",
-        "until": "2026-12-11T19:01:50Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T18:31:41Z",
         "difficulty": "medium",
@@ -24384,6 +24377,17 @@
         "why": "none of the five hard lines holds: one-list test extension, no engine loop, AI, cross-crate design, migration, or 40-file scope"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6587
+        ],
+        "building": [],
+        "ends": "2026-12-11T20:35:08Z",
+        "paths": [
+          "crates/tools/tests/acceptance.rs"
+        ],
+        "since": "2026-12-11T18:35:08Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T18:27:42Z",
