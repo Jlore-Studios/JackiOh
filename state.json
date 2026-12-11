@@ -16730,13 +16730,30 @@
         "provider": "muse-1",
         "since": "2026-12-11T01:30:39Z"
       }
+    },
+    "6446": {
+      "action": "plan",
+      "asks": [],
+      "in_lane": true,
+      "kind": "build",
+      "live": "planning",
+      "owner": "claude-3",
+      "owner_since": "2026-12-11T01:35:10Z",
+      "owner_why": "it plans it",
+      "pending_request": false,
+      "provider": "claude-3",
+      "run_id": "pending:e054bb09-1796952856",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T01:35:10Z",
+      "stop_requested": false,
+      "taken_asks": []
     }
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T01:34:02Z",
+    "at": "2026-12-11T01:35:10Z",
     "url": "",
-    "what": "review #6406 on muse-3"
+    "what": "plan #6446 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-11T01:18:43Z",
