@@ -22647,6 +22647,9 @@
           "muse": "medium"
         }
       }
+    },
+    "6560": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -47689,13 +47692,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T10:08:50Z",
-        "number": 5759,
-        "title": "Patch: tapping the chat box, a friend challenge's or a daily challenge's menus, Join by code, the practice sandbox's fields or the dungeon seed on a phone no longer zooms the page in",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-07T10:23:41Z",
         "number": 5762,
         "title": "Patch: a target pick drawn on the opponent's turn counts as harmful when its card names no aim, so In Too Deep's Deal 3 damage reward never lands on its holder's side",
@@ -49117,6 +49113,13 @@
         "at": "2026-12-11T12:37:09Z",
         "number": 6545,
         "title": "Patch: the dev dashboard's Statistics tab, its charts and its Pipeline tab group their counts' digits and say 1 day, 1 commit and 1 row, and a scan holds every number the dashboard shows to that group",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T15:36:45Z",
+        "number": 6560,
+        "title": "Patch: the dev dashboard's Traffic tab files Cloudflare's rows into the right hour and day, so its 7- and 30-day charts stop reading zero",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
