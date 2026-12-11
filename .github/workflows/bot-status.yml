@@ -6,7 +6,10 @@
 # A tick of the sweep (below: the sweep with its planning and deliveries, Squishy's process, the
 # disk issue) runs on a goroutine of its own, five minutes after the last one ended, as before; so
 # does the statistics count, every 10 minutes (a closed pull request is read once a loop), and the
-# runner gate, every 30 seconds. The loop's own thread alone writes the issue: a rewrite every two
+# runner gate, every 30 seconds, and the delivering and starting of the night bot's runs alone
+# (`sweep.StartNow`, `PLAN_EVERY_SECONDS`) every minute after the last ended, so a lane that frees
+# up starts its next run within a minute, not at the end of the next whole sweep (#148: the
+# sweeps ended 10 to 25 minutes apart). The loop's own thread alone writes the issue: a rewrite every two
 # minutes (`REWRITE_EVERY_SECONDS`), with the newest sections and count, and the runners redrawn
 # every minute between. Each keeps its pace from when it started, and one still going when the
 # next is due skips that one; a body that would not change is not written. While the bot's token
@@ -93,6 +96,7 @@ env:
   REWRITE_EVERY_SECONDS: "120"
   RUNNERS_EVERY_SECONDS: "60"
   GATE_EVERY_SECONDS: "30"
+  PLAN_EVERY_SECONDS: "60"
   LOOP_SECONDS: "19800"
 
 jobs:
@@ -152,7 +156,8 @@ jobs:
           harness dashboard --sweep --stats --companions --controller \
             --every "${EVERY_SECONDS}" --rewrite-every "${REWRITE_EVERY_SECONDS}" \
             --runners-every "${RUNNERS_EVERY_SECONDS}" \
-            --gate-every "${GATE_EVERY_SECONDS}" --for "${LOOP_SECONDS}"
+            --gate-every "${GATE_EVERY_SECONDS}" --plan-every "${PLAN_EVERY_SECONDS}" \
+            --for "${LOOP_SECONDS}"
 
       # Not after a cancellation, so a person can stop the loop, nor after a refused BOT_GITHUB_TOKEN,
       # which would start a loop that fails at once, again and again: the hourly schedule tries again.

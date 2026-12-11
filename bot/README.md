@@ -1399,7 +1399,11 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
      on `main`, and CI decides; the run's summary names the groups that did not fit. A run that
      passed every group of the crates the diff touches and ran out of time only in the others leaves
      those to CI, and is not counted as running out of time (#6310): a broad change turns on groups
-     no 15 minutes holds, and CI runs them anyway. Each delivery counts the rest, and a check that ran
+     no 15 minutes holds, and CI runs them anyway. With `rest_minutes` (3 for the cargo tests), the
+     groups of the crates the diff does not touch get only that long once the touched ones passed,
+     and the rest is left to CI the same way (#148): before it, every bot pull request's tests ran
+     the whole 15 minutes, nearly all of it on groups CI runs again. The `checks` step records a check
+     left to CI as `left to CI: <name>`, not red. Each delivery counts the rest, and a check that ran
      out of time in most of its last twenty builds (11) gets one
      `human` issue saying so, once
      ([`go/internal/deliver/gatetimeouts.go`](go/internal/deliver/gatetimeouts.go)). On the bot's
@@ -1916,7 +1920,7 @@ the deciding job fails (#1455). The prompts in `bot/prompts/`: `system` (pointin
 | `go/internal/memory/` | the machine's memory, for the status issue (#312) |
 | `go/internal/threads/`, `go/internal/prompts/`, `go/internal/verdicts/` | what the model is told, and reading its answers |
 | `go/internal/controller/` | the status loop as planner (#1455): plans, starts each night run with its plan (`plan-fetch`), delivers it when it ends |
-| `go/internal/dashboard/` | the status issue (#148), drawn by `bot-status.yml` (`harness dashboard --sweep --stats --companions --controller --every 300 --rewrite-every 120 --runners-every 60 --gate-every 30 --for 19800`); `excess.go`, the excess compute (#3659, #5731); `counts.go` |
+| `go/internal/dashboard/` | the status issue (#148), drawn by `bot-status.yml` (`harness dashboard --sweep --stats --companions --controller --every 300 --rewrite-every 120 --runners-every 60 --gate-every 30 --plan-every 60 --for 19800`); every `--plan-every` seconds it also delivers ended runs and starts the next in each free lane (`sweep.StartNow`, under `sweep.Starting`), so a lane is not idle until the next whole sweep, which takes about 17 minutes; `excess.go`, the excess compute (#3659, #5731); `counts.go` |
 | `go/internal/waiting/` | what each queued item waits for, from `plan.Pairs` |
 | `go/internal/stats/` | statistics: 6 hours, day, week, all time, counted every 10 minutes |
 | `go/internal/cardsets/` | each set's card win rates, read daily from `/api/stats/cards` |
