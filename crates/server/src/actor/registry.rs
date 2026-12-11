@@ -302,7 +302,6 @@ pub(crate) async fn prepare_match(
         // R768: written with the result.
         final_hash: None,
         win_rates: None,
-        // R6370000: the format the door resolved on the seed and dealt both seats in.
         format: input.format,
     };
     let dealt = dealt_for(derived_mode);

@@ -260,7 +260,6 @@ mod r6370000_a_format_game {
                 .chain(&side.resolving)
                 .chain(field);
             for card in cards.filter(|card| card.created.is_some()) {
-                // A game's own defs (a fusion, R179) read through it, as the engine reads them.
                 let def = pinned_def(state, &card.def_id);
                 if !def.is_token() {
                     made.push((card.def_id.clone(), def.set));
@@ -323,7 +322,6 @@ mod r6370000_a_format_game {
             let args = create_game_args(&seed, &decks, None, None, dealt, None, Some(*format));
             let mut state = begin_game(pinned, &create_game(pinned, &args)).state;
             assert_eq!(state.format, Some(*format));
-            // A seeded walk that plays a card whenever it can, so the decks' generators run.
             let mut rng = Rng::new(&format!("{seed}:walk"), 0);
             let mut log: Vec<Action> = Vec::new();
             while log.len() < 600 && snapshot(&state).result.is_none() {

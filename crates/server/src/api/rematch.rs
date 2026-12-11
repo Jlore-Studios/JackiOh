@@ -195,7 +195,6 @@ async fn create_rematch(
             random,
             &seed,
             leans,
-            // R6370000: the format the finished match played, never drawn again on the new seed.
             finished.format,
         )
     });

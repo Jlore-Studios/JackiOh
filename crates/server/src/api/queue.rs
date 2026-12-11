@@ -585,7 +585,6 @@ async fn start_paired_match(
         (younger, older)
     };
     let random = a.mode == QueueMode::Random;
-    // R6370000: the format the two picks play, on the match seed; `qualifies` paired only picks that pair.
     let format = format_played(resolve_format(a.format, b.format, &seed));
     let seats = (
         MatchSeat {

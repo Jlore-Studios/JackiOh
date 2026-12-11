@@ -93,7 +93,6 @@ pub fn create_game_args(
         deck_marks: None,
         win_rates,
         deck_sets: None,
-        // R6369000, R6370000: the format the match was dealt in, frozen in its row.
         format,
     }
 }

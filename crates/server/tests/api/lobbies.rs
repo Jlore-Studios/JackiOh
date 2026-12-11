@@ -1443,7 +1443,6 @@ async fn r6370000_the_host_s_card_format_is_seen_and_a_change_takes_every_ready_
     assert_eq!(seen["settings"]["cardFormat"], "random");
     assert_eq!(states(&seen), ["chosen", "chosen"]);
     assert_eq!(seen["yourPick"], json!({ "mode": "random" }));
-    // Absent is "all", which the settings leave out as a lobby made before R6370000 does.
     ok_act(&t.app, &t.host, &code, "settings", json!({ "mode": "random" })).await;
     assert_eq!(view(&t.app, &t.host, &code).await["settings"], json!({ "format": "duel", "mode": "random" }));
 }

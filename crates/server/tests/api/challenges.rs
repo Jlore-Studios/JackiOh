@@ -699,7 +699,6 @@ mod r6370000_a_challenge_s_format {
         assert_eq!(status, 201, "{body}");
         let room_code = body["roomCode"].as_str().expect("a room code").to_string();
 
-        // The friend's accept asks no format, as an older client's does; the room plays the challenger's.
         let (status, joined) = join_room(&p.app, &p.friend, &room_code, random_room()).await;
         assert_eq!(status, 200, "{joined}");
         assert_eq!(joined["format"], "meditative");
