@@ -21395,6 +21395,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6542": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -46361,13 +46364,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T07:29:15Z",
-        "number": 5749,
-        "title": "Patch: the dungeon's post-fight pack from an ordinary, elite or ghost enemy reads Enemy deck, not Boss deck",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-07T08:35:18Z",
         "number": 5752,
         "title": "Patch: a co-op lobby's Start refused for a busy friend calls them your teammate, not your opponent, and the lobby's busy refusals read in Chinese",
@@ -47790,6 +47786,13 @@
         "at": "2026-12-11T12:35:49Z",
         "number": 6541,
         "title": "Patch: the card view's Voice menu and True Craft a Card's menus are 16 px on a touch screen, so tapping one no longer zooms the page in, and a scan fails a field the no-zoom table leaves out",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T12:36:00Z",
+        "number": 6542,
+        "title": "Patch: a dialog whose request is still out cannot be closed until it answers, so Cancel after Send challenge no longer sends the challenge anyway and moves the player",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
