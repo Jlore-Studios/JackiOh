@@ -16253,9 +16253,11 @@
         "by": "`muse` (medium)",
         "sha": "c78e83f19031a0b9e5e74b7bf1cfd28a5c06bd72"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T22:52:54Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-10T23:38:21Z",
         "family": "muse",
@@ -16265,6 +16267,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: with Hover previews off, a card's shortened rules text shows its whole text on hover again\"} -->\n- ## What changed and why\n- [CardFace.tsx](/home/runner/work/_temp/work/item-6427/apps/web/src/cards/CardFace.tsx) read only the card store's `hoverPreviews`, which no panel control writes, so turning Hover previews off in settings never restored the full-text `title` tooltip on shortened rules boxes. It now also reads the pa\u2026\n- [CardFace.test.tsx](/home/runner/work/_temp/work/item-6427/apps/web/src/cards/CardFace.test.tsx) gained two #6427 tests beside the #912 tests: panel-off with card store at defaults gives a shortened Summit's rules box (`data-short=\"true\"`) a `title` equal to its whole text, and panel-off with a tex\u2026\n- ## How it was tested\n- - `pnpm --dir apps/web test src/cards/CardFace.test.tsx`: 110 passed, including the 3 existing #912 tests unchanged and the 2 new #6427 tests.\n- - `pnpm --dir apps/web typecheck`: clean.\n- - `pnpm exec eslint apps/web`: clean.\n- - `git status` shows only the two intended files; no spec or ruling changes (none govern the tooltip). The new panel-off test fails on `main` by construction: there the panel switch is never read, so the tooltip stays suppressed.\n- ## Decisions the issue did not settle\n- - Built step 1 only and skipped the optional `useHoverPreviews()` hook (step 2), as the plan and the judge both approve step 1 alone; a fifth reader is hypothetical and the extra touches buy no behavior change. Rejected alternative: unifying all four readers now.\n- - Kept the empty-text half of the condition byte-for-byte (`face.text.full === \"\"`, no truthiness rewrite) and did not gate the tooltip on `data-short`, preserving today's behavior for non-shortened faces.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6427 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6427/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6427,
       "kind": "review",
       "live": "reviewing",
