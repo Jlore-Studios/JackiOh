@@ -17950,13 +17950,6 @@
     "6468": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48726424956",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-11T06:22:06Z",
-        "until": "2026-12-11T06:52:06Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T06:21:56Z",
         "difficulty": "medium",
@@ -17965,6 +17958,18 @@
         "why": "Python-only change in analysis/ (two games-frame columns, one validation branch, tests); none of the rule's lines holds: no engine, AI, cross-crate, migration, or ~40-file change."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6407
+        ],
+        "building": [],
+        "ends": "2026-12-11T08:28:29Z",
+        "paths": [
+          "analysis/jackioh_records/__init__.py",
+          "analysis/README.md"
+        ],
+        "since": "2026-12-11T06:28:29Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T06:13:37Z",
