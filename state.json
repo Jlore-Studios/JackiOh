@@ -18354,13 +18354,6 @@
     "6475": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48731837279",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-11T07:02:18Z",
-        "until": "2026-12-11T07:32:18Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T07:02:08Z",
         "difficulty": "medium",
@@ -18369,6 +18362,18 @@
         "why": "Python analysis loader, one notebook, tests and a README only; none of the five hard lines (engine, AI, cross-crate design, migration, about 40 files) applies."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6407
+        ],
+        "building": [],
+        "ends": "2026-12-11T09:12:00Z",
+        "paths": [
+          "analysis/jackioh_records/__init__.py",
+          "analysis/README.md"
+        ],
+        "since": "2026-12-11T07:12:00Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T06:55:34Z",
