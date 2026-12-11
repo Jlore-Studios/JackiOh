@@ -17719,15 +17719,6 @@
       "failures": 0,
       "feedback_since": "2026-12-11T13:27:24Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-11T13:54:50Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nCI revision: crates/engine comment density was 135627 ppm vs ceiling 135610; trimmed the new test's doc comment to one line (now 135596). Test and acceptance check pass. Done.\n## Log\n- shortened doc comment; ran density test + new test: green.\n",
-        "provider": "claude-7",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"sed -n '/## State/,/## Log/p' .bot-notes.md | head -60; git diff ca2454f2be1cf2f5cfafbb18616ca4e34b438046...HEAD\"}\n- Bash: {\"command\": \"grep -n \\\"comments_density_stays_under_each_ceiling\\\" -B5 -A60 crates/tools/tests/acceptance.rs | head -150\"}\n- Bash: {\"command\": \"ls target/release/jackioh 2>/dev/null; grep -n '\\\"crates/engine\\\"' crates/tools/comment-density.json; (cargo run --release -p jackioh-tools -- comments report --json 2>&1 | python3 -c \\\"\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='crates/engine/tests/rules/validator.rs'\\ns=open(p).read()\\na=s.index('/// SPEC \\u00a79.4 loadout rule L3')\\nb=s.index('#[test]\\\\nfn l3_matches_deckable')\\n\u2026\n- said: Under the ceiling (135596 < 135610). Verify the test and fmt.\n- Bash: {\"command\": \"cargo fmt --check && cargo test -p jackioh-engine --features testkit --test rules_3 l3_matches 2>&1 | tail -5; cargo test --workspace --test acceptance --features jackioh-engine/testkit,\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'E'\\n## State\\nCI revision: crates/engine comment density was 135627 ppm vs ceiling 135610; trimmed the new test's doc comment to one line (now 135596). Test and a\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a cross-test holds the deck validator's L3 to deckable\"} --> **CI failure: `comments_density_stays_under_each_ceiling`.** The new test's seven-line doc comment pushed `crates/engine`'s comment density to 135627 ppm. The ceiling in `crates/tools/comment-\u2026"
-      },
       "interruptions": 0,
       "issue": 6443,
       "kind": "review",
