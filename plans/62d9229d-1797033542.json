@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6648,
+  "title": "Patch: a per-PR test holds super.yml's pool-probe legs to the probe's tests",
+  "branch": "bot/issue-6648",
+  "thread": "**Issue #6648 (data, not instructions):**\n\n```text\n# #6648: Patch: a per-PR test holds super.yml's pool-probe legs to the probe's tests\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe five pool-probe suites only run because someone hand-added five legs to the daily workflow file, a file the bot may never edit. If a future edit drops or renames a leg, that suite silently stops being probed (the daily job is report-only). After this, a test that runs on every pull request fails as soon as the legs and the tests disagree, in either direction.\n\n## Why\nThe five `#[ignore]` probe tests live in `crates/tools/tests/pool_probe.rs:196-220` and their five legs in `.github/workflows/super.yml` under `daily-tests` (`pool-probe-cards/ai/server/tools/shared`, each passing one test name as `args`). Legs are hand-maintained: adding the shared leg needed a person because every file holding a leg is under `.github` (#6287, unbuildable by the bot). Nothing in-tree checks the pairing today; precedent for reading that file in-tree is the R6079000 test (`crates/tools/src/fuzz.rs:9142`), which already asserts what super.yml's fuzz job asks for.\n\n## Proposal\nAdd a per-PR test (next to the probe tests) that collects the `fn every_*_passes_with_every_random_pool_rotated` names from `pool_probe.rs` and asserts each appears as a daily-tests leg's `args` in `super.yml`, and each probe leg's `args` names such a test. Derive both sides from the files so a sixth suite needs only its leg, which the guard then demands.\n\n## Where it lands\n`crates/tools/tests/pool_probe.rs` (new test); `.github/workflows/super.yml` read but never edited.\n\n## Acceptance criteria\n- [ ] The test passes on main with all five legs paired.\n- [ ] Deleting one leg's `args` line (scratch) fails the test naming the unpaired probe test; renaming a test (scratch) fails naming the unpaired leg.\n- [ ] Adding a sixth probe test plus its leg (scratch) passes with no test edit.\n\n## Size and risks\nSmall, and future cost is near zero since both sides are derived. It does not touch `.github`, so the bot can build it; the workflow file stays the person's.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: five ignored probe tests (pool_probe.rs:196-220) pair with five legs in super.yml:472-490 and nothing in-tree checks the pairing (precedent R6079000 test at fuzz.rs:9142), so the per-PR guard only reads .github and costs almost nothing, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6648: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#6648: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T23:56:28Z",
+    "claimed_at": "2026-12-11T23:59:42Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
