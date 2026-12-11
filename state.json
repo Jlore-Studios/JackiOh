@@ -20781,18 +20781,16 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          6582,
           6578,
-          6359,
-          6565
+          6359
         ],
-        "building": [
-          6565
-        ],
+        "building": [],
         "ends": "2026-12-11T16:57:56Z",
         "paths": [
+          "scripts/ci-scope.sh",
           "crates/tools/src/fuzz.rs",
-          "docs/v0.3.0/SURFACE.md",
-          "scripts/ci-scope.sh"
+          "docs/v0.3.0/SURFACE.md"
         ],
         "since": "2026-12-11T14:57:56Z"
       },
