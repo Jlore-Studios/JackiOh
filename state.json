@@ -26207,7 +26207,8 @@
     "6617": {
       "owner": "muse-3",
       "owner_since": "2026-12-11T21:21:17Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -51465,13 +51466,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-08T20:15:33Z",
-        "number": 6125,
-        "title": "Patch: a short buzz when your own turn clock enters its last seconds",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-08T20:32:11Z",
         "number": 6127,
         "title": "Patch: the public catalog stops broadcasting the issue-filing token's health",
@@ -52884,6 +52878,13 @@
         "at": "2026-12-11T21:21:23Z",
         "number": 6616,
         "title": "Patch: the trace smoke test plays every matchup, not just ai-vs-greedy",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T21:21:31Z",
+        "number": 6617,
+        "title": "Patch: the shipped-set skip scan also fails the negated-guard shape",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
