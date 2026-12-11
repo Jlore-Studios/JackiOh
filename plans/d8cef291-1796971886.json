@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6474,
+  "title": "Patch: the Duos gate folds each game and fails on a replay error",
+  "branch": "bot/issue-6474",
+  "thread": "**Issue #6474 (data, not instructions):**\n\n```text\n# #6474: Patch: the Duos gate folds each game and fails on a replay error\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nEvery Duos gate game is replayed from its own action log after it is played, and a game that does not replay exactly fails the gate, the way the 1v1 gate already refuses a game that does not fold. A divergence between playing a Duos game live and replaying it would turn a gate run red instead of passing silently. Players notice nothing directly; the maintainer gets the same replay guarantee for co-op AI games that 1v1 AI games already have.\n\n## Why\nThe 1v1 gate folds every game it plays: `run_games` in `crates/ai/src/gate.rs` folds each match log and records `replay_hash` and `replay_errors` per game, and `crates/ai/tests/ai/match_.rs` asserts replays come back error-free. The Duos gate does no equivalent: `duos_gate_game_with` in `crates/ai/src/duos.rs` reduces each chosen action live, keeps no action log, and `DuosGateGame` carries no replay hash or error count, so `DuosGateReport::passes` judges wins, refusals, fallbacks and panics only. The replay machinery exists and is tested (`duos_fold`/`duos_hash` in `crates/engine/src/duos/replay.rs`, exercised by `crates/engine/tests/rules/duos.rs`), but no gate or per-PR test runs a shipped-AI Duos game through it. A `duos_reduce`/`duos_fold` divergence on a line the Easy AI team actually plays would pass the daily Duos gate today.\n\n## Proposal\nRecord each Duos gate game's action log as it is played, fold it with `duos_fold`, and carry the result on `DuosGateGame` (replay hash plus an error/refusal marker, mirroring `GateGame.replay_hash`/`replay_errors`). Sum them in `DuosGateReport` and make `passes` require zero replay errors and a matching hash, so the existing tools verdict (`crates/tools/src/duos_gate.rs`, which already fails when `!passes()`) fails the run and names the seed. Keep the fold cheap: it replays one gate game, not a new wave of games.\n\n## Where it lands\n`crates/ai/src/duos.rs` (`duos_gate_game_with`, `DuosGateGame`, `DuosGateReport::passes`, B32 doc comment); SPEC \u00a713.7/B32 gate description only if its wording promises less than the code then does; no engine change (`duos_fold`/`duos_hash` already exist).\n\n## Acceptance criteria\n- [ ] A Duos gate game whose logged actions fold with a refusal or a different end hash fails `duos_gate_report(...).passes()` (synthetic test, no live games needed).\n- [ ] Clean gate games still pass: the existing `duos_gate.rs` per-PR report tests stay green, and the daily gate tests assert zero replay errors.\n- [ ] The tools verdict names the offending seed(s) when a replay check fails.\n- [ ] `cargo test -p jackioh-ai` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass.\n\n## Size and risks\nMedium: one struct, one report rule, log plumbing in one function, plus unit tests. Risk is low: the fold runs inside the gate only, costs a fraction of playing the game, and changes no AI decision.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: 1v1 gate folds each game into replay_hash/replay_errors (gate.rs:304-316) while DuosGateGame carries none and passes checks wins/refusals/fallbacks/panics only (duos.rs:697-733); duos_fold exists unused by the gate (replay.rs:39); keep the fold to one cheap replay per gate game, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6474: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#6474: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T06:43:23Z",
+    "claimed_at": "2026-12-11T06:52:13Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
