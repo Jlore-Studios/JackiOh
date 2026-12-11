@@ -165,3 +165,27 @@ def test_load_duos_gate_names_the_file_and_line_it_cannot_read_and_a_seed_it_has
     again = write(tmp_path / "again.jsonl", ["", json.dumps(game("duos-gate:v1:1", [row(0)]))])
     with pytest.raises(ValueError, match=r"again\.jsonl: line 2: game duos-gate:v1:1 is also at .*first\.jsonl: line 1"):
         load_duos_gate([first, again])
+
+
+def test_load_duos_gate_reads_first_sim_panic_into_seat_and_message_columns(tmp_path):
+    message = 'index out of bounds: the len is 3, but the index is 7\n"quoted", with commas'
+    path = write(
+        tmp_path / "gate.jsonl",
+        [
+            "[gate duos] " + json.dumps(game("duos-gate:v1:1", [row(0, sim_panics=1)], firstSimPanic={"seat": "a2", "message": message})),
+            json.dumps(game("duos-gate:v1:2", [row(0)], firstSimPanic=None)),
+            json.dumps({k: v for k, v in game("duos-gate:v1:3", [row(0)]).items() if k != "firstSimPanic"}),
+        ],
+    )
+    games = load_duos_gate(path).games.set_index("seed")
+
+    assert games.loc["duos-gate:v1:1", "sim_panics"] == 1
+    assert games.loc["duos-gate:v1:1", "first_panic_seat"] == "a2"
+    assert games.loc["duos-gate:v1:1", "first_panic_message"] == message
+    for seed in ("duos-gate:v1:2", "duos-gate:v1:3"):
+        assert games.loc[seed, "first_panic_seat"] == ""
+        assert games.loc[seed, "first_panic_message"] == ""
+
+    committed = load_duos_gate(DUOS_GATE).games
+    assert (committed["first_panic_seat"] == "").all()
+    assert (committed["first_panic_message"] == "").all()

@@ -99,6 +99,59 @@ describe("Statistics", () => {
     }
   });
 
+  it("R6026000 shows the loading mark, not the old range's rows, while the new range is out", async () => {
+    const first = DAILY.rows[0];
+    if (first === undefined) throw new Error("a first day");
+    const days30 = { rows: [{ ...first, day: "2026-09-15" }] };
+    let answer: (reply: { body: unknown }) => void = () => undefined;
+    const held = new Promise<{ body: unknown }>((resolve) => {
+      answer = resolve;
+    });
+    const { user } = open({ "GET /api/admin/stats/daily?days=30": () => held });
+    await screen.findAllByTestId(testids.statsRow);
+    await user.click(screen.getByTestId(testids.statsRange(30)));
+    expect(screen.getByTestId(testids.statsRange(30))).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryAllByTestId(testids.statsRow)).toHaveLength(0);
+    expect(screen.getByText("…")).toBeInTheDocument();
+    answer({ body: days30 });
+    await waitFor(() => {
+      expect(screen.getAllByTestId(testids.statsRow).map((row) => row.dataset["day"])).toContain("2026-09-15");
+    });
+    expect(screen.getAllByTestId(testids.statsRow).map((row) => row.dataset["day"])).not.toContain("2026-10-31");
+    expect(screen.queryByText("…")).toBeNull();
+  });
+
+  it("R6026000 shows only the error when the selected range's read fails, and a range again only on its answer", async () => {
+    const message = "The server could not build 30 days.";
+    let answer: (reply: { body: unknown }) => void = () => undefined;
+    const held = new Promise<{ body: unknown }>((resolve) => {
+      answer = resolve;
+    });
+    let reads = 0;
+    const { user } = open({
+      "GET /api/admin/stats/daily?days=30": { status: 500, body: { error: { code: "internal", message } } },
+      // The first read of 7 days is the canned one; the second is held.
+      "GET /api/admin/stats/daily?days=7": () => {
+        reads += 1;
+        return reads === 1 ? { body: DAILY } : held;
+      },
+    });
+    await screen.findAllByTestId(testids.statsRow);
+    await user.click(screen.getByTestId(testids.statsRange(30)));
+    expect(await screen.findByTestId(testids.loadError)).toHaveTextContent(message);
+    expect(screen.queryAllByTestId(testids.statsRow)).toHaveLength(0);
+    expect(screen.queryByText("…")).toBeNull();
+    await user.click(screen.getByTestId(testids.statsRange(7)));
+    await waitFor(() => {
+      expect(reads).toBe(2);
+    });
+    expect(screen.queryAllByTestId(testids.statsRow)).toHaveLength(0);
+    expect(screen.queryByTestId(testids.loadError)).toBeNull();
+    expect(screen.getByText("…")).toBeInTheDocument();
+    answer({ body: DAILY });
+    expect(await screen.findAllByTestId(testids.statsRow)).not.toHaveLength(0);
+  });
+
   it("R6026000 sends a rebuild as typed and reads again", async () => {
     const row = DAILY.rows[0];
     const { fake, user } = open({ "POST /api/admin/stats/daily/rebuild": { body: { row } } });
