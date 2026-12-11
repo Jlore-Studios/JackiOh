@@ -33,6 +33,13 @@
   font: inherit;
 }
 
+/* #6541: iOS zooms into a field under 16px. */
+@media (pointer: coarse) {
+  .settings-email__input {
+    font-size: var(--type-lg);
+  }
+}
+
 .settings-email__error {
   color: var(--pal-lacquer-300);
 }

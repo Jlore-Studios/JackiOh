@@ -6,8 +6,9 @@ import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { cssFiles } from "./test/sourceFiles.ts";
+import { cssFiles, files } from "./test/sourceFiles.ts";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 
@@ -363,6 +364,14 @@ const NO_ZOOM_FIELDS: Readonly<Record<string, readonly string[]>> = {
   "audio/audio.css": [".audio-controls__row select"],
   "replay/replay.css": [".replay-gif-panel select"],
   "shop/cosmetics-tokens.css": [".chase-tile__cards select"],
+  // #6541: the card view's Voice menu, True Craft a Card's menus and code box, and the fields #5759 left out.
+  "cards/inspect/inspect.css": [".voice-preview select"],
+  "game/craft/craft.css": [".craft-editor select", ".craft-editor .craft-code-text"],
+  "game/deckbuilder/workshop.css": [".ws-name-input", ".ws-select", ".ws-import-input", ".ws-code-input"],
+  "game/prompt.css": [".prompt-x-input"],
+  "practice/practice.css": [".practice-select select"],
+  "routes/lobby.css": [".lobby .lobby-select", ".tavern.play-screen .lobby-select"],
+  "settings/changeEmail.css": [".settings-email__input"],
 };
 
 describe("#5748 #5759 the fields a touch screen focuses are 16 px, the size under which iOS zooms in", () => {
@@ -377,4 +386,154 @@ describe("#5748 #5759 the fields a touch screen focuses are 16 px, the size unde
       }
     });
   }
+});
+
+/**
+ * #6541: `NO_ZOOM_FIELDS` is kept by hand, so a field nobody listed got through (the card view's Voice menu, True Craft a
+ * Card's menus). This scan reads every `.tsx` under `src/` with the TypeScript AST and holds each file that draws a
+ * `<select>`, a `<textarea>` or a text-like `<input>` to `FIELD_FILES`: either the `NO_ZOOM_FIELDS` selectors that size
+ * its fields, or an exemption with its reason. A file missing from the table fails, naming its file and line, and so does
+ * an entry for a file that draws no field.
+ */
+const TEXT_INPUT_TYPES: ReadonlySet<string> = new Set(["text", "search", "email", "number", "password", "tel", "url"]);
+
+/** The 1-based lines at which `source` opens a field iOS would zoom into: a select, a textarea, or an input that takes text. */
+function fieldLines(path: string, source: string): { line: number; tag: string }[] {
+  const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX);
+  const found: { line: number; tag: string }[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const tag = node.tagName.getText(file);
+      let field = tag === "select" || tag === "textarea";
+      if (tag === "input") {
+        const attr = node.attributes.properties.find(
+          (property): property is ts.JsxAttribute => ts.isJsxAttribute(property) && property.name.getText(file) === "type",
+        );
+        const init = attr?.initializer;
+        const literal = init !== undefined && ts.isJsxExpression(init) ? init.expression : init;
+        // No type is a text box, and so is a type read at run time, which could be any.
+        field =
+          literal !== undefined && (ts.isStringLiteral(literal) || ts.isNoSubstitutionTemplateLiteral(literal))
+            ? TEXT_INPUT_TYPES.has(literal.text)
+            : true;
+      }
+      if (field) found.push({ line: file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1, tag });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return found;
+}
+
+type FieldEntry = { sizedBy: readonly string[] } | { exempt: string };
+
+const FORM_CARD = "`.form-card input` is `font: inherit` and no ancestor sets a size, so it takes the page's 16 px (index.css body)";
+const WS_ALL = [".ws-name-input", ".ws-select", ".ws-code-input"] as const;
+const LOBBY_SELECTS = [".lobby .lobby-select", ".tavern.play-screen .lobby-select"] as const;
+
+/** Each source file (from `src/`) that draws a field: the `NO_ZOOM_FIELDS` selectors that size it, or why none is needed. */
+const FIELD_FILES: Readonly<Record<string, FieldEntry>> = {
+  "audio/AudioControls.tsx": { sizedBy: [".audio-controls__row select"] },
+  "auth/CodeField.tsx": { exempt: "`.code-field__input` is 16 px at its base (auth/code-field.css)" },
+  "auth/ConsentFields.tsx": { exempt: "`.consent-birth select` is `max(16px, 1em)` at its base (auth/consent.css)" },
+  "auth/UsernameField.tsx": { exempt: FORM_CARD },
+  "cards/inspect/VoicePreview.tsx": { sizedBy: [".voice-preview select"] },
+  "collection/CosmeticsFilters.tsx": { sizedBy: [".db-search", ".db-sort-select"] },
+  "daily/DailyFields.tsx": { sizedBy: [".dialog.daily-dialog .lobby-select"] },
+  "daily/NewDailyDialog.tsx": { sizedBy: [".dialog.daily-dialog .lobby-select"] },
+  "dungeon/start/StartScreen.tsx": { sizedBy: [".dungeon-seed-input"] },
+  "dungeon/stats/DungeonStats.tsx": { sizedBy: [".dungeon-stats .dungeon-stats__select"] },
+  "game/LeanNewest.tsx": { sizedBy: [".lean-newest__input"] },
+  "game/Prompt.tsx": { sizedBy: [".prompt-x-input"] },
+  "game/craft/CraftEditor.tsx": { sizedBy: [".craft-editor select", ".craft-editor .craft-code-text"] },
+  "game/deckbuilder/DeckCosmeticsPicker.tsx": { sizedBy: [".ws-select"] },
+  "game/deckbuilder/DeckEditor.tsx": { sizedBy: WS_ALL },
+  "game/deckbuilder/FilterBar.tsx": { sizedBy: [".db-search", ".db-sort-select"] },
+  "game/deckbuilder/ImportPanel.tsx": { sizedBy: [".ws-import-input"] },
+  "game/deckbuilder/TrioEditor.tsx": { sizedBy: WS_ALL },
+  "game/deckbuilder/TrioImportPanel.tsx": { sizedBy: [".ws-import-input"] },
+  "lobby/LobbyPanel.tsx": { sizedBy: [".lobby-panel__row input"] },
+  "lobby/LobbyScreen.tsx": { sizedBy: [...LOBBY_SELECTS, ".lobby-join-card .lobby-select"] },
+  "patches/PatchNotes.tsx": { exempt: "`.tavern.app-shell .patch-filter input` is --type-lg at its base (patches/patches.css)" },
+  "practice/PracticeSetup.tsx": { sizedBy: [".practice-select select"] },
+  "practice/SandboxPanel.tsx": { sizedBy: [".sandbox-panel__input", ".sandbox-panel__select", ".sandbox-panel__number"] },
+  "replay/ShareGif.tsx": { sizedBy: [".replay-gif-panel select"] },
+  "routes/CommandMenu.tsx": { exempt: "only Ctrl/Cmd+K opens the command menu, so no touch screen focuses it (R2118000)" },
+  "routes/DevTools.tsx": { exempt: "a dev-only route" },
+  "routes/QueuePanel.tsx": { sizedBy: LOBBY_SELECTS },
+  "routes/account.tsx": { exempt: FORM_CARD },
+  "routes/dev/fx.tsx": { exempt: "a dev-only route" },
+  "routes/login.tsx": { exempt: FORM_CARD },
+  "routes/reset-password.tsx": { exempt: FORM_CARD },
+  "routes/stats.tsx": { sizedBy: [".stats-search-input", ".stats-select"] },
+  "settings/ChangeEmail.tsx": { sizedBy: [".settings-email__input"] },
+  "settings/controls.tsx": { sizedBy: [".settings-select"] },
+  "shop/CosmeticPacks.tsx": { sizedBy: [".chase-tile__cards select"] },
+  "stats/PatchSearch.tsx": { sizedBy: [".stats-search-input"] },
+  "together/ChallengeDialog.tsx": { sizedBy: [".dialog.together-dialog .lobby-select"] },
+  "together/ChallengeToast.tsx": { sizedBy: [".challenge-toast__pick .lobby-select"] },
+  "together/ChatPanel.tsx": { sizedBy: [".chat-panel__compose input", ".chat-message__report select"] },
+  "together/FriendList.tsx": { sizedBy: [".together-field"] },
+  "together/FriendRows.tsx": { sizedBy: [".together-field"] },
+};
+
+function fieldSources(): Map<string, { line: number; tag: string }[]> {
+  const out = new Map<string, { line: number; tag: string }[]>();
+  for (const path of files(SRC, ".tsx")) {
+    if (path.endsWith(".test.tsx")) continue;
+    const found = fieldLines(path, readFileSync(path, "utf8"));
+    if (found.length > 0) out.set(relative(SRC, path).replaceAll("\\", "/"), found);
+  }
+  return out;
+}
+
+describe("#6541 every field a screen draws is sized for a touch screen or exempted with its reason", () => {
+  it("#6541 a file that draws a field is in FIELD_FILES", () => {
+    const missing = [...fieldSources()]
+      .filter(([file]) => FIELD_FILES[file] === undefined)
+      .flatMap(([file, found]) => found.map(({ line, tag }) => `${file}:${line} <${tag}>`));
+    expect(missing, "size the field under (pointer: coarse), list it in NO_ZOOM_FIELDS, and add its file to FIELD_FILES").toEqual([]);
+  });
+
+  it("#6541 a FIELD_FILES entry names a file that draws a field", () => {
+    const drawing = fieldSources();
+    expect(Object.keys(FIELD_FILES).filter((file) => !drawing.has(file))).toEqual([]);
+  });
+
+  it("#6541 every selector FIELD_FILES names is one NO_ZOOM_FIELDS checks, and every exemption has its reason", () => {
+    const sized = new Set(Object.values(NO_ZOOM_FIELDS).flat());
+    for (const [file, entry] of Object.entries(FIELD_FILES)) {
+      if ("exempt" in entry) {
+        expect(entry.exempt.length, file).toBeGreaterThan(10);
+      } else {
+        expect(entry.sizedBy.length, file).toBeGreaterThan(0);
+        for (const selector of entry.sizedBy) expect(sized.has(selector), `${file}: ${selector}`).toBe(true);
+      }
+    }
+  });
+
+  it("#6541 the scan names a bare select by its file and line, and passes over a checkbox", () => {
+    const source = [
+      "export function Menu() {",
+      "  return (",
+      "    <div>",
+      '      <input type="checkbox" />',
+      '      <input type="range" />',
+      "      <select>",
+      "        <option />",
+      "      </select>",
+      '      <input type="search" />',
+      "      <input />",
+      "      <textarea />",
+      "    </div>",
+      "  );",
+      "}",
+    ].join("\n");
+    expect(fieldLines("Menu.tsx", source)).toEqual([
+      { line: 6, tag: "select" },
+      { line: 9, tag: "input" },
+      { line: 10, tag: "input" },
+      { line: 11, tag: "textarea" },
+    ]);
+  });
 });

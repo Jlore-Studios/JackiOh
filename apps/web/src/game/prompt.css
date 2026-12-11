@@ -422,6 +422,13 @@
   gap: var(--gap);
 }
 
+/* #6541: iOS zooms into a field under 16px; the box sets no font, so it takes the browser's own form-control size. */
+@media (pointer: coarse) {
+  .prompt-x-input {
+    font-size: var(--type-lg);
+  }
+}
+
 .prompt-x-input {
   width: 6ch;
   padding: var(--space-2) var(--space-3);

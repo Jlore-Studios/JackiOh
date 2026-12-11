@@ -395,6 +395,14 @@
   transition: border-color 140ms, box-shadow 140ms;
 }
 
+/* #6541: iOS zooms into a field under 16px; these menus inherit their panel's font size, so a touch screen gets 16px. */
+@media (pointer: coarse) {
+  .lobby .lobby-select,
+  .tavern.play-screen .lobby-select {
+    font-size: var(--type-lg);
+  }
+}
+
 .tavern.play-screen .lobby-select:hover {
   border-color: var(--tavern-brass);
 }

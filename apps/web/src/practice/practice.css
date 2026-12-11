@@ -394,6 +394,13 @@
   cursor: var(--cursor-glove-point, pointer);
 }
 
+/* #6541: iOS zooms into a field under 16px. */
+@media (pointer: coarse) {
+  .practice-select select {
+    font-size: var(--type-lg);
+  }
+}
+
 .practice-select select:hover {
   border-color: color-mix(in srgb, var(--tavern-gold) 70%, transparent);
 }
