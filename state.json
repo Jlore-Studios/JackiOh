@@ -26472,7 +26472,8 @@
     "6623": {
       "owner": "muse-4",
       "owner_since": "2026-12-11T21:39:36Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -51748,13 +51749,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T00:03:18Z",
-        "number": 6140,
-        "title": "Patch: improve.md names the forced-card screen, so single-card AI changes stop proposing new tooling",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T01:25:29Z",
         "number": 6143,
         "reason": "The latest sweep of record clears both cards at ordinary play rates: Hard played Big D-fender 101 times in 411 playable turns, above the median of 0.18 (sweep-2026-11-29.md:166), and Jay 4/28 base, 13/27 Radiant (:297-298). The watch rows are stale, so 2-3 hours of compute would chase a blind spot that isn't there",
@@ -53166,6 +53160,13 @@
         "at": "2026-12-11T21:39:43Z",
         "number": 6622,
         "title": "Patch: the sweep counts a cast-on-draw card swept when its forced games draw-cast it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T21:39:50Z",
+        "number": 6623,
+        "title": "Patch: the generations table guards a missing random gate like its missing parent gate",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
