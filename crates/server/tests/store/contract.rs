@@ -7927,6 +7927,50 @@ mod social {
         );
     }
 
+    /// B46: `blocks_between_many` is `blocks_between` for many at once, in one read: either way,
+    /// spelled as given, a non-uuid id naming no one.
+    async fn s7_blocks_between_many_matches_repeated_blocks_between(harness: &StoreHarness) {
+        let [a, b, c, d] = active_profiles(harness).await;
+        let now = harness.now();
+        q!(harness, blocks_add(&a.id, &b.id, now));
+        q!(harness, blocks_add(&c.id, &a.id, now));
+        let pairs = vec![
+            (a.id.clone(), b.id.clone()),
+            (b.id.clone(), a.id.clone()),
+            (a.id.clone(), c.id.clone()),
+            (c.id.clone(), a.id.clone()),
+            (a.id.clone(), b.id.clone()),
+            (a.id.clone(), a.id.clone()),
+            (b.id.clone(), c.id.clone()),
+            (d.id.clone(), a.id.clone()),
+            (a.id.clone(), String::new()),
+            (String::new(), "not-a-uuid".to_string()),
+        ];
+        let expected: std::collections::BTreeSet<(String, String)> = [
+            (a.id.clone(), b.id.clone()),
+            (b.id.clone(), a.id.clone()),
+            (a.id.clone(), c.id.clone()),
+            (c.id.clone(), a.id.clone()),
+        ]
+        .into();
+        assert_eq!(
+            q!(harness, blocks_between_many(&pairs)),
+            expected,
+            "blocked either way, spelled as given"
+        );
+        for who in [&a, &b, &c, &d] {
+            for other in [&a, &b, &c, &d] {
+                assert_eq!(
+                    q!(harness, blocks_between_many(&[(who.id.clone(), other.id.clone())]))
+                        .contains(&(who.id.clone(), other.id.clone())),
+                    q!(harness, blocks_between(&who.id, &other.id)),
+                    "one pair is blocks_between"
+                );
+            }
+        }
+        assert!(q!(harness, blocks_between_many(&[])).is_empty(), "no pairs");
+    }
+
     /// B47: a heartbeat never moves back; profiles that never beat are left out.
     async fn s7_presence_and_profiles_find(harness: &StoreHarness) {
         let [a, b, c] = active_profiles(harness).await;
@@ -8550,6 +8594,7 @@ mod social {
         s7_friendships_are_one_per_pair_and_take_the_requests_with_them,
         s7_blocks_are_directed_and_judged_either_way,
         s7_blocks_with_judges_either_way_and_ignores_non_uuid_ids,
+        s7_blocks_between_many_matches_repeated_blocks_between,
         s7_presence_and_profiles_find,
         r6023000_presence_counts_the_profiles_seen_since,
         s7_challenges_open_close_accept_and_lapse,

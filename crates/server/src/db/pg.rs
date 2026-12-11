@@ -8140,6 +8140,55 @@ pub async fn blocks_between(t: &mut PgTx<'_>, x: &str, y: &str) -> Result<bool, 
     get(&row, "blocked")
 }
 
+pub async fn blocks_between_many(
+    t: &mut PgTx<'_>,
+    pairs: &[(String, String)],
+) -> Result<BTreeSet<(String, String)>, StoreError> {
+    // A non-uuid id (a deleted seat's empty id) names no one and Postgres would refuse it.
+    let kept: Vec<(String, String)> = pairs
+        .iter()
+        .filter(|(x, y)| is_uuid(x) && is_uuid(y))
+        .cloned()
+        .collect();
+    if kept.is_empty() {
+        return Ok(BTreeSet::new());
+    }
+    run_as(t, Some(kept[0].0.as_str())).await?;
+    let (xs, ys): (Vec<String>, Vec<String>) = kept.iter().cloned().unzip();
+    let rows = sqlx::query(
+        "select pairs.x::text as x, pairs.y::text as y
+           from unnest($1::uuid[], $2::uuid[]) as pairs(x, y)
+           join public.blocks as blocked
+             on ((blocked.blocker = pairs.x and blocked.blocked = pairs.y)
+              or (blocked.blocker = pairs.y and blocked.blocked = pairs.x))",
+    )
+    .bind(xs)
+    .bind(ys)
+    .fetch_all(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let mut hit: BTreeSet<(String, String)> = BTreeSet::new();
+    for row in &rows {
+        let (mut x, mut y) = (get::<String>(row, "x")?, get::<String>(row, "y")?);
+        if x > y {
+            std::mem::swap(&mut x, &mut y);
+        }
+        hit.insert((x, y));
+    }
+    // Postgres renders a uuid lower-case: hand back the caller's own spelling.
+    Ok(pairs
+        .iter()
+        .filter(|(x, y)| {
+            let (mut a, mut b) = (x.to_ascii_lowercase(), y.to_ascii_lowercase());
+            if a > b {
+                std::mem::swap(&mut a, &mut b);
+            }
+            hit.contains(&(a, b))
+        })
+        .cloned()
+        .collect())
+}
+
 pub async fn blocks_with(
     t: &mut PgTx<'_>,
     blocker: &str,
