@@ -44,9 +44,10 @@ pub async fn get_recent(app: &Arc<App>, req: Req) -> ApiResult {
         .map(|row| row.other(&me).to_string())
         .collect();
 
-    // Newest first, one entry per opponent; the block read runs once per person.
+    // Newest first, one entry per opponent. The block read runs once for the scan's every candidate, since
+    // the cap counts unblocked people: a blocked one must not use up a place.
     let mut seen: BTreeSet<String> = BTreeSet::new();
-    let mut found: Vec<(String, i64)> = Vec::new();
+    let mut candidates: Vec<(String, i64)> = Vec::new();
     for entry in games.iter().filter(|entry| entry.ranked != Some(true)) {
         let opponent = if entry.players.0 == me {
             &entry.players.1
@@ -60,14 +61,15 @@ pub async fn get_recent(app: &Arc<App>, req: Req) -> ApiResult {
         {
             continue;
         }
-        if tx.blocks_between(&me, opponent).await? {
-            continue;
-        }
-        found.push((opponent.clone(), entry.result.ended_at));
-        if found.len() >= RECENT_OPPONENTS_MAX {
-            break;
-        }
+        candidates.push((opponent.clone(), entry.result.ended_at));
     }
+    let candidate_ids: Vec<String> = candidates.iter().map(|(id, _)| id.clone()).collect();
+    let blocked = tx.blocks_with(&me, &candidate_ids).await?;
+    let found: Vec<(String, i64)> = candidates
+        .into_iter()
+        .filter(|(id, _)| !blocked.contains(id))
+        .take(RECENT_OPPONENTS_MAX)
+        .collect();
     let ids: Vec<String> = found.iter().map(|(id, _)| id.clone()).collect();
     let profiles = profiles_by_id(&mut tx, &ids).await?;
     tx.commit().await?;

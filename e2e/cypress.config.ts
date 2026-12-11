@@ -59,32 +59,18 @@ export default defineConfig({
     // at one and treat a spec that needs the retry as a bug report.
     retries: { runMode: 1, openMode: 0 },
     testIsolation: true,
-    // Cypress 16: spec-visible variables live in `expose` and are read with Cypress.expose(key)
-    // (support/config.ts wraps them). Override on the CLI with `--expose wsUrl=…`.
-    // `WS_PATH` is `/ws/match` (crates/server/src/actor/ws_server.rs); a handshake off that path is
-    // never upgraded. support/config.ts carries the same default for the browser side.
+    // Cypress 16: spec-visible variables live in `expose` (Cypress.expose(key), wrapped by support/config.ts);
+    // override with `--expose wsUrl=…`. `WS_PATH` is `/ws/match` (crates/server/src/actor/ws_server.rs).
     expose: {
       apiUrl: process.env.E2E_API_URL ?? "http://localhost:8787",
       wsUrl: process.env.E2E_WS_URL ?? "ws://localhost:8787/ws/match",
       // Spec 49: the dev dashboard's client (apps/admin), served apart from the player site.
       adminUrl: process.env.E2E_ADMIN_URL ?? "http://localhost:5174",
-      // 99-online-smoke.cy.ts only. It drives the DEPLOYED stack with real accounts, so it is
-      // skipped unless `online` is "true" and every value comes from the environment — nothing
-      // here is committed, and CI (which sets none of them) runs the spec as a skip.
-      online: process.env.E2E_ONLINE ?? "",
-      supabaseUrl: process.env.E2E_SUPABASE_URL ?? "",
-      supabaseKey: process.env.E2E_SUPABASE_KEY ?? "",
-      serverUrl: process.env.E2E_SERVER_URL ?? "",
-      testPassword: process.env.E2E_TEST_PASSWORD ?? "",
-      player1: process.env.E2E_PLAYER1 ?? "",
-      player2: process.env.E2E_PLAYER2 ?? "",
     },
     async setupNodeEvents(on, config) {
       registerTasks(on, config);
-      // Chrome 155's network service dies under Cypress's DevTools interception, dropping the page's
-      // requests and sockets mid-spec, and Chrome 158 fails every spec at its start; on CI `chrome` is
-      // then Chrome for Testing 154 instead (support/chrome-pin.ts). Any other Chrome is launched
-      // exactly as found.
+      // Chrome 155's network service dies under Cypress's DevTools interception and Chrome 158 fails every spec
+      // at its start, so on CI `chrome` is Chrome for Testing 154 (support/chrome-pin.ts).
       config.browsers = await pinChrome(config.browsers, resolve(config.projectRoot, ".."));
       launchAtWindowSize(on);
       return config;
@@ -93,21 +79,11 @@ export default defineConfig({
 
   // -------------------------------------------------------------------------------- component ---
   //
-  // BUILD M5-T1's acceptance: "a snapshot test renders a fixture `PlayerView` with 10 units, 10
-  // backrow cards and a stacked pile **without layout overflow at 1280x720 and 390x844**".
-  //
-  // The snapshot half is `apps/web/src/game/Board.test.tsx`. The pixel half had nowhere to run:
-  // jsdom has no layout engine, and the fullest board the twelve e2e specs can PLAY into existence
-  // is six occupied zones (see the block at the end of cypress/e2e/12-rotation-and-swaps.cy.ts) —
-  // no deck fixture holds more than one settable backrow card, and /dev/hotseat has no state
-  // injection, so 10 units and 10 backrow cards are not reachable from a seeded game. The 10/10
-  // board is the case the acceptance names, and it is the case that overflows if anything does.
-  //
-  // Component testing is the one runner that can put THAT fixture in front of a real layout engine:
-  // it mounts `apps/web/src/test/fixtures.ts` `fullBoardView()` — the very fixture the acceptance
-  // describes — in a browser, at both viewports. This block is separate from `e2e` in every way
-  // that matters to M8: its own `specPattern`, its own support file, its own index page. The e2e
-  // suite stays at its own files (`cypress/e2e`) and `cypress run` (no flag) still runs exactly those.
+  // BUILD M5-T1's acceptance: a fixture `PlayerView` with 10 units, 10 backrow cards and a stacked pile renders
+  // without layout overflow at 1280x720 and 390x844. The snapshot half is apps/web/src/game/Board.test.tsx; the
+  // pixel half needs a layout engine, and no seeded hotseat game reaches a 10/10 board. So component testing mounts
+  // apps/web/src/test/fixtures.ts's `fullBoardView()` in a browser at both viewports, with its own `specPattern`,
+  // support file and index page; `cypress run` with no flag still runs only `cypress/e2e`.
   component: {
     devServer: {
       framework: "react",
@@ -116,29 +92,18 @@ export default defineConfig({
         // The plugins apps/web/vite.config.ts uses, so a spec compiles the client the way the
         // client is built rather than through a second, nearly-identical pipeline.
         plugins: [react(), patchMeta()],
-        // ONE React in the page. `cypress/react` resolves `react` and `react-dom/client` from
-        // e2e/node_modules; apps/web/src resolves them from apps/web/node_modules. Two copies of
-        // the same version are still two dispatchers, and the first `useState` in `Game.tsx`
-        // rendered by the other copy's root throws "Invalid hook call". `dedupe` makes Vite
-        // resolve these two ids from the dev-server root (this directory) whatever imports them.
-        //
-        // And the client's own `@jackioh/*` specifiers, resolved to its wire layer exactly as its
-        // build resolves them (docs/v0.3.0/SURFACE.md §10.4): the packages they named are Rust now.
+        // ONE React in the page: `cypress/react` resolves react from e2e/node_modules and apps/web/src from
+        // apps/web/node_modules, and two copies are two dispatchers ("Invalid hook call"). `dedupe` resolves both
+        // ids from this root. The client's `@jackioh/*` specifiers resolve to its wire layer as its build does
+        // (docs/v0.3.0/SURFACE.md §10.4).
         resolve: { dedupe: ["react", "react-dom"], alias: jackiohAliases },
         server: {
-          // The specs import apps/web/src/**, which is outside this Vite root. Vite's default
-          // allow-list is the workspace root it detects, and e2e/ is deliberately its own pnpm
-          // root (e2e/pnpm-workspace.yaml), so that detection stops here and the repo root has to
-          // be named. Vite resolves these entries against the Vite root, so ".." is the repo root.
+          // The specs import apps/web/src/**, outside this Vite root, and e2e/ is its own pnpm root
+          // (e2e/pnpm-workspace.yaml), so the repo root ("..", against the Vite root) must be allowed by name.
           fs: { allow: [".."] },
-          // NOT Vite's default 5173, which is the client's port (apps/web/vite.config.ts, and
-          // `vite preview --port 5173` in the CI e2e job). Measured, not guessed: with a client
-          // preview server already up, this dev server took 5173 on the IPv4 loopback while the
-          // preview held the IPv6 one, Electron resolved `localhost` to 127.0.0.1 and passed, and
-          // Chrome resolved it to ::1, fetched `/__cypress/src/support/component.tsx` from the
-          // CLIENT, got a 404 and failed the whole spec with "Failed to fetch dynamically imported
-          // module". Same trap the e2e job's readiness probe documents. `strictPort` makes a
-          // future collision an immediate, legible bind error instead of that.
+          // Not 5173, the client's port: with a client preview already up, Chrome resolved `localhost` to ::1,
+          // fetched the support module from the CLIENT and failed the spec ("Failed to fetch dynamically imported
+          // module"). `strictPort` turns a future collision into a plain bind error.
           port: Number(process.env.E2E_COMPONENT_PORT ?? 5273),
           strictPort: true,
         },
@@ -176,10 +141,8 @@ export default defineConfig({
       launchAtWindowSize(on);
       on("task", {
         /**
-         * Print a measured layout row in the terminal. Cypress swallows `console.log` from the
-         * browser and does not print `cy.log` in run mode, so a number that is only asserted is a
-         * number nobody ever reads: this is how the measurement reaches the run output (and the
-         * CI log) rather than living and dying inside an assertion.
+         * Print a measured layout row in the terminal: Cypress swallows the browser's `console.log` and run mode
+         * prints no `cy.log`, so this is how a measurement reaches the CI log.
          */
         "layout:report"(row: unknown) {
           console.log(`[M5-T1 layout] ${JSON.stringify(row)}`);

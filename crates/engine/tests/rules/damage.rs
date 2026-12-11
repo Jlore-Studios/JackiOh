@@ -11,7 +11,9 @@ use crate::rules::fixtures::combat::{
 use crate::rules::fixtures::damage_combat::{
     bolt, cancel_gambit, grunt, playing, recorder, solar, wall as spell_target,
 };
-use crate::rules::fixtures::harness::{events_of_type, in_hand, json_of, live, new_game, put, put_at, slot};
+use crate::rules::fixtures::harness::{
+    events_of_type, in_hand, json_of, live, new_game, put, put_at, slot, with_sink,
+};
 use crate::rules::fixtures::scripts::anti_oneshot;
 use crate::rules::fixtures::stinkyscape_verbs::{MASOCHISM, PLAIN, REDIRECT_CAP, register_stinkyscape_verbs};
 
@@ -67,12 +69,6 @@ fn amounts(events: &[GameEvent], kind: GameEventType) -> Vec<i32> {
             other => panic!("no amount on {other:?}"),
         })
         .collect()
-}
-
-fn with_sink<R>(state: &mut GameState, run: impl FnOnce(&mut EngineSink) -> R) -> R {
-    let (mut events, mut rng) = events_and_rng(state);
-    let mut sink = EngineSink::new(state, &mut events, &mut rng);
-    run(&mut sink)
 }
 
 mod the_damage_pipeline_s4_4_m2_t3 {
@@ -619,7 +615,6 @@ mod the_damage_pipeline_s4_4_m2_t3 {
     }
 }
 
-/// Heal and lose health (§6.3, R18, R19, M2-T3).
 mod r18_r19_heal_and_lose_health_s6_3_m2_t3 {
     use super::*;
 

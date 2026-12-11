@@ -2,33 +2,12 @@
 
 use jackioh_engine::effects::{alt_win, win_game};
 use jackioh_engine::resolve::{HookOptions, make_context};
-use jackioh_engine::script::{Effect, EngineSink};
+use jackioh_engine::script::EngineSink;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use jackioh_engine::triggers::{SettleOptions, settle};
 
-use crate::rules::fixtures::harness::{new_game, put_at, slot};
-
-/// Apply, drain prompts, run the state check to its game-end point.
-fn run_settled(state: &mut GameState, effects: &[Effect], controller: PlayerId) {
-    let (mut events, mut rng) = events_and_rng(state);
-    {
-        let mut sink = EngineSink::new(state, &mut events, &mut rng);
-        {
-            let mut ctx = make_context(
-                &mut sink,
-                None,
-                HookOptions {
-                    controller: Some(controller),
-                    ..Default::default()
-                },
-            );
-            apply_effects(effects, &mut ctx);
-        }
-        settle(&mut sink, SettleOptions::default());
-    }
-    state.rng_cursor = rng.cursor();
-}
+use crate::rules::fixtures::harness::{new_game, put_at, run_settled, slot};
 
 fn hold(state: &mut GameState, condition: &str, threshold: i32, controller: PlayerId) {
     run_settled(

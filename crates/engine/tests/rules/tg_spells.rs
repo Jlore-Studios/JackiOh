@@ -7,6 +7,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{big_body, plain};
+use crate::rules::fixtures::harness::id_at;
 use crate::rules::fixtures::tg_spells::{
     COPY_COST, SET_TO, TOKENS, copier, dasher, dino, hurry, register_tg5_fixtures, seance, seance_free, stoic,
 };
@@ -23,12 +24,6 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
         side["mana"] = json!(10);
     }
     scenario(json!({ "seed": seed, "p1": p1, "p2": p2 }))
-}
-
-fn id_at(s: &Scenario, player: PlayerId, lane: i32) -> String {
-    s.unit(player, lane)
-        .unwrap_or_else(|| panic!("no unit at {player:?}'s lane {lane}"))
-        .id
 }
 
 /// The set fixture cast into lane 4, picking `id`.

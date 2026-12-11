@@ -1,15 +1,10 @@
-// 51 — the menus' shell (issue #3728, R3728000, R3728001): at each of issue #3728's sizes (`MENU_SIZES`,
-// support/config.ts) Home, Play, Collection and Shop are one press away in the shell's navigation (a
-// labelled rail over 1024 px, an icon rail down to 601 px, a tab bar at 600 px and under), each landing on
-// its own path, and Friends opens the friends drawer over the screen it was pressed on, the path unchanged.
-// The drawer closes on Escape, on a press outside it (its ✕ at 600 px and under, where it takes the whole
-// width) and on Back. Chrome has `CloseWatcher`, and on a computer Back is no close request there (Escape
-// is, and Android's back; R2127000), so Back is pressed on a page loaded without it, as a browser without
-// one has it. With `--expose shots=1` each size also shoots Home, Play and Collection
-// (`3728-<screen>-<size>.png`; a whole shot wants a window larger than the size, `E2E_WINDOW_SIZE` in
-// e2e/README.md); a pull request's run takes none, as the shard keeps shots only when it fails and 21 more
-// page loads past R109's limit cost it more than they showed (#4485). Per pull request: SMOKE in
-// scripts/shard-specs.mjs holds 51. Networked: it needs `E2E=1 cargo run --release -p jackioh-server`.
+// 51: the menus' shell (#3728, R3728000, R3728001). At each `MENU_SIZES` size, Home, Play, Collection and Shop are
+// one press away in the shell's navigation (a labelled rail over 1024 px, an icon rail down to 601 px, a tab bar
+// below), each on its own path, and Friends opens the friends drawer with the path unchanged. The drawer closes on
+// Escape, a press outside (its ✕ at 600 px and under) and Back; Chrome's `CloseWatcher` makes Back no close request
+// on a computer (R2127000), so Back is pressed on a page loaded without it. `--expose shots=1` also shoots Home, Play
+// and Collection (`3728-<screen>-<size>.png`, `E2E_WINDOW_SIZE` in e2e/README.md); pull requests take none (#4485).
+// In SMOKE. Networked: needs `E2E=1 cargo run --release -p jackioh-server`.
 
 import { landingTestid } from "../../../apps/web/src/auth/testids.ts";
 import { BREAKPOINT_PX } from "../../../apps/web/src/breakpoints.ts";
@@ -20,14 +15,10 @@ import { COLLECTION_SCREEN, PLAY_HUB, SHOP_STOREFRONT, ts } from "../../support/
 import { friendsTestid } from "../../../apps/web/src/together/testids.ts";
 
 /**
- * R109 refuses an account past 300 requests a minute, and each size here opens about ten screens, so the sizes
- * sign in as the four players in turn, one a size, as 38's shell block does. Seven sizes as p1 alone ran it past
- * its minute inside 51 itself: with 51 alone on its server, as in `e2e smoke`, the screenshots test's Play or
- * Collection root still timed out at 1366x1024 for want of the gate's answer, so keep the turns even where 51
- * runs alone (#3982). A spent p1 also failed the spec after 51 on its server: 55, which signs in as all four,
- * met a 429 on its first read in the daily shard 8 (#4079). In turn, no account here takes more than two sizes a
- * minute, at most 78 requests in any 60 s when measured (#3982). 46 (p1 and p3) and 47 (p2 and p4) can share
- * 51's server too.
+ * R109 refuses an account past 300 requests a minute and each size opens about ten screens, so the sizes sign in
+ * as the four players in turn, as 38's shell block does: seven sizes as p1 ran it out of its minute, even with 51
+ * alone on its server (#3982), and failed spec 55 after it (#4079). Measured, no account takes over 78 requests in
+ * any 60 s. 46 (p1, p3) and 47 (p2, p4) can share 51's server.
  */
 const SIGNED_IN = [accounts.p1, accounts.p2, accounts.p3, accounts.p4] as const;
 

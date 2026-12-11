@@ -17,6 +17,5 @@ game shows into `apps/web/public/brand` (the web README says how).
 | `jackioh-mark-wood.png` | The mark alone, the two cards, on the tavern's wood (1024×1024) |
 | `jackioh-mark-small-32.png` | The front card alone, for 16 to 48 px |
 | `jackioh-icon-512.png`, `jackioh-icon-180.png` | The mark on dark wood, opaque, for app and avatar icons |
-| `preview-*.png` | The lockup on dark and light, and the icons at their real small sizes |
 
 A PNG the game needs (a favicon, say) is copied into `apps/web/public` by the change that uses it.

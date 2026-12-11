@@ -1,18 +1,14 @@
 // `node scripts/refresh-weights.mjs [--runs <n>] [--branch <name>] [--shards <K>] [--write]` (from e2e/, #6015):
-// shard-specs.mjs's WEIGHTS and COMPONENT_WEIGHTS as the last super runs measured them, so "refresh WEIGHTS when
-// the timings drift" is this command. It reads, through `gh api`, the job logs of the last `--runs` (RUNS)
-// completed super.yml runs on `--branch` (BRANCH), takes each spec's Cypress "Duration" from its "(Results)" box
-// and prints both tables, the median of the runs in which the spec passed (a failing run's time is its timeouts
-// and its retry, not the spec's), rounded up to whole seconds. It also prints what the component job's shards
-// would take with those times for `--shards` (scripts/super-limits.toml's count today) and one shard more, against COMPONENT_SHARD_LIMIT_S, and the slowest
-// shard of each run read had its specs been dealt this way (a run's own times, which spread wider than their
-// median): how a pull request says whether the job needs another shard. `--write` puts the two tables into
-// shard-specs.mjs and rewrites each table's delimited provenance block (run-id range, branch, dates read) from
-// the runs just read, so the comments name the runs the numbers came from with nothing left to fix by hand.
+// shard-specs.mjs's WEIGHTS and COMPONENT_WEIGHTS as the last super runs measured them. Through `gh api` it reads
+// the job logs of the last `--runs` (RUNS) completed super.yml runs on `--branch` (BRANCH) and prints both tables:
+// each spec's Cypress "Duration", the median of the runs it passed in, rounded up to whole seconds. It also prints
+// what the component job's shards would take with `--shards` (super-limits.toml's count) and one more, against
+// COMPONENT_SHARD_LIMIT_S, and each run's slowest shard dealt this way: whether the job needs another shard.
+// `--write` puts the tables into shard-specs.mjs and rewrites each table's delimited provenance block from the runs
+// read.
 //
-// A spec no run measured keeps the weight it has. A component spec under COMPONENT_LISTED_FROM_S is left out of
-// its table and counts shard-specs.mjs's default, as the table's comment says. Two e2e specs that share a number
-// (56) share its WEIGHTS key, which takes the slower one's time.
+// An unmeasured spec keeps its weight; a component spec under COMPONENT_LISTED_FROM_S is left out and counts the
+// default. Two e2e specs sharing a number (56) share its key, at the slower one's time.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -140,10 +136,9 @@ export function replaceTable(source, name, table) {
 }
 
 /**
- * The generated provenance fragment for the runs `--write` read: `over the <n> super runs on `<branch>` from
- * <first-id> (<YYYY-MM-DD>) to <last-id> (<YYYY-MM-DD>)`, oldest to newest. `runInfos` are the runs actually
- * read, each with the run's numeric `id` and its `createdAt` (`created_at` is accepted too); sorted inside so
- * `gh`'s return order changes nothing. Throws when no runs were read, so `--write` never stamps an empty range.
+ * The provenance fragment for the runs `--write` read: `over the <n> super runs on `<branch>` from <first-id>
+ * (<YYYY-MM-DD>) to <last-id> (<YYYY-MM-DD>)`, sorted oldest to newest (`createdAt` or `created_at`). Throws when
+ * no runs were read.
  */
 export function renderProvenance(runInfos, branch) {
   const runs = [...(runInfos ?? [])];
@@ -163,10 +158,9 @@ export function renderProvenance(runInfos, branch) {
 }
 
 /**
- * `source` with the delimited `[<name> provenance begin]` … `[<name> provenance end]` block's inner lines
- * replaced by `provenance` (one ` * `-prefixed line a row); the marker lines stay byte-identical, as does every
- * hand-written word outside them. Throws unless the source holds exactly one begin and one end marker for
- * `name`, in order.
+ * `source` with the inner lines of `name`'s `[<name> provenance begin]` … `[<name> provenance end]` block replaced
+ * by `provenance`; the markers and everything outside them stay byte-identical. Throws unless there is exactly one
+ * begin and one end, in order.
  */
 export function replaceProvenance(source, name, provenance) {
   const lines = source.split("\n");

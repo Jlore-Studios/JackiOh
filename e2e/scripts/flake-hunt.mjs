@@ -1,23 +1,17 @@
 // `node scripts/flake-hunt.mjs <spec> [--runs <n>] [--browser <name>] [--before-each <command>] [--stop-at-first]`
-// (from e2e/, #6015): one spec run `--runs` (RUNS) times, one Cypress process a run, and its pass rate. It is how
-// a spec that failed a daily run by chance is shown to fail by chance, how its fix is shown to hold (fifty of
-// fifty), and what a new spec is run through before it joins the suite (#6014).
+// (from e2e/, #6015): one spec run `--runs` (RUNS) times, a Cypress process each, and its pass rate: how a daily
+// failure is shown to be chance, a fix to hold (fifty of fifty), and a new spec to be ready (#6014).
 //
-// <spec> is a file under cypress/e2e or cypress/component, by its path, its file name or its number ("54"); a
-// component spec runs with `--component`. A run passes only when Cypress exits 0 and no test needed a second
-// attempt: the e2e block retries a failed test once (cypress.config.ts), and a hunt that let the retry pass would
-// count the very failures it looks for as passes. The script starts nothing: an e2e spec needs the built client
-// served, and a networked one the server, as README.md's Run section says and as CI serves them
-// (`pnpm --dir apps/web build:e2e`, then `vite preview`); a component spec needs only the WASM module.
+// <spec> is a path, file name or number ("54") under cypress/e2e or cypress/component. A run passes only when Cypress
+// exits 0 and no test needed its retry (cypress.config.ts), or the hunt would pass the failures it looks for. It
+// starts nothing: serve the built client (and the server, for a networked spec) as README.md's Run section says.
 //
-// `--before-each` is a shell command run before every run, and the hunt stops when it fails. A networked spec
-// needs it to start the server afresh: CI boots one per job, and what a server counts in its memory outlives a
-// reseed, so the tenth lobby a fixture account enters in an hour is its last (CODE_TRIES_PER_ACCOUNT_PER_HOUR)
-// and every later run of spec 54 fails on a 429 that says nothing of the spec.
+// `--before-each` runs a shell command before every run and stops the hunt when it fails; a networked spec uses it to
+// restart the server, whose in-memory counts outlive a reseed (CODE_TRIES_PER_ACCOUNT_PER_HOUR fails spec 54 on a
+// 429 otherwise).
 //
-// Every run keeps its evidence apart (README.md, E2E_ARTIFACTS): `artifacts/flake-hunt/<spec>/run-<i>/`, with
-// the run's whole output as `cypress.log` beside its screenshots when it failed. The exit code is 1 when any run
-// failed, 2 for a spec it cannot find or a `--before-each` that failed.
+// Each run's evidence goes to `artifacts/flake-hunt/<spec>/run-<i>/` (E2E_ARTIFACTS), with `cypress.log` when it
+// failed. Exit 1 when any run failed, 2 for an unknown spec or a failed `--before-each`.
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";

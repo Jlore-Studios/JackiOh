@@ -6,7 +6,9 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
-use crate::rules::fixtures::harness::{act_result, both, hand_ids, in_hand, new_game, put_at, slot, spread};
+use crate::rules::fixtures::harness::{
+    act_result, both, hand_ids, in_hand, new_game, own_hand, play_action, put_at, selection_ids, slot, spread,
+};
 
 fn def(name: &str, type_: &str, index: i32, extra: Value) -> CardDef {
     let mut card = json!({
@@ -338,16 +340,6 @@ fn on_zone(player: PlayerId, row: Row, lane: i32) -> Selection {
     Selection::Zone { player, row, lane }
 }
 
-fn selection_ids(selections: &[Selection]) -> Vec<String> {
-    selections
-        .iter()
-        .filter_map(|selection| match selection {
-            Selection::Instance { instance_id } => Some(instance_id.clone()),
-            _ => None,
-        })
-        .collect()
-}
-
 fn strs(items: &[&str]) -> Vec<String> {
     items.iter().map(|item| item.to_string()).collect()
 }
@@ -362,17 +354,6 @@ fn error_of(result: &ReduceResult) -> String {
 
 fn refusal(answer: Result<(), EngineError>) -> Option<String> {
     answer.err().map(|error| error.message)
-}
-
-fn play_action(instance_id: &str, targets: Option<&[Selection]>, modes: Option<&[String]>) -> PlayAction {
-    let mut body = json!({ "type": "play", "instanceId": instance_id });
-    if let Some(targets) = targets {
-        body["targets"] = json!(targets);
-    }
-    if let Some(modes) = modes {
-        body["modes"] = json!(modes);
-    }
-    json_as(body)
 }
 
 fn combo_action(instance_id: &str, combo: &PlayChoices) -> PlayAction {
@@ -409,13 +390,6 @@ fn legal(state: &GameState, card: &CardInstance, decl: &TargetDecl) -> Vec<Selec
 
 fn first_decl(state: &GameState, card: &CardInstance) -> TargetDecl {
     first(play_choices::declared_targets(state, card))
-}
-
-fn own_hand(view: &PlayerView) -> Vec<CardView> {
-    match &view.you.hand {
-        HandView::Cards(cards) => cards.clone(),
-        HandView::Count { .. } => panic!("the viewer's own hand must travel in full (§10.8)"),
-    }
 }
 
 fn hand_card(view: &PlayerView, instance_id: &str) -> CardView {
@@ -846,7 +820,6 @@ mod r81_r90_play_choice_declarations_and_filters {
         assert!(with_modes(&["left", "left"]).contains("is not a mode of"));
     }
 
-    /// §9.1.
     #[test]
     fn s9_1_offers_a_hand_declaration_only_the_choosers_own_hand_even_with_side_any() {
         let mut state = playing("hand-side-any");

@@ -7,7 +7,7 @@
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{in_hand, new_game, next_nonce, put_at, slot};
+use crate::rules::fixtures::harness::{in_hand, new_game, put_at, reduce_ok, slot};
 use crate::rules::fixtures::play_pipeline_a::{PA, with_play_a};
 
 fn game(seed: &str) -> GameState {
@@ -25,18 +25,6 @@ fn game(seed: &str) -> GameState {
         ready.players[player].mana.max = 9;
     }
     ready
-}
-
-/// `body` with the player and a fresh nonce added, reduced; a refusal panics.
-fn reduce_ok(state: &GameState, player_id: PlayerId, body: Value) -> ReduceResult {
-    let mut body = body;
-    body["playerId"] = json!(player_id);
-    body["nonce"] = json!(next_nonce());
-    let result = reduce(state, &json_as::<Action>(body));
-    if let Some(error) = &result.error {
-        panic!("{error}");
-    }
-    result
 }
 
 /// A card put in `player`'s hand with the face asked for; answers its copy as it stands.

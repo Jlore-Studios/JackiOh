@@ -13,7 +13,7 @@ use crate::rules::fixtures::damage_combat::{
     recorder, replays_to, second_wind, shadowstep, storm, vital_kill, voidwalker, wall, watcher,
 };
 use crate::rules::fixtures::harness::{
-    Bench, events_json, in_hand, input, live, live_mut, put, put_at, slot,
+    Bench, apply, events_json, in_hand, input, live, live_mut, put, put_at, slot,
 };
 use crate::rules::fixtures::scripts::anti_oneshot;
 
@@ -37,23 +37,6 @@ fn unit_in(state: &GameState, player: PlayerId, lane: usize) -> Option<&CardInst
         .get(lane - 1)
         .and_then(Option::as_ref)
         .and_then(|pile| pile.first())
-}
-
-fn apply(
-    bench: &mut Bench,
-    state: &mut GameState,
-    me: Option<&CardInstance>,
-    options: HookOptions,
-    effects: Vec<Effect>,
-) {
-    let me = me.map(|card| {
-        find_instance(state, &card.id)
-            .cloned()
-            .unwrap_or_else(|| card.clone())
-    });
-    let mut sink = bench.sink(state);
-    let mut ctx = make_context(&mut sink, me.as_ref(), options);
-    apply_effects(&effects, &mut ctx);
 }
 
 fn deal(

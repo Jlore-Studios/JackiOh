@@ -1,8 +1,6 @@
 //! Brittle X (docs/classic-sets.md B3.3; R385, R438, R440, R441, R638): the count, its start and tick (field
 //! only), a crumble, a Vanilla, the views, a crumble whose Death pauses the settle (R113).
 
-use serde::Serialize;
-
 use jackioh_engine::effects::reveal::reveal;
 use jackioh_engine::effects::transform::vanilla;
 use jackioh_engine::effects::{clear_radiant, set_radiant};
@@ -11,24 +9,13 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{indestructible, plain, stacker};
 use crate::rules::fixtures::harness::{
-    act, act_with_nonce, apply_now, by, events_of_type, in_hand, input, json_of, live, live_mut, put, put_at,
-    set_library, sink_for, slot,
+    act, act_with_nonce, apply_now, by, events_of_type, in_hand, input, instance_ids, json_of, live,
+    live_mut, put, put_at, set_library, sink_for, slot,
 };
 use crate::rules::fixtures::instance_data::{
     asker, brittle_base_only, brittle_radiant_only, brittle_set_trap, brittle_trap, brittle_unit,
     instance_game,
 };
-
-fn instance_ids(events: impl Serialize) -> Vec<String> {
-    json_of(events)
-        .as_array()
-        .map(|list| {
-            list.iter()
-                .map(|event| event["instanceId"].as_str().unwrap_or_default().to_string())
-                .collect()
-        })
-        .unwrap_or_default()
-}
 
 fn count_of(state: &GameState, id: &str) -> Option<i32> {
     live(state, id).brittle.map(|brittle| brittle.count)

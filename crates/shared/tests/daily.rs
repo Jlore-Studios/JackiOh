@@ -1,6 +1,5 @@
-//! The daily game's clock and its notification decision (SPEC §9.13, #3727), pure: who holds the move
-//! after each kind of action, the deadline, an expiry, the reminder and the gap between emails. The
-//! games are real ones under the shipped catalog; time is a number the tests move themselves.
+//! The daily game's clock and notifications (SPEC §9.13, #3727), pure: who holds the move after each action,
+//! the deadline, expiry, the reminder and the email gap, on real games; time is a number the tests move.
 
 use jackioh_engine::PlayerId::{self, P1, P2};
 use jackioh_engine::{
@@ -44,8 +43,7 @@ fn begun(seed: &str, sandbox: bool) -> GameState {
     jackioh_engine::begin_game(&jackioh_engine::create_game(&options)).state
 }
 
-/// Applies `body` for `player` under a nonce no earlier action of the game used (a replayed nonce is
-/// the first answer again, §9.3): one past the last applied.
+/// Applies `body` for `player` under a fresh nonce, one past the last (a replayed one answers again, §9.3).
 fn act(state: &GameState, player: PlayerId, body: ActionBody) -> GameState {
     let last = state
         .applied
@@ -114,10 +112,7 @@ fn end_turn_gives_the_next_player_a_full_window() {
     let active = state.active;
     let started = NOW + MS_PER_HOUR;
     let clock = clock_over(&state, started);
-    assert_eq!(
-        clock.hold_of(active).map(|hold| hold.deadline),
-        Some(started + window())
-    );
+    assert_eq!(clock.hold_of(active).map(|hold| hold.deadline), Some(started + window()));
 
     let emote_free = daily_sync(&clock, &state, started + 5 * MS_PER_HOUR);
     assert_eq!(emote_free, clock);
@@ -128,23 +123,17 @@ fn end_turn_gives_the_next_player_a_full_window() {
     let next = jackioh_engine::opponent_of(active);
     assert_eq!(daily_holders(&ended), vec![next]);
     assert_eq!(clock.holds.len(), 1);
-    assert_eq!(
-        (clock.holds[0].since, clock.holds[0].deadline),
-        (sent, sent + window())
-    );
+    assert_eq!((clock.holds[0].since, clock.holds[0].deadline), (sent, sent + window()));
 
     let back = act(&ended, next, ActionBody::EndTurn);
     let returned = sent + MS_PER_HOUR;
     let clock = daily_sync(&clock, &back, returned);
-    assert_eq!(
-        clock.hold_of(active).map(|hold| hold.deadline),
-        Some(returned + window())
-    );
+    assert_eq!(clock.hold_of(active).map(|hold| hold.deadline), Some(returned + window()));
     assert_eq!(clock.next_deadline(), Some(returned + window()));
 }
 
-/// R677: a Glitch's swap hands the seat holding the move to the other account mid-turn. That account
-/// gets a whole window from the swap, not what was left of the one who swapped.
+/// R677: a Glitch's swap mid-turn hands the move to the other account, which gets a whole window from the
+/// swap.
 #[test]
 fn r3727001_a_seat_swap_hands_the_move_to_the_other_account_with_a_fresh_window() {
     let state = first_turn("daily-swap", false);
@@ -157,20 +146,14 @@ fn r3727001_a_seat_swap_hands_the_move_to_the_other_account_with_a_fresh_window(
     swapped.seat_swaps = Some(1);
     let clock = daily_sync(&clock, &swapped, late);
     assert_eq!(daily_holders(&swapped), vec![active]);
-    assert_eq!(
-        clock.hold_of(active).map(|hold| (hold.since, hold.deadline)),
-        Some((late, late + window()))
-    );
+    assert_eq!(clock.hold_of(active).map(|hold| (hold.since, hold.deadline)), Some((late, late + window())));
     assert_eq!(daily_expired(&clock, NOW + window()), None);
 
     let mut back = swapped.clone();
     back.seat_swaps = Some(2);
     let again = late + MS_PER_HOUR;
     let clock = daily_sync(&clock, &back, again);
-    assert_eq!(
-        clock.hold_of(active).map(|hold| hold.deadline),
-        Some(again + window())
-    );
+    assert_eq!(clock.hold_of(active).map(|hold| hold.deadline), Some(again + window()));
 }
 
 #[test]
@@ -197,8 +180,7 @@ fn r3727001_a_prompt_for_the_other_player_hands_over_the_move_with_a_fresh_windo
     let other = jackioh_engine::opponent_of(active);
     let clock = clock_over(&state, NOW);
 
-    // A prompt the active player's own action opens for the other player (a trap on its owner's opponent's
-    // turn, say): the rule reads only who holds the prompt.
+    // A prompt the active player's action opens for the other (a trap, say): only the prompt's holder counts.
     let mut asked = competition_cast(&state);
     asked.pending.as_mut().expect("a question is open").player_id = other;
     let handed = NOW + 3 * MS_PER_HOUR;
@@ -218,17 +200,8 @@ fn r3727001_a_prompt_for_the_other_player_hands_over_the_move_with_a_fresh_windo
 fn competition_cast(state: &GameState) -> GameState {
     let player = state.active;
     let tools = [
-        SandboxOp::SetMana {
-            player,
-            current: Some(10),
-            max: Some(10),
-        },
-        SandboxOp::Spawn {
-            player,
-            def_id: COMPETITION.to_string(),
-            radiant: None,
-            to: SpawnZone::Hand,
-        },
+        SandboxOp::SetMana { player, current: Some(10), max: Some(10) },
+        SandboxOp::Spawn { player, def_id: COMPETITION.to_string(), radiant: None, to: SpawnZone::Hand },
     ];
     let mut state = state.clone();
     for op in tools {
@@ -270,14 +243,8 @@ fn r3727003_a_question_sequence_arms_no_window_of_its_own() {
         .expect("the right option")
         .selection
         .clone();
-    let next = act(
-        &asked,
-        active,
-        ActionBody::Answer {
-            choice_id: question.id.clone(),
-            selection: vec![right],
-        },
-    );
+    let next =
+        act(&asked, active, ActionBody::Answer { choice_id: question.id.clone(), selection: vec![right] });
     assert_eq!(next.pending.as_ref().and_then(|prompt| prompt.streak), Some(1));
     let clock = daily_sync(&clock, &next, NOW + 2 * MS_PER_HOUR);
     assert_eq!(clock.holds[0].deadline, deadline);
@@ -298,17 +265,12 @@ fn r3727006_a_standing_draw_offer_hands_the_move_to_the_other_player() {
     assert_eq!(clock.holds[0].player, other);
     assert_eq!(clock.holds[0].deadline, handed + window());
 
-    // The offerer may only concede until it is answered: ending the turn would let the offer lapse
-    // (R269) before an absent opponent ever saw it.
+    // The offerer may only concede until answered: ending the turn would lapse the offer (R269) unseen.
     assert!(!daily_allows(&offered, active, &ActionBody::EndTurn));
     assert!(daily_allows(&offered, active, &ActionBody::Concede));
     let legal = daily_legal(&offered, active, legal_actions(&offered, active));
     assert_eq!(legal, vec![ActionBody::Concede]);
-    assert!(daily_allows(
-        &offered,
-        other,
-        &ActionBody::AnswerDraw { accept: false }
-    ));
+    assert!(daily_allows(&offered, other, &ActionBody::AnswerDraw { accept: false }));
 
     let declined = act(&offered, other, ActionBody::AnswerDraw { accept: false });
     let answered = NOW + 2 * MS_PER_HOUR;
@@ -324,17 +286,14 @@ fn a_seat_holding_no_move_may_only_concede() {
     let active = state.active;
     let other = jackioh_engine::opponent_of(active);
     assert_eq!(daily_holders(&state), vec![active]);
-    // The engine takes `setAutoEndTurn` from either seat; a daily game takes it only from the holder, so the
-    // other player never appends a row that makes the holder's move stale.
+    // The engine takes `setAutoEndTurn` from either seat, a daily game only from the holder, so the other
+    // never makes the holder's move stale.
     let auto = ActionBody::SetAutoEndTurn { enabled: true };
     assert!(daily_allows(&state, active, &auto));
     assert!(!daily_allows(&state, other, &auto));
     assert!(!daily_allows(&state, other, &ActionBody::EndTurn));
     assert!(daily_allows(&state, other, &ActionBody::Concede));
-    assert_eq!(
-        daily_legal(&state, other, legal_actions(&state, other)),
-        vec![ActionBody::Concede]
-    );
+    assert_eq!(daily_legal(&state, other, legal_actions(&state, other)), vec![ActionBody::Concede]);
 }
 
 #[test]
@@ -363,11 +322,7 @@ fn the_board_a_list_shows_is_the_turn_and_both_lives() {
 const HOUR: i64 = MS_PER_HOUR;
 
 fn waiting(id: &str, since: i64) -> WaitingGame {
-    WaitingGame {
-        match_id: id.to_string(),
-        since,
-        deadline: since + window(),
-    }
+    WaitingGame { match_id: id.to_string(), since, deadline: since + window() }
 }
 
 fn account(waiting: Vec<WaitingGame>) -> NotifyInput {
@@ -383,10 +338,7 @@ fn account(waiting: Vec<WaitingGame>) -> NotifyInput {
 
 #[test]
 fn notify_emails_a_new_waiting_game() {
-    let plan = decide_notify(
-        &account(vec![waiting("b", NOW + HOUR), waiting("a", NOW)]),
-        NOW + HOUR,
-    );
+    let plan = decide_notify(&account(vec![waiting("b", NOW + HOUR), waiting("a", NOW)]), NOW + HOUR);
     assert!(plan.email);
     assert!(!plan.push, "no device");
     let ids: Vec<&str> = plan.games.iter().map(|game| game.match_id.as_str()).collect();
@@ -489,12 +441,9 @@ fn r4691000_the_next_send_is_the_first_reminder_or_gap_that_sends() {
     pushed.last_push_at = Some(NOW);
     assert_eq!(next_notify_at(&pushed, NOW + HOUR), Some(reminder));
 
-    // A gap that ends after the only game's deadline sends nothing: the game is lost by then (R3727000).
-    let mut late = account(vec![WaitingGame {
-        match_id: "a".to_string(),
-        since: NOW - window(),
-        deadline: NOW + HOUR,
-    }]);
+    // A gap ending past the only game's deadline sends nothing: the game is lost (R3727000).
+    let mut late =
+        account(vec![WaitingGame { match_id: "a".to_string(), since: NOW - window(), deadline: NOW + HOUR }]);
     late.last_email_at = Some(NOW);
     assert_eq!(next_notify_at(&late, NOW), None);
 }
