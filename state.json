@@ -19645,6 +19645,13 @@
       "owner": "muse-2",
       "owner_since": "2026-12-11T08:44:47Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)"
+    },
+    "6501": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-11T07:41:02Z",
+      "issue": 6482,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
