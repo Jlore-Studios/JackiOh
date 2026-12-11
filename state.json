@@ -24144,7 +24144,16 @@
       "failures": 0,
       "feedback_since": "2026-12-11T16:59:43Z",
       "issue": 6571,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "8ff5cbf4ad9e0693d8ec45a5726a18d9d4ff1ec0",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
