@@ -21546,15 +21546,8 @@
       "taken_asks": []
     },
     "6541": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48786185791",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-11T13:04:56Z",
-        "until": "2026-12-11T13:34:56Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T13:04:45Z",
         "difficulty": "medium",
@@ -21573,10 +21566,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium. It touches only web CSS and a web test, with no engine, AI, migration or cross-crate change. I'll read the code before writing the plan.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6541/apps/web/src/typography.test.ts\", \"offset\": 300, \"limit\": 150}\n- Grep: {\"pattern\": \"<select|<textarea|<input\", \"path\": \"/home/runner/work/_temp/work/item-6541/apps/web/src\", \"glob\": \"*.tsx\", \"output_mode\": \"count\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6541/apps/web/src/game/craft/craft.css\", \"offset\": 360, \"limit\": 40}\n- Bash: {\"command\": \"cd apps/web/src && grep -n \\\"@media\\\" game/craft/craft.css cards/inspect/inspect.css; grep -n \\\"PHONE_SHEET_QUERY\\\" game/breakpoints.ts breakpoints.ts 2>/dev/null; grep -n \\\"import\\\\|ts\\\u2026\n- Bash: {\"command\": \"find . -name \\\"i18n*.test.ts*\\\" | head; sed -n 1,20p typography.test.ts; sed -n 60,95p typography.test.ts; sed -n 480,492p game/craft/CraftEditor.tsx; sed -n 660,676p cards/inspect/inspe\u2026\n- Bash: {\"command\": \"grep -n \\\"craft-code-text\\\" -B1 -A8 game/craft/craft.css | head -50; grep -n \\\"typescript\\\\|ts\\\\.create\\\\|forEachChild\\\" i18n/i18n.test.ts | head; ls test/sourceFiles.ts && grep -n \\\"exp\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6541/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The craft rule's media must contain the literal `(pointer: coarse)`.** `typography.test.ts:373-376\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only web CSS and a web test change, about 3 files plus any further unsized stylesheets the scan finds; no engine, AI, migration or cross-crate contract, and well under 40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-11T12:50:36Z",
       "owner_why": "it plans it",
@@ -21589,9 +21581,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-11T12:35:52Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48786185791",
+      "run_id": "pending:6d48ee9d-1796995295",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T12:50:36Z",
+      "started_at": "2026-12-11T13:22:47Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -22133,9 +22125,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T13:21:21Z",
+    "at": "2026-12-11T13:22:47Z",
     "url": "",
-    "what": "build #6540 on claude-4"
+    "what": "build #6541 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-11T12:30:01Z",
