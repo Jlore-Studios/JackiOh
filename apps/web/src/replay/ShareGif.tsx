@@ -80,6 +80,8 @@ export function useGifExport(cache: StepCache, current: number, portraits: SeatP
   const [to, setTo] = useState<number | null>(null);
   const [preset, setPresetState] = useState<ReplayGifPreset>("landscape");
   const [phase, setPhase] = useState<GifPhase>(IDLE);
+  /** The steps the GIF in hand is drawn from, null before they are known and once it is forgotten. */
+  const [drawn, setDrawn] = useState<[number, number] | null>(null);
   /** The export in flight, which Cancel and a leaving player abort. */
   const running = useRef<AbortController | null>(null);
   /** The export module once a GIF has been made: Share calls it without waiting, inside the click's gesture. */
@@ -94,16 +96,36 @@ export function useGifExport(cache: StepCache, current: number, portraits: SeatP
 
   const forget = useCallback((): void => {
     setPhase(IDLE);
+    setDrawn(null);
   }, []);
+
+  // With nothing marked the GIF is the turn that was shown when it was made: a move to a step outside the
+  // steps it was drawn from forgets it, and aborts one still drawing, so the panel offers only the turn on
+  // screen (a marked clip's label names its own steps, so it stays).
+  if (markedClip(from, to) === null && drawn !== null && (current < drawn[0] || current > drawn[1])) {
+    // State adjusted while rendering, React's way to reset it when an input changes; the abort follows below.
+    setDrawn(null);
+    setPhase(IDLE);
+  }
+  // An idle panel has no export in flight: this aborts the one the reset above dropped, as Cancel does.
+  const idle = phase.kind === "idle";
+  useEffect(() => {
+    if (!idle) return;
+    running.current?.abort();
+    running.current = null;
+  }, [idle]);
 
   const make = useCallback((): void => {
     running.current?.abort();
     const controller = new AbortController();
     running.current = controller;
+    setDrawn(null);
     setPhase({ kind: "working", frame: 0, frames: 0, attempt: 1, attempts: 1 });
     void (async () => {
       try {
-        const [first, last] = markedClip(from, to) ?? (await turnRange(cache, current));
+        const range = markedClip(from, to) ?? (await turnRange(cache, current));
+        const [first, last] = range;
+        if (!controller.signal.aborted) setDrawn(range);
         const clip = await loadClip(cache, first, last);
         const gif = await import("./gif/export.ts");
         loaded.current = gif;
@@ -158,6 +180,7 @@ export function useGifExport(cache: StepCache, current: number, portraits: SeatP
       running.current?.abort();
       running.current = null;
       setPhase(IDLE);
+      setDrawn(null);
     },
     send: () => {
       // Share, or Try again after a share that failed: the made GIF either way, never drawn again.
