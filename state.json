@@ -18534,28 +18534,28 @@
     "what": "plan #6475 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-11T06:19:59Z",
+    "at": "2026-12-11T06:41:51Z",
     "notes": [
-      "delivered plan #6468 on claude-4 (run 48726424956): planned",
-      "delivered plan #6467 on muse-2 (run 48726298646): planned",
-      "delivered plan #6466 on muse-3 (run 48726159231): planned",
-      "delivered plan #6465 on muse-1 (run 48725890133): planned",
-      "delivered suggest on claude-1 (run 48723941658): suggested",
-      "delivered revise #6359 on claude-1 (run 48717923072): approved",
-      "delivered revise #6417 on claude-8 (run 48717760121): approved",
-      "started build #6465 on muse-1 (run 48728472000)",
-      "started build #6469 on claude-6 (run 48728601366)",
-      "started build #6369 on claude-7 (run 48728718878)",
-      "started plan #6466 on claude-8 (run 48728860054)",
-      "started plan #6467 on claude-4 (run 48728990345)",
-      "started suggest on muse-2 (run 48729101781)",
-      "started suggest on muse-3 (run 48729214834)",
-      "started suggest on claude-1 (run 48729327741)",
-      "started suggest on claude-1 (run 48729437145)",
-      "nothing more to start: nothing is queued",
-      "#6471: typed it Task",
-      "#6470: typed it Task",
-      "runner gate: started 0 of 18 waiting run(s); 18 wait for room (49 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered suggest on muse-3 (run 48729214834): suggested",
+      "delivered suggest on muse-2 (run 48729101781): suggested",
+      "delivered plan #6467 on claude-4 (run 48728990345): planned",
+      "delivered plan #6466 on claude-8 (run 48728860054): planned",
+      "delivered revise #6437 on muse-4 (run 48719803554): built",
+      "delivered build #6446 on claude-3 (run 48715079471): built",
+      "started review #6478 on claude-3 (run 48731208969)",
+      "started review #6437 on muse-4 (run 48731313401)",
+      "started plan #6471 on muse-2 (run 48731446660)",
+      "started plan #6470 on muse-3 (run 48731575179)",
+      "started plan #6474 on claude-4 (run 48731704693)",
+      "started plan #6475 on claude-8 (run 48731837279)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6466 behind #6410 and #6455 (`crates/server/src/db/pg.rs`, `crates/server/tests/store/contract.rs`, `crates/server/README.md`), until 02:50 at most; #6467 behind #6407, #6410, #6452, #6454, #6461 and #6464 (`crates/ai/src/config.rs`, `spec/09-architecture/9.9-practice-ai.md`, `crates/server/src/config.rs` and 5 more), until 02:50 at most",
+      "#6477: typed it Task",
+      "#6476: typed it Bug",
+      "#6475: typed it Task",
+      "#6474: typed it Bug",
+      "#6451: closed, so `bot:merging` is off",
+      "#6450: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 19 waiting run(s); 19 wait for room (124 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -19261,7 +19261,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T06:19:59Z",
+  "loop_tick": "2026-12-11T06:41:51Z",
   "machine_disk": {
     "issue": null,
     "reading": {
