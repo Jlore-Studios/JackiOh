@@ -18683,6 +18683,13 @@
     "6482": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T07:28:44Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Web-only audio client change (one helper in crowd.ts, one branch in AudioControls, tests) touching no engine rules, AI, migration, cross-crate contract or 40+ files, so none of the five hard lines holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
