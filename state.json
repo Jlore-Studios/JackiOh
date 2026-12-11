@@ -47879,16 +47879,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6631": {
-        "at": "2026-12-11T22:33:03Z",
-        "why": "Both copies carry the same two opt-level pairs with no test holding them equal (scripts/pool-probe.sh:20 and crates/tools/tests/pool_probe.rs:21-25)."
-      },
-      "6632": {
-        "at": "2026-12-11T22:33:07Z",
-        "why": "The fuzz row names I11 through I23 but omits I24-I28 defined in crates/engine/src/testkit/invariants.rs:76-84, so the docs lag is real."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T00:34:54Z",
       "2026-12-11T00:34:54Z",
@@ -47968,7 +47959,9 @@
       "2026-12-11T22:14:47Z",
       "2026-12-11T22:14:47Z",
       "2026-12-11T22:14:47Z",
-      "2026-12-11T22:32:23Z"
+      "2026-12-11T22:32:23Z",
+      "2026-12-11T22:33:09Z",
+      "2026-12-11T22:33:09Z"
     ],
     "decided": [
       {
