@@ -22250,15 +22250,8 @@
       }
     },
     "6622": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48886097331",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-11T22:20:13Z",
-        "until": "2026-12-11T22:50:13Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T22:20:03Z",
         "difficulty": "hard",
@@ -22277,10 +22270,9 @@
         "reason": "planned on opus",
         "trail": ".md 43 R0004.md 46 R0005.md 370 1623 spec/rulings/R0186.md 1557 spec/rulings/R2425000.md 2629 spec\u2026\n- Bash: {\"command\": \"grep -n -i \\\"unswept\\\\|never affordable\\\\|never once affordable\\\" crates/tools/src/sweep.rs crates/tools/README.md training/README.md docs/*.md 2>/dev/null | cut -c1-400 | head -30\", \"de\u2026\n- Bash: {\"command\": \"grep -rn \\\"Unswept\\\\b\\\" crates/tools/src crates/ai/src analysis/jackioh_records apps/web/src 2>/dev/null | grep -v \\\"^crates/tools/src/sweep.rs:675\\\" | cut -c1-300 | head; sed -n 670,690\u2026\n- Bash: {\"command\": \"grep -rln \\\"drawnGames\\\\|SweepStats\\\" apps/ e2e/ crates/server/src 2>/dev/null | head; grep -n \\\"sweep\\\" crates/ai/README.md | cut -c1-400 | head -20\", \"description\": \"Check other consum\u2026\n- Bash: {\"command\": \"sed -n 255,320p crates/engine/src/setup.rs; grep -n \\\"pub use draw::\\\\|casts_on_draw\\\\|pub use crate::draw\\\" crates/engine/src/lib.rs crates/engine/src/prelude.rs | head\", \"description\":\u2026\n- Bash: {\"command\": \"sed -n 530,600p crates/ai/tests/ai/shadow_ban.rs; grep -n \\\"fn running\\\\|fn stats(\\\\|FIXTURE_BANNED_IDS\\\\|^const AI\\\\b\\\\|const AI:\\\" crates/ai/tests/ai/shadow_ban.rs | head\", \"descriptio\u2026\n- Bash: {\"command\": \"sed -n 1,40p crates/ai/tests/ai/shadow_ban.rs | grep -n \\\"use\\\\|const\\\" ; sed -n 380,400p crates/ai/tests/ai/shadow_ban.rs; grep -n \\\"pub fn find_instance\\\\b\\\" -A 25 crates/engine/src/*.\u2026\n- Bash: {\"command\": \"ls target 2>/dev/null; ls target/release 2>/dev/null | head; ls target/debug 2>/dev/null | head; grep -n \\\"sweep\\\" crates/tools/README.md | cut -c1-300 | head -12\", \"description\": \"Check\u2026\n- Bash: {\"command\": \"grep -n \\\"\\\\[\\\\|ai\\\\b\\\\|jackioh-ai\\\\|shadow_ban\\\\|test =\\\" .github/ci/rust-test.toml | head -40\", \"description\": \"Read the CI rust test groups\"}\n- Bash: {\"command\": \"sed -n 186,230p .github/ci/rust-test.toml; ls crates/ai/tests/; grep -n \\\"mod \\\\|#\\\\[path\\\" crates/ai/tests/ai_slow.rs crates/ai/tests/ai/main.rs 2>/dev/null | head -40\", \"description\": \u2026\n- Bash: {\"command\": \"grep -n \\\"stinkyscapeplusplus-041\\\\|meditativeplus-018\\\" training/history/sweep-2026-12-08.md | cut -c1-400 | head; sed -n 880,892p training/history/sweep-2026-12-08.md | cut -c1-300\", \"\u2026\n- said: Enough for a first draft. I'll write it now, then check the last few details.\n- Bash: {\"command\": \"grep -n \\\"stinkyscapeplusplus-041\\\\|meditativeplus-018\\\" crates/ai/src/shadow_ban.rs | head; grep -n \\\"Cognitive Offloading\\\\|meditativeplus-018\\\" training/history/sweep-2026-10-18.md | \u2026\n- Bash: {\"command\": \"sed -n 1,12p spec/rulings/R3920001.md | cut -c1-700; grep -n \\\"drawn_as\\\" crates/engine/src/play_steps.rs crates/engine/src/resolve.rs | head -5\", \"description\": \"Read the deck-cast ruli\u2026\n- Bash: {\"command\": \"grep -rn \\\"pub fn find_instance(\\\" -A 30 crates/engine/src/ | head -45\", \"description\": \"Read find_instance's zone coverage\"}\n- Bash: {\"command\": \"grep -rn \\\"fn find_instance\\\\b\\\\|fn find_instance<\\\\|fn find_instance(\\\" crates/engine/src/ | head; \", \"description\": \"Locate find_instance definition\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6622/crates/engine/src/state.rs\", \"offset\": 3300, \"limit\": 60}\n- said: `find_instance` reaches every zone, the library and resolving included. Next I'll check whether anything outside `sweep.rs` builds `SweepStats` with a struct literal, which a new field would break.\n- Bash: {\"command\": \"grep -rn \\\"SweepStats {\\\" crates/ --include=*.rs | grep -v \\\"^crates/ai/src/sweep.rs\\\" | head; grep -rn \\\"SweepStats {\\\" crates/ai/src/sweep.rs | wc -l\", \"description\": \"Find SweepStats \u2026\n- Bash: {\"command\": \"sed -n 1530,1560p crates/tools/src/sweep.rs\", \"description\": \"Read the tools test SweepStats literal\"}\n- Bash: {\"command\": \"python3 -c \\\"import pandas, pytest; print(pandas.__version__, pytest.__version__)\\\" 2>&1 | tail -1; grep -n \\\"pytest\\\\|analysis\\\" .github/workflows/super.yml | head -5; grep -n \\\"R167500\u2026\n- Bash: {\"command\": \"python3 -m uv --version 2>&1 | tail -1; which uv 2>&1 | tail -1; ls analysis/.venv 2>/dev/null | head -2\", \"description\": \"Check whether uv is available for analysis\"}\n- said: pandas and uv aren't installed here, so the builder may not be able to run the analysis suite. Two last checks: whether `crates/ai/README.md` describes unswept, and how rulings cite S++ and M+ cards.\n- Bash: {\"command\": \"grep -n -i \\\"unswept\\\\|affordable\\\" crates/ai/README.md | cut -c1-300; grep -rhoE \\\"S\\\\+\\\\+ #[0-9]+|M\\\\+ #[0-9]+\\\" spec/rulings | sort | uniq -c | sort -rn | head -3\", \"description\": \"Ch\u2026\n- Bash: {\"command\": \"grep -rhoE \\\"cards: \\\\\\\"[^\\\\\\\"]*\\\" spec/rulings/R5684001.md spec/rulings/R4693000.md | head; grep -rhoE \\\"M\\\\+ #18[^0-9]\\\" spec/rulings | head -2\", \"description\": \"See how c041 and M+ #1\u2026\n- said: Before writing, I'll confirm the engine actually puts `on_draw` on `CardResolved` for a draw-cast, since the recorder will key on that event.\n- Bash: {\"command\": \"grep -n \\\"GameEvent::CardResolved {\\\" -A 14 crates/engine/src/play_steps.rs crates/engine/src/echo.rs | grep -n \\\"on_draw\\\\|CardResolved\\\" | head; sed -n 2820,2835p crates/engine/src/pla\u2026\n- Bash: {\"command\": \"grep -n \\\"drawnGames\\\\|unswept\\\\|affordableTurns\\\" docs/v0.3.0/SURFACE.md training/README.md | cut -c1-400 | head\", \"description\": \"Check SURFACE and training docs for sweep fields\"}\n- said: I have everything I need. Writing the plan now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6622/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Ruling R6622000** (the lowest free in #6622's block; `cargo jackioh spec next 6622` confirms it). \u2026\n- said: I'll check that every ruling the plan names exists, since `spec check` fails on a cited id with no note.\n- Bash: {\"command\": \"ls spec/rulings/R5865010.md spec/rulings/R2179002.md spec/rulings/R3920001.md spec/rulings/R0748.md spec/rulings/R0390.md spec/rulings/R1675000.md 2>&1; wc -w .bot-plan.md\", \"description\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (the AI): the change is in crates/ai/src/sweep.rs, which decides the AI's shadow ban (\u00a79.9, R186), and the bot already rated it hard\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-11T22:08:26Z",
       "owner_why": "handed off from `muse-4`: its owner `muse-4` has no strong seat, which it needs",
@@ -22293,9 +22285,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-11T21:39:46Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48886097331",
+      "run_id": "pending:26be3013-1797027888",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T22:08:26Z",
+      "started_at": "2026-12-11T22:28:55Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -22577,9 +22569,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T22:24:30Z",
+    "at": "2026-12-11T22:28:55Z",
     "url": "",
-    "what": "review #6629 on muse-3"
+    "what": "build #6622 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-11T22:10:40Z",
