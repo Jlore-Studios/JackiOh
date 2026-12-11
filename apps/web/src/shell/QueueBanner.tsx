@@ -6,8 +6,9 @@
 // (`net/liveGame.ts`), the expected wait what the server answered (`net/queueReadout.ts`), and Cancel is
 // intent: the server still decides, and a refusal keeps the search on screen.
 
-import { useEffect, useState, type ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 
+import { useVisibleNow } from "../game/visibleNow.ts";
 import { dequeue, type QueueMode } from "../net/api.ts";
 import { attempt } from "../net/errors.ts";
 import { MODE_LABEL, forgetQueued, readQueuedSince } from "../net/liveGame.ts";
@@ -33,37 +34,13 @@ export function queueClock(elapsedMs: number): string {
   return `${String(minutes)}:${String(seconds).padStart(SECONDS_DIGITS, "0")}`;
 }
 
-/**
- * The time now, drawn again every `QUEUE_CLOCK_TICK_MS`. R3205000: a hidden tab's tick draws nothing
- * (this clock holds no ticket, unlike the queue wait on `/play`), and showing the tab draws the
- * caught-up time at once. A bare `visibilitychange` wake, not `pageWake`: an `online` wake would draw
- * with nobody looking.
- */
-function useClock(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "hidden") return;
-      setNow(Date.now());
-    }, QUEUE_CLOCK_TICK_MS);
-    const onShow = (): void => {
-      if (document.visibilityState === "visible") setNow(Date.now());
-    };
-    document.addEventListener("visibilitychange", onShow);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onShow);
-    };
-  }, []);
-  return now;
-}
-
 /** R3728002, R3729001: this tab's queue search, and the way out of it. */
 export function QueueBanner({ mode, token }: { mode: QueueMode; token: string }): ReactElement {
   const [leaving, setLeaving] = useState(false);
   // Storage that kept no moment (a tab that queued before this was written, or blocked storage) counts from here.
   const [mounted] = useState(() => Date.now());
-  const now = useClock();
+  // R3205000: this clock holds no ticket, unlike the queue wait on `/play`, so a hidden tab draws nothing.
+  const now = useVisibleNow(QUEUE_CLOCK_TICK_MS);
   const since = readQueuedSince() ?? mounted;
   const readout = useQueueReadout(token, true);
   const expected = readout?.expectedWaitSeconds?.[mode] ?? null;

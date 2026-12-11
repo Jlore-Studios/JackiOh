@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type R
 import type { EmojiEmoteId, EmoteId, VoiceEmoteId } from "@jackioh/shared";
 import { isVoiceEmote, type EmoteGate } from "@jackioh/shared";
 
+import { useVisibleNow } from "../game/visibleNow.ts";
 import { DEFAULT_LOCALE, getLocale, t } from "../i18n/i18n.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { EmojiArt, EMOJI_LABEL } from "./EmojiArt.tsx";
@@ -125,23 +126,8 @@ export function EmoteMenu({
   const menuRef = useRef<HTMLDivElement>(null);
   useMenuLifetime(!inline, onClose, menuRef);
   useKeepOnScreen(menuRef, !inline);
-  const [, forceTick] = useState(0);
-  // R3205000: a hidden tab's tick draws nothing, and showing the tab draws the caught-up wait at once.
-  // A bare `visibilitychange` wake, as `QueueBanner`'s clock: an `online` wake would draw with nobody looking.
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "hidden") return;
-      forceTick((tick) => tick + 1);
-    }, EMOTE_MENU_TICK_MS);
-    const onShow = (): void => {
-      if (document.visibilityState === "visible") forceTick((tick) => tick + 1);
-    };
-    document.addEventListener("visibilitychange", onShow);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onShow);
-    };
-  }, []);
+  // R3205000: a hidden tab draws nothing, and showing the tab draws the caught-up wait at once.
+  useVisibleNow(EMOTE_MENU_TICK_MS);
   const state = gate();
   const waitS = state.ok === false ? Math.ceil(state.retryAfterMs / 1000) : 0;
   const limited = state.ok === false;

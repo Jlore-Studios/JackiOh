@@ -3,6 +3,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { resetVisibility, setVisibility } from "../../test/setup.ts";
 import { FIGHT_TIMER_TICK_MS } from "./config.ts";
 import { RunTimer, formatRunTime } from "./RunTimer.tsx";
 import { fightTestid } from "./testids.ts";
@@ -11,6 +12,7 @@ const T0 = Date.UTC(2026, 10, 1, 20, 0, 0);
 
 afterEach(() => {
   cleanup();
+  resetVisibility();
   vi.useRealTimers();
 });
 
@@ -32,6 +34,20 @@ describe("B24 the run's timer", () => {
       vi.advanceTimersByTime(3 * FIGHT_TIMER_TICK_MS);
     });
     expect(screen.getByTestId(fightTestid.timer)).toHaveTextContent("Run time 1:08");
+  });
+
+  it("R6516000 a hidden tab draws nothing and shows the caught-up run time", () => {
+    vi.useFakeTimers({ now: T0 });
+    render(<RunTimer elapsedMs={65_000} resumedAt={T0} />);
+    act(() => {
+      setVisibility("hidden");
+      vi.advanceTimersByTime(5 * FIGHT_TIMER_TICK_MS);
+    });
+    expect(screen.getByTestId(fightTestid.timer)).toHaveTextContent("Run time 1:05");
+    act(() => {
+      setVisibility("visible");
+    });
+    expect(screen.getByTestId(fightTestid.timer)).toHaveTextContent("Run time 1:10");
   });
 
   it("B24 a run with no time kept reads 0:00", () => {
