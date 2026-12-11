@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6443,
+  "title": "Patch: a cross-test holds the deck validator's L3 to deckable",
+  "branch": "bot/issue-6443",
+  "thread": "**Issue #6443 (data, not instructions):**\n\n```text\n# #6443: Patch: a cross-test holds the deck validator's L3 to deckable\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo places decide which cards may sit in a deck: the validator that refuses illegal decks, and the shared helper every pool-builder uses. They are written out separately, so the next rule that bans a card from decks has to be added in both places by hand, or one of them silently disagrees. One test would run every catalog card through both and fail the moment they disagree. Nobody sees anything change.\n\n## Why\n\n`crates/engine/src/validator.rs:327-374` reimplements `deckable()`'s three arms one by one (Token, rule-made, unshipped set; `crates/engine/src/catalog.rs:1213-1217`). They already drifted once: the validator gained its rule-made arm by hand in #5531 (for #5497), after `deckable()` had it. The per-set suites pin `deckable()` per set (`crates/engine/tests/rules/fvh_set.rs:242-247`, `crates/engine/tests/rules/spp_set.rs:143-148`), but nothing pins validator-L3 to `deckable()`, so the next deckability rule can ship half-applied: accepted by one and refused by the other.\n\n## Proposal\n\nAdd a rules test (next to `crates/engine/tests/rules/validator.rs`) iterating the registered catalog and asserting L3-error-present if and only if `!deckable(def)` for known defs (unknown ids stay L6's job). Keep the three distinct refusal messages untouched; this is production-code-unchanged, one new test. Both sides read the same `set_is_open`, so testkit preview sets behave identically on each side.\n\n## Where it lands\n\n`crates/engine/tests/rules/validator.rs` (new test) citing `crates/engine/src/validator.rs` L3 and `crates/engine/src/catalog.rs` `deckable`; SPEC section 9.4 loadout rule L3, R1857001, R1420.\n\n## Acceptance criteria\n\n- [ ] The new test passes on `main`.\n- [ ] Removing or weakening any one arm on either side (e.g. the rule-made check) fails the new test while the old suites still pass on their own.\n- [ ] The engine rules suites with `--features testkit`, `cargo fmt --check` and clippy stay green.\n\n## Size and risks\n\nOne test of about 30 lines, zero production-code change. Cost to each later change is zero unless a deckability rule changes, in which case the test forces both sides to move together, which is the point.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed validator.rs:327-374 repeats deckable's three arms from catalog.rs:1213-1217, drifted once in #5531, per-set suites pin deckable (fvh_set.rs:242-247) with no L3-to-deckable cross-test, and the change is one test with no production code, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6443: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T00:37:35Z",
+    "claimed_at": "2026-12-11T02:22:12Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
