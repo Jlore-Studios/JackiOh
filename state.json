@@ -19669,9 +19669,11 @@
         "by": "`muse` (medium)",
         "sha": "fb9d76668f71f4a95fcc06cc87864fd95f8ca747"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T07:37:57Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T08:12:35Z",
         "family": "muse",
@@ -19681,6 +19683,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a scan holds every unit-room gate to the GIGA fit\"} -->\n- ## What changed\n- Added the GIGA-fit room-gate acceptance scan to [crates/tools/tests/acceptance.rs](/home/runner/work/_temp/work/item-6477/crates/tools/tests/acceptance.rs) (only file touched, +245 lines). It collects every `first_free_zone` call in `crates/engine/src`, keeps those that can serve the unit row (lite\u2026\n- ## How I tested it\n- - `cargo test -p jackioh-tools --test acceptance giga_fit` \u2014 3/3 new tests green (classifier, clean-tree census, planted-gate refusal).\n- - `cargo test -p jackioh-tools --test acceptance` \u2014 94/94 green.\n- - `cargo fmt --check` clean (after one `cargo fmt` pass on my block), `cargo clippy -p jackioh-tools --all-targets -- -D warnings` clean, `cargo jackioh spec check` ok (3235 rulings, 7549 proofs).\n- ## Decisions the issue did not settle\n- - **Guard test is textual-order, not brace-aware.** Category (b) passes when the call sits after an `enters_giga` line in the same function with a `first_anchor` line between them, which covers both spellings in the tree (early-return fallthrough in `draw.rs`, `play_choices.rs`, `play_steps.rs:819`\u2026\n- - **Clean-tree test asserts the bare list only, plus a file-count floor** (engine tree still holds 200+ files), rather than every guarded site's `file:line`. Rejected: exact-line assertions for the seven guarded sites (any unrelated edit shifting a line would fail without changing the census; the p\u2026\n- ## For the reviewer\n- The one deliberate blind spot: a bare gate added textually *after* the fit path inside an already-guarded function would pass the scan. That shape is unlikely (a second gate in one function) and visible in review beside the guarded call; closing it needs the brace-aware version noted above.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6477 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6477/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6477,
       "kind": "review",
       "live": "reviewing",
