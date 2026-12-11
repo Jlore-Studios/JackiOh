@@ -16606,6 +16606,13 @@
     "6444": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T02:32:21Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Single-file mechanical fold in crates/cards/src/census.rs, so none of the hard lines (engine, AI, cross-crate, migration, ~40 files) holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
