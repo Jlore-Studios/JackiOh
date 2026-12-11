@@ -20260,9 +20260,11 @@
         "by": "`claude` (strong)",
         "sha": "16c4f9df5693f34b6723991d3cb59a872c0af0d7"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T09:13:24Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T09:39:49Z",
         "family": "claude",
@@ -20272,6 +20274,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6499/e2e/scripts/check-fixtures.mjs\"}\n- Bash: {\"command\": \"head -40 .bot-notes.md; grep -n \\\"RULE_MADE_DEF_IDS\\\" apps/web/src/wire/engineConfig.ts\"}\n- said: Now the edits.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6499/e2e/scripts/check-fixtures.mjs\", \"old_string\": \"// MAX_COPIES = 1, no Token cards), run without a browser or a built client\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6499/e2e/scripts/check-fixtures.mjs\", \"old_string\": \"// pnpm --dir e2e check:fixtures\\n\\nimport { readFileSync, readdirSync, exi\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6499/e2e/scripts/check-fixtures.mjs\", \"old_string\": \"/** \\u00a72.6 L2. */\\nconst DECK_SIZE\", \"new_string\": \"/** A generated `rea\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6499/e2e/scripts/check-fixtures.mjs\", \"old_string\": \"const HANDICAP_FIELDS = \", \"new_string\": \"/** R674/R1857001: the cards only\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6499/e2e/scripts/check-fixtures.mjs\", \"old_string\": \"is a Token card (L3)`);\\n }\", \"new_string\": \"is a Token card (L3)`);\\n } el\u2026\n- said: Now the probes.\n- Bash: {\"command\": \"node e2e/scripts/check-fixtures.mjs; echo \\\"exit $?\\\"\\nf=$(ls e2e/fixtures/decks/*.json | head -1)\\nfor c in stinkyscape-t-dormant-starship classic-t-glitch; do\\n d=$(mktemp -d); node -e\u2026\n- Bash: {\"command\": \"(sh scripts/build-wasm.sh >/tmp/wasm.log 2>&1; echo wasm $?; tail -3 /tmp/wasm.log; pnpm --dir e2e typecheck 2>&1 | tail -5; git status --short)\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: check-fixtures refuses the two rule-made ids\"} --> `check-fixtures.mjs` now refuses a fixture card that only a rule makes. That covers the Dormant Starship, which the pre-flight let through before. The 45 checked-in fixtures still pass. Only `e2e/script\u2026"
       },
+      "interruptions": 0,
       "issue": 6499,
       "kind": "review",
       "live": "reviewing",
