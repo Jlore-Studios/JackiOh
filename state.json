@@ -48668,6 +48668,10 @@
       "6646": {
         "at": "2026-12-11T23:55:54Z",
         "why": "Confirmed on main: pool_probe.rs:8-9 lists Marketplace pool_ids as out of reach while marketplace.rs:127-167 builds Set/SetKeyword/Tagged pools in catalog order, so a new card moves later offers; the rotation is zero-cost behind the existing feature."
+      },
+      "6647": {
+        "at": "2026-12-11T23:55:58Z",
+        "why": "Confirmed on main: play_seeds runs under seed_watch::watched (fuzz.rs:3761) but regress replays records through a bare par_iter (fuzz.rs:4326-4328) with 37 records in fuzz-corpus and no watch, so a hung record burns the job unnamed; the fix only adds the existing heartbeat."
       }
     },
     "auto_approved": [
