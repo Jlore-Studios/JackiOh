@@ -37,8 +37,8 @@ var (
 var Explained = "<!-- jackioh-bot:runners-explained -->"
 
 // HostedRunners is GitHub's runners the organization may hold at once, every repository's jobs
-// together (the Team plan's 60 since 2026-11-11, #3740).
-var HostedRunners = 60
+// together (the Team plan's 60 since 2026-11-11, #3740): the runner gate's `cigate.Runners`.
+var HostedRunners = cigate.Runners
 
 // RunnerRuns is the runs going or queued whose jobs the section reads, oldest first: a call each,
 // which costs no rate limit while the run's jobs are as they were (`gh._CACHED`).
@@ -292,10 +292,12 @@ func ReadRunners(ctx *hctx.Context) *Found {
 // GateTitle is how much of a run's title the runner gate's line shows.
 var GateTitle = 40
 
-// GateLine is the runner gate's budget (`cigate`, #6037, #6038) as the gate itself reads it
-// (`cigate.Read`: by workflow, each list to its end, every read conditional): how many jobs the runs
-// going hold of it, by which runs and how many each, and the dead runs it does not count; or that
-// the gate cannot see them and starts nothing, so a stuck budget and a blind gate both show here.
+// GateLine is the runner gate's fill (`cigate`, #6037, #6038) as the gate itself reads it
+// (`cigate.Read`: by workflow, each list to its end, every read conditional): how many hosted runners
+// the runs going hold or will soon ask for, of the `cigate.Target` it fills to, how many of them the
+// other workflows' runs hold, which CI and CD runs hold the rest and how many each, and the dead runs
+// it does not count; or that the gate cannot see them and starts nothing, so a stuck gate and a blind
+// one both show here.
 func GateLine(ctx *hctx.Context) string {
 	going, read := cigate.Read(ctx)
 	if !read {
@@ -322,9 +324,10 @@ func GateLine(ctx *hctx.Context) string {
 	for _, h := range going.Holding {
 		held = append(held, fmt.Sprintf("%s: %d", name(h.Run), h.Jobs))
 	}
-	line := fmt.Sprintf("🚦 **The runner gate: %d of %d job(s) budgeted**", going.Jobs, cigate.Budget)
+	line := fmt.Sprintf("🚦 **The runner gate: %d of the %d hosted runners it fills held or promised**, "+
+		"%d by other workflows", going.Held(), cigate.Target, going.Others)
 	if len(held) > 0 {
-		line += ", by " + strings.Join(held, ", ")
+		line += ", by CI and CD: " + strings.Join(held, ", ")
 	}
 	if len(going.Dead) > 0 {
 		var dead []string
