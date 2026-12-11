@@ -1375,3 +1375,17 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-11T06:40:25Z,48728860054,claude-8,opus,plan,6466,hard,planned,,8.3,68,45852,2274231,2.2814,8,13,,,25.6,muse-3,fresh,other,1,,,
 2026-12-11T06:37:18Z,48719803554,muse-4,muse-spark-1.3-contributor,revise,6437,medium,built,,41.4,0,0,0,,0,1,13,13,6.6,muse-4,none,,1,,,
 2026-12-11T06:40:59Z,48715079471,claude-3,opus,build,6446,hard,built,,93,6,2675,152361,1.0973,1,6,,,193.4,claude-3,fresh,,1,,,
+2026-12-11T06:55:34Z,48731837279,claude-8,opus,plan,6475,medium,planned,,0.5,12,4045,222359,0.2277,13,14,,,9.7,,fresh,other,1,,,
+2026-12-11T06:53:57Z,48731704693,claude-4,opus,plan,6474,medium,planned,,0.6,10,3633,159103,0.1724,13,13,,,8.8,,fresh,other,1,,,
+2026-12-11T06:57:46Z,48731575179,muse-3,muse-spark-1.3-contributor,plan,6470,medium,planned,,2.1,0,0,0,,,,,,13.2,,none,,1,,,
+2026-12-11T06:52:26Z,48731446660,muse-2,muse-spark-1.3-contributor,plan,6471,medium,planned,,0.8,0,0,0,,1,1,13,13,12.3,,none,,1,,,
+2026-12-11T06:58:27Z,48731313401,muse-4,muse-spark-1.3-contributor,review,6437,medium,approved,,7.7,0,0,0,,1,1,13,14,2.9,muse-4,none,,1,,,
+2026-12-11T06:46:22Z,48729437145,claude-1,opus,suggest,,,suggested,,10,186,51329,9037150,6.5164,52,86,,,,,none,,2,3,3,4
+2026-12-11T06:49:56Z,48729327741,claude-1,opus,suggest,,,suggested,,14.7,218,76249,13461613,8.5012,49,89,,,,,none,,2,4,4,4
+2026-12-11T06:47:18Z,48726033034,claude-8,sonnet+opus,revise,6395,medium,built,,15.5,6,327,134534,0.6909,7,8,,,0.3,claude-8,resumed,,1,,,
+2026-12-11T07:20:28Z,48735312543,claude-1,opus,plan,6484,medium,planned,,0.4,16,2996,219084,0.1346,91,92,,,11.4,,fresh,,1,,,
+2026-12-11T07:19:10Z,48735176553,claude-1,opus,plan,6483,medium,planned,,0.2,6,1738,75275,0.103,91,91,,,10.5,,fresh,,1,,,
+2026-12-11T07:18:37Z,48735049709,claude-4,opus,plan,6482,medium,planned,,0.6,10,4521,173247,0.1957,13,14,,,10.3,,fresh,,1,,,
+2026-12-11T07:17:44Z,48734929371,claude-7,opus,plan,6481,medium,planned,,0.5,16,4060,231673,0.1717,29,29,,,9.6,,fresh,,1,,,
+2026-12-11T07:16:34Z,48734792820,claude-8,opus,plan,6480,medium,planned,,0.4,10,2760,138534,0.1242,15,16,,,8.8,,fresh,,1,,,
+2026-12-11T07:17:34Z,48734667169,muse-4,muse-spark-1.3-contributor,plan,6477,medium,planned,,1.9,0,0,0,,1,2,14,14,29.9,,none,other,1,,,
