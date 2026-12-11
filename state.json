@@ -17007,6 +17007,8 @@
       }
     },
     "6449": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T01:05:36Z",
@@ -17020,8 +17022,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 90,150p apps/web/src/emotes/ui.tsx; sed -n 35,62p apps/web/src/shell/QueueBanner.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6440/apps/web/src/emotes/ui.test.tsx\"}\n- Bash: {\"command\": \"grep -n \\\"setVisibility\\\" -B2 -A12 apps/web/src/stats/LastUpdated.test.tsx | head -50; grep -n \\\"R3205000\\\" -r spec/rulings/R3205000.md | head -3; head -12 spec/rulings/R3205000.md\"}\n- Bash: {\"command\": \"grep -n \\\"Visibility\\\" -B2 -A14 apps/web/src/test/setup.ts | head -50; grep -n \\\"emote\\\\|Emote\\\" spec/rulings/R3205000.md | head\"}\n- said: Now implement.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/emotes/ui.tsx'\\ns=open(p).read()\\nold=''' useEffect(() => {\\n const timer = window.setInterval(() => forceTick((tick) => tick + 1), EMOTE_MENU_TICK_MS)\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6440/83accb89-a7fc-4437-8992-9b372db92953/tasks/btq3gjlxs.output | tail -30\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6440/83accb89-a7fc-4437-8992-9b372db92953/tasks/btq3gjlxs.output tail -30. To wait for a conditi\u2026\n- Monitor: {\"command\": \"until grep -qE \\\"Tests |FAIL|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6440/83accb89-a7fc-4437-8992-9b372db92953/tasks/btq3gjlxs.output; do sleep 3; done; tail -30 /tmp/\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"until grep -qE \\\"Tests |FAIL|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6440/83accb89-a7fc-4437-8992-9b372db92953/tasks/btq3gjlxs.output; do sleep 3; done; tail -30 /tmp/\u2026\n- said: Tests pass. Now checks.\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; pnpm exec eslint apps/web/src/emotes 2>&1 | tail -15; pnpm --dir apps/web typecheck 2>&1 | tail -8\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -5; git status --short\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the emote menu pauses its countdown while the tab is hidden\"} --> The emote menu no longer repaints its wait countdown while the tab is hidden. When the tab is shown again it draws the caught-up wait at once. `EmoteMenu`'s tick effect in `apps/web/src/e\u2026"
       },
       "issue": 6440,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T01:54:27Z",
         "from_run": "48687272061",
         "gates": [
           {
@@ -17129,7 +17134,11 @@
         "source": "build",
         "until": "2026-12-11T02:18:30Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-11T01:48:30Z",
+      "run_id": "pending:5b1ee045-1796954011",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16476838490,
@@ -17147,6 +17156,9 @@
         "provider": "claude-8",
         "run": "48687272061"
       },
+      "started_at": "2026-12-11T01:54:27Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -17428,9 +17440,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T01:53:18Z",
+    "at": "2026-12-11T01:54:27Z",
     "url": "",
-    "what": "review #6448 on claude-8"
+    "what": "review #6449 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-11T01:29:08Z",
