@@ -2,7 +2,7 @@
 // #1831: it opens on the last mode and pick, and remembers what it sent. R3221000: Cancel holds the focus.
 // R2031000: All random offers "More cards from" on the device's online pick, sent as `leanSet`.
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LEAN_NEWEST } from "@jackioh/shared";
@@ -11,7 +11,7 @@ import { PLAY_LEAN_SET_KEY, leanLabel, readPlayLean } from "../game/LeanNewest.t
 import { E2E_SESSION_STORAGE_KEY } from "../net/session.ts";
 import { skeletonTestid } from "../skeleton/Skeleton.tsx";
 import { expectSkeleton } from "../test/skeleton.ts";
-import { refusal, stubServer } from "../test/stubServer.ts";
+import { refusal, stubServer, type Reply } from "../test/stubServer.ts";
 import { CHALLENGE_CHOICE_KEY, readChallengeChoice } from "./challengeChoice.ts";
 import { ChallengeDialog } from "./ChallengeDialog.tsx";
 import { challengeModeTestid, togetherTestid } from "./testids.ts";
@@ -164,6 +164,42 @@ describe("#1831 the challenge dialog opens on the last pick", () => {
     });
     expect(server.to("POST", "/api/challenges")[0]?.body).toEqual({ mode: "bo1", deckId: "d-control", friendId: "f-ann" });
     expect(readChallengeChoice()).toEqual({ mode: "bo1", deckId: "d-control", trioId: null });
+  });
+});
+
+describe("R6542000 a challenge that is out holds its dialog open", () => {
+  it("R6542000 Escape while the challenge is out keeps the dialog and onSent runs once", async () => {
+    let answer: (reply: Reply) => void = () => undefined;
+    const held = new Promise<Reply>((resolve) => {
+      answer = resolve;
+    });
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/decks") return { status: 200, body: MANY };
+      if (call.method === "POST" && call.path === "/api/challenges") return held;
+      return undefined;
+    });
+    const onClose = vi.fn();
+    const onSent = vi.fn();
+    render(<ChallengeDialog friend={ANN} onClose={onClose} onSent={onSent} />);
+
+    await screen.findByTestId(togetherTestid.challengeDeck);
+    fireEvent.click(screen.getByTestId(togetherTestid.challengeSend));
+    await waitFor(() => {
+      expect(screen.getByTestId(togetherTestid.challengeClose)).toBeDisabled();
+    });
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onSent).not.toHaveBeenCalled();
+    expect(screen.getByTestId(togetherTestid.challengeForm)).toBeInTheDocument();
+
+    await act(async () => {
+      answer({ status: 200, body: { challengeId: "ch-1", roomCode: "HJK234" } });
+      await held;
+    });
+    await waitFor(() => {
+      expect(onSent).toHaveBeenCalledTimes(1);
+    });
+    expect(onClose).not.toHaveBeenCalled();
   });
 });
 

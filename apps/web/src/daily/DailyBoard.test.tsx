@@ -94,7 +94,7 @@ function expiredGame(over: Partial<DailyExpiredGame> = {}): DailyExpiredGame {
 }
 
 /** The game's reads and actions, each answered by `answer`, else the read. */
-function serve(read: () => DailyGame | DailyExpiredGame, answer?: (call: Call) => Reply | undefined) {
+function serve(read: () => DailyGame | DailyExpiredGame, answer?: (call: Call) => Reply | Promise<Reply> | undefined) {
   return stubServer((call) => {
     const special = answer?.(call);
     if (special !== undefined) return special;
@@ -382,6 +382,46 @@ describe("#3727 a daily game's board", () => {
     }, SLOW);
     expect(server.to("POST", "/api/daily/challenges")[0]?.body).toEqual({ friendId: "o-1", mode: "random", perMoveDays: 7 });
     expect(server.to("GET", "/api/friends")).toHaveLength(0);
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/daily");
+    }, SLOW);
+  });
+
+  it("R6542000 a rematch's Cancel is disabled while the challenge is out and nothing navigates", async () => {
+    const over: PlayerView = baseView({ result: { winner: "p1", reason: "concede" } });
+    let answer: (reply: Reply) => void = () => undefined;
+    const held = new Promise<Reply>((resolve) => {
+      answer = resolve;
+    });
+    const server = serve(
+      () => dailyGame({ view: over, over: true, hasMove: false, legal: [], holds: [], mode: "random", perMoveDays: 7 }),
+      (call) => {
+        if (call.method === "GET" && call.path === "/api/decks") return { status: 200, body: { decks: [] } };
+        if (call.method === "POST" && call.path === "/api/daily/challenges") return held;
+        return undefined;
+      },
+    );
+    render(<DailyBoard matchId="g-1" />);
+    await screen.findByTestId("result-overlay", undefined, SLOW);
+    fireEvent.click(screen.getByTestId(dailyTestid.rematch));
+    const dialog = await screen.findByTestId(dailyTestid.dialog, undefined, SLOW);
+    await waitFor(() => {
+      expect(within(dialog).getByTestId(dailyTestid.send)).toBeEnabled();
+    }, SLOW);
+    fireEvent.click(within(dialog).getByTestId(dailyTestid.send));
+    await waitFor(() => {
+      expect(server.to("POST", "/api/daily/challenges")).toHaveLength(1);
+    }, SLOW);
+    expect(within(dialog).getByTestId(dailyTestid.close)).toBeDisabled();
+    fireEvent.click(within(dialog).getByTestId(dailyTestid.close));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByTestId(dailyTestid.dialog)).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/daily/g-1");
+
+    await act(async () => {
+      answer({ status: 201, body: { id: "ch-re" } });
+      await held;
+    });
     await waitFor(() => {
       expect(window.location.pathname).toBe("/daily");
     }, SLOW);

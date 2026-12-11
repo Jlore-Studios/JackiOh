@@ -29,8 +29,10 @@ export function useModalKeys(
   root: RefObject<HTMLElement | null>,
   onClose: () => void,
   focus?: RefObject<HTMLElement | null>,
+  /** R6542000: false while the modal cannot be closed: Back then keeps its layer and its history entry. */
+  closable = true,
 ): void {
-  const isTop = useBackLayer(onClose);
+  const isTop = useBackLayer(onClose, closable);
   // R3220000: given `focus`, the modal focuses it on open and gives the focus back to its opener on close,
   // unless the caller has moved it by then (Game.tsx's refocusConcede).
   useLayoutEffect(() => {
