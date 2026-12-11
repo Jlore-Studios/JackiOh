@@ -19493,18 +19493,13 @@
       "file_wait": {
         "behind": [
           6527,
-          6464,
-          6474
+          6464
         ],
-        "building": [
-          6474
-        ],
+        "building": [],
         "ends": "2026-12-11T11:33:02Z",
         "paths": [
           "crates/ai/src/config.rs",
-          "crates/ai/tests/ai/discount_lines.rs",
-          "spec/rulings/R6495000.md",
-          "spec/pending/6495.md"
+          "crates/ai/tests/ai/discount_lines.rs"
         ],
         "since": "2026-12-11T09:33:02Z"
       },
