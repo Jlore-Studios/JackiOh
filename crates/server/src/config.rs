@@ -736,7 +736,7 @@ pub const CLIENT_ERROR_MESSAGE_MAX_CHARS: usize = 300;
 pub const CLIENT_ERROR_STACK_MAX_CHARS: usize = 2000;
 /// The longest route or catalog version a client report keeps.
 pub const CLIENT_ERROR_FIELD_MAX_CHARS: usize = 64;
-/// The largest client report body, in bytes, refused before it is counted.
+/// The largest client report body, in bytes of its compact JSON (`parsed_body_bytes`), refused before it is counted.
 pub const CLIENT_ERROR_BODY_MAX_BYTES: usize = 8192;
 /// How many client reports one address may send in `CLIENT_ERROR_WINDOW_MS`.
 pub const CLIENT_ERROR_REPORTS_PER_ADDRESS: usize = 10;
@@ -967,8 +967,11 @@ pub const PLAYER_STATS_CACHE_TTL_SECONDS: i64 = 60;
 /// The most players a page of GET /api/stats/players returns.
 pub const PLAYER_STATS_PAGE_LIMIT: usize = 50;
 
+/// R6388000: how far a players cursor's `updatedAt` may lead the clock (as `REPLAY_CURSOR_FUTURE_MAX_MS`).
+pub const PLAYER_STATS_CURSOR_FUTURE_MAX_MS: i64 = MS_PER_DAY;
+
 /// The most text one account's stored player statistics JSON may come to, in bytes, bounding the request
-/// body (R1142000: 771 entries came to 67,445 bytes).
+/// body, measured as `parsed_body_bytes` (R1142000: 771 entries came to 67,445 bytes).
 pub const PLAYER_STATS_BYTES_MAX: usize = 131_072;
 
 // ---- Play telemetry (SPEC §9.11, R1442): human pacing, for the ladder bots ----

@@ -217,24 +217,22 @@ func TestDashboard_TheVisuals(t *testing.T) {
 	assertIn(t, claudeRow, body)
 	assertLess(t, strIndex(t, body, museRow), strIndex(t, body, claudeRow))
 	assertTrue(t, strings.HasPrefix(body, "**Last updated at 2026-09-29 22:00 CDT**\n\n"), "the body's start")
-	// Then whether it wants more work (#148), then gather's progress.
-	top := dashboardBefore(dashboardAfter(t, body, "CDT**\n\n"), dashboard.ProgressStart)
+	// Then whether it wants more work (#148), then the title: no gather chart, no timeline.
+	top := dashboardBefore(dashboardAfter(t, body, "CDT**\n\n"), "# 🤖 ")
 	assertTrue(t, strings.HasPrefix(top, "> [!IMPORTANT]\n> ## ") || top == dashboard.NeedsNone+"\n\n",
 		"the work it needs, first")
-	assertIn(t, "\n\n"+dashboard.ProgressStart+"\n```mermaid\n", body)
-	assertIn(t, "<sub>Gather is not playing on GitHub's runners now.</sub>", body)
-	assertIn(t, dashboard.ProgressEnd+"\n\n# 🤖 ", body)
-	assertIn(t, "`bot-status` rewrites this issue every 2 minutes", body)
-	assertIn(t, "```mermaid\n"+dashboard.TimelineStyle+"\ngantt\n    title Runs going now, "+
-		"as of 22:00 (Central time)", body)
-	assertIn(t, "    tickInterval 30minute\n    todayMarker off", body)
-	assertIn(t, "    section GitHub's runners\n    claude-1 · building 37 · 47m :"+
-		"2026-09-29 21:13, 2026-09-29 22:00", body)
-	assertIn(t, "    section The night box\n    muse · revising 49 · 2h 03m :", body)
-	gantt := dashboardBefore(dashboardAfter(t, body, dashboard.TimelineStyle+"\ngantt"), "```")
-	assertNotIn(t, "#", gantt) // a gantt chart reads `#` as a comment
-	assertNotIn(t, ":active", gantt)
-	assertIn(t, `"taskTextOutsideColor": "#6e7781"`, dashboard.TimelineStyle)
+	assertNotIn(t, "xychart", body)
+	assertNotIn(t, "gantt", body)
+	// The order, each fact once: idle lanes, working now (the table, the boxes, the last runs), the
+	// runners, the queue, the usage folded, then when it is rewritten.
+	order := []string{dashboard.ExcessHeading, "## ⚡ Working now", "| Item | Title | Doing |",
+		"subgraph hosted[", "🏃 **Last 3 runs**", dashboard.RunnersStart, "## 📋 Queue", "## 🔋 Usage",
+		"<details><summary>Each subscription's usage", "`bot-status` rewrites this issue every 2 minutes"}
+	for i := 1; i < len(order); i++ {
+		assertLess(t, strIndex(t, body, order[i-1]), strIndex(t, body, order[i]))
+	}
+	assertNotIn(t, dashboard.DecisionsHeading, body) // nothing needs a person, so no section
+	assertNotIn(t, "## 🛣️ Lanes", body)
 	// Every subscription as a box, with what it does or why not and its usage, always. claude-1 has
 	// two lanes in its hours (its 100% cap, `lanes_by_cap`, #2748), so beside #37 it takes #9 next.
 	assertIn(t, `subgraph hosted["Claude accounts, on GitHub's runners: 1 of 8 working"]`,
@@ -258,10 +256,10 @@ func TestDashboard_TheVisuals(t *testing.T) {
 		"`claude-1` (`opus`, strong) | — |", body)
 	assertIn(t, "> 🟢 **2 running** · 📋 **1 queued**: 1 starts at the next run · 🔋 "+
 		"**1 of 12 subscriptions can start work now**: `claude-1`", body)
-	assertIn(t, "| `claude-1` | GitHub's runners | 2 | 1 | 1 |", body)
-	assertIn(t, "1 lane now (its 5-hour cap in force", body) // claude-5, at its 40% cap
-	assertIn(t, `| <span title="took 4m">Tue 21:30</span> | schedule | ✅ `+
-		`| [812](https://github.com/x/y/actions/runs/200) |`, body)
+	// The last runs in a line, each linked and hovering when it started and how long it took.
+	assertIn(t, `🏃 **Last 3 runs**, newest first: 🔄 🔄 [✅](https://github.com/x/y/actions/runs/200 `+
+		`"run 812 · Tue 21:30, took 4m")`, body)
+	assertNotIn(t, "did not succeed", body)
 	assertIn(t, "<details><summary>The full status</summary>", body)
 	assertIn(t, "**Night bot status**", body)
 }
@@ -457,112 +455,6 @@ func TestDashboard_AnAccountTooCloseToItsCapToStartIsPausedNotOpen(t *testing.T)
 		"a call; its limit resets at 2026-10-09T12:00:00Z. Usage:", body)
 }
 
-// The lanes section: each subscription's lanes, how many its runs hold and how many are open;
-// Muse's fill-in counts in the lane it fills, and a planning run of claude-3's (no caps) on the
-// planning lane beside its own.
-func TestDashboard_EverySubscriptionsLanesWithTheTotals(t *testing.T) {
-	gh, _ := dashboardSetUp()
-	cfg := testsupport.MakeConfig(testsupport.Config{Env: providersSecrets(providers.SecretNames...),
-		Machine: testsupport.AllMachine, CommittedPlanLanes: true})
-	ctx := testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Night, Cfg: cfg})
-	runs := []struct {
-		number   int
-		provider string
-		extra    *pyjson.Object
-	}{{37, "claude-8", pyjson.New()}, {38, "claude-8", pyjson.New()},
-		{39, "claude-3", pyjson.New("action", "plan")}, {49, "muse", pyjson.New()},
-		{50, "muse", pyjson.New("runs_on", "night-vm-muse-fill")}}
-	for _, r := range runs {
-		gh.AddIssue(r.number, fakes.Issue{Labels: []string{config.LabelWorking}})
-		gh.Runs.Set(strconv.Itoa(r.number), pyjson.New("status", "in_progress"))
-		flowUpdate(ctx, func(s *pyjson.Object) {
-			hstate.Item(s, r.number).Update(pyjson.New("provider", r.provider, "kind", "build",
-				"run_id", strconv.Itoa(r.number)).Update(r.extra))
-		}, "state")
-	}
-	squishy := pyjson.New("id", "claude-squishy", "bot", "Squishy", "claude", true, "github", true,
-		"where", "GitHub's runners", "lanes", 2, "used", 1, "runs", 1,
-		"secret", "CLAUDE_CODE_OAUTH_TOKEN_SQUISHY", "startable", true)
-	part := dashboard.SectionStart + "\n" + dashboard.LanesMark + pyjson.Dumps([]any{squishy}) + " -->\n" +
-		"## 🫧 Squishy\n" + dashboard.SectionEnd
-	body := dashboardRender(ctx, []string{part}, "")
-	lanes := body[strIndex(t, body, "## 🛣️ Lanes"):strIndex(t, body, "## 📋 Queue")]
-	var rows []string
-	for _, line := range py.Splitlines(lanes) {
-		if strings.HasPrefix(line, "| ") {
-			rows = append(rows, line)
-		}
-	}
-	if len(rows) > 0 {
-		rows = rows[1:]
-	}
-	// The lanes in force at night (`lanes_by_cap`, #2748): two on every Claude account but
-	// claude-5, whose 40% cap gives it one.
-	want := []string{
-		"| `claude-1` | GitHub's runners | 2 | 0 | 2 |",
-		"| `claude-2` | GitHub's runners | 2 | 0 | 2 |",
-		"| `claude-3` | GitHub's runners | 2 | 0 <sub>(+1 planning, on the planning lane)</sub>" +
-			" | 2 |"}
-	for _, n := range []int{4, 5, 6, 7} {
-		lanes := 2
-		if n == 5 {
-			lanes = 1
-		}
-		want = append(want, fmt.Sprintf("| `claude-%d` | GitHub's runners | %d | 0 | %d |", n, lanes, lanes))
-	}
-	want = append(want,
-		"| `claude-8` | GitHub's runners | 2 | 2 | 0 |",
-		"| `agy` | the night box | 1 | 0 | 1 |",
-		"| `gpt` | the night box | 1 | 1 <sub>(1 of them `muse`'s)</sub> | 0 |",
-		"| `muse` | the night box and the Muse box | 4 | 1 <sub>(+1 filling in `gpt`'s or "+
-			"`agy`'s)</sub> | 3 |",
-		"| `lite` | `night-vm-lite` | 6 | 0 | 6 |",
-		"| `claude-squishy` (Squishy) | GitHub's runners | 2 | 1 | 1 |",
-		"| **All 9 Claude accounts** | | **17** | **3** | **14** |",
-		"| **All 13 subscriptions** | | **29** | **5** | **24** |")
-	assertEqual(t, rows, want)
-	var limits []string
-	for _, line := range py.Splitlines(lanes) {
-		if strings.HasPrefix(line, "- **") {
-			limits = append(limits, line)
-		}
-	}
-	var names []string
-	for _, line := range limits {
-		names = append(names, strings.Split(line, "**")[1])
-	}
-	assertEqual(t, names, []string{"Each account:", "Accounts:", "At once:", "Planning:", "The AWS boxes:",
-		"Usage and hours:", "Now:"})
-	if len(limits) != 7 {
-		t.FailNow()
-	}
-	assertIn(t, "the code sets no top", limits[0])
-	assertIn(t, "the workflows hand over 9 Claude secrets (`providers.SECRETS`), one an "+
-		"account: 8 the night bot's, 1 Squishy's, so none is free: another account "+
-		"needs a new secret there and in the workflows.", limits[1])
-	assertIn(t, "GitHub's runners take 16 of the bots' runs, planning runs too (4 now: 3 the "+
-		"night bot's, 1 Squishy's), of the organization's 60 hosted jobs: the other 44 are "+
-		"CI's, the training lanes' and the bots' own short jobs (#3740). So the 17 Claude "+
-		"lanes never all run at once: past 16,", limits[2])
-	assertIn(t, "runs 6 plans at once beside the accounts' own lanes (1 now)", limits[3])
-	assertIn(t, "6 runs at once (2 now)", limits[4])
-	assertTrue(t, strings.HasSuffix(limits[6],
-		"14 Claude lanes are open on accounts that may start work, and GitHub's runners have "+
-			"12 free, so there is room for 12 more Claude runs."), limits[6])
-	// A subscription switched off has no open lane, and the totals say how many are off.
-	ctx = testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Night}) // only claude-1's secret, the machine's off
-	table := strings.Join(dashboard.LanesTable(ctx, ctx.Store.Load(), pyjson.New(), nil, ""), "\n")
-	assertIn(t, "| `claude-8` | GitHub's runners | 2 | 0 | ⚫ off |", table)
-	assertIn(t, "| **All 8 Claude accounts** (7 off) | | **15** | **0** | **2** |", table)
-	assertIn(t, "one an account: 8 the night bot's; free: `CLAUDE_CODE_OAUTH_TOKEN_SQUISHY`.",
-		table)
-	assertIn(t, "**Now:** 2 Claude lanes are open on accounts that may start work, and GitHub's "+
-		"runners have 16 free, so there is room for 2 more Claude runs.", table)
-	table = strings.Join(dashboard.LanesTable(ctx, ctx.Store.Load(), pyjson.New(), nil, "HALT is on main"),
-		"\n")
-	assertIn(t, "**Now:** 0 Claude lanes are open on accounts that may start work", table)
-}
-
 func TestDashboard_ABotsSectionCarriesItsLanesAndABrokenCommentAddsNone(t *testing.T) {
 	_, ctx := dashboardSetUp()
 	section := dashboard.Section(ctx)
@@ -630,7 +522,7 @@ func TestDashboard_CountedEvery10MinutesAndKeptBetween(t *testing.T) {
 	block := stats.Kept(body)
 	assertIn(t, "## 📊 What it has done", block)
 	assertIn(t, "| Runs started | 4 | 5 | 6 | 6 |", block)
-	assertLess(t, strIndex(t, body, "## 🏃 Last night-bot runs"), strIndex(t, body, stats.BlockStart))
+	assertLess(t, strIndex(t, body, "## 🔋 Usage"), strIndex(t, body, stats.BlockStart))
 	assertLess(t, strIndex(t, body, stats.BlockEnd), strIndex(t, body, dashboard.Marker))
 	assertTrue(t, pyjson.Equal(ctx.Store.Load().Get("statistics"),
 		pyjson.New("at", clock.ISO(testsupport.Day))), "state's statistics")
@@ -968,19 +860,21 @@ func (r *dashboardRunners) section() string {
 	return dashboard.RunnersSection(r.ctx, r.ctx.Store.Load(), nil, dashboardRoom)
 }
 
-// The runners section shows the runner gate's budget and the runs holding it, each with its size
-// in jobs (#6037, #6038), from the runs and jobs it read: CI's run holds its jobs (here a full run's,
-// with no `gate` job read), the bots' none, and a dead one (queued with no job for
-// `cigate.DeadAfter`) is shown apart, not counted.
+// The runners section shows the runner gate's fill and the runs holding it (#6037, #6038), from the
+// runs and jobs it read: CI's run holds the jobs it has on runners (here a pull request's whose
+// `gate` job GitHub has not made, so it holds no more), the other workflows' runs the jobs they have
+// on GitHub's runners, and a dead one (queued with no job for `cigate.DeadAfter`) is shown apart,
+// not counted.
 func TestDashboard_TheRunnersSectionShowsTheRunnerGatesSlots(t *testing.T) {
 	r := newDashboardRunners(t)
-	assertIn(t, "🚦 **The runner gate: 50 of 45 job(s) budgeted**, by run 103 Patch: a Sets tab (pull_request, 4m): 50\n",
+	assertIn(t, "🚦 **The runner gate: 5 of the 57 hosted runners it fills held or promised**, 2 by other workflows, "+
+		"by CI and CD: run 103 Patch: a Sets tab (pull_request, 4m): 3\n",
 		r.section())
 	r.gh.Runs.Set("105", pyjson.New("id", 105, "status", "queued", "path", ".github/workflows/ci.yml",
 		"name", "CI", "event", "pull_request", "head_branch", "claude/x", "html_url", "https://github.com/x/y/actions/runs/105",
 		"created_at", dashboardAgo(1440), "updated_at", dashboardAgo(1440)))
 	section := r.section()
-	assertIn(t, "🚦 **The runner gate: 50 of 45 job(s) budgeted**, by run 103 Patch", section)
+	assertIn(t, "🚦 **The runner gate: 5 of the 57 hosted runners it fills held or promised**, 2 by other workflows, by CI and CD: run 103 Patch", section)
 	assertIn(t, " · 💀 not counted, queued with no job for 30m or more (the gate cancels it): "+
 		"[run 105 CI](https://github.com/x/y/actions/runs/105) (pull_request, `claude/x`, 24h 00m)", section)
 	// It reads as the gate does (`cigate.Read`), so a gate that cannot see shows here too (#6037).
@@ -1017,8 +911,8 @@ func TestDashboard_EachBusyRunnerSaysWhatItDoesAndWhatFor(t *testing.T) {
 	}
 	assertLess(t, strIndex(t, body, hosted), strIndex(t, body, ci))
 	assertLess(t, strIndex(t, body, ci), strIndex(t, body, muse))
-	assertIn(t, "<details open><summary><b>The runners, as boxes</b></summary>", body)
-	assertIn(t, "<details open><summary><b>Every busy runner's job</b>, as a table (3)"+
+	assertNotIn(t, "The runners, as boxes", body) // drawn open, with no dropdown
+	assertIn(t, "<details><summary><b>Every busy runner's job</b>, as a table (3)"+
 		"</summary>", body)
 	assertLess(t, strIndex(t, body, "```mermaid"), strIndex(t, body, "| Runner |"))
 }
@@ -1103,15 +997,16 @@ func TestDashboard_AFillInTakesAFreeSlotAndOtherRunnersFollowTheSlots(t *testing
 	assertIn(t, "<b>night-vm-agy</b><br/>💤 no job", diagram)
 }
 
-func TestDashboard_EachSectionFoldsAwayUnderItsHeading(t *testing.T) {
+// Only the details fold away, closed: each subscription's caps, models and hours, and every busy
+// runner's job. The rest, the boxes among them, is drawn open, with no dropdown to open first.
+func TestDashboard_OnlyTheDetailsFoldAway(t *testing.T) {
 	r := newDashboardRunners(t)
 	body := dashboardRender(r.ctx, []string{dashboard.Section(r.ctx)}, "")
-	for _, heading := range []string{"## ⚡ Running now", "## 🛣️ Lanes", "## 📋 Queue",
-		"## 🔋 Subscriptions", "## 🏃 Last night-bot runs", "## 🫧 " + py.Str(config.Title)} {
-		after := strings.TrimLeft(body[strIndex(t, body, heading)+len(heading):], "\n")
-		assertTrue(t, strings.HasPrefix(after, "<details open><summary>"), heading)
-	}
-	assertTrue(t, strings.HasSuffix(dashboard.Section(r.ctx), "</details>\n\n"+dashboard.SectionEnd))
+	assertNotIn(t, "<details open>", body)
+	assertIn(t, "## 🔋 Usage\n\n<details><summary>Each subscription's usage against its caps, its "+
+		"models and its hours</summary>", body)
+	assertIn(t, "<details><summary><b>Every busy runner's job</b>, as a table", body)
+	assertTrue(t, strings.HasSuffix(dashboard.Section(r.ctx), "\n\n"+dashboard.SectionEnd))
 }
 
 func (r *dashboardRunners) gather() string {
@@ -1146,60 +1041,7 @@ func TestDashboard_GatherOnGithubsRunners(t *testing.T) {
 		`hold"]`, diagram)
 	assertIn(t, `<b>gather · gather the newest patch,…</b><br/>push: Patch v0.3.40`, diagram)
 	assertIn(t, `ga0["<b>gather</b><br/>🟢 gathering<br/>play (cargo jackioh stats --serie…`+
-		`<br/>for 12m"]:::busy`, r.gather())
-}
-
-func (r *dashboardRunners) top() string {
-	return dashboard.Progress(r.ctx, dashboard.ReadRunners(r.ctx))
-}
-
-func (r *dashboardRunners) bars() (string, string, string) {
-	r.t.Helper()
-	var labels, note string
-	var bars []string
-	for _, line := range strings.Split(r.top(), "\n") {
-		if labels == "" && strings.HasPrefix(line, "    x-axis") {
-			labels = line
-		}
-		if strings.HasPrefix(line, "    bar ") {
-			bars = append(bars, line)
-		}
-		if note == "" && strings.HasPrefix(line, "<sub>") {
-			note = line
-		}
-	}
-	if labels == "" || note == "" || len(bars) < 2 {
-		r.t.Fatalf("the chart has no labels, two bars and a note:\n%s", r.top())
-	}
-	return labels, bars[1], note
-}
-
-// Under the issue's date, a Mermaid bar chart of the gather lane (#3740), in percent over a grey
-// bar to 100: each part of gather as its time so far of GATHER_HOURS, or a bar at 0.
-func TestDashboard_TheTopOfTheIssueChartsTheGatherLaneOnGithubsRunners(t *testing.T) {
-	r := newDashboardRunners(t)
-	r.gh.Runs.Set("401", pyjson.New("id", 401, "status", "in_progress", "event", "workflow_dispatch",
-		"path", ".github/workflows/gather.yml", "display_title", "gather", "created_at", dashboardAgo(131)))
-	r.gh.Jobs["401"] = []*pyjson.Object{
-		pyjson.New("name", "gather the newest patch, part 2", "status", "in_progress",
-			"labels", []any{"ubuntu-latest"}, "started_at", dashboardAgo(130)),
-		pyjson.New("name", "gather the newest patch, part 1", "status", "in_progress",
-			"labels", []any{"ubuntu-latest"}, "started_at", dashboardAgo(70)),
-		pyjson.New("name", "start the next run", "status", "queued", "labels", []any{"ubuntu-latest"})}
-	assertTrue(t, strings.HasPrefix(r.top(), dashboard.ProgressStart+"\n```mermaid\n"+
-		dashboard.ProgressChart+"\nxychart-beta horizontal\n"+
-		"    title \"How far the gather lane has played, %\"\n"), r.top())
-	assertIn(t, "    bar [100, 100]\n", r.top())
-	labels, played, note := r.bars()
-	assertEqual(t, labels, `    x-axis ["gather part 1: 1h 10m of 5h", "gather part 2: 2h 10m of 5h"]`)
-	assertEqual(t, played, "    bar [23.3, 43.3]")
-	assertEqual(t, note, "<sub>Gather plays on GitHub's runners.</sub>")
-	assertTrue(t, strings.HasSuffix(r.top(), note+"\n"+dashboard.ProgressEnd), r.top())
-	r.gh.Runs.Delete("401")
-	labels, played, note = r.bars()
-	assertEqual(t, labels, `    x-axis ["gather: not playing"]`)
-	assertEqual(t, played, "    bar [0.0]")
-	assertEqual(t, note, "<sub>Gather is not playing on GitHub's runners now.</sub>")
+		`<br/>for 12m of 5h"]:::busy`, r.gather())
 }
 
 func TestDashboard_GathersHoursAreGatherYmls(t *testing.T) {
@@ -1208,27 +1050,6 @@ func TestDashboard_GathersHoursAreGatherYmls(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertIn(t, fmt.Sprintf("\n  GATHER_HOURS: \"%d\"\n", dashboard.GatherHours), string(text))
-}
-
-func TestDashboard_ARedrawKeepsTheTopLinesFresh(t *testing.T) {
-	r := newDashboardRunners(t)
-	r.gh.Runs.Set("400", pyjson.New("id", 400, "status", "in_progress", "event", "workflow_dispatch",
-		"path", ".github/workflows/gather.yml", "display_title", "gather", "created_at", dashboardAgo(71)))
-	r.gh.Jobs["400"] = []*pyjson.Object{
-		pyjson.New("name", "gather the newest patch, part 1", "status", "in_progress",
-			"labels", []any{"ubuntu-latest"}, "started_at", dashboardAgo(70))}
-	r.gh.AddIssue(148, fakes.Issue{Title: dashboard.Title, Body: "x", User: fakes.Operator})
-	flowUpdate(r.ctx, func(s *pyjson.Object) { s.Set("dashboard", pyjson.New("issue", 148)) }, "state")
-	r.gh.Threads.Get(148).Set("body",
-		"date\n\n"+dashboard.ProgressStart+"\nold lines\n"+dashboard.ProgressEnd+"\n\ntop\n"+
-			dashboard.RunnersStart+"\nold runners\n"+dashboard.RunnersEnd+"\nbottom")
-	assertEqual(t, dashboard.RefreshRunners(r.ctx), "redrew #148's runners")
-	body := r.gh.Threads.Get(148).Str("body")
-	assertTrue(t, strings.HasPrefix(body, "date\n\n"+dashboard.ProgressStart+"\n```mermaid\n"), body)
-	assertIn(t, `"gather part 1: 1h 10m of 5h"`, body)
-	assertNotIn(t, "old lines", body)
-	assertNotIn(t, "old runners", body)
-	assertTrue(t, strings.HasSuffix(body, dashboard.RunnersEnd+"\nbottom"), "its end")
 }
 
 // Gathering now, waiting for a runner, or how its last run ended: off while GATHER_ON_PATCH is
@@ -1417,14 +1238,19 @@ func TestDashboard_NothingRunningAndRunsThatCannotBeRead(t *testing.T) {
 	assertTrue(t, strings.HasSuffix(body, dashboard.RunnersEnd), "its end")
 }
 
-func TestDashboard_TheIssueCarriesItLowAfterEverythingTheBotsDraw(t *testing.T) {
+// The runners sit beside what the lanes are doing: after its boxes and above the queue, the
+// statistics and the other bots' sections; the cadence and the full status at the foot.
+func TestDashboard_TheRunnersSitUnderWhatTheLanesAreDoing(t *testing.T) {
 	r := newDashboardRunners(t)
 	body := dashboardRender(r.ctx, []string{"<!-- squishy -->\n## 🫧 Squishy"}, "## 📊 stats")
-	assertLess(t, strIndex(t, body, "## 📊 stats"), strIndex(t, body, dashboard.RunnersStart))
-	assertLess(t, strIndex(t, body, "## 🫧 Squishy"), strIndex(t, body, dashboard.RunnersStart))
-	assertLess(t, strIndex(t, body, dashboard.RunnersEnd), strIndex(t, body, "<details><summary>The full status</summary>"))
-	assertIn(t, "`bot-status` rewrites this issue every 2 minutes, and its runners every minute",
-		body)
+	assertLess(t, strIndex(t, body, "subgraph hosted["), strIndex(t, body, dashboard.RunnersStart))
+	assertLess(t, strIndex(t, body, dashboard.RunnersEnd), strIndex(t, body, "## 📋 Queue"))
+	assertLess(t, strIndex(t, body, "## 📋 Queue"), strIndex(t, body, "## 📊 stats"))
+	assertLess(t, strIndex(t, body, "## 📊 stats"), strIndex(t, body, "## 🫧 Squishy"))
+	assertLess(t, strIndex(t, body, "## 🫧 Squishy"), strIndex(t, body, "`bot-status` rewrites this issue"))
+	assertLess(t, strIndex(t, body, "`bot-status` rewrites this issue"),
+		strIndex(t, body, "<details><summary>The full status</summary>"))
+	assertIn(t, "`bot-status` rewrites this issue every 2 minutes, its runners every minute", body)
 }
 
 func TestDashboard_ARedrawChangesTheRunnersSectionAlone(t *testing.T) {

@@ -9,8 +9,7 @@ import (
 
 // The usage issue's charts (#2749, section 2) are mermaid `xychart-beta` bars and lines, never pies, drawn as
 // the status issue's statistics draw theirs (`stats.bars`, `stats.line`), with more than one series where a
-// chart sets a reading against its cap (`dashboard.UsageCharts`), coloured from a palette in the order the
-// series come.
+// chart sets a reading against its cap, coloured from a palette in the order the series come.
 
 // Series is one series of a chart: a `line` or a `bar`, one value per x-axis label.
 type Series struct {
