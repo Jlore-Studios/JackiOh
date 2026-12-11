@@ -19543,13 +19543,6 @@
     "6495": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48752217453",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-11T09:28:25Z",
-        "until": "2026-12-11T09:58:25Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T09:28:14Z",
         "difficulty": "hard",
@@ -19558,6 +19551,27 @@
         "why": "Rule 2 (The AI: its decisions or its search, crates/ai/src/): the change adds two ids to AI_SEARCH.activation_line_def_ids in crates/ai/src/config.rs, which changes which lines the beam search keeps"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6478,
+          6464,
+          6407,
+          6467,
+          6474
+        ],
+        "building": [
+          6467,
+          6474
+        ],
+        "ends": "2026-12-11T11:33:02Z",
+        "paths": [
+          "crates/ai/tests/ai/discount_lines.rs",
+          "crates/ai/src/config.rs",
+          "spec/rulings/R6495000.md",
+          "spec/pending/6495.md"
+        ],
+        "since": "2026-12-11T09:33:02Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T09:21:30Z",
