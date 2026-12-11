@@ -50165,6 +50165,10 @@
       "6603": {
         "at": "2026-12-11T19:24:37Z",
         "why": "The scan hole is real: config_constants (acceptance.rs:1561) ignores pub use re-exports, so three equal MS_PER copies slip through; keep the scan change to borrowed names."
+      },
+      "6604": {
+        "at": "2026-12-11T19:24:42Z",
+        "why": "Every dashboard instant goes through when() (section.ts:44), which uses bare toLocaleString, so two maintainers can read different days for one moment; pin it to UTC."
       }
     },
     "auto_approved": [
