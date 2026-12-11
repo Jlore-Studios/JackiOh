@@ -44421,6 +44421,10 @@
       "6499": {
         "at": "2026-12-11T08:44:44Z",
         "why": "Confirmed on main: check-fixtures.mjs:130 refuses only Token cards while Dormant Starship is token:false/tags [Starship] yet rule-made (catalog.rs:869) and refused by deckable/validator/golden; no open issue covers it and it enforces R674/R1857001."
+      },
+      "6500": {
+        "at": "2026-12-11T08:44:49Z",
+        "why": "Confirmed on main: trace.rs has no test and no tools/tests caller though wired in main.rs:44,78,130, with only parse_matchup covered (gate.rs:921); no open issue covers it, and one gate-budget run keeps the future-rot guard cheap."
       }
     },
     "auto_approved": [
