@@ -17760,24 +17760,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
         "built_by": "muse-2",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-2",
-            "run": "48811131960",
-            "tier": "medium"
-          }
-        ],
-        "sha": "88b915d35f058564a54331342799145db04e0198",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "687e4324fee0cd04894a2f8de4655ccd89b9d029",
+        "tiers": {}
       }
     },
     "6461": {
