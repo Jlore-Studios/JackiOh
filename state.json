@@ -22653,7 +22653,8 @@
     "6632": {
       "owner": "muse-1",
       "owner_since": "2026-12-11T22:33:05Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -47963,13 +47964,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T02:23:44Z",
-        "number": 6150,
-        "title": "Patch: the fuzz changed-cards summary names the changed cards it could not force",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T02:23:52Z",
         "number": 6151,
         "title": "Patch: the smoke selection finds an edited fixture deck by its path and its support helper, not only its quoted key",
@@ -49379,6 +49373,13 @@
         "at": "2026-12-11T22:33:12Z",
         "number": 6631,
         "title": "Patch: the pool-probe cards shard is held to pool_probe.rs's opt-levels",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T22:33:19Z",
+        "number": 6632,
+        "title": "Patch: the tools README's fuzz row names the five newest monitor checks",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
