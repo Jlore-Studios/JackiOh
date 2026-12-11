@@ -16262,7 +16262,8 @@
     "6440": {
       "owner": "muse-4",
       "owner_since": "2026-12-11T00:34:49Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -40916,13 +40917,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-30T04:19:05Z",
-        "number": 5501,
-        "title": "Patch: the engine's rules tests read a card through the harness's live, and the shared-helper check catches a lookup copy that hands the card back by value",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-30T10:01:40Z",
         "number": 5532,
         "title": "Patch: the practice setup opens on the choices of the game just played, not on those the page loaded with",
@@ -42348,6 +42342,13 @@
         "at": "2026-12-11T00:35:06Z",
         "number": 6439,
         "title": "Patch: the daily clock pauses while the tab is hidden",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T00:35:16Z",
+        "number": 6440,
+        "title": "Patch: the emote menu pauses its countdown while the tab is hidden",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
