@@ -599,3 +599,74 @@ mod a_starpiece_assembler_is_kept_for_its_use_r6420000 {
         assert!(uses, "{keys:?}");
     }
 }
+
+/// R6495000: the beam keeps a Laser Drill's (S+ #53) and an Above Sky Hangar's (S++ #36) line until its use
+/// is tried.
+mod a_laser_drill_and_an_above_sky_hangar_are_kept_for_their_use_r6495000 {
+    use super::*;
+
+    /// (4) GIGA Field Spell: "Activate: Add three random Minerals (that cost (0)) or Resources to your hand".
+    const LASER_DRILL: &str = "stinkyscapeplus-053";
+    /// (4) 1/6 Overload (4): "Activate: summon a Radi and trigger its Cry".
+    const HANGAR: &str = "stinkyscapeplusplus-036";
+
+    /// A one-line beam's lines at 4 crystals, and whether one plays `def` on the face `radiant` and then uses
+    /// it. The seat's rows are empty: a Unit of its own could block every four-zone fit of the GIGA Drill,
+    /// and the Hangar's use needs an open unit zone for the Radi (R5966000).
+    fn plays_and_uses(def: &str, radiant: bool) -> (bool, Vec<Vec<String>>) {
+        register_cards();
+        let s = scenario(json!({
+            "seed": "r6495000", "active": AI, "turn": 9,
+            "p1": { "hand": [{ "def": def, "radiant": radiant }, MENACE, VANILLA], "mana": 4, "library": DECK },
+            "p2": { "hand": ["core-011"], "library": DECK },
+        }));
+        let played = s.card(def).id.clone();
+        assert_eq!(s.card(def).radiant, radiant);
+        let narrow = SearchBudget {
+            beam_width: 1,
+            ..AI_BUDGET
+        };
+        let lines = beam_search(
+            s.state(),
+            AI,
+            &create_node_counter(AI_BUDGET.nodes, None),
+            narrow,
+            Prices::NONE,
+        );
+        let uses = lines.iter().any(|line| {
+            matches!(line.actions.first(), Some(ActionBody::Play { instance_id, .. }) if *instance_id == played)
+                && line.actions.iter().skip(1).any(
+                    |action| matches!(action, ActionBody::Activate { instance_id, .. } if *instance_id == played),
+                )
+        });
+        let keys = lines
+            .iter()
+            .map(|line| line.actions.iter().map(action_key).collect::<Vec<_>>())
+            .collect();
+        (uses, keys)
+    }
+
+    #[test]
+    fn r6495000_a_beam_one_line_wide_plays_a_laser_drill_and_uses_it() {
+        let (uses, keys) = plays_and_uses(LASER_DRILL, false);
+        assert!(uses, "{keys:?}");
+    }
+
+    #[test]
+    fn r6495000_a_beam_one_line_wide_plays_a_radiant_laser_drill_and_uses_it() {
+        let (uses, keys) = plays_and_uses(LASER_DRILL, true);
+        assert!(uses, "{keys:?}");
+    }
+
+    #[test]
+    fn r6495000_a_beam_one_line_wide_plays_an_above_sky_hangar_and_uses_it() {
+        let (uses, keys) = plays_and_uses(HANGAR, false);
+        assert!(uses, "{keys:?}");
+    }
+
+    #[test]
+    fn r6495000_a_beam_one_line_wide_plays_a_radiant_above_sky_hangar_and_uses_it() {
+        let (uses, keys) = plays_and_uses(HANGAR, true);
+        assert!(uses, "{keys:?}");
+    }
+}
