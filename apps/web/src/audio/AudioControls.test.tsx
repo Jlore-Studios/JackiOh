@@ -1,7 +1,7 @@
 // The audio panel (SPEC §10.11 "Settings"; R631; docs/polish/2-sound.md, B30, B54) at the edges ui.test.tsx
 // and music-ui.test.tsx leave open.
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AudioControls from "./AudioControls.tsx";
@@ -93,7 +93,7 @@ describe("B54 which controls answer with a sound", () => {
 });
 
 describe("B54 the crowd slider's answer", () => {
-  it("B54 the crowd slider answers with a murmur on the crowd bus, not the effects click", () => {
+  it("B54 the crowd slider answers with a murmur on the crowd bus, not the effects click", async () => {
     const factory = fakeContextFactory({ state: "running" });
     const engine = createAudioEngine({ createContext: factory.create });
     engine.unlock();
@@ -103,7 +103,10 @@ describe("B54 the crowd slider's answer", () => {
 
     fireEvent.change(screen.getByTestId("audio-crowd"), { target: { value: "25" } });
     expect(playSfx).not.toHaveBeenCalled();
-    expect(factory.last().nodes.filter((node) => node.kind === "bufferSource")).toHaveLength(1);
+    // The tick loads crowd.ts lazily (#4428), so the murmur lands after the import resolves.
+    await waitFor(() => {
+      expect(factory.last().nodes.filter((node) => node.kind === "bufferSource")).toHaveLength(1);
+    });
     engine.dispose();
   });
 

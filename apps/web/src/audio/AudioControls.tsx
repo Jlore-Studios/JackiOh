@@ -5,7 +5,6 @@
 
 import { useId, type ChangeEvent, type ReactElement, type ReactNode } from "react";
 
-import { crowdTick } from "./crowd.ts";
 import { MUSIC_STATIONS, VOICE_PREVIEW_DEF_ID, VOICE_PRIORITY } from "./constants.ts";
 import { getAudioEngine } from "./engine.ts";
 import { useAudioSettings, writeAudioSettings } from "./settings.ts";
@@ -23,8 +22,13 @@ type VolumeKey = "master" | "sfx" | "crowd" | "voice" | "music";
 
 function preview(key: VolumeKey): void {
   if (key === "voice") getAudioEngine().playVoice(VOICE_PREVIEW_DEF_ID, "play", 0, VOICE_PRIORITY.summon);
-  // B54: the crowd's tick is a murmur on the crowd bus, not the effects click (which follows the effects level).
-  else if (key === "crowd") crowdTick(getAudioEngine());
+  // B54: the crowd's tick is a murmur on the crowd bus, not the effects click (which follows the effects
+  // level). crowd.ts holds the entry chunk's forbidden filter text (#4428's bandpass probe), so the tick loads
+  // it lazily, as the recipes loader does; a failed load plays nothing.
+  else if (key === "crowd")
+    void import("./crowd.ts")
+      .then((crowd) => crowd.crowdTick(getAudioEngine()))
+      .catch(() => {});
   // The music is its own preview: whatever plays changes level as the slider moves.
   else if (key !== "music") getAudioEngine().playSfx("uiClick");
 }
