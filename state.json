@@ -26470,10 +26470,6 @@
       "refused_until": "2026-11-13T11:30:00Z",
       "spent": [
         {
-          "at": "2026-11-26T17:03:44Z",
-          "minutes": 21.2
-        },
-        {
           "at": "2026-11-26T17:50:53Z",
           "minutes": 23.8
         },
@@ -27268,16 +27264,13 @@
         {
           "at": "2026-12-11T05:16:14Z",
           "minutes": 6.9
+        },
+        {
+          "at": "2026-12-11T06:03:55Z",
+          "minutes": 5.9
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-11-26T05:52:10Z",
-          "cache": 11241151,
-          "cost": 4.3756,
-          "input": 189,
-          "output": 47593
-        },
         {
           "at": "2026-11-26T06:14:32Z",
           "cache": 101871,
@@ -28670,14 +28663,21 @@
           "cost": 1.2332,
           "input": 34,
           "output": 10819
+        },
+        {
+          "at": "2026-12-11T06:03:55Z",
+          "cache": 4075810,
+          "cost": 2.6005,
+          "input": 102,
+          "output": 32448
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-11T10:00:00Z",
-          "utilization": 0.02
+          "utilization": 0.08
         },
-        "observed_at": "2026-12-11T05:16:14Z",
+        "observed_at": "2026-12-11T06:03:55Z",
         "status": "allowed"
       }
     },
@@ -45261,6 +45261,16 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-11T05:52:21Z,claude-4,ping,before,48723800687,3,2026-12-11T10:00:00Z,,,allowed,50,,",
+      "2026-12-11T05:53:09Z,claude-4,stream,call,48723800687,4,2026-12-11T10:00:00Z,,,allowed,50,,",
+      "2026-12-11T05:54:24Z,claude-4,stream,call,48723800687,5,2026-12-11T10:00:00Z,,,allowed,50,,",
+      "2026-12-11T05:55:39Z,claude-4,stream,call,48723800687,6,2026-12-11T10:00:00Z,,,allowed,50,,",
+      "2026-12-11T05:57:49Z,claude-4,stream,call,48723800687,7,2026-12-11T10:00:00Z,,,allowed,50,,",
+      "2026-12-11T05:58:04Z,claude-4,stream,call,48723800687,8,2026-12-11T10:00:00Z,,,allowed,50,,"
+    ]
   },
   "version": 1
 }
