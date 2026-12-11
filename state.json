@@ -13358,6 +13358,8 @@
           6554
         ],
         "ends": "2026-12-11T19:16:56Z",
+        "lifted": true,
+        "lifted_at": "2026-12-11T19:17:01Z",
         "paths": [
           "crates/server/src/db/store.rs",
           "crates/server/src/db/pg.rs",
@@ -13371,7 +13373,8 @@
           "crates/server/tests/store/migrations_pinned.rs",
           "crates/server/tests/sql/run.sh"
         ],
-        "since": "2026-12-11T17:16:56Z"
+        "since": "2026-12-11T17:16:56Z",
+        "why": "it waited 120 minutes behind #6359, #6554, #6587, #6596 and #6597, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
