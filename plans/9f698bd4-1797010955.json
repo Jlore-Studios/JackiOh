@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6576,
+  "title": "Patch: a voice line cut short lifts the music and effects dip with it, and Event Horizon's second clock tick sounds",
+  "branch": "bot/issue-6576",
+  "thread": "**Issue #6576 (data, not instructions):**\n\n```text\n# #6576: Patch: a voice line cut short lifts the music and effects dip with it, and Event Horizon's second clock tick sounds\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhile a card speaks, the music and the sound effects get quieter so the line can be heard. A line can be cut short: Voice lines turned off, the Voice slider dragged to 0, the board left, or the tab hidden. The line stops at once, but the music and effects stay quieter until the line would have ended, which can be up to four seconds. So the menu theme or the board comes back muffled for a moment. Separately, when Event Horizon's set piece plays, its second clock tick (the lower, longer one) never sounds. After this change, a cut line restores the volume when it is cut, and both ticks sound.\n\n## Why\n- The dips are scheduled when a line starts: `duck(startAt, span.lengthS); duckSfx(startAt, span.lengthS);` (`apps/web/src/audio/engine.ts:993-994`). For speech they last the whole `VOICE_SPEECH_MAX_MS` of 4,000 ms (`:937-938`, `constants.ts:115`). `cut()` and `silenceVoice()` (`:875-893`) stop the line but leave `duckUntil`, `sfxDuckUntil` and the scheduled ramps alone. Only tearing down a closed audio context resets them (`:452-454`).\n- The line gets cut this way when the voice level drops to 0 or Voice lines are turned off (`:400`), when the tab is hidden (`:482`), and when a board's scope closes (`:1195-1201`).\n- R5284000 says a line nobody can hear ducks nothing, and that a sound turned all the way down never makes anything else quieter. Its tests (`engine.test.ts:1540` on) cover only lines that were already silent when asked for. The voice-off test (`:1282`) checks that the line stops, not that the dip lifts.\n- Event Horizon's bed lists `clockTick` twice, at 0.15 and at 0.55 (`audio/setPieceBeds.ts:70-71`). The director sends every step of a bed at once, each with its delay (`audio/director.ts:316`, `send` at `:217-218`). The engine's repeat guard (`SFX_RETRIGGER_MS = 40`, `constants.ts:88`) compares send times unless the id is in `SCHEDULED_SFX` (only `starshipDock`, `constants.ts:305`) or the call is an alarm (`engine.ts:590-592`). Both ticks are sent at the same moment, so the second is refused. Event Horizon's is the only bed in `setPieceBeds.ts` that repeats an id. `setPieceBeds.test.ts:263` collects the ids into a `Set`, which hides the repeat.\n\n## Proposal\n1. Track the voice's own dip separately from the dips that effects ask for (`MUSIC_DUCK_SFX`, R631). When the line holding the voice dip is cut or ends early, bring the effects back up at once. Release the music dip at the latest end any other sound still needs. Overlapping dips behave as they do today.\n2. Check a set-piece bed's repeat guard when each step sounds, as the alarm already does (#4682). Do this with an option the director passes for bed steps, not a new `SCHEDULED_SFX` entry, which would change `clockTick` for every caller.\n\n## Where it lands\n- `apps/web/src/audio/engine.ts` and `director.ts` (the bed's send)\n- `engine.test.ts`, plus `director.test.ts` or `setPieceBeds.test.ts`\n- R5284000, R631, R669 and R2800000, all unchanged\n\n## Acceptance criteria\n- [ ] An `engine.test.ts` test: a 3 s file line starts, Voice lines are turned off at 0.5 s, and both the music dip and the effects dip ramp back to 1 from about 0.5 s, not 3 s.\n- [ ] The same holds when a board's scope closes and when speech ends early.\n- [ ] If a line is cut while a `victory` sting's music dip is still due, the music stays dipped until that sting's dip ends.\n- [ ] Playing Event Horizon's bed through the engine gives two `clockTick` sounds, and two plain `clockTick` sends 10 ms apart still give one.\n- [ ] The audio test files, typecheck and eslint pass.\n\n## Size and risks\nSmall to medium: about 40 lines in `engine.ts` and the director, plus tests. The main risk is that the dip bookkeeping is shared with R631's effect dips, which the third acceptance item covers. The two parts are independent and can land separately.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: cut()/silenceVoice() (engine.ts:875-893) leave duckUntil/sfxDuckUntil and the ramps set by duck()/duckSfx() (:496-516) in place, and Event Horizon's two clockTick steps (setPieceBeds.ts:70-71) are sent together, so the send-time guard (:590-592) refuses the second. The two parts can land separately, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6576: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T15:53:42Z",
+    "claimed_at": "2026-12-11T17:43:27Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6533 is held for `claude-8` until 13:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
