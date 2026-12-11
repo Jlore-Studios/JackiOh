@@ -26,6 +26,7 @@
   "stinkyscapeplusplus-004": { activate: { motif: "nova", palette: "Hustle/ore" } }, // Axnit Launcher
   "stinkyscapeplusplus-005": { activate: { motif: "send", palette: "Hustle/ore" } }, // Mineral Launcher
   "stinkyscapeplusplus-006": { activate: { motif: "conjure", palette: "Tech/laser" } }, // Spacemine Launcher
+  "stinkyscapeplusplus-006-1": { death: { motif: "volley" } }, // Tiny Spacemine
   "stinkyscapeplusplus-007": { cast: { motif: "deal", palette: "Snack" } }, // Moonmelon
   "stinkyscapeplusplus-008": { cast: { motif: "conjure", palette: "Clout" } }, // Catalyst Conference
   "stinkyscapeplusplus-009": { cast: { motif: "bind", palette: "Clout" } }, // Circle Back Next Q

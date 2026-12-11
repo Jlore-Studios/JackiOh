@@ -1,5 +1,5 @@
 // R5264000: the held Felinors vs Humans set's placeholder art (#5264), one scene recipe per entry: its 115 cards and
-// their 35 tokens (the 13 Jilliax modules among them) in the set's storybook look, and its 82 Plagiarized reprints
+// their 36 tokens (the 13 Jilliax modules among them) in the set's storybook look, and its 82 Plagiarized reprints
 // (#116–#197) as their Infinite Assault originals' scenes run through a photocopier (ART.md, "The Felinors vs Humans
 // set's placeholder scenes"). Every entry draws its scene through the procedural painter (`artSpec` reads a card's recipe
 // by its id), so no dispatch site changes and no painter of its own is written. A scene is its template (a Human's town
@@ -144,6 +144,7 @@ export const FELINORS_VS_HUMANS_SCENE_CARDS: readonly (readonly [string, FvhTemp
   ["felinorsvshumans-080", "construct", "plain", { prop: "mech", paint: "slate-400" }], // Support Chinook
   ["felinorsvshumans-081", "felinor", "plain", { look: { hair: "spectacles" } }], // Old-Timer Catboy
   ["felinorsvshumans-082", "spell", "mythic", { prop: "house-cat", paint: "black", size: 1.6 }], // The Last Meow
+  ["felinorsvshumans-082-1", "felinor", "plain", { pose: "pose-guard", size: 0.9 }], // Weakened Shrinking Felinor
   ["felinorsvshumans-083", "felinor", "plain", { look: { cloth: "green-700" } }], // Maomao
   ["felinorsvshumans-084", "egypt", "plain"], // 𓃠
   ["felinorsvshumans-085", "potion", "plain", { paint: "red-500" }], // Living Fire Potion
