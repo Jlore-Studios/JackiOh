@@ -46257,7 +46257,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6541": {
+        "at": "2026-12-11T12:35:32Z",
+        "why": "Confirmed: VoicePreview.tsx:77's bare select has no rule in inspect.css, craft.css:384-389 gives the sheet's selects only min-height while craft.css:373 sizes the code box to stop iOS zoom, and NO_ZOOM_FIELDS (typography.test.ts:345) lists neither. Keep the FIELD_FILES scan's exemptions few."
+      }
+    },
     "auto_approved": [
       "2026-12-10T15:07:54Z",
       "2026-12-10T15:07:54Z",
