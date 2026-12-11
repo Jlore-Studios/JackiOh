@@ -46265,6 +46265,10 @@
       "6542": {
         "at": "2026-12-11T12:35:34Z",
         "why": "Confirmed: ChallengeDialog.tsx:113-121 still follows the challenge and calls onSent after Cancel, Dialog.tsx wires Cancel and useModalKeys straight to onClose and ignores busy, and only account.tsx:799-802 guards this by hand. The plan should check every Dialog that has a busy action."
+      },
+      "6543": {
+        "at": "2026-12-11T12:35:38Z",
+        "why": "Confirmed: PackOpening.tsx:680-681 draws a retry drag sealed at progress 0 while error is set, onPackMove (:626-634) still plays its tear sounds, and openError is only cleared when the request goes out (:1154). Keep the existing R5568000 refusal-reseal test green."
       }
     },
     "auto_approved": [
