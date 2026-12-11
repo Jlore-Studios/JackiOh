@@ -22645,6 +22645,8 @@
       }
     },
     "6557": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T13:21:21Z",
@@ -22658,8 +22660,11 @@
         "trail": "B2 -A6 state.rs | sed -n 1,30p; sed -n 4130,4150p testkit/invariants.rs; grep -n \\\"fn lane_index\\\" -A6 z\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6540/crates/engine/src/testkit; python3 - <<'EOF'\\np='invariants.rs'\\ns=open(p).read()\\n\\ns=s.replace(\\\"\\\"\\\"//! settled-state complement of I27.\\n\\\"\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6540/crates/engine/src/testkit; sed -i '4290s/I25 and I27/I25, I27 and I29/; 5594s/I25 and I27/I25, I27 and I29/; 4919s/I21 and I23/I21, I23 and I29/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6540; sed -i 's|^struct LyingStep {|#[derive(Clone, Debug)]\\\\nstruct LyingStep {|' crates/engine/src/testkit/invariants.rs; cargo fmt; cargo build -p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6540/crates/engine; grep -rn \\\"hole_play_findings\\\" src/testkit/mod.rs; sed -n 7520,7600p tests/rules/invariants.rs; grep -n \\\"^fn only\\\\|^fn invaria\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6540/crates/engine; grep -rn \\\"invariants\\\" src/testkit/mod.rs | head; grep -n \\\"pub fn put_at\\\\|pub fn stack_on\\\\|pub fn slot\\\\b\\\" -A22 src/testkit/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6540/crates/engine; grep -n \\\"fn put_at\\\\|fn stack_on\\\\|fn slot(\\\" -A20 tests/rules/*.rs tests/*.rs 2>/dev/null | head -80; grep -n \\\"Spell\\\\|Field\\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6540/crates/engine; grep -n \\\"^fn stack_on\\\\|^fn put_at\\\\|^fn slot\\\\|^use\\\\|lie_down\\\" -A12 tests/rules/invariants.rs | head -90; grep -rn \\\"pub fn l\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6540/crates/engine; grep -n \\\"pub fn stack_on\\\" -A25 tests/rules/fixtures/aura_deaths.rs; grep -n \\\"fn put_at\\\" -A20 tests/rules/fixtures/harness.rs;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6540/crates/engine; python3 - <<'EOF'\\np='tests/rules/invariants.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"//! the step (R4609000).\\n\\\"\\\"\\\",\\\"\\\"\\\"//! \u2026\n- said: Meanwhile, update the notes.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6540; python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\nopen('.bot-notes.md','w').write(\\\"\\\"\\\"## State\\n\\nPlan below (the issue's). Taken number: I2\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6540/ce35309f-77d4-44be-afd8-902d5b804b63/tasks/b7p3xxv3d.output | tail -30\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6540/ce35309f-77d4-44be-afd8-902d5b804b63/tasks/b7p3xxv3d.output tail -30. To wait for a conditi\u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6540/ce35309f-77d4-44be-afd8-902d5b804b63/tasks/b7p3xxv3d.output; do sleep 5; done; tail -40 /tmp\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6540; (cargo test -p jackioh-engine --features testkit --test 'rules*' invariants 2>&1 | tail -8; cargo fmt --check && echo FMT_OK; cargo clippy -p j\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6540; grep -n \\\"invariant_monitor\\\\|InvariantMonitor\\\\|\\\\.hidden(\\\" crates/tools/src/fuzz.rs | head -20\"}\n- Bash: {\"command\": \"sleep 1; cat /tmp/chk.txt\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6540; cargo fmt --check && echo FMT_OK; timeout 110 cargo clippy -p jackioh-engine --all-targets -- -D warnings 2>&1 | tail -15; cargo test -p jackio\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6540; cp crates/engine/src/testkit/invariants.rs /tmp/invariants.committed.rs; python3 - <<'EOF'\\np='crates/engine/src/testkit/invariants.rs'\\ns=open\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6540; echo $CARGO_TARGET_DIR; ls target 2>&1 | head -3; cat /tmp/fuzzall.txt\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6540; cat > /tmp/runfuzz.sh <<'EOF'\\ncd /home/runner/work/_temp/work/item-6540\\ncargo build --release -p jackioh-tools 2>&1 | tail -3\\nBIN=$CARGO_TAR\u2026\n- Bash: {\"command\": \"until grep -q \\\"seeds with lying\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6540/ce35309f-77d4-44be-afd8-902d5b804b63/tasks/b9wweiis6.output 2>/dev/null && [ $(grep -c \\\"seeds \u2026\n- Bash: {\"command\": \"cat /tmp/fuzzall.txt; ls -la /tmp/fuzz_* 2>&1\"}\n- Bash: {\"command\": \"until grep -c \\\"seeds with lying\\\" /tmp/fuzzall.txt | grep -q 3; do sleep 10; done; tail -8 /tmp/fuzzall.txt\", \"timeout\": 580000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6540; cp /tmp/invariants.committed.rs crates/engine/src/testkit/invariants.rs; grep -c LYINGSEED crates/engine/src/testkit/invariants.rs; git status \u2026\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6540/ce35309f-77d4-44be-afd8-902d5b804b63/tasks/bjf7mof5n.output ]; do sleep 5; done; sleep 3; tail -5 /tmp/claude-1001/-hom\u2026\n- Bash: {\"command\": \"until pgrep -f \\\"jackioh.*spec check|jackioh-tools\\\" >/dev/null; [ $? -ne 0 ]; do sleep 5; done; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-6540/ce35309f-77d4-44be-afd8-9\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6540/ce35309f-77d4-44be-afd8-902d5b804b63/tasks/bjf7mof5n.output | tail -8\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6540; git diff crates/engine/src | grep \\\"^+\\\" | grep -n \\\"zones::\\\\|faces::\\\\|targeting::\\\\|animated::\\\"\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz monitor fails a game that attacks, hits in combat or switches a card lying on a unit zone, which is no Unit\"} --> This adds invariant **I29** to the fuzz monitor. A game now fails when a card lying on a unit zone (R4665000) is attacked, attacks\u2026\n- said: That notification is only my own wait loop timing out. It was a leftover `until pgrep` poll on the spec check, and it was killed at its time limit. It isn't part of the work, so there's nothing to restart. The spec check had already finished before then: `spec check: 3238 rulings, 7561 proofs, 8626\u2026"
       },
       "issue": 6540,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T14:54:19Z",
         "from_run": "48791208098",
         "gates": [
           {
@@ -22777,7 +22782,11 @@
         "source": "build",
         "until": "2026-12-11T15:19:12Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-11T14:49:12Z",
+      "run_id": "pending:dc0d340c-1797000804",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16534650384,
@@ -22795,6 +22804,9 @@
         "provider": "claude-4",
         "run": "48791208098"
       },
+      "started_at": "2026-12-11T14:54:19Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -22951,9 +22963,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T14:53:10Z",
+    "at": "2026-12-11T14:54:19Z",
     "url": "",
-    "what": "review #6556 on claude-3"
+    "what": "review #6557 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-11T14:16:01Z",
