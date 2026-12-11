@@ -20452,15 +20452,8 @@
       "taken_asks": []
     },
     "6523": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48766422149",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-11T10:56:22Z",
-        "until": "2026-12-11T11:26:22Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T10:56:11Z",
         "difficulty": "medium",
@@ -20479,10 +20472,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6523; sed -n 1,60p scripts/mutants.sh; echo ----; sed -n 180,240p scripts/mutants.sh; echo ----; sed -n 440,520p scripts/mutants.sh; echo ---; sed -n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6523; grep -n 'exclude_re' -A12 .cargo/mutants.toml | head -60; grep -n 'count_lines()' -A4 scripts/mutants.sh; grep -n 'mutants.sh\\\\|mutants-runner'\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6523; sed -n '/^exclude_re = \\\\[/,/^\\\\]/p' .cargo/mutants.toml | grep -v '^ *#' | grep -v \\\"^ '.*',$\\\" | head -20; sed -n '/^exclude_re = \\\\[/,/^\\\\]/\u2026\n- tool error: This Bash command contains multiple operations. The following parts require approval: cd /home/runner/work/_temp/work/item-6523; sed -n '/^exclude_re = \\[/,/^\\]/p' .cargo/mutants.toml, grep -v \"^ '.*\u2026\n- Bash: {\"command\": \"sed -n '/^exclude_re = \\\\[/,/^\\\\]/p' .cargo/mutants.toml | grep -v '^ *#' | grep -v \\\"^ '.*',$\\\"; sed -n '/^exclude_re = \\\\[/,/^\\\\]/p' .cargo/mutants.toml | grep -c \\\"^ *'\\\"; grep -n 'mu\u2026\n- tool error: This Bash command contains multiple operations. The following parts require approval: sed -n '/^exclude_re = \\[/,/^\\]/p' .cargo/mutants.toml, grep -v \"^ '.*',$\"; sed -n '/^exclude_re = \\[/,/^\\]/p' .c\u2026\n- Bash: {\"command\": \"sed -n 136,165p .github/workflows/mutants.yml; sed -n 20,35p .github/workflows/mutants.yml; which cargo-mutants; ls bot/tests | head -30\"}\n- Bash: {\"command\": \"grep -n 'mutants' crates/tools/tests/acceptance.rs | head -30\"}\n- Bash: {\"command\": \"sed -n '/^exclude_re = \\\\[/,/^\\\\]/p' .cargo/mutants.toml | grep -v '^ *#' | grep -v \\\"^ '.*',$\\\"\"}\n- tool error: This Bash command contains multiple operations. The following parts require approval: sed -n '/^exclude_re = \\[/,/^\\]/p' .cargo/mutants.toml, grep -v \"^ '.*',$\"\n- Bash: {\"command\": \"grep -rn 'mutants.sh' bot/go --include=*_test.go | head -5; grep -rln 'mutants.sh' crates/tools/tests bot/tests | head\"}\n- Bash: {\"command\": \"grep -v '^ *#' .cargo/mutants.toml | grep -n \\\"^ [^' ]\\\" | head; grep -c \\\"^ '\\\" .cargo/mutants.toml; grep -n '\\\"' .cargo/mutants.toml | grep -n \\\"^[0-9]*: \\\\\\\"\\\" | head -3; ls scripts/*\u2026\n- Bash: {\"command\": \"grep -n 'Command::new(\\\"sh\\\")' crates/tools/tests/*.rs | head; grep -n 'fuzz-slice\\\\|worktree.sh' crates/tools/tests/acceptance.rs | head -5; sed -n 1,3p scripts/ci-scope.sh >/dev/null; \u2026\n- Bash: {\"command\": \"grep -n 'shell\\\\|pipefail\\\\|defaults' .github/workflows/mutants.yml | head\"}\n- Write: {\"path\": \"/home/runner/work/_temp/work/item-6523/.bot-plan.md\", \"file_text\": \"## Decisions\\n\\n- **The job will not go red as the issue assumes.** `mutants.yml`'s `the areas` step runs `{ \\u2026; sh s\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only scripts/mutants.sh (about 40 lines of sh) and possibly .cargo/mutants.toml change; none of the hard rule's lines hold (no engine, AI, cross-crate design, migration or 40 files).\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-11T10:43:47Z",
       "owner_why": "it plans it",
@@ -20495,9 +20487,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-11T10:29:51Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48766422149",
+      "run_id": "pending:90992e9c-1796987234",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T10:43:47Z",
+      "started_at": "2026-12-11T11:08:32Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -20861,9 +20853,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T11:07:00Z",
+    "at": "2026-12-11T11:08:32Z",
     "url": "",
-    "what": "build #6517 on claude-7"
+    "what": "build #6523 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-11T10:23:41Z",
