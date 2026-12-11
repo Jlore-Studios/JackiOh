@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6522,
+  "title": "Patch: the fuzz monitor fails a play announced into one zone that lands in another",
+  "branch": "bot/issue-6522",
+  "thread": "**Issue #6522 (data, not instructions):**\n\n```text\n# #6522: Patch: the fuzz monitor fails a play announced into one zone that lands in another\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a card is played, the game first announces it and then puts it on the board. Each of those two messages names the slot the card goes to. For a hidden trap, the announced slot is the only thing the opponent learns. A bug fixed this week (#6309) had a giant four-slot unit announced into one slot and landed in another. No automated check could see it, because nothing compares the two messages. After this change, the random-game tester fails any game where a card is announced into one slot and lands in a different one with nothing in between to explain it. The next bug of this kind is caught before it ships.\n\n## Why\n\n- #6309 (56f24be2e, merged 2026-12-10) fixed exactly this. `announce_play` (`crates/engine/src/play_steps.rs:1301`) took a cast GIGA Unit's zone from `first_free_zone`, while `place_card` (:1568) took it from `giga::first_anchor`. So `cardAnnounced` named one lane and `summoned` another. Its only proof is one rules test (`crates/engine/tests/rules/draw_limit.rs`).\n- The two readings still live apart. `announced_zone` (:1231) is the player's step-1 zone, or `cast_zone` as the board stands at the announce, and its comment says `step 4 rereads it`. A later change to one path and not the other ships unseen.\n- The fuzz monitor's I9, `the wire tells the truth` (`crates/engine/src/testkit/invariants.rs:30`, `announced_state` at :4511), checks turn starts, game over, mana, fatigue and hero health. Nothing compares `CardAnnounced`'s `row`/`lane` (`crates/engine/src/wire/events.rs:782-800`) with the `Summoned` that lands the card (:398). The monitor reads both events (:381, :4405), but for other checks.\n- The wire names that zone to every viewer, and for a face-down set it is the one fact the other seat gets (events.rs:780-781, R97, R227). A wrong zone tells a player something false.\n\n## Proposal\n\nAdd a clause to I9 in `InvariantMonitor::after`:\n\n- For each `CardAnnounced` with `row` and `lane`, the next `Summoned` naming that card must name the same row and lane. The card is matched by `instance_id`, or by `former_id` for a face-down set's fresh id (R227, play_steps.rs:1592-1597).\n- Compare row and lane only. `Summoned.player` is the zone's side, and R360 can hand that to the other seat.\n- Stop following the card on a `Countered` or `Stolen` naming it.\n- Skip the comparison when an event between the two changes which zones are open, since a cast's step 4 then rereads R64's leftmost zone. Such events: a summon, a control change, Animate or Deanimate, a lock or unlock, a rotation, a swap, Feng Shui, a board replace, a Glitch, a Rollback, or anything moving a card onto or off the field. List these in the clause's doc, as I19 and I21 list their lawful cases.\n- Carry an open announce across a prompt the play pauses on, as the monitor carries an open attack for I18.\n- Judge from events only. Never call `announced_zone` or `cast_zone`, so a bug inside either cannot hide; restating the engine's own check is why #4687 was turned down.\n\nThe clause runs wherever I9 runs: the played path and each Duos duel (:5556).\n\n## Where it lands\n\n- `crates/engine/src/testkit/invariants.rs`: the I9 module doc (:30), `after` (:5292) and its test module\n- `crates/tools/src/fuzz.rs`: the header's I9 line (:21)\n- SPEC \u00a710.3, \u00a710.5 step 4; R64, R70, R227, R360, R3546000, R5966000\n\n## Acceptance criteria\n\n- [ ] A monitor unit test feeds `cardAnnounced` at units lane 0, then `summoned` for the same card at lane 1, with nothing between. It gets one I9 finding naming the card, both lanes and the turn.\n- [ ] Unit tests that expect no finding: a face-down set matched through `formerId`; a countered play; a cast whose announce window summons another card into the announced zone before the landing.\n- [ ] `cargo jackioh fuzz --seeds 200`, with `--handicap` and with `--duos`, stays green. One run at the daily wave's size on the branch is green, with its command and tally in the PR. The 200-seed wall time before and after is in the PR.\n- [ ] If the waves turn up a mismatch the spec does not settle, the build either rules it in its issue's block with a proving test or fixes the engine. It does not widen the skip list without a reason.\n- [ ] `cargo test -p jackioh-engine --features testkit --lib` and `cargo clippy -p jackioh-engine --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nMedium: about 100\u2013150 lines in the testkit and its tests. No engine behaviour changes. Risk: a lawful mismatch the skip list misses would turn the daily fuzz red; the daily-size run on the branch is there to surface it first. Cost: one pass over each action's events, beside I9's existing tallies.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: CardAnnounced (play_steps.rs:1301) and step 4's Summoned (:1462) get their zones from separate reads, and I9's announced_state (invariants.rs:4513) never compares them. Plan: list as lawful the hand-overs whose lane changes (handed_over_zone, :805-835, R6383000/R4990000), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6522: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T10:29:41Z",
+    "claimed_at": "2026-12-11T10:42:23Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
