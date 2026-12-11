@@ -53523,7 +53523,8 @@
     "runs": [
       "2026-12-11T20:05:25Z,48860464768,claude-6,sonnet+opus,build,6599,medium,built,,13.8,32,8693,698298,0.3035,31,32,,,15.6,claude-6,fresh,,1,,,",
       "2026-12-11T20:06:09Z,48861351956,muse-4,muse-spark-1.3-contributor,build,6598,medium,built,,8.3,0,0,0,,,,,,20.7,muse-4,none,,1,,,",
-      "2026-12-11T20:08:09Z,48858398495,muse-3,muse-spark-1.3-contributor,review,6605,medium,approved,,22.5,0,0,0,,0,0,16,16,1.6,,none,,3,,,"
+      "2026-12-11T20:08:09Z,48858398495,muse-3,muse-spark-1.3-contributor,review,6605,medium,approved,,22.5,0,0,0,,0,0,16,16,1.6,,none,,3,,,",
+      "2026-12-11T20:07:24Z,48856596835,muse-1,muse-spark-1.3-contributor,revise,6596,medium,built,,26.7,0,0,0,,0,0,16,16,0.5,muse-1,none,,1,,,"
     ]
   },
   "version": 1
