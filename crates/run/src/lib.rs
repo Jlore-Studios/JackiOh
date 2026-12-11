@@ -1392,7 +1392,7 @@ pub fn run_level_cost(level: usize) -> Option<i64> {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct RunConstants {
-    pub slot_ladder: Vec<[usize; 6]>,
+    pub slot_ladder: Vec<[usize; RUN_SLOT_COUNT]>,
     pub starter_size: usize,
     pub starter_artifacts_max: usize,
     pub starter_artifact_points: i32,

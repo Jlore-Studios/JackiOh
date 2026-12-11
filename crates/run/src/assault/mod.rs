@@ -25,7 +25,9 @@ use jackioh_engine::config::Handicap;
 use jackioh_engine::wire::{DeckMark, Rarity, SetName};
 use serde::{Deserialize, Serialize};
 
-use crate::config::{ASSAULT_COMMANDER_LEVELS, ASSAULT_HISTORY_DAYS, ASSAULT_LEVELS, ASSAULT_RARITY_CEILING};
+use crate::config::{
+    ASSAULT_COMMANDER_LEVELS, ASSAULT_HISTORY_DAYS, ASSAULT_LEVELS, ASSAULT_RARITIES, ASSAULT_RARITY_CEILING,
+};
 
 /// What a day deals from: the set's cards by tag, and `assault.json`'s doctrines and Commanders.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -147,7 +149,7 @@ pub struct AssaultLevel {
     pub escalations: Vec<AssaultEscalation>,
     pub upgrades: Vec<AssaultUpgrade>,
     /// Its deck's Common, Rare, Epic, Legendary and Mythic counts: the level's slots ([[R4579000]]).
-    pub rarities: [i32; 5],
+    pub rarities: [i32; ASSAULT_RARITIES],
     pub deck: Vec<String>,
     pub marks: Vec<DeckMark>,
     pub handicap: Handicap,

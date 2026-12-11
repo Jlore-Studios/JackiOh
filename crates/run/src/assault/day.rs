@@ -9,7 +9,7 @@ use crate::config::{
     ASSAULT_BASE_HANDICAP, ASSAULT_CARD_STEP, ASSAULT_CARD_STEP_PERCENT, ASSAULT_COMMANDER_HEALTH,
     ASSAULT_COMMANDER_LEVELS, ASSAULT_COMMANDER_UPGRADES, ASSAULT_DECK_SIZE, ASSAULT_DOCTRINE_SHARE,
     ASSAULT_FEWER_OPENING, ASSAULT_FEWER_OPENING_LEVELS, ASSAULT_HERO_HEALTH, ASSAULT_LEVELS,
-    ASSAULT_SEED_PREFIX, ASSAULT_START_SLOTS, ASSAULT_UPGRADES,
+    ASSAULT_RARITIES, ASSAULT_SEED_PREFIX, ASSAULT_START_SLOTS, ASSAULT_UPGRADES,
 };
 use jackioh_engine::config::PERCENT;
 use jackioh_engine::rng::Rng;
@@ -56,7 +56,7 @@ fn upgrade_row(kind: AssaultUpgradeKind) -> (i32, i32, u8, i32) {
     (*per, *most, *from, *weight)
 }
 
-fn stacks_of(stacks: &[i32; 9], kind: AssaultUpgradeKind) -> i32 {
+fn stacks_of(stacks: &[i32; ASSAULT_UPGRADES.len()], kind: AssaultUpgradeKind) -> i32 {
     let at = ASSAULT_UPGRADES
         .iter()
         .position(|(row, _, _, _, _)| *row == kind)
@@ -64,7 +64,7 @@ fn stacks_of(stacks: &[i32; 9], kind: AssaultUpgradeKind) -> i32 {
     stacks[at]
 }
 
-fn held_amount(stacks: &[i32; 9], kind: AssaultUpgradeKind) -> i32 {
+fn held_amount(stacks: &[i32; ASSAULT_UPGRADES.len()], kind: AssaultUpgradeKind) -> i32 {
     stacks_of(stacks, kind) * upgrade_row(kind).0
 }
 
@@ -76,7 +76,7 @@ pub(super) fn card_step_first(rng: &mut Rng) -> bool {
 
 /// IA2: a card step: up to `ASSAULT_CARD_STEP` slots promoted one rarity, lowest first, never past the
 /// level's ceiling; true when any slot moved.
-fn card_step(slots: &mut [i32; 5], level: u8) -> bool {
+fn card_step(slots: &mut [i32; ASSAULT_RARITIES], level: u8) -> bool {
     let mut moved = false;
     for _ in 0..ASSAULT_CARD_STEP {
         let Some(below) = (0..ceiling_at(level)).find(|&rarity| slots[rarity] > 0) else {
@@ -93,8 +93,8 @@ fn card_step(slots: &mut [i32; 5], level: u8) -> bool {
 /// their most stacks. Bigger Dataset also grows the slots of the rarity holding the most, the lower on a
 /// tie. None when no upgrade is left.
 pub(super) fn upgrade_draw(
-    slots: &mut [i32; 5],
-    stacks: &mut [i32; 9],
+    slots: &mut [i32; ASSAULT_RARITIES],
+    stacks: &mut [i32; ASSAULT_UPGRADES.len()],
     level: u8,
     rng: &mut Rng,
 ) -> Option<AssaultUpgradeKind> {
@@ -125,8 +125,8 @@ pub(super) fn upgrade_draw(
 /// IA2: one escalation, trying the card step first when `card_first`, else the other kind; nothing when
 /// neither can happen.
 fn escalate(
-    slots: &mut [i32; 5],
-    stacks: &mut [i32; 9],
+    slots: &mut [i32; ASSAULT_RARITIES],
+    stacks: &mut [i32; ASSAULT_UPGRADES.len()],
     level: u8,
     card_first: bool,
     rng: &mut Rng,
@@ -177,9 +177,10 @@ pub fn assault_day(date: &str, content: &AssaultContent) -> Result<AssaultDay, S
     }
 
     // Every non-Commander, non-token card, once per day, split by slot: each doctrine's and the neutral.
-    let mut by_doctrine: Vec<Vec<Vec<usize>>> = vec![vec![Vec::new(); 5]; content.doctrines.len()];
-    let mut neutral: Vec<Vec<usize>> = vec![Vec::new(); 5];
-    let mut any: Vec<Vec<usize>> = vec![Vec::new(); 5];
+    let mut by_doctrine: Vec<Vec<Vec<usize>>> =
+        vec![vec![Vec::new(); ASSAULT_RARITIES]; content.doctrines.len()];
+    let mut neutral: Vec<Vec<usize>> = vec![Vec::new(); ASSAULT_RARITIES];
+    let mut any: Vec<Vec<usize>> = vec![Vec::new(); ASSAULT_RARITIES];
     for (at, card) in content.cards.iter().enumerate() {
         if card.commander {
             continue;
@@ -198,7 +199,7 @@ pub fn assault_day(date: &str, content: &AssaultContent) -> Result<AssaultDay, S
     }
 
     let mut slots = ASSAULT_START_SLOTS;
-    let mut stacks = [0; 9];
+    let mut stacks = [0; ASSAULT_UPGRADES.len()];
     let mut levels = Vec::new();
     for level in 1..=ASSAULT_LEVELS {
         let mut escalations = Vec::new();
