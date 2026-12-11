@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 6571,
+  "title": "Patch: the Stinkyscape catalog-shape test runs again now that the set has shipped, and a scan fails a test that skips itself because its set shipped",
+  "branch": "bot/issue-6571",
+  "thread": "**Issue #6571 (data, not instructions):**\n\n```text\n# #6571: Patch: the Stinkyscape catalog-shape test runs again now that the set has shipped, and a scan fails a test that skips itself because its set shipped\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhile a card set is still being built, some tests are written to check it only until it ships and then step aside. One such test for the Stinkyscape set has stepped aside at its very first line ever since that set was released. So about 85 lines of checks on how the set's cards are numbered and counted have not run for months, while the rulebook still names that test as proof of its ruling. This change rewrites the test to check the shipped set, as was already done for the set before it. It also adds a check that fails when a test gives up because its set has shipped, so the next release cannot leave one behind. The maintainer and the bot see this; players do not.\n\n## Why\n\n- `crates/tools/src/catalog.rs:2109`, `r1857000_holds_the_stinkyscape_set_to_its_shape_alone_until_it_ships`, opens with `if set_ships(SetName::Stinkyscape) { return; }` (lines 2110-2112). Stinkyscape has been `stage: Shipped` (`crates/engine/src/wire/catalog_types.rs:449`) since its release (#2178), so lines 2113-2197 never run. They hold:\n  - the set's shape: 177 cards, 1 shared card, 30 card-defined and 22 shared tokens, 230 indices;\n  - the index-to-id pins: `T-dormant-starship` to `DORMANT_STARSHIP_DEF_ID`, `T-AI-1` to `stinkyscape-t-ai-01`, `137.4` to `stinkyscape-137-4`;\n  - the refusals of a wrong index and of an id its index does not imply.\n- `spec/rulings/R1857000.md` lists `crates/tools/src/catalog.rs` under `proven_in`. `spec check` counts the test as one that runs, since it counts any `#[test]` that is not ignored (`crates/tools/src/spec.rs:717-723` and `:752`). So the ruling's tools proof proves nothing.\n- When Meditative+ shipped, its sibling was rewritten to the shipped counts: `r1178000_holds_the_meditative_plus_set_to_every_count_since_it_shipped` (`catalog.rs:1995`). Stinkyscape's test got an early return instead.\n- The class comes back at every release. `git log -S \"if set_ships(\" --oneline` lists ten commits that touch such guards, among them the releases #2178, #2241, #3786, #5305 and #5712. R1857000 says R1420's gate for held sets stays for the next set, so new held-set tests will be written this way again.\n- The same kind of check already exists. `crates/tools/tests/acceptance.rs:4066`, `preview_no_test_previews_only_sets_that_ship`, fails a `preview_sets(&[\u2026])` call that names a shipped set (R1420, #2257). An early return on a shipped set is the same mistake: a test written for a held set that outlived the hold.\n\n## Proposal\n\n1. Rewrite the test as R1178000's was, under the name `r1857000_holds_the_stinkyscape_set_to_every_count_since_it_shipped`.\n   - Keep each assertion that holds for the shipped set. Run it with the return removed to find which: the shape and index counts, the three id pins, a clean `check_catalog` of the shipped catalog, and the wrong-index and wrong-id refusals built from the shipped catalog.\n   - Drop the assertions that only describe the held set: totals unchanged without the set, and `unshipped_count + 4`. R1857000 itself calls these the cases from before the release.\n2. Add a scan to `acceptance.rs` beside the preview scan: no `#[test]` under `crates/` may return from an `if set_ships(SetName::X)` branch when `SHIPPED_SETS` lists X.\n   - Add a fixture-text test showing that it catches that pattern, and that it passes an if/else that asserts in both branches, as `patches.rs:4145` does.\n   - Add a line for it to the file's header list.\n\n## Where it lands\n\n- `crates/tools/src/catalog.rs`: the test at `:2108-2197`. `without_stinkyscape` stays, because the R1178000 test also uses it (`:2011`).\n- `crates/tools/tests/acceptance.rs`: the new scan, beside `previews_of_shipped_sets_only` (`:4044`)\n- SPEC: R1857000, R1178000, R1420\n\n## Acceptance criteria\n\n- [ ] No test in `catalog.rs` returns on `set_ships(SetName::Stinkyscape)`, and the r1857000 test there fails if `id_for_index(\"stinkyscape\", \"T-AI-1\")` stops returning `stinkyscape-t-ai-01`.\n- [ ] `cargo jackioh spec check` passes, with R1857000's `proven_in` unchanged.\n- [ ] The new scan fails on the old early return (its fixture test shows this) and passes on the tree after step 1.\n- [ ] These pass: `cargo test -p jackioh-tools --bin jackioh catalog::`, `cargo test -p jackioh-tools --test acceptance`, `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings`.\n\n## Size and risks\n\nSmall to medium: two files, about 100 lines.\n\n- Cost to later changes: a set's release must rewrite any test that returns early on that set, just as it already must drop that set's `preview_sets` calls.\n- Risk: an assertion kept from the held-set test may not hold for the shipped set. Step 1 runs each one before keeping it.\n- Limit: the scan reads source text, like the preview scan. A guard written another way, such as `if !set_ships(...)` wrapped around a whole body, gets past it; the fixture test pins the pattern it does cover.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: catalog.rs:2110 returns as soon as set_ships(Stinkyscape) is true, and Stinkyscape has been stage: Shipped since catalog_types.rs:449, so the rest of that test never runs. The other set_ships guards (cross/catalog.rs:3970, patches.rs:4145) still assert. Keep the scan a cheap text check, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6571: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T15:52:17Z",
+    "claimed_at": "2026-12-11T16:40:03Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
