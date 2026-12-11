@@ -5,10 +5,13 @@
 //! file must `run_fold` back to the live run.
 
 use super::*;
-use crate::config::{MAP_FUZZ_DAILY_SEEDS, MAP_FUZZ_SEEDS, WALK_MAX_STEPS, WALK_TRIES, WALK_WAY_ON_PERCENT};
+use crate::config::{
+    MAP_FUZZ_ABANDON_SEEDS, MAP_FUZZ_ABANDON_STEP_MAX, MAP_FUZZ_DAILY_SEEDS, MAP_FUZZ_SEEDS, WALK_MAX_STEPS,
+    WALK_TRIES, WALK_WAY_ON_PERCENT,
+};
 use crate::fight_tests::catalog_content;
-use crate::invariants::check_run_invariants;
-use crate::walk_tests::{free_action, random_action, walk_setup};
+use crate::invariants::{check_run_invariants, check_run_step};
+use crate::walk_tests::{free_action, phase_name, random_action, walk_setup};
 use jackioh_engine::rng::Rng;
 
 /// One action the phase must refuse: a step no path reaches, a leave for no shop, an out-of-turn pack or
@@ -107,14 +110,17 @@ fn drive(content: &RunContent, tag: &str, n: usize) {
                 }
             }
         }
-        state = run_reduce(&state, content, &action).unwrap_or_else(|e| {
+        let prior = state;
+        state = run_reduce(&prior, content, &action).unwrap_or_else(|e| {
             panic!(
                 "mapfuzz {tag} {n}: the picked action fails at {:?}: {e}",
-                state.phase
+                prior.phase
             )
         });
         check_run_invariants(&state, content)
-            .unwrap_or_else(|e| panic!("mapfuzz {tag} {n} after {:?}: {e}", state.phase));
+            .unwrap_or_else(|e| panic!("mapfuzz {tag} {n} after {:?}: {e}", prior.phase));
+        check_run_step(&prior, &action, &state)
+            .unwrap_or_else(|e| panic!("mapfuzz {tag} {n} step at {:?}: {e}", prior.phase));
         log.push(action);
         let folded = run_fold(
             &RunFile {
@@ -127,6 +133,76 @@ fn drive(content: &RunContent, tag: &str, n: usize) {
         .unwrap_or_else(|e| panic!("mapfuzz {tag} {n}: no fold: {e}"));
         assert_eq!(folded, state, "mapfuzz {tag} {n}: the log folds back");
     }
+}
+
+/// One run on `content` that walks as `drive` does, to a step its own rng picks, and abandons there (#6497).
+/// Returns whether it did: a run that ends first abandons nothing. The abandon must change nothing but the
+/// phase, keep the bounds, fold back from the saved log, and leave a run that refuses the phase's free action,
+/// a probe and a second abandon, each with "the run is over" (§15.8).
+fn abandon_walk(content: &RunContent, tag: &str, n: usize, seen: &mut Vec<&'static str>) -> bool {
+    let mut rng = Rng::new(&format!("mapfuzz-6497-{tag}-{n}"), 0);
+    let (setup, unlocks) = walk_setup("mapfuzz-6497", tag, n, content, &mut rng);
+    let mut state =
+        run_create(&setup, &unlocks, content).unwrap_or_else(|e| panic!("abandon {tag} {n}: no run: {e}"));
+    let stop = usize::try_from(rng.int(MAP_FUZZ_ABANDON_STEP_MAX)).expect("a draw is not negative");
+    let mut log = Vec::new();
+    while !matches!(state.phase, RunPhase::Won | RunPhase::Dead) {
+        if log.len() >= WALK_MAX_STEPS {
+            panic!(
+                "abandon {tag} {n}: past {WALK_MAX_STEPS} steps at {:?}",
+                state.phase
+            );
+        }
+        let free = free_action(&state, content);
+        if log.len() == stop {
+            let name = phase_name(&state.phase);
+            if !seen.contains(&name) {
+                seen.push(name);
+            }
+            let probe = illegal_action(&state, content, &mut rng);
+            let gone = run_reduce(&state, content, &RunAction::Abandon)
+                .unwrap_or_else(|e| panic!("abandon {tag} {n}: refused at {name}: {e}"));
+            check_run_step(&state, &RunAction::Abandon, &gone)
+                .unwrap_or_else(|e| panic!("abandon {tag} {n} at {name}: {e}"));
+            check_run_invariants(&gone, content)
+                .unwrap_or_else(|e| panic!("abandon {tag} {n} after {name}: {e}"));
+            log.push(RunAction::Abandon);
+            let folded = run_fold(&RunFile { setup, unlocks, log }, content)
+                .unwrap_or_else(|e| panic!("abandon {tag} {n}: no fold: {e}"));
+            assert_eq!(folded, gone, "abandon {tag} {n}: the log folds back at {name}");
+            for refused in [free, probe, RunAction::Abandon] {
+                assert_eq!(
+                    run_reduce(&gone, content, &refused),
+                    Err("the run is over".to_string()),
+                    "abandon {tag} {n}: {refused:?} after the abandon at {name}"
+                );
+            }
+            return true;
+        }
+        let mut action = free;
+        if rng.int(PERCENT) >= WALK_WAY_ON_PERCENT {
+            for _ in 0..WALK_TRIES {
+                let tried = random_action(&state, content, &mut rng);
+                if run_reduce(&state, content, &tried).is_ok() {
+                    action = tried;
+                    break;
+                }
+            }
+        }
+        let prior = state;
+        state = run_reduce(&prior, content, &action).unwrap_or_else(|e| {
+            panic!(
+                "abandon {tag} {n}: the picked action fails at {:?}: {e}",
+                prior.phase
+            )
+        });
+        check_run_invariants(&state, content)
+            .unwrap_or_else(|e| panic!("abandon {tag} {n} after {:?}: {e}", prior.phase));
+        check_run_step(&prior, &action, &state)
+            .unwrap_or_else(|e| panic!("abandon {tag} {n} step at {:?}: {e}", prior.phase));
+        log.push(action);
+    }
+    false
 }
 
 /// The catalog seeds the fast test walks: fixed seeds whose keeps fill the deck to the cap, so an uncapped
@@ -146,14 +222,33 @@ fn map_fuzz_random_policy_with_illegal_probes_stays_in_bounds_and_replays() {
 }
 
 #[test]
+fn map_fuzz_abandons_from_every_phase_and_replays() {
+    for (tag, content) in [
+        ("placeholder", run_placeholder_content()),
+        ("catalog", catalog_content()),
+    ] {
+        let mut seen: Vec<&'static str> = Vec::new();
+        let abandoned = (0..MAP_FUZZ_ABANDON_SEEDS)
+            .filter(|&n| abandon_walk(&content, tag, n, &mut seen))
+            .count();
+        assert!(
+            seen.len() >= 3,
+            "abandon {tag}: only {seen:?} abandoned from, {abandoned} of {MAP_FUZZ_ABANDON_SEEDS} seeds"
+        );
+    }
+}
+
+#[test]
 #[ignore = "daily: three hundred seeds per content; the fast test holds the bounds per pull request"]
 fn map_fuzz_daily_wide_sweep() {
     for (tag, content) in [
         ("placeholder", run_placeholder_content()),
         ("catalog", catalog_content()),
     ] {
+        let mut seen: Vec<&'static str> = Vec::new();
         for n in 0..MAP_FUZZ_DAILY_SEEDS {
             drive(&content, tag, n);
+            abandon_walk(&content, tag, n, &mut seen);
         }
     }
 }
