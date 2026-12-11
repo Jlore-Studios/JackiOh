@@ -140,7 +140,7 @@ fn initial_clocks(now: i64, ceiling_minutes: i64) -> MatchClocks {
 }
 
 /// R258, R433: an All Random match deals both decks, so `create_game` and every `fold` are told so. The row
-/// has no mode, so it is read off what made the match (`matches_mode_of`), as `timing-backfill` does (R1442).
+/// has no mode, so it is read off what made the match (`matches_mode_of`).
 pub(crate) fn dealt_for(mode: Option<QueueMode>) -> Option<Vec<PlayerId>> {
     if matches!(mode, Some(QueueMode::Random)) {
         Some(PLAYER_IDS.to_vec())

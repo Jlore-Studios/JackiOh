@@ -7499,3 +7499,76 @@ mod i25_hole_plays {
         assert!(invariant("I25", create_invariant_monitor(&state).hidden(&state)).is_empty());
     }
 }
+
+/// I26 (R3554000, R4524000): a settled board holds no live card in an open hole's lane; a Dormant pile stays.
+mod i26_hole_standing {
+    use super::*;
+    use jackioh_engine::geometry::BlackHole;
+
+    const SPELL: &str = "stand-in (0) Spell";
+
+    fn i26(state: &GameState) -> Vec<String> {
+        invariant("I26", branch_state_findings(&[], state))
+    }
+
+    fn hole_state(seed: &str) -> GameState {
+        let mut state = playing(seed);
+        state.black_hole = Some(BlackHole::new(3, None));
+        state
+    }
+
+    #[test]
+    fn i26_a_dormant_pile_in_the_open_lane_passes_and_a_closed_hole_judges_nothing() {
+        let mut state = hole_state("i26-dormant");
+        let id = put_at(&mut state, "fx-1", slot(P1, Row::Units, 3)).id;
+        find_instance_mut(&mut state, &id).expect("the unit").slumber = Some(Slumber { turns: None });
+        assert_eq!(i26(&state), Vec::<String>::new());
+        // The same card live is a finding with the hole open and none once it is closed.
+        find_instance_mut(&mut state, &id).expect("the unit").slumber = None;
+        only(&i26(&state), &id, &["I26", "lane 3"]);
+        state.black_hole = None;
+        assert_eq!(i26(&state), Vec::<String>::new());
+    }
+
+    #[test]
+    fn i26_a_grown_unit_in_the_open_lane_is_flagged_with_its_card_and_lane() {
+        let mut state = hole_state("i26-grown");
+        let id = put_at(&mut state, "fx-1", slot(P2, Row::Units, 3)).id;
+        let found = i26(&state);
+        only(&found, &id, &["I26", "lane 3", "R3554000", "units"]);
+        assert!(
+            invariant("I26", create_invariant_monitor(&state).after(&[], &state)).len() == 1,
+            "the monitor judges it after an action"
+        );
+    }
+
+    #[test]
+    fn i26_a_filled_backrow_in_the_open_lane_is_flagged() {
+        let mut state = hole_state("i26-backrow");
+        let id = put_at(&mut state, SPELL, slot(P1, Row::Backrow, 3)).id;
+        only(&i26(&state), &id, &["I26", "backrow", "lane 3"]);
+        // Another lane is none of the hole's.
+        let mut elsewhere = hole_state("i26-elsewhere");
+        put_at(&mut elsewhere, SPELL, slot(P1, Row::Backrow, 2));
+        put_at(&mut elsewhere, "fx-1", slot(P2, Row::Units, 4));
+        assert_eq!(i26(&elsewhere), Vec::<String>::new());
+    }
+
+    #[test]
+    fn i26_a_giga_spanning_the_open_lane_is_flagged_once() {
+        let mut state = hole_state("i26-giga");
+        let id = put_at(&mut state, "fx-1", slot(P1, Row::Units, 2)).id;
+        find_instance_mut(&mut state, &id).expect("the unit").giga = Some(true);
+        only(&i26(&state), &id, &["I26", "lane 3"]);
+    }
+
+    #[test]
+    fn i26_a_live_card_stacked_on_a_dormant_one_stays_with_its_pile() {
+        let mut state = hole_state("i26-stack");
+        let at = slot(P2, Row::Units, 3);
+        let under = put_at(&mut state, "fx-1", at).id;
+        find_instance_mut(&mut state, &under).expect("the unit").slumber = Some(Slumber { turns: None });
+        stack_on(&mut state, "fx-1", at);
+        assert_eq!(i26(&state), Vec::<String>::new());
+    }
+}
