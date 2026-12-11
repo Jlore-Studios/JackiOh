@@ -47635,35 +47635,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6560": {
-        "at": "2026-12-11T15:36:29Z",
-        "why": "Confirmed: day slots start at the window's hour (traffic.ts:59-65, :162-166) and rows are matched by exact toISOString text (:268-273), so Cloudflare's calendar-day rows never land in a slot; the test builds its fake answer in the Worker's own format (traffic.test.ts:72-73)."
-      },
-      "6561": {
-        "at": "2026-12-11T15:36:32Z",
-        "why": "Confirmed: Stats.tsx:184-188 shows read.value?.rows whatever range they were read for, useRead keeps the previous value on failure (section.ts:22-24), and Leaderboard.tsx:44 and Traffic.tsx:34 already guard this; #6545 only changes how figures are written."
-      },
-      "6562": {
-        "at": "2026-12-11T15:36:35Z",
-        "why": "Confirmed: app.rs:704-709 serves GET /api/stats/hall-of-fame and no row of crates/server/README.md names it, and no server test reads the README's route tables; keep the row parser simple, with the two failing cases as its bar."
-      },
-      "6563": {
-        "at": "2026-12-11T15:36:41Z",
-        "why": "Confirmed: freeze_choice calls own_deck once per trio slot (decks.rs:1191-1196) and import_trio loops decks_get (:822-829), one query each (pg.rs:2565); the plan should state three deck reads become one, not four, and keep slot order and duplicates."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-10T15:07:54Z",
-      "2026-12-10T15:07:54Z",
-      "2026-12-10T15:07:54Z",
-      "2026-12-10T15:09:16Z",
-      "2026-12-10T15:09:16Z",
-      "2026-12-10T15:10:19Z",
-      "2026-12-10T15:10:19Z",
-      "2026-12-10T15:10:19Z",
-      "2026-12-10T15:36:25Z",
-      "2026-12-10T15:36:25Z",
       "2026-12-10T15:37:27Z",
       "2026-12-10T15:37:27Z",
       "2026-12-10T19:06:30Z",
@@ -47729,7 +47702,11 @@
       "2026-12-11T12:35:44Z",
       "2026-12-11T12:35:44Z",
       "2026-12-11T12:35:44Z",
-      "2026-12-11T12:37:06Z"
+      "2026-12-11T12:37:06Z",
+      "2026-12-11T15:36:43Z",
+      "2026-12-11T15:36:43Z",
+      "2026-12-11T15:36:43Z",
+      "2026-12-11T15:36:43Z"
     ],
     "decided": [
       {
