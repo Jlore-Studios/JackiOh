@@ -42551,7 +42551,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6467": {
+        "at": "2026-12-11T06:05:27Z",
+        "why": "Confirmed the gap: duos_gate_game plays at 1200-node AI_GATE_BUDGET (crates/ai/src/duos.rs:789) while the server ships 600-node DUOS_AI_BUDGET (crates/server/src/config.rs:1159, actor.rs:96)."
+      }
+    },
     "auto_approved": [
       "2026-12-10T08:23:14Z",
       "2026-12-10T08:23:14Z",
