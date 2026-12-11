@@ -269,8 +269,8 @@ async fn game_records(app: &App) -> Value {
 mod live_game_records {
     use super::*;
 
-    /// R6370000: a format game's record names its format, and the record's fold (`fold_args_of`) played
-    /// it: the summary is the live game's.
+    /// R6370000: a format game's record names its format, and a game of every set's names none. That the
+    /// record's fold plays the format is `fold_args_of`'s unit test in `src/api/game_records.rs`.
     #[tokio::test(start_paused = true)]
     async fn r6370000_the_game_record_names_the_format() {
         let mut h =
