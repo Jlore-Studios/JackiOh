@@ -6615,18 +6615,12 @@
       "file_wait": {
         "behind": [
           6454,
-          6417,
-          6410,
-          6359
+          6410
         ],
         "building": [],
         "ends": "2026-12-11T07:18:59Z",
         "paths": [
-          "crates/server/src/config.rs",
-          "crates/server/src/api/admin.rs",
-          "crates/server/src/app.rs",
-          "apps/admin/src/types.ts",
-          "spec/14-economy.md"
+          "crates/server/src/config.rs"
         ],
         "since": "2026-12-11T05:18:59Z"
       },
