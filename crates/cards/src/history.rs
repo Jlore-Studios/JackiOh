@@ -2642,8 +2642,9 @@ pub(crate) fn starpiece_assembler_mk5_before_5966() -> CardScripts {
 
 /// R767000: spacemine launcher's Activate before #5966 (R5966000).
 pub(crate) fn spacemine_launcher_before_5966() -> CardScripts {
+    // R6510004: the Spacemine it summoned then, kept for #6510.
     activates_before_5966(
-        crate::scripts::stinkyscape_plus_plus::c006_spacemine_launcher::script(),
+        crate::scripts::stinkyscape_plus_plus::c006_spacemine_launcher::script_before_6510(),
         UNIT_ROW,
         true,
     )

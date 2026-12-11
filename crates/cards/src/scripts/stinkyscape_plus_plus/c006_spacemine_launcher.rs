@@ -1,25 +1,29 @@
-//! SPEC §8.15 S++ #6 Spacemine Launcher (R1852000, R384, R1751000, R64, R5682000, R688, R53, R5966000, R767000).
-//! A Spacemine attacks an enemy Unit.
+//! SPEC §8.15 S++ #6 Spacemine Launcher (R1852000, R384, R1751000, R64, R5682000, R688, R53, R5966000, R767000, R6510004).
+//! A Spacemine attacks an enemy Unit. R6510004: since issue #6510 it is S++ #6.1 Tiny Spacemine, once a turn on
+//! either face; `script_before_6510` summoned S #49 Spacemine, twice a turn on the Radiant face.
 
 use jackioh_engine::effects::{forced_attacks, summon};
 use jackioh_engine::prelude::*;
 
 use crate::scripts::stinkyscape::c049_spacemine::ID as SPACEMINE;
+use crate::scripts::stinkyscape_plus_plus::c006_1_tiny_spacemine::ID as TINY_SPACEMINE;
 
 pub const ID: &str = "stinkyscapeplusplus-006";
 
-const BASE_USES: i32 = 1;
-const RADIANT_USES: i32 = 2;
+const USES: i32 = 1;
+/// Before issue #6510 (R6510004).
+const RADIANT_USES_BEFORE_6510: i32 = 2;
 
-fn launch(radiant: bool, uses: i32) -> Script {
-    let label = if radiant {
-        "Summon a Radiant Spacemine to attack an enemy Unit"
-    } else {
-        "Summon a Spacemine to attack an enemy Unit"
-    };
+/// `mine`, the Unit it summons, Radiant on the Radiant face, `uses` times a turn.
+fn launch(radiant: bool, uses: i32, mine: &'static str) -> Script {
+    let shown = if radiant { "Radiant " } else { "" };
+    let label = format!(
+        "Summon a {shown}{} to attack an enemy Unit",
+        crate::card_def(mine).name
+    );
     let activation = ActivationDecl {
         id: "launchSpacemine".to_string(),
-        label: label.to_string(),
+        label,
         uses: ActivationUses::Count(uses),
         cost: None,
         targets: vec![TargetDecl::target(
@@ -30,7 +34,7 @@ fn launch(radiant: bool, uses: i32) -> Script {
         modes: Vec::new(),
         can_activate: Some(condition_hook(move |c| {
             // R430, R5966000: the Spacemine's whole fit (a GIGA's four zones) and an enemy Unit to name.
-            summon_lands_for(c.state, c.controller, SPACEMINE, radiant)
+            summon_lands_for(c.state, c.controller, mine, radiant)
                 && !active_units_of(c.state, opponent_of(c.controller)).is_empty()
         })),
         has: None,
@@ -39,9 +43,9 @@ fn launch(radiant: bool, uses: i32) -> Script {
                 return Vec::new();
             }
             vec![
-                summon(json_as(json!({ "defId": SPACEMINE, "radiant": radiant }))),
+                summon(json_as(json!({ "defId": mine, "radiant": radiant }))),
                 forced_attacks(json_as(json!({
-                    "attackers": { "side": "self", "defId": SPACEMINE, "summonedThisScript": true },
+                    "attackers": { "side": "self", "defId": mine, "summonedThisScript": true },
                     "target": { "spec": { "of": "chosen" } },
                 }))),
             ]
@@ -55,8 +59,16 @@ fn launch(radiant: bool, uses: i32) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: launch(false, BASE_USES),
-        radiant: launch(true, RADIANT_USES),
+        base: launch(false, USES, TINY_SPACEMINE),
+        radiant: launch(true, USES, TINY_SPACEMINE),
+    }
+}
+
+/// R767000, R6510004: before issue #6510 it summoned a Spacemine, the Radiant face twice a turn.
+pub fn script_before_6510() -> CardScripts {
+    CardScripts {
+        base: launch(false, USES, SPACEMINE),
+        radiant: launch(true, RADIANT_USES_BEFORE_6510, SPACEMINE),
     }
 }
 
@@ -64,16 +76,20 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    use super::ID;
+    use super::{ID, script_before_6510};
 
-    const SPACEMINE: &str = "stinkyscape-049";
-    const SPACEMINE_ATTACK: i32 = 5;
-    const RADIANT_SPACEMINE_ATTACK: i32 = 10;
+    /// R6510004: S++ #6.1 Tiny Spacemine, 3/1 (Radiant 6/2).
+    const SPACEMINE: &str = "stinkyscapeplusplus-006-1";
+    const SPACEMINE_ATTACK: i32 = 3;
+    const RADIANT_SPACEMINE_ATTACK: i32 = 6;
+    /// Before issue #6510: S #49 Spacemine, 5/1 (Radiant 10/2).
+    const OLD_SPACEMINE: &str = "stinkyscape-049";
+    const OLD_RADIANT_SPACEMINE_ATTACK: i32 = 10;
     /// Strikes back for 0, so the Spacemine outlives its attack.
     const TOUGH: &str = "stand-in (1) 0/30";
     const TOUGH_HEALTH: i32 = 30;
     const BODY: &str = "stand-in (2) 2/2";
-    const RADIANT_USES: i32 = 2;
+    const RADIANT_USES_BEFORE_6510: i32 = 2;
 
     fn launcher(radiant: bool) -> Value {
         json!({ "def": ID, "radiant": radiant })
@@ -118,13 +134,18 @@ mod tests {
             .collect()
     }
 
-    /// The one Spacemine the last step summoned: its id and lane.
+    /// The one Tiny Spacemine the last step summoned: its id and lane.
     fn the_spacemine(s: &Scenario) -> (String, i32) {
+        the_mine(s, SPACEMINE)
+    }
+
+    /// The one `def` the last step summoned: its id and lane.
+    fn the_mine(s: &Scenario, def: &str) -> (String, i32) {
         let made = summoned(s);
         let [(mine, def_id, lane)] = made.as_slice() else {
-            panic!("one Spacemine summoned, got {made:?}");
+            panic!("one {def} summoned, got {made:?}");
         };
-        assert_eq!(def_id, SPACEMINE);
+        assert_eq!(def_id, def);
         (mine.clone(), *lane)
     }
 
@@ -179,8 +200,16 @@ mod tests {
 
         #[test]
         fn r5682000_with_only_a_locked_zone_empty_the_spacemine_lands_there() {
-            let mut s = board("spp-006-locked", json!([launcher(false), BODY, BODY, BODY]), json!([TOUGH]));
-            let locked = ZoneSlot { player: P1, row: Row::Units, lane: 5 };
+            let mut s = board(
+                "spp-006-locked",
+                json!([launcher(false), BODY, BODY, BODY]),
+                json!([TOUGH]),
+            );
+            let locked = ZoneSlot {
+                player: P1,
+                row: Row::Units,
+                lane: 5,
+            };
             lock_zone(s.state_mut(), locked);
             assert!(!s.activations_of(ID).is_empty());
             let target = s.unit_at(P2, 1);
@@ -225,40 +254,41 @@ mod tests {
         }
 
         #[test]
-        fn r1751000_radiant_it_activates_twice_a_turn_each_new_spacemine_attacking() {
+        fn r6510004_radiant_a_second_activate_in_the_turn_is_refused() {
             let mut s = board("spp-006-radiant-twice", json!([launcher(true)]), json!([TOUGH]));
             let target = s.unit_at(P2, 1);
-            let mut mines = Vec::new();
-            for use_ in 0..RADIANT_USES {
-                s.activate(ID, pick::targets(pick::instance(&target)));
-                let (mine, lane) = the_spacemine(&s);
-                assert_eq!(lane, 2 + use_, "use {use_}");
-                assert_eq!(
-                    attacks(&s),
-                    vec![(mine.clone(), target.id.clone(), true)],
-                    "use {use_}"
-                );
-                mines.push(mine);
-            }
-            assert!(mines.iter().all(|mine| s.card(mine.as_str()).radiant));
+            s.activate(ID, pick::targets(pick::instance(&target)));
+            s.expect_refused_with(
+                |s| s.activate(ID, pick::targets(pick::instance(&target))),
+                "already been used",
+            );
+            assert_eq!(s.count("summoned"), 1);
             s.expect_stats(
                 &target,
-                json!({ "health": TOUGH_HEALTH - RADIANT_USES * RADIANT_SPACEMINE_ATTACK }),
+                json!({ "health": TOUGH_HEALTH - RADIANT_SPACEMINE_ATTACK }),
             );
         }
 
         #[test]
-        fn r1751000_radiant_a_third_activate_in_the_turn_is_refused() {
-            let mut s = board("spp-006-radiant-third", json!([launcher(true)]), json!([TOUGH]));
-            let target = s.unit_at(P2, 1);
-            for _ in 0..RADIANT_USES {
-                s.activate(ID, pick::targets(pick::instance(&target)));
-            }
-            s.expect_refused_with(
-                |s| s.activate(ID, pick::targets(pick::instance(&target))),
-                "used 2 times this turn",
-            );
-            assert_eq!(s.count("summoned"), 2);
+        fn r1751000_r6510004_the_kept_script_summons_radiant_spacemines_twice_a_turn() {
+            crate::under_kept(ID, script_before_6510(), || {
+                let mut s = board("spp-006-radiant-kept", json!([launcher(true)]), json!([TOUGH]));
+                let target = s.unit_at(P2, 1);
+                for use_ in 0..RADIANT_USES_BEFORE_6510 {
+                    s.activate(ID, pick::targets(pick::instance(&target)));
+                    let (mine, lane) = the_mine(&s, OLD_SPACEMINE);
+                    assert_eq!(lane, 2 + use_, "use {use_}");
+                    assert!(s.card(mine.as_str()).radiant);
+                }
+                s.expect_refused_with(
+                    |s| s.activate(ID, pick::targets(pick::instance(&target))),
+                    "used 2 times this turn",
+                );
+                s.expect_stats(
+                    &target,
+                    json!({ "health": TOUGH_HEALTH - RADIANT_USES_BEFORE_6510 * OLD_RADIANT_SPACEMINE_ATTACK }),
+                );
+            });
         }
 
         #[test]
@@ -306,14 +336,22 @@ mod tests {
     #[test]
     fn r5966000_under_the_lasting_giga_with_no_fit_it_is_not_offered_and_with_one_its_unit_lands_giga() {
         for radiant in [false, true] {
-            let mut s = board("spp-006-r5966000-no-fit", json!([launcher(radiant), BODY, BODY, BODY]), json!([TOUGH]));
+            let mut s = board(
+                "spp-006-r5966000-no-fit",
+                json!([launcher(radiant), BODY, BODY, BODY]),
+                json!([TOUGH]),
+            );
             crate::hold_lasting_giga(&mut s, P1);
             let target = s.unit_at(P2, 1);
             assert!(s.activations_of(ID).is_empty(), "radiant {radiant}");
             s.expect_refused(|s| s.activate(ID, pick::targets(pick::instance(&target))));
             assert_eq!(s.count("summoned"), 0, "radiant {radiant}");
 
-            let mut s = board("spp-006-r5966000-fit", json!([launcher(radiant), BODY, BODY]), json!([TOUGH]));
+            let mut s = board(
+                "spp-006-r5966000-fit",
+                json!([launcher(radiant), BODY, BODY]),
+                json!([TOUGH]),
+            );
             crate::hold_lasting_giga(&mut s, P1);
             let target = s.unit_at(P2, 1);
             assert!(!s.activations_of(ID).is_empty(), "radiant {radiant}");
@@ -329,7 +367,11 @@ mod tests {
     fn r5966000_r767000_the_script_kept_before_5966_offers_it_with_one_open_zone() {
         crate::under_kept(ID, crate::history::spacemine_launcher_before_5966(), || {
             for radiant in [false, true] {
-                let mut s = board("spp-006-r5966000-kept", json!([launcher(radiant), BODY, BODY, BODY]), json!([TOUGH]));
+                let mut s = board(
+                    "spp-006-r5966000-kept",
+                    json!([launcher(radiant), BODY, BODY, BODY]),
+                    json!([TOUGH]),
+                );
                 crate::hold_lasting_giga(&mut s, P1);
                 assert!(!s.activations_of(ID).is_empty(), "radiant {radiant}");
             }

@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ #15 Strip Miner mk4 (R5236020, R1852000, R384, R5382003, R5680002, R5680001).
+//! SPEC §8.15 S++ #15 Strip Miner mk4 (R5236020, R1852000, R384, R5382003, R5680002, R5680001, R6510000).
 //! Gain `resources` Resources at its net luck.
 
 use jackioh_engine::effects::{GainResourcesArgs, gain_lucky_resources};
@@ -54,7 +54,8 @@ mod tests {
     const HEAVY_WATER: &str = "stinkyscapeplusplus-t-heavy-water";
     const GAINED: usize = 4;
     const TUNED: i32 = 2;
-    const NET_LUCK: i32 = -1;
+    /// Unlucky 2 since issue #6510 (R6510000).
+    const NET_LUCK: i32 = -2;
     const SEEDS: usize = 12;
     const LUCK_SEEDS: usize = 40;
 
@@ -127,17 +128,17 @@ mod tests {
         }
 
         #[test]
-        fn r5236020_unlucky_1_keeps_the_commoner_of_two_rolls() {
+        fn r5236020_r6510000_unlucky_2_keeps_the_commonest_of_three_rolls() {
             let (unlucky, even) = with_unique_draws(false, || {
                 let (mut unlucky, mut even) = (0, 0);
                 for n in 0..LUCK_SEEDS {
                     let seed = format!("spp-015-luck-{n}");
                     let mut s = board(&seed, false);
-                    assert_eq!(net_luck(&s), NET_LUCK, "it prints Unlucky 1");
+                    assert_eq!(net_luck(&s), NET_LUCK, "it prints Unlucky 2");
                     s.activate(ID, json!({}));
                     unlucky += commons(&s);
                     let mut s = board(&seed, false);
-                    crate::give_lucky(&mut s, ID, 1);
+                    crate::give_lucky(&mut s, ID, 2);
                     assert_eq!(net_luck(&s), 0);
                     s.activate(ID, json!({}));
                     even += commons(&s);
@@ -146,7 +147,7 @@ mod tests {
             });
             assert!(
                 unlucky > even,
-                "{unlucky} Commons at net luck -1, {even} at net luck 0"
+                "{unlucky} Commons at net luck -2, {even} at net luck 0"
             );
         }
 
@@ -192,7 +193,7 @@ mod tests {
         }
 
         #[test]
-        fn r5236020_radiant_it_still_rolls_at_net_luck_minus_1() {
+        fn r5236020_r6510000_radiant_it_still_rolls_at_net_luck_minus_2() {
             let (unlucky, even) = with_unique_draws(false, || {
                 let (mut unlucky, mut even) = (0, 0);
                 for n in 0..LUCK_SEEDS {
@@ -202,7 +203,7 @@ mod tests {
                     s.activate(ID, json!({}));
                     unlucky += commons(&s);
                     let mut s = board(&seed, true);
-                    crate::give_lucky(&mut s, ID, 1);
+                    crate::give_lucky(&mut s, ID, 2);
                     s.activate(ID, json!({}));
                     even += commons(&s);
                 }
@@ -210,7 +211,7 @@ mod tests {
             });
             assert!(
                 unlucky > even,
-                "{unlucky} Commons at net luck -1, {even} at net luck 0"
+                "{unlucky} Commons at net luck -2, {even} at net luck 0"
             );
         }
     }

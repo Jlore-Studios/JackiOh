@@ -1,65 +1,71 @@
-//! SPEC §8.12 S+ #5 Dingleberry Droat (R1420; R3558004).
+//! SPEC §8.12 S+ #5 Dingleberry Droat (R1420; R3558004, R5560000, R5691001, R767000, R6510003).
 //! E8's `fuseGenerated` with `untilCost` (R3558004): random Fruits of the shipped sets (R1420), never
-//! this card (R387), are drawn until their printed costs reach 4 (at least two, at most
+//! this card (R387), are drawn until their printed costs reach 5 (at least two, at most
 //! `FUSED_CARDS_CAP`) and fused into one card (R77) that goes to hand costing 2 (`costOverride`, as
 //! NA Tech's, R1183001); a full hand burns it (§2.4). The Radiant face fuses Radiant faces (R469).
 //! The Fruits come from the pool's simplest level, narrowed once (`simplest`, R5560000);
-//! `script_before_5560` drew every Fruit (R767000); `script_before_5691` reaches 5 (R5691001).
+//! `script_before_5560` drew every Fruit (R767000); `script_before_5691` reaches 5 (R5691001). R6510003: since
+//! issue #6510 the Fruits reach (5) again and the Cry ends in an Overload of the declared `mana`, the next-turn
+//! rider (§6.3); `script_before_6510` reaches 4 with no Overload.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-005";
 
-const UNTIL_COST: i32 = 4;
-/// Before issue #5691 (R5691001).
-const UNTIL_COST_BEFORE_5691: i32 = 5;
+const UNTIL_COST: i32 = 5;
+/// From issue #5691 to issue #6510 (R5691001, R6510003); before #5691 it was `UNTIL_COST`.
+const UNTIL_COST_BEFORE_6510: i32 = 4;
 const HAND_COST: i32 = 2;
 
-fn droat(radiant: bool, simplest: bool, until_cost: i32) -> Script {
-    Script {
-        cry: Some(hook(move |_ctx| {
-            vec![fuse_generated(json_as(json!({
+/// Both faces; `overload`, the Cry ending in an Overload of the declared `mana` (R6510003).
+fn droat(simplest: bool, until_cost: i32, overload: bool) -> CardScripts {
+    let face = move |radiant: bool| Script {
+        cry: Some(hook(move |ctx| {
+            let mut effects = vec![fuse_generated(json_as(json!({
                 "query": { "tags": ["Fruit"] },
                 "untilCost": until_cost,
                 "costOverride": HAND_COST,
                 "toHand": "self",
                 "radiant": radiant,
                 "simplest": simplest,
-            })))]
+            })))];
+            let rider = overload.then(|| next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "mana") }))));
+            effects.extend(rider);
+            effects
         })),
         ..Script::default()
+    };
+    CardScripts {
+        base: face(false),
+        radiant: face(true),
     }
 }
 
 pub fn script() -> CardScripts {
-    CardScripts {
-        base: droat(false, true, UNTIL_COST),
-        radiant: droat(true, true, UNTIL_COST),
-    }
+    droat(true, UNTIL_COST, true)
 }
 
-/// R767000: before #5691.
+/// R767000: from issue #5691 to issue #6510, Fruits to (4) and no Overload (R6510003).
+pub fn script_before_6510() -> CardScripts {
+    droat(true, UNTIL_COST_BEFORE_6510, false)
+}
+
+/// R767000: before #5691, Fruits to (5) (R5691001).
 pub fn script_before_5691() -> CardScripts {
-    CardScripts {
-        base: droat(false, true, UNTIL_COST_BEFORE_5691),
-        radiant: droat(true, true, UNTIL_COST_BEFORE_5691),
-    }
+    droat(true, UNTIL_COST, false)
 }
 
 /// R767000: before issue #5560 the Fruits were any of the pool (R5560000); `KEPT_SCRIPTS` keeps it.
 pub fn script_before_5560() -> CardScripts {
-    CardScripts {
-        base: droat(false, false, UNTIL_COST_BEFORE_5691),
-        radiant: droat(true, false, UNTIL_COST_BEFORE_5691),
-    }
+    droat(false, UNTIL_COST, false)
 }
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::subsystems::fuse::fused_ingredients;
     use crate::testing::*;
+    use jackioh_engine::subsystems::fuse::fused_ingredients;
 
-    use super::{HAND_COST, ID, UNTIL_COST, UNTIL_COST_BEFORE_5691};
+    use super::{HAND_COST, ID, UNTIL_COST, UNTIL_COST_BEFORE_6510};
 
     fn played(seed: &str, radiant: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
@@ -146,15 +152,44 @@ mod tests {
     }
 
     #[test]
-    fn r3558004_r5691001_its_cry_fuses_fruits_until_they_cost_4_and_the_card_costs_2() {
-        assert_eq!(UNTIL_COST, 4);
+    fn r3558004_r6510003_its_cry_fuses_fruits_until_they_cost_5_and_the_card_costs_2() {
+        assert_eq!(UNTIL_COST, 5);
         for n in 0..6 {
             let (s, fused) = played(&format!("r3558004-droat-{n}"), false);
-            assert!(stops_at(&s, &fused, UNTIL_COST), "{n}: printed costs reach 4: {:?}", fruits(&s, &fused));
+            assert!(
+                stops_at(&s, &fused, UNTIL_COST),
+                "{n}: printed costs reach 5: {:?}",
+                fruits(&s, &fused)
+            );
             assert_eq!(fused.cost_override, Some(HAND_COST));
             assert_eq!(effective_cost(s.state(), &fused, Default::default()), HAND_COST);
             assert!(!fused.radiant);
         }
+    }
+
+    /// R6510003: the Cry's Overload (3), three less mana next turn, on either face.
+    #[test]
+    fn r6510003_its_cry_overloads_3() {
+        for radiant in [false, true] {
+            let (s, _) = played(&format!("r6510003-droat-{radiant}"), radiant);
+            assert_eq!(s.state().players.p1.mana.next_turn_mod, -3, "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r6510003_the_script_kept_before_issue_6510_fuses_until_they_cost_4_with_no_overload() {
+        crate::under_kept(ID, super::script_before_6510(), || {
+            for n in 0..6 {
+                let (s, fused) = played(&format!("r6510003-droat-kept-{n}"), false);
+                assert!(
+                    stops_at(&s, &fused, UNTIL_COST_BEFORE_6510),
+                    "{n}: {:?}",
+                    fruits(&s, &fused)
+                );
+            }
+            let (s, _) = played("r6510003-droat-kept-mana", false);
+            assert_eq!(s.state().players.p1.mana.next_turn_mod, 0, "no Overload");
+        });
     }
 
     #[test]
@@ -162,7 +197,7 @@ mod tests {
         crate::under_kept(ID, super::script_before_5691(), || {
             for n in 0..6 {
                 let (s, fused) = played(&format!("r5691001-droat-kept-{n}"), false);
-                assert!(stops_at(&s, &fused, UNTIL_COST_BEFORE_5691), "{n}: {:?}", fruits(&s, &fused));
+                assert!(stops_at(&s, &fused, UNTIL_COST), "{n}: {:?}", fruits(&s, &fused));
             }
         });
     }
@@ -172,7 +207,10 @@ mod tests {
         let (s, fused) = played("r3558004-droat-radiant", true);
         let fused_def = def_of(Some(s.state()), &fused.def_id).clone();
         for id in fruits(&s, &fused) {
-            assert!(fused_def.base.text.contains(&crate::card_def(&id).radiant.text), "{id}");
+            assert!(
+                fused_def.base.text.contains(&crate::card_def(&id).radiant.text),
+                "{id}"
+            );
         }
         assert_eq!(effective_cost(s.state(), &fused, Default::default()), HAND_COST);
     }
