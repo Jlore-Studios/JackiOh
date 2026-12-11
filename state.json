@@ -21281,7 +21281,7 @@
     "6533": {
       "action": "build",
       "asks": [],
-      "died": 1,
+      "died": 0,
       "failures": 0,
       "file_wait": {
         "behind": [
@@ -21297,6 +21297,7 @@
         "since": "2026-12-11T12:18:18Z",
         "why": "#6521, which it waited behind, no longer shares a file with it, so it may be built"
       },
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T19:28:55Z",
         "family": "claude",
