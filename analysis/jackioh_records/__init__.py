@@ -419,6 +419,7 @@ PASS2_COLUMNS = {
     "games": "int64",
     "drawn_games": "int64",
     "affordable_turns": "int64",
+    "draw_cast_games": "int64",
     "playable_turns": "int64",
     "plays": "int64",
     "errors": "int64",
@@ -443,6 +444,7 @@ PASS2_NUMBERS = {
     "games": "games",
     "drawn_games": "drawnGames",
     "affordable_turns": "affordableTurns",
+    "draw_cast_games": "drawCastGames",
     "playable_turns": "playableTurns",
     "plays": "plays",
     "errors": "errors",
@@ -455,9 +457,16 @@ PASS2_NUMBERS = {
     "winning_plays": "winningPlays",
 }
 
-# An older slice has no playableTurns, losingPlays, rawTimeouts, cappedGames or winningPlays: read as 0, as the
-# Rust's serde default does.
-PASS2_OPTIONAL = ("playable_turns", "losing_plays", "raw_timeouts", "capped_games", "winning_plays")
+# An older slice has no playableTurns, losingPlays, rawTimeouts, cappedGames or winningPlays, and the sweep
+# leaves drawCastGames out at 0 (R6622000): read as 0, as the Rust's serde default does.
+PASS2_OPTIONAL = (
+    "draw_cast_games",
+    "playable_turns",
+    "losing_plays",
+    "raw_timeouts",
+    "capped_games",
+    "winning_plays",
+)
 
 
 def _pass2_entry(tier: str, entry: dict) -> tuple[tuple[str, str, str], dict]:
@@ -541,16 +550,17 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
     reader derive the same split. It too counts only the games the card was forced in (a filler-only row reads
     0), and no flag reads it. `winning_plays` sums, over every game the card was dealt in, the plays on which
     the AI went on to win the game, beside `losing_plays`; no flag reads it either. A slice that predates
-    either field reads 0 for it.
+    either field reads 0 for it. `draw_cast_games` counts the games in which the AI drew the card as a
+    cast-on-draw card and its cast resolved (R6622000), once per game; a line without it reads 0.
 
     Columns: card, tier, face (`base` or `radiant`), forced, games, drawn_games, affordable_turns,
-    playable_turns, plays, errors, timeouts, raw_timeouts, capped_games, eval_delta_sum, eval_delta_count,
+    draw_cast_games, playable_turns, plays, errors, timeouts, raw_timeouts, capped_games, eval_delta_sum, eval_delta_count,
     eval_delta_mean (NaN with no plays), losing_plays, winning_plays, flags (what pass 2's numbers raise at ban strength: `error`, `timeout`,
     `neverPlayed`, `selfHarm`, `selfKill`, in the sweep's order), half_flags (the same at half strength,
     which keeps a card on the watch list), status and, for display only, first_failure_seed,
     first_failure_seat and first_failure_message. Status: `banned` (a flag), else `watched` (cleared of a ban,
-    a half flag keeps it watched), else `unswept` (never affordable in these games: no evidence either
-    way), else `cleared`. The status reads pass 2 alone; `cargo jackioh sweep --report` over the pass-1
+    a half flag keeps it watched), else `unswept` (never affordable and never draw-cast in these games,
+    R186 and R6622000: no evidence either way), else `cleared`. The status reads pass 2 alone; `cargo jackioh sweep --report` over the pass-1
     files too is the verdict of record (a pass-1 error or timeout also bans, pass-1 half flags also watch).
 
     The three `first_failure_*` columns belong to the line that forced the card and are "" for a filler-only
@@ -606,7 +616,7 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
             status = "banned"
         elif half_flags:
             status = "watched"
-        elif total["affordable_turns"] == 0:
+        elif total["affordable_turns"] == 0 and total["draw_cast_games"] == 0:
             status = "unswept"
         else:
             status = "cleared"

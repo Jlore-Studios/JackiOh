@@ -86,7 +86,9 @@ and face it has already read.
 pass 1's in turn, so the same files may be named to both. A pass-2 line forces one at-risk card and lists that
 card and every other at-risk card the AI was dealt as filler; a row is one card, tier and face (`card`, `tier`,
 `face`) summed over every pass-2 game it was dealt in, forced or filler, as the verdict sums it, with `forced`
-(some line forced it; a filler-only row is false), `games`, `drawn_games`, `affordable_turns`, `playable_turns`,
+(some line forced it; a filler-only row is false), `games`, `drawn_games`, `affordable_turns`, `draw_cast_games`
+(the games in which the AI drew the card as a cast-on-draw card and its cast resolved, once per game, R6622000;
+a line without it reads 0), `playable_turns`,
 `plays`, `errors`, `timeouts`, `raw_timeouts` (as in pass 1: only `timeouts` raises the `timeout` flag),
 `capped_games` (the games still running at the move cap, R5248000, counted inside `timeouts` and `raw_timeouts`, so
 `timeouts - capped_games` is the verdict's slow decisions; forced games only, like `timeouts`; read by no flag),
@@ -95,7 +97,7 @@ plays on which the AI went on to win, over every game the card was dealt in; rea
 `capped_games` or `winning_plays` reads 0). `flags` are what
 pass 2's own numbers raise at ban strength (`error`, `timeout`, `neverPlayed`, `selfHarm`, `selfKill`),
 `half_flags` the same at half strength, and `status` reads them: `banned` (a flag), `watched` (cleared of a ban,
-but a half flag keeps it on `SHADOW_WATCH`), `unswept` (never affordable in these games) or `cleared`. The status
+but a half flag keeps it on `SHADOW_WATCH`), `unswept` (never affordable and never draw-cast in these games, R186 and R6622000) or `cleared`. The status
 reads pass 2 alone: `cargo jackioh sweep --report` over the pass-1 files too is the verdict of record (a pass-1
 error or timeout also bans, pass-1 half flags also watch). It refuses a line that is not a pass-1 or pass-2
 result, and a second line forcing a card, tier and face, naming file and line. The columns `first_failure_seed`, `first_failure_seat` and `first_failure_message` hold, on the row of
