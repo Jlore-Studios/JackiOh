@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 6600,
+  "title": "Patch: the dungeon's shop and event refusals read in Chinese, and a pack with room for one card says Keep 1 card",
+  "branch": "bot/issue-6600",
+  "thread": "**Issue #6600 (data, not instructions):**\n\n```text\n# #6600: Patch: the dungeon's shop and event refusals read in Chinese, and a pack with room for one card says Keep 1 card\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn the Dungeon run, the shop's Buy button stays pressable when the player can't afford an item, and the run's answer explains why, for example '50 Coins needed, 30 held'. An event option the player can't pay for works the same way. A player reading in Chinese sees those answers in English, while the rest of the shop screen is in Chinese. After this, the answers a player can reach from the shop and event screens read in Chinese.\n\nSeparately, a pack opened when the 60-card deck has one free slot reads 'Keep 1 cards'. After this it reads 'Keep 1 card'.\n\n## Why\n\n- The shop's Buy is never disabled (`apps/web/src/dungeon/map/TileScreens.tsx:58-72`), and that is on purpose: `RunScreen.test.tsx:990-998` pins 'Buy stays, and the run says why'. Event options are never disabled either (`TileScreens.tsx:242-255`).\n- The run's refusals reach the screen as `t(refusal)` / `t(reduced.error)` (`apps/web/src/dungeon/store.ts:709-713`). `zh-CN.json` has no entry for any of them:\n  - `{price} Coins needed, {} held` (`crates/run/src/lib.rs:1515`)\n  - `not enough to pay` (`:2017`)\n  - `not enough max HP` (`:2014`)\n  - `the deck is full at {RUN_DECK_MAX} cards` (`:1931`)\n  \n  The store's own refusals, such as 'The run is over.' (`store.ts:744`), do have entries.\n- #6360 made these refusals change wording when the language is switched. Only a sentence with an entry can change, so the run's own refusals never do.\n- Players hit this in normal play. Fights pay 15-30 Coins (`RUN_COINS` in `crates/run/src/config.rs`), and shop items cost 20-220 (`RUN_CARD_PRICE`, `RUN_ARTIFACT_PRICE`). The event option 'Pay 30 Coins for a card' (`placeholder.json`) is refused with less than 30 Coins.\n- `keep_count` caps a pack's keep at the room left in the deck (`lib.rs:1634-1643`, R2701000), so a deck at 59 of 60 gets `keep: 1`. The title is `t('Keep {count} cards')` with no singular branch (`RewardScreens.tsx:237`, `:264`).\n\n## Proposal\n\n1. Add pattern entries to `zh-CN.json` in the run's own wording: `{price} Coins needed, {held} held`, `{price} Tickets needed, {held} held`, `not enough to pay`, `not enough max HP` and `the deck is full at {count} cards`. `t()`'s pattern match (`i18n.ts:161-174`) fills in the numbers. The run's wording does not change.\n2. The pack title says `Keep 1 card` when `phase.keep === 1`, with its own entry.\n\nThe placeholder content's names and event texts stay in English until the designer's lists land (SPEC \u00a715, `spec/15-dungeon-run.md`), as today.\n\n## Where it lands\n\n`apps/web/src/i18n/zh-CN.json`, `apps/web/src/dungeon/map/RewardScreens.tsx`, and `apps/web/src/dungeon/store.test.ts` plus `map/RunScreen.test.tsx`. No spec change.\n\n## Acceptance criteria\n\n- [ ] A store test drives the run's reducer. A shop Buy with too few Coins, and the event option the purse cannot pay, each return a refusal that in zh-CN contains Han characters and the numbers, and reads unchanged in English.\n- [ ] A test checks the full-deck Buy refusal the same way.\n- [ ] A pack screen with `keep: 1` reads 'Keep 1 card'; with `keep: 3`, 'Keep 3 cards'.\n- [ ] `i18n.test.ts` stays green: tokens match, and no engine sentence is half translated.\n\n## Size and risks\n\nSmall: five dictionary entries, one conditional, and three or four tests. Because the store test drives the real reducer, it fails if the run ever rewords a refusal, which is the point. One decision for the builder to record: translate the run's words through the client's table rather than have the client word each refusal itself from the state, which would restate the run's checks.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the run's refusals (run/src/lib.rs:1515, :1524, :1931, :2014, :2017) reach the screen through t() (store.ts:709-713) but have no zh-CN entry, and the pack title always uses Keep {count} cards (RewardScreens.tsx:237, :264), so a keep of 1 reads Keep 1 cards, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6600: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T19:23:45Z",
+    "claimed_at": "2026-12-11T19:31:49Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
