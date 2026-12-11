@@ -48424,7 +48424,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6642": {
+        "at": "2026-12-11T23:42:16Z",
+        "why": "Confirmed post_client_error spends address/account budgets (client_errors.rs:57-75) before trigger/message/stack checks (client_errors.rs:77-84), unlike idempotency.rs:47-55 and guesses.rs:50-53."
+      }
+    },
     "auto_approved": [
       "2026-12-11T00:34:54Z",
       "2026-12-11T00:34:54Z",
