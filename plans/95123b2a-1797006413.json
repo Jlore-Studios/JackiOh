@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6568,
+  "title": "Patch: the draft D3 test helper refuses cards only a rule makes, as the queue check does",
+  "branch": "bot/issue-6568",
+  "thread": "**Issue #6568 (data, not instructions):**\n\n```text\n# #6568: Patch: the draft D3 test helper refuses cards only a rule makes, as the queue check does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSaving a deck checks its shape (name, size, which cards it may hold). The saved-deck check must refuse the two cards only a rule can make, the same way the queue-time check already does. Today the engine test helper that stands in for that check only looks for Tokens, so a test deck holding the Dormant Starship would wrongly pass. Production is safe (the server's own check gets it right); this fixes the test helper, the misleading doc comment that teaches the short check, and adds the missing test.\n\n## Why\n\n- `crates/engine/src/validator.rs:532` states D3 as never a Token nor a card only a rule makes (R5497000), and `:696-702` reports D3 from the caller-supplied predicate.\n- But the predicate's own doc at `crates/engine/src/validator.rs:659` says only (cataloged, not a Token), omitting the rule-made half.\n- The engine test helper copies the short version: `crates/engine/tests/rules/validator_drafts.rs:37-47` returns true for anything whose JSON has `token != true` and no Token tag.\n- The fixture catalog holds exactly the trap: `crates/engine/tests/rules/fixtures/validator_loadouts.rs:84-92` defines the hull with `token: false` and tags `[Starship]`, and `:127` puts one in the owned collection.\n- The D3 draft test never feeds it: `crates/engine/tests/rules/validator_drafts.rs:227-236` (`r250_d3_refuses_an_id_outside_the_catalog_and_a_token`) covers only the unknown id and the Sheep token, while the queue-time L3 suite does cover the hull (`crates/engine/tests/rules/validator.rs:201-221` via `insert_rule_made`).\n- The short check is the exact mistake that already sank two proposals on the same card (#5967, #6184: a `token !== true` filter admitting the token:false hull), and the correct predicate exists to copy: `crates/server/src/api/decks.rs:239-243` and its test twin at `crates/server/tests/api/decks.rs:78-82`.\n\n## Proposal\n\n- Fix the `is_deckable` field doc at `crates/engine/src/validator.rs:659` to read (cataloged, neither a Token nor a card only a rule makes; R5497000).\n- Teach the `validator_drafts.rs:37-47` helper the second half by also rejecting ids in `RULE_MADE_DEF_IDS` (`crates/engine/src/catalog.rs:869`), and extend `r250_d3_refuses_an_id_outside_the_catalog_and_a_token` (or a sibling test) with the `HULL` fixture id expecting `[D3, HULL]`.\n\n## Where it lands\n\n- `crates/engine/src/validator.rs` (one doc line; SPEC \u00a79.4, R250, R5497000)\n- `crates/engine/tests/rules/validator_drafts.rs`, `crates/engine/tests/rules/fixtures/validator_loadouts.rs` (already exports `HULL`)\n\n## Acceptance criteria\n\n- [ ] A draft holding `HULL` reports `[D3, HULL]` under the test helper; the unknown id and the Sheep token still report D3 as before.\n- [ ] The L3 `insert_rule_made` tests still pass unchanged.\n- [ ] `grep` for the old doc wording finds nothing left.\n- [ ] The engine rules tests for the touched crate pass (`--features testkit`), plus `cargo fmt --check` and the clippy gate.\n\n## Size and risks\n\nTiny: about 15 lines plus one test case. Risk is nil: test-helper and comment only, no production path changes; the server closure already implements the full predicate.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: validator_drafts.rs:33 accepts the rule-made HULL fixture as deckable while decks.rs:239 refuses it, so the D3 helper teaches the short check, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6568: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model",
+    "#6568: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-4` owns it from this run"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T15:39:27Z",
+    "claimed_at": "2026-12-11T16:27:47Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
