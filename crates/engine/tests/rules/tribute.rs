@@ -1027,3 +1027,97 @@ mod r3837000_a_card_that_says_so_is_summoned_for_the_opponent {
         );
     }
 }
+
+mod r6383000_a_giga_card_summoned_for_the_opponent_needs_its_four_zones_there {
+    use super::*;
+
+    /// R5700060's lasting GIGA on p1: every Unit p1 controls enters GIGA, the simplest way to make one so.
+    fn hold_lasting_giga(state: &mut GameState) {
+        state.players.p1.mods.push(state::PlayerModifier {
+            id: "lasting-giga".to_string(),
+            expiry: state::ModifierExpiry::Never,
+            kind: state::ModifierKind::GigaUnitsAndFieldSpells,
+        });
+    }
+
+    /// p1 plays the handed-over card naming its own units lane 1.
+    fn play_naming_lane_one(state: &GameState, card: &CardInstance) -> ReduceResult {
+        let result = act_result(
+            state,
+            json!({
+                "type": "play",
+                "instanceId": card.id,
+                "zone": { "row": "units", "lane": 1 },
+                "playerId": "p1",
+            }),
+        );
+        assert_eq!(result.error, None);
+        result
+    }
+
+    #[test]
+    fn r6383000_a_giga_card_summoned_for_the_opponent_takes_their_leftmost_anchor_with_four_open_zones() {
+        let mut state = playing("giga-summoned-for-opponent");
+        // p2's leftmost open unit zone is lane 2, but its backrow zone is taken: lane 3 is the first fit.
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        put_at(&mut state, &field_card().id, slot(P2, Row::Backrow, 2));
+        hold_lasting_giga(&mut state);
+        let card = hand_card(&mut state, &summoned_for_opponent().id, P1);
+
+        let result = play_naming_lane_one(&state, &card);
+        let after = &result.state;
+        let landed = top(&after.players.p2.units[2]);
+        assert_eq!(landed.map(|unit| unit.id.clone()), Some(card.id.clone()));
+        assert_eq!(landed.and_then(|unit| unit.giga), Some(true));
+        assert_eq!(landed.map(|unit| unit.controller), Some(P2));
+        assert_eq!(landed.map(|unit| unit.owner), Some(P1));
+        assert!(after.players.p2.units[1].is_none());
+        assert!(after.players.p1.units.iter().all(Option::is_none));
+        assert!(after.players.p1.graveyard.iter().all(|gone| gone.id != card.id));
+        assert!(matches_object(
+            &of_type(&result.events, GameEventType::Summoned),
+            &json!([{ "player": "p2", "instanceId": card.id, "lane": 3 }])
+        ));
+    }
+
+    #[test]
+    fn r6383000_with_no_four_zone_fit_on_their_side_it_lands_where_the_play_named() {
+        // Three open unit zones, none beside another; then a whole open unit row over a backrow with no fit.
+        let boards: [&[(Row, i32)]; 2] = [
+            &[(Row::Units, 1), (Row::Units, 3), (Row::Units, 5)],
+            &[(Row::Backrow, 2), (Row::Backrow, 4)],
+        ];
+        for (index, board) in boards.into_iter().enumerate() {
+            let mut state = playing(&format!("giga-summoned-for-opponent-no-fit-{index}"));
+            for &(row, lane) in board {
+                let def = if row == Row::Units {
+                    plain.id.clone()
+                } else {
+                    field_card().id
+                };
+                put_at(&mut state, &def, slot(P2, row, lane));
+            }
+            hold_lasting_giga(&mut state);
+            let card = hand_card(&mut state, &summoned_for_opponent().id, P1);
+
+            let result = play_naming_lane_one(&state, &card);
+            let after = &result.state;
+            let landed = top(&after.players.p1.units[0]);
+            assert_eq!(
+                landed.map(|unit| unit.id.clone()),
+                Some(card.id.clone()),
+                "board {index}"
+            );
+            assert_eq!(landed.and_then(|unit| unit.giga), Some(true), "board {index}");
+            assert_eq!(landed.map(|unit| unit.controller), Some(P1), "board {index}");
+            assert!(
+                after.players.p1.graveyard.iter().all(|gone| gone.id != card.id),
+                "board {index}: never the graveyard (R3837001)"
+            );
+            assert!(matches_object(
+                &of_type(&result.events, GameEventType::Summoned),
+                &json!([{ "player": "p1", "instanceId": card.id, "lane": 1 }])
+            ));
+        }
+    }
+}

@@ -56,11 +56,11 @@ use crate::golden::{STEP_CAP, spec_for_seed};
 /// The first golden seed whose game the corpus pins (§13.1: 1–200 are the plain fuzz's games).
 pub const PERF_SEED_FIRST: u32 = 1;
 /// The last golden seed whose game the corpus pins.
-pub const PERF_SEED_LAST: u32 = 40;
+pub const PERF_SEED_LAST: u32 = 48;
 /// The first golden seed whose game the handicapped wave sample pins (§13.1: 201–240 are handicapped).
 pub const PERF_HANDICAP_SEED_FIRST: u32 = 201;
-/// Ten seeds keep the sample bounded.
-pub const PERF_HANDICAP_SEED_LAST: u32 = 210;
+/// Twelve seeds keep the sample bounded.
+pub const PERF_HANDICAP_SEED_LAST: u32 = 212;
 pub const PERF_HEAVIEST_PER_MEASURE: usize = 5;
 /// The run-start game's record seed: a label (its streams are `perf-run-start`'s own); 0 shares no
 /// golden seed.
@@ -1453,6 +1453,8 @@ fn perf_table(report: &Report) -> String {
 mod tests {
     use std::path::PathBuf;
 
+    use indexmap::IndexSet;
+
     use super::*;
 
     /// A fresh, empty directory of this process's own.
@@ -1830,6 +1832,46 @@ mod tests {
             );
             assert!(name.starts_with(&stem), "{name} is not named {stem}.json");
         }
+    }
+
+    /// The ids of every deck a live record deals, whatever its kind.
+    fn live_deck_ids(pinned: &Pinned) -> Vec<&String> {
+        pinned
+            .games
+            .iter()
+            .flat_map(|(_, record)| {
+                let duos = record
+                    .duos_decks
+                    .iter()
+                    .flat_map(|decks| [&decks.a1, &decks.a2, &decks.b1, &decks.b2]);
+                let decks = record.decks.iter().flat_map(|(p1, p2)| [p1, p2]);
+                decks.chain(duos).flatten()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn every_shipped_set_has_a_card_in_a_live_record() {
+        register_all();
+        let pinned = pinned_games(Path::new(PERF_CORPUS_DIR)).unwrap_or_else(|error| panic!("{error:#}"));
+        let held: IndexSet<&str> = live_deck_ids(&pinned)
+            .into_iter()
+            .filter_map(|id| CATALOG.get(id.as_str()))
+            .map(|def| def.set.as_str())
+            .collect();
+        let shipped: IndexSet<&str> = SHIPPED_FUZZ_POOL
+            .iter()
+            .filter_map(|id| CATALOG.get(id.as_str()))
+            .map(|def| def.set.as_str())
+            .collect();
+        let missing: Vec<&str> = shipped.difference(&held).copied().collect();
+        assert!(
+            missing.is_empty(),
+            "no live perf record holds a card of {}: the speed budgets time no play of it. Widen \
+             PERF_SEED_LAST (or PERF_HANDICAP_SEED_LAST) in crates/tools/src/perf.rs and run \
+             `cargo jackioh perf --pin`",
+            missing.join(", ")
+        );
     }
 
     fn row_at(measure: Measure, value: f64) -> Row {

@@ -1553,6 +1553,40 @@ fn config_every_engine_constant_is_read_where_its_rule_is_played() {
 }
 
 #[test]
+fn config_every_run_constant_is_read_where_its_rule_is_played() {
+    let root = repo();
+    let config = fs::read_to_string(root.join("crates/run/src/config.rs")).expect("the run's config.rs");
+    let mut files = Vec::new();
+    for entry in fs::read_dir(root.join("crates"))
+        .expect("crates/ lists")
+        .flatten()
+    {
+        rust_sources(&entry.path().join("src"), &mut files);
+        files.push(entry.path().join("build.rs"));
+    }
+    let readers: Vec<String> = files
+        .iter()
+        .filter(|file| !file.ends_with("crates/run/src/config.rs"))
+        .filter_map(|file| fs::read_to_string(file).ok())
+        .collect();
+    assert!(
+        readers.len() > 500,
+        "only {} files read under crates/",
+        readers.len()
+    );
+    assert!(
+        config_constants(&config).len() > 40,
+        "only {} constants found in crates/run/src/config.rs",
+        config_constants(&config).len()
+    );
+    let unread = unread_constants(&config, &readers);
+    assert!(
+        unread.is_empty(),
+        "constants in crates/run/src/config.rs that no code reads (BUILD §2, #1640): read each where its rule is played, or assert there at compile time the one value that code plays: {unread:?}"
+    );
+}
+
+#[test]
 fn config_the_scan_finds_each_unread_constant() {
     let config = "\
 /// READ_IN_CODE, and ONLY_IN_A_COMMENT, which nothing else names.
@@ -4968,11 +5002,7 @@ fn r5715000_the_scan_finds_a_logged_password_and_passes_a_clean_tree() {
 /// The bots' and the workflows' own.
 const SHELLCHECK_SKIPPED_DIRS: &[&str] = &["bot/", ".github/", ".harness/", ".squishy/"];
 /// `scripts/ci-scope.sh`'s skip list, which nothing in `crates/` may read (#6157).
-const SHELLCHECK_SKIPPED: &[&str] = &[
-    "scripts/mutants.sh",
-    "scripts/mutants-runner.sh",
-    "scripts/pool-probe.sh",
-];
+const SHELLCHECK_SKIPPED: &[&str] = &["scripts/mutants.sh", "scripts/mutants-runner.sh"];
 
 #[test]
 fn shell_scripts_pass_shellcheck() {

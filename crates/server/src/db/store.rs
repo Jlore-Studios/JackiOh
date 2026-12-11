@@ -2661,12 +2661,6 @@ impl Tx<'_> {
     pub async fn play_telemetry_outcomes(&mut self) -> StoreResult<Vec<SignalOutcomeRow>> {
         dispatch!(self, play_telemetry_outcomes())
     }
-
-    /// What `timing-backfill` folds: finished matches with a held log, no action timing yet and not both
-    /// accounts deleted, by end then id.
-    pub async fn play_telemetry_unfolded(&mut self) -> StoreResult<Vec<String>> {
-        dispatch!(self, play_telemetry_unfolded())
-    }
 }
 
 // Social (SPEC S7): friend requests, friendships, blocks, presence, challenges, chat and the spectator

@@ -1348,7 +1348,9 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
    The survey then asks for as many suggestions as the rest of that room holds, at most
    `suggestions.per_survey` (4); one on `survey_on` asks for all 4. A forced one (`/harness suggest
    --force`) runs anywhere, for 4. A survey is due `suggestions.idle_minutes` (0) after
-   `suggest.idle_since`. It never offers again what `suggest.declined` logs
+   `suggest.idle_since`, the clock each sweep tick keeps from the lanes still spare once the status loop
+   has started all it can (`plan.SpareNow`): work starting on one lane leaves the others' clock running,
+   so the tick after lanes first stand spare surveys on them, whatever else it starts. It never offers again what `suggest.declined` logs
    ([`go/internal/declined/`](go/internal/declined/)), save a part the judge named worth building
    alone ([item 7](#suggestions-that-approve-themselves)); one with the same title is not opened. A
    judge then reads its suggestions, and one it approves goes ahead as it opens

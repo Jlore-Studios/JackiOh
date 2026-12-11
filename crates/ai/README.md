@@ -287,7 +287,15 @@ the power an answer leaves that card the same way; every price is keyed by the p
 (`memory.power`, R43), so a lasting pick reads what each power keeps giving (R4197000). A shipyard's turn-start fuse (R3539004) is no hook of its script, so
 `turn_hook_prices` prices it by one run of the engine's own yard step, for each Dormant shipyard on
 either field and each in the seat's hand, and `slumber_worth` adds `AI_EVAL.turn_hook` of it outside the
-slumber share, which that probe's own evaluation already applied (R3575402).
+slumber share, which that probe's own evaluation already applied (R3575402), once for each piece the hull
+is still expected to take before its launch: `AI_EVAL.yard_launch_pieces` (6) less the pieces it holds,
+never fewer than one, and one fewer where a piece it holds gave it a turn hook, whose price stands for its
+next fuse (R5868000). The fuse and the shipyard's launch (`activation_prices`) are each the mean over
+`AI_YARD_PROBES` (4) random pieces, each probe on the random stream where the last left off, on slices grown
+by the extra probes' nodes (`AI_YARD_LAUNCH_PROBE_NODES` per launch); the walk leaves the seat's own
+shipyards to that mean (`price_own_uses`). The beam keeps `AI_SEARCH.yard_lines` (1) line that played a
+shipyard past its width at each depth, as R5858000's clears, since its fuses and launch come after the
+reply (R5868000).
 A unit's "when this attacks" and "after this attacks" hooks count by one attack (R2688000; Frenzy is
 none, since the twin below holds it too, R4799002):
 `attack_hook_prices` walks the same two turns, within `AI_ATTACK_HOOK_PROBE_NODES`; at the start of each
@@ -615,7 +623,7 @@ slice included), capped at `1 / AI_FINALIST_RESERVE_DIVISOR` of the nodes left (
 need 240 of 1,200 nodes, under the cap, so the cap is idle; it binds on a budget scaled down for a wide
 state (R2575000), where it decides how many nodes the beam gets and how many the replies get.
 
-## Decks and the shadow ban (R184, R186, R390, R1370, R4784000, R1390, R817000, R976000)
+## Decks and the shadow ban (R184, R186, R390, R1370, R4784000, R1390, R817000, R976000, R6368000)
 
 `build_ai_deck(rng, size, &AiDeckOptions)` deals `size` distinct non-token ids from every set by
 weighted sampling without replacement (`AI_DECK`), leaving out `SHADOW_BAN_IDS` unless `banned` says
@@ -636,7 +644,12 @@ ships before the AI is trained on it is listing it there. It held the Stinkyscap
 (issue #3573) until fullsend 2's sweep of record measured the AI on it (issue #3574, R3574000), and the
 Felinors vs Humans set from its release (issue #5222, R5222000) until wave 2's sweep of record measured the
 AI on it (issue #5223, R5223002), and the Stinkyscape++ set from its release (issue #5677, R5677000) until
-wave 2's sweep of record measured the AI on it (issue #5678, R5678002); the list is empty. No deal is shaped: the unban lane's dealt-quality table and the option that read it are
+wave 2's sweep of record measured the AI on it (issue #5678, R5678002); the list is empty. `format`
+(R6368000) names a format of the engine's `FORMAT_TABLE`: only its sets' cards are dealt, on top of the
+gate, exactly the deck and rng cursor that gating every shipped set outside it would deal, and absent it
+deals from every set as before. A `lean_set` or an `include` outside the format is refused (a panic), and
+a lean on a gated set of the format leans on the format's newest ungated set (`ungated_lean_in`), never
+on one outside it. The floors give way on a small pool as they do on a gated one. No deal is shaped: the unban lane's dealt-quality table and the option that read it are
 removed (R4702001), so practice, the quality gates and both seats of an arena deal by one rule (R976000).
 A sweep timeout counts a decision re-timed over `AI_SWEEP.decision_ms` × `retime_margin` (1.25, 2,500 ms)
 and, apart in `capped_games`, a game past `max_actions` (R5248000); the reason prints the two apart.

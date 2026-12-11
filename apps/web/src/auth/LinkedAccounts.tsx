@@ -16,7 +16,7 @@ import {
   type LinkedIdentity,
   type OAuthProvider,
 } from "../net/auth.ts";
-import { t } from "../i18n/i18n.ts";
+import { t, useLocale } from "../i18n/i18n.ts";
 import { forgetLinkAfterSignIn, linkAfterSignIn } from "../net/session.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { takeLinkResult } from "./redirect.ts";
@@ -76,6 +76,8 @@ export default function LinkedAccounts({ token }: { token: string }): ReactEleme
 }
 
 function LinkedPanel({ token, providers }: { token: string; providers: OAuthProvider[] }): ReactElement {
+  // R711000: a language switch redraws this panel, so the notice and the refusal are kept in English and worded when drawn.
+  useLocale();
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -85,9 +87,9 @@ function LinkedPanel({ token, providers }: { token: string; providers: OAuthProv
   useEffect(() => {
     forgetLinkAfterSignIn();
   }, []);
-  const [notice, setNotice] = useState<string | null>(result === "linked" ? t("Linked. You can sign in with it now.") : null);
+  const [notice, setNotice] = useState<string | null>(result === "linked" ? "Linked. You can sign in with it now." : null);
   // A link that came back with an error: the provider gives no reason worth showing.
-  const [error, setError] = useState<string | null>(result === "failed" ? t(AUTH_MESSAGES.linkRefused) : null);
+  const [error, setError] = useState<string | null>(result === "failed" ? AUTH_MESSAGES.linkRefused : null);
 
   useEffect(() => {
     let canceled = false;
@@ -108,7 +110,7 @@ function LinkedPanel({ token, providers }: { token: string; providers: OAuthProv
     setNotice(null);
     setError(null);
     startIdentityLink(provider, token).catch((cause: unknown) => {
-      setError(t(authMessageOf(cause)));
+      setError(authMessageOf(cause));
       setBusy(false);
     });
   };
@@ -119,12 +121,12 @@ function LinkedPanel({ token, providers }: { token: string; providers: OAuthProv
     setError(null);
     unlinkIdentity(token, identity.id)
       .then(() => {
-        setNotice(t("Unlinked. It no longer signs in to this account."));
+        setNotice("Unlinked. It no longer signs in to this account.");
         setPhase({ kind: "loading" });
         setAttempt((before) => before + 1);
       })
       .catch((cause: unknown) => {
-        setError(t(authMessageOf(cause)));
+        setError(authMessageOf(cause));
       })
       .finally(() => {
         setBusy(false);
@@ -212,12 +214,12 @@ function LinkedPanel({ token, providers }: { token: string; providers: OAuthProv
         : null}
       {notice !== null ? (
         <p className="notice" data-testid={linkedTestid.notice} role="status">
-          {notice}
+          {t(notice)}
         </p>
       ) : null}
       {error !== null ? (
         <p className="notice" data-testid={linkedTestid.error} role="alert">
-          {error}
+          {t(error)}
         </p>
       ) : null}
     </div>

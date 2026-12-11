@@ -200,14 +200,14 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     expect(daily).toContain('sh "$RUNNER_TEMP/production/training/file-production.sh" "$RUNNER_TEMP/production-server" "$id" "$dir"');
     const script = readFileSync(FILING_DAY, "utf8");
     expect(script).toContain("PRODUCTION_STATS_IMPORT_DATABASE_URL:-");
-    expect(script).toMatch(/DATABASE_URL=\$3 "\$server" stats-import --totals-only --batch-name "gather-day:\$day:\$patch" "\$1"/u);
+    expect(script).toMatch(/DATABASE_URL=\$3 "\$server" stats-import --totals-only --batch-name "gather-day:\$day:\$patch" \$\{4:\+"\$4"\} "\$1"/u);
   });
 
-  it("R5363000 file-day.sh folds a day's records once a version in each database that has an address, in one call", () => {
+  it("R5363000 R6008000 file-day.sh folds a day's records once a version in each database that has an address, staging's newest major alone", () => {
     const dir = mkdtempSync(join(tmpdir(), "file-day-"));
     // A jackioh-server stand-in recording each call.
     const server = join(dir, "server");
-    writeFileSync(server, `#!/bin/sh\necho "$DATABASE_URL $1 $2 $3 $4 $(wc -l < "$5")" >> "${dir}/calls"\n`);
+    writeFileSync(server, `#!/bin/sh\nfor last; do :; done\necho "$DATABASE_URL $(echo "$@" | grep -o -- "--newest-major-only")" | sed "s/ $//" >> "${dir}/flags"\necho "$DATABASE_URL $1 $2 $3 $4 $(wc -l < "$last")" >> "${dir}/calls"\n`);
     chmodSync(server, 0o755);
     const parts = join(dir, "day");
     mkdirSync(join(parts, "100"), { recursive: true });
@@ -219,6 +219,7 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     execFileSync("sh", [FILING_DAY, server, "2026-11-29", parts], {
       env: { ...process.env, STATS_IMPORT_DATABASE_URL: "staging", PRODUCTION_STATS_IMPORT_DATABASE_URL: "production" },
     });
+    expect(readFileSync(join(dir, "flags"), "utf8").trim().split("\n")).toEqual(["staging --newest-major-only", "production", "staging --newest-major-only", "production"]);
     expect(readFileSync(join(dir, "calls"), "utf8").trim().split("\n")).toEqual([
       "staging stats-import --totals-only --batch-name gather-day:2026-11-29:0.9.1 3",
       "production stats-import --totals-only --batch-name gather-day:2026-11-29:0.9.1 3",

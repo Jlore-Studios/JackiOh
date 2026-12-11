@@ -793,14 +793,22 @@ var NightRun = nightRun
 
 func nightRun(ctx *hctx.Context, since time.Time) []string {
 	look := plan.Peek_(ctx, false, nil, "auto")
-	plan.NoteIdle(ctx, look.Idle)
+	loop := ctx.Cfg.Controller && ctx.Cfg.ControllerLoop
+	if !loop || look.Idle || !look.Work {
+		plan.NoteIdle(ctx, look.Idle)
+	}
 	if !look.Work {
 		return []string{}
 	}
 	if ctx.Cfg.Controller {
 		// The status loop plans and starts the runs itself (#1455); any other sweep leaves it to it.
-		if ctx.Cfg.ControllerLoop {
-			return controller.Start(ctx, nil)
+		if loop {
+			notes := controller.Start(ctx, nil)
+			// The survey clock follows the lanes still spare once the loop has started all it can, not
+			// whether anything could start on some other lane: work on one lane leaves the others' clock
+			// running, and the next tick surveys on them.
+			plan.NoteIdle(ctx, plan.SpareNow(ctx))
+			return notes
 		}
 		if plan.LoopAlive(ctx) {
 			return []string{}

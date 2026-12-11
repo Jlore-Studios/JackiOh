@@ -432,6 +432,7 @@ pub fn deal_bot_deck(
             gated_sets: Some(vec![]),
             strength: Some(strength),
             win_rates: win_rates.cloned(),
+            format: None,
         },
     )
 }

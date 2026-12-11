@@ -2,13 +2,13 @@
 
 pub mod account;
 pub mod admin;
+pub mod admin_daily;
 pub mod auth;
 pub mod bots;
 pub mod card_picks;
 pub mod catalog;
 pub mod challenges;
 pub mod chat;
-pub mod ci_runs;
 pub mod client_address;
 pub mod client_errors;
 pub mod code_input_parity;
@@ -49,6 +49,7 @@ pub mod rate_limit;
 pub mod recent;
 pub mod redeem_feedback;
 pub mod rematch;
+pub mod removed_routes;
 pub mod replays;
 pub mod results;
 pub mod retention;

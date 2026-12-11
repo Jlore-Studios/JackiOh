@@ -295,8 +295,9 @@ One more card shifts every random draw from the pool (R380), so tests and games 
   (bounded by `SEED_SEARCH_BOUND`; `accept` builds the position and reads where the roll landed), or builds the position directly, and
   a test about a Craft a Card result and not about its offers builds the fused card with `cross::craft_fused` (R77). Keep a search
   within a few hundred tries. `sh scripts/pool-probe.sh` runs the cards', AI's, server's, tools' and shared logic's tests with every random pool rotated
-  one place (#3117), by hand, and super.yml's daily tests run the cards' that way through `crates/tools/tests/pool_probe.rs` (#4181); a
-  test that either fails leans on a roll, so convert it. A test of a pool's content or order reads it under `with_pool_shift(0, …)`.
+  one place (#3117), by hand, and super.yml's daily tests run the cards' that way through `crates/tools/tests/pool_probe.rs` (#4181). A
+  pull request that changes the cards runs their tests that way too, in `rust (pool probe, cards k/K)` (#6114). A test that fails
+  any of these leans on a roll, so convert it. A test of a pool's content or order reads it under `with_pool_shift(0, …)`.
 - **The cross-build replay** (`cargo jackioh classify --base origin/main --parent-bin <base build's jackioh>`, which `rust (classify)`
   runs on the pull request) records golden-seeded games on your build with `golden record` and has the base build replay them with `golden check --file`;
   a divergence names the seed, the step and the hash. Nothing is committed (the 240 golden traces were retired in #2578), so nothing is
@@ -308,7 +309,8 @@ One more card shifts every random draw from the pool (R380), so tests and games 
   your card, print the failing game's state, find which card the panic or the diff names, and file it rather than editing the test. A failure you fix or file gets a record in `crates/tools/fuzz-corpus/` in the same change (its README), so its deal survives the next card.
 - **The perf corpus** (`crates/tools/perf-corpus/`, #4924) pins its games' decks, so a new card re-deals none of them. A removed or
   renamed id fails `cargo jackioh perf` and the per-pull-request `tests/perf.rs`, naming the record: add its `retired` marker and run
-  `cargo jackioh perf --pin` (its README).
+  `cargo jackioh perf --pin` (its README). A new card joins none of them; a new set's release fails `perf.rs`'s set-coverage test
+  until a `PERF_*` range is widened and `perf --pin` run, so one record holds a card of it.
 - **The fused-pair sweep** (`cargo jackioh fused-pairs`, #2381) fuses the text of every card with a Death, a trigger, a start- or
   end-of-turn hook, an aura or a fused hook onto every fusable Unit, and plays each pair until the board settles. A new card with one of
   those hooks joins the texts, and a new Unit joins the bodies, so the pull request's stride sample can move onto pairs nobody has

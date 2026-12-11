@@ -412,7 +412,7 @@ pub const TRUNCATE: &str = "truncate
   public.card_totals, public.card_rollups, public.card_thin_tallies, public.decklist_totals,
   public.game_totals, public.stats_answers,
   public.stats_totals_generation,
-  public.practice_claim_counts, public.daily_email_days,
+  public.practice_claim_counts, public.daily_email_days, public.run_daily, public.admin_daily,
   public.tutorial_progress, public.player_settings,
   public.rated_games, public.bot_ratings, public.season_ranks, public.seasons,
   public.series, public.results, public.match_checkpoints, public.match_actions, public.tickets,
@@ -6885,8 +6885,6 @@ mod r1442_play_telemetry {
         assert!(q!(harness, profiles_remove(&gone.id)));
         assert!(q!(harness, profiles_remove(&also_gone.id)));
 
-        assert_eq!(q!(harness, play_telemetry_unfolded()), vec![kept.clone()]);
-
         q!(harness, play_telemetry_insert(&telemetry(&kept, 1_500)));
         assert_eq!(
             seats_of(harness, &kept).await,
@@ -6894,7 +6892,6 @@ mod r1442_play_telemetry {
         );
         q!(harness, play_telemetry_insert(&telemetry(&orphaned, 1_500)));
         assert_eq!(j(&q!(harness, play_telemetry_of(&orphaned))), j(&PlayTelemetry::default()));
-        assert!(q!(harness, play_telemetry_unfolded()).is_empty());
     }
 
     async fn the_purge_deletes_telemetry_past_its_cutoff(harness: &StoreHarness) {
@@ -6923,27 +6920,6 @@ mod r1442_play_telemetry {
             assert_eq!(j(&q!(harness, play_telemetry_of(kept))), j(&telemetry(kept, 1_500)));
         }
         assert!(q!(harness, matches_get(&old)).is_some());
-    }
-
-    async fn unfolded_lists_finished_matches_with_a_log_and_no_timings(harness: &StoreHarness) {
-        let [a, b] = active_profiles(harness).await;
-        let now = harness.now();
-        let later = a_match(harness, &a.id, &b.id, Some(now - DAY)).await;
-        let earlier = a_match(harness, &a.id, &b.id, Some(now - 2 * DAY)).await;
-        let folded = a_match(harness, &a.id, &b.id, Some(now - 3 * DAY)).await;
-        a_match(harness, &a.id, &b.id, Some(now - 4 * DAY)).await;
-        let live = a_match(harness, &a.id, &b.id, None).await;
-        for match_id in [&later, &earlier, &folded, &live] {
-            q!(harness, matches_append_actions(&[action_row(match_id, 1, "p1", "n1", now)]));
-        }
-        q!(harness, play_telemetry_insert(&telemetry(&folded, 1_500)));
-        let signals_only = PlayTelemetry {
-            match_signals: telemetry(&later, 1_500).match_signals,
-            ..PlayTelemetry::default()
-        };
-        q!(harness, play_telemetry_insert(&signals_only));
-
-        assert_eq!(q!(harness, play_telemetry_unfolded()), vec![earlier, later]);
     }
 
     /// Ranked or not, with result and telemetry. A `swapped` one ended after a Glitch's swap (R677),
@@ -7063,7 +7039,6 @@ mod r1442_play_telemetry {
         no_write_after_an_account_is_deleted_puts_its_seats_rows_back,
         r639000_the_fit_reads_hold_emotes_and_signals_with_outcomes,
         the_purge_deletes_telemetry_past_its_cutoff,
-        unfolded_lists_finished_matches_with_a_log_and_no_timings,
     );
 }
 

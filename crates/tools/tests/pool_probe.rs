@@ -1,7 +1,7 @@
 //! The pool probe (#3117, R380) over the suites that draw from real cards: every random pool rotated one
 //! place, as one more card would move every roll, so a test pinning where a roll lands fails here before
 //! the pull request that adds a card to its pool does. super.yml's daily tests job runs it (#4181);
-//! `sh scripts/pool-probe.sh` runs the same suites by hand.
+//! `sh scripts/pool-probe.sh` runs the same suites by hand, and ci.yml its cards leg in shards (#6114).
 
 use std::io::Write as _;
 use std::path::Path;
