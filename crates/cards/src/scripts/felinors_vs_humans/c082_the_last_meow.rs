@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #82 The Last Meow (R1, R63, R1136000, R1837000, R3539002, R5238009, R5260000, R5482000, R767000).
+//! SPEC §8.14 FvH #82 The Last Meow (R1, R63, R1136000, R1837000, R3539002, R5238009, R5260000, R5482000, R767000,
+//! R5888002, R5720001, R6510008).
 //! Terminus is a family tag (R1837000). In order: `exile_hand` and `exile_board` of its caster (R3539002);
 //! `fill_board` with M #94, every unit zone, a Locked one included (R1136000), Radiant on Radiant, no Cry
 //! (R1); then `watch_deaths` on Felinor (R5238009), run after each Felinor death's state check, so a dying
@@ -11,13 +12,22 @@
 //! declared `felinor` (a stat override, as M #94's own summon has), so their Deaths shrink from there;
 //! `script_before_5888` keeps the printed 9/9 and 18/18 bodies (R767000). R5720001: a deck card counts as its
 //! owner knows it (`known_as`, R311, R312), so the cost shows nothing of the deck its owner cannot see;
-//! `script_kept_5720` read every deck card as it is (R767000).
+//! `script_kept_5720` read every deck card as it is (R767000). R6510008: since issue #6510 the fill is of its
+//! token FvH #82.1 Weakened Shrinking Felinor, M #94's Death on its own definition, and the last-one watch
+//! counts it and M #94 alike; `script_before_6510` filled with M #94 (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-082";
 
 const SHRINKING_FELINOR: &str = "meditative-094";
+/// R6510008: FvH #82.1, the fill's token.
+const WEAKENED: &str = super::c082_1_weakened_shrinking_felinor::ID;
+
+/// A Shrinking Felinor of either definition: the fill's token or M #94 (R6510008).
+fn shrinking(card: &CardInstance) -> bool {
+    card.def_id == SHRINKING_FELINOR || card.def_id == WEAKENED
+}
 
 const ONE_DIED: &str = "oneDied";
 /// R169: the watch's badge.
@@ -34,10 +44,13 @@ fn the_last_one_died(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
         .get("instanceId")
         .and_then(Value::as_str)
         .and_then(|id| find_instance(ctx.state, id));
-    if !dead.is_some_and(|card| card.def_id == SHRINKING_FELINOR) {
+    if !dead.is_some_and(shrinking) {
         return vec![];
     }
-    if units_on_field_of(ctx.state, ctx.controller).iter().any(|unit| unit.def_id == SHRINKING_FELINOR) {
+    if units_on_field_of(ctx.state, ctx.controller)
+        .iter()
+        .any(|unit| shrinking(unit))
+    {
         return vec![];
     }
     vec![win_game(json_as(json!({ "player": "enemy" })))]
@@ -89,20 +102,22 @@ fn meow_cost(hand: bool, known: bool) -> CostHook {
     })
 }
 
-fn last_meow(radiant: bool, known: bool, weakened: bool) -> Script {
+fn last_meow(radiant: bool, known: bool, weakened: bool, token: bool) -> Script {
     Script {
         // R5482000: the base face counts the hand and the deck, the Radiant face the deck alone.
         cost: Some(meow_cost(!radiant, known)),
-        ..meow_cry(radiant, weakened)
+        ..meow_cry(radiant, weakened, token)
     }
 }
 
 /// The Meow's Cry; `weakened` (R5888002) fills the board with Shrinking Felinors of the declared `felinor`
-/// base stats, and without it (before #5888) with printed ones.
-fn meow_cry(radiant: bool, weakened: bool) -> Script {
+/// base stats, and without it (before #5888) with printed ones; `token` (R6510008) fills it with FvH #82.1
+/// rather than M #94.
+fn meow_cry(radiant: bool, weakened: bool, token: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            let mut fill = json!({ "defId": SHRINKING_FELINOR, "radiant": radiant });
+            let def_id = if token { WEAKENED } else { SHRINKING_FELINOR };
+            let mut fill = json!({ "defId": def_id, "radiant": radiant });
             if weakened {
                 let stats = param(&*ctx, "felinor");
                 fill["statsOverride"] = json!({ "attack": stats, "health": stats });
@@ -127,38 +142,46 @@ fn meow_cry(radiant: bool, weakened: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: last_meow(false, true, true),
-        radiant: last_meow(true, true, true),
+        base: last_meow(false, true, true, true),
+        radiant: last_meow(true, true, true, true),
+    }
+}
+
+/// R767000, R6510008: before #6510 the fill was of M #94 itself.
+pub fn script_before_6510() -> CardScripts {
+    CardScripts {
+        base: last_meow(false, true, true, false),
+        radiant: last_meow(true, true, true, false),
     }
 }
 
 /// R767000, R5720001: before #5720 every deck card counted as it is, seen by its owner or not.
 pub fn script_kept_5720() -> CardScripts {
     CardScripts {
-        base: last_meow(false, false, true),
-        radiant: last_meow(true, false, true),
+        base: last_meow(false, false, true, false),
+        radiant: last_meow(true, false, true, false),
     }
 }
 
 /// R767000: before #5888 the fill's Shrinking Felinors had their printed stats (R5888002).
 pub fn script_before_5888() -> CardScripts {
     CardScripts {
-        base: last_meow(false, false, false),
-        radiant: last_meow(true, false, false),
+        base: last_meow(false, false, false, false),
+        radiant: last_meow(true, false, false, false),
     }
 }
 
 /// R767000: the Meow cost its printed (4) anywhere before #5482; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5482() -> CardScripts {
     CardScripts {
-        base: meow_cry(false, false),
-        radiant: meow_cry(true, false),
+        base: meow_cry(false, false, false),
+        radiant: meow_cry(true, false, false),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, SHRINKING_FELINOR, script_kept_5720};
+    use super::{ID, SHRINKING_FELINOR, WEAKENED, script_kept_5720};
     use crate::testing::*;
 
     const PLAGUE_NUKE: &str = "classic-043";
@@ -185,11 +208,19 @@ mod tests {
     }
 
     fn board(s: &Scenario) -> Vec<Option<(String, bool)>> {
-        (1..=5).map(|lane| s.unit(P1, lane).map(|card| (card.def_id, card.radiant))).collect()
+        (1..=5)
+            .map(|lane| s.unit(P1, lane).map(|card| (card.def_id, card.radiant)))
+            .collect()
     }
 
+    /// R6510008: the fill, of the token FvH #82.1.
     fn filled(radiant: bool) -> Vec<Option<(String, bool)>> {
-        vec![Some((SHRINKING_FELINOR.to_string(), radiant)); 5]
+        vec![Some((WEAKENED.to_string(), radiant)); 5]
+    }
+
+    /// What a fill's deaths leave: M #94s, the base face (R1).
+    fn shrunk() -> Vec<Option<(String, bool)>> {
+        vec![Some((SHRINKING_FELINOR.to_string(), false)); 5]
     }
 
     fn nuke_and_pass(s: &mut Scenario) {
@@ -222,7 +253,24 @@ mod tests {
         for (radiant, stats) in [(false, 9), (true, 18)] {
             let mut s = crate::under_kept(ID, super::script_before_5888(), || meowed(radiant, json!([])));
             expect_fill_stats(&mut s, stats);
+            assert_eq!(board(&s), vec![Some((SHRINKING_FELINOR.to_string(), radiant)); 5]);
         }
+    }
+
+    #[test]
+    fn r767000_r6510008_the_script_kept_before_6510_fills_with_m_94_and_still_loses_on_the_last() {
+        crate::under_kept(ID, super::script_before_6510(), || {
+            let mut s = meowed(false, json!([PLAGUE_NUKE, PLAGUE_NUKE, PLAGUE_NUKE]));
+            assert_eq!(board(&s), shrunk());
+            expect_fill_stats(&mut s, 8);
+            s.end_turn();
+            nuke_and_pass(&mut s);
+            nuke_and_pass(&mut s);
+            assert!(s.state().result.is_none());
+            s.play(PLAGUE_NUKE, json!({}));
+            let result = must(s.state().result, "the game is over");
+            assert_eq!(result.winner, Winner::P2);
+        });
     }
 
     mod base {
@@ -234,17 +282,17 @@ mod tests {
         }
 
         #[test]
-        fn r3539002_exiles_your_hand_and_board_and_fills_your_board_with_shrinking_felinors() {
+        fn r3539002_r6510008_exiles_your_hand_and_board_and_fills_your_board_with_weakened_felinors() {
             exiles_your_hand_and_board(false);
         }
 
         #[test]
-        fn r5260000_a_shrinking_felinor_whose_death_summons_its_smaller_self_loses_nothing() {
+        fn r5260000_r6510008_a_weakened_felinor_whose_death_summons_a_smaller_m_94_loses_nothing() {
             let mut s = meowed(false, json!([PLAGUE_NUKE]));
             s.end_turn();
             s.play(PLAGUE_NUKE, json!({}));
             assert!(s.state().result.is_none());
-            assert_eq!(board(&s), filled(false));
+            assert_eq!(board(&s), shrunk());
             // R5888002: 8/8s shrink to 5/5s.
             for lane in 1..=5 {
                 s.expect_stats(s.unit_at(P1, lane), json!({ "attack": 5, "health": 5 }));
@@ -259,7 +307,7 @@ mod tests {
             nuke_and_pass(&mut s);
             nuke_and_pass(&mut s);
             assert!(s.state().result.is_none());
-            assert_eq!(board(&s), filled(false));
+            assert_eq!(board(&s), shrunk());
             // The 2/2s summon nothing: the last one's death loses p1 the game.
             s.play(PLAGUE_NUKE, json!({}));
             let result = must(s.state().result, "the game is over");
@@ -276,7 +324,7 @@ mod tests {
         }
 
         #[test]
-        fn r3539002_fills_your_board_with_radiant_shrinking_felinors() {
+        fn r3539002_r6510008_fills_your_board_with_radiant_weakened_felinors() {
             exiles_your_hand_and_board(true);
         }
 
@@ -305,7 +353,7 @@ mod tests {
                 nuke_and_pass(&mut s);
             }
             assert!(s.state().result.is_none());
-            assert_eq!(board(&s), vec![Some((SHRINKING_FELINOR.to_string(), false)); 5]);
+            assert_eq!(board(&s), shrunk());
             // The 1/1s summon nothing: the last one's death loses p1 the game.
             s.play(PLAGUE_NUKE, json!({}));
             let result = must(s.state().result, "the game is over");
@@ -392,7 +440,10 @@ mod tests {
                 .iter_mut()
                 .find(|card| card.def_id == FELINOR)
                 .expect("a deck Felinor");
-            changed.known_as = Some(jackioh_engine::state::KnownAs { def_id: "core-005".to_string(), radiant: false });
+            changed.known_as = Some(jackioh_engine::state::KnownAs {
+                def_id: "core-005".to_string(),
+                radiant: false,
+            });
             assert_eq!(meow_cost(&s), 4 + 2);
         }
 
