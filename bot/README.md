@@ -924,6 +924,11 @@ has room for it ([`go/internal/cigate/`](go/internal/cigate/)).
   (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (50, a pull
   request's full run, which `bot/tests/test_ci_matrix.py` holds to the count), a merge-queue
   build's `QueueJobs` (17), a super run's `SuperJobs` (20), a deploy's `DeployJobs` (2).
+- **What a run going holds.** Its size less the jobs past its `gate` job that have finished, at
+  least one (`cigate.Remaining`, #148): a run's jobs go in stages and each frees its runner when it
+  ends, so a run near its end holds a few runners, not its whole count. A skipped job, one that
+  started before the gate and a run whose gate has not started free nothing. Each run going is read
+  for it every tick, a conditional read.
 - **The order**, out of one budget:
   - **the merge queue** first, never waiting (`max_entries_to_build`, 3,
     [`infra/github.tf`](../infra/github.tf));
@@ -933,8 +938,9 @@ has room for it ([`go/internal/cigate/`](go/internal/cigate/)).
   - **staging's and production's checks**: super.yml's and CI on a promotion's pull request into
     `_production`, within `ReleaseJobs` (two super runs', 40) at once;
   - **`main`'s CI**;
-  - **pull requests'**: ready before draft, oldest first, always with `PullJobs` (24) jobs of their
-    own, the budget spent or not.
+  - **pull requests'**: ready before draft, oldest first, always with `PullJobs` (60) jobs of their
+    own, the budget spent or not: two full runs at once (#148; at 24 only one went, and on
+    2026-12-10 19 waited up to 4h 17m with 34 hosted runners free).
   Past the budget, each rung still starts one run when none of its own goes, so `main`'s full run,
   bigger than the budget, still goes. A run of `SmallJobs` (6) jobs or fewer never waits, one that
   fits goes past a larger one that does not, and a run with only bot selftest to do skips the `gate`
@@ -1348,7 +1354,9 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
    The survey then asks for as many suggestions as the rest of that room holds, at most
    `suggestions.per_survey` (4); one on `survey_on` asks for all 4. A forced one (`/harness suggest
    --force`) runs anywhere, for 4. A survey is due `suggestions.idle_minutes` (0) after
-   `suggest.idle_since`. It never offers again what `suggest.declined` logs
+   `suggest.idle_since`, the clock each sweep tick keeps from the lanes still spare once the status loop
+   has started all it can (`plan.SpareNow`): work starting on one lane leaves the others' clock running,
+   so the tick after lanes first stand spare surveys on them, whatever else it starts. It never offers again what `suggest.declined` logs
    ([`go/internal/declined/`](go/internal/declined/)), save a part the judge named worth building
    alone ([item 7](#suggestions-that-approve-themselves)); one with the same title is not opened. A
    judge then reads its suggestions, and one it approves goes ahead as it opens
@@ -1540,7 +1548,7 @@ uploaded, for 14 days.
 
 | I want to | Do this |
 |---|---|
-| see what it is doing | the pinned issue **Night bot status** (#148, labelled `night bot` and `tracking`), rewritten every two minutes by `bot-status.yml` (one job loops five and a half hours; an hourly schedule restarts it). The sweep runs five minutes after the last ended, the statistics every 10 minutes, the runner gate every 30 seconds. Under 1,500 REST calls left this hour, rewrites come every five minutes (the `rate:` line). Each tick rereads `.harness/providers.json` from `main` and `secrets` in the state file. The issue holds: gather's progress (`dashboard.Progress`, of `GATHER_HOURS`); a headline; the excess compute (`dashboard.ExcessSection`: spare lanes and the issues that would fill them; a free lane is ❌ **NOT WORKING**, `dashboard.NotWorking`, with its diagnosis, `dashboard.NoIssue`, `dashboard.Idle`); each lane's work and a timeline (`dashboard.TimelineStyle`); the lanes (`dashboard.LanesTable`, `dashboard.LanesMark_`, `lanes_by_cap`, `dashboard.LaneLimits`); the runners as boxes (`dashboard.BoxSlots`) and a table, explained in one comment (`dashboard.Explain`), redrawn every minute (`dashboard.RefreshRunners`); every subscription as a box (`dashboard.LanesBoxes`); the queue in the planner's order, with who takes each item or what it waits for ([`go/internal/waiting/`](go/internal/waiting/)); usage bars against caps, linking [the usage issue](#the-usage-issue) (`usage_issue`); the last runs; the statistics; and the full status folded. Every section folds (`dashboard.Fold`). Or `/harness status`, or `harness status` in `bot/` |
+| see what it is doing | the pinned issue **Night bot status** (#148, labelled `night bot` and `tracking`), rewritten every two minutes by `bot-status.yml` (one job loops five and a half hours; an hourly schedule restarts it). The sweep runs five minutes after the last ended, the statistics every 10 minutes, the runner gate every 30 seconds. Under 1,500 REST calls left this hour, rewrites come every five minutes (the `rate:` line). Each tick rereads `.harness/providers.json` from `main` and `secrets` in the state file. The issue holds: first, in capitals, whether the night bot needs more hard or more medium work and how many issues of each (`dashboard.NeedsWork`, from the excess compute's count, #148); gather's progress (`dashboard.Progress`, of `GATHER_HOURS`); a headline; the excess compute (`dashboard.ExcessSection`: spare lanes and the issues that would fill them; a free lane is ❌ **NOT WORKING**, `dashboard.NotWorking`, with its diagnosis, `dashboard.NoIssue`, `dashboard.Idle`); each lane's work and a timeline (`dashboard.TimelineStyle`); the lanes (`dashboard.LanesTable`, `dashboard.LanesMark_`, `lanes_by_cap`, `dashboard.LaneLimits`); the runners as boxes (`dashboard.BoxSlots`) and a table, explained in one comment (`dashboard.Explain`), redrawn every minute (`dashboard.RefreshRunners`); every subscription as a box (`dashboard.LanesBoxes`); the queue in the planner's order, with who takes each item or what it waits for ([`go/internal/waiting/`](go/internal/waiting/)); usage bars against caps, linking [the usage issue](#the-usage-issue) (`usage_issue`); the last runs; the statistics; and the full status folded. Every section folds (`dashboard.Fold`). Or `/harness status`, or `harness status` in `bot/` |
 | see what it has done | the same issue's statistics (`bot/go/internal/stats/`), counted every 10 minutes by the loop (`dashboard --stats`) and kept between counts (`stats.Pulls`); `harness stats --force` in `bot/` counts now. Runs, outcomes, pull requests, lines, model hours, tokens and cost over 6 hours, 24 hours, 7 days and all time, then by day, per subscription and model; each set's card win rates over the last three patches with 1,000 games ([`go/internal/cardsets/`](go/internal/cardsets/), `cardsets.OutliersShown`); every merged pull request and who built and approved it. A rewrite without `--stats` keeps the issue's block. |
 | stop everything now | `/harness halt`; for a lock nobody can lift by comment, commit `.harness/HALT` |
 | start again | `/harness start` (and delete `.harness/HALT` if you committed it) |

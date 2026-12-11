@@ -65,8 +65,8 @@ fn daily_pair_count(total: usize) -> usize {
     total.div_ceil(DAILY_PAIR_CYCLE_DAYS)
 }
 
-/// The most pairs a pull request plays for the cards it changed (#3113), about 20 seconds on the gate's
-/// runner: one changed card has 200-odd pairs and plays them all; a larger change plays a stride sample.
+/// The most pairs a pull request plays for its changed cards (#3113): one text meets every fusable
+/// Unit, so the cap is shared per family (`changed_sample::sample`).
 const CHANGED_PAIRS_MAX: usize = 600;
 
 /// The seconds in a day, in which `today` counts the clock.
@@ -153,37 +153,42 @@ fn pairs_holding(changed: &[String]) -> Vec<(String, String)> {
         .collect()
 }
 
-/// `pairs` as they are, or every `k`th when more than `max`, the fewest `k` that leaves at most `max`.
-fn at_most(pairs: Vec<(String, String)>, max: usize) -> Vec<(String, String)> {
-    if pairs.len() <= max {
-        return pairs;
-    }
-    let stride = pairs.len().div_ceil(max.max(1));
-    pairs.into_iter().step_by(stride).collect()
-}
-
-/// The pairs a pull request plays for its changed cards (#3113): `pairs_holding`, at most `max`, and how
-/// many pairs hold a changed card in all.
-fn changed_pairs(changed: &[String], max: usize) -> (Vec<(String, String)>, usize) {
+/// `pairs_holding` capped per changed family at `max`, its total, and the families left out.
+fn changed_pairs(changed: &[String], max: usize) -> (Vec<(String, String)>, usize, Vec<String>) {
     let holding = pairs_holding(changed);
     let total = holding.len();
-    (at_most(holding, max), total)
+    let families: BTreeSet<String> = changed.iter().map(|id| family(id)).collect();
+    let held: Vec<((String, String), Vec<String>)> = holding
+        .into_iter()
+        .map(|pair| {
+            let held: Vec<String> = [family(&pair.0), family(&pair.1)]
+                .into_iter()
+                .filter(|held| families.contains(held))
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect();
+            (pair, held)
+        })
+        .collect();
+    let (sample, omitted) = crate::changed_sample::sample(held, max);
+    (sample, total, omitted)
 }
 
 /// Plays the fused pairs of the cards a pull request changed (#3113), up to `CHANGED_PAIRS_MAX`: prints
 /// how many it played and, when a pair failed, its report, and fails.
 pub(crate) fn play_changed(changed: &[String]) -> anyhow::Result<()> {
     register_all();
-    let (sample, total) = changed_pairs(changed, CHANGED_PAIRS_MAX);
+    let (sample, total, omitted) = changed_pairs(changed, CHANGED_PAIRS_MAX);
     if sample.is_empty() {
         println!("changed fused pairs: none, no changed card is a fusable Unit or has a text to fuse");
         return Ok(());
     }
     let (failures, actions) = play_pairs(&sample);
     println!(
-        "changed fused pairs: played {} of {total} ({actions} actions), {} failed",
+        "changed fused pairs: played {} of {total} ({actions} actions), {} failed{}",
         sample.len(),
-        failures.len()
+        failures.len(),
+        crate::changed_sample::omitted_suffix(&omitted)
     );
     if !failures.is_empty() {
         println!("{}", report(&failures));
@@ -563,6 +568,8 @@ pub fn run(args: Args) -> anyhow::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use jackioh_engine::effects::{DestroyArgs, SummonArgs, TargetSpec, destroy, summon};
     use jackioh_engine::testkit::{
         CardDef, CardScripts, CardType, hook, json_as, register_scripts, registered_scripts,
@@ -755,7 +762,7 @@ mod tests {
     fn the_changed_pairs_hold_every_pair_with_a_changed_card_as_body_or_text_and_stop_at_the_cap() {
         let ids = |ids: &[&str]| ids.iter().map(|id| id.to_string()).collect::<Vec<String>>();
         let changed = ids(&["stinkyscape-112"]);
-        let (all, total) = changed_pairs(&changed, usize::MAX);
+        let (all, total, _) = changed_pairs(&changed, usize::MAX);
         assert_eq!(all.len(), total);
         assert!(
             all.len() >= FUSABLE_UNITS.len(),
@@ -768,10 +775,10 @@ mod tests {
                 .all(|(body, text)| body == "stinkyscape-112" || text == "stinkyscape-112"),
             "a pair without the changed card: {all:?}"
         );
-        let (body, _) = changed_pairs(&ids(&["traininggrounds-030"]), usize::MAX);
+        let (body, _, _) = changed_pairs(&ids(&["traininggrounds-030"]), usize::MAX);
         assert!(body.len() >= FUSED_TEXTS.len(), "{}", body.len());
         assert!(body.iter().any(|(b, _)| b == "traininggrounds-030"));
-        let (capped, capped_total) = changed_pairs(&changed, 5);
+        let (capped, capped_total, _) = changed_pairs(&changed, 5);
         assert!((1..=5).contains(&capped.len()), "{}", capped.len());
         assert_eq!(
             capped_total, total,
@@ -779,7 +786,7 @@ mod tests {
         );
         assert!(changed_pairs(&[], usize::MAX).0.is_empty());
         assert!(changed_pairs(&ids(&["no-such-card"]), usize::MAX).0.is_empty());
-        let (sample, _) = changed_pairs(&FUSABLE_UNITS, CHANGED_PAIRS_MAX);
+        let (sample, _, _) = changed_pairs(&FUSABLE_UNITS, CHANGED_PAIRS_MAX);
         assert!(
             (1..=CHANGED_PAIRS_MAX).contains(&sample.len()),
             "{}",
@@ -788,6 +795,134 @@ mod tests {
 
         let (failures, _) = play_pairs(&changed_pairs(&ids(&["traininggrounds-030"]), 3).0);
         assert!(failures.is_empty(), "{}", report(&failures));
+    }
+
+    /// Greatest common divisor: the stride test needs it.
+    fn gcd(mut a: usize, mut b: usize) -> usize {
+        while b != 0 {
+            (a, b) = (b, a % b);
+        }
+        a
+    }
+
+    #[test]
+    fn changed_pairs_samples_every_changed_text_once() {
+        // #6385: m collides with the old stride (36 today); the assert fails loudly when it stops.
+        let bodies = FUSABLE_UNITS.len();
+        let mut body_families = BTreeSet::new();
+        for body in FUSABLE_UNITS.iter() {
+            body_families.insert(family(body));
+        }
+        let mut text_runs: BTreeMap<String, usize> = BTreeMap::new();
+        for id in FUSED_TEXTS.iter() {
+            *text_runs.entry(family(id)).or_default() += 1;
+        }
+        // Solo text-only families: each is one text against every body.
+        let texts: Vec<String> = FUSED_TEXTS
+            .iter()
+            .filter(|id| {
+                let held = family(id);
+                text_runs.get(&held).is_some_and(|run| *run == 1) && !body_families.contains(&held)
+            })
+            .cloned()
+            .collect();
+        let m = (2..=texts.len())
+            .find(|m| gcd((bodies * m).div_ceil(CHANGED_PAIRS_MAX), *m) > 1)
+            .expect("no text-only count collides with the stride on today's catalog");
+        let stride = (bodies * m).div_ceil(CHANGED_PAIRS_MAX);
+        assert!(
+            gcd(stride, m) > 1,
+            "bodies {bodies}, texts {m}: the stride no longer collides"
+        );
+        let changed = texts[..m].to_vec();
+        let (sample, total, omitted) = changed_pairs(&changed, CHANGED_PAIRS_MAX);
+        assert_eq!(total, bodies * m, "a changed text pairs against every body");
+        assert!(omitted.is_empty(), "no family is left out: {omitted:?}");
+        assert!(
+            sample.len() <= CHANGED_PAIRS_MAX,
+            "{} pairs over the cap",
+            sample.len()
+        );
+        for id in &changed {
+            assert!(
+                sample.iter().any(|(_, text)| text == id),
+                "{id} never plays fused with stride {stride} over {m} texts"
+            );
+        }
+    }
+
+    #[test]
+    fn changed_pairs_covers_bodies_texts_and_units_with_text_within_cap() {
+        // #6385: bodies, text-only cards and Units with text each keep a pair.
+        let pure_bodies: Vec<String> = FUSABLE_UNITS
+            .iter()
+            .filter(|id| !FUSED_TEXTS.contains(id))
+            .take(2)
+            .cloned()
+            .collect();
+        let texts: Vec<String> = FUSED_TEXTS
+            .iter()
+            .filter(|id| !FUSABLE_UNITS.contains(id))
+            .take(2)
+            .cloned()
+            .collect();
+        let units_with_text: Vec<String> = FUSABLE_UNITS
+            .iter()
+            .filter(|id| FUSED_TEXTS.contains(id))
+            .take(2)
+            .cloned()
+            .collect();
+        assert!(
+            pure_bodies.len() == 2 && texts.len() == 2 && units_with_text.len() == 2,
+            "the catalog holds no two of some kind: {} pure bodies, {} texts, {} Units with text",
+            pure_bodies.len(),
+            texts.len(),
+            units_with_text.len()
+        );
+        let changed: Vec<String> = pure_bodies
+            .iter()
+            .chain(texts.iter())
+            .chain(units_with_text.iter())
+            .cloned()
+            .collect();
+        let families: BTreeSet<String> = changed.iter().map(|id| family(id)).collect();
+        assert_eq!(
+            families.len(),
+            changed.len(),
+            "two changed cards share a family: {changed:?}"
+        );
+        let (sample, total, omitted) = changed_pairs(&changed, CHANGED_PAIRS_MAX);
+        assert_eq!(total, pairs_holding(&changed).len());
+        assert!(omitted.is_empty(), "no family is left out: {omitted:?}");
+        assert!(
+            sample.len() <= CHANGED_PAIRS_MAX,
+            "{} pairs over the cap",
+            sample.len()
+        );
+        for id in &changed {
+            let held = family(id);
+            assert!(
+                sample
+                    .iter()
+                    .any(|(body, text)| family(body) == held || family(text) == held),
+                "{id} (family {held}) never plays fused"
+            );
+        }
+    }
+
+    #[test]
+    fn one_changed_card_samples_exactly_todays_stride() {
+        // #6385: one family keeps the old stride byte-for-byte.
+        for id in ["stinkyscape-112", "traininggrounds-030"] {
+            let changed = vec![id.to_string()];
+            let (sample, total, omitted) = changed_pairs(&changed, CHANGED_PAIRS_MAX);
+            assert!(omitted.is_empty(), "{id}: no family is left out");
+            let holding = pairs_holding(&changed);
+            assert_eq!(total, holding.len(), "{id}: the cap leaves the count alone");
+            let stride = holding.len().div_ceil(CHANGED_PAIRS_MAX.max(1));
+            let expected: Vec<(String, String)> = holding.into_iter().step_by(stride).collect();
+            assert_eq!(sample, expected, "{id}: one family moved off the stride");
+        }
     }
 
     #[test]

@@ -118,6 +118,8 @@ async fn r3074000_every_admin_route_answers_403_to_a_non_dev_and_401_unsigned_wr
             ("DELETE", "/api/admin/news/post-abc".to_string()),
             ("GET", "/api/admin/audit".to_string()),
             ("GET", "/api/admin/live".to_string()),
+            ("GET", "/api/admin/stats/daily".to_string()),
+            ("POST", "/api/admin/stats/daily/rebuild".to_string()),
         ]
     );
     for (method, path) in &routes {

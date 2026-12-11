@@ -68,6 +68,7 @@ describe("Tabs", () => {
     for (const id of ["account", "leaderboard", "news", "audit", "traffic"]) {
       expect(screen.getByTestId(testids.overviewTile(id))).toHaveTextContent(id === "account" ? "Account" : id[0]?.toUpperCase() + id.slice(1));
     }
+    expect(screen.getByTestId(testids.overviewTile("stats"))).toHaveTextContent("Statistics");
   });
 
   it("opening a tab issues only that tab's reads", async () => {
@@ -84,6 +85,7 @@ describe("Tabs", () => {
     expect(accountGets).not.toContain("/api/admin/leaderboard?ladder=constructed");
     expect(accountGets).not.toContain("/api/admin/news");
     expect(accountGets).not.toContain("/api/admin/audit");
+    expect(accountGets).not.toContain("/api/admin/stats/daily?days=7");
     await openTab(user, "leaderboard");
     await loadedLeaderboard();
     expect(fake.sent("GET", "/api/admin/leaderboard?ladder=constructed")).toHaveLength(1);
