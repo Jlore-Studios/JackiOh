@@ -23169,10 +23169,13 @@
         ],
         "building": [],
         "ends": "2026-12-11T18:26:21Z",
+        "lifted": true,
+        "lifted_at": "2026-12-11T18:25:44Z",
         "paths": [
           "analysis/README.md"
         ],
-        "since": "2026-12-11T16:26:21Z"
+        "since": "2026-12-11T16:26:21Z",
+        "why": "#6582, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
