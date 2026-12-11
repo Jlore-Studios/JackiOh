@@ -21640,14 +21640,12 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6555,
-          6553
+          6555
         ],
         "building": [],
         "ends": "2026-12-11T16:58:08Z",
         "paths": [
-          "apps/web/src/daily/DailyBoard.tsx",
-          "apps/web/src/daily/DailyBoard.test.tsx"
+          "apps/web/src/daily/DailyBoard.tsx"
         ],
         "since": "2026-12-11T14:58:08Z"
       },
