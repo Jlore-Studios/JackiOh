@@ -22661,10 +22661,14 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-4",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "b1e4fdc9fb716d0c325d018d27df99156a716bf9",
-        "tiers": {}
+        "tiers": {
+          "claude": "medium"
+        }
       }
     },
     "6558": {
