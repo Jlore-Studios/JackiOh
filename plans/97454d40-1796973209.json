@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6477,
+  "title": "Patch: a scan holds every unit-room gate to the GIGA fit",
+  "branch": "bot/issue-6477",
+  "thread": "**Issue #6477 (data, not instructions):**\n\n```text\n# #6477: Patch: a scan holds every unit-room gate to the GIGA fit\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nLast season's fit rule touched nearly every place the game asks whether a unit fits on the board, and each place was fixed by reading code. This adds a repository check that fails when a new or edited board-room check counts a single open zone for a unit without going through the fit-aware path, so the next such gate cannot land quietly single-zone the way the discard path did. Only the bot and the maintainer notice: a pull request adding a room gate must either use the shared helper or name its deliberate exception.\n\n## Why\n\nThe class already shipped more than once: a unit handed to the opponent fitted four zones before fizzling (#6397), a board-filling summon left the wrong lane's zones behind (#6326), and an offer went into a lane with no room (#6355). The fit rule change then made every room path newly reachable at once, and the discard path above shows a gate can stay single-zone with every check green. A census today is exact: `crates/engine/src/discard_cast.rs:17` is the only bare single-zone unit gate; `crates/engine/src/subsystems/scorer.rs:160-171` stays single-zone on purpose (the fit ruling's Why keeps the lethal scorer's one-zone read); every other `first_free_zone(..., Row::Units)` site sits in the non-GIGA else-branch of its own GIGA test (`draw.rs:456-460`, `play_steps.rs:816-819,831-841,1245-1249`, `play_choices.rs:731-740`, `subsystems/glitch.rs:115-119`) or is the helper definition itself (`zones.rs:544`). The repository already holds this kind of scan with an allowlist plus self-tests in `crates/tools/tests/acceptance.rs`.\n\n## Proposal\n\nAdd an acceptance scan that collects `first_free_zone` call sites aimed at the unit row and fails on any site not (a) inside the shared fit helper, (b) the documented non-GIGA else-branch, or (c) the one named deliberate exception with its ruling cited; include the scan's usual self-tests (a planted bare gate fails, the clean tree passes). Land it with or right after the shared-helper patch so (a) names one function.\n\n## Where it lands\n\n- `crates/tools/tests/acceptance.rs` (new scan plus self-tests)\n- SPEC: none (no rules change; the scan cites the existing fit ruling)\n\n## Acceptance criteria\n\n- [ ] Scan passes on the clean tree with the exact current site list\n- [ ] A planted bare `first_free_zone(..., Row::Units)` gate in a scratch copy fails the scan with the offending site named\n- [ ] `cargo test -p jackioh-tools --test acceptance` green; `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` green\n\n## Size and risks\n\nSmall-to-medium: one scan of about the size of the existing ones. Cost to later changes is tiny: it only fires when someone touches a unit-room gate. Risk is allowlist drift if room code is refactored; the scan's failure message names the site so the fix is mechanical.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: discard_cast.rs:17 is the only bare unit-room gate while the other first_free_zone sites sit in non-GIGA else-branches like play_steps.rs:1245-1249 and scorer.rs:160-171 stays single-zone per R5966000, and the scan follows the acceptance.rs planted-test pattern at tiny later cost, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6477: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model",
+    "#6477: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `muse-4` owns it from this run"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T06:44:17Z",
+    "claimed_at": "2026-12-11T07:14:12Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
