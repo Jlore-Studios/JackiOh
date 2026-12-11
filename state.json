@@ -26489,6 +26489,8 @@
       "verdict_rounds": 0
     },
     "6625": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T21:54:40Z",
@@ -26502,8 +26504,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; grep -n \\\"pd.isna\\\\|vs_random\\\" analysis/notebooks/03-ai-sweep-and-generations.ipynb | head -30\"}\n- Bash: {\"command\": \"sed -n 355,385p analysis/notebooks/03-ai-sweep-and-generations.ipynb; cat training/history/hand.jsonl; ls analysis/fixtures/repo/training/history; cat analysis/fixtures/repo/training/his\u2026\n- Bash: {\"command\": \"sed -n 180,215p analysis/tests/test_notebooks.py; sed -n 320,380p analysis/tests/test_notebooks.py; ls analysis/fixtures/repo analysis/fixtures/repo/training\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np=\\\"analysis/notebooks/03-ai-sweep-and-generations.ipynb\\\"\\ns=open(p).read()\\nold=''' \\\" vs_random=[f\\\\\\\\\\\"{w}/{g}\\\\\\\\\\\" for w, g in zip(generations[\\\\\\\\\\\"vs_random_wins\u2026\n- Bash: {\"command\": \"sed -i 's|shutil.copytree(FIXTURES / \\\"repo\\\", repo)|shutil.copytree(ANALYSIS / \\\"fixtures\\\" / \\\"repo\\\", repo)|' analysis/tests/test_notebooks.py\\ncd analysis && python -m pytest tests/t\u2026\n- Bash: {\"command\": \"git stash list --format='%gd %H %gs' | grep ' t$\\\\| On .*: t$'\"}\n- Bash: {\"command\": \"git stash apply 4d4ca15310bae10859dc4e9846203ef26744c263 && git stash drop stash@{0} && git diff --stat; which -a python3 pytest; ls analysis; ls -a analysis | grep -i venv\"}\n- said: Restored (I'd stashed by mistake; both edits are back). Now find a way to run pytest.\n- Bash: {\"command\": \"cd analysis; which uv; python3 -c \\\"import nbformat, pandas, nbconvert\\\" 2>&1; grep -n \\\"uv\\\\|pytest\\\" README.md | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6623 && (python3 -m pip install --user uv -q 2>&1 | tail -2; ~/.local/bin/uv sync --frozen --project analysis 2>&1 | tail -3)\", \"timeout\": 400000}\n- Bash: {\"command\": \"~/.local/bin/uv run --frozen --project analysis pytest analysis/tests/test_notebooks.py -k generations_table -q 2>&1 | tail -8\\n# confirm it fails without the guard\\ncp analysis/notebook\u2026\n- said: Fails without the guard, passes with it. Now the full files.\n- Bash: {\"command\": \"~/.local/bin/uv run --frozen --project analysis pytest analysis/tests/test_notebooks.py analysis/tests/test_card_stats.py -q 2>&1 | tail -5; git status --short\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the generations table guards a missing random gate like its missing parent gate\"} --> The generations table in `03-ai-sweep-and-generations.ipynb` now shows `-` for a generation with no random-gate score, the same as it already did for a missing parent-\u2026"
       },
       "issue": 6623,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T22:07:32Z",
         "from_run": "48883909016",
         "gates": [
           {
@@ -26609,7 +26614,11 @@
         "source": "build",
         "until": "2026-12-11T22:35:04Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-11T22:05:04Z",
+      "run_id": "pending:ae7226d0-1797026811",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16573716975,
@@ -26627,6 +26636,9 @@
         "provider": "claude-3",
         "run": "48883909016"
       },
+      "started_at": "2026-12-11T22:07:32Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -26640,9 +26652,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T22:02:56Z",
+    "at": "2026-12-11T22:07:32Z",
     "url": "",
-    "what": "build #6602 on claude-6"
+    "what": "review #6625 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-11T21:57:42Z",
