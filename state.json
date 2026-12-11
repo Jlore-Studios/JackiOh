@@ -48208,7 +48208,8 @@
       "2026-12-11T10:45:03Z,claude-3,ping,before,48766422149,4,2026-12-11T14:10:00Z,,,allowed,50,,"
     ],
     "runs": [
-      "2026-12-11T10:46:14Z,48766650445,claude-1,opus,plan,6524,medium,interrupted,5-hour cap,0,0,0,0,,100,100,,,15.2,,none,,0,,,"
+      "2026-12-11T10:46:14Z,48766650445,claude-1,opus,plan,6524,medium,interrupted,5-hour cap,0,0,0,0,,100,100,,,15.2,,none,,0,,,",
+      "2026-12-11T10:46:03Z,48766422149,claude-3,opus,plan,6523,medium,planned,,0.9,20,6533,309517,0.2168,4,4,,,13.9,,fresh,,1,,,"
     ]
   },
   "version": 1
