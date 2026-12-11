@@ -13197,11 +13197,14 @@
         ],
         "building": [],
         "ends": "2026-12-11T06:15:37Z",
+        "lifted": true,
+        "lifted_at": "2026-12-11T06:27:26Z",
         "paths": [
           "docs/v0.3.0/SURFACE.md",
           "crates/tools/README.md"
         ],
-        "since": "2026-12-11T04:15:37Z"
+        "since": "2026-12-11T04:15:37Z",
+        "why": "it waited 120 minutes behind #6359, #6407 and #6417, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
