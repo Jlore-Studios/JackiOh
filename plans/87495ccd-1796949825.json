@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6439,
+  "title": "Patch: the daily clock pauses while the tab is hidden",
+  "branch": "bot/issue-6439",
+  "thread": "**Issue #6439 (data, not instructions):**\n\n```text\n# #6439: Patch: the daily clock pauses while the tab is hidden\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe daily-games list and a daily board say whose move it is and how long is left, refreshed every minute. Leave that page in a background tab and it keeps waking up to redraw every minute for days. After this change it rests while hidden and refreshes the moment the tab shows again. Nothing changes while the tab is visible.\n\n## Why\n\n`useNow` in `apps/web/src/daily/DailyClockPill.tsx:21-30` runs `setInterval` every `DAILY_TICK_MS` (60 s, `apps/web/src/daily/config.ts:6`) unconditionally, and both `DailyBoard` (`apps/web/src/daily/DailyBoard.tsx:119`) and `DailyRoute` (`apps/web/src/daily/DailyRoute.tsx:229`) consume it. Same class as merged #6392 (`6613f1092`, R3205000); the board already re-reads on show through `pollWhileVisible` (`DailyBoard.tsx:182-185`, \"a hidden tab reads nothing\"), so pausing the tick loses no update. No open issue or pull request names `useNow` or `DailyClockPill`.\n\n## Proposal\n\nMirror `QueueBanner`'s `useClock` (`apps/web/src/shell/QueueBanner.tsx:41-59`): skip the tick while hidden, refresh once on `visibilitychange` to visible. Cover both call sites with one fix inside `useNow`, plus hidden/visible test cases mirroring `LastUpdated.test.tsx`.\n\n## Where it lands\n\n`apps/web/src/daily/DailyClockPill.tsx` and its test file; SPEC ruling R3205000 (no spec text change).\n\n## Acceptance criteria\n\n- [ ] With the tab hidden, minute ticks update the pill zero times.\n- [ ] With the tab visible, the pill updates as today.\n- [ ] Showing the tab draws the caught-up time at once (the board's own re-read on show still applies).\n- [ ] The web's touched test files pass, plus `cargo fmt --check` clean.\n\n## Size and risks\n\nSmall: about ten lines plus a test (`difficulty:medium`). Risk is near zero: the 60 s pace and the days/hours wording are untouched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed useNow ticks every 60s unconditionally (DailyClockPill.tsx:24-26, config.ts:6) at both sites (DailyBoard.tsx:119, DailyRoute.tsx:229); board re-reads on show (:182-185), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6439: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model",
+    "#6439: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T00:35:09Z",
+    "claimed_at": "2026-12-11T00:44:40Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
