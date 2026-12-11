@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6616,
+  "title": "Patch: the trace smoke test plays every matchup, not just ai-vs-greedy",
+  "branch": "bot/issue-6616",
+  "thread": "**Issue #6616 (data, not instructions):**\n\n```text\n# #6616: Patch: the trace smoke test plays every matchup, not just ai-vs-greedy\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe tuning-aid command can replay one game of three matchups, but its per-pull-request smoke test only ever runs one of them. Once this lands, the test plays one game of each matchup, so a setup that breaks any single matchup fails the pull request the same day instead of waiting for the daily AI gate to notice.\n\n## Why\n\n`crates/tools/src/trace.rs:27` documents three matchups (`ai-vs-random`, `ai-vs-greedy`, `hard-vs-easy`, the full list at `crates/tools/src/gate.rs:86`), but `crates/tools/tests/trace.rs:23` only ever invokes `trace ai-vs-greedy 1` (plus an unknown-matchup refusal at `:39`). Each matchup reaches the gate setup through its own `game_config` path, so a breakage confined to `ai-vs-random` or `hard-vs-easy` setup passes every pull request today and surfaces only in the daily gate. Two extra games at the gate budget (1200 search nodes, `crates/ai/src/config.rs:61`) cost seconds.\n\n## Proposal\n\nLoop the passing case over the tool's own matchup list instead of naming one matchup: run `trace <each matchup> 1` and require each to end with its `result <outcome> turns <n>` line. Keep the unknown-matchup refusal case as it is.\n\n## Where it lands\n\n- `crates/tools/tests/trace.rs` (the loop; no new files)\n- `crates/tools/src/trace.rs`, `crates/tools/src/gate.rs` only if the test needs the matchup list shared rather than restated (SURFACE \u00a712, the tuning-aid surface)\n\n## Acceptance criteria\n\n- [ ] The test invokes the command once per supported matchup and each run exits 0 with a trailing `result <outcome> turns <n>` line.\n- [ ] Adding a fourth matchup to the tool fails the test until the loop covers it (no per-matchup edit needed to stay green).\n- [ ] The unknown-matchup case still exits nonzero.\n- [ ] No `#[ignore]`, no raised timeout; the added games stay at the gate budget, never `full`.\n\n## Size and risks\n\nSmall: one test function reworked, no production code. Risk is per-PR minutes, bounded at two extra gate-budget games; the plan measures the test's wall time before and after.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: trace.rs:27 documents three matchups but tests/trace.rs:23 runs only ai-vs-greedy, and each matchup takes its own game_config path (gate.rs:189), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6616: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T21:21:26Z",
+    "claimed_at": "2026-12-11T21:24:47Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6589 has no open bot PR any more",
+    "#6603: now waits behind #6359, #6596, #6615 and #6618, which edit the same files (`crates/tools/tests/acceptance.rs`, `crates/server/src/api/replays.rs`, `crates/server/src/config.rs`), until 16:31 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
