@@ -23222,15 +23222,8 @@
       "taken_asks": []
     },
     "6568": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48831454006",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-11T17:13:36Z",
-        "until": "2026-12-11T17:43:36Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T17:13:25Z",
         "difficulty": "hard",
@@ -23249,10 +23242,9 @@
         "reason": "planned on opus",
         "trail": "- said: **Rating: hard.** Rule 1 (engine rules) covers it: the change edits a doc line in `crates/engine/src/validator.rs`, and the earlier rating was already hard, which I can't lower. Now the plan.\n- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -40; ls .bot-plan.md 2>/dev/null\", \"description\": \"Read earlier run notes and check for a draft\"}\n- tool error: Exit code 2\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6568/crates/engine/tests/rules/validator_drafts.rs\", \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6568/crates/engine/src/validator.rs\", \"offset\": 520, \"limit\": 200}\n- Grep: {\"pattern\": \"cataloged, not a Token|not a Token\\\\)|cataloged and not a Token\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6568/crates/engine/tests/rules/fixtures/validator_loadouts.rs\", \"limit\": 150}\n- Grep: {\"pattern\": \"RULE_MADE_DEF_IDS\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6568/crates/engine/src/catalog.rs\", \"offset\": 940, \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6568/crates/server/src/api/decks.rs\", \"offset\": 225, \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6568/crates/server/tests/api/decks.rs\", \"offset\": 60, \"limit\": 35}\n- Grep: {\"pattern\": \"HULL|is_deckable|rule_made|R5497000\", \"path\": \"crates/engine/tests\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6568/crates/engine/tests/rules/validator_drafts.rs\", \"offset\": 80, \"limit\": 180}\n- Grep: {\"pattern\": \"pub fn deckable|fn is_deckable|made_by_a_rule|is_rule_made\", \"path\": \"crates\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6568/crates/engine/tests/rules/validator.rs\", \"offset\": 190, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6568/crates/engine/tests/rules/validator.rs\", \"offset\": 365, \"limit\": 50}\n- Bash: {\"command\": \"cat spec/rulings/R0250.md; echo ----; cat spec/rulings/R5497000.md\", \"description\": \"Read rulings R250 and R5497000\"}\n- Grep: {\"pattern\": \"RULE_MADE_DEF_IDS|made_by_a_rule|pub use\", \"path\": \"crates/engine/src/lib.rs\", \"output_mode\": \"content\", \"-n\": true}\n- Bash: {\"command\": \"grep -n \\\"5497000\\\" spec/rulings/R1857001.md spec/09-*.md 2>/dev/null | head; ls spec/ | head -30; grep -rn \\\"D3\\\" spec/09*.md 2>/dev/null | head\", \"description\": \"Check how R5497000 ame\u2026\n- Grep: {\"pattern\": \"D3\", \"path\": \"spec/09-architecture\", \"output_mode\": \"content\", \"-n\": true}\n- Bash: {\"command\": \"git log --oneline -3 -- spec/rulings/R5497000.md; git show --stat $(git log --format=%h -1 --diff-filter=A -- spec/rulings/R5497000.md) | head -40\", \"description\": \"Find the commit that \u2026\n- Grep: {\"pattern\": \"proven_in\", \"path\": \"crates/tools/src\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 40}\n- Grep: {\"pattern\": \"proven_in|proving test\", \"path\": \"spec/README.md\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6568/crates/tools/src/spec.rs\", \"limit\": 50}\n- Grep: {\"pattern\": \"owned\\\\(\\\\)|collection\\\\(\\\\)|draft_issues\\\\(|draft\\\\(&\", \"path\": \"crates/engine/tests/rules/validator_drafts.rs\", \"output_mode\": \"content\", \"-n\": true}\n- Bash: {\"command\": \"ls crates/tools/src | grep -i classif; sed -n 1,60p crates/tools/src/classify.rs 2>/dev/null || sed -n 1,60p crates/tools/src/classify/mod.rs\", \"description\": \"Read the classify tool's h\u2026\n- said: I have what I need. Writing the plan.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6568/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Copy the server's predicate, not `catalog::deckable`.** The test helper must return true only for \u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1 (engine rules, crates/engine/src/): the change edits the is_deckable doc in crates/engine/src/validator.rs, and the earlier hard rating cannot be lowered\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-11T17:00:50Z",
       "owner_why": "handed off from `muse-4`: its owner `muse-4` has no strong seat, which it needs",
@@ -23265,9 +23257,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-11T15:39:27Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48831454006",
+      "run_id": "pending:ec339c54-1797009355",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T17:00:50Z",
+      "started_at": "2026-12-11T17:17:10Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -23972,9 +23964,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T17:11:03Z",
+    "at": "2026-12-11T17:17:10Z",
     "url": "",
-    "what": "plan #6573 on claude-6"
+    "what": "build #6568 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-11T17:00:22Z",
