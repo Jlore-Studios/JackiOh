@@ -17968,9 +17968,27 @@
     "what": "plan #6469 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-11T05:55:15Z",
+    "at": "2026-12-11T06:02:32Z",
     "notes": [
-      "runner gate: started 0 of 19 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
+      "delivered suggest on claude-4 (run 48723800687): suggested",
+      "delivered suggest on muse-3 (run 48723661115): suggested",
+      "delivered suggest on muse-2 (run 48723521653): suggested",
+      "delivered suggest on muse-1 (run 48723384957): suggested",
+      "started plan #6465 on muse-1 (run 48725890133)",
+      "started revise #6395 on claude-8 (run 48726033034)",
+      "started plan #6466 on muse-3 (run 48726159231)",
+      "started plan #6467 on muse-2 (run 48726298646)",
+      "started plan #6468 on claude-4 (run 48726424956)",
+      "started plan #6469 on claude-6 (run 48726553239)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6081 behind #6359, #6410, #6417 and #6454 (`crates/server/src/config.rs`, `crates/server/src/api/admin.rs`, `crates/server/src/app.rs` and 2 more), until 01:18 at most; #6369 behind #6359, #6407 and #6417 (`docs/v0.3.0/SURFACE.md`, `crates/tools/README.md`), until 00:15 at most",
+      "#6469: typed it Bug",
+      "#6468: typed it Task",
+      "#6467: typed it Task",
+      "#6466: typed it Feature",
+      "#6465: typed it Feature",
+      "#6449: closed, so `bot:merging` is off",
+      "#6448: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 18 waiting run(s); 18 wait for room (50 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -18676,7 +18694,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T05:55:15Z",
+  "loop_tick": "2026-12-11T06:02:32Z",
   "machine_disk": {
     "issue": null,
     "reading": {
