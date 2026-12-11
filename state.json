@@ -18813,6 +18813,13 @@
     "6485": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T07:54:03Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "The engine file is presentation-only percent formatting, not rules or the resolution loop, so rule 1 does not fire; the rest is independent one-line constant reuses plus a test scan, not cross-crate design."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
