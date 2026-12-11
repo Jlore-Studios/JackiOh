@@ -25540,6 +25540,8 @@
       }
     },
     "6607": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T19:44:07Z",
@@ -25553,8 +25555,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: arrow keys wait for the replay's first step, and Pause drops a step still loading\"} -->\n- What changed and why: `apps/web/src/replay/ReplayPlayer.tsx` now ignores ArrowLeft/ArrowRight (with or without Shift) while no step is on the board (`at === null`), returning before `preventDefault` so the event stays with the browser. This keeps a Shift+Left during loading from bumping `wanted` an\u2026\n- How tested: `pnpm --dir apps/web test src/replay/ReplayPlayer.test.tsx` gives 31 passed (28 existing unchanged plus 3 new #6598 tests: held-opening Shift+Left lands on `Step 1 of N` with the key event un-canceled; held loading ArrowRight and Shift+ArrowRight each land on the last step with the mock\u2026\n- Decisions not settled by the issue: the gated-page test helper wraps `fakeReplaySource(...).page` per test instead of changing the shared `test/replay.ts` fixture, rejected because every replay suite shares that helper. The `gif/export` mock is copied file-wide from `opening.test.tsx` with `mockRes\u2026\n- Watch twice: the key guard reads the render's `at` via the reassigned `keys.current` closure, so it is always current; and scrubber pointer-down now also routes through the pause bump, which only drops a fetch a newer scrub move immediately supersedes.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6598 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6598/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6598,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T20:14:12Z",
         "from_run": "48861351956",
         "gates": [
           {
@@ -25665,7 +25670,14 @@
         "source": "build",
         "until": "2026-12-11T20:40:42Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-11T20:10:42Z",
+      "run_id": "pending:9af5c878-1797020005",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T20:14:12Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -25679,9 +25691,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T20:08:16Z",
+    "at": "2026-12-11T20:14:12Z",
     "url": "",
-    "what": "review #6606 on claude-6"
+    "what": "review #6607 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-11T20:02:19Z",
