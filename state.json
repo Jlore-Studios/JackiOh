@@ -22010,17 +22010,23 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-6",
+        "built_by": "claude-8",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [],
+          "from": "8681398d36b74de5a2b68d2766df28cef4128b0d",
+          "main": "8ec220a6b9450cf3f3f4a2a54ad68911c9a52b88"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-6",
-            "run": "48790309721",
+            "provider": "claude-8",
+            "run": "48816847969",
             "tier": "strong"
           }
         ],
-        "sha": "8681398d36b74de5a2b68d2766df28cef4128b0d",
+        "sha": "947600bc1c6dace8b643f2e503fd342204337486",
         "tiers": {
           "claude": "strong"
         }
