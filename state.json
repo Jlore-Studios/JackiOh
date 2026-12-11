@@ -23118,6 +23118,13 @@
     "6566": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T16:23:32Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Analysis-only display columns in one loader plus a test; no engine rules, AI search, cross-crate design, migration, or large diff, so the hard rule never fires."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
