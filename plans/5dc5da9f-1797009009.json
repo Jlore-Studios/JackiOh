@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 6573,
+  "title": "Patch: the Looks screen says Collect 1 copy, and Craft a Card, a card's statistics breakdown and the Assault's strength panel say 1 line, 1 pt, 1 game and 1 boost",
+  "branch": "bot/issue-6573",
+  "thread": "**Issue #6573 (data, not instructions):**\n\n```text\n# #6573: Patch: the Looks screen says Collect 1 copy, and Craft a Card, a card's statistics breakdown and the Assault's strength panel say 1 line, 1 pt, 1 game and 1 boost\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nSome sentences use the plural even when the count is one. If you open the looks of a card you don't own, the screen says \u201cCollect 1 copies of this card to buy its looks\u201d. It says this for every card you don't own, because a deck holds one copy of each card. In Craft a Card, 17 of the 24 effect blocks end in \u201c\u00b7 1 lines\u201d, and the Deft keyword reads \u201c1 pts\u201d. A card's statistics breakdown lists rows like \u201cTurn 9: 100% (1 games)\u201d. The Infinite Assault's strength panel reads \u201c1 boosts\u201d on a level that has one kind of boost. After this change each one uses the singular, as the rest of the client already does (\u201c1 try left this hour\u201d, \u201cA friend is watching\u201d).\n\n## Why\n- `apps/web/src/collection/LooksScreen.tsx:68` is `t(\"Collect {count} copies of this card to buy its looks\", { count: formatNumber(MAX_COPIES) })`, and `MAX_COPIES = 1` (`crates/engine/src/config.rs:28`, `apps/web/src/wire/engineConfig.ts:56`). Every card you don't own reaches it: the card detail draws its Looks button for owned and unowned cards alike (`collection/OwnedCards.tsx:140-147`), and the screen gets `copies` 0 (`:468`). `collection/LooksScreen.test.tsx:236-238` currently pins the wrong text.\n- `apps/web/src/game/craft/CraftEditor.tsx:98` prints `t(\"{lines} lines\", { lines: row.lines })` on every effect block and in its hover hint (`:686`, `:698`). 17 of the 24 `CRAFT_VERB_PRICES` rows (`wire/engineConfig.ts:31`) have `\"lines\":1`. `:104` prints `t(\"{points} pts\")` for Deft, whose `\"points\"` is 1.\n- `apps/web/src/routes/stats.tsx:3068`, `:3088` and `:3111` print `t(\"({games} games)\")` on the drill-down's per-patch, per-turn and co-played rows. The server sends every turn and every co-played card with no minimum game count (`crates/server/src/api/stats.rs:3311-3338`), so a row with 1 game is common.\n- `apps/web/src/assault/day/DayScreen.tsx:133` prints `t(\"{count} boosts\", { count: String(strength.upgrades.length) })`. `upgrades` holds one entry per upgrade kind that has stacks (`crates/run/src/assault/day.rs:388-395`), so a level with one kind reads \u201c1 boosts\u201d.\n- This kind of bug is still turning up. #6517 fixed \u201c1 attempts\u201d on this same Assault screen this week (ade470fcf). About 40 other sentences already handle 1 by hand (`game/ActivateControl.tsx:35`, `auth/codeInput.ts:174`, `game/Prompt.tsx:2031`, `duos/LifeStrip.tsx:164`).\n\n## Proposal\nAt each site, follow #6517's pattern: a `=== 1` branch with its own literal and a `zh-CN.json` entry. The Chinese is the same as the plural entry's, since Chinese has no plural form.\n1. Looks: \u201cCollect {count} copy of this card to buy its looks\u201d when the count is 1.\n2. Craft: \u201c{lines} line\u201d and \u201c{points} pt\u201d when the value is 1.\n3. Stats drill-down: one helper shared by the three rows, giving \u201c({games} game)\u201d when the count is 1.\n4. Assault: \u201c{count} boost\u201d when the count is 1.\nChange the Looks test to expect the singular, and add a test at 1 and at 2 for each site.\n\nNo scan is proposed. A regex over `t()` literals flags about 60 counting sentences, and about 45 of those already have a singular branch or can never count 1 (deck sizes, fractions). An allow-list would cost every later sentence more upkeep than it would catch.\n\n## Where it lands\n- `apps/web/src/collection/LooksScreen.tsx` and its test\n- `game/craft/CraftEditor.tsx` and its test\n- `routes/stats.tsx` and its test\n- `assault/day/DayScreen.tsx` and its test\n- `i18n/zh-CN.json`\n\nThis changes wording only. No SPEC section changes, and R3016001's rule (Buy needs MAX_COPIES copies) stays as it is.\n\n## Acceptance criteria\n- [ ] A Looks screen for a card held 0 times reads \u201cCollect 1 copy of this card to buy its looks\u201d (the R3016001 test in `LooksScreen.test.tsx`).\n- [ ] In Craft a Card, the block for Deal damage to the enemy hero reads \u201c\u00b7 1 line\u201d, a 2-line effect still reads \u201c2 lines\u201d, and Deft reads \u201c1 pt\u201d.\n- [ ] On the patch, turn and co-played lists, a drill-down row with 1 game reads \u201c(1 game)\u201d, and one with 2 games reads \u201c(2 games)\u201d.\n- [ ] The Assault strength panel reads \u201c1 boost\u201d for one upgrade kind and \u201c2 boosts\u201d for two.\n- [ ] The `i18n.test.ts` check that every sentence wrapped in t() has a zh-CN entry passes, and so do the touched test files, the web's typecheck and eslint.\n\n## Size and risks\nSmall: about 10 files and under 100 lines. #6413 (open) groups the digits of counts on the stats page and may touch the same drill-down lines. Whichever lands second keeps both changes, with `formatNumber` inside the singular branch. No e2e spec reads these texts (I searched `e2e/` for each one).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: LooksScreen.tsx:68 says 'Collect {count} copies' while MAX_COPIES is 1 (config.rs:28), CraftEditor.tsx:98/110 print '{lines} lines', stats.tsx:3068/3088/3111 '({games} games)' and DayScreen.tsx:133 '{count} boosts'. Coordinate the stats lines with open #6413, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6573: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T15:53:12Z",
+    "claimed_at": "2026-12-11T17:11:03Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
