@@ -15973,6 +15973,7 @@
     "6431": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-10T23:04:12Z",
         "difficulty": "medium",
