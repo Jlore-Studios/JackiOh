@@ -20106,6 +20106,13 @@
         "sha": "602a0916b34bbbcb4617d54544d58a28832ce1ad",
         "tiers": {}
       }
+    },
+    "6519": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-11T09:15:33Z",
+      "issue": 6471,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
