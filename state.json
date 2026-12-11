@@ -17940,6 +17940,13 @@
     "6469": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T06:21:12Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "Testkit-only monitor findings in crates/engine/src/testkit/invariants.rs plus tests in one engine test file; no rules, resolution loop, AI, migration or cross-crate change, and about 2 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
