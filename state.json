@@ -43255,6 +43255,10 @@
       "6481": {
         "at": "2026-12-11T07:06:08Z",
         "why": "Confirmed: FilterBar.tsx:320 passes a bare count that t() fills with String() (i18n.ts:148), while OwnedCards.tsx:324 groups it; there are 1,040 non-token cards outside Infinite Assault. Plurals still work, since words() reads Number(count) and zh-CN has plain entries."
+      },
+      "6482": {
+        "at": "2026-12-11T07:06:11Z",
+        "why": "Confirmed: preview() (AudioControls.tsx:22-26) plays playSfx('uiClick') for crowd on the effects bus (engine.ts:596-601), not buses.crowd (engine.ts:1334-1337), so the Crowd slider ticks at the effects level. patron() (crowd.ts:63-87) fits, and no ruling or B54 test pins the crowd's preview."
       }
     },
     "auto_approved": [
