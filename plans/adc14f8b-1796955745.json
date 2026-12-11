@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6444,
+  "title": "Patch: the tag census counts gated sets through one helper",
+  "branch": "bot/issue-6444",
+  "thread": "**Issue #6444 (data, not instructions):**\n\n```text\n# #6444: Patch: the tag census counts gated sets through one helper\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe table that counts how many cards carry each tag repeats the same little helper once per set: count this set's cards, but only if that set has shipped. Collapsing the seven copies into one helper that takes the set as an argument leaves every count identical, and the next set adds one call line instead of one new function.\n\n## Why\n\n`crates/cards/src/census.rs:519-572` defines seven private helpers (`meditative`, `meditative_plus`, `stinkyscape`, `training_grounds`, `stinkyscape_plus`, `felinors_vs_humans`, `stinkyscape_plus_plus`), each `if set_ships(Set) { count } else { 0 }`, differing only in the set and their doc ruling refs, and called dozens of times just above (`census.rs:328-400`). Pure duplication with no behaviour; removing it is exactly the less-code-for-the-same-behaviour the lane asks for.\n\n## Proposal\n\nAdd `fn shipped_count(set: SetName, count: usize) -> usize`, rewrite the seven call sites (`meditative(16)` becomes `shipped_count(SetName::Meditative, 16)`, and so on), delete the seven helpers, and keep the ruling citations on the shared helper. No call sites exist outside `census.rs` (the helpers are private).\n\n## Where it lands\n\n`crates/cards/src/census.rs` only.\n\n## Acceptance criteria\n\n- [ ] The census totals and any census golden output are byte-identical before and after.\n- [ ] `cargo test -p jackioh-cards`, `cargo fmt --check` and clippy are green; no other file changes.\n\n## Size and risks\n\nAbout 50 lines removed and 10 added, fully mechanical; risk is near zero.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed census.rs:519-572 holds seven private gated helpers called only inside census.rs with identical shape, so collapsing them into one shipped_count helper is a byte-identical mechanical fold, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6444: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model",
+    "#6444: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T00:37:43Z",
+    "claimed_at": "2026-12-11T02:23:25Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
