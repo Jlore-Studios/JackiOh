@@ -18283,6 +18283,8 @@
           6467
         ],
         "ends": "2026-12-11T09:13:06Z",
+        "lifted": true,
+        "lifted_at": "2026-12-11T09:14:10Z",
         "paths": [
           "spec/",
           "crates/ai/src/duos.rs",
@@ -18291,7 +18293,8 @@
           "crates/ai/README.md",
           "crates/tools/README.md"
         ],
-        "since": "2026-12-11T07:13:06Z"
+        "since": "2026-12-11T07:13:06Z",
+        "why": "it waited 120 minutes behind #6369, #6395, #6407, #6410, #6464 and #6467, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
