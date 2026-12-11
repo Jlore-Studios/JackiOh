@@ -22893,6 +22893,13 @@
     "6563": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T16:11:10Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard line holds: one-crate server store batching beside its call sites, no engine rules, AI, migration, or multi-crate design, far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
