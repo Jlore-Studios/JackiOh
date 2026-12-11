@@ -21428,6 +21428,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6545": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -46386,13 +46389,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T08:46:21Z",
-        "number": 5754,
-        "title": "Patch: a hand the opponent can read, through Ground Truth or once the game ends, shows the gold waiting-pair mark to its owner alone",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-07T10:08:50Z",
         "number": 5759,
         "title": "Patch: tapping the chat box, a friend challenge's or a daily challenge's menus, Join by code, the practice sandbox's fields or the dungeon seed on a phone no longer zooms the page in",
@@ -47814,6 +47810,13 @@
         "at": "2026-12-11T12:36:23Z",
         "number": 6544,
         "title": "Patch: an open daily board reads the game again when the count of games waiting on the player drops while the move is theirs, so an opponent's concede shows within seconds, not up to a minute",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T12:37:09Z",
+        "number": 6545,
+        "title": "Patch: the dev dashboard's Statistics tab, its charts and its Pipeline tab group their counts' digits and say 1 day, 1 commit and 1 row, and a scan holds every number the dashboard shows to that group",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
