@@ -16583,6 +16583,13 @@
     "6443": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T02:33:07Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Not hard by any line: one new test file, no engine-src/AI/cross-crate/migration/40-file change, so the rest-is-medium rule decides it."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
