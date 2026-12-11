@@ -17894,6 +17894,13 @@
     "6467": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T06:22:39Z",
+        "difficulty": "hard",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Rule 2 (The AI): duos_gate_game in crates/ai/src/duos.rs sets AI search budget, so it is AI search."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
