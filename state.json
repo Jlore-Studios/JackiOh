@@ -43288,6 +43288,10 @@
       "6484": {
         "at": "2026-12-11T07:07:12Z",
         "why": "Confirmed: the awake 200 sets only Cache-Control (apps/edge/src/index.ts:461-462) while the Worker's other own answers call withSecurityHeaders (routing.ts:343), and its 405 (index.ts:460) sends no Allow header. A three-line fix; #6423's CORS work is a separate change in the same file."
+      },
+      "6485": {
+        "at": "2026-12-11T07:07:15Z",
+        "why": "Confirmed: fallback.rs:25 redeclares config.rs:1872's MS_PER_HOUR, quests.rs:279 writes 60 * 60, names/mod.rs:170,178 restate list entries, and stats.rs:3436 has a second PERCENT. A scan of the five config crates finds just those two redeclarations, so the new check starts green and costs later changes little."
       }
     },
     "auto_approved": [
