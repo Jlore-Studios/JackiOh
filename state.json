@@ -12720,7 +12720,7 @@
       "asks": [],
       "audit_tier": "",
       "ci_early": false,
-      "ci_fixed_head": "fd2edf85a2bbb41715ab1e5bd461ef5653021074",
+      "ci_fixed_head": "93825c03bcedcab06ff552c4f0f82d6d400383fe",
       "ci_fixes": 2,
       "ci_on_head": true,
       "ci_reruns": {
