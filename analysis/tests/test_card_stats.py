@@ -8,6 +8,7 @@ The hand-written records are the engine's own R377 test, counted on the fingers.
 
 import json
 import math
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -15,6 +16,7 @@ import pytest
 from helpers import record, seat, write_records
 from jackioh_records import (
     AI_SWEEP_FIELDS,
+    SWEEP_SOURCE_PATH,
     BREAKDOWNS,
     ai_sweep,
     card_stats,
@@ -982,6 +984,74 @@ def test_ai_sweep_reads_the_numbers_off_the_rust(tmp_path):
     empty.write_text("pub const OTHER: u32 = 1;\n", encoding="utf-8")
     with pytest.raises(ValueError, match="no AI_SWEEP"):
         ai_sweep(empty)
+
+
+def _row_key(row: dict) -> tuple[str, str, str]:
+    return (row["card"], row["tier"], row["face"])
+
+
+def test_load_sweep_pass2_holds_flags_half_flags_and_status_to_the_rust_verdict_rows():
+    """R390: the Rust verdict (`sweep_verdict`) over `sweep-verdict.jsonl` is `sweep-verdict.expected.json`, which
+    `r390_sweep_verdict_rows_match_the_analysis_fixture` (crates/ai/tests/ai/shadow_ban.rs) holds to the Rust.
+    Nothing here reads `ai_sweep()`: the rows land on today's bounds, so a comparison changed on one side only,
+    or a threshold retuned on one side only, fails the side left alone."""
+    expected = json.loads((FIXTURES / "sweep-verdict.expected.json").read_text(encoding="utf-8"))
+    table = load_sweep_pass2(FIXTURES / "sweep-verdict.jsonl")
+    rows = [
+        {
+            "card": row.card,
+            "tier": row.tier,
+            "face": row.face,
+            "flags": list(row.flags),
+            "halfFlags": list(row.half_flags),
+            "status": row.status,
+        }
+        for row in table.itertuples()
+    ]
+    assert sorted(rows, key=_row_key) == sorted(expected, key=_row_key)
+    # The rows leave no flag or status unexercised, so a fixture thinned out cannot pass.
+    assert {flag for row in expected for flag in row["flags"]} == {
+        "error",
+        "timeout",
+        "neverPlayed",
+        "selfHarm",
+        "selfKill",
+    }
+    assert {flag for row in expected for flag in row["halfFlags"]} == {"neverPlayed", "selfHarm", "selfKill"}
+    assert {row["status"] for row in expected} == {"banned", "watched", "cleared", "unswept"}
+
+
+def _function_body(text: str, name: str) -> str:
+    """The text of `fn <name>` in a Rust source, up to the closing brace at its own indentation."""
+    found = re.search(rf"^(?:pub )?fn {name}\b.*?^\}}", text, re.DOTALL | re.MULTILINE)
+    if found is None:
+        raise AssertionError(f"sweep.rs has no fn {name}: a rename must be followed here, not skipped")
+    return found[0]
+
+
+# The functions that decide a card's verdict (`sweep_flags` and `half_flags` judge a stats row, `pass2_stats` folds
+# the games, `judge_card` and `face_flags` judge a face, `sweep_verdict` the card), and those among them that read a
+# threshold today. `flag_detail` and `numbers_of` only word the reason, and are left out.
+VERDICT_FUNCTIONS = ("sweep_flags", "half_flags", "pass2_stats", "judge_card", "face_flags", "sweep_verdict")
+VERDICT_FUNCTIONS_READING_A_THRESHOLD = ("sweep_flags", "half_flags", "judge_card")
+# Read only by `sweep_flags` for pass 1's strength: `judge_card` hands it `eval_delta_count` 0, so no pass-2
+# verdict reads it and the loader, which judges pass 2 alone, has no use for it.
+PASS_1_ONLY_THRESHOLDS = frozenset({"min_harm_plays"})
+
+
+def test_ai_sweep_fields_cover_every_threshold_the_pass_2_verdict_reads():
+    """Every `AI_SWEEP.<name>` the verdict code reads (R390) is in `AI_SWEEP_FIELDS`, bar the pass-1-only ones, and
+    `AI_SWEEP_FIELDS` holds nothing else, so a threshold added to any verdict function fails here."""
+    text = SWEEP_SOURCE_PATH.read_text(encoding="utf-8")
+    read = set()
+    for name in VERDICT_FUNCTIONS:
+        found = re.findall(r"\bAI_SWEEP\.(\w+)", _function_body(text, name))
+        if name in VERDICT_FUNCTIONS_READING_A_THRESHOLD:
+            assert found, f"fn {name} reads no AI_SWEEP threshold: the scan no longer finds them"
+        read.update(found)
+    # The exclusion is still read, so it cannot go stale and shield a later threshold of that name.
+    assert PASS_1_ONLY_THRESHOLDS <= read
+    assert read - PASS_1_ONLY_THRESHOLDS == set(AI_SWEEP_FIELDS)
 
 
 def test_load_generations_reads_the_fixture_repository_oldest_first():

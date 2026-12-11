@@ -26,6 +26,8 @@
 //!    calls `register_all();` on the line above a `scenario(` (#2930);
 //!  - Preview (R1420, #2257): every `preview_sets(&[…])` under `crates/` names a set `SHIPPED_SETS`
 //!    does not list;
+//!  - Held-guard (R1857000): no `#[test]` under `crates/` returns from an `if set_ships(…)`
+//!    branch naming a set `SHIPPED_SETS` lists;
 //!  - Briefs (#6054): a set brief under `docs/` whose sets `SHIPPED_SETS` lists says neither "proposal" nor
 //!    "plan of record" in its first ten lines, and every brief there is in `SET_BRIEFS`.
 //!  - Dungeon (DR14 B33, #2709): `spec/15-dungeon-run.md`'s and `spec/16-infinite-assault.md`'s tables
@@ -1690,6 +1692,105 @@ mod tests {
     assert_eq!(
         unread_constants(config, &readers),
         ["ONLY_IN_A_COMMENT", "SHORT", "ONLY_IN_TESTS"]
+    );
+}
+
+/// #6485 (CLAUDE.md rule 9): a module's `const` declarations that reuse a name its crate's
+/// `config.rs` declares, as (name, 1-based line). Only declarations trip: `use` imports name
+/// constants without declaring them, and a longer name only holding one (`TRUE_CRAFT_POINTS_PERCENT`
+/// beside `PERCENT`) is no copy. `const _` compile-time assertions are not declarations.
+fn redeclared_config_constants(config: &str, module: &str) -> Vec<(String, usize)> {
+    let is_ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    let declared: BTreeSet<String> = config_constants(config).into_iter().collect();
+    let mut found = Vec::new();
+    for (at, line) in without_line_comments(module).lines().enumerate() {
+        let mut rest = line;
+        while let Some(pos) = rest.find("const") {
+            let (before, after) = rest.split_at(pos);
+            rest = &after["const".len()..];
+            if before.chars().next_back().is_some_and(is_ident) || !rest.starts_with(|c: char| !is_ident(c)) {
+                continue;
+            }
+            let name: String = rest.trim_start().chars().take_while(|c| is_ident(*c)).collect();
+            if !name.is_empty() && name != "_" && declared.contains(&name) {
+                found.push((name, at + 1));
+            }
+        }
+    }
+    found
+}
+
+/// #6485 (CLAUDE.md rule 9): every number lives once, in its crate's settings file, so no file
+/// under `crates/{engine,run,shared,ai,server}/src` but that crate's own `config.rs` declares a
+/// `const` of a name the `config.rs` holds. Test modules count: the rule has no test exemption.
+#[test]
+fn config_no_module_redeclares_a_config_constant() {
+    let root = repo();
+    let mut offenders = Vec::new();
+    for krate in ["engine", "run", "shared", "ai", "server"] {
+        let config_path = format!("crates/{krate}/src/config.rs");
+        let config = fs::read_to_string(root.join(&config_path)).expect("the crate's config.rs");
+        let mut files = Vec::new();
+        rust_sources(&root.join(format!("crates/{krate}/src")), &mut files);
+        for file in files {
+            if file.ends_with("src/config.rs") {
+                continue;
+            }
+            let module = fs::read_to_string(&file).expect("a source file reads");
+            for (name, line) in redeclared_config_constants(&config, &module) {
+                let relative = file
+                    .strip_prefix(&root)
+                    .unwrap_or(&file)
+                    .to_string_lossy()
+                    .into_owned();
+                offenders.push(format!(
+                    "{relative}:{line}: const {name} redeclares {config_path}'s (CLAUDE.md rule 9)"
+                ));
+            }
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "modules redeclaring a constant their crate's config.rs holds: {offenders:?}"
+    );
+}
+
+#[test]
+fn config_the_redeclaration_scan_finds_each_copy() {
+    let config = "pub const MS_PER_HOUR: i64 = 3_600_000;\npub const OTHER: i32 = 1;\n";
+    assert_eq!(
+        redeclared_config_constants(
+            config,
+            "use crate::config::MS_PER_HOUR;\n\nconst MS_PER_HOUR: i64 = 3_600_000;\n",
+        ),
+        [("MS_PER_HOUR".to_string(), 3)]
+    );
+    assert_eq!(
+        redeclared_config_constants(config, "pub(crate) const OTHER: i32 = 2;\n"),
+        [("OTHER".to_string(), 1)]
+    );
+    // An import alone is no declaration; neither are `const _` assertions, `const fn`
+    // items, comments, or longer names only holding one.
+    assert!(
+        redeclared_config_constants(
+            config,
+            "use crate::config::MS_PER_HOUR;\n\
+             const _: () = assert!(MS_PER_HOUR > 0);\n\
+             pub const fn helper() -> i32 { 0 }\n\
+             // const MS_PER_HOUR: i64 = 3_600_000;\n\
+             const MS_PER_HOUR_ADJUSTED: i64 = 1;\n",
+        )
+        .is_empty()
+    );
+    // A `const MS_PER_HOUR` put back in `fallback.rs` fails the scan, naming file and line.
+    let root = repo();
+    let shared = fs::read_to_string(root.join("crates/shared/src/config.rs")).expect("the shared config.rs");
+    let fallback =
+        fs::read_to_string(root.join("crates/shared/src/bots/fallback.rs")).expect("fallback.rs reads");
+    let planted = fallback + "\nconst MS_PER_HOUR: i64 = 3_600_000;\n";
+    assert_eq!(
+        redeclared_config_constants(&shared, &planted),
+        [("MS_PER_HOUR".to_string(), planted.lines().count())]
     );
 }
 
@@ -3986,6 +4087,143 @@ fn preview_no_test_previews_only_sets_that_ship() {
         stale.is_empty(),
         "a preview of sets that all ship opens nothing (R1420): delete it, or keep only the sets `SHIPPED_SETS` does not list: {stale:?}"
     );
+}
+
+/// The 1-based lines of `text` where a `#[test]` returns from an `if set_ships(…)` branch naming
+/// a set `SHIPPED_SETS` lists (R1857000): a held-set test that outlived the hold, the same class
+/// as a `preview_sets(&[…])` of only shipped sets (R1420). An `if !set_ships(…)` guard around a
+/// whole body is another shape and slips past this scan.
+fn early_returns_for_shipped_sets(text: &str) -> Vec<usize> {
+    const GUARD: &str = "if set_ships(";
+    let shipped: Vec<String> = SHIPPED_SETS.iter().map(|set| format!("{set:?}")).collect();
+    let code: Vec<String> = without_line_comments(text)
+        .lines()
+        .map(without_string_contents)
+        .collect();
+    // Whether each line sits in a `#[test]` function, tracked like `module_paths_outside_tests`.
+    let mut test_item: Option<(i32, bool)> = None;
+    let mut lines = Vec::new();
+    for (index, line) in code.iter().enumerate() {
+        let trimmed = line.trim();
+        let Some((depth, opened)) = test_item else {
+            let attribute = trimmed
+                .strip_prefix("#[")
+                .and_then(|rest| rest.strip_suffix("]"))
+                .map(|inner| inner.split(['(', '=']).next().unwrap_or("").trim());
+            if attribute.is_some_and(|path| path == "test" || path.ends_with("::test")) {
+                test_item = Some((0, false));
+            }
+            continue;
+        };
+        let depth = depth
+            + line
+                .chars()
+                .map(|c| match c {
+                    '{' => 1,
+                    '}' => -1,
+                    _ => 0,
+                })
+                .sum::<i32>();
+        let opened = opened || line.contains('{');
+        if opened && let Some(found) = line.find(GUARD) {
+            let call = line[found + GUARD.len()..].split(')').next().unwrap_or("");
+            let name = call.rsplit("::").next().unwrap_or("").trim();
+            if shipped.iter().any(|set| set == name) {
+                let mut statement = String::new();
+                let mut nested = 0_i32;
+                let mut started = false;
+                for statement_line in code.iter().skip(index) {
+                    nested += statement_line
+                        .chars()
+                        .map(|c| match c {
+                            '{' => 1,
+                            '}' => -1,
+                            _ => 0,
+                        })
+                        .sum::<i32>();
+                    started = started || statement_line.contains('{');
+                    statement.push_str(statement_line);
+                    statement.push('\n');
+                    if started && nested <= 0 {
+                        break;
+                    }
+                }
+                let returns = statement
+                    .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+                    .any(|word| word == "return");
+                if returns {
+                    lines.push(index + 1);
+                }
+            }
+        }
+        test_item = if opened && depth <= 0 {
+            None
+        } else {
+            Some((depth, opened))
+        };
+    }
+    lines
+}
+
+#[test]
+fn held_no_test_returns_early_for_a_set_that_ships() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join("crates"), &mut files);
+    let mut guards = 0;
+    let mut stale = Vec::new();
+    for file in files {
+        let relative = fold(file.strip_prefix(&root).unwrap_or(&file)).unwrap_or_default();
+        if relative == "crates/tools/tests/acceptance.rs" {
+            continue;
+        }
+        let text = fs::read_to_string(&file).unwrap_or_default();
+        guards += text.matches("if set_ships(").count();
+        for line in early_returns_for_shipped_sets(&text) {
+            stale.push(format!("{relative}:{line}"));
+        }
+    }
+    assert!(guards > 0, "the scan found no `if set_ships(…)` under crates/");
+    assert!(
+        stale.is_empty(),
+        "a held-set test returns now that its set ships (R1857000): drop the early return and hold the shipped set to its counts, as R1178000's test does: {stale:?}"
+    );
+}
+
+#[test]
+fn held_the_scan_flags_an_early_return_and_passes_a_guarded_assert() {
+    // The Stinkyscape test's early return before its release (#2178).
+    let early = "#[test]
+fn r1857000_holds_the_stinkyscape_set_to_its_shape_alone_until_it_ships() {
+    if set_ships(SetName::Stinkyscape) {
+        return;
+    }
+    assert!(true);
+}
+";
+    assert_eq!(early_returns_for_shipped_sets(early), [3]);
+    // `patches.rs` asserts in both branches instead of returning.
+    let guarded = "#[test]
+fn r1857000_a_patch_reads_the_catalog_without_the_stinkyscape_set_until_it_ships() {
+    let view = crate::patches::shipped_text(&held).unwrap();
+    if set_ships(SetName::Stinkyscape) {
+        assert_eq!(view, held);
+    } else {
+        assert_eq!(view, json(&catalog));
+    }
+}
+";
+    assert_eq!(early_returns_for_shipped_sets(guarded), Vec::<usize>::new());
+    // A set `SHIPPED_SETS` does not list may still guard.
+    let unshipped = "#[test]
+fn r4577000_infinite_assault_opens_as_a_single_player_set() {
+    if set_ships(SetName::InfiniteAssault) {
+        return;
+    }
+    assert!(true);
+}
+";
+    assert_eq!(early_returns_for_shipped_sets(unshipped), Vec::<usize>::new());
 }
 
 /// #6054: each set brief under `docs/` and the sets it was the plan of; none for a set the catalog does

@@ -41,6 +41,8 @@ pub const BOTTOM_A: &str = "e8-bottom-a";
 pub const BOTTOM_B: &str = "e8-bottom-b";
 /// Animosity: (2) Spell, 2 to the enemy hero, cast from the deck at 5 exiled.
 pub const ANIMOSITY_FX: &str = "e8-animosity";
+/// Deck-cast loop: (2) Spell, cast from the deck at 5 exiled, reshuffling a copy of itself.
+pub const DECK_LOOP: &str = "e8-loop";
 /// The owner's exile size at which Animosity casts itself.
 pub const EXILE_TO_CAST: i32 = 5;
 /// (1) Spell exiling a random card of its owner's graveyard.
@@ -204,6 +206,22 @@ fn animosity() -> Script {
     }
 }
 
+/// Gated like Animosity; its Cry re-arms the next cast, so only `DECK_CAST_ACTION_CAP` ends the loop.
+fn deck_cast_loop() -> Script {
+    Script {
+        cry: Some(hook(|_ctx| {
+            vec![effects::shuffle_into(json_as(json!({
+                "defId": DECK_LOOP,
+                "count": 1,
+            })))]
+        })),
+        cast_from_deck_when: Some(read_hook(|args| {
+            args.state.players[args.self_.owner].exile.len() as i32 >= EXILE_TO_CAST
+        })),
+        ..Script::default()
+    }
+}
+
 fn exiler() -> Script {
     Script {
         cry: Some(hook(|_ctx| {
@@ -262,6 +280,7 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
     all.insert(SMOOTHIE.to_string(), both(smoothie()));
     all.insert(FERMENTED.to_string(), both(fermented()));
     all.insert(ANIMOSITY_FX.to_string(), both(animosity()));
+    all.insert(DECK_LOOP.to_string(), both(deck_cast_loop()));
     all.insert(EXILER.to_string(), both(exiler()));
     all.insert(TWICE.to_string(), both(twice()));
     all.insert(GROUND_TRUTH.to_string(), both(ground_truth()));
@@ -307,6 +326,7 @@ pub fn defs() -> Vec<CardDef> {
         spell(35595, BOLT, "Shadiris Visions", json!([]), 1),
         unit(35596, TWICE, "Shadiris", 1, 6, 26),
         unit(35597, GROUND_TRUTH, "Ground Truth", 1, 1, 1),
+        spell(35598, DECK_LOOP, "Deck Loop", json!([]), 2),
     ]
 }
 

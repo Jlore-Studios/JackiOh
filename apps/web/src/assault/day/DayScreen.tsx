@@ -130,7 +130,11 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
                       t("{rarity}: {count}", { rarity: t(rarity), count: String(strength.rarities[index] ?? 0) }),
                     ).join(t(" · "))}
                   </p>
-                  <p>{t("{count} boosts", { count: String(strength.upgrades.length) })}</p>
+                  <p>
+                    {strength.upgrades.length === 1
+                      ? t("{count} boost", { count: String(strength.upgrades.length) })
+                      : t("{count} boosts", { count: String(strength.upgrades.length) })}
+                  </p>
                 </div>
               )}
             </section>
@@ -168,11 +172,17 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
             <ol className="assault-history">
               {history.map((past) => (
                 <li key={past.date}>
-                  {t("{date} · Best level {best} · {attempts} attempts", {
-                    date: past.date,
-                    best: String(past.best),
-                    attempts: String(past.attempts),
-                  })}
+                  {past.attempts === 1
+                    ? t("{date} · Best level {best} · {attempts} attempt", {
+                      date: past.date,
+                      best: String(past.best),
+                      attempts: String(past.attempts),
+                    })
+                    : t("{date} · Best level {best} · {attempts} attempts", {
+                      date: past.date,
+                      best: String(past.best),
+                      attempts: String(past.attempts),
+                    })}
                 </li>
               ))}
             </ol>

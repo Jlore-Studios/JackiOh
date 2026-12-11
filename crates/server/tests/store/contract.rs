@@ -2743,6 +2743,118 @@ mod player_stats {
         assert_eq!(profile_ids(&after_unban), vec![json!(p1.id), json!(p2.id)]);
     }
 
+    /// #6466: Postgres matches by an escaped `like` (0112's trigram index), the fake by `contains`, so each
+    /// term pins the same rows in the same order on both: no term, a common prefix and its page, a rare
+    /// substring, a tagged name, one character, the wildcards `%` and `_` taken literally, a trailing
+    /// `\`, and a private row and a banned account left out; and a search continued by cursor.
+    async fn r1436_a_search_matches_the_same_rows_in_order_on_both_stores(harness: &StoreHarness) {
+        let [max, max_tagged, maxine, zo_qa, zoxqa, quokka, private, banned] = active_profiles(harness).await;
+        let now = harness.now();
+        let mut tags = Vec::new();
+        for (profile, name) in [
+            (&max, "Max"),
+            (&max_tagged, "Max"),
+            (&maxine, "Maxine"),
+            (&zo_qa, "Zo_Qa"),
+            (&zoxqa, "Zoxqa"),
+            (&quokka, "Quokkasaurus"),
+            (&private, "Maxwell"),
+            (&banned, "Maximal"),
+        ] {
+            let key = username_key(name);
+            let tag = q!(harness, profiles_username_tag_for(&profile.id, &key));
+            let claim = UsernameClaim {
+                profile_id: profile.id.clone(),
+                base: name.to_string(),
+                key,
+                expected_tag: tag,
+                at: now,
+                cooldown_ms: USERNAME_CHANGE_COOLDOWN_MS,
+            };
+            q!(harness, profiles_claim_username(&claim));
+            tags.push(tag);
+        }
+        assert_eq!(tags[0], None, "{}: the first Max is bare", harness.name);
+        let tag = must(tags[1], "the second Max's tag");
+
+        // Most games first, then the latest update (the two Maxes tie on games), then the id.
+        for (profile, games, private_row, at) in [
+            (&max, 90, false, now),
+            (&max_tagged, 90, false, now + 100),
+            (&maxine, 70, false, now),
+            (&zo_qa, 60, false, now),
+            (&zoxqa, 50, false, now),
+            (&quokka, 40, false, now),
+            (&private, 200, true, now),
+            (&banned, 150, false, now),
+        ] {
+            let stats = bag(json!({ "games": games, "wins": 0, "losses": games, "draws": 0 }));
+            q!(harness, player_stats_put(&profile.id, &stats, private_row, at));
+        }
+        q!(harness, profiles_set_status(&banned.id, status("banned")));
+
+        let ids = |profiles: &[&Profile]| -> Vec<String> { profiles.iter().map(|p| p.id.clone()).collect() };
+        let tagged_term = format!("Max#{tag}");
+        let cases: Vec<(Option<&str>, i64, i64, Vec<String>)> = vec![
+            (None, 10, 0, ids(&[&max_tagged, &max, &maxine, &zo_qa, &zoxqa, &quokka])),
+            (Some("   "), 10, 0, ids(&[&max_tagged, &max, &maxine, &zo_qa, &zoxqa, &quokka])),
+            (Some("max"), 10, 0, ids(&[&max_tagged, &max, &maxine])),
+            (Some("max"), 2, 1, ids(&[&max, &maxine])),
+            (Some("kkasa"), 10, 0, ids(&[&quokka])),
+            (Some(tagged_term.as_str()), 10, 0, ids(&[&max_tagged])),
+            (Some("q"), 10, 0, ids(&[&zo_qa, &zoxqa, &quokka])),
+            (Some("o_q"), 10, 0, ids(&[&zo_qa])),
+            (Some("%"), 10, 0, Vec::new()),
+            (Some("max\\"), 10, 0, Vec::new()),
+            (Some("\\"), 10, 0, Vec::new()),
+            (Some("wel"), 10, 0, Vec::new()),
+            (Some("imal"), 10, 0, Vec::new()),
+        ];
+        for (search, limit, offset, expected) in cases {
+            let found: Vec<String> = q!(
+                harness,
+                player_stats_list_public(&list_options(
+                    json!({ "search": search, "limit": limit, "offset": offset })
+                ))
+            )
+            .iter()
+            .map(|row| j(row)["profileId"].as_str().expect("a profile id").to_string())
+            .collect();
+            assert_eq!(
+                found, expected,
+                "{}: search {search:?}, limit {limit}, offset {offset}",
+                harness.name
+            );
+        }
+
+        // R6388000: a search continues by cursor, as its offset page does: after the second Max comes
+        // Maxine, then nothing; `o_q` after Zo_Qa still takes no `_` as a wildcard.
+        for (search, first_page, after_it) in
+            [("max", ids(&[&max_tagged, &max]), ids(&[&maxine])), ("o_q", ids(&[&zo_qa]), Vec::new())]
+        {
+            let first: Vec<Value> = q!(
+                harness,
+                player_stats_list_public(&list_options(json!({ "search": search, "limit": 2, "offset": 0 })))
+            )
+            .iter()
+            .map(j)
+            .collect();
+            assert_eq!(ids_of(&first), first_page, "{}: search {search:?}, first page", harness.name);
+            let edge = first.last().expect("a first page");
+            let before = json!({ "games": edge["games"], "updatedAt": edge["updatedAt"], "profileId": edge["profileId"] });
+            let next: Vec<Value> = q!(
+                harness,
+                player_stats_list_public(&list_options(
+                    json!({ "search": search, "limit": 2, "offset": 0, "before": before })
+                ))
+            )
+            .iter()
+            .map(j)
+            .collect();
+            assert_eq!(ids_of(&next), after_it, "{}: search {search:?} after its cursor", harness.name);
+        }
+    }
+
     fn ids_of(rows: &[Value]) -> Vec<String> {
         rows.iter().map(|row| row["profileId"].as_str().expect("a profile id").to_string()).collect()
     }
@@ -2877,6 +2989,7 @@ mod player_stats {
         r654_holds_no_row_before_the_first_write_and_put_creates_or_updates_a_row,
         r654_list_public_excludes_private_players_respects_search_and_sorts_by_games_descending,
         r3911000_list_public_excludes_banned_profile_and_restores_on_unban,
+        r1436_a_search_matches_the_same_rows_in_order_on_both_stores,
         r6388000_paging_by_before_returns_each_public_profile_once_when_stats_move_between_reads,
         r6388000_a_banned_or_private_profile_is_listed_under_neither_mode,
     );

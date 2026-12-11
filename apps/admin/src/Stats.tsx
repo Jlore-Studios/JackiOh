@@ -3,7 +3,9 @@
 
 import { useCallback, useId, useState, type ReactElement } from "react";
 
+import { messageOf } from "./api.ts";
 import { Chart } from "./Chart.tsx";
+import { count, plural } from "./count.ts";
 import { useRead, when, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 import type { DailyFigures, DailyRow, Spread } from "./types.ts";
@@ -18,7 +20,7 @@ type Group = { id: string; title: string; columns: Column[]; bar: number; line: 
 
 const NONE = "—";
 
-const shownFigure = (value: Figure): string => (value === null || value === undefined ? NONE : String(value));
+const shownFigure = (value: Figure): string => (value === null || value === undefined ? NONE : count(value));
 
 /** The keys of a map figure across the rows, so every row has the same columns. */
 function keysOf(rows: DailyRow[], map: (figures: DailyFigures) => Record<string, number> | undefined): string[] {
@@ -30,7 +32,7 @@ function keysOf(rows: DailyRow[], map: (figures: DailyFigures) => Record<string,
 function spreadColumns(label: string, unit: string, pick: (figures: DailyFigures) => Spread | undefined, rows: DailyRow[]): Column[] {
   const percents = rows.find((row) => row.figures.times !== undefined)?.figures.times?.percents;
   const at = (part: string, percent: number | undefined): string =>
-    percent === undefined ? `${label} ${part}` : `${label} p${String(percent)}`;
+    percent === undefined ? `${label} ${part}` : `${label} p${count(percent)}`;
   return [
     { label: `${label} count`, value: (figures) => pick(figures)?.count },
     { label: `${at("median", percents?.median)} (${unit})`, value: (figures) => pick(figures)?.median },
@@ -40,9 +42,11 @@ function spreadColumns(label: string, unit: string, pick: (figures: DailyFigures
 
 function groupsOf(rows: DailyRow[]): Group[] {
   const cohorts = rows.reduce((most, row) => Math.max(most, row.figures.players?.cohorts.length ?? 0), 0);
-  const cohortDays = (at: number): string => {
-    const days = rows.map((row) => row.figures.players?.cohorts[at]?.days).find((value) => value !== undefined);
-    return days === undefined ? NONE : String(days);
+  const cohortDayCount = (at: number): number | undefined =>
+    rows.map((row) => row.figures.players?.cohorts[at]?.days).find((value) => value !== undefined);
+  const cohortHeading = (at: number): string => {
+    const days = cohortDayCount(at);
+    return days === undefined ? `Joined ${NONE} days before: played` : `Joined ${count(days)} ${plural(days, "day", "days")} before: played`;
   };
   const modes = keysOf(rows, (figures) => figures.games?.byMode);
   const outcomes = keysOf(rows, (figures) => figures.practice?.byOutcome);
@@ -74,11 +78,11 @@ function groupsOf(rows: DailyRow[]): Group[] {
         { label: "Active", value: (f) => f.players?.active },
         { label: "New", value: (f) => f.players?.new },
         ...Array.from({ length: cohorts }, (_, at) => ({
-          label: `Joined ${cohortDays(at)} days before: played`,
+          label: cohortHeading(at),
           value: (f: DailyFigures) => f.players?.cohorts[at]?.played,
           text: (f: DailyFigures) => {
             const cohort = f.players?.cohorts[at];
-            return cohort === undefined ? NONE : `${String(cohort.played)} of ${String(cohort.created)}`;
+            return cohort === undefined ? NONE : `${count(cohort.played)} of ${count(cohort.created)}`;
           },
         })),
       ],
@@ -177,15 +181,29 @@ function GroupView({ group, rows }: { group: Group; rows: DailyRow[] }): ReactEl
   );
 }
 
+/** The read of one range: its rows, or why it failed. */
+type Settled = { days: number | undefined; rows: DailyRow[] | null; error: string | null };
+
 export function Stats({ api, revision, working, run }: SectionProps): ReactElement {
   const ids = useId();
   const [days, setDays] = useState<number | undefined>(ADMIN_DAILY_RANGES_DAYS[0]);
   const [day, setDay] = useState("");
+  // The loader keeps the range it asked for, and a failure too: `useRead` keeps the last answer through the
+  // next read and past a failure, so what it holds is another range's until this one's settles.
   const read = useRead(
-    useCallback(() => api.statsDaily(days), [api, days]),
+    useCallback(
+      async (): Promise<Settled> =>
+        api.statsDaily(days).then(
+          (answer) => ({ days, rows: answer.rows, error: null }),
+          (cause: unknown) => ({ days, rows: null, error: messageOf(cause) }),
+        ),
+      [api, days],
+    ),
     revision,
   );
-  const rows = read.value?.rows ?? null;
+  const settled = read.value !== null && read.value.days === days ? read.value : null;
+  const rows = settled?.rows ?? null;
+  const error = settled?.error ?? null;
 
   return (
     <section data-testid={testids.stats} aria-labelledby={`${ids}-heading`}>
@@ -205,17 +223,19 @@ export function Stats({ api, revision, working, run }: SectionProps): ReactEleme
               setDays(range);
             }}
           >
-            {`${String(range)} days`}
+            {`${count(range)} days`}
           </button>
         ))}
       </div>
-      {read.error === null ? null : (
+      {error === null ? null : (
         <p className="error" data-testid={testids.loadError}>
-          {read.error}
+          {error}
         </p>
       )}
       {rows === null ? (
-        <p>…</p>
+        error === null ? (
+          <p>…</p>
+        ) : null
       ) : rows.length === 0 ? (
         <p data-testid={testids.statsEmpty}>No day in this range has been built yet.</p>
       ) : (

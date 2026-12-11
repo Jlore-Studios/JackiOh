@@ -28,7 +28,8 @@ Every AI number is a named constant (CLAUDE.md rule 9): `AI_BUDGET`, `AI_GATE_BU
 and `AI_ACTIVATION_PROBE_NODES`, `AI_WRAP_UP_SHARE`, `AI_WON_SCORE_SHARE` and `AI_FINALIST_RESERVE_DIVISOR` in `src/config.rs`, and
 the deck, gate, sweep and development-run numbers in their modules (`AI_DECK` in `deck.rs`, `AI_GATE` in `gate.rs`,
 `AI_SWEEP` in `sweep.rs`, `AI_DEV_RUN` in `dev_run.rs`), with the Duos gate's `DUOS_GATE_GAMES_SMOKE`,
-`DUOS_GATE_WIN_FLOOR` and `DUOS_GATE_GREEDY_WIN_FLOOR` in `src/config.rs`. The tiers are the engine's (`AI_DIFFICULTY`, `AI_TUTORIAL`
+`DUOS_GATE_WIN_FLOOR` and `DUOS_GATE_GREEDY_WIN_FLOOR` in `src/config.rs`, beside the Duos AI seats' `DUOS_AI_BUDGET`
+(R2575000, which the server re-exports) and the Duos gate's `DUOS_GATE_BUDGET`, the same budget (R6467000). The tiers are the engine's (`AI_DIFFICULTY`, `AI_TUTORIAL`
 and Duos's `duos_ai_team` in `crates/engine/src/config.rs`).
 
 ## `decide` reads only `redact`
@@ -564,8 +565,9 @@ its order keeps an answer from being tried.
 Every simulated step goes through `reduce_unpiloted`, which leaves a turn the autopilot owes
 (Cognitive Offloading, R1183002) owed instead of playing it by §10.7's scorer inside the step: a line
 that hands a turn over is scored where that turn begins (#1337).
-`AI_BUDGET` is what the browser plays with; `AI_GATE_BUDGET`, the gates' and the sweep's, is the
-same budget, so both measure the AI that ships. The same state, seed and budget always give the
+`AI_BUDGET` is what the browser plays with; `AI_GATE_BUDGET`, the 1v1 gates' and the sweep's, is the
+same budget, so both measure the AI that ships. The Duos gate plays its AI team at `DUOS_GATE_BUDGET`,
+which is `DUOS_AI_BUDGET`, the budget the server deals every AI-played Duos seat (R6467000). The same state, seed and budget always give the
 same `Decision`. The browser's wall-clock cap arrives as `should_stop` (the WASM binding's deadline),
 which ends the search early with the best line found. R3498000: every host with a clock also passes
 `wrap_up`, fired at `AI_WRAP_UP_SHARE` of its limit (`wrap_up_after_ms`), which stops the beam's slice
@@ -781,7 +783,7 @@ pub fn duos_decision(state: &DuosState, seat: DuosSeat, options: &mut AiOptions)
 pub fn duos_passes(state: &DuosState, seat: DuosSeat) -> Vec<String>;
 pub fn duos_pool_loss(state: &DuosState, seat: DuosSeat) -> i32;   // R4188000
 pub fn duos_gate_game(n: usize, series: &str, opponent: DuosOpponent) -> DuosGateGame;
-pub fn duos_gate_report(opponent: DuosOpponent, played: &[DuosGateGame]) -> DuosGateReport;   // { opponent, games, wins, draws, rejected, fallbacks, sim_panics }
+pub fn duos_gate_report(opponent: DuosOpponent, played: &[DuosGateGame]) -> DuosGateReport;   // { opponent, games, wins, draws, rejected, fallbacks, sim_panics, replay_errors }
 pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> Option<DuosActionBody>;
 ```
 
@@ -835,13 +837,16 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
   Hard free passing and a `DUOS_POOL_HEALTH_HARD` pool) and `AI_DIFFICULTY` for each AI seat's
   handicap, which the caller sets in `DuosCreateOptions`; nothing here reads a difficulty. The AI
   never concedes (R188), so it neither offers nor confirms a team's concede.
-- `duos_gate_game` plays game n of the Easy AI team against one `DuosOpponent`: a team on §10.7's random policy
+- `duos_gate_game` plays game n of the Easy AI team, at `DUOS_GATE_BUDGET` (R6467000), against one `DuosOpponent`: a team on §10.7's random policy
   (seeds `${series}:${n}`) or a team on the 1v1 gates' greedy baseline (#1760): `duos_greedy_action`
   plays each seat's own duel with `greedy_action`, never passes, and draws only on its seat's stream
   (seeds `${series}:greedy:${n}`). A matchup passes at its opponent's floor, `DUOS_GATE_WIN_FLOOR`
   (0.8) against random and `DUOS_GATE_GREEDY_WIN_FLOOR` (0.7) against greedy, of
   `DUOS_GATE_GAMES_SMOKE` (20) games with no action of either team refused, no AI action off a
-  fallback path and no panic an AI seat's search caught (`cargo jackioh gate --duos` plays both);
+  fallback path, no panic an AI seat's search caught and no game that fails to replay (`cargo jackioh gate --duos` plays both).
+  Each game logs the actions `duos_reduce` accepted (a refused one's random replacement, not the refused one) and folds
+  the log once with `duos_fold` after it ends: a refusal in the fold, or an end hash (`duos_hash`) that is not the live
+  state's, counts in `replay_errors` (the fold's hash is `replay_hash`);
   `duos_gate_game_with` plays a game at another budget or with a stand-in decider (`DuosGateDecider`)
   for the AI team, which the tests use to show the gate catching a weakened pass.
 - Each `DuosGateGame` also keeps the AI team's decisions as `decisions` (R6382000), one `DuosDecisionRow` per

@@ -11,7 +11,7 @@ use crate::catalog::RULE_MADE_DEF_IDS;
 use crate::config::{
     ADJUSTED_FIELD_MIN_CARDS, ADJUSTED_FIELD_SPREAD_FLOOR, ADJUSTED_WIN_RATE_CENTER,
     ADJUSTED_WIN_RATE_PRIOR_SPREAD, CO_PLAYED_KEPT, COIN_DEF_ID, NORMAL_TIER_A_FROM, NORMAL_TIER_BAND_HIGH,
-    NORMAL_TIER_BAND_LOW, NORMAL_TIER_C_FROM, RADIANT_TIER_A_FROM, RADIANT_TIER_BAND_HIGH,
+    NORMAL_TIER_BAND_LOW, NORMAL_TIER_C_FROM, PERCENT, RADIANT_TIER_A_FROM, RADIANT_TIER_BAND_HIGH,
     RADIANT_TIER_BAND_LOW, RADIANT_TIER_C_FROM, ROLL_COIN_SIDES, ROLL_EXPECTED_SCALE, STATS_INTERVAL_Z,
     STATS_SHARE_PRECISION, TIER_A_FROM, TIER_BAND_HIGH, TIER_BAND_LOW, TIER_C_FROM, VARIANT_X_GROUP_FROM,
 };
@@ -3433,7 +3433,6 @@ pub fn game_report(records: &[GameRecord], filter: &CardStatsFilter) -> GameRepo
 
 /// Decimal places of a printed rate or delta ("52.1%", "+8.2"); presentation only.
 const DECIMALS: usize = 1;
-const PERCENT: f64 = 100.0;
 /// Printed for a breakdown with no games or a delta it cannot compute.
 const NO_FIGURE: &str = "—";
 /// Digits `to_fixed` reads past the rounding place of a double's exact expansion, beyond any near-tie.
@@ -3555,7 +3554,7 @@ fn to_fixed(x: f64, digits: usize) -> String {
 fn percent(rate: Option<f64>) -> String {
     rate.map_or_else(
         || NO_FIGURE.to_string(),
-        |rate| format!("{}%", to_fixed(rate * PERCENT, DECIMALS)),
+        |rate| format!("{}%", to_fixed(rate * f64::from(PERCENT), DECIMALS)),
     )
 }
 
@@ -3569,7 +3568,7 @@ pub fn format_delta(delta: Option<f64>) -> String {
     let Some(delta) = delta else {
         return NO_FIGURE.to_string();
     };
-    let points = to_fixed(delta * PERCENT, DECIMALS);
+    let points = to_fixed(delta * f64::from(PERCENT), DECIMALS);
     if delta > 0.0 { format!("+{points}") } else { points }
 }
 

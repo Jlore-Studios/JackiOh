@@ -90,6 +90,15 @@
 //! The summary's `starts:` line and `--json`'s `starts` count these games as `run`; a failure's report
 //! and `--json` print the handicaps and marks, which `--from N --seeds 1` deals again from the seed alone
 //! and a corpus record pins literally.
+//! # Formats (R6369000)
+//!
+//! On `FORMAT_SHARE` of the gate's seeds the game is set up in a format, drawn uniformly from `Format::ALL`
+//! on the seed's own `format-` stream, so no other stream moves and the handicapped, Radiant, Duos, golden
+//! and perf games stay as they were. Its decks are dealt from the format's slice of `FUZZ_POOL` (and
+//! `--cards` still forces its own cards), and its generated cards prefer the format. The summary's
+//! `formats:` line and `--json`'s `formats` count the games by format (`all` for none); a failure's report
+//! prints the `format` a corpus record pins.
+//!
 //! # The endings channel (#1572)
 //!
 //! The policy never concedes, offers or answers a draw, or emotes (R84), and `timeout`,
@@ -165,11 +174,11 @@ use jackioh_engine::testkit::{
 use jackioh_engine::{
     AI_DIFFICULTY, AI_PLAYOUT_STEP_CAP, Action, ActionBody, BACKROW_ZONES, CardDef, CardInstance, CardType,
     CreateGameOptions, DECK_SIZE, DeckMark, Difficulty, DuosActionBody, DuosDecks, DuosEvent, DuosSeat,
-    DuosState, EARLIER_DECK_SIZE, FoldArgs, GameEvent, GameState, HUMAN_HANDICAP, Handicap, KeywordKind,
-    LastBoardEntry, LastBoardInput, PLAYER_IDS, PerPlayerOpt, Phase, PlayerId, ReduceResult, Rng, SetName,
-    SetupKind, TURN_CAP_PLAYER_TURNS, UNIT_ZONES, begin_game, create_game, create_recorded_game,
-    find_instance, fold, has_standing_draw_offer, hash_state, legal_actions, made_by_a_rule, mulligan_owed,
-    opponent_of, reduce, seat_to_act, subsystems, validate_setup,
+    DuosState, EARLIER_DECK_SIZE, FoldArgs, Format, GameEvent, GameState, HUMAN_HANDICAP, Handicap,
+    KeywordKind, LastBoardEntry, LastBoardInput, PLAYER_IDS, PerPlayerOpt, Phase, PlayerId, ReduceResult,
+    Rng, SetName, SetupKind, TURN_CAP_PLAYER_TURNS, UNIT_ZONES, begin_game, create_game,
+    create_recorded_game, find_instance, fold, has_standing_draw_offer, hash_state, legal_actions,
+    made_by_a_rule, mulligan_owed, opponent_of, reduce, seat_to_act, subsystems, validate_setup,
 };
 use jackioh_run::config::{RUN_ARTIFACT_LEVEL_MAX, RUN_DECK_MAX, RUN_STARTER_SIZE, RUN_TIERS};
 use rayon::prelude::*;
@@ -1086,6 +1095,13 @@ pub const START_STATE_SHARE: f64 = 0.5;
 /// `run-start-` stream before the `start-` draw, so no other seed moves.
 pub const RUN_START_SHARE: f64 = 0.15;
 
+/// R6369000: the share of the gate's seeds played in a format, one of `Format::ALL` drawn uniformly, from each
+/// seed's own `format-` stream, so no other stream moves; a strawman.
+pub const FORMAT_SHARE: f64 = 0.2;
+
+/// The name the summary and `--json` count a game with no format by.
+const NO_FORMAT: &str = "all";
+
 /// The fewest cards a run-start deck holds: a run's starting deck (`RUN_STARTER_SIZE`, DR3).
 const RUN_START_DECK_MIN: i32 = RUN_STARTER_SIZE as i32;
 
@@ -1575,11 +1591,16 @@ struct GameSetup {
     recorded: bool,
     /// How many leading deck indices of a `Run` start are pinned Radiant: the forced cards.
     radiant: usize,
+    /// R6369000: the format the game is set up in, if any.
+    format: Option<Format>,
 }
 
 impl GameSetup {
     fn gate(seed: u32) -> GameSetup {
-        GameSetup::plain(seed).with_drawn_start().with_drawn_endings()
+        GameSetup::plain(seed)
+            .with_drawn_start()
+            .with_drawn_endings()
+            .with_drawn_format()
     }
 
     fn plain(seed: u32) -> GameSetup {
@@ -1590,6 +1611,7 @@ impl GameSetup {
             endings: false,
             recorded: false,
             radiant: 0,
+            format: None,
         }
     }
 
@@ -1611,6 +1633,7 @@ impl GameSetup {
             endings: false,
             recorded: false,
             radiant: 0,
+            format: None,
         }
         .with_drawn_start()
         .with_drawn_endings()
@@ -1632,6 +1655,29 @@ impl GameSetup {
             StartKind::Plain
         };
         GameSetup { start, ..self }
+    }
+
+    /// R6369000: `self` in a format on `FORMAT_SHARE` of seeds, one of `Format::ALL`, from the `format-` stream.
+    fn with_drawn_format(self) -> GameSetup {
+        let mut rng = Rng::new(&self.stream("format-"), 0);
+        let format = if rng.chance(FORMAT_SHARE) {
+            rng.pick(Format::ALL).copied()
+        } else {
+            None
+        };
+        GameSetup { format, ..self }
+    }
+
+    /// R6369000: what the decks are dealt from: `FUZZ_POOL`, or its cards of the format's sets, same order.
+    fn deck_pool(&self) -> Vec<String> {
+        let Some(format) = self.format else {
+            return FUZZ_POOL.clone();
+        };
+        FUZZ_POOL
+            .iter()
+            .filter(|id| CATALOG.get(id.as_str()).is_some_and(|def| format.holds(def.set)))
+            .cloned()
+            .collect()
     }
 
     /// `self` taking the endings channel on `ENDINGS_SHARE` of seeds, from the `endings-` stream.
@@ -1664,12 +1710,13 @@ impl GameSetup {
             let mut rng = Rng::new(&self.stream("run-start-decks-"), 0);
             let first = run_deck_size(&mut rng, forced);
             let second = run_deck_size(&mut rng, forced);
-            let mut shuffled = rng.shuffle(FUZZ_POOL.as_slice()).into_iter();
+            let mut shuffled = rng.shuffle(self.deck_pool().as_slice()).into_iter();
             let p1 = deal_deck(&mut shuffled, first);
             return (p1, deal_deck(&mut shuffled, second));
         }
         match self.rotation {
             Some(SeedHandicap { seat, handicap, .. }) => handicap_decks_for_seed(self.seed, seat, &handicap),
+            None if self.format.is_some() => decks_for_seed_from(self.seed, &self.deck_pool()),
             None => decks_for_seed(self.seed),
         }
     }
@@ -1681,6 +1728,7 @@ impl GameSetup {
             seed: self.stream(""),
             decks,
             handicaps: self.handicaps(),
+            format: self.format,
             ..CreateGameOptions::default()
         };
         let mut rng = Rng::new(&self.stream("start-inputs-"), 0);
@@ -1723,6 +1771,8 @@ fn fold_args_from_options(options: &CreateGameOptions, log: Vec<Action>) -> Fold
         last_boards: options.last_boards.clone(),
         glitch_boards: options.glitch_boards.clone(),
         deck_marks: options.deck_marks.clone(),
+        // R6369000: or the fold's pools prefer no format.
+        format: options.format,
         ..FoldArgs::default()
     }
 }
@@ -3248,6 +3298,10 @@ fn report(failures: &[Failure], ran: u32, elapsed_ms: f64) -> String {
             }
             lines.push("  \"handicapped\": true,".to_string());
         }
+        // R6369000: a format game's record pins its format.
+        if let Some(format) = start_options.format {
+            lines.push(format!("  \"format\": {},", json!(format)));
+        }
         lines.push(format!("  \"endings\": {},", first.endings));
         if !first.forced.is_empty() {
             lines.push(format!("  forced: {}", first.forced.join(", ")));
@@ -3676,6 +3730,8 @@ struct Wave {
     checkpoint_max_ms: u128,
     starts: IndexMap<&'static str, usize>,
     endings: usize,
+    /// R6369000: the seeds played in each format, `NO_FORMAT` for none.
+    formats: IndexMap<String, usize>,
     forcing: Forcing,
     coverage: Coverage,
 }
@@ -3732,6 +3788,9 @@ fn play_seeds(
         checkpoint_max_ms: 0,
         starts: IndexMap::new(),
         endings: (from..from + ran).filter(|seed| setup_of(*seed).endings).count(),
+        formats: count_by(
+            (from..from + ran).map(|seed| setup_of(seed).format.map_or(NO_FORMAT, Format::as_str)),
+        ),
         forcing: forcing.clone(),
         coverage: Coverage::default(),
     };
@@ -3763,6 +3822,13 @@ fn play_seeds(
 }
 
 impl Wave {
+    /// R6369000: the seeds per format, `NO_FORMAT` first, then `Format::ALL`'s order.
+    fn format_counts(&self) -> impl Iterator<Item = (&'static str, usize)> + '_ {
+        std::iter::once(NO_FORMAT)
+            .chain(Format::ALL.iter().map(|format| format.as_str()))
+            .map(|name| (name, self.formats.get(name).copied().unwrap_or(0)))
+    }
+
     fn start_counts(&self) -> impl Iterator<Item = (&'static str, usize)> + '_ {
         START_KINDS.into_iter().map(|start| {
             let name = start.as_str();
@@ -3838,6 +3904,12 @@ impl Wave {
             .join(" ");
         text.push_str(&format!("  starts: {starts}\n"));
         text.push_str(&format!("  endings channel: {} seed(s)\n", self.endings));
+        let formats = self
+            .format_counts()
+            .map(|(format, n)| format!("{format}={n}"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        text.push_str(&format!("  formats: {formats}\n"));
         if let Some(line) = self.forcing.summary_line() {
             text.push_str(&line);
         }
@@ -3876,6 +3948,7 @@ impl Wave {
             "heaviest": self.heaviest,
             "starts": self.start_counts().collect::<IndexMap<_, _>>(),
             "endingsChannel": self.endings,
+            "formats": self.format_counts().collect::<IndexMap<_, _>>(),
             "forced": self.forcing.json(),
             "coverage": self.coverage.json(),
             "forecastJudged": self.coverage.forecast_judged,
@@ -3968,6 +4041,9 @@ pub struct CorpusRecord {
     /// live `AI_DIFFICULTY`. Legacy records omit it: the gate's.
     #[serde(default)]
     pub handicapped: bool,
+    /// R6369000: the format the game was set up in; omitted, none.
+    #[serde(default)]
+    pub format: Option<Format>,
     pub found: String,
     /// Which ids left the catalog: a retired record is listed and not replayed, never edited.
     #[serde(default)]
@@ -3983,6 +4059,7 @@ impl CorpusRecord {
             start: self.start,
             endings: self.endings,
             recorded: true,
+            format: self.format,
             ..GameSetup::plain(self.seed)
         }
     }
@@ -3996,6 +4073,7 @@ impl CorpusRecord {
             last_boards: self.last_boards.clone(),
             glitch_boards: self.glitch_boards.clone(),
             deck_marks: self.deck_marks.clone(),
+            format: self.format,
             ..CreateGameOptions::default()
         }
     }
@@ -4516,6 +4594,7 @@ pub(crate) mod tests {
                 checkpoint_max_ms: 0,
                 starts: IndexMap::new(),
                 endings: 0,
+                formats: IndexMap::new(),
                 forcing: Forcing::default(),
                 coverage: Coverage::default(),
             };
@@ -4542,6 +4621,7 @@ pub(crate) mod tests {
                 checkpoint_max_ms: 0,
                 starts: IndexMap::new(),
                 endings: 0,
+                formats: IndexMap::new(),
                 forcing: Forcing::default(),
                 coverage: Coverage::default(),
             };
@@ -5420,6 +5500,7 @@ pub(crate) mod tests {
                 checkpoint_max_ms: 0,
                 starts: IndexMap::new(),
                 endings: 0,
+                formats: IndexMap::new(),
                 forcing: Forcing::default(),
                 coverage: Coverage::default(),
             };
@@ -6230,6 +6311,7 @@ pub(crate) mod tests {
                 deck_marks: None,
                 endings: false,
                 handicapped: false,
+                format: None,
                 found: "a test's record".to_string(),
                 retired: None,
             }
@@ -7232,6 +7314,7 @@ pub(crate) mod tests {
                 checkpoint_max_ms: 0,
                 starts: IndexMap::from([("glitch-boards", 1)]),
                 endings: 0,
+                formats: IndexMap::new(),
                 forcing: Forcing::default(),
                 coverage: Coverage::default(),
             };
@@ -7338,6 +7421,90 @@ pub(crate) mod tests {
     }
 
     /// The dungeon-fight start `StartKind::Run`.
+    mod fuzz_formats {
+        use super::*;
+
+        /// The seeds CI's `cargo jackioh fuzz --seeds 200` plays.
+        const CI_SEEDS: u32 = 200;
+
+        #[test]
+        fn r6369000_the_gate_plays_a_share_of_its_seeds_in_each_format_from_its_sets() {
+            register_all();
+            let mut counts: IndexMap<Option<Format>, usize> = IndexMap::new();
+            for seed in 1..=CI_SEEDS {
+                let setup = GameSetup::gate(seed);
+                assert_eq!(
+                    GameSetup::gate(seed).format,
+                    setup.format,
+                    "seed {seed}: drawn from the seed alone"
+                );
+                assert_eq!(
+                    GameSetup::handicapped(seed).format,
+                    None,
+                    "seed {seed}: the handicapped wave"
+                );
+                *counts.entry(setup.format).or_insert(0) += 1;
+                let (p1, p2) = setup.decks(0);
+                match setup.format {
+                    Some(format) => {
+                        for id in p1.iter().chain(&p2) {
+                            let set = CATALOG.get(id.as_str()).map(|def| def.set);
+                            assert!(
+                                set.is_some_and(|set| format.holds(set)),
+                                "seed {seed}: {id} in {format:?}"
+                            );
+                        }
+                        assert_eq!(setup.create_options((p1, p2)).format, Some(format));
+                    }
+                    // A seed with no format deals as it always did.
+                    None if setup.start != StartKind::Run => assert_eq!((p1, p2), decks_for_seed(seed)),
+                    None => {}
+                }
+            }
+            let share = f64::from(CI_SEEDS) * FORMAT_SHARE;
+            let formatted = (CI_SEEDS as usize - counts.get(&None).copied().unwrap_or(0)) as f64;
+            assert!(
+                formatted > 0.5 * share && formatted < 1.5 * share,
+                "{formatted} of {CI_SEEDS} seeds in a format, near {share}"
+            );
+            for format in Format::ALL {
+                assert!(
+                    counts.get(&Some(*format)).is_some_and(|n| *n > 0),
+                    "{format:?}: {counts:?}"
+                );
+            }
+        }
+
+        #[test]
+        fn r6369000_a_format_seed_folds_to_its_live_hash() {
+            register_all();
+            let _preview = preview_every_set();
+            let setup = (1..=CI_SEEDS)
+                .map(GameSetup::gate)
+                .find(|setup| setup.format.is_some() && setup.start == StartKind::Plain)
+                .expect("a plain seed of 1..=200 plays in a format");
+            let decks = setup.decks(0);
+            let live = begin_game(&create_game(&setup.create_options(decks.clone()))).state;
+            assert_eq!(live.format, setup.format);
+            let args = setup.fold_args(decks, Vec::new());
+            assert_eq!(args.format, setup.format);
+            assert_eq!(hash_state(&fold(&args).state), hash_state(&live));
+            let unformatted = FoldArgs { format: None, ..args };
+            assert_ne!(hash_state(&fold(&unformatted).state), hash_state(&live));
+            // A corpus record pins the format and replays in it.
+            let record: CorpusRecord = serde_json::from_value(json!({
+                "seed": setup.seed,
+                "catalogVersion": jackioh_cards::CATALOG_VERSION,
+                "decks": setup.decks(0),
+                "format": setup.format,
+                "found": "a test's record",
+            }))
+            .expect("a record parses");
+            assert_eq!(record.create_options().format, setup.format);
+            assert_eq!(record.setup().format, setup.format);
+        }
+    }
+
     mod fuzz_run_starts {
         use super::*;
         use jackioh_engine::testkit::json_as;
@@ -7458,7 +7625,11 @@ pub(crate) mod tests {
                         }
                         None => decks_for_seed(seed),
                     };
-                    assert_eq!(decks, before, "{wave} seed {seed}");
+                    // R6369000: a format seed deals from its format's cards
+                    // (`r6369000_the_gate_plays_a_share_of_its_seeds_in_each_format_from_its_sets`).
+                    if setup.format.is_none() {
+                        assert_eq!(decks, before, "{wave} seed {seed}");
+                    }
                     let options = setup.create_options(decks);
                     assert!(options.deck_marks.is_none(), "{wave} seed {seed}");
                     assert_eq!(options.handicaps, setup.handicaps(), "{wave} seed {seed}");
@@ -7631,6 +7802,7 @@ pub(crate) mod tests {
                 checkpoint_max_ms: 0,
                 starts: IndexMap::new(),
                 endings: 0,
+                formats: IndexMap::new(),
                 forcing: Forcing::default(),
                 coverage: Coverage::default(),
             };

@@ -65,7 +65,12 @@ export function payWays(
 
 /** R3016001: what a next level nothing pays for lacks. */
 export function missingWords(cosmetic: RegistryCosmetic | undefined, copies: number): string {
-  if (copies < MAX_COPIES) return t("Collect {count} copies of this card to buy its looks", { count: formatNumber(MAX_COPIES) });
+  if (copies < MAX_COPIES) {
+    const needed: number = MAX_COPIES;
+    return needed === 1
+      ? t("Collect {count} copy of this card to buy its looks", { count: formatNumber(needed) })
+      : t("Collect {count} copies of this card to buy its looks", { count: formatNumber(needed) });
+  }
   return cosmetic?.chase === true ? t("No token you hold covers it, and the Chase Shard bar isn't full") : t("No token you hold covers it");
 }
 
@@ -167,7 +172,7 @@ function PayQuestion({
       title={questionWords(asking.way, rung.name)}
       onClose={cancel}
       cancel={{ label: t("Cancel"), kind: "secondary", testid: T.looksCancel(rung.id) }}
-      actions={[{ label: t("Confirm"), kind: "primary", onClick: confirm, testid: T.looksConfirm(rung.id), disabled: busy }]}
+      actions={[{ label: t("Confirm"), kind: "primary", onClick: confirm, testid: T.looksConfirm(rung.id), disabled: busy, busy }]}
     >
       {ways.length > 1 ? (
         <Segmented

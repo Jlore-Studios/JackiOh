@@ -20,12 +20,12 @@ use serde::{Deserialize, Serialize};
 use super::window::{Part, PatchStep, PatchTier, part_of, patch_windows, split_by_version};
 use super::{
     CardStats, CardTier, CreatedStats, DECIMALS, DecisivenessRow, GameMode, GameSource, ModeFilter,
-    NO_FIGURE, PERCENT, PilotFilter, StatsField, StatsTotals, SwingRows, SwingTally, Tally, add_created,
-    add_stats, add_swing_rows, adjusted_interval, adjusted_win_rate, decisiveness_rows, format_decisiveness,
+    NO_FIGURE, PilotFilter, StatsField, StatsTotals, SwingRows, SwingTally, Tally, add_created, add_stats,
+    add_swing_rows, adjusted_interval, adjusted_win_rate, decisiveness_rows, format_decisiveness,
     held_adjusted, percent, play_rate, seen, stats_field, swing_baseline, tier_of, to_fixed, win_rate,
 };
 use crate::catalog::RULE_MADE_DEF_IDS;
-use crate::config::{PUBLIC_STATS_MIN_LIVE_GAMES, TIER_BAND_HIGH, TIER_BAND_LOW};
+use crate::config::{PERCENT, PUBLIC_STATS_MIN_LIVE_GAMES, TIER_BAND_HIGH, TIER_BAND_LOW};
 
 /// R4675000: joins a card's id to the first version.
 pub const PLAY_VERSION_MARK: char = '~';
@@ -470,8 +470,8 @@ pub fn format_play_versions(table: &PlayVersionTable) -> String {
     let mut lines = vec![format!(
         "Play versions read against a field of {} play versions (centre {} points, spread {} points); band {}–{}; a typical play version's Decisiveness {}; a tier from {} games.",
         field.cards,
-        to_fixed(field.center * PERCENT, DECIMALS),
-        to_fixed(field.spread * PERCENT, DECIMALS),
+        to_fixed(field.center * f64::from(PERCENT), DECIMALS),
+        to_fixed(field.spread * f64::from(PERCENT), DECIMALS),
         percent(Some(table.band_low)),
         percent(Some(table.band_high)),
         format_decisiveness(Some(table.decisiveness)),

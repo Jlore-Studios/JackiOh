@@ -231,6 +231,21 @@ describe("the block editor (R880)", () => {
   });
 });
 
+describe("the palettes' prices are singular at 1", () => {
+  it("a 1-line effect reads 1 line, a 2-line effect 2 lines, and Deft reads 1 pt", () => {
+    const props = editorProps({ options: [presetOption(spellPreset(), 0)] });
+    render(<CraftEditor pending={props.pending} onAction={props.onAction} />);
+
+    const one = screen.getByRole("button", { name: /^Deal damage to the enemy hero ·/ });
+    expect(one.textContent).toMatch(/· 1 line$/);
+    const two = screen.getByRole("button", { name: /^Deal damage to a target ·/ });
+    expect(two.textContent).toMatch(/· 2 lines/);
+    expect(one.getAttribute("title")).not.toMatch(/1 lines/);
+    expect(screen.getByRole("button", { name: /^Deft ·/ }).textContent).toMatch(/· 1 pt$/);
+    expect(screen.getByRole("button", { name: /^Lifesteal ·/ }).textContent).toMatch(/· 2 pts$/);
+  });
+});
+
 describe("R883 the palettes offer what the card's type takes", () => {
   it("R883 on a Spell, Taunt's click is inert and aria-disabled while Lifesteal still toggles", () => {
     const props = editorProps({ options: [presetOption(spellPreset(), 0)] });
