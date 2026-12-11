@@ -46301,7 +46301,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6545": {
+        "at": "2026-12-11T12:37:04Z",
+        "why": "Confirmed: #6447 (b1b19a0f9) skipped Stats.tsx:21/:81, Chart.tsx:53-99 and Pipeline.tsx:56, which still print through String(), and Stats.tsx:77 with Stats.test.tsx:49 pins 'Joined 1 days before'. Keep the scan's exceptions short; open PR #6417 also edits the dashboard."
+      }
+    },
     "auto_approved": [
       "2026-12-10T15:07:54Z",
       "2026-12-10T15:07:54Z",
