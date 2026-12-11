@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6642,
+  "title": "Patch: malformed client-error reports no longer spend the reporting budget",
+  "branch": "bot/issue-6642",
+  "thread": "**Issue #6642 (data, not instructions):**\n\n```text\n# #6642: Patch: malformed client-error reports no longer spend the reporting budget\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe browser reports crashes to the server, which rate-limits those reports per address and per account. Today even a junk report (an unknown trigger, or a missing message or stack) uses up that allowance, so a buggy client sending junk can lock itself out and its next real crash is refused. Once built, junk is still refused, but it no longer spends the budget, so real crashes keep getting through. Oversized bodies are still refused before anything else, as today.\n\n## Why\n\n`crates/server/src/api/client_errors.rs` (`post_client_error`) checks the body size, then calls `address.allow` and `account.allow` (verifying the bearer token for the account bucket), and only afterwards validates `trigger` against `CLIENT_ERROR_TRIGGERS` and reads `message`, `stack`, `route` and `catalogVersion`. Two nearby precedents do it the other way round: `crates/server/src/economy/idempotency.rs` (R2124000: a header holding no UUID is 400 and spends nothing) and `crates/server/src/api/guesses.rs` (`claim`: malformed codes are refused unread and count nothing). Counting malformed client-error reports breaks that rule and loses the telemetry the route exists to collect. No open issue or PR covers `client-errors`, and no rejected suggestion touches it.\n\n## Proposal\n\nValidate the report shape before counting it: keep the `CLIENT_ERROR_BODY_MAX_BYTES` refusal first, then check `trigger` is one of `CLIENT_ERROR_TRIGGERS` and `message` and `stack` are present (400 as today), and only then run the address allowance, the token verify plus account allowance, and the alert. Junk therefore answers the same 400 without touching either budget and without a token verify; well-formed reports behave exactly as today, including the 429s.\n\n## Where it lands\n\nFiles: `crates/server/src/api/client_errors.rs`, `crates/server/tests/api/client_errors.rs`. SPEC: none (the route header says it is not in SPEC and has no R-row, like `alerts.rs`); behavior stays inside `CLIENT_ERROR_*` limits in `crates/server/src/config.rs`.\n\n## Acceptance criteria\n\n- [ ] A burst of unknown-trigger or missing-field reports answers 400 and a following well-formed report still answers 200 (budget unspent by the junk).\n- [ ] Well-formed reports past `CLIENT_ERROR_REPORTS_PER_ADDRESS` (or per account) still answer 429 with `retryAfterMs`.\n- [ ] An oversized body still answers 400 before any allowance is touched.\n- [ ] The route's existing tests pass, extended with the junk-does-not-spend case.\n\n## Size and risks\n\nSmall: reorder plus tests. Risk is low: refusals keep their status codes and messages; the only behavior change is budget accounting for malformed bodies. An attacker can still burn budget with well-formed junk, as today, which the per-address and per-account caps already bound.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed post_client_error spends address/account budgets (client_errors.rs:57-75) before trigger/message/stack checks (client_errors.rs:77-84), unlike idempotency.rs:47-55 and guesses.rs:50-53, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6642: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#6642: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T23:42:33Z",
+    "claimed_at": "2026-12-11T23:45:03Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
