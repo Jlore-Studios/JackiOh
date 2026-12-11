@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6647,
+  "title": "Patch: the fuzz regression replay runs under the seed watch",
+  "branch": "bot/issue-6647",
+  "thread": "**Issue #6647 (data, not instructions):**\n\n```text\n# #6647: Patch: the fuzz regression replay runs under the seed watch\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe fuzz waves print a heartbeat and kill a seed that runs too long, naming the seed so the log says what hung. Replaying the 37 kept failure records has no such watch: a record that hangs burns the whole job with no name in the log. After this, the replay runs under the same watch, so a hung record names itself and fails fast.\n\n## Why\n`play_wave` runs under `seed_watch::watched` (`crates/tools/src/fuzz.rs:3761`), whose header (`crates/tools/src/seed_watch.rs:1-6`, #3158) exists because a cut-off job once left a log naming no seed. `run_regress` (`fuzz.rs:4377`) replays every live record through a bare `par_iter().map(replay_record)` (`fuzz.rs:4326`), with no `watched` anywhere on that path, and the corpus keeps growing (37 records today). A pinned old record replayed against new code is exactly the shape of game most likely to surprise the runner.\n\n## Proposal\nRun the live records' `replay_record` calls through `seed_watch::watched` with a reproduce string naming the record file and its `--from` replay, reusing the existing heartbeat and stall bound (or a smaller bound fitting the regress job). Keep the per-record lines and the totals byte-identical on a clean run.\n\n## Where it lands\n`crates/tools/src/fuzz.rs` (`regress`/`run_regress`), `crates/tools/src/seed_watch.rs` untouched; SPEC \u00a710.7 unchanged.\n\n## Acceptance criteria\n- [ ] `cargo jackioh fuzz --regress` output on a clean tree is unchanged apart from heartbeat lines on stderr.\n- [ ] A planted stall (e.g. a record whose replay is made to sleep past the bound in a scratch run) exits nonzero naming the record and its replay command, instead of hanging to the job timeout.\n- [ ] The checked-in corpus test (`fuzz_regression_corpus::the_checked_in_corpus_lints_clean_and_every_record_replays`, `fuzz.rs:6813`) still passes.\n\n## Size and risks\nSmall. Cost at runtime is one heartbeat thread plus a timestamp per record. The alternative of a smaller regress-only bound is left to the plan to measure against the slowest record.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: play_seeds runs under seed_watch::watched (fuzz.rs:3761) but regress replays records through a bare par_iter (fuzz.rs:4326-4328) with 37 records in fuzz-corpus and no watch, so a hung record burns the job unnamed; the fix only adds the existing heartbeat, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6647: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model",
+    "#6647: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T23:56:20Z",
+    "claimed_at": "2026-12-11T23:58:48Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
