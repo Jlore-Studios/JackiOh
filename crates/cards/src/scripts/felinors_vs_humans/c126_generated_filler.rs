@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #126 Plagiarized: Generated Filler (R2195003, R4577000, R1846001, R387, §5.1, R637, R386, R1748003).
+//! SPEC §8.14 FvH #126 Plagiarized: Generated Filler (R2195003, R4577000, R1846001, R387, §5.1, R637, R386,
+//! R1748003, R5235001, R380, R1420).
 //! A copy of IA #5 as of the set's founding (FV4), not a re-export. Change: its pool is the Plagiarized Units
 //! printed at (1), not the Infinite Assault ones. C+ #54 Book of Books' adds over a set-named pool (R387 and
 //! §5.1 leave this card and the tokens out), Temporary (R637); the Radiant price is its declared `setCost`

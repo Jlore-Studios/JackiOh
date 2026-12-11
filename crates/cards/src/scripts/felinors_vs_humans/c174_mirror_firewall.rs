@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #174 Plagiarized: Mirror Firewall, a frozen copy of IA #156 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #174 Plagiarized: Mirror Firewall, a frozen copy of IA #156 (R2195003, R4577000, FV4;
+//! §8.13, R5235001, R5237013, R6216000).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! `afterAttacked` (MD-C26, R1026) deals the damage this took in that combat (R4591003) to the attacker, once
 //! per combat, when the attacker still stands after the closing check and something landed; 1x, 2x Radiant.
