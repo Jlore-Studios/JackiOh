@@ -12871,23 +12871,17 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-3",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [],
-          "from": "93825c03bcedcab06ff552c4f0f82d6d400383fe",
-          "main": "c740c3a7d9b21019c3916c0e279ac90c9951fa32"
-        },
+        "built_by": "claude-1",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-3",
-            "run": "48707270262",
+            "provider": "claude-1",
+            "run": "48717923072",
             "tier": "strong"
           }
         ],
-        "sha": "5cbe63e5099db46622507150deeb13d6b018deb6",
+        "sha": "204b5ab9cf2ba76a2db74e93f4eb2225fbd2715d",
         "tiers": {
           "claude": "strong"
         }
