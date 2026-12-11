@@ -19661,13 +19661,6 @@
     "6498": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48749078684",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-11T09:05:06Z",
-        "until": "2026-12-11T09:35:06Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T09:04:57Z",
         "difficulty": "medium",
@@ -19676,6 +19669,19 @@
         "why": "No hard line holds: the change is about 15 lines in crates/run (not engine, AI, a migration or a multi-crate contract) and leaves the wire types byte-identical."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6497
+        ],
+        "building": [
+          6497
+        ],
+        "ends": "2026-12-11T11:13:12Z",
+        "paths": [
+          "crates/run/src/config.rs"
+        ],
+        "since": "2026-12-11T09:13:12Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T08:56:04Z",
