@@ -194,12 +194,21 @@ const ADAPTIVE_GROWTH: &str = "classicplus-050";
 const WARP_DISRUPTOR: &str = "stinkyscape-023";
 /// Stinkyscape+ #74 Galaxia, a Unit: "Aura: The first Unit you play each turn gets +Attack" (both faces).
 const GALAXIA: &str = "stinkyscapeplus-074";
+/// Meditative #35 RCTA (CN), a Spell: "Give a non-CN permanent the CN tag and +2/+2." (both faces).
+const RCTA: &str = "meditative-035";
 /// Infinite Assault #87 Swarm Shield, a Trap: "Summon three Workers. Give them Taunt."
 const SWARM_SHIELD: &str = "infiniteassault-087";
 
 #[test]
 fn r5691021_the_ai_may_play_old_grum_holding_a_card_whose_text_gives_by_it_or_them_or_all_units() {
-    for support in [GIGA_IFY, MEND_PROJECTOR, ADAPTIVE_GROWTH, WARP_DISRUPTOR, GALAXIA] {
+    for support in [
+        GIGA_IFY,
+        MEND_PROJECTOR,
+        ADAPTIVE_GROWTH,
+        WARP_DISRUPTOR,
+        GALAXIA,
+        RCTA,
+    ] {
         for radiant in [false, true] {
             let state = no_trades(scene(
                 "ai-grum-support-by-pronoun",

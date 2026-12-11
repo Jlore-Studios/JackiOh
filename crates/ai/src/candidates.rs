@@ -1047,11 +1047,12 @@ pub(crate) fn frees_held(state: &GameState, seat: PlayerId) -> bool {
 /// tagless Old Grum included (Classic+ #57 Book of Stats, Training Grounds #12 Fortify, Stinkyscape #15,
 /// Core #14's aura), not a tag's ("one of your other Humans") or its own ("Gain +1/+1"). #6380: the ones
 /// Classic+ #50, Meditative #52, Training Grounds #21 and #22, Stinkyscape+ #23 and #74 (R5691021) and Infinite
-/// Assault #77 word otherwise.
+/// Assault #77 word otherwise, and Meditative #35 RCTA (CN), which gives any non-CN permanent stats.
 const SUPPORT_PHRASES: &[&str] = &[
     "give a unit ",
     "give a friendly unit ",
     "give a random friendly unit ",
+    "give a non-cn permanent ",
     "give all units ",
     "give each that's a unit ",
     "give this and that unit ",
@@ -2855,7 +2856,7 @@ mod text_hold_pins {
                         .map(|word| bare(word))
                         .collect()
                 };
-                if mentions(&recipient, &["unit", "units"]) {
+                if mentions(&recipient, &["unit", "units", "permanent", "permanents"]) {
                     return !mentions(&recipient, &BARRED) && !in_defense(&recipient);
                 }
                 if !giving || !matches!(recipient.as_slice(), ["it"] | ["them"]) {
