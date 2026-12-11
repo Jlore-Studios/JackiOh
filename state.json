@@ -26786,6 +26786,8 @@
       "suggestion": true
     },
     "6629": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T21:42:59Z",
@@ -26799,8 +26801,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the trace smoke test plays every matchup, not just ai-vs-greedy\"} -->\n- The trace smoke test now plays every matchup instead of only `ai-vs-greedy`.\n- ## What changed\n- - [trace.rs](/home/runner/work/_temp/work/item-6616/crates/tools/tests/trace.rs): reworked the passing case into `trace_each_matchup_reports_result_line`, which reads the matchup list from the tool's own refusal line (`trace bogus-matchup 1` \u2192 stderr `expected one of ai-vs-random, ai-vs-greedy, har\u2026\n- ## How I tested it\n- - Baseline before the change: `cargo test -p jackioh-tools --test trace` \u2192 2 passed in 5.71s.\n- - After: same command \u2192 2 passed in 11.79s, i.e. about +6s for the two extra gate-budget games, sequential, no timeout change.\n- - `cargo fmt --check -p jackioh-tools` clean (after one `cargo fmt` pass over two spots), `cargo clippy -p jackioh-tools --all-targets -- -D warnings` clean.\n- - Verified the parse against the real refusal bytes yields exactly `ai-vs-random, ai-vs-greedy, hard-vs-easy`, ruling out a silent partial-coverage pass; `git diff --stat` shows only the one test file changed.\n- ## Decisions and reviewer notes\n- - I followed the plan exactly and made no new decisions beyond it: source of truth is the refusal line on stderr (not `--help` prose or a restated array, both of which drift silently), defensive comma-split with first-line and trailing-period trimming, default budget only, never `full`.\n- - Coverage by construction, not by test: the loop input is the advertised list, so a fourth entry added to `MATCHUP_NAMES` is played with no test edit \u2014 but note `MATCHUP_NAMES` in `crates/tools/src/gate.rs` is a hand-written array that only mirrors `Matchup::ALL` by convention, so whoever adds a f\u2026\n- - No ruling note, no spec edit: test-only change, no rule decision made.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6616 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6616/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6616,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T22:24:30Z",
         "from_run": "48881987093",
         "gates": [
           {
@@ -26908,7 +26913,14 @@
         "source": "build",
         "until": "2026-12-11T22:51:07Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-11T22:21:07Z",
+      "run_id": "pending:b6ff1f14-1797027829",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T22:24:30Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -26922,9 +26934,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T22:23:35Z",
+    "at": "2026-12-11T22:24:30Z",
     "url": "",
-    "what": "review #6615 on claude-1"
+    "what": "review #6629 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-11T22:10:40Z",
