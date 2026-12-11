@@ -21551,6 +21551,8 @@
       "suggestion": true
     },
     "6546": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T11:07:00Z",
@@ -21564,8 +21566,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 160,185p apps/web/src/assault/day/DayScreen.tsx; grep -n \\\"attempts\\\" apps/web/src/i18n/zh-CN.json | head; grep -rn \\\"Best level\\\" e2e apps/web/src -\u2026\n- Bash: {\"command\": \"sed -n 1,40p apps/web/src/assault/day/DayScreen.test.tsx; sed -n 120,175p apps/web/src/assault/day/DayScreen.test.tsx\"}\n- Bash: {\"command\": \"cd apps/web && python3 - <<'E'\\np='src/assault/day/DayScreen.tsx'\\ns=open(p).read()\\nold=''' {t(\\\"{date} \\u00b7 Best level {best} \\u00b7 {attempts} attempts\\\", {\\n date: past.date,\\n bes\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6517/*/tasks/bsf3zq0i0.output | tail -30\", \"timeout\": 130000}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6517/*/tasks/bsf3zq0i0.output tail -30. To wait for a condition, use Monitor with an until-loop \u2026\n- Monitor: {\"command\": \"until ! pgrep -f \\\"pnpm\\\" >/dev/null; do sleep 3; done; tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-6517/*/tasks/bsf3zq0i0.output\"}\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"until ! pgrep -f \\\"pnpm\\\" >/dev/null; do sleep 3; done; tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-6517/*/tasks/bsf3zq0i0.output\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6517/*/tasks/bsf3zq0i0.output | tail -30; git status --short\"}\n- said: Tests and typecheck pass; eslint was run from the wrong directory.\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/assault/day apps/web/src/i18n 2>&1 | tail\", \"timeout\": 300000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Infinite Assault's history reads 1 attempt, not 1 attempts\"} --> The Assault history line now reads \"1 attempt\" for a day with one try. Counts of 0 and 2 or more still read \"attempts\". **What changed** - `apps/web/src/assault/day/DayScreen.tsx`: the\u2026\n- said: The background wait loop was stopped at its time limit. It was only a polling loop and it changed nothing in the repo, so my report stands. The tests, typecheck and eslint results above came from the earlier run (`bsf3zq0i0`) and from the eslint run I did afterwards, not from that loop. <!-- bot: {\u2026"
       },
       "issue": 6517,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T12:42:44Z",
         "from_run": "48770042926",
         "gates": [
           {
@@ -21673,7 +21678,11 @@
         "source": "build",
         "until": "2026-12-11T13:09:24Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-11T12:39:24Z",
+      "run_id": "pending:a3799beb-1796992905",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16519549999,
@@ -21691,6 +21700,9 @@
         "provider": "claude-7",
         "run": "48770042926"
       },
+      "started_at": "2026-12-11T12:42:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -21704,9 +21716,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T12:41:29Z",
+    "at": "2026-12-11T12:42:44Z",
     "url": "",
-    "what": "review #6464 on claude-6"
+    "what": "review #6546 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-11T12:10:05Z",
