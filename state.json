@@ -19992,6 +19992,9 @@
       "stop_requested": false,
       "suggestion": true
     },
+    "6517": {
+      "suggestion": true
+    },
     "6518": {
       "action": "review",
       "asks": [],
@@ -45525,14 +45528,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-02T06:04:37Z",
-        "number": 5665,
-        "reason": "The bug is real for three of the five: Joy!, Scandalous Top Hat and Adorable Infestation only grant keywords or +N/+N with a minimum of 1, yet declare no aim (felinors_vs_humans/c008_joy.rs:12, c021_scandalous_top_hat.rs:29, c055_adorable_infestation.rs:17), so target_aim reads them as harm (crates/engine/src/targeting.rs:186-188) and a Solarius Prime or Palantir cast lands them on the enemy; but",
-        "title": "Patch: Whimsy!, Joy!, Scandalous Top Hat, Adorable Infestation and Phase Fabric are declared as helping their target, so Solarius Prime and a stolen cast land them on the caster's side",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-02T06:20:42Z",
         "number": 5666,
         "title": "Patch: the AI keeps every made card's definition its redacted state still names, as the player's view does, so a new place naming one cannot crash its search",
@@ -46954,6 +46949,13 @@
         "at": "2026-12-11T09:56:03Z",
         "number": 6516,
         "title": "Patch: every clock that only shows a time redraws through one hook that pauses in a hidden tab, and a scan makes each timer that keeps running say why",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T10:23:22Z",
+        "number": 6517,
+        "title": "Patch: the Infinite Assault's history reads 1 attempt, not 1 attempts",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
