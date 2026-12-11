@@ -23654,9 +23654,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-6",
-      "owner_since": "2026-12-11T20:31:29Z",
-      "owner_why": "its approval shipped `5bec62d684d4`, and the last approver owns the merge, so it fixes what CI found",
+      "owner": "muse-3",
+      "owner_since": "2026-12-11T20:33:19Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-11T17:45:14Z",
       "planned_by": "`claude-4` (claude, `sonnet`, medium)",
@@ -24790,7 +24790,7 @@
       "taken_asks": []
     },
     "6593": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -24820,10 +24820,10 @@
       "issue": 6575,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "fixing-ci",
       "merge_owner": "claude-6",
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "muse-3",
       "question": "",
       "queued_at": "2026-12-11T20:31:27Z",
       "requested_by": "jgoetzmann-bot",
@@ -24831,7 +24831,7 @@
         "5bec62d684d44a588338102659f519cb74dd6a30": "c436fb0f0539e34647ebc5f03d06c597217f7f7d"
       },
       "round_tier": "medium",
-      "run_id": "48860277411",
+      "run_id": "pending:bd0e7bd6-1797021146",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -24851,7 +24851,7 @@
         "run": "48854988839"
       },
       "source": "ci",
-      "started_at": "2026-12-11T19:38:04Z",
+      "started_at": "2026-12-11T20:33:19Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -26167,9 +26167,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T20:32:12Z",
+    "at": "2026-12-11T20:33:19Z",
     "url": "",
-    "what": "plan #6611 on claude-1"
+    "what": "revise #6593 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-11T20:09:22Z",
