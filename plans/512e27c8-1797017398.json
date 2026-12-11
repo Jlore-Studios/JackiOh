@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 6599,
+  "title": "Patch: a GIF made of one turn is dropped when the replay moves to another turn, so Share no longer sends the old turn as this turn",
+  "branch": "bot/issue-6599",
+  "thread": "**Issue #6599 (data, not instructions):**\n\n```text\n# #6599: Patch: a GIF made of one turn is dropped when the replay moves to another turn, so Share no longer sends the old turn as this turn\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn a replay, Share as GIF with no clip marked draws the turn on the board. Today, if the player makes that GIF and then steps to another turn, the panel still says 'Clip: this turn' and still offers Share. Share then sends the GIF of the turn they left, not the one they are looking at.\n\nAfter this, moving to a step outside the GIF's steps drops it, as marking a start or an end already does. The panel then offers Make GIF for the turn now shown. Moving within the same turn keeps the GIF, as today.\n\n## Why\n\n- With nothing marked, `make` draws `turnRange(cache, current)` at the moment it is pressed (`apps/web/src/replay/ShareGif.tsx:106`).\n- Start here, End here, Whole turn and the shape buttons each call `forget()` (`:139-155`). A move of the board does not, so a `ready` GIF survives any move.\n- The label reads 'Clip: this turn' whenever nothing is marked (`:193`). Share sends the ready GIF's file (`:162-166`), so it sends the earlier turn under a label that names the turn on screen.\n- `ShareGif.test.tsx:148-150` pins keeping an export through a move inside the turn. No test moves to another turn. R513000 says a shared clip is 'a turn, or a range picked on the scrubber'.\n\n## Proposal\n\nKeep the steps the GIF was drawn from (`[first, last]` from `make`) with the working, ready and failed phases. When nothing is marked and `current` moves outside those steps, forget the GIF and abort an export that is still drawing. A marked clip is not affected, because its label names its own steps.\n\n## Where it lands\n\n`apps/web/src/replay/ShareGif.tsx` and `apps/web/src/replay/ShareGif.test.tsx`.\n\n## Acceptance criteria\n\n- [ ] A test makes a GIF of one turn, jumps to a step of another turn, and finds no Share button and Make GIF offered again.\n- [ ] A test does the same while the GIF is still drawing, and sees the export aborted and the panel back to idle.\n- [ ] The existing test that moves inside the turn while drawing (`ShareGif.test.tsx:148-154`) still passes.\n- [ ] With a clip marked, moving the board keeps the GIF.\n\n## Size and risks\n\nSmall: one effect, one stored range and three tests. One decision for the builder to record: abort an export that is still drawing rather than relabel it 'Clip: steps X to Y'. That way the panel only ever offers the clip its label names. A player who steps away mid-draw has to make the GIF again.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: with nothing marked, make draws turnRange(cache, current) when pressed (ShareGif.tsx:106), only the mark and shape buttons call forget (:139-155), and the label still says Clip: this turn (:193), so Share sends a GIF of the turn the player left, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6599: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T19:23:34Z",
+    "claimed_at": "2026-12-11T19:30:47Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
