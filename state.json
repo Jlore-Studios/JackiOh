@@ -19716,15 +19716,8 @@
       "taken_asks": []
     },
     "6499": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48749240814",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-11T09:04:20Z",
-        "until": "2026-12-11T09:34:20Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T09:04:11Z",
         "difficulty": "medium",
@@ -19743,10 +19736,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6499/e2e/scripts/check-fixtures.mjs\"}\n- Grep: {\"pattern\": \"RULE_MADE_DEF_IDS|GLITCH_DEF_ID|DORMANT_STARSHIP_DEF_ID\", \"path\": \"/home/runner/work/_temp/work/item-6499/crates/engine/src\", \"output_mode\": \"content\", \"head_limit\": 30}\n- Bash: {\"command\": \"grep -n \\\"DEF_ID\\\" apps/web/src/wire/engineConfig.ts | head; sed -n 865,875p crates/engine/src/catalog.rs; sed -n 138,142p crates/engine/src/config.rs; grep -n \\\"check:fixtures\\\\|typeche\u2026\n- Bash: {\"command\": \"grep -n \\\"check-fixtures\\\" crates/tools/src/changed.rs eslint.config.js e2e/scripts/shard-specs.mjs; ls e2e/scripts; grep -rn \\\"R1857001\\\" spec/rulings | head -3; sed -n 60,66p apps/web/\u2026\n- Bash: {\"command\": \"grep -rln \\\"shard-specs\\\\|flake-hunt\\\" --include=*.ts --include=*.mjs --include=*.json --include=*.js . 2>/dev/null | grep -v node_modules | head; grep -n \\\"project\\\\|include\\\" vitest.co\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6499/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Read the ids from `apps/web/src/wire/engineConfig.ts`, not `config.rs`.** The issue proposes a reg\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only e2e/scripts/check-fixtures.mjs changes. It touches no engine, AI or migration file and spans no crates, so none of the five hard lines holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-11T08:55:25Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -19759,9 +19751,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-11T08:44:55Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48749240814",
+      "run_id": "pending:56c9e28f-1796980344",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T08:55:25Z",
+      "started_at": "2026-12-11T09:13:24Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -20021,9 +20013,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T09:12:11Z",
+    "at": "2026-12-11T09:13:24Z",
     "url": "",
-    "what": "build #6497 on claude-7"
+    "what": "build #6499 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-11T08:38:43Z",
