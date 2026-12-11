@@ -42,52 +42,49 @@ func Look(ctx *hctx.Context) *View {
 	_, live := status.LanesNow(ctx, state)
 	halted := plan.Stops(ctx, state, false)
 	explained := waiting.Explain(ctx, state, live, issues, halted)
-	runs := RunsTable(ctx)
+	runs := RunsLine(ctx)
 	report := status.Report(ctx)
 	return &View{State: state, Issues: issues, Live: live, Halted: halted, Explained: explained,
 		Runs: runs, Report: report}
 }
 
 // Section is this bot's section of the shared status issue (#60): Squishy's, drawn by its own
-// process and put into the night bot's issue.
+// process and put into the night bot's issue. As the night bot's, it says what needs a person, what
+// each lane is doing or exactly why not (its boxes), its queue and its last runs, and nothing twice.
 func Section(ctx *hctx.Context) string {
 	view := Look(ctx)
 	state, issues, live, halted, explained := view.State, view.Issues, view.Live, view.Halted,
 		view.Explained
 	title, slash := config.Title, config.Slash
-	halt := ""
+	lines := []string{SectionStart, LanesMark_(ctx, state, live, halted), "## 🫧 " + title, ""}
 	if halted != "" {
-		halt = "🛑 **Halted.** "
+		lines = append(lines, "> [!WARNING]", "> 🛑 **Halted**: "+halted+". Nothing starts until it is lifted.", "")
 	}
-	lines := []string{SectionStart, LanesMark_(ctx, state, live, halted), "## 🫧 " + title, "",
-		halt + "_@" + ctx.Cfg.BotLogin + ", on its own Claude " +
-			"account and GitHub's runners. `" + slash + " status` gives the same facts on demand._",
-		"", Headline(ctx, live, explained), ""}
+	lines = append(lines, "> "+Headline(ctx, live, explained), "",
+		"<sub>@"+ctx.Cfg.BotLogin+", on its own Claude account and GitHub's runners. `"+slash+
+			" status` gives the full status.</sub>", "")
 	if rows := DecisionRows(ctx, state, issues, false); len(rows) > 0 {
-		lines = append(append(append(lines, "### Needs a decision", ""), rows...), "")
+		lines = append(append(append(lines, DecisionsTitle, ""), rows...), "")
 	}
 	if rows := HandedRows(ctx, state, issues, false); len(rows) > 0 {
-		lines = append(append(append(lines, "### Handed to a person", ""), rows...), "")
+		lines = append(append(append(lines, HandedTitle, ""), rows...), "")
 	}
-	lines = append(lines, "### What it is working on", "")
 	if running := RunningTable(ctx, state, live, issues); len(running) > 0 {
 		lines = append(append(lines, running...), "")
+	} else {
+		lines = append(lines, NothingRunning, "")
 	}
-	lines = append(append(lines, Timeline(ctx, state, live)...), "")
 	lines = append(append(lines, LanesBoxes(ctx, state, live, explained.Now)...), "")
+	lines = append(append(lines, view.Runs...), "")
 	lines = append(append(append(lines, "### Its queue", ""), QueueTable(ctx, explained, issues)...), "")
-	lines = append(append(append(lines, "### Its account", ""),
-		SubscriptionTable(ctx, state, live, explained.Now)...), "")
 	if pyjson.Truthy(config.Modes) {
 		lines = append(append(append(lines, "### Its trees", ""), TreesTable(ctx, state)...), "")
 	}
-	// No full status: the line under its heading says where it is (`MAX_BODY`).
-	lines = append(append(lines, "### Last "+title+" runs", ""), view.Runs...)
-	head := slices.Index(lines, "## 🫧 "+title) + 2
-	folded := Fold("What "+title+" is working on, its queue, account and last runs", lines[head:])
-	lines = append(lines[:head:head], folded...)
 	return strings.Join(append(lines, SectionEnd), "\n")
 }
+
+// NothingRunning stands for the running table when no lane runs.
+var NothingRunning = "Nothing is running right now."
 
 var (
 	SectionStart = "<!-- jackioh-bot:section -->"
@@ -101,8 +98,12 @@ func Fold(summary string, lines []string) []string {
 		[]string{"", "</details>", ""})
 }
 
-// Render is the whole issue: the headline, the night bot's facts, its statistics, each other bot's
-// section (`extra`), then the full status folded (or a line saying where to read it, `fit`).
+// Render is the whole issue, each fact once: the time and, in capitals, the work the night bot
+// needs (#148); the headline; which lanes are idle and exactly why (#3659, #5731); what needs a
+// person, when anything does; what each lane is doing, as a table and as boxes, with the last runs
+// in a line; every runner, as boxes (redrawn every minute); the queue; each subscription's usage,
+// caps and hours, folded; the statistics; each other bot's section (`extra`); then the full status
+// folded (or a line saying where to read it, `fit`).
 func Render(ctx *hctx.Context, extra []string /* = () */, statistics string /* = "" */, view *View /* = None */, full bool /* = True */) string {
 	if view == nil {
 		view = Look(ctx)
@@ -110,78 +111,54 @@ func Render(ctx *hctx.Context, extra []string /* = () */, statistics string /* =
 	state, issues, live, halted, explained := view.State, view.Issues, view.Live, view.Halted,
 		view.Explained
 	updated := Local(ctx, ctx.Now()).Format("2006-01-02 15:04 MST")
-	// The first line says how fresh the issue is; then how far the training lanes have played.
 	lines := []string{"**Last updated at " + updated + "**", ""}
 	// Then, in capitals, whether the night bot wants more hard or medium work (#148).
 	lines = append(lines, NeedsWork(ctx, state, explained, extra)...)
-	lines = append(lines, Progress(ctx, view.Found), "", "# 🤖 "+Title, "")
+	lines = append(lines, "# 🤖 "+Title, "")
 	if halted != "" {
 		lines = append(lines, "> [!WARNING]", "> 🛑 **Halted**: "+halted+". Nothing starts until it is lifted.",
 			"")
 	}
-	lines = append(lines, "> "+Headline(ctx, live, explained), "",
-		fmt.Sprintf("<sub>`bot-status` rewrites this issue every "+
-			"%s, and its runners every %s; the statistics "+
-			"are counted every "+
-			"%s. Times are Central; hover one "+
-			"to see how long it ran. `%s status` gives the same facts on demand.</sub>",
-			minutes(EveryMinutes), minutes(RunnersMinutes), minutes(int(stats.StatsEvery/time.Minute)),
-			config.Slash), "")
-	// The excess compute first (#3659), then what waits for a person's decision (#2986), then what is
-	// handed to one (#3009): what a person can unblock.
+	lines = append(lines, "> "+Headline(ctx, live, explained), "")
+	// What a person can act on first: the idle lanes and why (#3659), then what only a person can
+	// unblock (#2986, #3009).
 	lines = append(lines, ExcessSection(ctx, state, explained, extra, issues)...)
 	lines = append(lines, DecisionsSection(ctx, state, issues)...)
-	lines = append(lines, "## ⚡ Running now", "")
-	var running []string
+	lines = append(lines, "## ⚡ Working now", "")
 	if table := RunningTable(ctx, state, live, issues); len(table) > 0 {
-		running = append(table, "")
+		lines = append(append(lines, table...), "")
+	} else {
+		lines = append(lines, NothingRunning, "")
 	}
-	running = append(running, Timeline(ctx, state, live)...)
-	running = append(running, "")
-	running = append(running, LanesBoxes(ctx, state, live, explained.Now)...)
-	lines = append(lines, Fold("What each lane is doing, the runs going on a timeline, and every subscription",
-		running)...)
-	lines = append(lines, "## 🛣️ Lanes", "")
-	lines = append(lines, Fold(
-		"How many lanes each subscription has, how many its runs hold and how many are open, "+
-			"with the totals and the limits", LanesTable(ctx, state, live, extra, halted))...)
-	people := WaitingForPeople(issues)
-	queued := append([]string{DifficultyLegend(ctx.Cfg.Pool), ""}, QueueTable(ctx, explained, issues)...)
-	if people != "" {
-		queued = append(queued, "", people)
+	lines = append(append(lines, LanesBoxes(ctx, state, live, explained.Now)...), "")
+	lines = append(append(lines, view.Runs...), "")
+	runners := view.Runners
+	if runners == "" {
+		runners = RunnersSection(ctx, state, nil, defaultRoom)
 	}
-	lines = append(lines, "## 📋 Queue", "")
-	lines = append(lines, Fold("What each queued item waits for, in the order the planner takes them",
-		queued)...)
-	diskLine, memoryLine := disk.Line(state), memory.Line(state, ctx.Now())
-	subscriptions := append(SubscriptionTable(ctx, state, live, explained.Now), "")
-	subscriptions = append(subscriptions, UsageCharts(ctx, state)...)
-	if line := UsageIssueLine(state); line != "" {
-		subscriptions = append(subscriptions, line, "")
+	lines = append(lines, runners, "")
+	lines = append(lines, "## 📋 Queue", "", QueueLegend(ctx.Cfg.Pool), "")
+	lines = append(append(lines, QueueTable(ctx, explained, issues)...), "")
+	lines = append(lines, "## 🔋 Usage", "")
+	usage := []string{"<details><summary>Each subscription's usage against its caps, its models and " +
+		"its hours</summary>", ""}
+	usage = append(append(usage, SubscriptionTable(ctx, state, live, explained.Now)...), "", "</details>", "")
+	lines = append(lines, usage...)
+	for _, line := range []string{UsageIssueLine(state), disk.Line(state), memory.Line(state, ctx.Now())} {
+		if line != "" {
+			lines = append(lines, line, "")
+		}
 	}
-	if diskLine != "" {
-		subscriptions = append(subscriptions, diskLine, "")
-	}
-	if memoryLine != "" {
-		subscriptions = append(subscriptions, memoryLine)
-	}
-	lines = append(lines, "## 🔋 Subscriptions", "")
-	lines = append(lines, Fold("Each subscription's usage against its caps, and the machine's disk and memory",
-		subscriptions)...)
-	lines = append(lines, "## 🏃 Last night-bot runs", "")
-	lines = append(lines, Fold(fmt.Sprintf("bot-night.yml's last %d runs", RunRows), view.Runs)...)
 	if statistics != "" {
 		lines = append(lines, strings.TrimSpace(statistics), "")
 	}
 	for _, part := range extra {
 		lines = append(lines, "---", "", strings.TrimSpace(part), "")
 	}
-	// Low in the issue: the longest part, and the least read at a glance.
-	runners := view.Runners
-	if runners == "" {
-		runners = RunnersSection(ctx, state, nil, defaultRoom)
-	}
-	lines = append(lines, "---", "", runners, "")
+	lines = append(lines, "---", "", fmt.Sprintf("<sub>`bot-status` rewrites this issue every %s, "+
+		"its runners every %s and its statistics every %s. Times are Central; hover one to see how "+
+		"long it ran.</sub>", minutes(EveryMinutes), minutes(RunnersMinutes),
+		minutes(int(stats.StatsEvery/time.Minute))), "")
 	if full {
 		lines = append(lines, "<details><summary>The full status</summary>", "", view.Report, "",
 			"</details>")

@@ -15,19 +15,11 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/waiting"
 )
 
-// DifficultyLegend is what each difficulty may be built by, in one line above the queue (#2748).
-func DifficultyLegend(pool *providers.Pool) string {
-	names := map[string]string{}
-	for _, tier := range []string{"medium", "strong"} {
-		names[tier] = waiting.TierNames(pool, tier)
-	}
-	return "<sub>🟡 **medium**, and ⚪ **unrated** until its planner rates it: " +
-		"a medium or strong model (" + names["medium"] + ", then " + names["strong"] + ") · 🔴 **hard**: " +
-		"a strong model only (" + names["strong"] + "). A build needs a plan first, by a medium " +
-		"model first (strong for a hard one); the run's own reviewer's approval at its tier ships a " +
-		"change, and one it did not approve goes to a review run, on another subscription than the " +
-		"builder's first, a medium model first for a medium change and a strong one for a hard one; a " +
-		"revision that answers a strong audit stays strong.</sub>"
+// QueueLegend is which models each difficulty may go to, in one line above the queue (#2748).
+func QueueLegend(pool *providers.Pool) string {
+	return "<sub>🟡 medium and ⚪ unrated go to a medium or strong model (" + waiting.TierNames(pool, "medium") +
+		", then " + waiting.TierNames(pool, "strong") + "); 🔴 hard to a strong one only (" +
+		waiting.TierNames(pool, "strong") + "). In the planner's order.</sub>"
 }
 
 var Step = map[string]string{"plan": "plan", "build": "build", "revise": "revise", "review": "review run"}
