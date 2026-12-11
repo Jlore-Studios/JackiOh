@@ -19670,6 +19670,13 @@
     "6498": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T09:04:57Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "No hard line holds: the change is about 15 lines in crates/run (not engine, AI, a migration or a multi-crate contract) and leaves the wire types byte-identical."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
