@@ -26195,13 +26195,6 @@
     "6620": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48885048890",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-11T22:13:48Z",
-        "until": "2026-12-11T22:43:48Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T22:13:36Z",
         "difficulty": "hard",
@@ -26210,6 +26203,23 @@
         "why": "Rule 1 (engine rules): the change is in crates/engine/src/testkit/invariants.rs, and a fuzz wave that finds a guard miss is fixed in crates/engine/src/effects/; already rated hard, never lower"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6578,
+          6557,
+          6554
+        ],
+        "building": [
+          6554
+        ],
+        "ends": "2026-12-12T00:16:33Z",
+        "paths": [
+          "crates/engine/src/testkit/invariants.rs",
+          "crates/engine/tests/rules/invariants.rs",
+          "spec/06-keywords/6.1-unit-keywords.md"
+        ],
+        "since": "2026-12-11T22:16:33Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T22:10:20Z",
