@@ -82,6 +82,12 @@ export type DuosBoardProps = {
    */
   musicKey?: object;
   /**
+   * R6234000: the key the result sting's once-guard reads, apart from the music key: a live route keeps
+   * one per match id, so the board's remount (Watch the replay, then Back) does not sound it again
+   * while the music still restarts on its own key (R4606000). Absent, the guard reads the music key.
+   */
+  stingKey?: object;
+  /**
    * R3497000: a live co-op board drains its animation queue while the page is hidden, as the 1v1
    * board does. The teammate's `silent` board and replay boards never drain.
    */
@@ -410,6 +416,7 @@ export function DuosBoard({
   forecast = null,
   replay = false,
   musicKey: musicKeyProp,
+  stingKey: stingKeyProp,
   sideline,
   drainWhenHidden,
 }: DuosBoardProps): ReactElement {
@@ -443,6 +450,7 @@ export function DuosBoard({
   // co-op replay passes its own key down, outliving this board's remounts on every backward step.
   const ownMusicKey = useMemo(() => ({}), []);
   const musicKey = musicKeyProp ?? ownMusicKey;
+  const stingKey = stingKeyProp ?? musicKey;
   const seat = view.seat;
   const mate = teammateOf(seat);
   const slot = duelOf(seat);
@@ -467,10 +475,10 @@ export function DuosBoard({
   // a duel that decided the game sounds its own through its board. Once per match key.
   useEffect(() => {
     if (view.result === null || shownView.result !== null) return;
-    if (playedStingKeys.has(musicKey)) return;
-    playedStingKeys.add(musicKey);
+    if (playedStingKeys.has(stingKey)) return;
+    playedStingKeys.add(stingKey);
     playResultSting(resultWords(view.result, view).outcome);
-  }, [view, shownView, musicKey]);
+  }, [view, shownView, stingKey]);
 
   const duelLegal = useMemo(() => legal.flatMap((body) => (body.kind === "duel" ? [body.body] : [])), [legal]);
   const passLegal = useMemo(
