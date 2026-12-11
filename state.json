@@ -23112,13 +23112,6 @@
     "6643": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48900557920",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-11T23:48:32Z",
-        "until": "2026-12-12T00:18:32Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T23:48:22Z",
         "difficulty": "medium",
@@ -23127,6 +23120,18 @@
         "why": "None of the five hard lines hold: this is a one-branch wording change in apps/admin/src/Live.tsx plus a test, in two files, with no engine, AI, migration or cross-crate contract."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6359
+        ],
+        "building": [],
+        "ends": "2026-12-12T01:53:11Z",
+        "paths": [
+          "apps/admin/src/Live.tsx",
+          "apps/admin/src/Live.test.tsx"
+        ],
+        "since": "2026-12-11T23:53:11Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T23:47:17Z",
