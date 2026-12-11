@@ -18888,15 +18888,8 @@
       "taken_asks": []
     },
     "6486": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48738917287",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-11T07:53:30Z",
-        "until": "2026-12-11T08:23:30Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T07:53:21Z",
         "difficulty": "medium",
@@ -18915,10 +18908,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium so far, since it adds a test and a generated table and touches no engine, AI or migration code. I'll read the code before I plan.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486; wc -l crates/server/tests/export_cosmetics.rs; sed -n 1,200p crates/server/tests/export_cosmetics.rs; ls apps/web/src/wire/generated | head -30\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486; sed -n 580,760p crates/shared/src/cosmetics.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486; sed -n 150,240p apps/web/src/cards/versions.ts; sed -n 380,480p apps/web/src/cards/versions.ts; grep -n \\\"VANILLA\\\\|core-002\\\\|^import\\\\|R30150\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486; sed -n 76,100p apps/web/src/cards/versions.test.ts; grep -n \\\"pub use\\\\|level_of_pick\\\\|worn_level\\\\|levels_below\\\\|pub fn shipped\\\\|pub fn ful\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486; sed -n 660,672p crates/shared/README.md; sed -n 720,728p crates/shared/README.md; cat apps/web/tsconfig.json | head -40; grep -rln \\\"from \\\\\\\".\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6486; cat > .bot-plan.md <<'EOF'\\n## Decisions\\n\\n- **Cards.** The issue says `core-002`, but the client test's `VANILLA` is `core-008` (`versions.te\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Adds one Rust test, one generated JSON table and one web test for existing behaviour; it touches no engine rules, AI, migration or cross-crate design, and about 4 files change.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-11T07:45:07Z",
       "owner_why": "it plans it",
@@ -18931,9 +18923,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-11T07:07:49Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48738917287",
+      "run_id": "pending:6cd4fedf-1796975788",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T07:45:07Z",
+      "started_at": "2026-12-11T07:57:22Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -19166,9 +19158,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T07:45:07Z",
+    "at": "2026-12-11T07:57:22Z",
     "url": "",
-    "what": "plan #6486 on claude-3"
+    "what": "build #6486 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-11T07:26:03Z",
