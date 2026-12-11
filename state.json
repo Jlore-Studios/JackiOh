@@ -24698,6 +24698,13 @@
     "6592": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T18:51:46Z",
+        "difficulty": "hard",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Rule 2 (The AI: its decisions or its search) decides it because the fix lands in crates/ai/src/evaluate.rs or search.rs pricing/search gap."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
