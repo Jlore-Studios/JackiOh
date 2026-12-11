@@ -25051,6 +25051,13 @@
     "6598": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T19:42:17Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "no hard line holds: web-only two-file replay fix, not engine, AI, cross-crate, migration, or big"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
