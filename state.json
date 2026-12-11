@@ -17851,7 +17851,8 @@
     "6466": {
       "owner": "muse-3",
       "owner_since": "2026-12-11T06:04:41Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -42596,13 +42597,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-30T15:06:08Z",
-        "number": 5548,
-        "title": "Patch: a daily game's turn is pushed and emailed once, even when it passes while the hourly sweep runs",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-30T20:10:21Z",
         "number": 5562,
         "title": "Patch: a pull request's e2e smoke also plays the e2e specs it adds or changes, so a spec that cannot pass fails before it merges instead of in the next daily run",
@@ -44027,6 +44021,13 @@
         "at": "2026-12-11T06:04:07Z",
         "number": 6465,
         "title": "Patch: the lobby screen's and the replays page's refusals are worded when drawn, and a scan catches a sentence translated through a helper into React state",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T06:04:49Z",
+        "number": 6466,
+        "title": "Patch: the players directory search reads through an index, as its unfiltered page does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
