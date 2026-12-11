@@ -25467,6 +25467,13 @@
     "6604": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T20:45:15Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "one line: a one-options-object admin UI polish in a single helper, none of the hard lines (engine, AI, cross-crate, migration, 40+ files) holds"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
