@@ -21705,13 +21705,6 @@
     "6544": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48803248119",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-4",
-        "since": "2026-12-11T14:41:14Z",
-        "until": "2026-12-11T15:11:14Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T14:41:03Z",
         "difficulty": "medium",
@@ -21720,6 +21713,19 @@
         "why": "client-only condition plus three tests and a ruling; none of the hard lines (engine, AI, cross-crate, migration, ~40 files) holds"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6555,
+          6553
+        ],
+        "building": [],
+        "ends": "2026-12-11T16:58:08Z",
+        "paths": [
+          "apps/web/src/daily/DailyBoard.tsx",
+          "apps/web/src/daily/DailyBoard.test.tsx"
+        ],
+        "since": "2026-12-11T14:58:08Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T14:36:38Z",
