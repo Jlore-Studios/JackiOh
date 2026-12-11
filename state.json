@@ -21123,6 +21123,7 @@
     "6533": {
       "action": "build",
       "asks": [],
+      "died": 1,
       "file_wait": {
         "behind": [
           6521
@@ -21158,6 +21159,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-7",
+      "queued_at": "2026-12-11T15:28:43Z",
       "run_id": "48802530355",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-11T14:27:18Z",
