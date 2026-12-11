@@ -19094,7 +19094,11 @@
       "issue": 6484,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "claude-1",
+      "merge_owner_gave_up": {
+        "at": "2026-12-11T11:23:49Z",
+        "provider": "claude-1",
+        "sha": "d1e5af58d74e0bbe5433617981f9c0f2106e5db2"
+      },
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-11T08:19:31Z",
