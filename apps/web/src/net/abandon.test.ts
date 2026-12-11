@@ -91,26 +91,32 @@ describe("R5381000 Abandon", () => {
 
   it("R5381000 a match the server already closed is abandoned: there is nothing left to give up", async () => {
     const { factory, sockets } = fakeSockets();
-    const abandon = concedeMatch("m-1", "token-1", { socketFactory: factory, timers: manualTimers() });
+    const timers = manualTimers();
+    const abandon = concedeMatch("m-1", "token-1", { socketFactory: factory, timers });
     sockets[0]!.open();
     sockets[0]!.deliver({ type: "view", view: conceded, legal: [] });
     await expect(abandon).resolves.toBeUndefined();
     expect(sockets[0]!.frames().filter((frame) => frame.type === "action")).toEqual([]);
+    expect(timers.pending()).toEqual([]);
   });
 
   it("R5381000 a refused socket, an error answering the concede, or no end in time fails, and lets the socket go", async () => {
     const refused = fakeSockets();
-    const first = concedeMatch("m-1", "token-1", { socketFactory: refused.factory, timers: manualTimers() });
+    const refusedTimers = manualTimers();
+    const first = concedeMatch("m-1", "token-1", { socketFactory: refused.factory, timers: refusedTimers });
     refused.sockets[0]!.drop(4403, "not your match");
     await expect(first).rejects.toThrow("The server did not let this tab into the match.");
+    expect(refusedTimers.pending()).toEqual([]);
 
     const errored = fakeSockets();
-    const second = concedeMatch("m-1", "token-1", { socketFactory: errored.factory, timers: manualTimers() });
+    const erroredTimers = manualTimers();
+    const second = concedeMatch("m-1", "token-1", { socketFactory: errored.factory, timers: erroredTimers });
     errored.sockets[0]!.open();
     errored.sockets[0]!.deliver({ type: "view", view: live, legal: [{ type: "concede" }] });
     errored.sockets[0]!.deliver({ type: "error", code: "illegal_action", message: "That action is not legal now." });
     await expect(second).rejects.toThrow("That action is not legal now.");
     expect(errored.sockets[0]!.closedWith).not.toBeNull();
+    expect(erroredTimers.pending()).toEqual([]);
 
     const silent = fakeSockets();
     const timers = manualTimers();
@@ -120,6 +126,7 @@ describe("R5381000 Abandon", () => {
     timers.fire();
     await expect(third).rejects.toThrow("The server did not end the match in time.");
     expect(silent.sockets[0]!.closedWith).not.toBeNull();
+    expect(timers.pending()).toEqual([]);
   });
 
   it("R5381000 a series between games is forfeited with POST /api/series/:id/forfeit as the signed-in player", async () => {
@@ -247,6 +254,8 @@ describe("abandon states 6533", () => {
     expect(next.frames()).toEqual([{ type: "hello", token: "token-1", matchId: "m-1" }]);
     next.deliver({ type: "view", view: conceded, legal: [] });
     await expect(abandon).resolves.toBeUndefined();
+    // One concede in all: the first socket's, never sent again on the new one.
+    expect(concedes(sockets[0]!)).toBe(1);
     expect(concedes(next)).toBe(0);
     expect(timers.pending()).toEqual([]);
   });
@@ -263,6 +272,8 @@ describe("abandon states 6533", () => {
     next.open();
     // The new socket's view lists concede again: the server never had it.
     next.deliver({ type: "view", view: live, legal: [{ type: "concede" }] });
+    // One concede in all: the first socket's, never sent again on the new one.
+    expect(concedes(sockets[0]!)).toBe(1);
     expect(concedes(next)).toBe(0);
     expect(await settledYet(abandon)).toBe(false);
     timers.timeout();
@@ -286,6 +297,7 @@ describe("abandon states 6533", () => {
     expect(concedes(next)).toBe(1);
     next.deliver({ type: "view", view: conceded, legal: [] });
     await expect(abandon).resolves.toBeUndefined();
+    expect(timers.pending()).toEqual([]);
   });
 
   it("R5381000 a socket the browser cannot construct is no answer: the abandon waits and fails at ABANDON_TIMEOUT_MS", async () => {
@@ -310,7 +322,8 @@ describe("abandon states 6533", () => {
 
   it("R5381000 an error frame before the concede was sent is no answer to it", async () => {
     const { factory, sockets } = fakeSockets();
-    const abandon = concedeMatch("m-1", "token-1", { socketFactory: factory, timers: stepTimers() });
+    const timers = stepTimers();
+    const abandon = concedeMatch("m-1", "token-1", { socketFactory: factory, timers });
     const socket = sockets[0]!;
     socket.open();
     socket.deliver({ type: "view", view: live, legal: [] });
@@ -320,6 +333,7 @@ describe("abandon states 6533", () => {
     expect(concedes(socket)).toBe(1);
     socket.deliver({ type: "view", view: conceded, legal: [] });
     await expect(abandon).resolves.toBeUndefined();
+    expect(timers.pending()).toEqual([]);
   });
 
   it("R5381000 a socket that never opens, or views that never list concede, send nothing and fail at ABANDON_TIMEOUT_MS", async () => {
@@ -335,6 +349,7 @@ describe("abandon states 6533", () => {
       await expect(abandon).rejects.toThrow("The server did not end the match in time.");
       expect(concedes(sockets[0]!)).toBe(0);
       expect(sockets[0]!.closedWith).not.toBeNull();
+      expect(timers.pending()).toEqual([]);
     }
   });
 
