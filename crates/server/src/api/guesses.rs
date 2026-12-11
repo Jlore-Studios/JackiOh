@@ -156,6 +156,19 @@ mod tests {
         }
     }
 
+    /// A refusal's delay is its scope's delay at the clock `lookup` read, which falls between the delay read
+    /// just before the call (`early`) and the one read just after it (`late`): the delay only shrinks as the
+    /// clock runs, so a millisecond ticking between two reads moves it by that much and no more.
+    fn assert_delay_between(refused: Option<i64>, early: i64, late: i64) {
+        assert!(late > 0, "the scope is still spent after the lookup");
+        let wait = refused.expect("a refusal carries its delay");
+        assert!(
+            (late..=early).contains(&wait),
+            "the refusal's delay {wait} lies between the delay just after the lookup ({late}) and the one \
+             just before it ({early})"
+        );
+    }
+
     #[tokio::test]
     async fn lookup_refuses_before_running_the_door_once_the_accounts_allowance_is_spent() {
         let guesses = CodeGuesses::default();
@@ -165,6 +178,7 @@ mod tests {
                 .expect("within the allowance");
         }
         let ran = Arc::new(AtomicBool::new(false));
+        let before = now_ms();
         let refused = guesses
             .lookup(&request(&code(1000), ADDRESS), "account", door(&ran))
             .await
@@ -172,11 +186,8 @@ mod tests {
         assert_eq!(refused.code, ApiErrorCode::RateLimited);
         assert!(!ran.load(Ordering::SeqCst), "the door never ran");
         // The account scope names itself first, as `claim` would.
-        let wait = guesses
-            .per_account
-            .retry_after_ms(&account_key("account"), now_ms());
-        assert!(wait > 0);
-        assert_eq!(refused.retry_after_ms, Some(wait));
+        let wait = |at| guesses.per_account.retry_after_ms(&account_key("account"), at);
+        assert_delay_between(refused.retry_after_ms, wait(before), wait(now_ms()));
     }
 
     #[tokio::test]
@@ -195,6 +206,7 @@ mod tests {
             }
         }
         let ran = Arc::new(AtomicBool::new(false));
+        let before = now_ms();
         let refused = guesses
             .lookup(&request(&code(1000), ADDRESS), "fresh", door(&ran))
             .await
@@ -208,11 +220,8 @@ mod tests {
                 .retry_after_ms(&account_key("fresh"), now_ms()),
             0
         );
-        let wait = guesses
-            .per_address
-            .retry_after_ms(&address_key(ADDRESS), now_ms());
-        assert!(wait > 0);
-        assert_eq!(refused.retry_after_ms, Some(wait));
+        let wait = |at| guesses.per_address.retry_after_ms(&address_key(ADDRESS), at);
+        assert_delay_between(refused.retry_after_ms, wait(before), wait(now_ms()));
     }
 
     #[tokio::test]
