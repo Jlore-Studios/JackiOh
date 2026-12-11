@@ -22924,6 +22924,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6575": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -47987,13 +47990,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T22:10:56Z",
-        "number": 5861,
-        "title": "Patch: a spec next command prints an issue's lowest free ruling number",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-07T22:11:47Z",
         "number": 5863,
         "title": "Patch: a pull request that only adds lines to the server's code still runs the scan that keeps passwords out of its logs",
@@ -49411,6 +49407,13 @@
         "at": "2026-12-11T15:53:18Z",
         "number": 6574,
         "title": "Patch: a Duos teammate's new concede offer asks for both clicks again, instead of being agreed in one because an earlier offer was half-agreed",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T15:53:28Z",
+        "number": 6575,
+        "title": "Patch: a finished Duos game's win or loss sting plays once, not again after Watch the replay and Back, and the teammate strip stops saying Waiting",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
