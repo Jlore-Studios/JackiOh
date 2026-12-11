@@ -57,7 +57,7 @@ begin
   raise notice 'OK (CHECK 1): all % public tables have RLS enabled', total;
 end $$;
 
-\echo '=== CHECK 2: the 90 tables of migrations 0001-0108 ==='
+\echo '=== CHECK 2: the 91 tables of migrations 0001-0111 ==='
 select count(*) as public_tables from pg_class c
   join pg_namespace n on n.oid = c.relnamespace
  where n.nspname = 'public' and c.relkind = 'r';
@@ -95,16 +95,17 @@ declare
   -- duos_match_checkpoints (0097, #4169), and the card statistics' kept answers, stats_answers, and
   -- the totals' generation, stats_totals_generation (0105, R5364000), and the card totals' tallies,
   -- card_tallies (0106, R5366000), and the rolled-up card totals, card_rollups and card_thin_tallies
-  -- (0107, R5368000), and the finished runs' run_daily (0108, R6027000).
+  -- (0107, R5368000), and the finished runs' run_daily (0108, R6027000), and the dashboard's figures by
+  -- day, admin_daily (0111, R6026000).
   -- 0005, 0006, 0008, 0010, 0012, 0013, 0015, 0016, 0019, 0020, 0023, 0024, 0025, 0026, 0027, 0028,
   -- 0030, 0031, 0033, 0035, 0036, 0040, 0043, 0044, 0046, 0048, 0049, 0050, 0051, 0052, 0053, 0054,
   -- 0055, 0056, 0057, 0058, 0059, 0062, 0064, 0065, 0068, 0069, 0070, 0071, 0072, 0073, 0074, 0075,
   -- 0076 and 0079 add no table, 0082 drops custom_cards, which 0037 had added, and 0083, 0084, 0085, 0087, 0088 and
-  -- 0091 add none, nor do 0094, 0095, 0096, 0098, 0099, 0100, 0101, 0102, 0103 and 0104.
+  -- 0091 add none, nor do 0094, 0095, 0096, 0098, 0099, 0100, 0101, 0102, 0103, 0104, 0109 and 0110.
   -- The three loadout tables stay after 0007, unread and unwritten (R254), so they are still expected
   -- here.
   expected constant text[] := array[
-    'account_cosmetics', 'action_timings', 'admin_actions', 'age_checks', 'blocks', 'bot_ratings', 'bots', 'card_cosmetic_picks',
+    'account_cosmetics', 'action_timings', 'admin_actions', 'admin_daily', 'age_checks', 'blocks', 'bot_ratings', 'bots', 'card_cosmetic_picks',
     'card_cosmetics', 'card_proficiency', 'card_rollups', 'card_tallies', 'card_thin_tallies', 'card_totals',
     'cards', 'challenges',
     'chat_messages', 'chat_reports', 'code_attempts', 'collection', 'collection_grants', 'cosmetic_grants',
@@ -1829,7 +1830,7 @@ begin
 end $$;
 rollback;
 
-\echo '=== CHECK 30 (#6080): migration 0111''s index exists, the username key under the C collation, then the tag ==='
+\echo '=== CHECK 30 (#6080): migration 0112''s index exists, the username key under the C collation, then the tag ==='
 -- The dev dashboard's player search (profiles_search_username in src/db/pg.rs, R6080000) reads a range of
 -- `username_key collate "C"` ordered by it and then `coalesce(username_tag, 0)`, and walks
 -- profiles_username_key_c_idx in order only while the index is exactly those two expressions: under the
@@ -1845,7 +1846,7 @@ begin
     raise exception 'FAIL (CHECK 30): index public.profiles_username_key_c_idx is missing';
   end if;
   if definition !~ 'ON public\.profiles USING btree \(username_key COLLATE "C", COALESCE\(username_tag, 0\)\)$' then
-    raise exception E'FAIL (CHECK 30): index public.profiles_username_key_c_idx is not the shape migration 0111 built:\n%', definition;
+    raise exception E'FAIL (CHECK 30): index public.profiles_username_key_c_idx is not the shape migration 0112 built:\n%', definition;
   end if;
   raise notice 'OK (CHECK 30): profiles_username_key_c_idx is (username_key COLLATE "C", COALESCE(username_tag, 0))';
 end $$;

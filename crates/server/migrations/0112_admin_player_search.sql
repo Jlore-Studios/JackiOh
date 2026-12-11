@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration 0111: The dev dashboard's player search reads through an index
+-- Migration 0112: The dev dashboard's player search reads through an index
 -- (issue #6080, part of #5996)
 -- ============================================================================
 -- GET /api/admin/players?name= (R6080000, src/api/admin.rs) lists the accounts
@@ -24,7 +24,7 @@
 -- sign-ups and username changes for the build. The server's README gives the
 -- size and build time measured on a seed.
 --
--- Apply order: 0028 (usernames) -> ... -> 0110 -> 0111 (this file).
+-- Apply order: 0028 (usernames) -> ... -> 0110 -> 0111 -> 0112 (this file).
 -- Safe to re-apply: `create index if not exists`.
 -- ============================================================================
 

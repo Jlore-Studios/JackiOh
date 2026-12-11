@@ -1927,7 +1927,7 @@ pub async fn profiles_get_by_username(
         .transpose()
 }
 
-/// R6080000: a range and an `order by` on 0111's `profiles_username_key_c_idx`'s own expressions.
+/// R6080000: a range and an `order by` on 0112's `profiles_username_key_c_idx`'s own expressions.
 pub const PROFILES_SEARCH_USERNAME_SQL: &str = concat!(
     "select ",
     profile_columns!(),

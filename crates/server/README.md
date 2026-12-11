@@ -245,6 +245,8 @@ account, its presence to friends, written at most once a `PRESENCE_TOUCH_EVERY_M
 | `GET` | `/api/admin/live` | active | what is in play now, from memory and three small reads, holding no game state (R6023000): `{ matches: [{ matchId, mode: ranked \| casual \| botVsBot \| duos, seats: [{ name, kind: person \| bot \| ai }], turn, startedAt, sinceLastActionMs, watchers, finished }], sockets: { social, match, watch }, yourSockets, online, queues: [{ mode, depth, longestWaitMs }] }`. Every game the registries hold, oldest first, one finished inside its rematch window marked `finished`; `yourSockets` is the caller's share of `sockets`; `online` counts the profiles seen within `PRESENCE_TTL_MS`, the caller among them; `queues` lists `bo1`, `bo3` and `random`, `longestWaitMs` `null` when empty |
 | `GET` | `/api/admin/players` | active | `?name=`: the people whose username starts with the text, case ignored (R1434's key), first by name then by tag, at most `ADMIN_PLAYERS_PAGE`, or, for a whole `name#tag`, that account alone; `{ players: [{ profileId, username, createdAt, lastSeenAt, rating: { constructed, random }, banned }], more }`, never an email; ladder bots left out; 400 for a base under `ADMIN_PLAYERS_NAME_MIN_LENGTH` characters or a `#` without a tag. One audit row naming the text and the accounts answered (R6080000) |
 | `GET` | `/api/admin/players/:profileId/matches` | active | `?before=`: the account's finished 1v1 matches, newest first, `ADMIN_PLAYER_MATCHES_PAGE` at a time over `GET /api/replays`'s keyset, those with a purged log too; `{ matches: [{ matchId, mode, opponent: { profileId, username, kind: person \| bot \| null }, result, endedAt, turns, logKept }], nextBefore }`; 404 for no such account. One audit row naming the account and the matches answered (R6080000) |
+| `GET` | `/api/admin/stats/daily` | active | `?days=` (1 to `ADMIN_DAILY_DAYS_MAX`, the default; else 400): the stored figures of the last `days` UTC days, today included, `{ rows: [{ day, figures, builtAt, final }] }`, oldest first, no row for a day never built; `final` once the day is older than every day a build names (R6026000, [The dashboard's figures by day](#the-dashboards-figures-by-day-r6026000)) |
+| `POST` | `/api/admin/stats/daily/rebuild` | active | `{ day }` (`YYYY-MM-DD`, today back `ADMIN_DAILY_DAYS_MAX - 1` days; else 400): builds the day's figures again, a final day's too, `{ row }`, and an audit row with the figures before (`null` for a day never built) and after (R6026000) |
 | `POST` | `/api/dev/bar/:bar` | active | a dev tool: fills the caller's `card` or `cosmetic` token bar so it pays at once, a card token or the cosmetic token cycle's next step, the cosmetic bar to its current step's size (R1305000, R1305001, R2728000), every row reason `dev`, marked `dev`; 404 `no such bar` for any other `:bar`. 403 `forbidden` to any account that is not a dev account (R1310003) |
 | `POST` | `/api/dev/stats-refresh` | active | `/stats`' Fetch live, a dev tool (R5274000): the server lets go of the card statistics it keeps, `CARD_STATS_CACHE_TTL_SECONDS` (six hours) at a time, and the snapshot with them unless its load is under way, so the next reads wait for figures loaded now, and drops the answers kept in `stats_answers` first, so no server answers them again (R5364000); answers `GET /api/stats/loading`'s body; anyone else 403 `forbidden` |
 | `GET`, `PUT`, `DELETE` | `/api/decks`, `/api/decks/:id` | active | saved decks as drafts, by client-minted id (R250, R256); a deck also carries its portrait (R641), a portrait the account owns (R1827000), and its `tableCosmetic`, `fieldCosmetic` and `cardBackCosmetic` picks, each an id of its kind in `cosmetics.json` or absent (R1297000), and a playmat, backdrop and card back the account owns (R1833000, R1834001) |
@@ -879,7 +881,7 @@ has failed on at least `LOOP_FAILING_ALERT_PASSES` passes in a row over at least
 (both must hold, so the 3 s matchmaker alerts after five minutes and the hourly purge on its third failed
 pass), with the failure's text in the line's `message` (the issue shows only the event name, the email every
 field); `ALERT_WINDOW_MS` then holds the event to one notice an hour. The steps are `matchmaker`,
-`matches.reaper`, `matches.open_reaper`, `seats.reconcile`, `series.sweeper`, `duos.sweeper`, `challenges.sweeper`, `daily.sweeper` and the retention
+`matches.reaper`, `matches.open_reaper`, `seats.reconcile`, `series.sweeper`, `duos.sweeper`, `challenges.sweeper`, `daily.sweeper`, `admin.daily` and the retention
 purge's twelve, `game_records.fold`, `game_records.refile`, `stats.roll_up`, `retention.purge`, `shares.purge`, `tickets.purge`, `chat.purge`, `duos.logs.purge`,
 `idempotency.sweep`, `lobbies.sweep`, `practice.sweep` and `practice.prune`. Each step's text in `alerts::meaning` names its job and what
 players notice while it fails (for the matchmaker, that nobody who queues gets a game), and says that the
@@ -904,6 +906,21 @@ the line's `data`, which reaches only the email (the issue shows the event name,
 id); the route's next good answer logs `api.route.recovered` at info and drops its run, and a later run
 alerts again. All routes share one event name, so two broken routes in an hour are one notice, whose email
 names the pattern it was raised for. The count is in memory, per process, as the sweeps' is.
+
+## The dashboard's figures by day (R6026000)
+
+The dev dashboard's Statistics tab (#6026) reads one row a UTC day of `public.admin_daily` (migration 0111):
+that day's games (by mode and by who sat), players (active, new, and the cohorts of
+`ADMIN_DAILY_COHORT_DAYS`), times (game length, queue wait and turn time, each a count, a median and a
+high), practice claims, finished runs and the economy without dev rows, counts alone, naming no player.
+`admin::daily`'s loop, `admin.daily`, rebuilds today's and yesterday's rows (`ADMIN_DAILY_OPEN_DAYS`) at
+boot and then every `ADMIN_DAILY_BUILD_INTERVAL_SECONDS`: the server sleeps when idle, so the boot is what
+finishes yesterday's row on a quiet day, and the Worker's daily `/readyz` wake brings one every day. No pass
+names an older day, so its row is final; a dev rebuilds one by hand (`POST /api/admin/stats/daily/rebuild`).
+A build reads each source once through an index that leads with its time column (`*_SQL`, each looked up
+row by row through a scalar subquery rather than a join a planner may hash; `tests/store/admin_daily_plans.rs`
+plans each), counts in `figures_of` for both stores alike, and merges its groups into the stored object, so a
+group it does not build (#6081's peaks) is kept.
 
 ## Daily games (§9.13, #3727)
 

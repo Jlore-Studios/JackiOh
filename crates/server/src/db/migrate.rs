@@ -449,8 +449,12 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../migrations/0110_drop_plain_engine_secrets.sql"),
     ),
     (
-        "0111_admin_player_search.sql",
-        include_str!("../../migrations/0111_admin_player_search.sql"),
+        "0111_admin_daily.sql",
+        include_str!("../../migrations/0111_admin_daily.sql"),
+    ),
+    (
+        "0112_admin_player_search.sql",
+        include_str!("../../migrations/0112_admin_player_search.sql"),
     ),
 ];
 

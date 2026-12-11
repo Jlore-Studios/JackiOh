@@ -159,6 +159,42 @@ export type LiveReport = {
   queues: LiveQueue[];
 };
 
+/** R6026000: a time figure, `null` for none. */
+export type Spread = { count: number; median: number | null; high: number | null };
+
+/** R6026000: a day's figures as stored; a group a build did not write when the row was built is absent. */
+export type DailyFigures = {
+  games?: {
+    total: number;
+    ranked: number;
+    byMode: Record<string, number>;
+    bySeats: { personVsPerson: number; personVsAi: number; botVsBot: number };
+    abandoned: number;
+    lostOnTime: number;
+  };
+  players?: { active: number; new: number; cohorts: { days: number; created: number; played: number }[] };
+  times?: {
+    percents: { median: number; high: number };
+    gameSeconds: Spread;
+    gameTurns: Spread;
+    queueWaitSeconds: Spread;
+    turnSeconds: Spread;
+  };
+  practice?: { claims: number; byOutcome: Record<string, number> };
+  runs?: Record<string, { finished: number; won: number }>;
+  economy?: {
+    jloreGranted: number;
+    jloreSpent: number;
+    jloreGrantedByReason: Record<string, number>;
+    packsOpened: number;
+    cosmeticsGranted: number;
+  };
+};
+
+export type DailyRow = { day: string; figures: DailyFigures; builtAt: number; final: boolean };
+
+export type StatsDailyResponse = { rows: DailyRow[] };
+
 /** #6025: the window `GET /api/admin/traffic` covers. */
 export type TrafficDays = 1 | 7 | 30;
 

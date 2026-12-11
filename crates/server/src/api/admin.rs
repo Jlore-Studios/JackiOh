@@ -5,7 +5,8 @@
 //! else 403 `forbidden` before it reads the request's body. Routes: `/api/admin/me`, `/api/admin/rating`
 //! and `/reset` (R3074001), `/api/admin/leaderboard` (R3074002), `/api/admin/news` and
 //! `/api/admin/news/:postId` (R3074003), `/api/admin/audit` (R3074000), `/api/admin/live` (R6023000),
-//! `/api/admin/players` and `/api/admin/players/:profileId/matches` (R6080000).
+//! `/api/admin/stats/daily` and `/rebuild` (R6026000), `/api/admin/players` and
+//! `/api/admin/players/:profileId/matches` (R6080000).
 //!
 //! Every write is one transaction that writes its audit row ([`audit`]) beside what it changes, as every
 //! `api::dev` and quest tool does, and so are the two player lookups (R6080000).
@@ -18,6 +19,7 @@ use unicode_normalization::UnicodeNormalization;
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::actor::match_actor::{LiveSeatKind, LiveSummary};
+use crate::admin::daily::{AdminDailyRow, build_day, day_of, day_start, is_final, parse_day};
 use crate::admin::store::{
     AdminActionFilter, HandSetRating, NEWS_POST_ID_PREFIX, NewAdminAction, NewsPost, RatingChange,
     RatingGrant,
@@ -31,8 +33,9 @@ use crate::api::replays::{cursor_text, opponent_of, parse_cursor, result_for};
 use crate::app::{App, now_ms};
 use crate::auth::is_uuid;
 use crate::config::{
-    ADMIN_AUDIT_PAGE, ADMIN_PLAYER_MATCHES_PAGE, ADMIN_PLAYERS_NAME_MIN_LENGTH, ADMIN_PLAYERS_PAGE,
-    DEV_RATING_MAX, DEV_RATING_MIN, NEWS_POSTS_PAGE, PRESENCE_TTL_MS, USERNAME_INPUT_MAX_CHARS,
+    ADMIN_AUDIT_PAGE, ADMIN_DAILY_DAYS_MAX, ADMIN_PLAYER_MATCHES_PAGE, ADMIN_PLAYERS_NAME_MIN_LENGTH,
+    ADMIN_PLAYERS_PAGE, DEV_RATING_MAX, DEV_RATING_MIN, MS_PER_DAY, NEWS_POSTS_PAGE, PRESENCE_TTL_MS,
+    USERNAME_INPUT_MAX_CHARS,
 };
 use crate::db::store::{Profile, ProfileKind, ProfileStatus, QueueMode, ReplayCursor, ReplayListRow, Tx};
 use crate::duos::registry::registry_if_made;
@@ -540,6 +543,87 @@ pub async fn get_live(app: &Arc<App>, req: Req) -> ApiResult {
             "queues": queues,
         }),
     ))
+}
+
+// ---- The figures by day (R6026000) ----
+
+const REBUILD_ROUTE: &str = "POST /api/admin/stats/daily/rebuild";
+
+fn daily_view(row: &AdminDailyRow, now: i64) -> Value {
+    json!({
+        "day": row.day,
+        "figures": row.figures,
+        "builtAt": row.built_at,
+        "final": parse_day(&row.day).is_some_and(|start| is_final(start, now)),
+    })
+}
+
+/// `GET /api/admin/stats/daily?days=` (1 to `ADMIN_DAILY_DAYS_MAX`, the default): `{ rows }`, the stored
+/// rows of the last `days` UTC days, today included, oldest first; a day never built has none.
+pub async fn get_daily(app: &Arc<App>, req: Req) -> ApiResult {
+    let profile = admin_caller(app, &req)?;
+    let days = match req.query.get("days") {
+        None => ADMIN_DAILY_DAYS_MAX,
+        Some(text) => text
+            .trim()
+            .parse::<i64>()
+            .ok()
+            .filter(|days| (1..=ADMIN_DAILY_DAYS_MAX).contains(days))
+            .ok_or_else(|| {
+                bad_request(format!(
+                    "days must be a whole number from 1 to {ADMIN_DAILY_DAYS_MAX}"
+                ))
+            })?,
+    };
+    let now = now_ms();
+    let today = day_start(now);
+    let mut tx = app.db.begin(Some(&profile.id)).await?;
+    let rows = tx
+        .admin_daily_range(&day_of(today - (days - 1) * MS_PER_DAY), &day_of(today))
+        .await?;
+    tx.commit().await?;
+    let rows: Vec<Value> = rows.iter().map(|row| daily_view(row, now)).collect();
+    Ok(json(200, json!({ "rows": rows })))
+}
+
+/// `POST /api/admin/stats/daily/rebuild` with `{ day }` (`YYYY-MM-DD`, from today back
+/// `ADMIN_DAILY_DAYS_MAX - 1` days): builds the day again, a final one too, and answers `{ row }`; its audit
+/// row holds the figures before (`null` for a day never built) and after.
+pub async fn post_rebuild_daily(app: &Arc<App>, req: Req) -> ApiResult {
+    let profile = admin_caller(app, &req)?;
+    let now = now_ms();
+    let today = day_start(now);
+    let earliest = today - (ADMIN_DAILY_DAYS_MAX - 1) * MS_PER_DAY;
+    let text = req
+        .body
+        .get("day")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string();
+    let start = parse_day(&text)
+        .filter(|start| (earliest..=today).contains(start))
+        .ok_or_else(|| {
+            bad_request(format!(
+                "\"day\" must be a day from {} to {}, written YYYY-MM-DD",
+                day_of(earliest),
+                day_of(today)
+            ))
+        })?;
+    let mut tx = app.db.begin(Some(&profile.id)).await?;
+    let (before, after) = build_day(&mut tx, start, now).await?;
+    audit(
+        &mut tx,
+        &profile.id,
+        REBUILD_ROUTE.to_string(),
+        json!({ "day": text }),
+        before.map_or(Value::Null, |row| row.figures),
+        after.figures.clone(),
+        now,
+    )
+    .await?;
+    tx.commit().await?;
+    log_admin(&profile, "stats.daily.rebuild");
+    Ok(json(200, json!({ "row": daily_view(&after, now) })))
 }
 
 // ---- Finding a player and their games (R6080000) ----

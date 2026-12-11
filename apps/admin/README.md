@@ -75,6 +75,12 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   `LIVE_POLL_MS` (ten seconds) through `usePoll`, and stops once an answer shows no game in play and no
   socket but the dev's own: it then reads "Nobody is on. Click to refresh", which asks awake again.
   `online` counts the dev too, so the stop reads the sockets.
+- **Statistics** (`src/tabs/stats.tsx`, order 20; `src/Stats.tsx`, R6026000): how the game is doing by UTC
+  day over the last 7, 30 or 90 days (`ADMIN_DAILY_RANGES_DAYS`, `GET /api/admin/stats/daily?days=`): per
+  group (games, players, times, practice, runs, the economy) a chart of two of its figures and a table of
+  all of them by day, each as the server stored it (a cohort as "played of created", a figure a row lacks
+  as "—", an open day marked), then Rebuild of one typed day (`POST /api/admin/stats/daily/rebuild`). The
+  rows change hourly, so it reads on mount, on a range and after a request, never through `usePoll`.
 - **Account** (`src/tabs/account.tsx`, order 50): the username and profile id, whether the server is
   strict, whether two-step sign-in is on, and Sign out (which forgets the tab's session and revokes it,
   `scope=local`); then **Holdings and Dev tools** (`src/Holdings.tsx`): the account's Jlore
@@ -239,6 +245,8 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
   alone sends nothing, a handed-in name filling the box unsent, the refusal word for word, Older, and a
   newer search dropping an older answer.
 - `src/hash.test.ts`: the tab id and the Players `?name=` in the hash.
+- `src/Stats.test.tsx`: each group's chart and table from a canned answer, each range's `days`, a rebuild
+  sent as typed and a refusal shown word for word (R6026000).
 - `src/Live.test.tsx`: asleep or refused, only the awake read; awake, the rows, counts and queues; the poll's
   stop when nobody else is on, and its click; no live read after the idle wait (fake timers); a person
   seat's link to the Players tab, and none for a bot, the AI or a deleted seat. `src/Dashboard.test.tsx`
@@ -286,8 +294,10 @@ with `admin-live-{asleep,nobody,again,online,queue,seats}` (`queue` with `data-m
 `admin-players-search`, `admin-players-error`, `admin-players-more`, `admin-player-row` (with
 `data-profile-id`, `data-banned`), `admin-player-choose`, `admin-player-matches`, `admin-player-match-row`
 (with `data-match-id`, `data-log-kept`), `admin-player-matches-older`, `admin-audit-row` (with `data-action-id`),
-`admin-audit-refresh`, `admin-audit-profile`, `admin-audit-route`, `admin-audit-since`, `admin-audit-until`, `admin-audit-apply`, `admin-audit-clear`
-and `admin-audit-older`, the Pipeline `admin-pipeline-*` (`branch` with `data-branch` and `data-stale`, `deployed`, `super-run` with `data-conclusion`, `failed-job`, `alert`, `unavailable`, `chart-<database|awake|gather>`), and the Traffic `admin-traffic` with `admin-traffic-days` holding one
+`admin-audit-refresh`, `admin-audit-profile`, `admin-audit-route`, `admin-audit-since`, `admin-audit-until`, `admin-audit-apply`, `admin-audit-clear`,
+`admin-audit-older`, the Statistics' `admin-stats`, `admin-stats-range-<days>`, `admin-stats-group-<group>`,
+`admin-stats-row` (with `data-day`, `data-final`), `admin-stats-empty`, `admin-stats-day` and
+`admin-stats-rebuild`, the Pipeline `admin-pipeline-*` (`branch` with `data-branch` and `data-stale`, `deployed`, `super-run` with `data-conclusion`, `failed-job`, `alert`, `unavailable`, `chart-<database|awake|gather>`), and the Traffic `admin-traffic` with `admin-traffic-days` holding one
 `admin-traffic-day-<days>` per window, `admin-traffic-note`, one `admin-traffic-host-<hostname>` per
 hostname, `admin-traffic-workers` and `admin-traffic-containers`.
 
