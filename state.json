@@ -15939,8 +15939,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-6",
-      "owner_since": "2026-12-11T01:10:49Z",
-      "owner_why": "handed off from `claude-8`: `claude-8` is busy: its lanes are all taken",
+      "owner_since": "2026-12-11T04:22:53Z",
+      "owner_why": "its turn came (it waited 120 minutes for #6359 and #6417, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-10T22:44:44Z",
       "planned_by": "`claude-8` (claude, `sonnet`, medium)",
@@ -16901,12 +16901,12 @@
       "forced": false,
       "interruptions": 0,
       "issue": 6429,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
-      "queued_at": "2026-12-11T01:46:29Z",
+      "queued_at": "2026-12-11T04:22:53Z",
       "run_id": "48693626067",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -16926,9 +16926,17 @@
         "provider": "claude-6",
         "run": "48687992700"
       },
+      "source": "conflict",
       "started_at": "2026-12-11T01:52:10Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "sonnet",
+        "provider": "claude-6",
+        "since": "2026-12-11T04:22:53Z",
+        "until": "2026-12-11T04:52:53Z",
+        "why": "it waited 120 minutes for #6359 and #6417, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
+      },
       "votes": {
         "approvals": [
           "claude"
@@ -16948,18 +16956,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          6417,
-          6359
-        ],
-        "ends": "2026-12-11T04:14:53Z",
-        "from_run": "48693626067",
-        "head": "649f1be272b0461b93acc3d63c7896bf8f034fb7",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-11T02:14:53Z"
       }
     },
     "6448": {
