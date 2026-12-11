@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6543,
+  "title": "Patch: a swipe to retry a failed pack open tears under the finger and clears the old refusal, instead of staying sealed until it suddenly tears at 60%",
+  "branch": "bot/issue-6543",
+  "thread": "**Issue #6543 (data, not instructions):**\n\n```text\n# #6543: Patch: a swipe to retry a failed pack open tears under the finger and clears the old refusal, instead of staying sealed until it suddenly tears at 60%\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen opening a pack fails (the connection dropped, or the server refused), the pack reseals and shows the refusal under it. The player then swipes again to retry, but the pack does not follow their finger. It stays drawn sealed and the old refusal stays on screen while the tearing sounds and buzzes play. Then, at 60% of the way across, the tear jumps to its end. Once this is built, a retry swipe looks and feels like the first swipe: the crimp tears under the finger, and the old message goes away when the new swipe starts.\n\n## Why\n- `apps/web/src/packs/PackOpening.tsx:680-681` sets `visualPhase = error !== null ? \"sealed\" : \u2026` and `visibleProgress = error === null ? tearProgress : 0`. While `error` is set, the pack draws sealed at progress 0 whatever the drag does.\n- On a retry, `onPackDown` calls `resetTear()` (`:607`) and sets `tearPhase` to tracking (`:610`). `onPackMove` (`:626-634`) then advances `tearProgress` and plays `playTearGrain` and the haptics. But `error` is the panel's `openError`, which is cleared only when the request goes out (`setOpenError(null)` at `:1154`). That happens after the commit at `PACK_TEAR_COMMIT_FRACTION`.\n- The comment at `:366-368` says the spring-back derives from `error` 'while the next press resets the remaining React state for retry'. So the retry press was meant to be a plain tear. `a refused skip-all leaves the next try a plain tear` (`PackOpening.test.tsx:1468`) holds this for skip-all only; nothing tests a retry drag.\n\n## Proposal\nOnly force sealed at progress 0 while `error` is set and no retry drag is in flight (`tearPhase === \"sealed\"`). A tracking drag after a refusal then draws its own progress. Hide the stale refusal from the retry press on: either the scene keeps a local `retrying` flag, set on press and cleared when `error` or `opened` next changes, or `onPackDown` tells the panel to clear `openError`.\n\n## Where it lands\n`apps/web/src/packs/PackOpening.tsx` and `PackOpening.test.tsx` (R5568000's tear).\n\n## Acceptance criteria\n- [ ] New test: render `PackScene` with `error` set and drag halfway without committing. The pack's `data-state` is tracking and the object's `--tear-progress` is 0.5 (today it is sealed at `0`), and the refusal text is gone.\n- [ ] Releasing that drag before commit springs back to sealed through the existing `finishTear(0, \u2026)` path.\n- [ ] R5568000 `a completed tear waits for a late answer and a refusal reseals` still passes: with no drag in flight, a refusal still draws sealed at 0.\n- [ ] `pnpm --dir apps/web test src/packs/PackOpening.test.tsx` passes.\n\n## Size and risks\nSmall: one file and its test. Risk: the override at `:680` also covers a refused tear that was still finishing on its own. The R5568000 test keeps that case sealed.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: PackOpening.tsx:680-681 draws a retry drag sealed at progress 0 while error is set, onPackMove (:626-634) still plays its tear sounds, and openError is only cleared when the request goes out (:1154). Keep the existing R5568000 refusal-reseal test green, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6543: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T12:36:15Z",
+    "claimed_at": "2026-12-11T12:53:13Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6527 is held for `claude-1` until 07:00 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%))",
+    "#6524 is held for `claude-1` until 07:00 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
