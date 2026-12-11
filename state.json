@@ -22858,12 +22858,12 @@
     "what": "review #6635 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-11T23:02:41Z",
+    "at": "2026-12-11T23:10:41Z",
     "notes": [
-      "#6602 is held for `claude-6` until 17:10 (5-hour usage is 59%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
-      "#6621: approved and green, so its strikes are cleared",
-      "#6621: green and waiting for a person to merge it, so `claude-8` gives up its claim on it",
-      "#6629: closed, so `bot:merging` is off"
+      "#6602: `claude-6` can start again, so its hold is lifted",
+      "delivered build #6626 on muse-4 (run 48890562692): built",
+      "started review #6635 on muse-4 (run 48896178390)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6620 behind #6554 (being built now), #6557 and #6578 (`crates/engine/src/testkit/invariants.rs`, `crates/engine/tests/rules/invariants.rs`, `spec/06-keywords/6.1-unit-keywords.md`), until 18:16 at most; #6627 behind #6635 (`apps/web/src/i18n/zh-CN.json`), until 18:37 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23567,7 +23567,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T23:02:41Z",
+  "loop_tick": "2026-12-11T23:10:41Z",
   "machine_disk": {
     "issue": null,
     "reading": {
