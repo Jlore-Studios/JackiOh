@@ -21740,7 +21740,11 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "claude-1",
+      "merge_owner_gave_up": {
+        "at": "2026-12-11T23:39:33Z",
+        "provider": "claude-1",
+        "sha": "cc4ea5b767f435eddc4717b21de05ee73a7eab6b"
+      },
       "pending_request": false,
       "provider": "claude-1",
       "question": "",
