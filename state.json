@@ -17848,6 +17848,13 @@
     "6465": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T06:23:44Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Medium because it touches five web files only, matching none of the hard rule's lines (engine, AI, cross-crate, migration, 40+ files)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
