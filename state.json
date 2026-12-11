@@ -17863,11 +17863,17 @@
     "what": "plan #6081 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-11T04:48:23Z",
+    "at": "2026-12-11T04:56:09Z",
     "notes": [
-      "#6363: green and waiting for a person to merge it, so `claude-7` gives up its claim on it",
-      "#6435: closed, so `bot:merging` is off",
-      "runner gate: started 0 of 23 waiting run(s); 23 wait for room (117 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #6410 on muse-3 (run 48714933809): approved",
+      "delivered revise #6447 on claude-6 (run 48713494059): approved",
+      "delivered build #6402 on claude-4 (run 48694526254): built",
+      "started review #6464 on claude-4 (its run is not listed yet)",
+      "started revise #6417 on claude-8 (run 48717760121)",
+      "started revise #6359 on claude-1 (run 48717923072)",
+      "started plan #6081 on muse-1 (run 48718091368)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is idle, but nothing queued is for it; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6369 behind #6359, #6407 and #6417 (`docs/v0.3.0/SURFACE.md`, `crates/tools/README.md`), until Fri 00:15 at most",
+      "runner gate: started 0 of 23 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -18573,7 +18579,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T04:48:23Z",
+  "loop_tick": "2026-12-11T04:56:09Z",
   "machine_disk": {
     "issue": null,
     "reading": {
