@@ -18260,14 +18260,21 @@
     "6471": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48731446660",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-2",
-        "since": "2026-12-11T07:04:39Z",
-        "until": "2026-12-11T07:34:39Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6407,
+          6369
+        ],
+        "building": [
+          6369
+        ],
+        "ends": "2026-12-11T09:10:58Z",
+        "paths": [
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-11T07:10:58Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T06:52:26Z",
