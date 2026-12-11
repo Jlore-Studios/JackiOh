@@ -17082,7 +17082,7 @@
       "started_at": "2026-12-11T04:41:05Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "6447": {
       "action": "revise",
