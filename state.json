@@ -14676,8 +14676,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-6",
-      "owner_since": "2026-12-11T15:47:00Z",
-      "owner_why": "its approval shipped `6f72d21c5d84`, and the last approver owns the merge, so it fixes what CI found",
+      "owner_since": "2026-12-11T17:15:57Z",
+      "owner_why": "its turn came (#6547, which it waited behind, closed), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-10T19:58:21Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
@@ -17944,14 +17944,14 @@
       "forced": false,
       "interruptions": 0,
       "issue": 6402,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
-      "queued_at": "2026-12-11T16:45:01Z",
+      "queued_at": "2026-12-11T17:15:57Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
       "run_id": "48828974453",
@@ -17973,10 +17973,17 @@
         "provider": "claude-6",
         "run": "48817577685"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-11T16:47:35Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-6",
+        "since": "2026-12-11T17:15:57Z",
+        "until": "2026-12-11T17:45:57Z",
+        "why": "#6547, which it waited behind, closed"
+      },
       "verdict_rounds": 4,
       "votes": {
         "approvals": [
@@ -17997,17 +18004,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          6547
-        ],
-        "ends": "2026-12-11T19:03:50Z",
-        "from_run": "48828974453",
-        "head": "64916fdee22c090c9486233fc0f09796ccd9ffbe",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-11T17:03:50Z"
       }
     },
     "6465": {
