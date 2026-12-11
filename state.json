@@ -25000,9 +25000,11 @@
         "by": "`muse` (medium)",
         "sha": "0e3b46812e473ee08352280fbaea0967e8b8bc2b"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T18:17:08Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T18:59:07Z",
         "family": "muse",
@@ -25012,6 +25014,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a best-of-three join reads its trio's three decks in one query\"} -->\n- A best-of-three join now reads a trio's decks in one database round trip instead of three. `Tx::decks_get_many` is a new store method (`crates/server/src/db/store.rs`, `db/pg.rs`, `db/fake.rs`): one `select \u2026 where id = any($1::uuid[])` on Postgres, with the same whoever-owns-it contract as `decks_\u2026\n- How tested: new contract case `decks_get_many_returns_each_known_deck_whatever_its_owner_and_skips_the_rest` passes on the memory store, and on real Postgres via `sh crates/server/tests/db/run.sh` (exit 0; the case is confirmed in the built binary's `--list`). `cargo test -p jackioh-server --test s\u2026\n- Decisions the issue did not settle: none beyond the plan, which I followed as written. One correction for whoever comes next: the store contract lives in the `server_store` test binary, not `server`, so the plan's `cargo test -p jackioh-server --test server decks_get_many` matches zero tests; the w\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6563 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6563/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6563,
       "kind": "review",
       "live": "reviewing",
