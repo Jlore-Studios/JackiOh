@@ -24326,6 +24326,8 @@
       }
     },
     "6585": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T16:58:32Z",
@@ -24339,8 +24341,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Almanac's no-drag check in e2e spec 33 looks for the marker the deck builder's drag actually reads, so it can fail again\"} -->\n- ## What changed\n- Spec 33 asserted the Almanac has no `.db-card[draggable=\"true\"]`, but no pool card has carried `draggable` since #3775 rebuilt dragging on pointer events \u2014 so the line could never fail. The fix shares the selector the drag really reads:\n- - [testids.ts](/absolute/path/apps/web/src/game/deckbuilder/testids.ts) \u2014 new `DECK_DRAG_CARD = \".db-card[data-legal]\"` export beside `CARD_POOL`, commented as a full CSS selector that must never be wrapped in `ts()`.\n- - [DeckDrag.tsx](/absolute/path/apps/web/src/game/deckbuilder/DeckDrag.tsx) \u2014 drops its local `CARD` literal and reads `DECK_DRAG_CARD`; no behavior change.\n- - [33-almanac.cy.ts](/absolute/path/e2e/cypress/e2e/33-almanac.cy.ts) \u2014 the no-drag line is now `cy.get(ts(CARD_POOL)).find(DECK_DRAG_CARD).should(\"not.exist\")`.\n- No new jsdom test, per the judge's narrowing: `almanac.test.tsx:150-169` already asserts every real Almanac card lacks `data-legal` (and `draggable`).\n- ## How I tested it\n- - `grep -rn 'draggable=\"true\"' e2e/` \u2014 empty (one unrelated `.lobby-seat[draggable=\"true\"]` CSS selector exists in `apps/web`, outside the acceptance scope).\n- - `pnpm --dir apps/web test src/game/deckbuilder/DeckDrag.test.tsx src/net/e2e-support.test.ts` \u2014 16 passed; `src/routes/almanac.test.tsx` \u2014 32 passed.\n- - `pnpm --dir apps/web typecheck`, `pnpm --dir e2e typecheck` (45 fixtures OK), `eslint` on the three touched files, `cargo fmt --check`, `cargo jackioh spec check` (3242 rulings ok) \u2014 all clean.\n- - Built `build:e2e`, served it on :5173, ran `cypress run --spec cypress/e2e/33-almanac.cy.ts` \u2014 2/2 passed; server stopped afterwards.\n- ## Decisions the issue did not settle\n- - Named it `DECK_DRAG_CARD` (beside `DECK_DRAG_GHOST`, both `DeckDrag.tsx` concepts) rather than a `POOL_*` name, since it is a drag selector, not a test id.\n- - Kept `POOL`/`DROP` locals in `DeckDrag.tsx` as-is; only the duplicated card selector was shared.\n- - Left `deckbuilder-touch-drag.cy.tsx:91`'s `.db-card[data-legal=\"true\"]` variant and the literal attribute lists in `almanac.test.tsx`/`DeckDrag.test.tsx` untouched \u2014 the former is a narrower check, the latter intentionally test the export against independent literals.\n- - Skipped workspace clippy: no Rust file was touched, so it cannot be affected; the harness runs it anyway.\n- Reviewers may want to look twice at the `e2e-support.test.ts` interplay: the new export's value is a distinct string from `e2e/support/testids.ts`'s `LEGAL`/`ILLEGAL`, so the no-copy scan stays green (verified by the passing test, not just by reading).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6570 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6570/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6570,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T17:34:47Z",
         "from_run": "48831014074",
         "gates": [
           {
@@ -24451,7 +24456,14 @@
         "source": "build",
         "until": "2026-12-11T18:02:07Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-11T17:32:07Z",
+      "run_id": "pending:cc71c098-1797010436",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T17:34:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -24465,9 +24477,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T17:33:41Z",
+    "at": "2026-12-11T17:34:47Z",
     "url": "",
-    "what": "review #6584 on claude-4"
+    "what": "review #6585 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-11T17:19:01Z",
