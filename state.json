@@ -22780,7 +22780,16 @@
       "failures": 0,
       "feedback_since": "2026-12-11T12:45:28Z",
       "issue": 6536,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "4d60ed1ce0c242926615a7d71c40d9d3cb4cf4cb",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
