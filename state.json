@@ -42798,6 +42798,10 @@
       "6470": {
         "at": "2026-12-11T06:24:28Z",
         "why": "Confirmed: expectResult uses contain.text on the whole overlay (commands.ts:1076), which also renders the revealed hand's card faces (Result.tsx:212) and has data-outcome at :204. practice.ts:42 checks :disabled, but prompt-submit only ever sets aria-disabled (Prompt.tsx:1817)."
+      },
+      "6471": {
+        "at": "2026-12-11T06:24:31Z",
+        "why": "Confirmed: the engine's seat_to_act always returns Some (reduce.rs:84), so think.rs:111-113's bail! and the 'none' at :186-188 can never run. The matches! at think.rs:309-312 lists all three StoppedBy variants (types.rs:116-121), so it can never fail."
       }
     },
     "auto_approved": [
