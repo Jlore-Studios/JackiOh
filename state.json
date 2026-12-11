@@ -23883,9 +23883,11 @@
         "by": "`muse` (medium)",
         "sha": "4a06775ed7efa594065969739bec71f921241050"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T16:17:52Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T16:39:21Z",
         "family": "muse",
@@ -23895,6 +23897,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Board tests still running; spec notes written. I'll verify and finish once the test result lands.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an open daily board reads the game again when the count of games waiting on the player drops while the move is theirs\"} -->\n- ## What changed\n- - [DailyBoard.tsx](/home/runner/work/_temp/work/item-6544/apps/web/src/daily/DailyBoard.tsx): the `dailyWaiting` change effect now also rereads when the count *fell* while the shown game holds the move and no board action is in flight. Rise-while-`hasMove` still reads nothing, and the `!hasMove` br\u2026\n- - [DailyBoard.test.tsx](/home/runner/work/_temp/work/item-6544/apps/web/src/daily/DailyBoard.test.tsx): three `R6544000` proving tests beside the `R3840000` block (drop rereads and shows the result overlay; rise reads nothing; drop during an in-flight `POST` reads nothing and the resolved answer la\u2026\n- - [config.ts](/home/runner/work/_temp/work/item-6544/apps/web/src/daily/config.ts): refreshed the `DAILY_REREAD_MS` comment, which stated the exact belief this issue removes.\n- - New ruling [R6544000.md](/home/runner/work/_temp/work/item-6544/spec/rulings/R6544000.md), [pending/6544.md](/home/runner/work/_temp/work/item-6544/spec/pending/6544.md), and a `[[R6544000]]` link in [\u00a79.13's client paragraph](/home/runner/work/_temp/work/item-6544/spec/09-architecture/9.13-daily\u2026\n- ## How tested\n- - `pnpm --dir apps/web test src/daily/DailyBoard.test.tsx` \u2014 49 passed (46 existing, including both `R3840000` tests, plus the 3 new `R6544000` tests).\n- - `cargo jackioh spec check` \u2014 ok (3242 rulings, 7573 proofs, 86319 citations).\n- - `cargo fmt --check`, `eslint` on the three touched web files, and `pnpm --dir apps/web typecheck` \u2014 all clean.\n- ## Decisions the issue did not settle\n- - Restructured the effect's null check into a `shown` local instead of keeping the old line byte-for-byte; behavior is identical (the plan's `byte-for-byte` was about preserving the `!hasMove` branch's behavior, which the `#6480` rise test confirms still passes). Rejected alternative: two separate \u2026\n- - No `!over` guard on the new branch, per the plan: in production `hasMove` implies a live game.\n- - `waitingSeen.current` is updated before the branch on every change, so a rise-then-drop sequence compares against the latest value.\n- Reviewer, one look: the drop-read fires one extra `GET /api/daily/games/:matchId` when *another* daily game ending lowers the count while this board holds the move \u2014 rare, and the same read the minute poll already makes.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6544 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6544/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6544,
       "kind": "review",
       "live": "reviewing",
