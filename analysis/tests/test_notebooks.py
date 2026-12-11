@@ -13,6 +13,7 @@ files (`fixtures/games.report.json`, `fixtures/counts.report.json`).
 import json
 import math
 import re
+import shutil
 from pathlib import Path
 
 import nbformat
@@ -340,6 +341,40 @@ def test_the_sweep_notebook_runs_on_an_empty_sweep_and_a_repository_with_no_prom
     assert "0 lines: 0 cards" in text and "1 generations, 0 to 0" in text
     assert "No pass-2 line in these sweep files" in text
     assert "No suspect game in these sweep files" in text
+
+
+GENERATION_GATES = """
+import json
+shown = generations_shown.set_index("generation")
+print("GENERATION GATES " + json.dumps({str(g): [str(row["vs_random"]), str(row["vs_parent"])] for g, row in shown.iterrows()}))
+"""
+
+
+def test_the_generations_table_reads_a_dash_for_both_gates_of_a_generation_with_none(monkeypatch, tmp_path):
+    """A generation recorded by hand carries neither gate (generation 14 of training/history/hand.jsonl): both
+    cells read a dash, not the frame's `<NA>/<NA>`."""
+    repo = tmp_path / "repo"
+    shutil.copytree(ANALYSIS / "fixtures" / "repo", repo)
+    hand = {
+        "generation": 14,
+        "lane": "hand",
+        "parent": "7d2cf69",
+        "tree": "420e4a1",
+        "vsRandom": None,
+        "vsParent": None,
+        "shadowBan": 0,
+        "parentShadowBan": 0,
+        "date": "2026-11-25",
+    }
+    (repo / "training" / "history" / "hand.jsonl").write_text(json.dumps(hand) + "\n", encoding="utf-8")
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_REPO": repo}, then=GENERATION_GATES)
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    line = next(line for line in streams(executed).splitlines() if line.startswith("GENERATION GATES "))
+    cells = json.loads(line.removeprefix("GENERATION GATES "))
+    assert cells["14"] == ["-", "-"]
+    # The other generations keep their scores, so a dash everywhere would not pass.
+    assert cells["2"] == ["93/100", "88/100"]
+    assert not [cell for pair in cells.values() for cell in pair if "NA" in cell]
 
 
 def test_the_sweep_notebook_shows_the_pass_2_table_on_the_committed_fixture(monkeypatch):
