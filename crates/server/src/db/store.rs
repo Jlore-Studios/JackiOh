@@ -1375,9 +1375,7 @@ pub struct PublicPlayerSummary {
     pub updated_at: i64,
 }
 
-/// R6388000: a `GET /api/stats/players` page's edge, the last shown row's sort key (its games played, its
-/// update time in ms and its profile id); the next page holds the rows strictly after it in the listing's
-/// `(games desc, updated_at desc, profile_id asc)` order.
+/// R6388000: a players page's edge, its last row's sort key; the next page starts after it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayerStatsCursor {
@@ -1393,7 +1391,7 @@ pub struct PlayerStatsListOptions {
     pub search: Option<String>,
     pub limit: i64,
     pub offset: i64,
-    /// R6388000: continue strictly after this row; `offset` is 0 with it.
+    /// R6388000: start after this row; `offset` is 0 with it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub before: Option<PlayerStatsCursor>,
 }

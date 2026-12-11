@@ -2747,7 +2747,7 @@ mod player_stats {
         rows.iter().map(|row| row["profileId"].as_str().expect("a profile id").to_string()).collect()
     }
 
-    /// A public stats row of `games` games, written at `at`.
+    /// A public stats row, written at `at`.
     async fn put(harness: &StoreHarness, profile: &Profile, games: i64, at: i64) {
         let stats = bag(json!({ "games": games, "wins": games, "losses": 0, "draws": 0 }));
         q!(harness, player_stats_put(&profile.id, &stats, false, at));
@@ -2761,7 +2761,7 @@ mod player_stats {
             .collect()
     }
 
-    /// One page of the listing by cursor: strictly after `after`'s last row, or the first page for `None`.
+    /// One page by cursor: after `after`'s last row, the first page for `None`.
     async fn page_by_cursor(harness: &StoreHarness, limit: i64, after: Option<&Value>) -> Vec<Value> {
         let before = after.map(|row| {
             json!({ "games": row["games"], "updatedAt": row["updatedAt"], "profileId": row["profileId"] })
@@ -2775,16 +2775,14 @@ mod player_stats {
         .collect()
     }
 
-    /// R6388000: the cursor continues strictly after the last row shown, in the listing's order (games desc,
-    /// update time desc, profile id asc), ties on games and on update time included; a stats write between
-    /// two reads repeats a row under offset and repeats none under the cursor.
+    /// R6388000: the cursor continues after the last row shown, ties included; a write between reads
+    /// repeats a row under offset and none under the cursor.
     async fn r6388000_paging_by_before_returns_each_public_profile_once_when_stats_move_between_reads(
         harness: &StoreHarness,
     ) {
         let [a, b, c, d, e, f] = active_profiles(harness).await;
         let now = harness.now();
-        // a leads; b and c tie on games and on update time (profile id breaks it); d ties them on games
-        // only (the older update follows); e trails.
+        // a leads; b and c tie fully (profile id breaks it); d ties on games only; e trails.
         put(harness, &a, 9, now).await;
         put(harness, &b, 7, now).await;
         put(harness, &c, 7, now).await;
@@ -2794,7 +2792,7 @@ mod player_stats {
         let expected =
             vec![a.id.clone(), tie_first.id.clone(), tie_second.id.clone(), d.id.clone(), e.id.clone()];
 
-        // Undisturbed, the cursor walks the same order as offset does.
+        // Undisturbed, the cursor walks the same order as offset.
         let mut walked = Vec::new();
         let mut after: Option<Value> = None;
         loop {
@@ -2812,7 +2810,7 @@ mod player_stats {
         }
         assert_eq!(by_offset, expected, "{}: the offset's walk", harness.name);
 
-        // Page 1 is read; then a public profile with more games than any appears, so every row moves a place.
+        // Page 1 is read; then a new profile with most games shifts every row.
         let first_by_offset = page_by_offset(harness, 2, 0).await;
         let first = page_by_cursor(harness, 2, None).await;
         assert_eq!(ids_of(&first), ids_of(&first_by_offset));
@@ -2833,7 +2831,7 @@ mod player_stats {
         assert_eq!(ids_of(&third), vec![e.id.clone()], "{}", harness.name);
         assert!(page_by_cursor(harness, 2, third.last()).await.is_empty());
 
-        // A row that drops behind the cursor between reads is met later, not repeated or lost.
+        // A row dropping behind the cursor is met later, not lost.
         put(harness, &a, 1, now + 6).await;
         let after_drop = page_by_cursor(harness, 2, first.last()).await;
         assert_eq!(ids_of(&after_drop), vec![tie_second.id.clone(), d.id.clone()], "{}", harness.name);
@@ -2841,7 +2839,7 @@ mod player_stats {
         assert_eq!(ids_of(&tail), vec![e.id.clone(), a.id.clone()], "{}", harness.name);
     }
 
-    /// R3911000, R654: a banned or a private profile is listed under neither mode, a search included.
+    /// R3911000, R654: a banned or private profile is listed under neither mode.
     async fn r6388000_a_banned_or_private_profile_is_listed_under_neither_mode(harness: &StoreHarness) {
         let [shown_1, shown_2, banned, private] = active_profiles(harness).await;
         let now = harness.now();

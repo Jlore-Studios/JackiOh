@@ -3617,7 +3617,7 @@ pub async fn put_player(app: &Arc<App>, req: Req) -> ApiResult {
 
 const PLAYERS_CURSOR_SEPARATOR: char = '_';
 
-/// R6388000: a page edge as the wire writes it: `<games>_<updatedAt>_<profileId>`.
+/// R6388000: a page edge on the wire: `<games>_<updatedAt>_<profileId>`.
 fn players_cursor_text(cursor: &PlayerStatsCursor) -> String {
     format!(
         "{}{PLAYERS_CURSOR_SEPARATOR}{}{PLAYERS_CURSOR_SEPARATOR}{}",
@@ -3625,10 +3625,8 @@ fn players_cursor_text(cursor: &PlayerStatsCursor) -> String {
     )
 }
 
-/// R6388000: a page edge exactly as `players_cursor_text` writes one (a games count of 0 or more, an
-/// `updatedAt` in `0..=now + PLAYER_STATS_CURSOR_FUTURE_MAX_MS` and a lowercase hyphenated uuid), or `None`.
-/// The id is validated here, as replays' cursor is (R768): a non-uuid would make Postgres's `::uuid` cast
-/// error while the memory store compares lexically, answering different statuses for the same page.
+/// R6388000: a page edge exactly as written, or `None`; the id is validated here, as replays' is
+/// (R768), so both stores answer one page with the same status.
 fn parse_players_cursor(text: &str, now: i64) -> Option<PlayerStatsCursor> {
     let mut parts = text.splitn(3, PLAYERS_CURSOR_SEPARATOR);
     let games = parts.next()?.parse::<i64>().ok()?;
@@ -3676,7 +3674,7 @@ pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
         })
         .await?;
     tx.commit().await?;
-    // R6388000: the edge of a full page, the last shown row's sort key; a short page is the last.
+    // R6388000: a full page's edge is its last row's key; a short page ends the list.
     let next_before = if players.len() as u64 == limit {
         players.last().map(|last| {
             players_cursor_text(&PlayerStatsCursor {
@@ -3706,7 +3704,7 @@ mod tests {
 
     const CURSOR_ID: &str = "67e55044-10b1-426f-9247-bb680e5fe0c8";
 
-    /// R6388000: a cursor reads back as it was written, and only that text reads.
+    /// R6388000: a cursor reads back only the text it was written as.
     #[test]
     fn r6388000_a_players_cursor_round_trips_and_only_its_own_text_reads() {
         let cursor = PlayerStatsCursor {
@@ -3735,7 +3733,7 @@ mod tests {
         }
     }
 
-    /// R6388000: a cursor's time may lead the clock by `PLAYER_STATS_CURSOR_FUTURE_MAX_MS`, no more.
+    /// R6388000: a cursor's time leads the clock by a day at most.
     #[test]
     fn r6388000_a_players_cursor_time_may_lead_the_clock_by_a_day_at_most() {
         let now = 1_700_000_000_000;

@@ -862,8 +862,7 @@ mod r654_public_card_and_player_stats {
         assert_eq!(rows(&found), vec![json!([alice_id, "Alicia", 1000])]);
     }
 
-    /// R6388000: a full page answers `nextBefore`, the cursor continues after it, a short page answers null, and
-    /// `before` wins over `page`.
+    /// R6388000: a full page answers `nextBefore`, the cursor continues after it, `before` wins over `page`.
     #[tokio::test]
     async fn r6388000_get_api_stats_players_pages_by_before_and_a_full_page_answers_next_before() {
         let app = test_app().await;
@@ -887,12 +886,10 @@ mod r654_public_card_and_player_stats {
         assert_eq!(ids(&first).len(), PLAYER_STATS_PAGE_LIMIT);
         let last_shown = ids(&first).pop().expect("a last row");
         let last_games = 1000 - (PLAYER_STATS_PAGE_LIMIT as i64 - 1);
-        // The edge is the last shown row's key: its games, its update time and its profile id.
         assert_eq!(first["nextBefore"], json!(format!("{last_games}_1000_{last_shown}")));
 
-        // The memory store's profile ids are not uuids, which a cursor's id must be (as replays'), so the
-        // cursor that continues here is one a Postgres page would have answered, with a uuid id, placed a
-        // millisecond past the last shown row so the ids need not compare.
+        // Memory ids are not uuids, so the continuing cursor is one Postgres would answer, a
+        // millisecond past the last row so the ids need not compare.
         let edge = format!("{last_games}_999_00000000-0000-4000-8000-000000000000");
         let (status, _, by_cursor) = get_public(&app, &format!("/api/stats/players?before={edge}")).await;
         assert_eq!(status, 200);
@@ -909,7 +906,7 @@ mod r654_public_card_and_player_stats {
         assert_eq!(ids(&both), ids(&by_cursor));
     }
 
-    /// R6388000: `?page=` without `before=` lists as before, and a `before` that is not a `nextBefore` is a 400.
+    /// R6388000: `?page=` alone answers as before; a foreign `before` is a 400.
     #[tokio::test]
     async fn r6388000_page_without_before_answers_as_before_and_a_bad_before_is_a_400() {
         let app = test_app().await;

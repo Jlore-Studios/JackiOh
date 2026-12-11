@@ -3241,7 +3241,6 @@ pub fn player_stats_list_public(
         })
         .collect();
 
-    // The listing's order: games desc, updated_at desc, profile_id asc.
     let order = |a: (i64, i64, &str), b: (i64, i64, &str)| {
         b.0.cmp(&a.0)
             .then_with(|| b.1.cmp(&a.1))
@@ -3255,7 +3254,7 @@ pub fn player_stats_list_public(
         )
     }
     public_rows.sort_by(|a, b| order(key_of(a.0), key_of(b.0)));
-    // R6388000: strictly after the cursor's row in that order.
+    // R6388000: keep the rows strictly after the cursor's.
     if let Some(cursor) = &options.before {
         let edge = (cursor.games, cursor.updated_at, cursor.profile_id.as_str());
         public_rows.retain(|(row, _)| order(edge, key_of(row)).is_lt());

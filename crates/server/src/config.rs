@@ -967,8 +967,7 @@ pub const PLAYER_STATS_CACHE_TTL_SECONDS: i64 = 60;
 /// The most players a page of GET /api/stats/players returns.
 pub const PLAYER_STATS_PAGE_LIMIT: usize = 50;
 
-/// R6388000: how far into the future a players cursor's `updatedAt` may reach before it is refused as
-/// malformed, before Postgres's `to_timestamp` errors on it (as `REPLAY_CURSOR_FUTURE_MAX_MS` does).
+/// R6388000: how far a players cursor's `updatedAt` may lead the clock (as `REPLAY_CURSOR_FUTURE_MAX_MS`).
 pub const PLAYER_STATS_CURSOR_FUTURE_MAX_MS: i64 = MS_PER_DAY;
 
 /// The most text one account's stored player statistics JSON may come to, in bytes, bounding the request

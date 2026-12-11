@@ -7782,9 +7782,8 @@ pub async fn player_stats_list_public(
         ),
         None => (None, None, None),
     };
-    // R6388000: no cursor binds both as null, so the first test passes every row. The keyset predicate expands the `order by` (games desc, updated_at desc, profile_id asc) by
-    // hand: its directions are mixed, so one row-value comparison cannot say it. `games` is the `order by`'s
-    // own expression, so the cursor compares as the sort does; `updated_at` round-trips through `ts!` as ms.
+    // R6388000: the keyset predicate spells the `order by` out (mixed directions defeat one row-value
+    // comparison); `games` repeats the sort's own expression, `updated_at` round-trips through `ts!`.
     let rows = sqlx::query(concat!(
         "select ps.profile_id, p.username_base, p.username_tag, ps.stats, ps.updated_at
          from public.player_stats ps
