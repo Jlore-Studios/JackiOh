@@ -7712,14 +7712,13 @@ mod i29_lying_cards {
         let lying = stack_on(&mut state, FIELD_SPELL, slot(P2, Row::Units, 2));
         lie_down(&mut state, &lying);
         let beside = put_at(&mut state, "fx-1", slot(P2, Row::Units, 3)).id;
-        let attacker = put_at(&mut state, "fx-1", slot(P1, Row::Units, 2)).id;
+        put_at(&mut state, "fx-1", slot(P1, Row::Units, 2));
         assert!(
             find_instance(&state, &lying)
                 .expect("the card")
                 .position
                 .is_none()
         );
-        let _ = attacker;
         (state, lying, under, beside)
     }
 

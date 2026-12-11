@@ -3025,11 +3025,8 @@ struct LyingStep {
     lying: IndexMap<String, String>,
 }
 
-/// I29 (R4665000): the cards lying on a unit zone in `state`, each judged off its own record and never by the
-/// zone code it checks: the top of a unit-row pile, no `position`, a printed type (its face's, else its
-/// definition's) that is no Unit. Keyed by id; the value names the zone. An animated card (R383) holds a
-/// position, so none is met here. A Unit set face-down (R1040, `set_as`) lies in the backrow, never on a unit
-/// zone, so the printed face alone judges.
+/// I29 (R4665000): the cards lying on a unit zone in `state`, judged off their own record: the top of a unit-row
+/// pile, no `position`, a printed type that is no Unit. Keyed by id; the value names the zone.
 fn lying_cards(state: &GameState) -> IndexMap<String, String> {
     let mut lying = IndexMap::new();
     for player in PLAYER_IDS {
@@ -3059,11 +3056,9 @@ fn lying_step(state: &GameState) -> LyingStep {
     }
 }
 
-/// I29 (R4665000): a card lying on a unit zone as the step began (`lying_cards`) is none of: named an
-/// attacker or a target by an `attackDeclared`, hit by a combat `damage` (Cleave's splash carries the flag,
-/// R2783001), named by a `positionSwitched`. One finding per card and kind of breach, the step's own events
-/// read once; a card the step animates is a Unit (R383) and passes, and a card that begins lying inside the
-/// step is not judged. Effect damage is left alone: an effect may lawfully name a backrow-type card.
+/// I29 (R4665000): a card lying on a unit zone as the step began is no attacker or target of an `attackDeclared`,
+/// is not hit by a combat `damage` (Cleave's splash, R2783001) and is not named by a `positionSwitched`. One finding
+/// per card and kind; a card the step animates (R383) passes. Effect damage is left alone.
 fn lying_step_findings(step: &LyingStep, events: &[GameEvent], state: &GameState) -> Vec<String> {
     let animated: IndexSet<&str> = events
         .iter()
