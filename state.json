@@ -21790,10 +21790,13 @@
         ],
         "building": [],
         "ends": "2026-12-11T16:58:08Z",
+        "lifted": true,
+        "lifted_at": "2026-12-11T16:17:32Z",
         "paths": [
           "apps/web/src/daily/DailyBoard.tsx"
         ],
-        "since": "2026-12-11T14:58:08Z"
+        "since": "2026-12-11T14:58:08Z",
+        "why": "#6555, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
