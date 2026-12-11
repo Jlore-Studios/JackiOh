@@ -26138,6 +26138,8 @@
       }
     },
     "6615": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-11T19:19:29Z",
@@ -26151,8 +26153,13 @@
         "trail": "ork/item-6370; grep -n \\\"fold_args\\\" crates/server/tests/api/replays.rs crates/server/tests/actor/match_actor.rs | grep \\\"use\\\\|^.*:[0-9]*: \\\" | head; grep -n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6370; sed -i 's/^use jackioh_server::actor::engine::{Pinned, fold, fold_args, hash_state, legal_actions, replay_open};/use jackioh_server::actor::eng\u2026\n- said: Now `daily_seek_claim`:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6370; sed -n 5495,5530p crates/server/src/db/fake.rs; sed -n 9725,9765p crates/server/src/db/pg.rs; grep -rn \\\"daily_seek_claim(\\\" crates/server --in\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6370; python3 - <<'EOF'\\nimport re\\nfor p,old,new in [\\n ('crates/server/src/db/store.rs',''' seek_id: &str,\\n mode: QueueMode,\\n per_move_days: i32,\u2026\n- said: Clippy is clean on all five crates. These refactors don't change behaviour, but I'm rerunning the suites they touch, Postgres included.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6370; docker rm -f jackioh-pg-test >/dev/null 2>&1; F=\\\"--config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackio\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6370; timeout 1800 sh crates/server/tests/db/run.sh > /tmp/db3.log 2>&1; echo EXIT $?; grep -E \\\"test result|FAILED\\\" /tmp/db3.log | head\", \"timeout\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6370; git fetch --dry-run 2>&1 | head -2; git rev-parse --verify origin/main 2>&1 | head -1; git merge-base HEAD origin/main 2>&1 | head -1\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6370; timeout 600 pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo EXIT $?; tail -5 /tmp/tc.log\", \"timeout\": 620000}\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6370/dae5618f-b9eb-4cff-9908-f74e30818ddc/tasks/bgps8pvy9.output; grep -c \\\"error TS\\\" /tmp/tc.log; grep \\\"error TS\\\" /tmp/tc.log |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6370; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6370/dae5618f-b9eb-4cff-9908-f74e30818ddc/tasks/b11nx2oh9.output | head; git branch -r 2\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6370; CARGO_TERM_COLOR=never timeout 1500 cargo jackioh classify --base origin/main --claims > /tmp/cls.log 2>&1; echo EXIT $?; grep -v \\\"Compiling\\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6370; CARGO_TERM_COLOR=never timeout 900 cargo jackioh patches check 2>&1 | tail -3; CARGO_TERM_COLOR=never timeout 900 cargo jackioh spec check 2>&1\u2026\n- said: Classify reads the change as Internal, and `patches check`, `spec check` and `fmt --check` all pass. Last is the tools crate's acceptance scans, which check repository-wide rules.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6370; CARGO_TERM_COLOR=never timeout 2400 cargo test -p jackioh-tools --test acceptance > /tmp/acc.log 2>&1; echo EXIT $?; grep -E \\\"test result|FAIL\u2026\n- said: Meanwhile I'm updating the notes.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6370; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\na=\\\" - Next: db/run.sh result, spec check, GameRecord.ts regen, full server/shared/engi\u2026\n- Bash: {\"command\": \"timeout 2400 bash -c 'until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6370/dae5618f-b9eb-4cff-9908-f74e30818ddc/tasks/b8awtrnfd.output ]; do sleep 10; done'; cat /tmp/claud\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6370; grep -n \\\"fn comments_density_stays_under_each_ceiling\\\" -B40 crates/tools/tests/acceptance.rs | grep -n \\\"fn \\\\|//\\\\|dir\\\\|tests\\\\|is_comment\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6370; sed -n 5261,5295p crates/tools/tests/acceptance.rs; grep -rn \\\"fn comment_density\\\\|fn density_report\\\" crates/tools/src crates/tools/tests | h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6370; ./../../../../work/JackiOh/JackiOh/target/release/jackioh comments --help 2>&1 | head -20; /home/runner/work/JackiOh/JackiOh/target/release/jac\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6370; grep -rn \\\"\\\\\\\"sql\\\\\\\"\\\\|\\\\.sql\\\\|extension()\\\" crates/tools/src/comments*.rs crates/tools/src/comments/ 2>/dev/null | head -5; ls crates/tools\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6370; grep -n \\\"rs\\\\b\\\\|\\\\\\\"rs\\\\\\\"\\\\|ts\\\\\\\"\\\\|tsx\\\\|fn is_source\\\\|exten\\\" crates/tools/src/comments.rs | head -15; for f in $(git diff --name-only -\u2026\n- said: Only `.rs` files count. Here are my added comments in the three wordiest files:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6370; for f in crates/server/src/actor/rooms.rs crates/server/src/lobby/mod.rs crates/server/src/db/pg.rs crates/server/src/db/store.rs; do echo \\\"==\u2026\n- said: Many of these repeat their item's doc comment. I'll delete the redundant inline ones:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6370; python3 - <<'EOF'\\nimport re\\nrm={\\n'crates/server/src/actor/rooms.rs':[\\n\\\" // R6370000: the host's pick, which the room plays.\\\\n\\\",\\n\\\" // R\u2026\n- said: Now under the ceiling (126,468 \u2264 126,495). Checking that it still compiles and that the scans pass:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6370; cargo fmt --check && echo FMT_OK; CARGO_TERM_COLOR=never timeout 2000 cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | grep -\u2026\n- said: Everything is green. Updating the notes, then the report.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6370; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\na=\\\" - Next: tools acceptance result, then the report.\\\\n\\\"\\nb=\\\" - tools acceptance: c\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch (part 3 of 5): the server queues, pairs, deals and records All Random games by format\"} --> ## Patch (part 3 of 5): the server queues, pairs, deals and records All Random games by format Part 3 of #6367's formats patch, built from #6370's plan. An All Ra\u2026"
       },
       "issue": 6370,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-11T21:17:13Z",
+      "run_id": "pending:cdab46d2-1797023875",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16568489185,
@@ -26170,6 +26177,9 @@
         "provider": "claude-4",
         "run": "48856963070"
       },
+      "started_at": "2026-12-11T21:18:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -26183,9 +26193,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T21:17:39Z",
+    "at": "2026-12-11T21:18:47Z",
     "url": "",
-    "what": "review #6614 on claude-8"
+    "what": "review #6615 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-11T21:00:50Z",
