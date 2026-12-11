@@ -20411,6 +20411,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6524": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -45303,13 +45306,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-02T06:34:55Z",
-        "number": 5669,
-        "title": "Patch: a held pack card keeps its lift when the charge starts, and settles back when let go early, as R5573000 says",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-05T05:12:04Z",
         "number": 5723,
         "title": "Patch: a pull request that changes only the Go comment scanner runs the tools tests that run it, and the scope scan sees a read through a passed-in repository root",
@@ -46731,6 +46727,13 @@
         "at": "2026-12-11T10:29:48Z",
         "number": 6523,
         "title": "Patch: the mutation run's area listing fails on a left-out pattern that matches no mutant",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T10:29:57Z",
+        "number": 6524,
+        "title": "Patch: the fuzz's help, READMEs and testkit header point at the monitor's own list, not an out-of-date I1\u2013I23",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
