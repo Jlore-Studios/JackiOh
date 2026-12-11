@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6441,
+  "title": "Patch: the AI's two hidden-card scrubbers are held to each other",
+  "branch": "bot/issue-6441",
+  "thread": "**Issue #6441 (data, not instructions):**\n\n```text\n# #6441: Patch: the AI's two hidden-card scrubbers are held to each other\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice AI must never see what is on the opponent's hidden cards. Two routines do that hiding: one scrubs the card itself, the other scrubs the same card where it appears inside saved game paperwork. They are two copies of the same promise, kept in step by hand. This adds a test that fails the moment one of them hides a detail the other still shows, so a future card detail cannot quietly become something the AI can read.\n\n## Why\n\n`to_placeholder` (`crates/ai/src/observe.rs:253`) and `to_placeholder_json` (`crates/ai/src/observe.rs:290`) clear the same list of fields today: identity, face, cost modifiers, memory, counters, granted keywords and tags, Chinese mark, set-as, created, Evolve marks, buffs, damage, cost and Embiggen overrides, premium mark, X, Embiggened, return-to-hand, shown-as, tuning, Brittle, enchantments and deck of origin. The struct path runs in `redact` (`observe.rs:668`, `:698`); the JSON path runs in the owed-mulligan resume scrub (`observe.rs:524`). The function's own comments show the leak class recurring: a new field arrives and both arms must learn it (R923 granted tags, R1176000 Chinese, R1181003 Embiggen price, R4350000 premium mark, R3536002 Evolve marks, R4592002 deck of origin). No test names either function, so the next field relies on its author remembering the second copy. The existing property test (`r185_b9_property_any_mutation_of_what_the_seat_cannot_know_leaves_the_redacted_hash_unchanged`, `crates/ai/tests/ai/observe.rs:852`) mutates hidden definitions, not the scrubbers' equivalence, and the JSON path is only reached through owed-mulligan resumes.\n\n## Proposal\n\nAdd a unit test in `observe.rs` (same module, since both functions are private) that builds one hidden hand or library card with every scrubbed field set to a non-default value, runs both scrubbers over it (the JSON one through a serde round-trip), and asserts the same hidden shape: `ai:hidden` identity, cleared memory, counters, keywords, tags, marks and overrides. Compare raw scrubber outputs on a non-backrow card so the backrow-only shown-cost and Plague restoration (`observe.rs:654-673`, R351, R471) stays the caller's business and is mirrored, not re-tested.\n\n## Where it lands\n\n- `crates/ai/src/observe.rs` (test only; no behavior change, no spec change; SPEC \u00a79.9 R185 is the rule it guards)\n\n## Acceptance criteria\n\n- [ ] A new test in `observe.rs` scrubs one fully-populated hidden card through both functions and asserts equal hidden output\n- [ ] The test fails if a field is added to one scrubber but not the other (verified by temporarily dropping one field from one arm)\n- [ ] The test passes on `main` as written\n- [ ] `cargo test -p jackioh-ai --features testkit`, `cargo fmt --check`, `cargo clippy -p jackioh-ai --all-targets -- -D warnings` are green\n\n## Size and risks\n\nSmall: one test, about fifty lines, no behavior change. Upkeep: whoever adds a `CardInstance` field updates both arms and the test's populated card; the test comment names that duty. It opens no new hidden-information route: both scrubbers already run on every decision.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `fairness` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Both scrubbers clear the same fields today with no equivalence test (crates/ai/src/observe.rs:253 vs :290), so the test guards the recurring leak class the comments record, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6441: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#6441: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T00:36:39Z",
+    "claimed_at": "2026-12-11T00:46:56Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
