@@ -648,7 +648,6 @@
         false,
         false,
         false,
-        false,
         true,
         false,
         false,
@@ -664,7 +663,8 @@
         false,
         false,
         false,
-        false
+        false,
+        true
       ]
     },
     "catalog": {
@@ -717,6 +717,7 @@
     },
     "install": {
       "recent": [
+        false,
         false,
         false,
         false,
@@ -823,8 +824,8 @@
         false,
         false,
         false,
-        false,
         true,
+        false,
         false,
         false
       ]
