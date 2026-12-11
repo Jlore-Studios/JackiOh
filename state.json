@@ -24216,13 +24216,13 @@
         "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
-          "provider": "muse-2",
+          "provider": "muse-4",
           "tier": "medium"
         },
-        "at": "2026-12-11T17:46:20Z",
-        "built_by": "muse-2",
+        "at": "2026-12-11T18:47:18Z",
+        "built_by": "muse-4",
         "by": "`muse` (medium)",
-        "sha": "3ad1cdec45bf4aea289bff2ff385b69f821c81f3"
+        "sha": "c29f121bf89577feb6586dbf583d83c925d742bd"
       },
       "died": 0,
       "difficulty": "medium",
@@ -24243,7 +24243,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "muse-2",
+      "merge_owner": "muse-4",
       "pending_request": false,
       "provider": "muse-4",
       "question": "",
