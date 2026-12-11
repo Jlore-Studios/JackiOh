@@ -165,6 +165,12 @@ func TestSpare_TheStatusIssueOpensWithTheExcessCompute(t *testing.T) {
 	part := dashboard.SectionStart + "\n" + dashboard.LanesMark + pyjson.Dumps([]any{squishy}) + " -->\n" +
 		"## 🫧 Squishy\n" + dashboard.SectionEnd
 	body := dashboardRender(ctx, []string{part}, "")
+	// First of all, under the time, in capitals: how many more hard and medium issues it wants (#148).
+	assertTrue(t, strings.HasPrefix(dashboardAfter(t, body, "**\n\n"), "> [!IMPORTANT]\n"+
+		"> ## 🔴 NIGHT-BOT NEEDS MORE HARD WORK: queue 5 more issues (`difficulty:hard`, for Opus)\n"+
+		"> ## 🟡 NIGHT-BOT NEEDS MORE MEDIUM WORK: queue 5 more issues (`difficulty:medium`)\n"+
+		"> Label each `bot:build` with its `difficulty:*`; the excess compute below says which lanes "+
+		"stand idle.\n\n"+dashboard.ProgressStart), "the work it needs, first")
 	excess := strIndex(t, body, dashboard.ExcessHeading)
 	assertTrue(t, strIndex(t, body, "# 🤖 "+dashboard.Title) < excess, "under the title")
 	assertTrue(t, excess < strIndex(t, body, dashboard.DecisionsHeading), "above the decisions")
@@ -223,6 +229,10 @@ func TestSpare_TheStatusIssueOpensWithTheExcessCompute(t *testing.T) {
 		"it, or none may start a build or a plan", section)
 	assertIn(t, "| `claude-3` | ❌ **NOT WORKING** | 🌙 **outside its hours**: opens ", section)
 	assertNotIn(t, "| **All** |", section)
+	assertEqual(t, dashboard.NeedsWork(day, day.Store.Load(), waiting.Explain(day, day.Store.Load(),
+		pyjson.New(), nil, ""), nil), []string{dashboard.NeedsNone, ""})
+	assertEqual(t, len(dashboard.NeedsWork(ctx, ctx.Store.Load(), waiting.Explain(ctx, ctx.Store.Load(),
+		pyjson.New(), nil, "HALT is on main"), nil)), 0)
 	section = strings.Join(dashboard.ExcessSection(ctx, ctx.Store.Load(),
 		waiting.Explain(ctx, ctx.Store.Load(), pyjson.New(), nil, "HALT is on main"), nil, nil), "\n")
 	assertIn(t, "> ⚪ **No excess compute**: the bot is halted.", section)

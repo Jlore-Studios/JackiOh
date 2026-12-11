@@ -216,8 +216,12 @@ func TestDashboard_TheVisuals(t *testing.T) {
 	assertIn(t, museRow, body)
 	assertIn(t, claudeRow, body)
 	assertLess(t, strIndex(t, body, museRow), strIndex(t, body, claudeRow))
-	assertTrue(t, strings.HasPrefix(body, "**Last updated at 2026-09-29 22:00 CDT**\n\n"+
-		dashboard.ProgressStart+"\n```mermaid\n"), "the body's start")
+	assertTrue(t, strings.HasPrefix(body, "**Last updated at 2026-09-29 22:00 CDT**\n\n"), "the body's start")
+	// Then whether it wants more work (#148), then gather's progress.
+	top := dashboardBefore(dashboardAfter(t, body, "CDT**\n\n"), dashboard.ProgressStart)
+	assertTrue(t, strings.HasPrefix(top, "> [!IMPORTANT]\n> ## ") || top == dashboard.NeedsNone+"\n\n",
+		"the work it needs, first")
+	assertIn(t, "\n\n"+dashboard.ProgressStart+"\n```mermaid\n", body)
 	assertIn(t, "<sub>Gather is not playing on GitHub's runners now.</sub>", body)
 	assertIn(t, dashboard.ProgressEnd+"\n\n# 🤖 ", body)
 	assertIn(t, "`bot-status` rewrites this issue every 2 minutes", body)
