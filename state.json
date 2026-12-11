@@ -45199,7 +45199,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6522": {
+        "at": "2026-12-11T10:29:25Z",
+        "why": "Confirmed: CardAnnounced (play_steps.rs:1301) and step 4's Summoned (:1462) get their zones from separate reads, and I9's announced_state (invariants.rs:4513) never compares them. Plan: list as lawful the hand-overs whose lane changes (handed_over_zone, :805-835, R6383000/R4990000)."
+      }
+    },
     "auto_approved": [
       "2026-12-10T15:07:54Z",
       "2026-12-10T15:07:54Z",
