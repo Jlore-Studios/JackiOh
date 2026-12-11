@@ -26572,7 +26572,8 @@
     "6626": {
       "owner": "muse-4",
       "owner_since": "2026-12-11T22:14:31Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6627": {
       "owner": "muse-4",
@@ -51881,14 +51882,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T01:25:29Z",
-        "number": 6143,
-        "reason": "The latest sweep of record clears both cards at ordinary play rates: Hard played Big D-fender 101 times in 411 playable turns, above the median of 0.18 (sweep-2026-11-29.md:166), and Jay 4/28 base, 13/27 Radiant (:297-298). The watch rows are stale, so 2-3 hours of compute would chase a blind spot that isn't there",
-        "title": "Patch: a forced-card comparison measures what pricing team auras would gain Big D-fender and Ace Hunter Jay, and records it",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-09T02:10:07Z",
         "number": 6147,
         "reason": "No spec, issue, or player report asks for a viewport-dependent GIF default; the shapes already have by-design roles, wide for a screen and square for a feed (config.ts:37), and the toggle is one tap away, so this is a nice-to-have nobody asked for, not a bug",
@@ -53299,6 +53292,13 @@
         "at": "2026-12-11T21:39:50Z",
         "number": 6623,
         "title": "Patch: the generations table guards a missing random gate like its missing parent gate",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T22:14:51Z",
+        "number": 6626,
+        "title": "Patch: the Play hub's Daily line names its games",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
