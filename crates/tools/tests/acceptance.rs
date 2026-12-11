@@ -1617,7 +1617,7 @@ fn config_code(config: &str) -> &str {
 }
 
 fn config_constants(config: &str) -> Vec<String> {
-    config_code(config)
+    let mut names: Vec<String> = config_code(config)
         .lines()
         .filter_map(|line| line.strip_prefix("pub const "))
         .map(|rest| {
@@ -1626,7 +1626,98 @@ fn config_constants(config: &str) -> Vec<String> {
                 .collect::<String>()
         })
         .filter(|name| !name.is_empty() && name.as_str() != "fn")
-        .collect()
+        .collect();
+    names.extend(config_reexports(&without_line_comments(config_code(config))));
+    names
+}
+
+/// #6603: the names `code` (a config's comment-stripped, pre-test text) borrows through `pub use`:
+/// a single path under its last segment, each brace-list member, an `as` alias under its alias.
+/// Case-sensitive and exact, as the `pub const` names are.
+fn config_reexports(code: &str) -> Vec<String> {
+    let is_ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    let mut names = Vec::new();
+    let mut rest = code;
+    while let Some(at) = rest.find("pub use") {
+        let (before, after) = rest.split_at(at);
+        rest = &after["pub use".len()..];
+        if before.chars().next_back().is_some_and(is_ident) || rest.chars().next().is_some_and(is_ident) {
+            continue;
+        }
+        let Some(end) = rest.find(';') else { break };
+        let (item, tail) = rest.split_at(end);
+        rest = &tail[1..];
+        let members = match (item.find('{'), item.rfind('}')) {
+            (Some(open), Some(close)) if open < close => item[open + 1..close].to_string(),
+            _ => item.to_string(),
+        };
+        for member in members.split(',') {
+            let member = member.trim();
+            if member.is_empty() {
+                continue;
+            }
+            let aliased = member.split_whitespace().collect::<Vec<_>>();
+            let name = if aliased.len() >= 3 && aliased[aliased.len() - 2] == "as" {
+                aliased[aliased.len() - 1]
+            } else {
+                member.rsplit("::").next().unwrap_or(member).trim()
+            };
+            let name: String = name.chars().take_while(|c| is_ident(*c)).collect();
+            if !name.is_empty() {
+                names.push(name);
+            }
+        }
+        // A single path has no comma, so the loop above reads its last segment (or alias) once.
+    }
+    names
+}
+
+/// #6603: `line` with its double-quoted strings' contents blanked (escapes honoured) and char
+/// literals (`'a'`, `'"'`) kept whole, so generated text such as `bot_calibrate.rs`'s
+/// `format!("pub const ...")` templates never reads as a declaration. A `const` inside a string
+/// is never one.
+fn without_inline_strings(line: &str) -> String {
+    let chars: Vec<char> = line.chars().collect();
+    let mut out = String::with_capacity(line.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if c == '\'' {
+            let end = if i + 1 < chars.len() && chars[i + 1] == '\\' {
+                i + 3
+            } else {
+                i + 2
+            };
+            if end < chars.len() && chars[end] == '\'' {
+                out.extend(chars[i..=end].iter());
+                i = end + 1;
+                continue;
+            }
+            out.push(c);
+            i += 1;
+            continue;
+        }
+        if c != '"' {
+            out.push(c);
+            i += 1;
+            continue;
+        }
+        out.push('"');
+        i += 1;
+        while i < chars.len() && chars[i] != '"' {
+            if chars[i] == '\\' && i + 1 < chars.len() {
+                out.push(' ');
+                i += 1;
+            }
+            out.push(' ');
+            i += 1;
+        }
+        if i < chars.len() {
+            out.push('"');
+            i += 1;
+        }
+    }
+    out
 }
 
 /// #1640: the constants of `config` that no code reads (a constant built from another reads it).
@@ -1756,13 +1847,16 @@ mod tests {
 /// #6485 (CLAUDE.md rule 9): a module's `const` declarations that reuse a name its crate's
 /// `config.rs` declares, as (name, 1-based line). Only declarations trip: `use` imports name
 /// constants without declaring them, and a longer name only holding one (`TRUE_CRAFT_POINTS_PERCENT`
-/// beside `PERCENT`) is no copy. `const _` compile-time assertions are not declarations.
+/// beside `PERCENT`) is no copy. `const _` compile-time assertions are not declarations. #6603: nor
+/// is a `const` inside a string (generated text such as `bot_calibrate.rs`'s `format!("pub const ...")`
+/// templates), and names the config borrows through `pub use` are watched as declared ones are.
 fn redeclared_config_constants(config: &str, module: &str) -> Vec<(String, usize)> {
     let is_ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
     let declared: BTreeSet<String> = config_constants(config).into_iter().collect();
     let mut found = Vec::new();
     for (at, line) in without_line_comments(module).lines().enumerate() {
-        let mut rest = line;
+        let line = without_inline_strings(line);
+        let mut rest = line.as_str();
         while let Some(pos) = rest.find("const") {
             let (before, after) = rest.split_at(pos);
             rest = &after["const".len()..];
@@ -1849,6 +1943,41 @@ fn config_the_redeclaration_scan_finds_each_copy() {
     assert_eq!(
         redeclared_config_constants(&shared, &planted),
         [("MS_PER_HOUR".to_string(), planted.lines().count())]
+    );
+    // #6603: names the config borrows through `pub use` are watched too: a same-name `const`
+    // of one fails, naming file and line — a single path, a brace list over lines, and an `as`
+    // alias under its alias (the unaliased name stays unwatched).
+    let borrowed = "pub use elsewhere::MS_PER_MINUTE;\n\
+                    pub use elsewhere::{\n    MS_PER_HOUR,\n    OTHER as RENAMED,\n};\n";
+    assert_eq!(
+        config_constants(borrowed),
+        ["MS_PER_MINUTE", "MS_PER_HOUR", "RENAMED"]
+    );
+    assert_eq!(
+        redeclared_config_constants(borrowed, "const MS_PER_HOUR: i64 = 3_600_000;\n"),
+        [("MS_PER_HOUR".to_string(), 1)]
+    );
+    assert_eq!(
+        redeclared_config_constants(borrowed, "const RENAMED: i32 = 1;\n"),
+        [("RENAMED".to_string(), 1)]
+    );
+    assert!(redeclared_config_constants(borrowed, "const OTHER: i32 = 1;\n").is_empty());
+    // Generated text is no declaration: `bot_calibrate.rs` writes `pub const ...` lines.
+    assert!(
+        redeclared_config_constants(
+            config,
+            "format!(\"pub const MS_PER_HOUR: i64 = {generation};\\n\")\n",
+        )
+        .is_empty()
+    );
+    // A `const MS_PER_MINUTE` planted in `replays.rs` fails the scan, naming file and line.
+    let server = fs::read_to_string(root.join("crates/server/src/config.rs")).expect("the server config.rs");
+    let replays =
+        fs::read_to_string(root.join("crates/server/src/api/replays.rs")).expect("replays.rs reads");
+    let planted = replays + "\nconst MS_PER_MINUTE: i64 = 60_000;\n";
+    assert_eq!(
+        redeclared_config_constants(&server, &planted),
+        [("MS_PER_MINUTE".to_string(), planted.lines().count())]
     );
 }
 
