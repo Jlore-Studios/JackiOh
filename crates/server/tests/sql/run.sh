@@ -1,5 +1,5 @@
 #!/bin/sh
-# Apply every migration (0001-0101) to a throwaway Postgres and assert the
+# Apply every migration (0001-0112) to a throwaway Postgres and assert the
 # invariants of SPEC §9.1, §9.4 and §9.5 against a real database.
 #
 #   sh crates/server/tests/sql/run.sh        # as CI's db job runs it
@@ -121,7 +121,7 @@ APPLIED="0001_profiles_and_invites 0002_collection 0003_loadouts 0004_matches \
   0098_stats_and_daily_pay_indexes 0099_infinite_assault_tags 0100_daily_seats_set_null \
   0101_slow_read_indexes 0102_felinors_vs_humans_tags 0103_losecon_tag 0104_cards_tags_open \
   0105_stats_answers 0106_card_tallies 0107_card_rollups 0108_run_daily 0109_sealed_engine_secrets \
-  0110_drop_plain_engine_secrets 0111_admin_daily"
+  0110_drop_plain_engine_secrets 0111_admin_daily 0112_players_search_trgm"
 
 echo "--- migrations 0001-0006 ---"
 for f in $APPLIED; do
@@ -141,7 +141,7 @@ for f in $APPLIED; do
         echo "!!! 14b_profiles_before_usernames: the profiles could not be seeded"
         failed=1
       fi
-      echo "--- migrations 0028-0111 ---"
+      echo "--- migrations 0028-0112 ---"
       ;;
   esac
 done

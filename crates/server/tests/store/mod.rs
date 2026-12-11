@@ -14,6 +14,7 @@ pub mod migrations_pinned;
 pub mod mint_code;
 pub mod moderate;
 pub mod payout_race;
+pub mod player_stats_plans;
 pub mod postgres;
 pub mod redeem_race;
 pub mod round_trips;

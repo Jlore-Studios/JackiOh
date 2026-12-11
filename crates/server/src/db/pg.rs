@@ -7758,6 +7758,105 @@ pub async fn consent_record_terms(
     Ok(())
 }
 
+/// `player_stats_list_public`'s statement around its search clause and its cursor: the `select` list, then
+/// (after the two) the `order by` that 0098's `player_stats_public_games_idx` is keyed on, expression for
+/// expression, and the page. One text for all four statements, so they cannot drift.
+///
+/// R1436: `search(pattern)` matches the username key and its tag by an escaped `like` (`like_substring`),
+/// served by 0112's trigram index `profiles_username_search_trgm_idx` (`tests/store/player_stats_plans.rs`),
+/// whose expression the clause spells exactly.
+///
+/// R6388000: `after(games, updated_at, profile_id)` keeps the rows strictly after a cursor. The keyset
+/// predicate spells the `order by` out (mixed directions defeat one row-value comparison); `games` repeats
+/// the sort's own expression, `updated_at` round-trips through `ts!`.
+macro_rules! player_stats_list_public_sql {
+    (
+        $(search($pattern:literal),)?
+        $(after($games:literal, $updated_at:literal, $profile_id:literal),)?
+        $limit:literal,
+        $offset:literal
+    ) => {
+        concat!(
+            "select ps.profile_id, p.username_base, p.username_tag, ps.stats, ps.updated_at
+         from public.player_stats ps
+         join public.profiles p on p.id = ps.profile_id
+         where ps.is_private = false
+           and p.status <> 'banned'",
+            $(
+                "
+           and (p.username_key || coalesce('#' || p.username_tag::text, '')) like ",
+                $pattern,
+                "::text",
+            )?
+            $(
+                "
+           and (case when (ps.stats->>'games') ~ '^[0-9]+$' then (ps.stats->>'games')::bigint else 0 end < ",
+                $games,
+                "::bigint
+                or (case when (ps.stats->>'games') ~ '^[0-9]+$' then (ps.stats->>'games')::bigint else 0 end = ",
+                $games,
+                "::bigint
+                    and ps.updated_at < ",
+                ts!($updated_at),
+                ")
+                or (case when (ps.stats->>'games') ~ '^[0-9]+$' then (ps.stats->>'games')::bigint else 0 end = ",
+                $games,
+                "::bigint
+                    and ps.updated_at = ",
+                ts!($updated_at),
+                "
+                    and ps.profile_id > ",
+                $profile_id,
+                "::uuid))",
+            )?
+            "
+         order by
+           case when (ps.stats->>'games') ~ '^[0-9]+$' then (ps.stats->>'games')::bigint else 0 end desc,
+           ps.updated_at desc,
+           ps.profile_id asc
+         limit ",
+            $limit,
+            "::int offset ",
+            $offset,
+            "::int"
+        )
+    };
+}
+
+/// R654, R3911000: the players list with no search term, which walks 0098's `player_stats_public_games_idx`
+/// in order and stops after its page (`tests/store/player_stats_plans.rs`). Binds: limit, offset.
+pub const PLAYER_STATS_LIST_PUBLIC_SQL: &str = player_stats_list_public_sql!("$1", "$2");
+
+/// R6388000: `PLAYER_STATS_LIST_PUBLIC_SQL` after a cursor. Binds: the cursor's games, updated_at (ms) and
+/// profile id, then limit, offset.
+pub const PLAYER_STATS_LIST_PUBLIC_AFTER_SQL: &str =
+    player_stats_list_public_sql!(after("$1", "$2", "$3"), "$4", "$5");
+
+/// R1436: the players list narrowed by a search. Each of the four shapes is its own statement, not a
+/// `$1 is null or …` catch-all, whose generic plan no index serves (R5369000's lesson). Binds: the pattern,
+/// limit, offset.
+pub const PLAYER_STATS_SEARCH_PUBLIC_SQL: &str = player_stats_list_public_sql!(search("$1"), "$2", "$3");
+
+/// R1436, R6388000: `PLAYER_STATS_SEARCH_PUBLIC_SQL` after a cursor. Binds: the pattern, the cursor's games,
+/// updated_at (ms) and profile id, then limit, offset.
+pub const PLAYER_STATS_SEARCH_PUBLIC_AFTER_SQL: &str =
+    player_stats_list_public_sql!(search("$1"), after("$2", "$3", "$4"), "$5", "$6");
+
+/// A `like` pattern that matches exactly the texts holding `term`, as `position(term in …) > 0` does:
+/// Postgres's default escape character `\` first, then the wildcards `%` and `_`, wrapped in `%…%`.
+fn like_substring(term: &str) -> String {
+    let mut pattern = String::with_capacity(term.len() + 2);
+    pattern.push('%');
+    for c in term.chars() {
+        if matches!(c, '\\' | '%' | '_') {
+            pattern.push('\\');
+        }
+        pattern.push(c);
+    }
+    pattern.push('%');
+    pattern
+}
+
 pub async fn player_stats_list_public(
     t: &mut PgTx<'_>,
     options: &PlayerStatsListOptions,
@@ -7767,58 +7866,35 @@ pub async fn player_stats_list_public(
         .as_deref()
         .map(str::trim)
         .filter(|term| !term.is_empty());
-    // The SQL casts `$2::int`/`$3::int`, so the binds are `int4`.
+    // The SQL casts its page binds `::int`, so they are `int4`.
     let limit = i32::try_from(options.limit).unwrap_or(i32::MAX);
     let offset = i32::try_from(options.offset).unwrap_or(i32::MAX);
     // R1436: matched by the clash key (R1434), the NFKC case fold computed in Rust so no Postgres collation
     // decides; `Max#3` finds `max#3`. R3911000: a banned account drops off the list and its search.
-    let term = term.map(username_key);
     run_as(t, None).await?;
-    let (before_games, before_updated_at, before_id) = match &options.before {
-        Some(cursor) => (
-            Some(cursor.games),
-            Some(cursor.updated_at),
-            Some(cursor.profile_id.clone()),
-        ),
-        None => (None, None, None),
+    let sql = match (term.is_some(), options.before.is_some()) {
+        (false, false) => PLAYER_STATS_LIST_PUBLIC_SQL,
+        (false, true) => PLAYER_STATS_LIST_PUBLIC_AFTER_SQL,
+        (true, false) => PLAYER_STATS_SEARCH_PUBLIC_SQL,
+        (true, true) => PLAYER_STATS_SEARCH_PUBLIC_AFTER_SQL,
     };
-    // R6388000: the keyset predicate spells the `order by` out (mixed directions defeat one row-value
-    // comparison); `games` repeats the sort's own expression, `updated_at` round-trips through `ts!`.
-    let rows = sqlx::query(concat!(
-        "select ps.profile_id, p.username_base, p.username_tag, ps.stats, ps.updated_at
-         from public.player_stats ps
-         join public.profiles p on p.id = ps.profile_id
-         where ps.is_private = false
-           and p.status <> 'banned'
-           and ($1::text is null
-                or position($1::text in (p.username_key || coalesce('#' || p.username_tag::text, ''))) > 0)
-           and ($4::bigint is null
-                or $5::bigint is null
-                or case when (ps.stats->>'games') ~ '^[0-9]+$' then (ps.stats->>'games')::bigint else 0 end < $4::bigint
-                or (case when (ps.stats->>'games') ~ '^[0-9]+$' then (ps.stats->>'games')::bigint else 0 end = $4::bigint
-                    and ps.updated_at < ",
-        ts!("$5"),
-        ")
-                or (case when (ps.stats->>'games') ~ '^[0-9]+$' then (ps.stats->>'games')::bigint else 0 end = $4::bigint
-                    and ps.updated_at = ",
-        ts!("$5"),
-        "
-                    and ps.profile_id > $6::uuid))
-         order by
-           case when (ps.stats->>'games') ~ '^[0-9]+$' then (ps.stats->>'games')::bigint else 0 end desc,
-           ps.updated_at desc,
-           ps.profile_id asc
-         limit $2::int offset $3::int",
-    ))
-    .bind(term)
-    .bind(limit)
-    .bind(offset)
-    .bind(before_games)
-    .bind(before_updated_at)
-    .bind(before_id)
-    .fetch_all(&mut **t)
-    .await
-    .map_err(db_error)?;
+    let mut query = sqlx::query(sql);
+    if let Some(term) = term {
+        query = query.bind(like_substring(&username_key(term)));
+    }
+    // R6388000: start after this row.
+    if let Some(cursor) = &options.before {
+        query = query
+            .bind(cursor.games)
+            .bind(cursor.updated_at)
+            .bind(cursor.profile_id.clone());
+    }
+    let rows = query
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(&mut **t)
+        .await
+        .map_err(db_error)?;
     rows.iter()
         .map(|row| -> Result<PublicPlayerSummary, StoreError> {
             Ok(to_public_player_summary(
@@ -9837,6 +9913,59 @@ pub async fn push_subs_delete(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn like_substring_escapes_wildcards() {
+        assert_eq!(like_substring("max#3"), "%max#3%");
+        assert_eq!(like_substring("a_b"), "%a\\_b%");
+        assert_eq!(like_substring("100%"), "%100\\%%");
+        assert_eq!(like_substring("back\\"), "%back\\\\%");
+        assert_eq!(like_substring(r"\_%"), r"%\\\_\%%");
+        assert_eq!(like_substring(""), "%%");
+    }
+
+    /// #6466: the players list's two statements, neither a `$1 is null or …` catch-all; the search clause
+    /// spells 0112's index expression.
+    #[test]
+    fn the_players_list_statements_are_one_shape_each() {
+        let all = [
+            PLAYER_STATS_LIST_PUBLIC_SQL,
+            PLAYER_STATS_LIST_PUBLIC_AFTER_SQL,
+            PLAYER_STATS_SEARCH_PUBLIC_SQL,
+            PLAYER_STATS_SEARCH_PUBLIC_AFTER_SQL,
+        ];
+        for sql in all {
+            assert!(!sql.to_lowercase().contains("is null"), "{sql}");
+        }
+        assert!(PLAYER_STATS_LIST_PUBLIC_SQL.ends_with("limit $1::int offset $2::int"));
+        assert!(PLAYER_STATS_LIST_PUBLIC_AFTER_SQL.ends_with("limit $4::int offset $5::int"));
+        assert!(PLAYER_STATS_SEARCH_PUBLIC_SQL.ends_with("limit $2::int offset $3::int"));
+        assert!(PLAYER_STATS_SEARCH_PUBLIC_AFTER_SQL.ends_with("limit $5::int offset $6::int"));
+        let search = "and (p.username_key || coalesce('#' || p.username_tag::text, '')) like $1::text";
+        for (sql, searches, after) in [
+            (PLAYER_STATS_LIST_PUBLIC_SQL, false, None),
+            (
+                PLAYER_STATS_LIST_PUBLIC_AFTER_SQL,
+                false,
+                Some(("$1::bigint", "$2::double", "$3::uuid")),
+            ),
+            (PLAYER_STATS_SEARCH_PUBLIC_SQL, true, None),
+            (
+                PLAYER_STATS_SEARCH_PUBLIC_AFTER_SQL,
+                true,
+                Some(("$2::bigint", "$3::double", "$4::uuid")),
+            ),
+        ] {
+            assert_eq!(sql.contains(search), searches, "{sql}");
+            assert_eq!(sql.contains(" like "), searches, "{sql}");
+            assert_eq!(sql.contains("ps.profile_id > "), after.is_some(), "{sql}");
+            if let Some((games, updated_at, profile_id)) = after {
+                assert_eq!(sql.matches(games).count(), 3, "{sql}");
+                assert_eq!(sql.matches(updated_at).count(), 2, "{sql}");
+                assert_eq!(sql.matches(profile_id).count(), 1, "{sql}");
+            }
+        }
+    }
 
     #[test]
     fn the_begin_statement_writes_a_uuid_subject_into_its_text() {
