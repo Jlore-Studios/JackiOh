@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6369,
+  "title": "Patch (part 2 of 5): a format game's generated cards prefer that format's sets, and fall back to every set when none fits",
+  "branch": "bot/issue-6369",
+  "thread": "**Issue #6369 (data, not instructions):**\n\n```text\n# #6369: Patch (part 2 of 5): a format game's generated cards prefer that format's sets, and fall back to every set when none fits\nOpened by @jgoetzmann.\n\n### What it does\n\nIn a format game, the cards the game *generates* prefer the format too, not only the dealt decks. A generated card comes from the format's sets whenever any card there fits, and from every set only when none does. For example, in the Classic format (Core, Classic, Classic+) a card that generates a random Book gives a Book from those three sets. A card that generates a random Prime card gives a Prime card from any set, because none of those three sets has one.\n\n- **The preference.** Every random pool a format game draws from is first narrowed to cards whose set is in the format, and the draw is made from that narrowed pool. This is a preference, not a ban:\n  - **The fallback.** When the narrowed pool is empty, the draw is made from the whole pool, every set, exactly as a game with no format would make it. Example: a random Prime card in the Core or Classic format.\n  - **Topping up.** An effect that needs several distinct cards (a Discover's three options, \"add 2 random \u2026\") takes as many as it can from the format and fills only the missing slots from the whole pool. A Discover over a pool with two in-format fits offers those two plus one from any set.\n  - **Weighted tables** (`roll_weighted`, R960) leave out entries outside the format and roll the rest by their own percents. When no entry is left, they roll the whole table.\n  - **R2201001's `poolHold`** (no Legendary or Mythic cards in the tutorial) applies first and holds in the fallback too. The format narrows what the hold leaves, and the fallback widens only back to the held pool.\n- **Where the preference applies.** It applies to every `catalog::query` pool (add, summon, Discover and cast random, transform, fuse, shuffle-random, Call to Chaos's rolls, the Night Market and every script that draws from a query), the weighted tables (`roll_weighted`, R960), the Marketplace's lots, Resource rolls, Anomaly Found!'s boards and CN/NA Tech's win-rate picks. This is the same list R2201001's `poolHold` narrows.\n- **What is left alone.** As R2201001 leaves them: a card the text names outright, a card only a rule makes, the dealt decks themselves, and an AI estimate made outside a step. A pool that is empty before the format narrows it still generates nothing, as today.\n- **How the game knows its format.** The format must travel in the game's replay inputs so `(seed, decks, \u2026, log)` still replays. R2201001 put its hold on the handicap to avoid a new replay input. Either follow that route (the format on both seats' handicaps) or add a game setting, and write down why in the ruling.\n- **How it is read.** Extend the existing `POOL_HOLD` thread-local (`crates/engine/src/catalog.rs`) from a bool to a small `Copy` value that holds both the rarity hold and the format's sets. Don't add a third thread-local: `RULE_4_STATICS` in `crates/tools/tests/acceptance.rs` allows only two. It is set by the same entry points (`reduce`, `reduce_unpiloted`, `begin_game`, the Pareto hint), and every caller R2201001 lists (wasm, server actor, Duos, fold, AI matches, tools) gets it for free.\n- **A game with no format** is untouched: nothing is serialized for it, and no state, hash, replay or golden trace moves.\n- **The spec.** A ruling in this issue's block (\u00a75.1's pools, amending R2201001's Covers), its proving tests, and its \u00a711 paragraph in `spec/pending/<N>.md`.\n\n### Acceptance\n\n- A rule test (`crates/engine/tests/rules/`) per pool kind: in a Core-format game a Discover, an add-random and a transform whose pool spans sets give only Core cards over many seeds, and the same card in a game with no format still reaches other sets.\n- In a Core-format game, a random-Prime generator (or any pool with no in-format fit) still generates, from other sets, over many seeds; it never generates nothing.\n- In the Classic format, a pool with in-format fits never gives a card from outside the format.\n- A Discover over a pool with fewer in-format fits than options offers every in-format fit, with the rest from the whole pool, and no duplicates.\n- A weighted-table entry outside the format is left out and the rest roll by their own percents; a table with no in-format entry rolls the whole table.\n- In a game that sets both `poolHold` and a format, the fallback still holds back Legendary and Mythic cards.\n- `cargo jackioh fuzz --seeds 200` plays a share of its games in each format, with replay hashing green.\n- Golden traces and replay hashes of games with no format are unchanged.\n- `RULE_4_STATICS` is unchanged.\n- The ruling's note and proving test; `cargo jackioh spec check` is green.\n\n### Blocked by, part of\n\nBlocked by #6368 \u00b7 Part of #6367\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6369: needs a plan; `claude-7` (claude, `opus`, strong) writes it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T14:10:02Z",
+    "claimed_at": "2026-12-11T03:52:12Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
