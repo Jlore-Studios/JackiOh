@@ -7774,7 +7774,17 @@ pub async fn player_stats_list_public(
     // decides; `Max#3` finds `max#3`. R3911000: a banned account drops off the list and its search.
     let term = term.map(username_key);
     run_as(t, None).await?;
-    let rows = sqlx::query(
+    let (before_games, before_updated_at, before_id) = match &options.before {
+        Some(cursor) => (
+            Some(cursor.games),
+            Some(cursor.updated_at),
+            Some(cursor.profile_id.clone()),
+        ),
+        None => (None, None, None),
+    };
+    // R6388000: the keyset predicate spells the `order by` out (mixed directions defeat one row-value
+    // comparison); `games` repeats the sort's own expression, `updated_at` round-trips through `ts!`.
+    let rows = sqlx::query(concat!(
         "select ps.profile_id, p.username_base, p.username_tag, ps.stats, ps.updated_at
          from public.player_stats ps
          join public.profiles p on p.id = ps.profile_id
@@ -7782,15 +7792,30 @@ pub async fn player_stats_list_public(
            and p.status <> 'banned'
            and ($1::text is null
                 or position($1::text in (p.username_key || coalesce('#' || p.username_tag::text, ''))) > 0)
+           and ($4::bigint is null
+                or $5::bigint is null
+                or case when (ps.stats->>'games') ~ '^[0-9]+$' then (ps.stats->>'games')::bigint else 0 end < $4::bigint
+                or (case when (ps.stats->>'games') ~ '^[0-9]+$' then (ps.stats->>'games')::bigint else 0 end = $4::bigint
+                    and ps.updated_at < ",
+        ts!("$5"),
+        ")
+                or (case when (ps.stats->>'games') ~ '^[0-9]+$' then (ps.stats->>'games')::bigint else 0 end = $4::bigint
+                    and ps.updated_at = ",
+        ts!("$5"),
+        "
+                    and ps.profile_id > $6::uuid))
          order by
            case when (ps.stats->>'games') ~ '^[0-9]+$' then (ps.stats->>'games')::bigint else 0 end desc,
            ps.updated_at desc,
            ps.profile_id asc
          limit $2::int offset $3::int",
-    )
+    ))
     .bind(term)
     .bind(limit)
     .bind(offset)
+    .bind(before_games)
+    .bind(before_updated_at)
+    .bind(before_id)
     .fetch_all(&mut **t)
     .await
     .map_err(db_error)?;
