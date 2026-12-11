@@ -14165,7 +14165,7 @@
       "audit_tier": "",
       "ci_early": true,
       "ci_fixed_head": "b85a792a8483a18338eaf6501dc3539079935b09",
-      "ci_fixes": 1,
+      "ci_fixes": 2,
       "ci_on_head": true,
       "ci_reruns": {
         "b85a792a8483a18338eaf6501dc3539079935b09": 1
@@ -14208,7 +14208,7 @@
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
-      "queued_at": "2026-12-11T05:26:50Z",
+      "queued_at": "2026-12-11T06:08:38Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
@@ -14232,7 +14232,7 @@
         "provider": "claude-8",
         "run": "48721057859"
       },
-      "source": "",
+      "source": "ci",
       "started_at": "2026-12-11T05:29:28Z",
       "stop_requested": false,
       "taken_asks": [],
