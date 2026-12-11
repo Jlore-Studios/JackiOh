@@ -22623,30 +22623,25 @@
     "6557": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "medium",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-11T13:21:21Z",
+      "feedback_since": "2026-12-11T19:28:33Z",
       "forced": false,
       "interruptions": 0,
       "issue": 6540,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "Acceptance item 3 is not met: the fuzz was never run on the branch, and the PR does not report how many games put a card in this state.",
-          "evidence": "The harness table says every `tools fuzz` and `tools duos` group \"did not fit\" and was left to CI. The PR body is an unrelated remark about a wait loop. It says nothing about `cargo jackioh fuzz --seeds 200`, `--handicap` or `--duos`, and gives no count of games that reached the state. The plan allowed stating that the count could not be taken, but the PR states neither a figure nor that.",
-          "severity": "blocking",
-          "where": "task"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-4",
+      "question": "",
       "queued_at": "2026-12-11T19:22:26Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "medium",
       "run_id": "48858576768",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -22666,10 +22661,11 @@
         "provider": "claude-4",
         "run": "48838056312"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-11T19:28:33Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
