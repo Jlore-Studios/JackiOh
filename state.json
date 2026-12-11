@@ -24688,6 +24688,36 @@
     "6592": {
       "action": "build",
       "asks": [],
+      "decision": {
+        "asked_at": "2026-12-11T20:29:19Z",
+        "assigned": [
+          "jgoetzmann",
+          "MaxGoetzmann"
+        ],
+        "default": 1,
+        "ends": "2026-12-12T20:29:19Z",
+        "hours": 24,
+        "kind": "build",
+        "model": "opus",
+        "options": [
+          {
+            "change": "Close #6592 with no code change. This run's sweep figures go in the closing comment.",
+            "tradeoff": "Nothing pins the card's play. If a later sweep flags Hard's base face again, it needs a new issue."
+          },
+          {
+            "change": "Ship a scene test with no fix: a hand-picked Hard position where the AI plays the base Matrix.",
+            "tradeoff": "It cannot fail before a fix, which the acceptance asks for. The position would be cherry-picked, and it adds a test to maintain that guards nothing that was broken."
+          },
+          {
+            "change": "Keep #6592 open until the next sweep of record measures the card again.",
+            "tradeoff": "It holds a queue slot for a problem this run's sweep no longer shows, and the next sweep's result is already the judge."
+          }
+        ],
+        "problem": "The blind spot this issue asks me to fix is gone on today's main, so there is nothing to build and no change for the forced screen to measure.\n\nThe issue cites the Dec 8 sweep, which measured 44ae8e6. Since then #6221 reworded Splicing Matrix: its launch now summons copies of its Starship, and the AI's price for it changed with it. I re-ran the sweep for this card on the base commit 0d0991e. Pass 1 has Hard's base face at 1 play in 12 playable turns, so it is cleared. Pass 2 clears all four rows. Hard's base face reads 8 of 24 games drawn, 15 affordable turns, 13 playable and 1 play.\n\nI also checked the plan's suspected cause on Hard's own games, and ruled it out. On every turn the Matrix was playable, the AI priced it, with probe nodes to spare. When it did not play the Matrix, it either spent its mana on other cards or traded the Matrix away. That is a weak (4) 2/2 losing to better plays, not a price that was never computed. The plan says to fix nothing in that case, and that a person closes the issue.\n\nIt also says not to tune a weight just so the card gets played. Any scene test I wrote now would pass without a fix, so the issue's 'fails without the fix' item cannot be met.",
+        "provider": "claude-1",
+        "question": "Should #6592 be closed as no longer reproducing on main?",
+        "why": "the fresh sweep clears every face of the card on main, the cause the plan suspected is ruled out, and the plan itself says a run that finds the blind spot gone builds nothing and a person closes the issue"
+      },
       "difficulty_by": {
         "at": "2026-12-11T19:12:17Z",
         "difficulty": "hard",
@@ -24719,6 +24749,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-1",
+      "question": "Should #6592 be closed as no longer reproducing on main?",
       "queued_at": "2026-12-11T18:15:28Z",
       "requested_by": "jgoetzmann-bot",
       "run_id": "48856353773",
