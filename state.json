@@ -21632,15 +21632,8 @@
       "taken_asks": []
     },
     "6543": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48786605164",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-11T13:03:18Z",
-        "until": "2026-12-11T13:33:18Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T13:03:08Z",
         "difficulty": "medium",
@@ -21659,10 +21652,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd apps/web/src/packs && sed -n 355,375p PackOpening.tsx; sed -n 590,700p PackOpening.tsx; grep -n \\\"setOpenError\\\\|openError\\\\|onPackDown\\\\|resetTear\\\\|error=\\\" PackOpening.tsx | head -\u2026\n- Bash: {\"command\": \"grep -n \\\"error\\\" PackOpening.tsx | sed -n 1,80p; sed -n 290,320p PackOpening.tsx; sed -n 1440,1520p PackOpening.test.tsx\"}\n- Bash: {\"command\": \"cd apps/web/src/packs && grep -n \\\"function dragTear\\\\|const dragTear\\\\|function setPackWidth\\\\|a completed tear waits for a late\\\\|tear-progress\\\" PackOpening.test.tsx | head; grep -n \\\u2026\n- Bash: {\"command\": \"grep -n \\\"dragTear =\\\\|function dragTear\\\\|setPackWidth\\\\b.*=>\\\\|function setPackWidth\\\\|a completed tear waits\\\\|tear-progress\\\" PackOpening.test.tsx | head -20; sed -n 320,350p PackOpe\u2026\n- Bash: {\"command\": \"sed -n 440,470p PackOpening.test.tsx; sed -n 628,665p PackOpening.test.tsx\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6543/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Use the local `retrying` flag, not `tearPhase === \\\"sealed\\\"`, for the override.** After a refusal\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No rule line holds: the change is one web client file (apps/web/src/packs/PackOpening.tsx) and its test, with no engine, AI, cross-crate, migration or size impact.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-11T12:53:13Z",
       "owner_why": "it plans it",
@@ -21675,9 +21667,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-11T12:36:15Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48786605164",
+      "run_id": "pending:24b9ed67-1796995470",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T12:53:13Z",
+      "started_at": "2026-12-11T13:25:49Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -22117,9 +22109,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T13:24:15Z",
+    "at": "2026-12-11T13:25:49Z",
     "url": "",
-    "what": "build #6542 on claude-8"
+    "what": "build #6543 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-11T12:30:01Z",
