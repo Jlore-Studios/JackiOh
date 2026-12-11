@@ -24827,6 +24827,9 @@
       "question": "",
       "queued_at": "2026-12-11T19:35:23Z",
       "requested_by": "jgoetzmann-bot",
+      "requeued": {
+        "5bec62d684d44a588338102659f519cb74dd6a30": "c436fb0f0539e34647ebc5f03d06c597217f7f7d"
+      },
       "round_tier": "medium",
       "run_id": "48860277411",
       "runs_on": "ubuntu-latest",
