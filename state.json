@@ -21141,12 +21141,16 @@
     "6533": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48774873985",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-11T12:13:30Z",
-        "until": "2026-12-11T12:43:30Z"
+      "file_wait": {
+        "behind": [
+          6521
+        ],
+        "building": [],
+        "ends": "2026-12-11T14:18:18Z",
+        "paths": [
+          "docs/implicit-states.md"
+        ],
+        "since": "2026-12-11T12:18:18Z"
       },
       "handoff": {
         "at": "2026-12-11T11:57:16Z",
