@@ -2587,3 +2587,120 @@ mod a_cards_uses_r6496000 {
         assert_eq!(js(half_flags(&typed)), js(half_flags(&used)));
     }
 }
+
+/// R390: the verdict the analysis notebooks re-judge in `analysis/jackioh_records` (`_pass2_flags`,
+/// `_pass2_half_flags`), pinned row by row. `analysis/fixtures/sweep-verdict.expected.json` is held to
+/// `sweep-verdict.jsonl` here and `load_sweep_pass2` is held to the same rows in `analysis/tests`, so a
+/// comparison changed on one side only fails the test of the side left alone.
+mod r390_the_analysis_loader_judges_as_the_sweep_does {
+    use indexmap::IndexSet;
+
+    use super::*;
+
+    const PASS2_LINES: &str = include_str!("../../../../analysis/fixtures/sweep-verdict.jsonl");
+    const EXPECTED_ROWS: &str = include_str!("../../../../analysis/fixtures/sweep-verdict.expected.json");
+
+    fn names(flags: &[SweepFlag]) -> Value {
+        js(flags.iter().map(|flag| flag.as_str()).collect::<Vec<_>>())
+    }
+
+    /// A pass-1 line with no games, so `sweep_verdict` takes its card's id from it, as the sweep's own
+    /// pass 1 would give it (a filler-only card forces no pass-2 line).
+    fn empty_pass1(card: &str, tier: &str) -> SweepResult {
+        json_as(json!({
+            "defId": card, "games": 0, "drawnGames": 0, "affordableTurns": 0, "plays": 0, "errors": 0,
+            "timeouts": 0, "evalDeltaSum": 0, "evalDeltaCount": 0, "tier": tier, "flags": [], "unswept": false,
+        }))
+    }
+
+    #[test]
+    fn r390_sweep_verdict_rows_match_the_analysis_fixture() {
+        let pass2: Vec<SweepPass2> = PASS2_LINES
+            .lines()
+            .filter(|line| !line.trim().is_empty())
+            .map(|line| json_as(serde_json::from_str::<Value>(line).expect("a JSON line")))
+            .collect();
+        let expected: Vec<Value> = serde_json::from_str(EXPECTED_ROWS).expect("the expected rows");
+
+        // Every card, tier and face the lines hold has a row, and no row stands without one.
+        let mut dealt: IndexSet<(String, String, String)> = IndexSet::new();
+        for line in &pass2 {
+            for card in &line.cards {
+                dealt.insert((
+                    card.def_id.clone(),
+                    js(line.tier).as_str().expect("a tier").to_string(),
+                    card.face.as_str().to_string(),
+                ));
+            }
+        }
+        let rows: IndexSet<(String, String, String)> = expected
+            .iter()
+            .map(|row| {
+                let text = |key: &str| row[key].as_str().expect(key).to_string();
+                (text("card"), text("tier"), text("face"))
+            })
+            .collect();
+        assert_eq!(rows, dealt);
+        assert_eq!(rows.len(), expected.len(), "a card, tier and face has one row");
+
+        for row in &expected {
+            let card = row["card"].as_str().expect("card");
+            let tier: Difficulty = json_as(row["tier"].clone());
+            let face: SweepFace = json_as(row["face"].clone());
+            let label = format!("{card} at {tier:?} ({face})");
+
+            assert_eq!(
+                names(&face_flags(card, &[], &pass2, tier, face)),
+                row["flags"],
+                "{label}: flags"
+            );
+            assert_eq!(
+                names(&half_flags(&pass2_stats(&pass2, card, tier, face))),
+                row["halfFlags"],
+                "{label}: halfFlags"
+            );
+
+            let verdict = sweep_verdict(&[empty_pass1(card, row["tier"].as_str().expect("tier"))], &pass2);
+            let status = if verdict.reason.is_some() {
+                "banned"
+            } else if verdict.watch.is_some() {
+                "watched"
+            } else if verdict.unswept {
+                "unswept"
+            } else {
+                "cleared"
+            };
+            assert_eq!(status, row["status"], "{label}: status");
+            assert_eq!(
+                names(&verdict.flags),
+                row["flags"],
+                "{label}: the verdict's flags"
+            );
+        }
+
+        // The rows leave no flag, half flag or status unexercised, so a fixture thinned out cannot pass.
+        let seen = |key: &str| -> IndexSet<String> {
+            expected
+                .iter()
+                .flat_map(|row| match &row[key] {
+                    Value::Array(items) => items
+                        .iter()
+                        .map(|item| item.as_str().expect(key).to_string())
+                        .collect(),
+                    other => vec![other.as_str().expect(key).to_string()],
+                })
+                .collect()
+        };
+        for (key, wanted) in [
+            ("flags", FLAGS),
+            ("halfFlags", &["neverPlayed", "selfHarm", "selfKill"][..]),
+        ] {
+            for flag in wanted {
+                assert!(seen(key).contains(*flag), "{key} never holds {flag}");
+            }
+        }
+        for status in ["banned", "watched", "cleared", "unswept"] {
+            assert!(seen("status").contains(status), "no row is {status}");
+        }
+    }
+}
