@@ -1091,7 +1091,6 @@
 /* #6541: a tablet or a phone wider than 600 px zooms into these fields too; the 601-760 px select below keeps the
    14px it needs for its label (R4349000), as it sits later and outweighs this rule. */
 @media (pointer: coarse) {
-  .ws-name-input,
   .ws-select,
   .ws-import-input,
   .ws-code-input {

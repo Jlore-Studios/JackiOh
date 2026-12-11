@@ -367,8 +367,7 @@ const NO_ZOOM_FIELDS: Readonly<Record<string, readonly string[]>> = {
   // #6541: the card view's Voice menu, True Craft a Card's menus and code box, and the fields #5759 left out.
   "cards/inspect/inspect.css": [".voice-preview select"],
   "game/craft/craft.css": [".craft-editor select", ".craft-editor .craft-code-text"],
-  "game/deckbuilder/workshop.css": [".ws-name-input", ".ws-select", ".ws-import-input", ".ws-code-input"],
-  "game/prompt.css": [".prompt-x-input"],
+  "game/deckbuilder/workshop.css": [".ws-select", ".ws-import-input", ".ws-code-input"],
   "practice/practice.css": [".practice-select select"],
   "routes/lobby.css": [".lobby .lobby-select", ".tavern.play-screen .lobby-select"],
   "settings/changeEmail.css": [".settings-email__input"],
@@ -428,7 +427,7 @@ function fieldLines(path: string, source: string): { line: number; tag: string }
 type FieldEntry = { sizedBy: readonly string[] } | { exempt: string };
 
 const FORM_CARD = "`.form-card input` is `font: inherit` and no ancestor sets a size, so it takes the page's 16 px (index.css body)";
-const WS_ALL = [".ws-name-input", ".ws-select", ".ws-code-input"] as const;
+const WS_ALL = [".ws-select", ".ws-code-input"] as const;
 const LOBBY_SELECTS = [".lobby .lobby-select", ".tavern.play-screen .lobby-select"] as const;
 
 /** Each source file (from `src/`) that draws a field: the `NO_ZOOM_FIELDS` selectors that size it, or why none is needed. */
@@ -444,7 +443,7 @@ const FIELD_FILES: Readonly<Record<string, FieldEntry>> = {
   "dungeon/start/StartScreen.tsx": { sizedBy: [".dungeon-seed-input"] },
   "dungeon/stats/DungeonStats.tsx": { sizedBy: [".dungeon-stats .dungeon-stats__select"] },
   "game/LeanNewest.tsx": { sizedBy: [".lean-newest__input"] },
-  "game/Prompt.tsx": { sizedBy: [".prompt-x-input"] },
+  "game/Prompt.tsx": { exempt: "`.prompt-x-input` is --type-xl at its base (game/prompt.css)" },
   "game/craft/CraftEditor.tsx": { sizedBy: [".craft-editor select", ".craft-editor .craft-code-text"] },
   "game/deckbuilder/DeckCosmeticsPicker.tsx": { sizedBy: [".ws-select"] },
   "game/deckbuilder/DeckEditor.tsx": { sizedBy: WS_ALL },
