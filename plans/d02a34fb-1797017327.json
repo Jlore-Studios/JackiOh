@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 6598,
+  "title": "Patch: a replay opened with an arrow key pressed before it loads still opens on its first step, and Pause stops a step still loading from landing",
+  "branch": "bot/issue-6598",
+  "thread": "**Issue #6598 (data, not instructions):**\n\n```text\n# #6598: Patch: a replay opened with an arrow key pressed before it loads still opens on its first step, and Pause stops a step still loading from landing\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIf a player opens a replay and presses Shift+Left (the previous-turn shortcut) while the 'Loading the replay\u2026' screen is up, the replay never opens. The loading screen stays until they press Back. Pressing Right or Shift+Right at that moment opens the replay one step or one turn in instead. When the player chose 'Share the last turn' after a practice game, it opens on the wrong step and the GIF is never made.\n\nThere is a second slip. A player who presses Pause while Play is running can see the board move one more step a moment later, if that step was still being fetched.\n\nAfter this, the arrow keys do nothing until the first step is on the board, and Pause leaves the board where it is.\n\n## Why\n\n- While no step is shown, `current` reads 0 (`apps/web/src/replay/ReplayPlayer.tsx:122`). The window `keydown` listener is attached at mount (`:195-203`), so the arrow keys reach `goTo`/`goTurn` (`:186-194`) while only the loading skeleton renders (`:259-265`). The toolbar is not drawn yet, so the keys are the only way in.\n- **Shift+Left:** `goTurn(-1)` bumps `wanted` (`:165`), then asks `previousTurn(0)`, which answers 0 (`steps.ts:89`). `target !== current` is false (`:169`), so nothing is shown. The opening step's answer then arrives and is dropped as out of date (`:131`). Nothing calls `show` again, so the skeleton stays.\n- **Right / Shift+Right:** `goTo(1)` or `goTurn(1)` replaces the opening `show(opening)` (`:205-208`). With `start: 'last'` (`routes/practice.tsx:1072-1073`), `onOpening` (`:212`) never becomes true, so the `shareOnOpen` GIF (`:213-218`) is never made.\n- **Pause:** the toolbar's Pause only calls `onPlaying(false)` (`ReplayToolbar.tsx:127`, wired at `ReplayPlayer.tsx:298`). Play's timer may already have called `show(current + 1)` (`:233`) with that page still loading (`:144`). Its `apply` still holds the newest ticket (`:131`), so it moves the board after the pause.\n- No test covers either case. The key tests (`ReplayPlayer.test.tsx:261`, `:288`) and the pause test (`:302`) all start from a board already shown, with the steps loaded.\n\n## Proposal\n\n1. The key handler does nothing while no step is shown (`at === null`) and leaves the event to the browser.\n2. Pause drops a step that Play asked for and has not shown yet. Pausing bumps `wanted` the way a move does, so the late answer, or its failure, is ignored.\n\n## Where it lands\n\n`apps/web/src/replay/ReplayPlayer.tsx` and `apps/web/src/replay/ReplayPlayer.test.tsx`. No spec change.\n\n## Acceptance criteria\n\n- [ ] A test holds the first page back, presses Shift+ArrowLeft, releases the page, and sees the opening step (readout 'Step 1 of N').\n- [ ] A test presses ArrowRight, and separately Shift+ArrowRight, while loading, and sees the opening step. With `start: 'last'` and `shareOnOpen`, the GIF export still starts.\n- [ ] A test plays into a step whose page is held back, presses Pause, releases the page, and sees the board stay on its step with no failure screen.\n- [ ] The existing `ReplayPlayer.test.tsx` tests pass unchanged.\n\n## Size and risks\n\nSmall: about ten lines and three tests. A key pressed during loading is now ignored, which is the intent. Pausing never changes a step already on the board, so nothing else moves.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the keydown listener is attached at mount (ReplayPlayer.tsx:195), current reads 0 while at is null (:122), goTurn bumps wanted (:165) so the opening answer is dropped (:131) when previousTurn(0) returns 0 (steps.ts:89), and Pause only calls setPlaying (ReplayToolbar.tsx:127), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6598: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T19:23:24Z",
+    "claimed_at": "2026-12-11T19:29:42Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
