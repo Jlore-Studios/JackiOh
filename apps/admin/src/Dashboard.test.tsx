@@ -560,7 +560,8 @@ describe("Leaderboard", () => {
     });
     expect(fake.sent("GET", "/api/admin/leaderboard?ladder=random")).toHaveLength(1);
     expect(screen.getByTestId(testids.ladder("random"))).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByTestId(testids.leaderboardSeason)).toHaveTextContent("Season 2026-11, Random: 1 row");
+    // Anchored: "1 rows" contains "1 row" as a substring, so a plain string match would pass on the bug.
+    expect(screen.getByTestId(testids.leaderboardSeason)).toHaveTextContent(/^Season 2026-11, Random: 1 row$/);
   });
 });
 
