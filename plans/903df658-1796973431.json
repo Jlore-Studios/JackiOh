@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6483,
+  "title": "Patch: the dev dashboard's charts draw each bar inside its own day, so 30, 60 and 90 rows stay readable and a hover reads the day under the pointer",
+  "branch": "bot/issue-6483",
+  "thread": "**Issue #6483 (data, not instructions):**\n\n```text\n# #6483: Patch: the dev dashboard's charts draw each bar inside its own day, so 30, 60 and 90 rows stay readable and a hover reads the day under the pointer\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe dev dashboard draws a small bar-and-line chart on its Statistics, Traffic and Pipeline tabs. Every bar has the same fixed width however many rows the chart holds, so once a chart shows more than about 15 rows the bars pile onto each other. This happens on the Statistics tab's 30- and 90-day ranges, the Pipeline tab's 60-day host charts and the Traffic tab's hourly day. A quiet day between two busy ones disappears under its neighbours, and hovering a day's bar shows a later day's figures. Once built, each bar fits inside its own day, so every day shows its own height and the hover names the day under the pointer. Only the maintainer sees this.\n\n## Why\n- `apps/admin/src/Chart.tsx:10-12` fixes `WIDTH = 360` and `BAR_WIDTH = 24`. `step` is `WIDTH / rows.length` (`:22`), but every bar is `BAR_WIDTH` wide (`:58-60`) whatever `step` is. Nothing resizes the SVG: `apps/admin/src/styles.css` has no rule for `svg`, `rect` or `figure`.\n- The rows the tabs pass in:\n  - Statistics: 7, 30 or 90 days (`ADMIN_DAILY_RANGES_DAYS`, `crates/server/src/config.rs:1336`; `Stats.tsx:140-149`).\n  - Pipeline's database and awake charts: `USAGE_DAYS_SHOWN = 60` (`apps/admin/worker/pipeline.ts:49`; `Pipeline.tsx:228-238`).\n  - Traffic: 24 hourly buckets for one day, up to 30 daily ones (`apps/admin/worker/traffic.ts:67`; `Traffic.tsx:41-43`).\n  - So `step` is 15 px at 24 rows, 12 at 30, 6 at 60 and 4 at 90, against a 24 px bar.\n- At 30 rows, bar j spans x from 12j-6 to 12j+18. Day i's slot is then covered entirely by bars i-1 and i+1, so a zero day between two busy days shows nothing. The first bar starts left of 0 and the last ends past `WIDTH`, and both are clipped.\n- The readout follows the rect under the pointer (`:62-64`; the SVG's own handler skips rects, `:38`), and later rects paint over earlier ones:\n  - At 30 rows, the right half of each day's slot reads the next day.\n  - At 90 rows (bar j spans 4j-10 to 4j+14), anywhere in day i's slot reads day i+2 or i+3.\n- `Chart.test.tsx:9-13` renders three rows, where `step` is 120 px, so no test sees the overlap.\n\n## Proposal\n- In `Chart.tsx`, draw each bar `Math.min(BAR_WIDTH, step * BAR_SHARE)` wide, centred in its slot as now. `BAR_SHARE` is a named constant of about 0.8, so neighbouring bars keep a gap. Scales, line, circles, readout text and table stay as they are.\n- Add tests in `Chart.test.tsx` for the geometry and the readout at 30 and 90 rows.\n\n## Where it lands\n- `apps/admin/src/Chart.tsx`, `apps/admin/src/Chart.test.tsx`. No server, wire or SPEC change; R6026000's figures are untouched.\n\n## Acceptance criteria\n- [ ] With 90 rows, every `rect` has `x >= 0` and `x + width <= WIDTH`, and `rect[i].x + width <= rect[i+1].x` for every i.\n- [ ] With 30 rows, a pointer move on the 10th rect shows the 10th row's label and values, and one on the 11th shows the 11th's.\n- [ ] With 3 rows each bar is still `BAR_WIDTH` wide, and the four existing tests pass unchanged.\n- [ ] `pnpm --dir apps/admin test src/Chart.test.tsx`, `pnpm --dir apps/admin typecheck` and `pnpm exec eslint apps/admin` pass.\n\n## Size and risks\nSmall: two or three lines of code and about 30 lines of tests, cheap work for an idle lane. The 7-day Statistics and 14-day Gather charts keep 24 px bars or close to it; only the crowded charts change. Open PR #6447 (the dashboard groups its counts' digits) may edit the chart's text labels in the same file. This change touches only bar geometry, so at worst the two meet as a textual merge.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: every bar is BAR_WIDTH (24 px) wide (Chart.tsx:12, :58-60) while step is WIDTH/rows.length (:22), only 4 px at 90 rows, so bars overlap and the per-rect hover (:62-64) reads a later day. A small fix to a dashboard only the maintainer sees, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6483: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T07:07:25Z",
+    "claimed_at": "2026-12-11T07:17:56Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
