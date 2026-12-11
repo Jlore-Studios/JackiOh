@@ -16951,10 +16951,13 @@
           6402
         ],
         "ends": "2026-12-11T04:37:13Z",
+        "lifted": true,
+        "lifted_at": "2026-12-11T04:39:48Z",
         "paths": [
           "crates/ai/tests/ai/discount_lines.rs"
         ],
-        "since": "2026-12-11T02:37:13Z"
+        "since": "2026-12-11T02:37:13Z",
+        "why": "it waited 120 minutes behind #6402 and #6452, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "handoff": {
         "at": "2026-12-11T02:18:04Z",
