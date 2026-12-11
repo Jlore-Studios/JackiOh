@@ -122,6 +122,45 @@ func ExcessSection(ctx *hctx.Context, state *pyjson.Object, explained *waiting.E
 		"counts", table)...)
 }
 
+// NeedsWork is the issue's first word (#148): in capitals, how many more hard and how many more
+// medium issues the night bot's spare lanes want (`ExcessSection`'s count: a strong seat's spare
+// lanes want hard work, which it takes as well as medium, and a medium model's want medium), or
+// that it has enough. Nothing when nothing may start (halted, or no plan to read).
+func NeedsWork(ctx *hctx.Context, state *pyjson.Object, explained *waiting.Explained, others []string) []string {
+	if explained.Halted != "" || explained.After == nil {
+		return nil
+	}
+	after := *explained.After
+	after.Shared = othersOnGitHub(others)
+	spare := plan.Spare(ctx, state, &after, false)
+	hard := 0
+	for _, s := range spare {
+		if s.Hard {
+			hard += s.Lanes
+		}
+	}
+	medium := plan.SpareTotal(spare) - hard
+	if hard == 0 && medium == 0 {
+		return []string{NeedsNone, ""}
+	}
+	lines := []string{"> [!IMPORTANT]"}
+	if hard > 0 {
+		lines = append(lines, fmt.Sprintf(NeedsHard, plural(hard, "more issue", "more issues")))
+	}
+	if medium > 0 {
+		lines = append(lines, fmt.Sprintf(NeedsMedium, plural(medium, "more issue", "more issues")))
+	}
+	return append(lines, "> Label each `"+config.LabelBuild+"` with its `difficulty:*`; the excess "+
+		"compute below says which lanes stand idle.", "")
+}
+
+// NeedsHard, NeedsMedium and NeedsNone are `NeedsWork`'s lines.
+var (
+	NeedsHard   = "> ## 🔴 NIGHT-BOT NEEDS MORE HARD WORK: queue %s (`difficulty:hard`, for Opus)"
+	NeedsMedium = "> ## 🟡 NIGHT-BOT NEEDS MORE MEDIUM WORK: queue %s (`difficulty:medium`)"
+	NeedsNone   = "✅ **NIGHT-BOT has enough work**: every lane that may start has queued work for it."
+)
+
 // SurveyMay and SurveyNot say on a spare lane's row whether a survey may use it (#5841), so a lane that is
 // not working says whether that is for want of an issue alone or of a survey too.
 var (

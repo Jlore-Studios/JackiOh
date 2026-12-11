@@ -2848,6 +2848,15 @@ impl Tx<'_> {
         dispatch!(self, blocks_between(x, y))
     }
 
+    /// Either way, in one read: the `pairs` a block stands between, spelled as given. A pair naming
+    /// a non-uuid id is never blocked.
+    pub async fn blocks_between_many(
+        &mut self,
+        pairs: &[(String, String)],
+    ) -> StoreResult<BTreeSet<(String, String)>> {
+        dispatch!(self, blocks_between_many(pairs))
+    }
+
     /// The `candidates` a block stands between and `blocker`, either way, in one read, spelled as given.
     /// A non-uuid id names no one.
     pub async fn blocks_with(

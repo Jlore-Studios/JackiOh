@@ -183,9 +183,9 @@ pub struct AiSearch {
     /// listed, so shipped decks search as before (#4595).
     /// Test-pinned: Spells.
     pub discount_def_ids: &'static [&'static str],
-    /// R5679001, R6340000: cards worth their Activate's use the turn they land (S++ #5 Mineral Launcher,
-    /// #13, #14, #16 Miners): a line that played one is kept as a `discount_def_ids` card's is, its own
-    /// prompts' answers too.
+    /// R5679001, R6340000, R6420000: cards worth their Activate's use the turn they land (S++ #1, #2
+    /// Starpiece Assemblers, #5 Mineral Launcher, #13, #14, #16 Miners): a line that played one is kept as
+    /// a `discount_def_ids` card's is, its own prompts' answers too.
     /// Test-pinned: an Activate on each face.
     pub activation_line_def_ids: &'static [&'static str],
     /// R5678001: Starship Pieces whose Death price reads their "When launched" (S++ #37, #38); a shipped
@@ -328,9 +328,11 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // R5224002: #34 unscreened, though shipped: a line the listing keeps is played and scored like any
     // other, so only a game that deals #34 changes.
     discount_def_ids: &["infiniteassault-072", "felinorsvshumans-034"],
-    // R5679001, R6340000: unscreened, as R5224002's listing; discount_lines.rs's r5679001_ and r6340000_ tests
-    // settle it.
+    // R5679001, R6340000, R6420000: unscreened, as R5224002's listing; discount_lines.rs's r5679001_,
+    // r6340000_ and r6420000_ tests settle it.
     activation_line_def_ids: &[
+        "stinkyscapeplusplus-001",
+        "stinkyscapeplusplus-002",
         "stinkyscapeplusplus-005",
         "stinkyscapeplusplus-013",
         "stinkyscapeplusplus-014",
@@ -1724,5 +1726,28 @@ mod tests {
         for id in AI_DETERMINIZE.exclude_def_ids {
             listed("exclude_def_ids", id);
         }
+    }
+
+    /// The streak a simulation plans for a quiz sequence at accuracy `p`: the expected run of right
+    /// answers under the cap, p(1 − p^max)/(1 − p), rounded to the nearest whole.
+    fn expected_streak(p: f64) -> (f64, i32) {
+        let raw = p * (1.0 - p.powi(KY_COMPETITION_MAX)) / (1.0 - p);
+        (raw, raw.round() as i32)
+    }
+
+    /// Each hard-coded expected streak is the rounded formula of its accuracy and the engine's
+    /// `KY_COMPETITION_MAX` (R1563005), so retuning an accuracy fails here until its streak moves too.
+    #[test]
+    fn ky_competition_expected_streaks_are_the_rounded_formula_of_their_accuracies() {
+        let (raw, streak) = expected_streak(AI_KY_COMPETITION_ACCURACY);
+        assert_eq!(
+            AI_KY_COMPETITION_EXPECTED_STREAK, streak,
+            "AI_KY_COMPETITION_ACCURACY {AI_KY_COMPETITION_ACCURACY} gives {raw}"
+        );
+        let (raw, streak) = expected_streak(AI_KY_COMPETITION_RADIANT_ACCURACY);
+        assert_eq!(
+            AI_KY_COMPETITION_RADIANT_EXPECTED_STREAK, streak,
+            "AI_KY_COMPETITION_RADIANT_ACCURACY {AI_KY_COMPETITION_RADIANT_ACCURACY} gives {raw}"
+        );
     }
 }

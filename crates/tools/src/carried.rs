@@ -65,7 +65,7 @@ const ERA_STEP_BOUND: usize = (SCRIPT_TURNS + ERA_TURNS) as usize * AI_PLAYOUT_S
 /// Each seat's mana bonus and cap (R181), past `MAX_MANA`, so the card is played with mana to spare.
 const SWEEP_MANA: i32 = 10;
 
-/// The most eras a pull request plays for the changed cards (#4382); a wide change gets a stride sample.
+/// The most eras a pull request plays for its changed cards (#4382), shared per family.
 const CHANGED_ERAS_MAX: usize = 300;
 
 const COVERAGE_SHOWN: usize = 20;
@@ -153,12 +153,17 @@ fn eras_holding(changed: &[String]) -> Vec<Era> {
         .collect()
 }
 
-fn at_most(eras: Vec<Era>, max: usize) -> Vec<Era> {
-    if eras.len() <= max {
-        return eras;
-    }
-    let stride = eras.len().div_ceil(max.max(1));
-    eras.into_iter().step_by(stride).collect()
+/// `eras` capped per changed family at `max`, and the families left out.
+fn sample_eras(eras: Vec<Era>, max: usize) -> (Vec<Era>, Vec<String>) {
+    crate::changed_sample::sample(
+        eras.into_iter()
+            .map(|era| {
+                let held = vec![family(&era.card)];
+                (era, held)
+            })
+            .collect(),
+        max,
+    )
 }
 
 #[derive(Debug)]
@@ -543,18 +548,19 @@ fn coverage(unplayed: &[Era], of: usize) -> String {
     )
 }
 
-fn play_changed_eras(eras: Vec<Era>, total: usize) -> anyhow::Result<()> {
+fn play_changed_eras(eras: Vec<Era>, total: usize, omitted: Vec<String>) -> anyhow::Result<()> {
     if eras.is_empty() {
         println!("changed cards (carried catalogs): none, no changed card has a carried era");
         return Ok(());
     }
     let tally = tally(&eras, play_eras(&eras));
     println!(
-        "changed cards (carried catalogs): played {} of {total} eras ({} actions), {} never played their card, {} failed",
+        "changed cards (carried catalogs): played {} of {total} eras ({} actions), {} never played their card, {} failed{}",
         eras.len(),
         tally.actions,
         tally.unplayed.len(),
-        tally.failures.len()
+        tally.failures.len(),
+        crate::changed_sample::omitted_suffix(&omitted)
     );
     if !tally.failures.is_empty() {
         println!("{}", report(&tally.failures));
@@ -571,7 +577,8 @@ pub(crate) fn play_changed(changed: &[String]) -> anyhow::Result<()> {
     register_all();
     let holding = eras_holding(changed);
     let total = holding.len();
-    play_changed_eras(at_most(holding, CHANGED_ERAS_MAX), total)
+    let (sample, omitted) = sample_eras(holding, CHANGED_ERAS_MAX);
+    play_changed_eras(sample, total, omitted)
 }
 
 /// `cargo jackioh carried [--catalog V] [--card id] [--json]` (#4382).
@@ -663,6 +670,7 @@ pub fn run(args: Args) -> anyhow::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     use jackioh_engine::effects::{DamageEffectArgs, TargetSpec, damage};
@@ -765,7 +773,7 @@ mod tests {
             assert!(text.contains(needle), "the report lacks {needle:?}: {text}");
         }
         // The changed cards' run plays it on this thread and fails naming it.
-        let error = play_changed_eras(vec![Era::one(PLANTED_VERSION, PLANTED)], 1)
+        let error = play_changed_eras(vec![Era::one(PLANTED_VERSION, PLANTED)], 1, Vec::new())
             .expect_err("a changed card's failing era passed");
         let error = format!("{error:#}");
         assert!(error.contains("1 of 1 changed carried eras failed"), "{error}");
@@ -826,9 +834,67 @@ mod tests {
         let all = all_eras();
         assert!(all.len() > carried.len(), "{} eras", all.len());
         assert!(all.iter().all(|era| carried.contains(&era.version.as_str())));
-        let capped = at_most(all.clone(), CHANGED_ERAS_MAX);
+        let (capped, _) = sample_eras(all.clone(), CHANGED_ERAS_MAX);
         assert!((1..=CHANGED_ERAS_MAX).contains(&capped.len()), "{}", capped.len());
-        assert_eq!(at_most(outbreak.clone(), usize::MAX), outbreak);
+        assert_eq!(sample_eras(outbreak.clone(), usize::MAX).0, outbreak);
+    }
+
+    #[test]
+    fn changed_eras_keep_every_changed_card_with_a_small_cap() {
+        // #6385: one long-run card plus four one-era cards, capped at one era a family.
+        register_all();
+        let all = all_eras();
+        let mut runs: BTreeMap<&str, usize> = BTreeMap::new();
+        let mut holders: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for era in &all {
+            *runs.entry(era.card.as_str()).or_default() += 1;
+            holders
+                .entry(family(&era.card))
+                .or_default()
+                .insert(era.card.clone());
+        }
+        let solo = |card: &str| holders.get(&family(card)).is_some_and(|cards| cards.len() == 1);
+        let long = runs
+            .iter()
+            .filter(|(card, run)| **run >= 2 && solo(card))
+            .max_by_key(|(_, run)| **run)
+            .map(|(card, _)| (*card).to_string())
+            .expect("no multi-era card alone in its family on today's catalog");
+        let singles: Vec<String> = runs
+            .iter()
+            .filter(|(card, run)| **run == 1 && solo(card) && family(card) != family(&long))
+            .take(4)
+            .map(|(card, _)| (*card).to_string())
+            .collect();
+        assert_eq!(
+            singles.len(),
+            4,
+            "fewer than four lone one-era cards on today's catalog"
+        );
+        let changed: Vec<String> = std::iter::once(long.clone())
+            .chain(singles.iter().cloned())
+            .collect();
+        let families: BTreeSet<String> = changed.iter().map(|id| family(id)).collect();
+        assert_eq!(
+            families.len(),
+            changed.len(),
+            "two changed cards share a family: {changed:?}"
+        );
+        let holding = eras_holding(&changed);
+        let total = holding.len();
+        assert_eq!(total, runs[long.as_str()] + singles.len());
+        let cap = families.len();
+        assert!(total > cap, "the cap of {cap} binds nothing over {total} eras");
+        let (sample, omitted) = sample_eras(holding, cap);
+        assert!(omitted.is_empty(), "no family is left out: {omitted:?}");
+        assert_eq!(sample.len(), cap, "the sample respects the cap");
+        for id in &changed {
+            assert_eq!(
+                sample.iter().filter(|era| &era.card == id).count(),
+                1,
+                "{id} keeps no era of its own"
+            );
+        }
     }
 
     #[test]

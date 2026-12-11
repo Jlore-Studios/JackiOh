@@ -735,7 +735,7 @@ mod r654_public_card_and_player_stats {
         let pad_len = PLAYER_STATS_BYTES_MAX - overhead;
         let body_str = format!("{base_prefix}{}{base_suffix}", "a".repeat(pad_len));
         let body: Value = serde_json::from_str(&body_str).expect("valid JSON");
-        assert_eq!(body.to_string().encode_utf16().count(), PLAYER_STATS_BYTES_MAX);
+        assert_eq!(body.to_string().len(), PLAYER_STATS_BYTES_MAX);
 
         let (status, _, put_res) =
             request(&app, "PUT", "/api/stats/player", Some(USER_TOKEN), Some(body)).await;
@@ -756,11 +756,43 @@ mod r654_public_card_and_player_stats {
 
         let over_body_str = format!("{base_prefix}{}{base_suffix}", "a".repeat(pad_len + 1));
         let over_body: Value = serde_json::from_str(&over_body_str).expect("valid JSON");
-        assert_eq!(over_body.to_string().encode_utf16().count(), PLAYER_STATS_BYTES_MAX + 1);
+        assert_eq!(over_body.to_string().len(), PLAYER_STATS_BYTES_MAX + 1);
 
         let (over_status, _, _) =
             request(&app, "PUT", "/api/stats/player", Some(USER_TOKEN), Some(over_body)).await;
         assert_eq!(over_status, 400);
+    }
+
+    /// The stats cap counts the bytes of the parsed body's compact JSON (`parsed_body_bytes`), so a body
+    /// of multibyte text is refused by its bytes, not by its UTF-16 units.
+    #[tokio::test]
+    async fn put_player_stats_cap_is_in_bytes_for_ascii_and_multibyte_bodies() {
+        let app = test_app().await;
+        let body_with =
+            |pad: &str| -> Value { json!({ "stats": { "games": 1, "pad": pad }, "isPrivate": false }) };
+        let overhead = body_with("").to_string().len();
+        let room = PLAYER_STATS_BYTES_MAX - overhead;
+        // `é` is two bytes; an odd room takes one `a` to land exactly on the cap.
+        let exact_pad = format!("{}{}", "é".repeat(room / 2), "a".repeat(room % 2));
+        let exact = body_with(&exact_pad);
+        assert_eq!(exact.to_string().len(), PLAYER_STATS_BYTES_MAX);
+        assert!(exact.to_string().encode_utf16().count() < PLAYER_STATS_BYTES_MAX);
+        let (status, _, _) = request(&app, "PUT", "/api/stats/player", Some(USER_TOKEN), Some(exact)).await;
+        assert_eq!(status, 200, "multibyte body at exactly the cap");
+
+        let one_over = body_with(&format!("{exact_pad}a"));
+        assert_eq!(one_over.to_string().len(), PLAYER_STATS_BYTES_MAX + 1);
+        let (status, _, _) =
+            request(&app, "PUT", "/api/stats/player", Some(USER_TOKEN), Some(one_over)).await;
+        assert_eq!(status, 400, "one byte over");
+
+        // Under the cap in UTF-16 units (the old measure), over it in bytes.
+        let by_units = body_with(&"é".repeat(room / 2 + 10));
+        assert!(by_units.to_string().encode_utf16().count() < PLAYER_STATS_BYTES_MAX);
+        assert!(by_units.to_string().len() > PLAYER_STATS_BYTES_MAX);
+        let (status, _, _) =
+            request(&app, "PUT", "/api/stats/player", Some(USER_TOKEN), Some(by_units)).await;
+        assert_eq!(status, 400, "over in bytes");
     }
 
     #[tokio::test]

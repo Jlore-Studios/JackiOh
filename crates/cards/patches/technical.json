@@ -1733,5 +1733,17 @@
   {"version":"v0.8.0","commit":"c96cfcc95bd4a803ddf99445ebbe5b14d66d6797","pr":6294,"title":"the runs CSV records what each survey asked for, and the usage issue prices surveys from it again","kind":"internal"},
   {"version":"v0.8.0","commit":"af75482d705490a287ff151397ef7bf00f2caf81","pr":5843,"title":"seal game seeds and checkpoints at rest with AES-256-GCM","kind":"app"},
   {"version":"v0.8.0","commit":"74fb66db12b8a4c6cc3b0a2b76cc4e02152615c4","pr":6308,"title":"bot: build pass 1 for #6301","kind":"internal"},
-  {"version":"v0.8.0","commit":"d7042da6953ddadf52b3dc4ff7bc7c08e321ad35","pr":6317,"title":"bot: build pass 1 for #6314","kind":"internal"}
+  {"version":"v0.8.0","commit":"d7042da6953ddadf52b3dc4ff7bc7c08e321ad35","pr":6317,"title":"bot: build pass 1 for #6314","kind":"internal"},
+  {"version":"v0.8.1","commit":"c879fc9b9df327d26d8901bd49c218a318e7e38f","pr":6393,"title":"bot: build pass 1 for #6378","kind":"app"},
+  {"version":"v0.8.1","commit":"cab4f75569f7a0fa851a88097b537cfc626d115c","pr":6361,"title":"Duos fuzz failures carry a signature, so the merge queue's slice judges a Duos seed as it does a plain one","kind":"internal"},
+  {"version":"v0.8.1","commit":"2f491dfb7b54e958dddb108fc4c43be36f91b31e","pr":6394,"title":"bot: build pass 1 for #6384","kind":"internal"},
+  {"version":"v0.8.1","commit":"d2a0d99794979752681f629b624fac6a8509a61e","pr":6396,"title":"bot: build pass 1 for #6387","kind":"app"},
+  {"version":"v0.8.1","commit":"00ded86e3feb4f6911ea3017fcd0cd938adcd368","pr":6346,"title":"the dev dashboard's Pipeline tab shows what is live where, the super run, the gather filing and the hosts' usage","kind":"internal"},
+  {"version":"v0.8.1","commit":"6613f10923fcf37ca8d224e4765dacfa786f9d8e","pr":6392,"title":"display-only clocks and stats-load reads pause while the tab is hidden","kind":"app"},
+  {"version":"v0.8.1","commit":"2444450d330e6b31bea0f951b6d200635107ac2c","pr":6397,"title":"bot: build pass 1 for #6383","kind":"internal"},
+  {"version":"v0.8.1","commit":"11bb4cb7d147419ba394aa43f72844b417d2addd","pr":6375,"title":"remove what nothing called, staging files only the newest major's games, and a pull request runs the daily tests it can break","kind":"app"},
+  {"version":"v0.8.1","commit":"c20eebfeb6546529fd6f75015e5909102a732ab7","pr":6398,"title":"patches cut: v0.8.1","kind":"app"},
+  {"version":"v0.8.1","commit":"af45e946271e51ae618b2fb9aa47cdd7faa54506","pr":6400,"title":"bot: build pass 1 for #6381","kind":"internal"},
+  {"version":"v0.8.1","commit":"cfaff992350121419ccdb19a28b4a9d14d44fb60","pr":6405,"title":"bot: build pass 1 for #6386","kind":"internal"},
+  {"version":"v0.8.1","commit":"ec769710d726dcb59d0b7f9a91311a5af228e204","pr":6389,"title":"Hard's search scores a just-played Phantom Shipyard below the plays beside it, so it still never plays the card","kind":"ai"}
 ]

@@ -12,7 +12,8 @@ the Rust's figures for the same files).
     card_stats(records, source="all", mode="random")
 
 `load_sweep` reads a shadow-ban sweep's pass-1 lines (`cargo jackioh sweep --json`), `load_sweep_pass2` its
-pass-2 lines (`--pass2`, the pass that bans) and `load_generations` the AI's generations
+pass-2 lines (`--pass2`, the pass that bans), `load_sweep_suspects` the suspect games those pass-2 lines
+name and `load_generations` the AI's generations
 (`crates/ai/generation.json` and `training/history/*.jsonl`); none is a record file.
 
 Only the fields named below are read; a field a record grows later is ignored. A record id is unique among
@@ -42,6 +43,7 @@ __all__ = [
     "load_generations",
     "load_sweep",
     "load_sweep_pass2",
+    "load_sweep_suspects",
 ]
 
 SEATS = ("p1", "p2")
@@ -608,6 +610,82 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
             }
         )
     return pd.DataFrame(rows, columns=list(PASS2_COLUMNS)).astype(PASS2_COLUMNS)
+
+
+SUSPECT_COLUMNS = {
+    "forced": "str",
+    "tier": "str",
+    "face": "str",
+    "suspect": "str",
+    "seed": "str",
+    "errors": "int64",
+    "timeouts": "int64",
+}
+
+
+def _suspect_row(forced: str, tier: str, face: str, suspect: dict) -> dict:
+    """One pass-2 suspect entry as a row: the entry's suspect card, seed and counts, under the
+    enclosing line's forced card, tier and face."""
+    if not isinstance(suspect, dict):
+        raise ValueError("suspect is not an object")
+    for name in ("defId", "seed"):
+        if not isinstance(suspect[name], str):
+            raise ValueError(f"{name} is not a string (got {suspect[name]!r})")
+    for name in ("errors", "timeouts"):
+        value = suspect[name]
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(f"{name} is not a non-negative whole number (got {value!r})")
+    return {
+        "forced": forced,
+        "tier": tier,
+        "face": face,
+        "suspect": suspect["defId"],
+        "seed": suspect["seed"],
+        "errors": suspect["errors"],
+        "timeouts": suspect["timeouts"],
+    }
+
+
+def load_sweep_suspects(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
+    """A sweep's pass-2 suspect games (`cargo jackioh sweep --pass2`'s `suspects`) as one row per suspect.
+
+    An `error` or `timeout` bans only its game's forced card and is listed against every other at-risk
+    card dealt in that game as a suspect (R390): triage only, banning nothing by itself.
+
+    Columns: forced (the card whose line names the suspect), tier, face (the forced card's face in that
+    line, `base` or `radiant`, `base` for a line with none, as in `load_sweep_pass2`; the filler counts as
+    its ordinary face since only the forced card is ever dealt Radiant), suspect (the at-risk filler card),
+    seed (the game it was dealt in), errors and timeouts (that game's counts). Pass-1 lines are skipped,
+    so the files of a whole sweep may be named together; a line with no `suspects` key reads as no
+    suspects, as an older slice. A blank line is skipped; a line that is neither a pass-1 nor a pass-2
+    line, or a suspect entry that is not an object or names no suspect card, seed or counts, raises a
+    ValueError naming its file and line. No input line at all is the empty table with its columns.
+    """
+    if isinstance(paths, (str, Path)):
+        paths = [paths]
+    rows: list[dict] = []
+    for path in paths:
+        with open(path, encoding="utf-8") as lines:
+            for number, line in enumerate(lines, start=1):
+                if not line.strip():
+                    continue
+                here = f"{path}: line {number}"
+                try:
+                    parsed = json.loads(line)
+                    if not isinstance(parsed, dict):
+                        raise ValueError("not an object")
+                    if "forced" not in parsed:
+                        if "defId" in parsed:
+                            continue
+                        raise ValueError("neither a pass-1 nor a pass-2 line")
+                    forced, tier = parsed["forced"], parsed["tier"]
+                    entries = [_pass2_entry(tier, entry) for entry in parsed["cards"]]
+                    face = next((key[2] for key, _ in entries if key[0] == forced), "base")
+                    for suspect in parsed.get("suspects", []):
+                        rows.append(_suspect_row(forced, tier, face, suspect))
+                except (KeyError, TypeError, ValueError) as error:
+                    raise ValueError(f"{here}: not a sweep result ({error!r})") from error
+    return pd.DataFrame(rows, columns=list(SUSPECT_COLUMNS)).astype(SUSPECT_COLUMNS)
 
 
 GENERATION_COLUMNS = {

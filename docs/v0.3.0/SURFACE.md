@@ -817,7 +817,8 @@ pub fn build_ai_deck(rng: &mut Rng, size: i32, options: &AiDeckOptions) -> Vec<S
     // AiDeckOptions { banned, include, theme, mana_cap, boost, lean_set: Option<SetName> } (serde camelCase;
     // `leanSet`, R1370: at least ceil(size × AI_DECK.lean_min_share) of the deck from that set; absent, the
     // pre-R1370 draw, a pick that would cost the theme's and the units' floors drawn again from the same
-    // roll, R4784000)
+    // roll, R4784000; `format: Option<Format>`, R6368000: only that format's sets dealt, as gating every set
+    // outside it would; absent, every set)
 pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -> TracedAiDeck;  // { deck, lean_forced }
 pub fn redact(state: &GameState, seat: PlayerId) -> GameState;
 pub fn ai_to_act(state: &GameState, seat: PlayerId) -> bool;
@@ -1007,6 +1008,7 @@ db/migrate.rs  (part 20) ← src/db/migrate.ts
 cli/<x>.rs     (part 20) ← src/db/{seed-catalog,mint-code,seed-accounts,season-start,card-stats,import-dev-records}.ts
 daily/<x>.rs   (#3727, SPEC §9.13) daily games over plain HTTPS, no actor: games (read, act, settle, list), invites (challenges, seeks), notify (sweep, email, settings), webpush (RFC 8291, RFC 8292)
 runs.rs        (#6027, R6027000) POST /api/runs/finished: a finished Dungeon run's or Assault attempt's count in run_daily, and its store (pg and fake)
+admin/daily.rs (#6026, R6026000) the dev dashboard's figures by day in admin_daily: the reads, the build, the `admin.daily` loop and its store (pg and fake); the routes are api/admin.rs's
 ```
 
 A daily game's boundary (#3727) is plain HTTPS, so a client with no socket and no engine (a Roblox
@@ -1460,3 +1462,4 @@ Holes the Wave 2 reconcilers found, each settled once and applied to the code (`
 - **§4.1 / §9.9, a Unit's own kept sickness read ahead (issue #5745, R5745000):** `combat::stays_sick`, the part of `is_sick` a card's text keeps (R5237004), is now `pub`, so the AI reads it for a side's next turn. No state, view or wire shape changes; every game plays and hashes as before.
 - **§3.2 / §6.3, a summon's whole fit (issue #5966, R5966000):** the prelude re-exports `giga::summon_lands_for` (a fresh definition's fit, a GIGA's four zones when it would enter GIGA), `giga::card_summon_lands` (a card's own, as it stands) and `giga::pool_summon_lands` (a random pool's, before any draw), which the summoning Activates, Bear Honeypot and Wardrum's glow now read; `draw::room_to_cast` asks for a GIGA fit of a Unit that would enter GIGA. No state, view or wire shape changes; without FvH #100's lasting GIGA every game plays and hashes as before.
 - **§11.2 / §17, the dev dashboard's Live tab (issue #6023, R6023000):** `GET /api/admin/live` answers `{ matches: [{ matchId, mode, seats: [{ name, kind }], turn, startedAt, sinceLastActionMs, watchers, finished }], sockets: { social, match, watch }, yourSockets: { social, match, watch }, online, queues: [{ mode, depth, longestWaitMs }] }`, `mode` `ranked`, `casual`, `botVsBot` or `duos` and `kind` `person`, `bot` or `ai`. It reads `Registry::summaries`, `DuosRegistry::summaries` (only when `duos::registry::registry_if_made` finds one), `LiveSockets::open_counts` and the store's new `presence_count_since`, beside `tickets_list_open` and `profiles_get_many`. `MatchActor` and `DuosActor` keep the newest logged action's `at` beside the host, which keeps no time. The client reads it in `apps/admin/src/Live.tsx` and never sees game state.
+- **§5 / §9.9, the formats and the deal in one (issue #6368, R6368000):** the engine's `catalog_types` gains `Format` (`core`, `classic`, `meditative`, `stinkyscape`), `FormatRow` (`format`, `name`, `sets`), `FORMAT_TABLE` (which `engineConfig.ts` and the WebAssembly constants carry), `FormatPick` (`"all"`, the default, `"random"` or a format's id) and `LeanPick::resolve_in`, "newest" within a format; the web's generated `Format.ts`, `FormatRow.ts` and `FormatPick.ts` carry them. The AI's `AiDeckOptions` gains `format` and `ungated_lean_in`; jackioh-shared gains `formats::formats_pair` and `formats::resolve_format`, which no WebAssembly body binds yet. No game's state, view or hash changes.

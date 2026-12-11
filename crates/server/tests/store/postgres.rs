@@ -1810,6 +1810,12 @@ values ('e5717000-0000-4000-8000-000000000002', 'duos-r5717-plain',
         sqlx::raw_sql(LEDGER).execute(&mut probe).await.expect("the ledger");
         let mut files: Vec<(&str, &str)> = MIGRATIONS.to_vec();
         files.sort_by(|a, b| a.0.cmp(b.0));
+        let from_seal: Vec<String> = files
+            .iter()
+            .skip_while(|(name, _)| *name != SEAL_BEFORE)
+            .map(|(name, _)| name.to_string())
+            .collect();
+        assert_eq!(from_seal.first().map(String::as_str), Some(SEAL_BEFORE));
         for (name, sql) in files.into_iter().take_while(|(name, _)| *name != SEAL_BEFORE) {
             sqlx::raw_sql(sql).execute(&mut probe).await.unwrap_or_else(|error| panic!("{name}: {error}"));
             sqlx::query("insert into app.migrations (filename, checksum) values ($1, $2)")
@@ -1844,7 +1850,7 @@ values ('e5717000-0000-4000-8000-000000000002', 'duos-r5717-plain',
             "the migration waits for the write"
         );
         write.commit().await.expect("the write commits");
-        assert_eq!(migrating.await.expect("the migration"), vec![SEAL_BEFORE.to_string()]);
+        assert_eq!(migrating.await.expect("the migration"), from_seal);
         writer.close().await.expect("the writer closes");
         // Rewritten: the dropped plain columns' bytes are in no data file.
         let after: Vec<String> =

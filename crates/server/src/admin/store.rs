@@ -151,6 +151,8 @@ pub struct AdminTables {
     pub hand_set: Vec<HandSetRating>,
     pub rating_grants: Vec<RatingGrant>,
     pub posts: Vec<NewsPost>,
+    /// R6026000: `public.admin_daily`, one row a day (`admin::daily`).
+    pub daily: Vec<crate::admin::daily::AdminDailyRow>,
 }
 
 fn refused(why: String) -> StoreError {

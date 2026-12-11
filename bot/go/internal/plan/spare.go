@@ -75,3 +75,10 @@ func SpareTotal(spare []SpareLanes) int {
 	}
 	return total
 }
+
+// SpareNow is whether `suggestions.spare_lanes` or more lanes stand spare now: what the status loop leaves free
+// once it has started everything the queue could start, which the survey clock follows (`NoteIdle`, #797).
+func SpareNow(ctx *hctx.Context) bool {
+	state := ctx.Store.Load()
+	return SpareTotal(Spare(ctx, state, ReadLanes(ctx, state), false)) >= ctx.Cfg.SuggestionsSpareLanes
+}

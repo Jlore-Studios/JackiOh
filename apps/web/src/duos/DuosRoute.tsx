@@ -36,11 +36,12 @@ import { BackLink, followInApp } from "../routes/nav.tsx";
 import { useSetting } from "../settings/index.ts";
 import { useSideline } from "../sideline/useSideline.ts";
 import { useCatalogLookup } from "../together/catalog.ts";
+import type { DuosSeat } from "../wire/generated/DuosSeat.ts";
 import { DUOS_CLOCK_TICK_MS } from "./config.ts";
 import { DuosChromeContext, type DuosChrome, type DuosPlayAgain } from "./context.ts";
 import { DuosBoard } from "./DuosBoard.tsx";
 import DuosReplay from "./DuosReplay.tsx";
-import { duelOf } from "./seats.ts";
+import { duelOf, teammateOf } from "./seats.ts";
 import { useDuosMatch, type DuosClockReading, type DuosConnection } from "./socket.ts";
 import { duosTestid } from "./testids.ts";
 import { messageOf } from "../net/errors.ts";
@@ -78,6 +79,25 @@ function ConnectionLine({ state, onReconnect }: { state: DuosConnection; onRecon
 function useRoundLeft(clock: DuosClockReading | null): number | null {
   const [, setTick] = useState(0);
   const deadline = clock?.roundDeadline ?? null;
+  useEffect(() => {
+    if (deadline === null) return undefined;
+    const timer = window.setInterval(() => {
+      setTick((count) => count + 1);
+    }, DUOS_CLOCK_TICK_MS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [deadline]);
+  return clock === null ? null : remainingMs(deadline, clock);
+}
+
+/**
+ * R6428000: the milliseconds left on the teammate's disconnect grace, re-read every DUOS_CLOCK_TICK_MS; null
+ * without one. Only the teammate's own seat key is read (§13.8): the frame's other seats' graces draw nothing.
+ */
+function useTeammateGraceLeft(clock: DuosClockReading | null, seat: DuosSeat | null): number | null {
+  const [, setTick] = useState(0);
+  const deadline = clock === null || seat === null ? null : clock.graceDeadlines[teammateOf(seat)];
   useEffect(() => {
     if (deadline === null) return undefined;
     const timer = window.setInterval(() => {
@@ -319,6 +339,8 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
     sideline.receive(watcherEmote.watcher, watcherEmote.emote);
   }, [watcherEmote, sideline]);
 
+  const graceMs = useTeammateGraceLeft(clock, view === null ? null : view.seat);
+
   const chrome: DuosChrome = useMemo(() => {
     // `locale`: the words are drawn in the reader's language, and follow a switch (#711).
     void locale;
@@ -345,7 +367,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
         </>
       ),
       clock: <RoundClock clock={clock} />,
-      teammate: match.teammate,
+      teammate: match.teammate === null ? null : { ...match.teammate, graceMs },
       onLeave: () => {
         navigate(paths.together);
       },
@@ -358,7 +380,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
       },
       playAgain,
     };
-  }, [match.connection, match.connect, clock, match.teammate, match.watchers, matchId, locale, playAgain],
+  }, [match.connection, match.connect, clock, graceMs, match.teammate, match.watchers, matchId, locale, playAgain],
   );
 
   if (view === null) {
