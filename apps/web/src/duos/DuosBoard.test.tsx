@@ -514,6 +514,13 @@ describe("B63 the portal", () => {
     expect(ended).not.toBe(playing);
   });
 
+  it("B63 the teammate strip of a finished game says neither Waiting nor Playing", () => {
+    renderDuosBoard({ view: { ...duosView(), result: CONCEDED } });
+    const strip = screen.getByTestId(ID.teammateStrip);
+    expect(strip.textContent).not.toMatch(/Waiting|Playing|Ended their turn/);
+    expect(strip.querySelector(".duos-teammate__turn")).toHaveAttribute("data-state", "over");
+  });
+
   describe("R6428000 the teammate's disconnect line", () => {
     const board = (teammate: { connected: boolean; aiPlaying: boolean; graceMs?: number | null } | null): Board =>
       renderDuosBoard({}, { teammate });
@@ -1677,6 +1684,32 @@ describe("R6234000 the board reads Game over however the team game ended", () =>
         vi.advanceTimersByTime(10_000);
       });
       expect(defeats(), "a remount under the same match key stings nothing more").toBe(1);
+    } finally {
+      playSfx.mockRestore();
+    }
+  });
+
+  it("R6234000 a stingKey outlives the board's remount without touching the music key", async () => {
+    const playSfx = vi.spyOn(getAudioEngine(), "playSfx").mockReturnValue(true);
+    try {
+      const defeats = (): number => playSfx.mock.calls.filter(([id]) => id === "defeat").length;
+      const stingKey = {};
+      const board = renderDuosBoard({ view: duosView(), stingKey });
+      await act(async () => {});
+      board.rerender({ view: LOST });
+      await act(async () => {});
+      act(() => {
+        vi.advanceTimersByTime(10_000);
+      });
+      expect(defeats()).toBe(1);
+      cleanup();
+
+      renderDuosBoard({ view: LOST, stingKey });
+      await act(async () => {});
+      act(() => {
+        vi.advanceTimersByTime(10_000);
+      });
+      expect(defeats(), "a remount under the same sting key stings nothing more").toBe(1);
     } finally {
       playSfx.mockRestore();
     }
