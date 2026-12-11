@@ -19,7 +19,8 @@ use jackioh_engine::config::{
     AI_DIFFICULTY, AI_END_TURN_PROBABILITY, DUOS_HUMAN_TEAM, Difficulty, duos_ai_team,
 };
 use jackioh_engine::duos::{
-    DuosState, duos_begin, duos_create, duos_legal_actions, duos_reduce, duos_seats_to_act, passed_card,
+    DuosReplayInput, DuosState, duos_begin, duos_create, duos_fold, duos_hash, duos_legal_actions,
+    duos_reduce, duos_seats_to_act, passed_card,
 };
 use jackioh_engine::subsystems::{self, AI_SKIPPED_ACTIONS};
 use jackioh_engine::wire::{
@@ -702,7 +703,7 @@ impl std::fmt::Display for DuosOpponent {
 }
 
 /// Gate: the Easy AI team against one opponent team (B32). `draws` counts for nothing; any `rejected`,
-/// `fallbacks` or `sim_panics` fails the gate.
+/// `fallbacks`, `sim_panics` or `replay_errors` fails the gate.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct DuosGateReport {
@@ -717,6 +718,8 @@ pub struct DuosGateReport {
     pub fallbacks: usize,
     /// `DuosGateGame::sim_panics`, summed.
     pub sim_panics: usize,
+    /// `DuosGateGame::replay_errors`, summed.
+    pub replay_errors: usize,
 }
 
 impl DuosGateReport {
@@ -730,12 +733,14 @@ impl DuosGateReport {
 
     /// B32: at least one game, the opponent's `win_floor` won, and no action refused on either team (an AI
     /// bug or a gap between `duos_legal_actions` and `duos_reduce`), fallen back (#1385) or panicked
-    /// (#1429), as in the 1v1 gates (B31).
+    /// (#1429), as in the 1v1 gates (B31), and every game folding from its own action log to its live end
+    /// state (`DuosGateGame::replay_errors`, as the 1v1 gate's `replay_errors`).
     pub fn passes(&self) -> bool {
         self.games > 0
             && self.rejected == 0
             && self.fallbacks == 0
             && self.sim_panics == 0
+            && self.replay_errors == 0
             && self.wins as f64 >= self.opponent.win_floor() * self.games as f64
     }
 }
@@ -802,6 +807,14 @@ pub struct DuosGateGame {
     /// The AI team's decisions past the cap that `decisions` left out.
     #[serde(default)]
     pub decisions_cut: usize,
+    /// `duos_hash` of the fold (`duos_fold`) of the game's accepted actions, in order; "" in a game
+    /// recorded before the replay check.
+    #[serde(default)]
+    pub replay_hash: String,
+    /// What the replay got wrong, any of it failing the gate: 1 when the fold refused an accepted action,
+    /// and 1 more when its end hash is not the live game's.
+    #[serde(default)]
+    pub replay_errors: usize,
 }
 
 /// Game n (1-based): the AI is team A when n is odd and team B when n is even, so a run measures it
@@ -821,6 +834,7 @@ pub fn duos_gate_report(opponent: DuosOpponent, played: &[DuosGateGame]) -> Duos
         rejected: played.iter().map(|game| game.rejected).sum(),
         fallbacks: played.iter().map(|game| game.fallbacks).sum(),
         sim_panics: played.iter().map(|game| game.sim_panics).sum(),
+        replay_errors: played.iter().map(|game| game.replay_errors).sum(),
     }
 }
 
@@ -836,6 +850,8 @@ pub type DuosGateDecider = fn(&DuosState, DuosSeat, &mut AiOptions<'_>) -> Optio
 /// Game n (1-based): seed `opponent.seed(series, n)`, every seat Easy with a `build_ai_deck` deck, the AI
 /// team on `ai` at `budget`, the other on `opponent`'s policy, each seat its own stream. A refused action
 /// is replaced by the random policy's and counted; a game where no seat sends anything stops unfinished.
+/// The accepted actions are logged and folded once after the game (`duos_fold`): a refusal, or an end
+/// hash that is not the live state's, is a replay error.
 pub fn duos_gate_game_with(
     n: usize,
     series: &str,
@@ -845,7 +861,9 @@ pub fn duos_gate_game_with(
 ) -> DuosGateGame {
     let seed = opponent.seed(series, n);
     let subject = duos_gate_subject(n);
-    let mut state = duos_begin(&duos_create(&duos_gate_options(&seed, subject))).state;
+    let options = duos_gate_options(&seed, subject);
+    let mut state = duos_begin(&duos_create(&options)).state;
+    let mut log: Vec<DuosAction> = Vec::new();
     let mut rngs: [Rng; 4] = DUOS_SEATS.map(|seat| Rng::new(&format!("{seed}:ctl:{seat}"), 0));
 
     let mut actions = 0usize;
@@ -901,15 +919,14 @@ pub fn duos_gate_game_with(
         };
 
         let nonce = format!("g{actions}");
-        let reduced = duos_reduce(
-            &state,
-            &DuosAction {
-                seat,
-                nonce: nonce.clone(),
-                body: chosen,
-            },
-        );
+        let sent = DuosAction {
+            seat,
+            nonce: nonce.clone(),
+            body: chosen,
+        };
+        let reduced = duos_reduce(&state, &sent);
         let next = if reduced.error.is_none() {
+            log.push(sent);
             reduced.state
         } else {
             rejected += 1;
@@ -919,22 +936,25 @@ pub fn duos_gate_game_with(
             let Some(replacement) = duos_random_action(&state, seat, &mut rngs[slot]) else {
                 break;
             };
-            let retried = duos_reduce(
-                &state,
-                &DuosAction {
-                    seat,
-                    nonce,
-                    body: replacement,
-                },
-            );
+            let replaced = DuosAction {
+                seat,
+                nonce,
+                body: replacement,
+            };
+            let retried = duos_reduce(&state, &replaced);
             if retried.error.is_some() {
                 break;
             }
+            log.push(replaced);
             retried.state
         };
         state = next;
         actions += 1;
     }
+
+    let replayed = duos_fold(&DuosReplayInput { options, log });
+    let replay_errors =
+        usize::from(replayed.refused_at.is_some()) + usize::from(replayed.hash != duos_hash(&state));
 
     let result = state.result.as_ref();
     DuosGateGame {
@@ -953,6 +973,8 @@ pub fn duos_gate_game_with(
         first_sim_panic,
         decisions,
         decisions_cut,
+        replay_hash: replayed.hash,
+        replay_errors,
     }
 }
 
