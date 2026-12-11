@@ -573,7 +573,6 @@
     "cargo tests": {
       "recent": [
         false,
-        false,
         true,
         true,
         false,
@@ -591,7 +590,8 @@
         true,
         false,
         true,
-        false
+        false,
+        true
       ]
     },
     "catalog": {
