@@ -44403,16 +44403,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6497": {
-        "at": "2026-12-11T08:43:55Z",
-        "why": "Confirmed: invariants.rs:12-15 rejects a Dead run with HP above 0, but lib.rs:1790-1792 abandons by setting the phase alone, and tests.rs:1984 pins that kept HP. No walk sends Abandon, and no ruling covers it. Keep the new walk cheap and leave drive's seeds as they are."
-      },
-      "6498": {
-        "at": "2026-12-11T08:43:58Z",
-        "why": "Confirmed: lib.rs:1395 types slot_ladder [usize; 6] even though RUN_SLOT_COUNT exists (config.rs:47), and day.rs:59-201 and mod.rs:150 hard-code 9 and 5 instead of reading ASSAULT_UPGRADES and ASSAULT_START_SLOTS. A tenth upgrade row would panic at day.rs:104. Check the generated types come out with no diff."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-10T08:52:02Z",
       "2026-12-10T08:52:02Z",
@@ -44475,7 +44466,9 @@
       "2026-12-11T07:07:20Z",
       "2026-12-11T07:07:20Z",
       "2026-12-11T08:43:15Z",
-      "2026-12-11T08:43:15Z"
+      "2026-12-11T08:43:15Z",
+      "2026-12-11T08:43:59Z",
+      "2026-12-11T08:43:59Z"
     ],
     "decided": [
       {
