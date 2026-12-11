@@ -25909,6 +25909,8 @@
       }
     },
     "6613": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T20:48:48Z",
@@ -25922,8 +25924,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin dashboard stamps its instants in UTC\"} -->\n- ## What changed\n- - [section.ts](/absolute/path/apps/admin/src/section.ts) \u2014 `when()` now calls `toLocaleString(\"en-US\", { timeZone: \"UTC\" })` instead of bare `toLocaleString()`. Every dashboard instant (Awake/Stats/Audit/Pipeline/Live/News) already funnels through `when()`, so no caller changes and no new helper.\n- - `apps/admin/src/section.test.ts` (new) \u2014 pins `when(1761868800000)` (midnight UTC) to the hardcoded string `\"10/31/2025, 12:00:00 AM\"`, asserted under the default zone and under `America/New_York` and `Pacific/Kiritimati` via `vi.stubEnv(\"TZ\", \u2026)` (cleaned up by the existing `afterEach` unstub). \u2026\n- ## How tested\n- - `pnpm exec vitest run --project admin src/section.test.ts` \u2014 1 passed.\n- - Regression proof: temporarily restored the bare `toLocaleString()` and ran with `TZ=America/New_York` \u2014 the test fails (`10/30/2025, 8:00:00 PM` vs expected, a different calendar day for one instant, exactly the reported bug); then restored the fix.\n- - `pnpm exec vitest run --project admin` \u2014 all 330 tests passed, including the `Dashboard.test.tsx` shown-text scans.\n- - `pnpm exec eslint apps/admin` \u2014 clean; `pnpm exec tsc -p apps/admin/tsconfig.json` \u2014 clean.\n- - No ruling note or `spec/` change: no spec section governs dev-dashboard date formatting, and per CLAUDE.md rule 7 this is presentation only.\n- ## Decisions\n- - Locale pinned to `en-US` (per the plan): a bare `timeZone: \"UTC\"` with undefined locale still varies by browser field order/separators, so only a fully pinned locale meets the byte-identical criterion. Rejected `en` (less pinned across ICU builds) and the web's reader-locale `formatDateTime` (the\u2026\n- - Added TZ-stub assertions beyond the plan's single hardcoded assertion: on UTC CI runners a hardcoded check alone cannot fail on the old code, so the stubs prove zone-independence everywhere.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6604 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6604/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6604,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T21:10:14Z",
         "from_run": "48872726243",
         "gates": [
           {
@@ -26034,7 +26039,14 @@
         "source": "build",
         "until": "2026-12-11T21:38:53Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-11T21:08:53Z",
+      "run_id": "pending:d650d735-1797023372",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T21:10:14Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -26048,9 +26060,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T21:00:40Z",
+    "at": "2026-12-11T21:10:14Z",
     "url": "",
-    "what": "review #6593 on muse-3"
+    "what": "review #6613 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-11T21:00:50Z",
