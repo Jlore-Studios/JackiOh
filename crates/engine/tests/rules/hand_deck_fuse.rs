@@ -659,6 +659,7 @@ fn r3558007_a_deck_cast_loop_stops_at_the_cap() {
     assert_eq!(exile_count(s.state(), P1), 4);
     assert!(
         !s.events().iter().any(|event| matches!(
+            event,
             GameEvent::CardPlayed { def_id, .. } if def_id == DECK_LOOP
         )),
         "four exiled cast nothing"
