@@ -13329,14 +13329,33 @@
     "6370": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48829591021",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-11T17:15:13Z",
-        "until": "2026-12-11T17:45:13Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6581,
+          6527,
+          6359,
+          6524
+        ],
+        "building": [
+          6524
+        ],
+        "ends": "2026-12-11T19:16:56Z",
+        "paths": [
+          "spec/09-architecture/9.13-daily-games.md",
+          "crates/server/README.md",
+          "crates/server/src/db/migrate.rs",
+          "crates/server/src/db/store.rs",
+          "crates/server/src/db/pg.rs",
+          "crates/server/src/db/fake.rs",
+          "crates/server/src/api/replays.rs",
+          "crates/server/tests/store/contract.rs",
+          "crates/server/tests/store/migrations_pinned.rs",
+          "crates/server/tests/sql/run.sh",
+          "docs/v0.3.0/SURFACE.md"
+        ],
+        "since": "2026-12-11T17:16:56Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T17:03:02Z",
