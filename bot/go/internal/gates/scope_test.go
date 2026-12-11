@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
@@ -409,5 +410,54 @@ func TestOrderMarksTheTouchedCratesGroups(t *testing.T) {
 	}
 	if every := ForChange([]*config.Gate{gate}, &Change{Unread: true})[0].Parts; len(every) != 1 || !every[0].Touched {
 		t.Errorf("every crate as one command: %+v", every)
+	}
+}
+
+// #148: with `rest_minutes`, once every group of the crates the change touches has passed, the others get
+// only that long and the rest is left to CI, recorded as such; 0 runs none of them, and no `rest_minutes`
+// gives them the gate's whole time.
+func TestRestMinutesLeavesTheUntouchedGroupsToCIAfterTheirShare(t *testing.T) {
+	savedMin, savedUnit := MinSeconds, RestUnit
+	MinSeconds, RestUnit = 1, 100*time.Millisecond
+	t.Cleanup(func() { MinSeconds, RestUnit = savedMin, savedUnit })
+	second := 30
+	run := func(rest *int, parts ...config.GatePart) *GateResult {
+		gate := &config.Gate{Name: "cargo tests", Run: "cargo test {group}", TimeoutMinutes: 15, Parts: parts,
+			RestMinutes: rest}
+		return inconclusive(runGate(gate, t.TempDir(), map[string]string{"PATH": os.Getenv("PATH")}, &second))
+	}
+	part := func(name, cmd string, touched bool) config.GatePart {
+		return config.GatePart{Name: name, Run: cmd, Touched: touched}
+	}
+	one, zero := 1, 0
+	started := time.Now()
+	rested := run(&one, part("cards", "echo cards-ran", true), part("server", "sleep 20", false),
+		part("tools", "echo tools-ran", false))
+	if took := time.Since(started); took > 10*time.Second {
+		t.Fatalf("the untouched groups ran %s, past their rest_minutes", took)
+	}
+	if !rested.Inconclusive || !rested.LeftToCI || !rested.Rested || !Green([]*GateResult{rested}) ||
+		!slices.Equal(rested.Unfit, []string{"server", "tools"}) || !strings.Contains(rested.Tail, "cards-ran") {
+		t.Fatalf("rested: %+v", rested)
+	}
+	if table := Table([]*GateResult{rested}); !strings.Contains(table,
+		"the others had their `rest_minutes` and the rest is left to CI (not run: server, tools)") {
+		t.Errorf("table:\n%s", table)
+	}
+	if back := FromDict(rested.ToDict()); !back.Rested || !back.LeftToCI {
+		t.Errorf("round trip: %+v", back)
+	}
+	none := run(&zero, part("cards", "echo cards-ran", true), part("server", "echo server-ran", false))
+	if !none.Rested || strings.Contains(none.Tail, "\nserver-ran") || !slices.Equal(none.Unfit, []string{"server"}) {
+		t.Errorf("rest_minutes 0 ran an untouched group: %+v", none)
+	}
+	whole := run(nil, part("cards", "echo cards-ran", true), part("server", "sleep 1; echo server-ran", false))
+	if !whole.OK || whole.Rested || !strings.Contains(whole.Tail, "\nserver-ran") {
+		t.Errorf("without rest_minutes: %+v", whole)
+	}
+	// A touched group is never cut short by rest_minutes.
+	touched := run(&zero, part("cards", "sleep 1; echo cards-ran", true))
+	if !touched.OK || touched.Rested {
+		t.Errorf("a touched group was rested: %+v", touched)
 	}
 }

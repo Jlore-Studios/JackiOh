@@ -354,7 +354,8 @@ func TestDecision_AHandOverIsNoQuestion(t *testing.T) {
 	assertTrue(t, decisionOf(h, 12) == nil)
 	assertTrue(t, queue.ArchivedOf(state.Item(h.ctx.Store.Load(), 12)) != nil)
 	section := strings.Join(dashboard.DecisionsSection(h.ctx, h.ctx.Store.Load(), h.gh.ListIssues("", "open", 300, "")), "\n")
-	assertIn(t, dashboard.NoDecisions, section)
+	assertNotIn(t, dashboard.DecisionsTitle, section)
+	assertIn(t, dashboard.HandedTitle, section)
 	assertIn(t, "| #12 Patch: Earning | Tue 29 Sep 22:00 CDT | now |", section)
 	decisionLater(h, 3)
 	section = strings.Join(dashboard.DecisionsSection(h.ctx, h.ctx.Store.Load(), h.gh.ListIssues("", "open", 300, "")), "\n")
@@ -420,7 +421,7 @@ func TestDecision_TheStatusIssueListsDecisionsThenHandOvers(t *testing.T) {
 	assertIn(t, dashboard.DecisionsHeading, section)
 	assertIn(t, "| #12 Patch: Earning | 3h 00m | Wed 30 Sep 22:00 CDT ", section)
 	assertIn(t, "(in 21h 00m), on option 1, its default |", section)
-	assertIn(t, dashboard.HandedHeading+"\n\n"+dashboard.NoneHanded, section)
+	assertNotIn(t, dashboard.HandedTitle, section) // nothing handed over: no table
 	h.gh.AddIssue(2980, fakes.Issue{Title: "Architecture: weekly hygiene",
 		Labels: []string{"squishy:planned", config.LabelHumanRequired, config.LabelNeedsDecision}})
 	section = strings.Join(dashboard.DecisionsSection(h.ctx, h.ctx.Store.Load(),
@@ -428,14 +429,16 @@ func TestDecision_TheStatusIssueListsDecisionsThenHandOvers(t *testing.T) {
 	assertNotIn(t, "| #2980 Architecture: weekly hygiene | — | "+dashboard.NeverPerson+" |", section)
 	assertIn(t, "| #2980 Architecture: weekly hygiene | — | — |", section)
 	body := dashboard.Render(h.ctx, nil, "", nil, true)
-	top, handed, running := strings.Index(body, dashboard.DecisionsHeading), strings.Index(body, dashboard.HandedHeading),
-		strings.Index(body, "## ⚡ Running now")
+	top, handed, running := strings.Index(body, dashboard.DecisionsHeading), strings.Index(body, dashboard.HandedTitle),
+		strings.Index(body, "## ⚡ Working now")
 	assertTrue(t, top > 0 && top < handed && handed < running, top, handed, running)
 	assertLess(t, strIndex(t, body, "| #12 Patch: Earning |"), handed)
 	assertLess(t, handed, strIndex(t, body, "| #2980 Architecture: weekly hygiene | — | — |"))
 	h.gh.RemoveLabel(12, config.LabelNeedsDecision)
-	assertIn(t, dashboard.NoDecisions, strings.Join(dashboard.DecisionsSection(h.ctx, h.ctx.Store.Load(),
+	assertNotIn(t, dashboard.DecisionsTitle, strings.Join(dashboard.DecisionsSection(h.ctx, h.ctx.Store.Load(),
 		h.gh.ListIssues("", "open", 300, "")), "\n"))
+	// With nothing for a person at all, the issue draws no such section.
+	assertEqual(t, len(dashboard.DecisionsSection(h.ctx, h.ctx.Store.Load(), nil)), 0)
 }
 
 func TestDecision_TheSweepLabelsTheQuestionsAskedBeforeOnce(t *testing.T) {

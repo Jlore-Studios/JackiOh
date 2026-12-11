@@ -57,3 +57,24 @@ func TestPlanAndBuildIsOffByDefault(t *testing.T) {
 		t.Error("plan_and_build is on by default: #6046 turns it on in a config, for a comparison")
 	}
 }
+
+// #148: `rest_minutes` is optional, a whole number of at least 0.
+func TestAGateReadsItsRestMinutes(t *testing.T) {
+	base := func(extra ...any) *pyjson.Object {
+		return pyjson.New(append([]any{"name", "cargo tests", "run", "cargo test {group}", "timeout_minutes", 15}, extra...)...)
+	}
+	if g := gate(base(), "gates[0]"); g.RestMinutes != nil {
+		t.Errorf("no rest_minutes read as %d", *g.RestMinutes)
+	}
+	for _, minutes := range []int{0, 3} {
+		if g := gate(base("rest_minutes", minutes), "gates[0]"); g.RestMinutes == nil || *g.RestMinutes != minutes {
+			t.Errorf("rest_minutes %d read as %v", minutes, g.RestMinutes)
+		}
+	}
+	for _, bad := range []any{-1, "3", 1.5} {
+		failed, ok := herr.Catch[*herr.ConfigError](func() { gate(base("rest_minutes", bad), "gates[0]") })
+		if !ok || !strings.Contains(failed.Error(), "rest_minutes must be a whole number") {
+			t.Errorf("rest_minutes %v: %v", bad, failed)
+		}
+	}
+}

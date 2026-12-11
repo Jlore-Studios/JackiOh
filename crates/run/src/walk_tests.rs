@@ -11,7 +11,7 @@ use crate::config::{
     WALK_SEEDS, WALK_TRIES, WALK_TURNS_MAX, WALK_WAY_ON_PERCENT,
 };
 use crate::fight_tests::{catalog_content, engine_takes, fight_options};
-use crate::invariants::check_run_invariants;
+use crate::invariants::{check_run_invariants, check_run_step};
 use jackioh_engine::reduce::begin_game;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::state::create_recorded_game;
@@ -240,7 +240,7 @@ fn check_fight(state: &RunState, content: &RunContent, engine: bool, tag: &str, 
     );
 }
 
-fn phase_name(phase: &RunPhase) -> &'static str {
+pub(crate) fn phase_name(phase: &RunPhase) -> &'static str {
     match phase {
         RunPhase::Map => "Map",
         RunPhase::Fight => "Fight",
@@ -295,10 +295,13 @@ fn walk(
                 }
             }
         }
-        state = run_reduce(&state, content, &action).unwrap_or_else(|e| {
+        let prior = state;
+        state = run_reduce(&prior, content, &action).unwrap_or_else(|e| {
             panic!("walk {tag} {n}: the picked action fails at {name}: {e}");
         });
         check_run_invariants(&state, content).unwrap_or_else(|e| panic!("walk {tag} {n} after {name}: {e}"));
+        check_run_step(&prior, &action, &state)
+            .unwrap_or_else(|e| panic!("walk {tag} {n} step at {name}: {e}"));
         log.push(action);
     }
     let folded = run_fold(
@@ -449,10 +452,42 @@ fn walk_a_blessing_twice_fails() {
 }
 
 #[test]
-fn walk_hp_while_dead_fails() {
+fn walk_hp_above_the_max_while_dead_fails() {
     let (mut state, content) = started();
     state.phase = RunPhase::Dead;
-    state.hp = 5;
+    state.hp = run_max_hp(&state, &content) + 1;
     let err = check_run_invariants(&state, &content).unwrap_err();
     assert!(err.contains("dead"), "{err}");
+}
+
+#[test]
+fn walk_hp_left_after_a_lost_fight_fails_the_step_check() {
+    let (prior, _) = started();
+    let lost = RunAction::FightOver {
+        won: false,
+        hp: 0,
+        damage_dealt: 0,
+        healing_done: 0,
+        cards_drawn: 0,
+        turns: 1,
+    };
+    let next = RunState {
+        phase: RunPhase::Dead,
+        hp: 3,
+        ..prior.clone()
+    };
+    let err = check_run_step(&prior, &lost, &next).unwrap_err();
+    assert!(err.contains("lost fight"), "{err}");
+}
+
+#[test]
+fn walk_an_abandon_that_moves_coins_fails_the_step_check() {
+    let (prior, _) = started();
+    let next = RunState {
+        phase: RunPhase::Dead,
+        coins: prior.coins + 5,
+        ..prior.clone()
+    };
+    let err = check_run_step(&prior, &RunAction::Abandon, &next).unwrap_err();
+    assert!(err.contains("abandon"), "{err}");
 }

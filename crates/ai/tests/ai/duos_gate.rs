@@ -1,17 +1,20 @@
 //! B32 (#936, #1760): the Duos gate at smoke size. The Easy AI team (both seats on `duos_decide`) against a
 //! random-policy team must win at least DUOS_GATE_WIN_FLOOR of DUOS_GATE_GAMES_SMOKE games, and against a
 //! greedy team (each seat on the 1v1 greedy baseline) at least DUOS_GATE_GREEDY_WIN_FLOOR. No action may be
-//! refused, none may come off a fallback path (#1385), and no AI seat's search may catch a panic (#1429); a
-//! failure names each game's seed, which `duos_gate_game(n, "gate", opponent)` replays. A seat that passes
+//! refused, none may come off a fallback path (#1385), no AI seat's search may catch a panic (#1429), and
+//! every game must fold from its own action log to its live end state; a failure names each game's seed, which `duos_gate_game(n, "gate", opponent)` replays. A seat that passes
 //! its first card first still clears the random floor and fails the greedy one, the greedy matchup's reason.
 //! It plays whole Duos games, so it runs in `ai_slow.rs`, daily (`#[ignore]`).
 
+use std::collections::BTreeSet;
+
 use jackioh_ai::{
-    AI_GATE_BUDGET, AiOptions, DUOS_GATE_GAMES_SMOKE, DUOS_GATE_GREEDY_WIN_FLOOR, DuosDecision, DuosGateGame,
-    DuosGateReport, DuosOpponent, SearchBudget, duos_decision, duos_gate_game, duos_gate_game_with,
-    duos_gate_report, duos_gate_subject,
+    AI_GATE_BUDGET, AiOptions, DUOS_GATE_GAMES_SMOKE, DUOS_GATE_GREEDY_WIN_FLOOR, DecisionReason,
+    DuosDecision, DuosDecisionRow, DuosGateGame, DuosGateReport, DuosOpponent, SearchBudget, SearchStats,
+    duos_decision, duos_gate_game, duos_gate_game_with, duos_gate_report, duos_gate_subject,
 };
 use jackioh_engine::duos::{DuosState, duos_legal_actions};
+use jackioh_engine::testkit::ActionBody;
 use jackioh_engine::wire::{DuosActionBody, DuosSeat};
 
 use super::support::register_cards;
@@ -76,6 +79,12 @@ fn assert_the_gate_passes(opponent: DuosOpponent) {
         })
         .collect();
     assert_eq!(report.sim_panics, 0, "panicked: {}", panicked.join(", "));
+    let diverged: Vec<String> = played
+        .iter()
+        .filter(|game| game.replay_errors > 0)
+        .map(|game| format!("{} ({} replay errors)", game.seed, game.replay_errors))
+        .collect();
+    assert_eq!(report.replay_errors, 0, "did not replay: {}", diverged.join(", "));
     assert!(report.passes());
 }
 
@@ -99,6 +108,7 @@ fn passes_its_first_card_first(
             fallback: false,
             sim_panics: 0,
             first_sim_panic: None,
+            decision: None,
         }),
         None => duos_decision(state, seat, options),
     }
@@ -126,8 +136,13 @@ fn b32_a_seat_that_passes_its_first_card_first_fails_the_greedy_floor() {
     let report = weakened_run(DuosOpponent::Greedy);
     println!("{report:?}");
     assert_eq!(
-        (report.rejected, report.fallbacks, report.sim_panics),
-        (0, 0, 0),
+        (
+            report.rejected,
+            report.fallbacks,
+            report.sim_panics,
+            report.replay_errors
+        ),
+        (0, 0, 0, 0),
         "it fails on wins alone: {report:?}"
     );
     assert!(!report.passes(), "{report:?}");
@@ -149,6 +164,10 @@ fn every_game_won(opponent: DuosOpponent) -> Vec<DuosGateGame> {
             fallbacks: 0,
             sim_panics: 0,
             first_sim_panic: None,
+            decisions: Vec::new(),
+            decisions_cut: 0,
+            replay_hash: "00000000".to_string(),
+            replay_errors: 0,
         })
         .collect()
 }
@@ -200,6 +219,41 @@ fn b32_a_search_panic_fails_the_duos_gate_report_even_with_every_game_won() {
     assert_eq!(report.fallbacks, 0);
     assert_eq!(report.sim_panics, 3);
     assert!(!report.passes());
+}
+
+#[test]
+fn b32_a_replay_error_fails_the_duos_gate_report_even_with_every_game_won() {
+    let clean = every_game_won(DuosOpponent::Random);
+    assert_eq!(duos_gate_report(DuosOpponent::Random, &clean).replay_errors, 0);
+    assert!(duos_gate_report(DuosOpponent::Random, &clean).passes());
+
+    // One game whose fold refused an accepted action, one whose fold ended on a different hash.
+    let mut diverged = clean.clone();
+    diverged[0].replay_errors = 1;
+    diverged[1].replay_errors = 1;
+    diverged[1].replay_hash = "ffffffff".to_string();
+    let report = duos_gate_report(DuosOpponent::Random, &diverged);
+    assert_eq!(report.wins, DUOS_GATE_GAMES_SMOKE);
+    assert_eq!(report.rejected, 0);
+    assert_eq!(report.fallbacks, 0);
+    assert_eq!(report.sim_panics, 0);
+    assert_eq!(report.replay_errors, 2);
+    assert!(!report.passes());
+
+    let mut one = clean;
+    one[0].replay_errors = 1;
+    assert!(!duos_gate_report(DuosOpponent::Random, &one).passes());
+}
+
+#[test]
+fn b32_a_gate_game_replays_to_its_own_end_hash() {
+    register_cards();
+    let game = duos_gate_game(1, "gate", DuosOpponent::Random);
+    assert_eq!(game.replay_errors, 0, "{game:?}");
+    assert_eq!(game.replay_hash.len(), 8, "{game:?}");
+    assert!(game.actions > 0, "{game:?}");
+    let report = duos_gate_report(DuosOpponent::Random, std::slice::from_ref(&game));
+    assert_eq!(report.replay_errors, 0, "{report:?}");
 }
 
 #[test]
@@ -269,4 +323,190 @@ fn b32_each_opponent_deals_its_own_seeds() {
     assert_eq!(DuosOpponent::Random.to_string(), "random");
     assert_eq!(DuosOpponent::Greedy.to_string(), "greedy");
     assert_eq!(DuosOpponent::ALL, [DuosOpponent::Random, DuosOpponent::Greedy]);
+}
+
+// R6382000: each gate game keeps a row per AI-team decision, beside the counts and read by none of them
+
+/// The budget `b32_a_starved_ai_team_counts_its_fallbacks_and_fails_the_duos_gate` starves the AI team with.
+const STARVED: SearchBudget = SearchBudget {
+    nodes: 0,
+    lethal_nodes: 0,
+    ..AI_GATE_BUDGET
+};
+
+fn fallback_rows(game: &DuosGateGame) -> usize {
+    game.decisions.iter().filter(|row| row.fallback).count()
+}
+
+fn panic_rows(game: &DuosGateGame) -> usize {
+    game.decisions.iter().map(|row| row.sim_panics).sum()
+}
+
+#[test]
+fn r6382000_a_starved_gate_game_keeps_one_row_per_ai_decision_matching_its_counts() {
+    register_cards();
+    let game = duos_gate_game_with(1, "gate", DuosOpponent::Random, STARVED, duos_decision);
+    assert!(game.fallbacks > 0, "{game:?}");
+    assert!(!game.decisions.is_empty(), "{game:?}");
+    assert_eq!(fallback_rows(&game), game.fallbacks);
+    assert_eq!(panic_rows(&game), game.sim_panics);
+    for pair in game.decisions.windows(2) {
+        assert!(pair[0].at < pair[1].at, "{pair:?}");
+    }
+    for row in &game.decisions {
+        assert!(row.at < game.actions, "{row:?} of {} actions", game.actions);
+        assert_eq!(row.seat.team(), game.subject, "{row:?}");
+        assert_eq!(row.stats.is_some(), row.reason.is_some(), "{row:?}");
+        assert_eq!(row.action.is_some(), row.reason.is_some(), "{row:?}");
+        // decide's own fallback is the seat's; a fallback it did not call is the wrapper's, which sent
+        // something other than decide's action.
+        if row.reason == Some(DecisionReason::Fallback) {
+            assert!(row.fallback, "{row:?}");
+        } else if row.fallback {
+            let as_decided = row.action.clone().map(|body| DuosActionBody::Duel { body });
+            assert_ne!(Some(&row.body), as_decided.as_ref(), "{row:?}");
+        }
+    }
+    assert!(
+        game.decisions
+            .iter()
+            .any(|row| row.reason == Some(DecisionReason::Fallback)),
+        "a starved search falls back: {game:?}"
+    );
+}
+
+/// A stand-in whose search reports one caught panic on every decision of an odd round.
+fn panics_on_odd_rounds(
+    state: &DuosState,
+    seat: DuosSeat,
+    options: &mut AiOptions<'_>,
+) -> Option<DuosDecision> {
+    let mut decided = duos_decision(state, seat, options)?;
+    if state.round % 2 == 1 {
+        decided.sim_panics += 1;
+        decided
+            .first_sim_panic
+            .get_or_insert_with(|| format!("round {} at {seat}", state.round));
+    }
+    Some(decided)
+}
+
+#[test]
+fn r6382000_panic_rows_match_the_games_panic_count() {
+    register_cards();
+    let game = duos_gate_game_with(1, "gate", DuosOpponent::Random, STARVED, panics_on_odd_rounds);
+    assert!(game.sim_panics > 0, "{game:?}");
+    assert_eq!(panic_rows(&game), game.sim_panics);
+    assert_eq!(fallback_rows(&game), game.fallbacks);
+    let first = game
+        .decisions
+        .iter()
+        .find(|row| row.sim_panics > 0)
+        .expect("a panic row");
+    let named = game
+        .first_sim_panic
+        .as_ref()
+        .expect("the game names its first panic");
+    assert_eq!(first.seat, named.seat);
+}
+
+#[test]
+fn r6382000_the_report_and_verdict_read_no_row() {
+    let flagged = DuosDecisionRow {
+        at: 0,
+        seat: DuosSeat::A1,
+        body: DuosActionBody::Duel {
+            body: ActionBody::EndTurn,
+        },
+        action: None,
+        reason: Some(DecisionReason::Fallback),
+        stats: Some(SearchStats::default()),
+        fallback: true,
+        sim_panics: 3,
+    };
+    let clean = every_game_won(DuosOpponent::Random);
+    let mut marked = clean.clone();
+    for game in &mut marked {
+        game.decisions = vec![flagged.clone(), flagged.clone()];
+        game.decisions_cut = 7;
+    }
+    let report = duos_gate_report(DuosOpponent::Random, &marked);
+    assert!(report.passes(), "{report:?}");
+    assert_eq!(report, duos_gate_report(DuosOpponent::Random, &clean));
+    assert_eq!((report.fallbacks, report.sim_panics), (0, 0));
+}
+
+fn keys(value: &serde_json::Value) -> BTreeSet<String> {
+    value.as_object().expect("an object").keys().cloned().collect()
+}
+
+#[test]
+fn r6382000_a_decision_row_serializes_the_fields_the_analysis_loader_reads() {
+    let row = DuosDecisionRow {
+        at: 4,
+        seat: DuosSeat::B2,
+        body: DuosActionBody::Pass {
+            instance_id: "c12".to_string(),
+        },
+        action: Some(ActionBody::EndTurn),
+        reason: Some(DecisionReason::Search),
+        stats: Some(SearchStats {
+            nodes: 9,
+            ..SearchStats::default()
+        }),
+        fallback: false,
+        sim_panics: 0,
+    };
+    let value = serde_json::to_value(&row).expect("serializes");
+    let want: BTreeSet<String> = [
+        "at",
+        "seat",
+        "body",
+        "action",
+        "reason",
+        "stats",
+        "fallback",
+        "simPanics",
+    ]
+    .map(String::from)
+    .into();
+    assert_eq!(keys(&value), want);
+    assert_eq!(value["body"]["kind"], "pass");
+    assert_eq!(value["body"]["instanceId"], "c12");
+    assert_eq!(value["action"]["type"], "endTurn");
+    assert_eq!(value["reason"], "search");
+    let stats: BTreeSet<String> = [
+        "nodes",
+        "determinizations",
+        "lines",
+        "simErrors",
+        "simPanics",
+        "stoppedBy",
+        "replied",
+        "worldsScored",
+        "replaysCut",
+        "score",
+    ]
+    .map(String::from)
+    .into();
+    assert_eq!(keys(&value["stats"]), stats);
+
+    let mut game = every_game_won(DuosOpponent::Random).remove(0);
+    game.decisions = vec![row];
+    let value = serde_json::to_value(&game).expect("serializes");
+    let fields = keys(&value);
+    for name in [
+        "seed",
+        "subject",
+        "opponent",
+        "fallbacks",
+        "simPanics",
+        "decisions",
+        "decisionsCut",
+    ] {
+        assert!(fields.contains(name), "{name} in {fields:?}");
+    }
+    assert_eq!(value["decisions"].as_array().map(Vec::len), Some(1));
+    let back: DuosGateGame = serde_json::from_value(value).expect("reads back");
+    assert_eq!(back, game);
 }
