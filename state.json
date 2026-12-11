@@ -25044,15 +25044,6 @@
       "failures": 0,
       "feedback_since": "2026-12-11T20:49:59Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-11T21:28:22Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "",
-        "provider": "muse-2",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: document the Hall of Fame route and cover the README route tables with a test\"} -->\n- CI fix for #6596: the only named failure was the comment-density ratchet, and it is green locally now.\n- What I did:\n- - Reproduced it locally: `cargo test --workspace --test acceptance -- --exact comments_density_stays_under_each_ceiling` failed with `crates/server: 1015028 comment bytes of 8022420 are above the ceiling of 126495 ppm`.\n- - Cause: the new `readme_lists_every_served_route` coverage in [export_routes.rs](/home/runner/work/_temp/work/item-6596/crates/server/tests/export_routes.rs) added ~1.3 KB of `///`/`//` comments, pushing the crate ~232 bytes over its ceiling.\n- - Fix: deleted the 16 added comment lines in `export_routes.rs` (logic untouched, 16 deletions). Raising the ceiling is forbidden by the check itself, so comment removal was the only option; the alternative of moving the test out of the crate would break the crate-contract layout and `ci-scope.sh` \u2026\n- How I verified it:\n- - Density report now: `crates/server` is 1013682 comment bytes of 8021046 (126377 ppm) vs ceiling 126495 \u2014 under by ~118 ppm.\n- - `cargo test -p jackioh-tools --test acceptance -- --exact comments_density_stays_under_each_ceiling` passes (1/1).\n- - `cargo test -p jackioh-server --test export_routes` passes 6/6, including `readme_lists_every_served_route`.\n- - `cargo fmt --check` passes; `cargo clippy -p jackioh-server --all-targets -- -D warnings` passes; `cargo jackioh spec check` passes (3247 rulings, 7581 proofs).\n- - On the second CI failure (`rust` job `TEST: failure` with no `failures.json` and no named test): nothing in it names a file this branch touches \u2014 the branch changes only the two README rows, the new test's logic (unchanged by this fix), and the `STRUCTURAL_READERS` entry. Server/API logic is unto\u2026\n- Decisions not settled by the task: none beyond the comment-strip (required by the ratchet). No checks were weakened and no ceilings were touched.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6596 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6596/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
-      },
       "interruptions": 0,
       "issue": 6562,
       "kind": "review",
