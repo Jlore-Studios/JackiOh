@@ -25170,7 +25170,8 @@
       "started_at": "2026-12-11T19:31:49Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 7632501626
     },
     "6601": {
       "action": "plan",
