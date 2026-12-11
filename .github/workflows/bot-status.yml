@@ -63,7 +63,7 @@
 # runner gate"): a pull request's CI, `main`'s and the super run wait in the `ci-runners`
 # environment, holding no runner, and the bot's account, its one required reviewer, approves them
 # once the hosted runners have room: the gate fills GitHub's 60 to 57 (95%), counting every workflow's
-# jobs on them and half of what CI's runs going have yet to ask for (each run's size from its `gate`
+# jobs on them and a share of what CI's runs going have yet to ask for (each run's size from its `gate`
 # job), and a run of six jobs or fewer never waits; the merge queue's builds and the deploys
 # first (they never wait), then staging's and production's checks, then `main`'s CI, then pull
 # requests'. Each sweep ticks it too, bot-commands' scheduled one among them, so

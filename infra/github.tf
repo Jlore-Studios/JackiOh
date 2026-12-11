@@ -187,7 +187,7 @@ import {
 # of any kind, so a pull request's CI, `main`'s and the super run wait in this environment, holding
 # no runner, until the night bot's account, its one required reviewer, approves them, which the
 # status loop does once the hosted runners have room: the gate fills the 60 to 57 (95%), counting every
-# workflow's jobs on them and half of what CI's runs going have yet to ask for (the owner's call of
+# workflow's jobs on them and a share of what CI's runs going have yet to ask for (the owner's call of
 # 2026-12-11), the merge queue's builds and the deploys first (they never wait), then
 # staging's and production's checks, then `main`'s CI, then pull requests'. ci.yml's `gate` job and
 # super.yml's first jobs name it through the variable below; with the variable gone, nothing waits.
