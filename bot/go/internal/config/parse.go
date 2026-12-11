@@ -97,8 +97,19 @@ func gate(raw any, where string) *Gate {
 		if err != nil {
 			return nil, err
 		}
-		return &Gate{Name: py.Str(name), Run: py.Str(run), TimeoutMinutes: minutes,
-			Machine: pyjson.Truthy(o.GetOr("machine", true)), Scope: py.OrStr(o.Get("scope"), "")}, nil
+		gate := &Gate{Name: py.Str(name), Run: py.Str(run), TimeoutMinutes: minutes,
+			Machine: pyjson.Truthy(o.GetOr("machine", true)), Scope: py.OrStr(o.Get("scope"), "")}
+		if o.Has("rest_minutes") {
+			rest, isInt := pyjson.AsInt(o.Get("rest_minutes"))
+			if whole, _ := pyjson.AsFloat(o.Get("rest_minutes")); whole != float64(rest) {
+				isInt = false // 1.5 minutes: `AsInt` would cut it to 1
+			}
+			if !isInt || rest < 0 {
+				return nil, fmt.Errorf("rest_minutes must be a whole number of at least 0")
+			}
+			gate.RestMinutes = &rest
+		}
+		return gate, nil
 	}()
 	if err != nil {
 		raiseConfig("%s: needs name, run and timeout_minutes (%s)", where, err)
