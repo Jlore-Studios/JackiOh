@@ -46130,7 +46130,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6536": {
+        "at": "2026-12-11T12:12:37Z",
+        "why": "Confirmed on main: deck_cast.rs:47 enforces DECK_CAST_ACTION_CAP with no test naming it, while the sibling discard-cast cap is pinned at vg_cast_on_discard.rs:321-333, so this test-only guard closes a real loop-risk gap."
+      }
+    },
     "auto_approved": [
       "2026-12-10T15:07:54Z",
       "2026-12-10T15:07:54Z",
