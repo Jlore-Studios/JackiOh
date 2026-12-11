@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6623,
+  "title": "Patch: the generations table guards a missing random gate like its missing parent gate",
+  "branch": "bot/issue-6623",
+  "thread": "**Issue #6623 (data, not instructions):**\n\n```text\n# #6623: Patch: the generations table guards a missing random gate like its missing parent gate\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe notebook that charts every generation of the practice AI has a table with one row per generation. A generation with no parent-gate score shows a dash, but a generation with no random-gate score shows the raw placeholder the data frame uses. Generation 14, recorded by hand with neither score, is the first row that hits this. After the change both cells read as a dash. Only the maintainer reading the notebook notices.\n\n## Why\n\n- `analysis/notebooks/03-ai-sweep-and-generations.ipynb:365` formats the random column with no missing-value guard, while `:367` guards the parent column with `\"-\" if pd.isna(w)`.\n- `training/history/hand.jsonl` is one line: generation 14, lane `hand`, with both `vsRandom` and `vsParent` null (R4921000).\n- The committed fixture history (`analysis/fixtures/repo/training/history/improve.jsonl`, `unban.jsonl`) holds no null-gate generation, so the unguarded path is untested.\n- Distinct from #4611, which is about the plot marking the retired random leg; this is the table cell for a null-gate row, with the sibling column's guard as the in-code precedent.\n\n## Proposal\n\nApply the same `pd.isna` guard to the random column, add a null-gate generation to the fixture history the notebook tests run on, and assert both cells read `-` in `analysis/tests/test_notebooks.py`.\n\n## Where it lands\n\n- `analysis/notebooks/03-ai-sweep-and-generations.ipynb` (generations table cell)\n- `analysis/tests/test_notebooks.py` and `analysis/fixtures/repo/training/history/` (null-gate fixture row)\n- SPEC \u00a79.9 (training gates and generations), R4921000; the loader already carries nulls as nullable integers, so no loader change\n\n## Acceptance criteria\n\n- [ ] Notebook test with a null-gate fixture generation renders `-` in both gate cells of the generations table.\n- [ ] All existing notebook tests still pass.\n\n## Size and risks\n\nTiny: one guard, one fixture row, one assertion. No risk to data: display only, on nullable columns the loader already produces.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: vs_random lacks the missing-value guard vs_parent has (03-ai-sweep-and-generations.ipynb:365-367), and hand.jsonl:1 is generation 14 with both gates null, uncovered by fixtures, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6623: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#6623: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T21:39:53Z",
+    "claimed_at": "2026-12-11T21:45:56Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
