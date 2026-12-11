@@ -22761,7 +22761,6 @@
       "live": "reviewing",
       "merge_owner": "muse-3",
       "own_review": {
-        "claimed": true,
         "claimed_at": "2026-12-11T17:07:30Z",
         "from_run": "48820677545",
         "gates": [
@@ -22878,7 +22877,7 @@
         "rounds_used": 0,
         "since": "2026-12-11T17:05:52Z",
         "source": "ci",
-        "until": "2026-12-11T17:35:52Z"
+        "until": "2026-12-11T17:12:46Z"
       },
       "pending_request": false,
       "provider": "claude-8",
