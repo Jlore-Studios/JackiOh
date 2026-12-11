@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6536,
+  "title": "Patch: a rules test pins the deck-cast per-action cap",
+  "branch": "bot/issue-6536",
+  "thread": "**Issue #6536 (data, not instructions):**\n\n```text\n# #6536: Patch: a rules test pins the deck-cast per-action cap\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing changes for players today. The engine has a safety limit on how many free casts from the deck can chain inside one game step, so one cast can never set off an endless chain that hangs the game. That limit currently works but no test proves it does, while its twin limit for casts from the graveyard does have such a test. This adds the missing test so a future edit cannot silently remove the limit.\n\n## Why\n\n`crates/engine/src/deck_cast.rs:47` enforces `DECK_CAST_ACTION_CAP`, and the module header (`crates/engine/src/deck_cast.rs:1-4`) says the cap exists to stop endless recasts, with the counter documented at `crates/engine/src/triggers.rs:1508`. Yet no test anywhere names the cap: `grep DECK_CAST_ACTION_CAP crates/engine/tests/` returns only nothing (the single behavior test is `r3920001_a_deck_cast_is_no_play` in `crates/engine/tests/rules/hand_deck_fuse.rs:611`, which proves a deck cast is no play, not that the loop stops). The sibling cap is pinned: `crates/engine/tests/rules/vg_cast_on_discard.rs:321-333` asserts at most `CAST_ON_DISCARD_ACTION_CAP` casts per action using a self-recasting fixture. One of the two loop guards is proved; the other is one deleted line from an infinite loop no test would catch.\n\n## Proposal\n\nAdd a rules test mirroring the discard-cast LOOP test: a fixture script whose deck-cast resolution queues another deck cast (or a fixture pool deep enough to exceed the cap), asserting the action performs exactly `DECK_CAST_ACTION_CAP` casts and then stops, with the game state settled and no prompt owed. Test-only change; no engine or spec edits expected.\n\n## Where it lands\n\n- `crates/engine/tests/rules/hand_deck_fuse.rs` (or a new `deck_cast_cap.rs` beside it if the fixtures do not fit there)\n- `crates/engine/src/deck_cast.rs:47` (cited, unchanged)\n- SPEC `\u00a710.5` / R3558007 area (cited, unchanged)\n\n## Acceptance criteria\n\n- [ ] New test named `r3558007_\u2026` performs exactly `DECK_CAST_ACTION_CAP` deck casts in one action and then stops, with a settled board\n- [ ] The test fails if the `>= DECK_CAST_ACTION_CAP` bound at `deck_cast.rs:47` is removed (verified by temporarily lifting it)\n- [ ] `cargo test -p jackioh-engine --features testkit --test 'rules*'` passes, plus `cargo fmt --check` and `cargo clippy -p jackioh-engine --all-targets -- -D warnings`\n\n## Size and risks\n\nTiny and test-only; difficulty medium. No behavior change, so no balance or ruling risk. Rejected alternative: a fuzz-monitor invariant for the same bound, which would be coarser (it sees settled states, not per-action counts) and slower to catch a regression than the direct unit test.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed on main: deck_cast.rs:47 enforces DECK_CAST_ACTION_CAP with no test naming it, while the sibling discard-cast cap is pinned at vg_cast_on_discard.rs:321-333, so this test-only guard closes a real loop-risk gap, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6536: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model",
+    "#6536: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T12:12:52Z",
+    "claimed_at": "2026-12-11T12:21:17Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6527 is held for `claude-1` until 07:00 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%))",
+    "#6524 is held for `claude-1` until 07:00 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
