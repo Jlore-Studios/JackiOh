@@ -17767,24 +17767,13 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
-        "builder": "claude",
-        "built_by": "claude-7",
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-7",
-            "run": "48798086220",
-            "tier": "strong"
-          }
-        ],
-        "sha": "fa5ac51753717b6f3137f6177c65391521960f5b",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "88b915d35f058564a54331342799145db04e0198",
+        "tiers": {}
       }
     },
     "6461": {
