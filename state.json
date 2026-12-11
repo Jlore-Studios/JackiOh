@@ -22696,6 +22696,13 @@
           "claude": "strong"
         }
       }
+    },
+    "6635": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-11T22:36:28Z",
+      "issue": 6626,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
