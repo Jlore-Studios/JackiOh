@@ -7,6 +7,7 @@ import type {
   AwakeReport,
   Bar,
   ClearPart,
+  DailyRow,
   Ladder,
   LeaderboardResponse,
   LiveGame,
@@ -19,6 +20,7 @@ import type {
   RatingResponse,
   ReplayPage,
   Seat,
+  StatsDailyResponse,
   TrafficDays,
   TrafficNotConfigured,
   TrafficReport,
@@ -154,6 +156,12 @@ export function adminApi(token: TokenSource) {
       call<LiveGame>(`/api/admin/matches/${encodeURIComponent(matchId)}?seat=${seat}`),
     replay: (matchId: string, seat: Seat, from: number) =>
       call<ReplayPage>(`/api/admin/replays/${encodeURIComponent(matchId)}?seat=${seat}&from=${String(from)}`),
+    // R6026000.
+    statsDaily: (days?: number) =>
+      call<StatsDailyResponse>(
+        days === undefined ? "/api/admin/stats/daily" : `/api/admin/stats/daily?days=${String(days)}`,
+      ),
+    rebuildDay: (day: string) => call<{ row: DailyRow }>("/api/admin/stats/daily/rebuild", "POST", { day }),
 
     // SPEC §14.10, R1300000: apps/web/src/net/api.ts's bodies exactly.
     wallet: () => call<WalletResponse>("/api/wallet"),

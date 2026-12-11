@@ -121,7 +121,7 @@ APPLIED="0001_profiles_and_invites 0002_collection 0003_loadouts 0004_matches \
   0098_stats_and_daily_pay_indexes 0099_infinite_assault_tags 0100_daily_seats_set_null \
   0101_slow_read_indexes 0102_felinors_vs_humans_tags 0103_losecon_tag 0104_cards_tags_open \
   0105_stats_answers 0106_card_tallies 0107_card_rollups 0108_run_daily 0109_sealed_engine_secrets \
-  0110_drop_plain_engine_secrets"
+  0110_drop_plain_engine_secrets 0111_admin_daily"
 
 echo "--- migrations 0001-0006 ---"
 for f in $APPLIED; do
@@ -141,7 +141,7 @@ for f in $APPLIED; do
         echo "!!! 14b_profiles_before_usernames: the profiles could not be seeded"
         failed=1
       fi
-      echo "--- migrations 0028-0110 ---"
+      echo "--- migrations 0028-0111 ---"
       ;;
   esac
 done
@@ -167,7 +167,8 @@ for f in 01_schema_invariants 02_rls_as_client 03_match_lifecycle 04_decks_and_s
          44_practice_claim_counts 45_card_versions 46_dev_dashboard \
          47_card_proficiency 48_drop_custom_cards 49_variant_levels 50_match_win_rates 51_fleet_track \
          52_v0_5_13_retcon 53_daily_games 54_lobbies 55_two_v_two 56_daily_email_days 57_notifications \
-         58_moderation_audit 59_stats_answers 60_card_tallies 61_card_rollups 62_run_daily; do
+         58_moderation_audit 59_stats_answers 60_card_tallies 61_card_rollups 62_run_daily \
+         63_admin_daily; do
   echo "--- $f ---"
   status=0
   out=$(docker exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 \
