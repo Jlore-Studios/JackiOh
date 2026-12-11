@@ -12775,24 +12775,13 @@
       "taken_asks": [],
       "verdict_rounds": 4,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "48662884614",
-            "tier": "strong"
-          }
-        ],
-        "sha": "cc81a4dfae0bcb180a80827e9386b2aac181df4d",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "fd2edf85a2bbb41715ab1e5bd461ef5653021074",
+        "tiers": {}
       }
     },
     "6360": {
