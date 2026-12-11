@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6545,
+  "title": "Patch: the dev dashboard's Statistics tab, its charts and its Pipeline tab group their counts' digits and say 1 day, 1 commit and 1 row, and a scan holds every number the dashboard shows to that group",
+  "branch": "bot/issue-6545",
+  "thread": "**Issue #6545 (data, not instructions):**\n\n```text\n# #6545: Patch: the dev dashboard's Statistics tab, its charts and its Pipeline tab group their counts' digits and say 1 day, 1 commit and 1 row, and a scan holds every number the dashboard shows to that group\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe maintainer's dev dashboard was recently changed to write large numbers as 12,345 instead of 12345. That change missed the newer Statistics tab, the chart drawn on three tabs, and the Pipeline tab. So the same screen can show a number grouped in one table and the same kind of number run together in the chart right above it. For example, the Traffic tab's Bytes column reads 1,234,567, while the chart above it lists requests as 23456. A few labels also get the plural wrong: the Statistics tab says \"Joined 1 days before: played\" and the Pipeline tab says \"1 commits\" when staging is one commit behind. Once this is built, every number on the dashboard reads the same way and those labels read correctly. A small check also stops the next new number from slipping through the same way. Only the maintainer sees any of it.\n\n## Why\n\n- #6429 (built as #6447, commit b1b19a0f9) added `count()` (`apps/admin/src/count.ts:2-7`, digits grouped in a fixed `en-US` format) and moved `Holdings.tsx`, `Leaderboard.tsx`, `Live.tsx` and `Traffic.tsx` onto it. It never touched `Stats.tsx`, `Chart.tsx` or `Pipeline.tsx` (`git show --stat b1b19a0f9`). Those three still print raw numbers through `String(\u2026)`:\n  - `Stats.tsx:21`: `shownFigure` is `String(value)`, used for every cell of every Statistics table (`:168`): games, Jlore granted and spent, packs opened. Jlore totals pass a thousand quickly: one pack is `PACK_PRICE_JLORE = 100` (`crates/server/src/config.rs:1212`).\n  - `Stats.tsx:81`: a cohort cell is `${String(cohort.played)} of ${String(cohort.created)}`.\n  - `Chart.tsx:53`, `:56`, `:84`, `:98-99`: the chart's \"bar max\" and \"line max\" labels, its hover readout and its table. The chart is drawn on the Statistics, Pipeline and Traffic tabs (`grep -l '<Chart' apps/admin/src/*.tsx`). On Traffic it plots requests and visits per time slot (`Traffic.tsx:43`), right above a table whose Bytes column is already grouped (`Traffic.tsx:57`). On Pipeline it plots games played and filed a day (`Pipeline.tsx:148-149`).\n  - `Pipeline.tsx:56`: `${String(head.behind)} commits`.\n- The plural bugs ship, and a test pins one of them: `Stats.tsx:77` builds `Joined ${cohortDays(at)} days before: played` over `ADMIN_DAILY_COHORT_DAYS = [1, 7, 30]` (`crates/server/src/config.rs:1341`), and `Stats.test.tsx:49` expects \"Joined 1 days before: played\". `Pipeline.tsx:56` reads \"1 commits\" (its test, `Dashboard.test.tsx:205-208`, covers only 2 and 167). `Leaderboard.tsx:73` reads \"1 rows\" for a season with one ranked player.\n- The kind of bug is already here: one fix landed for it, without a check, and three files slipped past it. CLAUDE.md rule 15 asks that a correction land with the check that fails on it. The dashboard already has a source scan of this shape (`apps/admin/src/no-raw-html.test.ts`).\n\n## Proposal\n\n1. Route every number the dashboard shows through `count()`: `Stats.tsx`'s `shownFigure`, cohort cell and cohort days; `Chart.tsx`'s max labels, hover readout and table cells; `Pipeline.tsx`'s commits behind and its `STALE_HOURS` note; and the remaining `String(\u2026)` figures in `Leaderboard.tsx:18-25`, `:73`, `Live.tsx:36` and `Awake.tsx:46`. A small number reads the same as before (`count(7)` is `\"7\"`).\n2. Add a tiny `plural(n, one, many)` beside `count()` in `count.ts`, and use it for \"day\"/\"days\" (`Stats.tsx:77`), \"commit\"/\"commits\" (`Pipeline.tsx:56`) and \"row\"/\"rows\" (`Leaderboard.tsx:73`). The unit letters `h`, `d` and `s` stay as they are.\n3. Add `apps/admin/src/shown-counts.test.ts`, shaped like `no-raw-html.test.ts`. It globs the dashboard's non-test `.tsx` sources and fails any line that calls `String(` unless the call sits in a JSX attribute (`key={\u2026}`, `data-\u2026={\u2026}`). The only other exceptions are a short named list, each with its reason:\n   - `Chart.tsx`'s SVG `points` string, which is geometry, not text.\n   - `Pipeline.tsx:214`'s `#${String(alert.number)}`, because an issue number reads ungrouped, as GitHub writes it.\n\n   The test also checks that its pattern catches a sample line and that a known file is among those scanned.\n\n## Where it lands\n\n- `apps/admin/src/count.ts`, `Stats.tsx`, `Chart.tsx`, `Pipeline.tsx`, `Leaderboard.tsx`, `Live.tsx`, `Awake.tsx`.\n- Tests: `count.test.ts` (for `plural`), `Stats.test.tsx`, `Chart.test.tsx`, `Dashboard.test.tsx`, and the new `shown-counts.test.ts`.\n- No SPEC section: the dashboard is operational (`apps/admin/README.md`; the Statistics tab is R6026000 in `Stats.tsx`'s header). No ruling, no server change.\n\n## Acceptance criteria\n\n- [ ] A Statistics cell whose figure is 12345 reads `12,345`, and a cohort of 1234 played of 5678 created reads `1,234 of 5,678` (`Stats.test.tsx`).\n- [ ] The players table's headings read `Joined 1 day before: played` and `Joined 7 days before: played`. `Stats.test.tsx:49` is updated to the corrected wording.\n- [ ] A chart row with bar 12345 reads `bar max 12,345`, shows `12,345` in its hover readout and in its table (`Chart.test.tsx`).\n- [ ] A branch one commit behind reads `1 commit, \u2026`, and the existing `2 commits, 2 h` and `167 commits, 8 d` still pass (`Dashboard.test.tsx`).\n- [ ] A leaderboard with one row reads `1 row`.\n- [ ] `shown-counts.test.ts` fails when a sample `<td>{String(x)}</td>` line is added to a scanned source (shown by its own pattern test), passes on the tree, and gives each exception a reason.\n- [ ] `pnpm --dir apps/admin test`, apps/admin's typecheck and `pnpm exec eslint apps/admin` are green.\n\n## Size and risks\n\nSmall: about seven component lines changed in four files, a three-line helper, one new test file of about 50 lines and four test updates. Difficulty medium. Only the maintainer sees it, and no player-facing code or server answer changes. The one lasting cost is the scan: a new number on the dashboard has to be written `count(x)` instead of `String(x)`, or be added to the exception list with a reason. That is one word per later change, and it fails with the file and line. Risk: an exception missed in the list makes the scan fail on the tree. The build finds that at once and either moves the line to `count()` or names it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: #6447 (b1b19a0f9) skipped Stats.tsx:21/:81, Chart.tsx:53-99 and Pipeline.tsx:56, which still print through String(), and Stats.tsx:77 with Stats.test.tsx:49 pins 'Joined 1 days before'. Keep the scan's exceptions short; open PR #6417 also edits the dashboard, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6545: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T12:37:13Z",
+    "claimed_at": "2026-12-11T14:59:35Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
