@@ -16730,6 +16730,7 @@
     "6445": {
       "action": "revise",
       "asks": [],
+      "audit_tier": "",
       "cleared": {
         "approver": {
           "family": "muse",
@@ -16745,22 +16746,26 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-11T00:42:27Z",
+      "feedback_since": "2026-12-11T03:39:23Z",
       "forced": false,
       "interruptions": 0,
       "issue": 6421,
       "kind": "revise",
+      "last_findings": [],
       "live": "resolving",
       "merge_owner": "muse-1",
       "pending_request": false,
       "provider": "muse-4",
+      "question": "",
       "queued_at": "2026-12-11T03:36:06Z",
+      "round_tier": "medium",
       "run_id": "48707418353",
       "runs_on": "ubuntu-latest",
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-11T03:39:23Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [
           "muse"
