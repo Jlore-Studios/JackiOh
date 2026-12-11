@@ -17865,7 +17865,8 @@
     "6467": {
       "owner": "muse-2",
       "owner_since": "2026-12-11T06:05:25Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6468": {
       "owner": "muse-2",
@@ -42624,13 +42625,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-30T20:10:21Z",
-        "number": 5562,
-        "title": "Patch: a pull request's e2e smoke also plays the e2e specs it adds or changes, so a spec that cannot pass fails before it merges instead of in the next daily run",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-30T20:19:56Z",
         "number": 5563,
         "title": "Patch: muting the practice AI's emotes lasts one game, not every later game it is dealt the same seat in",
@@ -44055,6 +44049,13 @@
         "at": "2026-12-11T06:04:49Z",
         "number": 6466,
         "title": "Patch: the players directory search reads through an index, as its unfiltered page does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T06:05:35Z",
+        "number": 6467,
+        "title": "Patch: the Duos gate plays its games at the shipped Duos budget",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
