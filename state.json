@@ -18833,13 +18833,6 @@
     "6485": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48738784040",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-2",
-        "since": "2026-12-11T07:54:12Z",
-        "until": "2026-12-11T08:24:12Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T07:54:03Z",
         "difficulty": "medium",
@@ -18848,6 +18841,19 @@
         "why": "The engine file is presentation-only percent formatting, not rules or the resolution loop, so rule 1 does not fire; the rest is independent one-line constant reuses plus a test scan, not cross-crate design."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6477
+        ],
+        "building": [
+          6477
+        ],
+        "ends": "2026-12-11T09:57:10Z",
+        "paths": [
+          "crates/tools/tests/acceptance.rs"
+        ],
+        "since": "2026-12-11T07:57:10Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T07:47:06Z",
