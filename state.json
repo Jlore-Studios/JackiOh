@@ -26274,13 +26274,6 @@
     "6617": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48880576991",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-11T21:37:05Z",
-        "until": "2026-12-11T22:07:05Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T21:36:55Z",
         "difficulty": "medium",
@@ -26289,6 +26282,18 @@
         "why": "Rule 5 and rules 1-4 don't hold: one scan function plus unit tests in crates/tools/tests/acceptance.rs, with no engine, AI, cross-crate or migration change."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6618,
+          6596
+        ],
+        "building": [],
+        "ends": "2026-12-11T23:43:48Z",
+        "paths": [
+          "crates/tools/tests/acceptance.rs"
+        ],
+        "since": "2026-12-11T21:43:48Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T21:36:16Z",
