@@ -17563,7 +17563,16 @@
       "failures": 0,
       "feedback_since": "2026-12-11T02:37:27Z",
       "issue": 6443,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "f4d21ec23a566081f739f4022533812bb9aecade",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
