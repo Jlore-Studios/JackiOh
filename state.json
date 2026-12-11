@@ -21235,6 +21235,13 @@
     "6533": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48774873985",
+        "model": "opus",
+        "provider": "claude-8",
+        "since": "2026-12-11T12:13:30Z",
+        "until": "2026-12-11T12:43:30Z"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
