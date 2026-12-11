@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6480,
+  "title": "Patch: a daily game's board says Your move in the tab's title while the move is the player's, as the live board says Your turn",
+  "branch": "bot/issue-6480",
+  "thread": "**Issue #6480 (data, not instructions):**\n\n```text\n# #6480: Patch: a daily game's board says Your move in the tab's title while the move is the player's, as the live board says Your turn\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA daily game is played one move at a time, often over days, so a player may leave one game's board open in a browser tab while they do other things. Today that tab always reads \"Daily game \u00b7 JackiOh\". It never shows that the opponent has moved and the move is now theirs. At the same moment a live match's tab already says \"Your turn \u00b7 JackiOh\", and the list of daily games says \"Your move (2)\". After this change the open board's tab reads \"Your move \u00b7 JackiOh\" while the move is the player's. It goes back to \"Daily game \u00b7 JackiOh\" once they have moved or the game is over.\n\n## Why\n\n- The live 1v1 board and the co-op board put the turn in the tab (#1792). `apps/web/src/routes/match.tsx:353-357` and `apps/web/src/duos/DuosRoute.tsx:314-317` set `t(\"Your turn\") + \" \u00b7 \" + SITE_NAME` while `awaitsYou` holds. The Daily list sets \"Your move (n)\" (`apps/web/src/daily/DailyRoute.tsx:216-221`, `apps/web/src/daily/order.ts:91-93`).\n- `apps/web/src/daily/DailyBoard.tsx` never sets `document.title`: the file has no match for it. So `/daily/:matchId` keeps the title `useDocumentHead` gives every path (`apps/web/src/main.tsx:640-646`), which `documentTitleFor` makes \"Daily game \u00b7 JackiOh\" (`apps/web/src/net/head.ts:72`).\n- The bell's hidden-tab count also skips that board. `apps/web/src/inbox/title.ts:22-24` (`ownTitle`, then `isBoardPath`, which takes `dailyIdOf` at `apps/web/src/net/navigate.ts:340`) leaves board titles alone because \"A board's title says whose turn it is\" (`inbox/title.ts:2-3`). R4039001 rules the same: \"a board's title and the Daily screen's, which say whose move it is themselves, gain none\". On the daily board neither holds, so its tab shows nothing at all.\n- A background tab does hear about the move. The social socket pushes `dailyWaiting` (`apps/web/src/together/socialSocket.ts:97`), and the board reads the game again when that changes (`DailyBoard.tsx:174-179`). Only the title is missing.\n- The words already exist: \"Your move\" has a zh-CN entry (`apps/web/src/i18n/zh-CN.json:1778`).\n\n## Proposal\n\nAdd one effect to `DailyBoard.tsx`, shaped like `match.tsx`'s:\n\n- While `game !== null && !game.over && game.hasMove`, set `document.title` to `t(\"Your move\") + \" \u00b7 \" + SITE_NAME`.\n- Otherwise set it to `documentTitleFor(paths.dailyGame(matchId))`.\n- The effect depends on the locale (`useLocale()` is already called at `:117`), so a language switch rewords the title.\n- An expired game or a load error keeps the page's own title.\n\nNo server, wire or engine change.\n\n## Where it lands\n\n- `apps/web/src/daily/DailyBoard.tsx` and `apps/web/src/daily/DailyBoard.test.tsx`.\n- The comment at `apps/web/src/net/head.ts:76-79` that names the screens which replace the title.\n- R4039001 and \u00a79.13 are cited, not changed. Add a ruling note in the issue's block only if the planner rates the wording a decision the spec does not make.\n\n## Acceptance criteria\n\n- [ ] A `DailyBoard.test.tsx` test: a read with `hasMove: true` and `over: false` sets `document.title` to \"Your move \u00b7 JackiOh\".\n- [ ] A read with `hasMove: false` sets \"Daily game \u00b7 JackiOh\", and so does a finished game, whatever its `hasMove` says.\n- [ ] A reread that hands the move to the player (the `dailyWaiting` change) turns the title to \"Your move \u00b7 JackiOh\" without a remount. A sent move that passes the move on turns it back.\n- [ ] With the reader's language set to Chinese, the title reads \"\u8f6e\u5230\u4f60\u4e86 \u00b7 JackiOh\".\n- [ ] Leaving the board for another screen gives that screen its own title.\n- [ ] The title tests in `match.test.tsx` and `DuosRoute.test.tsx` pass unchanged.\n\n## Size and risks\n\nSmall: about ten lines in one component plus five tests, all in the web client. Risk: the next screen could inherit \"Your move\". The `useDocumentHead` reset that already clears the live board's \"Your turn\" on navigation covers it, and one acceptance test pins it.\n\nDecisions left to the build:\n\n- The word is \"Your move\", the daily screens' own, rather than the live board's \"Your turn\".\n- The practice board is left out. It is also a board path with no turn title, but the AI's turns last seconds.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: DailyBoard.tsx never sets document.title, so /daily/:id keeps 'Daily game' (head.ts:72), while match.tsx:354-357 shows 'Your turn' and inbox/title.ts:22-24 plus R4039001 assume a board's title says whose move it is. 'Your move' already has a zh-CN entry (zh-CN.json:1778), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6480: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T07:06:19Z",
+    "claimed_at": "2026-12-11T07:15:07Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
