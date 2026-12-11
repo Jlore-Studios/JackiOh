@@ -1579,6 +1579,38 @@ describe("card statistics requests", () => {
     expect(within(modal).queryByText("Details unavailable.")).not.toBeInTheDocument();
   });
 
+  it("a drill-down row says 1 game at one game and 2 games at two, on the patch, turn and co-played lists", async () => {
+    const body = (games: number) => ({
+      ...MOCK_DRILL_DOWN,
+      patches: [{ patch: "0.1.0", games, winRate: 0.5 }],
+      byTurn: [{ turn: 4, games, winRate: 0.5 }],
+      coPlayed: [{ id: "core-002", name: "Lava Hound", games, winRate: 0.5 }],
+    });
+    for (const [games, text] of [
+      [1, "(1 game)"],
+      [2, "(2 games)"],
+    ] as const) {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((input: RequestInfo | URL) => {
+          const url = new URL(String(input), window.location.origin);
+          const answer = url.pathname === "/api/stats/cards/core-001" ? body(games) : MOCK_CARD_STATS_PROVISIONAL;
+          return Promise.resolve(new Response(JSON.stringify(answer), { status: 200 }));
+        }),
+      );
+      const { unmount } = render(<StatsRoute />);
+      await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+      fireEvent.click(screen.getByText("Spark Pup"));
+      const modal = await screen.findByTestId(statsTestid.drillDownModal, undefined, SLOW);
+      await within(modal).findByText("Win rate by patch", undefined, SLOW);
+      const rows = [...modal.querySelectorAll(".stats-drilldown-item")].filter((row) => /^(Patch|Turn) |Lava Hound/.test(row.textContent ?? ""));
+      expect(rows).toHaveLength(3);
+      for (const row of rows) expect(row.textContent).toContain(text);
+      unmount();
+      cleanup();
+    }
+  });
+
   it("a card's details that fail to load offer Retry, which asks again", async () => {
     let asked = 0;
     vi.stubGlobal(
