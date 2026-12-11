@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6484,
+  "title": "Patch: the site Worker's awake report and its wrong-method refusal carry the Worker's static security headers, and the refusal names the method it takes",
+  "branch": "bot/issue-6484",
+  "thread": "**Issue #6484 (data, not instructions):**\n\n```text\n# #6484: Patch: the site Worker's awake report and its wrong-method refusal carry the Worker's static security headers, and the refusal names the method it takes\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe dev dashboard's Overview asks the site's Worker whether the game server is awake. The Worker builds that answer itself, but unlike every other answer it builds, the answer leaves off the standard security headers (no content sniffing, no framing, HTTPS only). Asking with the wrong method gets a Method not allowed refusal that does not say which method is allowed. Once built, both answers carry the same headers as the Worker's other answers, and the refusal says GET, as the dashboard's own pipeline route already does. No player notices; it closes a gap in a rule the Worker already sets for itself.\n\n## Why\n- `apps/edge/src/routing.ts:325-345` defines `SECURITY_HEADERS`, the static headers the Worker's own answers carry (#4297), and `withSecurityHeaders`, which sets them on an answer the Worker builds itself.\n- The Worker's other own answers use it: `ownAnswer` (`apps/edge/src/index.ts:447-451`), `notFound` (`routing.ts:392`), the loading check (`routing.ts:134`) and the precompressed module (`routing.ts:73`). Answers from the server carry the server's own `nosniff` (`crates/server/src/app.rs:1411-1416`).\n- The awake 200 is `Response.json(await server(env).awake())` with only `Cache-Control: no-store` set (`apps/edge/src/index.ts:461-462`), so it carries none of them. The dashboard's Worker passes it on unchanged (`apps/admin/worker/index.ts:71-72`).\n- Its 405 (`index.ts:460`) has no `Allow` header, which RFC 9110 section 15.5.6 requires on a 405. The dashboard Worker's pipeline 405 sends `Allow: GET` (`apps/admin/worker/index.ts:57`).\n- A POST reaches that 405: the dashboard Worker forwards any method under `/api/admin/` (`apps/admin/worker/routes.ts:21`) and passes the awake path to the site once Access's token checks out.\n- The tests check only the 200's status and `Cache-Control` (`apps/edge/src/index.test.ts:1993`) and the 405's status (`:2031`), so neither gap shows.\n\n## Proposal\n- In `handle` (`apps/edge/src/index.ts:458-463`), call `withSecurityHeaders` on the awake 200's headers beside `Cache-Control: no-store`.\n- Add `Allow: GET` to the 405, which keeps `ownAnswer`'s static headers.\n- Extend the two tests above.\n\n## Where it lands\n- `apps/edge/src/index.ts`, `apps/edge/src/index.test.ts`.\n- The awake route's paragraph in `apps/edge/README.md` (Whether it is awake, without waking it), if it names the answer's headers.\n- No server or dashboard change.\n\n## Acceptance criteria\n- [ ] Through the admin binding, `GET /api/admin/awake` answers 200 with every `SECURITY_HEADERS` name and value, `Cache-Control: no-store`, and the same JSON body as today.\n- [ ] Through the admin binding, `POST /api/admin/awake` answers 405 with `Allow: GET` and `X-Content-Type-Options: nosniff`, and still never asks the object.\n- [ ] The public-hostname 404 tests are unchanged and green.\n- [ ] `pnpm --dir apps/edge test src/index.test.ts`, `pnpm --dir apps/edge typecheck` and `pnpm exec eslint apps/edge` pass.\n\n## Size and risks\nSmall: about three lines of code and a few assertions. The route answers only behind Cloudflare Access on the dashboard's host, so the exposure it closes is small. The body the Overview reads does not change. Open PR #6423 (CORS preflight, NUL segments) may edit the same file; at worst the two meet as a textual merge.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: the awake 200 sets only Cache-Control (apps/edge/src/index.ts:461-462) while the Worker's other own answers call withSecurityHeaders (routing.ts:343), and its 405 (index.ts:460) sends no Allow header. A three-line fix; #6423's CORS work is a separate change in the same file, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6484: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T07:07:34Z",
+    "claimed_at": "2026-12-11T07:18:56Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
