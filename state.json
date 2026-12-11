@@ -21841,9 +21841,11 @@
         "by": "`muse` (medium)",
         "sha": "54a041484a9085b457936ab46362fb781bfde525"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T12:44:05Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T13:27:21Z",
         "family": "muse",
@@ -21853,6 +21855,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Full `jackioh-ai` suite is still running in the background; waiting on its result before the final report.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: pin the quality gates' required wins and game counts to the spec's\"} -->\n- Added one pure unit test in `crates/ai/src/gate.rs` (`gate_counts_and_floors_match_spec_9_9_and_13_7`, in a `#[cfg(test)] mod tests`), exactly as the plan specified. It hard-codes SPEC's literals: `AI_GATE.smoke_seeds` 20, `full_seeds` 100/50/50, all six `gate_needed` counts (95/100, 19/20, 35/50, \u2026\n- How tested (all commands run, outputs observed):\n- - `cargo test -p jackioh-ai gate_counts_and_floors_match_spec_9_9_and_13_7` \u2014 1 passed, 0.00s.\n- - Mutation check (local, reverted): flipping `full_seeds.ai_vs_greedy` 50\u219251 turned the test red (`assertion left == right failed`); reverted to 50. An earlier flip attempt used a wrong value and matched nothing, so it proved nothing \u2014 the 50\u219251 run is the real check.\n- - `cargo clippy -p jackioh-ai --all-targets -- -D warnings` \u2014 clean.\n- - `cargo fmt --check` \u2014 clean after collapsing the import to one line.\n- - `cargo jackioh spec check` \u2014 ok (3238 rulings, 7561 proofs), no ruling added.\n- - Full `cargo test -p jackioh-ai` \u2014 107 + 1350 + 128 passed, 0 failed (15 ignored daily tests).\n- Decisions: followed the plan without departure. The one judgment call the issue left open was already settled by the plan (unit test in `gate.rs`, hard-coded literals, `assert_eq!` on the `f64` floors with identical tokens, no spec/ruling/catalog changes), so nothing further to decide. The diff tou\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6534 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6534/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6534,
       "kind": "review",
       "live": "reviewing",
