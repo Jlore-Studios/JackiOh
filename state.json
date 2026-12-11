@@ -21183,6 +21183,13 @@
     "6534": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T12:32:41Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "rule 2 ('The AI: its decisions or its search') does not hold: the change is a pure unit test pinning gate constants, touching neither AI decisions nor search"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
