@@ -633,7 +633,6 @@
       "issue": 6532,
       "recent": [
         false,
-        false,
         true,
         false,
         true,
@@ -651,7 +650,8 @@
         true,
         true,
         true,
-        false
+        false,
+        true
       ]
     },
     "catalog": {
