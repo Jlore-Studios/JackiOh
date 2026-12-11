@@ -13012,7 +13012,11 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-7",
+      "merge_owner_gave_up": {
+        "at": "2026-12-11T04:49:28Z",
+        "provider": "claude-7",
+        "sha": "578c5689c377e80bba18bb7d74f6f4efe05e6260"
+      },
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
