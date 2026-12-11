@@ -43015,14 +43015,18 @@
         {
           "at": "2026-12-11T15:06:59Z",
           "minutes": 1.6
+        },
+        {
+          "at": "2026-12-11T15:54:11Z",
+          "minutes": 8.9
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-11T18:34:00Z",
-          "utilization": 0.0
+          "utilization": 0.01
         },
-        "observed_at": "2026-12-11T15:06:59Z",
+        "observed_at": "2026-12-11T15:54:11Z",
         "seven_day": {
           "resets_at": "2026-12-14T00:00:00Z",
           "utilization": 0.15
@@ -50754,7 +50758,8 @@
       "2026-12-11T15:34:02Z,claude-8,stream,call,48812668049,35,2026-12-11T20:20:00Z,,,allowed,85,,",
       "2026-12-11T15:34:47Z,claude-8,stream,call,48812668049,36,2026-12-11T20:20:00Z,,,allowed,85,,",
       "2026-12-11T15:37:32Z,claude-8,stream,call,48812668049,37,2026-12-11T20:20:00Z,,,allowed,85,,",
-      "2026-12-11T15:38:51Z,claude-8,stream,call,48812668049,39,2026-12-11T20:20:00Z,,,allowed,85,,"
+      "2026-12-11T15:38:51Z,claude-8,stream,call,48812668049,39,2026-12-11T20:20:00Z,,,allowed,85,,",
+      "2026-12-11T15:28:30Z,muse-1,usage-command,after,48811635806,1,2026-12-11T18:34:00Z,15,2026-12-14T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
       "2026-12-11T15:32:54Z,48814437769,muse-2,muse-spark-1.3-contributor,revise,6458,medium,built,,0,0,0,0,,1,1,15,15,1.5,muse-2,none,,0,,,",
