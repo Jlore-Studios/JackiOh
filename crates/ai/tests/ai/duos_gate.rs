@@ -1,8 +1,8 @@
 //! B32 (#936, #1760): the Duos gate at smoke size. The Easy AI team (both seats on `duos_decide`) against a
 //! random-policy team must win at least DUOS_GATE_WIN_FLOOR of DUOS_GATE_GAMES_SMOKE games, and against a
 //! greedy team (each seat on the 1v1 greedy baseline) at least DUOS_GATE_GREEDY_WIN_FLOOR. No action may be
-//! refused, none may come off a fallback path (#1385), and no AI seat's search may catch a panic (#1429); a
-//! failure names each game's seed, which `duos_gate_game(n, "gate", opponent)` replays. A seat that passes
+//! refused, none may come off a fallback path (#1385), no AI seat's search may catch a panic (#1429), and
+//! every game must fold from its own action log to its live end state; a failure names each game's seed, which `duos_gate_game(n, "gate", opponent)` replays. A seat that passes
 //! its first card first still clears the random floor and fails the greedy one, the greedy matchup's reason.
 //! It plays whole Duos games, so it runs in `ai_slow.rs`, daily (`#[ignore]`).
 
@@ -79,6 +79,12 @@ fn assert_the_gate_passes(opponent: DuosOpponent) {
         })
         .collect();
     assert_eq!(report.sim_panics, 0, "panicked: {}", panicked.join(", "));
+    let diverged: Vec<String> = played
+        .iter()
+        .filter(|game| game.replay_errors > 0)
+        .map(|game| format!("{} ({} replay errors)", game.seed, game.replay_errors))
+        .collect();
+    assert_eq!(report.replay_errors, 0, "did not replay: {}", diverged.join(", "));
     assert!(report.passes());
 }
 
@@ -130,8 +136,13 @@ fn b32_a_seat_that_passes_its_first_card_first_fails_the_greedy_floor() {
     let report = weakened_run(DuosOpponent::Greedy);
     println!("{report:?}");
     assert_eq!(
-        (report.rejected, report.fallbacks, report.sim_panics),
-        (0, 0, 0),
+        (
+            report.rejected,
+            report.fallbacks,
+            report.sim_panics,
+            report.replay_errors
+        ),
+        (0, 0, 0, 0),
         "it fails on wins alone: {report:?}"
     );
     assert!(!report.passes(), "{report:?}");
@@ -155,6 +166,8 @@ fn every_game_won(opponent: DuosOpponent) -> Vec<DuosGateGame> {
             first_sim_panic: None,
             decisions: Vec::new(),
             decisions_cut: 0,
+            replay_hash: "00000000".to_string(),
+            replay_errors: 0,
         })
         .collect()
 }
@@ -206,6 +219,41 @@ fn b32_a_search_panic_fails_the_duos_gate_report_even_with_every_game_won() {
     assert_eq!(report.fallbacks, 0);
     assert_eq!(report.sim_panics, 3);
     assert!(!report.passes());
+}
+
+#[test]
+fn b32_a_replay_error_fails_the_duos_gate_report_even_with_every_game_won() {
+    let clean = every_game_won(DuosOpponent::Random);
+    assert_eq!(duos_gate_report(DuosOpponent::Random, &clean).replay_errors, 0);
+    assert!(duos_gate_report(DuosOpponent::Random, &clean).passes());
+
+    // One game whose fold refused an accepted action, one whose fold ended on a different hash.
+    let mut diverged = clean.clone();
+    diverged[0].replay_errors = 1;
+    diverged[1].replay_errors = 1;
+    diverged[1].replay_hash = "ffffffff".to_string();
+    let report = duos_gate_report(DuosOpponent::Random, &diverged);
+    assert_eq!(report.wins, DUOS_GATE_GAMES_SMOKE);
+    assert_eq!(report.rejected, 0);
+    assert_eq!(report.fallbacks, 0);
+    assert_eq!(report.sim_panics, 0);
+    assert_eq!(report.replay_errors, 2);
+    assert!(!report.passes());
+
+    let mut one = clean;
+    one[0].replay_errors = 1;
+    assert!(!duos_gate_report(DuosOpponent::Random, &one).passes());
+}
+
+#[test]
+fn b32_a_gate_game_replays_to_its_own_end_hash() {
+    register_cards();
+    let game = duos_gate_game(1, "gate", DuosOpponent::Random);
+    assert_eq!(game.replay_errors, 0, "{game:?}");
+    assert_eq!(game.replay_hash.len(), 8, "{game:?}");
+    assert!(game.actions > 0, "{game:?}");
+    let report = duos_gate_report(DuosOpponent::Random, std::slice::from_ref(&game));
+    assert_eq!(report.replay_errors, 0, "{report:?}");
 }
 
 #[test]
