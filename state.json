@@ -20647,15 +20647,19 @@
       "file_wait": {
         "behind": [
           6578,
-          6548
+          6548,
+          6565
         ],
-        "building": [],
+        "building": [
+          6565
+        ],
         "ends": "2026-12-11T16:57:56Z",
         "paths": [
           "crates/tools/src/fuzz.rs",
           "crates/engine/README.md",
           "crates/tools/README.md",
-          "docs/v0.3.0/SURFACE.md"
+          "docs/v0.3.0/SURFACE.md",
+          "scripts/ci-scope.sh"
         ],
         "since": "2026-12-11T14:57:56Z"
       },
