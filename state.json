@@ -25104,6 +25104,13 @@
     "6602": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T19:57:15Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "One new store method in two backends and one caller in crates/server, with no engine, AI or migration change. It touches about 4 files, so none of the hard rule's lines hold."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
