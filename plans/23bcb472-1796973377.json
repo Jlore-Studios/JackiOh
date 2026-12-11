@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6482,
+  "title": "Patch: the Crowd volume slider answers with a crowd murmur at the crowd's level, not the sound effects' click",
+  "branch": "bot/issue-6482",
+  "thread": "**Issue #6482 (data, not instructions):**\n\n```text\n# #6482: Patch: the Crowd volume slider answers with a crowd murmur at the crowd's level, not the sound effects' click\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe sound settings let a player set each volume by ear. Moving the Master or Sound effects slider plays a short click at the new level, the Voice slider speaks a line, and the music changes as its slider moves. The Crowd slider plays the same click, but that click follows the Sound effects volume, not the crowd's. Dragging Crowd all the way down still clicks just as loud, and with Sound effects at 0 dragging Crowd makes no sound at all. The player can't hear the level they are picking. After this change the Crowd slider answers with a short crowd murmur at the crowd's new level, as each other slider answers with its own sound.\n\n## Why\n\n- `preview()` (`apps/web/src/audio/AudioControls.tsx:22-26`) speaks a voice line for `voice`, plays nothing for `music`, and calls `getAudioEngine().playSfx(\"uiClick\")` for every other key, `crowd` included.\n- The file's header (B54) says \"Volume is set by ear\". It names master and effects as the sliders that tick and does not mention the crowd.\n- `playSfx` feeds the effects bus (`apps/web/src/audio/engine.ts:596-601`, through `sfxInput`). Crowd sounds go to `buses.crowd` through `crowdOutput()` (`engine.ts:1334-1337`), the bus the Crowd slider drives.\n- The crowd already has a short sound that fits a tick: `patron()` in `apps/web/src/audio/crowd.ts:63-87`, a 0.34 s murmur on the crowd output that disconnects its nodes when it ends.\n- The B54 tests (`apps/web/src/audio/AudioControls.test.tsx:77-92`) pin that only the voice slider answers a release and that music plays no tick. Nothing pins what the Crowd slider sounds like.\n\n## Proposal\n\n- Add a one-shot crowd tick that plays one `patron` murmur on `getAudioEngine().crowdOutput()`. The planner picks whether it is exported from `crowd.ts` or is a method on the audio engine with a fake for the tests.\n- When `crowdOutput()` is null (a hidden page or no audio context, R4512000), the tick plays nothing.\n- The existing `SFX_RETRIGGER_MS` guards it, so a drag does not rattle, and it adds no new number.\n- `preview(\"crowd\")` calls the tick instead of the effects click. Mute still silences it through the master (R669). Master and Sound effects keep their click.\n\n## Where it lands\n\n- `apps/web/src/audio/AudioControls.tsx` and `apps/web/src/audio/crowd.ts`, plus `apps/web/src/audio/engine.ts` and its test fake if the tick goes on the engine.\n- `apps/web/src/audio/AudioControls.test.tsx` and `apps/web/src/audio/crowd.test.ts`.\n- SPEC \u00a710.11 (Settings) is cited. Add a ruling note in the issue's block only if the planner rates the crowd's tick a decision.\n\n## Acceptance criteria\n\n- [ ] Moving the Crowd slider plays the crowd tick and not `playSfx(\"uiClick\")`. Master and Sound effects still call `playSfx(\"uiClick\")`, Music and Voice are unchanged, and the B54 tests stay green.\n- [ ] A `crowd.test.ts` test: the tick connects its sound to the crowd output it is given, and plays nothing when `crowdOutput()` is null.\n- [ ] Two ticks inside `SFX_RETRIGGER_MS` play one sound.\n- [ ] Every node the tick creates is disconnected when it ends, as `patron`'s nodes are.\n\n## Size and risks\n\nSmall: one helper, one branch in `preview`, and four tests, web only, with no new number. Behaviour change: a player who drags Crowd while Sound effects is at 0 now hears the crowd, which is the point.\n\nLeft as it is: when the voice falls back to the browser's speech, a line takes its volume when it starts, so moving the Voice slider mid-line does not change that line.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: preview() (AudioControls.tsx:22-26) plays playSfx('uiClick') for crowd on the effects bus (engine.ts:596-601), not buses.crowd (engine.ts:1334-1337), so the Crowd slider ticks at the effects level. patron() (crowd.ts:63-87) fits, and no ruling or B54 test pins the crowd's preview, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6482: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T07:06:38Z",
+    "claimed_at": "2026-12-11T07:16:59Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
