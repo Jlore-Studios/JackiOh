@@ -49013,17 +49013,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "3": {
-        "area": "server",
-        "count": 1,
-        "last_run": "2026-12-11T11:58:28Z",
-        "provider": "claude-3",
-        "rejudge": [],
-        "run_id": "48778010118",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "taken_asks": []
   },
   "usage": null,
