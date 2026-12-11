@@ -20010,6 +20010,13 @@
     "6516": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T10:58:46Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "hard needs engine rules, AI, cross-crate design, a migration, or ~40 files; this is ~15 client files consolidating display-only ticks, so medium"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
