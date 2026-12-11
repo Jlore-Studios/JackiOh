@@ -21309,7 +21309,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-7",
-      "run_id": "pending:d71b1769-1796999178",
+      "run_id": "48802530355",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-11T14:27:18Z",
       "stop_requested": false,
