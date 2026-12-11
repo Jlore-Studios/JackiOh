@@ -22257,14 +22257,28 @@
     "6554": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48808180450",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-11T15:40:17Z",
-        "until": "2026-12-11T16:10:17Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6557,
+          6548,
+          6522
+        ],
+        "building": [
+          6522
+        ],
+        "ends": "2026-12-11T17:43:25Z",
+        "paths": [
+          "crates/engine/src/testkit/invariants.rs",
+          "crates/engine/src/state.rs",
+          "crates/engine/src/effects/add_to_hand.rs",
+          "crates/engine/src/effects/summon.rs",
+          "docs/v0.3.0/SURFACE.md",
+          "crates/engine/README.md",
+          "crates/cards/README.md"
+        ],
+        "since": "2026-12-11T15:43:25Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T15:30:06Z",
