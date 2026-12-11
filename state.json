@@ -18076,7 +18076,8 @@
     "6474": {
       "owner": "muse-3",
       "owner_since": "2026-12-11T06:43:07Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6475": {
       "owner": "muse-3",
@@ -42888,13 +42889,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-01T08:12:17Z",
-        "number": 5604,
-        "title": "Patch: a replay share taken back, or ended by an unfriending or the log's purge, stops lighting the friend's bell, and the sharer's take-back drops the friend's toast",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-01T10:39:28Z",
         "number": 5613,
         "title": "Patch: the e2e component specs take the deck pool from the client's own poolFrom, and a lint stops a spec copying its rule again",
@@ -44319,6 +44313,13 @@
         "at": "2026-12-11T06:24:41Z",
         "number": 6471,
         "title": "Patch: think names no seat to act on a finished game, and its determinism test checks the clockless stop it relies on",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T06:43:21Z",
+        "number": 6474,
+        "title": "Patch: the Duos gate folds each game and fails on a replay error",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
