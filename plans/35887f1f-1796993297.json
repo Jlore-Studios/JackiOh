@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6540,
+  "title": "Patch: the fuzz monitor fails a game that attacks, hits in combat or switches a card lying on a unit zone, which is no Unit",
+  "branch": "bot/issue-6540",
+  "thread": "**Issue #6540 (data, not instructions):**\n\n```text\n# #6540: Patch: the fuzz monitor fails a game that attacks, hits in combat or switches a card lying on a unit zone, which is no Unit\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOne card, Ticketed, can be stacked on top of a Unit. It then lies in that Unit's zone as a plain Field Spell, not a Unit: nothing may attack it, and it never attacks, takes combat damage or switches position. Two bugs where the game treated it as a Unit anyway were fixed the day after the rule shipped, each found by reading code; in one of them a sweeping attack hit it. The random-game checker that plays thousands of games before every merge does not look for this. So the next such bug, from a new sweeping keyword or a new way of walking the board, would ship unseen. After this change, a random game that attacks the card, hits it in combat or switches it fails the merge queue's fuzz slice and the daily fuzz, and names the seed. The maintainer and the bot notice it; players get fewer of these bugs.\n\n## Why\n- R4665000 (`spec/rulings/R4665000.md`, landed in cd5052586 on 2026-11-24) made a new board state: a non-Unit lying with no position on a unit zone (`zones::lies_on_unit_zone`, `crates/engine/src/zones.rs:658`). The ruling says what follows: no unit walk sees it, so nothing attacks it, no all-Units effect reaches it and no health judges it. Every unit walk in the engine had to learn this state, and two did not:\n  - 2573310ee (#4760, 2026-11-25): board scopes and Cleave treated a card lying on a unit zone as a Unit.\n  - 4f1d75fd9 (#4956, 2026-11-25): `permanents_on_field` met the card out of order.\n- A rule change made many code paths newly reachable, and its bug class has shown up twice already. No invariant looks at it. A search of `crates/engine/src/testkit/` and `crates/tools/src/fuzz.rs` for `lies_on` or `lying` finds nothing. I1 to I26 (`crates/engine/src/testkit/invariants.rs:17-80`) bar Dormant, Evasive and Immune targets (I22) and Black Hole lanes (I25, I26), but never an attack on or by a card that is not a Unit.\n- Cleave's hits carry the combat flags (`crates/engine/src/combat.rs:90`, `:806`). So a combat `damage` event on the lying card is exactly what the Cleave half of 2573310ee would have shown.\n- The fuzz reaches this state. Ticketed (`stinkyscape-009`, a Common Field Spell, `crates/cards/catalog.json:501`) is a shipped non-token card, and its play names any permanent on either side, Units included.\n\n## Proposal\nAdd a new invariant under the next free I-number, built like I25 and I26 (`hole_play_findings` and `hole_standing_findings`, `invariants.rs:2947-3010`) and called where they are (`:849`, `:5397`):\n1. From the state before each step, collect the cards lying on a unit zone. Judge each one off its own record: it is the top of a unit-row pile, it has no `position`, and its definition's printed type is not Unit. Never call `zones::lies_on_unit_zone` or the faces module, so the check does not restate the code it checks. Skip a card the same step animates. Ticketed has no stat line, so it never animates (R2280000, `crates/engine/src/animated.rs:184`).\n2. The step fails when an `attackDeclared` names one of these cards as attacker or target, a `damage` event with `combat: true` targets one, or a `positionSwitched` names one.\n3. No listed attack names one as attacker or target. This is the listed-action half, as I25 is for plays.\n4. Add rules tests in `crates/engine/tests/rules/invariants.rs`: a scenario board with Ticketed lying on an enemy unit zone, and each breach planted on it (an attack on it, a combat damage event on it the way Cleave's splash emits one, a switch, a listed attack). Each gives one finding, and the clean board gives none. Add a line to the I-list in the file's header.\n\n## Where it lands\n- `crates/engine/src/testkit/invariants.rs`\n- `crates/engine/tests/rules/invariants.rs`\n- SPEC \u00a73.2 and R4665000 (read, not changed), and \u00a713's fuzz monitor.\n\n## Acceptance criteria\n- [ ] Each planted breach gives exactly one finding naming the card, its zone and the turn. A board with Ticketed lying on a unit zone and nothing wrong gives none.\n- [ ] The new functions call no `zones::`, `faces::` or `targeting::` predicate. A reviewer can confirm this with a grep.\n- [ ] `cargo jackioh fuzz --seeds 200`, with `--handicap` and with `--duos`, stays clean on the branch, and the pull request reports how many of those games put a card in this state.\n- [ ] `cargo test -p jackioh-engine --features testkit --test 'rules*' invariants`, `cargo fmt --check` and `cargo clippy -p jackioh-engine --all-targets -- -D warnings` pass.\n\n## Size and risks\nMedium: about 120 lines in the testkit and about 150 lines of tests, with no engine change. Each step reads 10 unit zones and that step's events, which is small next to I14. Risks: (a) The ruling may not name some lawful case. If one turns up, it goes on a lawful list with its ruling, as I19 and I21 keep theirs. Only combat damage counts, because an effect that names a backrow card may lawfully name this one. (b) Few fuzz games may reach the state. The planted tests hold the rule on every pull request whatever that count is. Open PR #6487 and issue #6522 add other invariants to the same file, so take the next free number. The ruling's all-Units part is left out on purpose, because no event says whether the effect behind it swept all Units.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: R4665000 says nothing attacks a card lying on a unit zone (zones.rs:658), two fixes followed (2573310ee, 4f1d75fd9), and I1\u2013I26 (invariants.rs:17-80) never check it. Keep it cheap, take the next free I-number after #6487/#6522, and report how many fuzz games reach the state, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6540: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T12:34:56Z",
+    "claimed_at": "2026-12-11T12:49:18Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6527 is held for `claude-1` until 07:00 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%))",
+    "#6524 is held for `claude-1` until 07:00 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
