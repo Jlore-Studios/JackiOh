@@ -24638,11 +24638,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-11T18:51:46Z",
+        "at": "2026-12-11T19:12:17Z",
         "difficulty": "hard",
-        "provider": "muse-4",
-        "tier": "medium",
-        "why": "Rule 2 (The AI: its decisions or its search) decides it because the fix lands in crates/ai/src/evaluate.rs or search.rs pricing/search gap."
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "Rule 2 (The AI: its decisions or its search) holds: the fix changes how crates/ai/src/evaluate.rs prices or probes Splicing Matrix, or how search.rs keeps its line"
       },
       "failures": 0,
       "forced": false,
