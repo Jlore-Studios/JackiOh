@@ -17898,7 +17898,8 @@
     "6469": {
       "owner": "muse-1",
       "owner_since": "2026-12-11T06:06:22Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -42654,13 +42655,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-30T20:20:06Z",
-        "number": 5564,
-        "title": "Patch: the Collection's Filters button counts an excluded cost chip",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-01T01:34:45Z",
         "number": 5586,
         "title": "Patch: classify reads a TypeScript file's comments as TypeScript does, so the client code it reads as comment today counts as a change",
@@ -44085,6 +44079,13 @@
         "at": "2026-12-11T06:05:44Z",
         "number": 6468,
         "title": "Patch: the analysis games frame reads each record's build",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T06:06:28Z",
+        "number": 6469,
+        "title": "Patch: the fuzz fails a game that offers or strands a card in the slashed void lane",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
