@@ -138,7 +138,7 @@ holds, turns, lane reservations (`build_next`, `own_review`, `turn`), decision, 
 kept session, and keep an `archived` entry (when, why, branch, pull request, head). Nothing takes
 it up until a person requeues it, whose claim drops the entry. One summary comment says why it
 stopped, where its work is and what a person must do. The status issue lists open `human required`
-items under **Handed to a person**.
+items under **Needs a person**.
 
 ### A question and its answer
 
@@ -173,7 +173,7 @@ account, money, a forbidden path) are a hand-over, `"human_required": true`
 - **A question with no suggestion**, or an older one without a deadline (`plan.OlderQuestions`),
   never goes ahead; a reply still revises it. One on a `human` item waits.
 - The labels and assignees also come off when the item closes. The status issue lists them under
-  **Needs a decision**. A CI-capped or failed item keeps `bot:blocked` alone.
+  **Needs a person**. A CI-capped or failed item keeps `bot:blocked` alone.
 
 **Dependencies.** An unforced issue waits while one it names is open ("Blocked by #125", "Depends
 on #12 and #14"; not in the Plan section), one GitHub's dependencies
@@ -482,7 +482,7 @@ holds to it.
     late week, lifted in its last hour): above 50% up to 2 runs, at 50% or under 1, with no cap 2.
     Every other subscription has its own `lanes`; Squishy's account keeps two. Planning runs count
     among a capped subscription's lanes. Losing a lane never stops a running run; the account starts
-    nothing more until its runs fit. The status issue's lanes table, `/harness status` and the queue
+    nothing more until its runs fit. The status issue's boxes, `/harness status` and the queue
     show the lanes in force (`plan.LanesInForce`, `Pool.LanesAt`).
   - **A hard cap** (`hard_cap`) is the one cap nothing lifts or raises.
   - **A refusal** parks the subscription until the reset its message names; one that names none
@@ -521,7 +521,7 @@ usage order within a tier, `balance` the load balancer before it (on), and `tier
 models. A subscription's `lanes` (default 1) is how many items it works on at once: Muse's is 4; a
 Claude account names none, since `lanes_by_cap` (`{"cli": "claude", "line": 0.5, "low": 1, "high":
 2}`) decides them ([How the caps hold](#subscriptions)) and refuses one that names its own. The
-status issue's lanes table counts them (`dashboard.LanesTable`). A `secret` must be one of the names
+status issue's boxes show them (`dashboard.LanesBoxes`). A `secret` must be one of the names
 the workflows hand over (the eight Claude ones, `CODEX_AUTH_JSON` and `MUSE_AUTH`;
 `providers.SecretNames`).
 
@@ -1561,7 +1561,7 @@ uploaded, for 14 days.
 
 | I want to | Do this |
 |---|---|
-| see what it is doing | the pinned issue **Night bot status** (#148, labelled `night bot` and `tracking`), rewritten every two minutes by `bot-status.yml` (one job loops five and a half hours; an hourly schedule restarts it). The sweep runs five minutes after the last ended, the statistics every 10 minutes, the runner gate every 30 seconds. Under 1,500 REST calls left this hour, rewrites come every five minutes (the `rate:` line). Each tick rereads `.harness/providers.json` from `main` and `secrets` in the state file. The issue holds: first, in capitals, whether the night bot needs more hard or more medium work and how many issues of each (`dashboard.NeedsWork`, from the excess compute's count, #148); gather's progress (`dashboard.Progress`, of `GATHER_HOURS`); a headline; the excess compute (`dashboard.ExcessSection`: spare lanes and the issues that would fill them; a free lane is ❌ **NOT WORKING**, `dashboard.NotWorking`, with its diagnosis, `dashboard.NoIssue`, `dashboard.Idle`); each lane's work and a timeline (`dashboard.TimelineStyle`); the lanes (`dashboard.LanesTable`, `dashboard.LanesMark_`, `lanes_by_cap`, `dashboard.LaneLimits`); the runners as boxes (`dashboard.BoxSlots`) and a table, explained in one comment (`dashboard.Explain`), redrawn every minute (`dashboard.RefreshRunners`); every subscription as a box (`dashboard.LanesBoxes`); the queue in the planner's order, with who takes each item or what it waits for ([`go/internal/waiting/`](go/internal/waiting/)); usage bars against caps, linking [the usage issue](#the-usage-issue) (`usage_issue`); the last runs; the statistics; and the full status folded. Every section folds (`dashboard.Fold`). Or `/harness status`, or `harness status` in `bot/` |
+| see what it is doing | the pinned issue **Night bot status** (#148, labelled `night bot` and `tracking`), rewritten every two minutes by `bot-status.yml` (one job loops five and a half hours; an hourly schedule restarts it). The sweep runs five minutes after the last ended, the statistics every 10 minutes, the runner gate every 30 seconds. Under 1,500 REST calls left this hour, rewrites come every five minutes (the `rate:` line). Each tick rereads `.harness/providers.json` from `main` and `secrets` in the state file. The issue says each fact once, in this order: first, in capitals, whether the night bot needs more hard or more medium work and how many issues of each (`dashboard.NeedsWork`, #148); a headline; **Idle lanes, and why** (`dashboard.ExcessSection`, #3659, #5731): a verdict, then every subscription with a lane free and exactly why it is not working: no issue it can pick up (`dashboard.NoIssue`), with how the queue falls for it and whether a survey may fill it, or why it may not start (no runner room, near a cap, outside its hours, backing off with what its last run failed on; `dashboard.Idle`), the ones switched off in one line; **Needs a person**, only when something does (decisions, hand-overs and `bot:blocked` items, `dashboard.DecisionsSection`); **Working now**: each lane's work, every subscription as a box saying what it does or why not, with its usage (`dashboard.LanesBoxes`), and the last runs in a line (`dashboard.RunsLine`); every runner as boxes (`dashboard.BoxSlots`, the gather box with how far it has played of `GATHER_HOURS`) and the runner gate, redrawn every minute (`dashboard.RefreshRunners`), its busy jobs' table folded and explained in one comment (`dashboard.Explain`); the queue in the planner's order, with who takes each item or what it waits for ([`go/internal/waiting/`](go/internal/waiting/)); each subscription's usage, caps, models and hours, folded, with a link to [the usage issue](#the-usage-issue) (`usage_issue`) and the disk and memory; the statistics; the other bots' sections; and the full status folded. Or `/harness status`, or `harness status` in `bot/` |
 | see what it has done | the same issue's statistics (`bot/go/internal/stats/`), counted every 10 minutes by the loop (`dashboard --stats`) and kept between counts (`stats.Pulls`); `harness stats --force` in `bot/` counts now. Runs, outcomes, pull requests, lines, model hours, tokens and cost over 6 hours, 24 hours, 7 days and all time, then by day, per subscription and model; each set's card win rates over the last three patches with 1,000 games ([`go/internal/cardsets/`](go/internal/cardsets/), `cardsets.OutliersShown`); every merged pull request and who built and approved it. A rewrite without `--stats` keeps the issue's block. |
 | stop everything now | `/harness halt`; for a lock nobody can lift by comment, commit `.harness/HALT` |
 | start again | `/harness start` (and delete `.harness/HALT` if you committed it) |
@@ -1870,7 +1870,7 @@ variable `HYGIENE_REPORT_ISSUE` is `true`: which of the two is the owners' pick.
 `difficulty:hard`, `person merges`) unless the last is open, from `.github/hygiene/code.md`.
 
 **Status.** Squishy has a section in **Night bot status**: each tick `bot-status` runs it in its
-own process (`harness dashboard --companions`) to sweep and draw its lanes, queue, trees and runs,
+own process (`harness dashboard --companions`) to sweep and draw its lanes as boxes, its queue, trees and last runs,
 and the statistics add its record (`harness stats --section-only`). `/squishy status` reports on
 demand.
 
