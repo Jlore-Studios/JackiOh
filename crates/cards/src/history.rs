@@ -2352,6 +2352,29 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     ),
 ];
 
+/// R767000, R6510011: Core #26 Glowy Jelly Bean before it Buffed its picks. Frozen here, as Twinspell's: in
+/// its file the copy would move the card's code lines across the 20-line level, Simple (R5558000).
+pub(crate) fn glowy_jelly_bean_before_6510() -> CardScripts {
+    use jackioh_engine::prelude::{TargetDecl, json, json_as, set_radiant};
+    fn bean(picks: i32) -> Script {
+        Script {
+            targets: vec![TargetDecl::hand(picks, picks, json!({ "of": ["hand"] }))],
+            cry: Some(hook(move |_ctx| {
+                (0..picks)
+                    .map(|index| {
+                        set_radiant(json_as(json!({ "target": { "of": "chosen", "index": index } })))
+                    })
+                    .collect()
+            })),
+            ..Script::default()
+        }
+    }
+    CardScripts {
+        base: bean(1),
+        radiant: bean(2),
+    }
+}
+
 pub(crate) fn anti_magic_monkey_before_5700() -> CardScripts {
     use jackioh_engine::prelude::{CostAura, CostAuraWhose, CostRule, read_hook};
     let base = Script {
