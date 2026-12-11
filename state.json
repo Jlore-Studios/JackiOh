@@ -25336,7 +25336,7 @@
       "verdict_rounds": 1
     },
     "6602": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-11T19:57:15Z",
@@ -25371,10 +25371,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6602/crates/server/src/seats.rs\", \"offset\": 395, \"limit\": 70}\n- Grep: {\"pattern\": \"duos_matches_live|duos_matches_get\\\\b\", \"path\": \"/home/runner/work/_temp/work/item-6602/crates\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6602/crates/server/src/duos/store.rs\", \"offset\": 235, \"limit\": 45}\n- Grep: {\"pattern\": \"duos_matches_live|duos\\\\.matches\\\\.live|fn duos_matches_get|duos\\\\.matches\\\\.get|matches_live\", \"path\": \"/home/runner/work/_temp/work/item-6602/crates/server/src\", \"output_mode\": \"conten\u2026\n- Grep: {\"pattern\": \"fn matches_live\\\\b|fn matches_get\\\\b|macro_rules! duos_dispatch|fn matches_live_for\", \"path\": \"/home/runner/work/_temp/work/item-6602/crates/server/src/duos\", \"output_mode\": \"content\", \"\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6602/crates/server/src/duos/store.rs\", \"offset\": 560, \"limit\": 70}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6602/crates/server/src/duos/store.rs\", \"offset\": 905, \"limit\": 40}\n- Grep: {\"pattern\": \"fn call\\\\b|calls_to|call_count|statement_count|\\\\.calls\\\\(\", \"path\": \"/home/runner/work/_temp/work/item-6602/crates/server/src\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 30}\n- Grep: {\"pattern\": \"r1523000_\", \"path\": \"/home/runner/work/_temp/work/item-6602/crates/server\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6602/crates/server/src/db/fake.rs\", \"offset\": 440, \"limit\": 70}\n- Grep: {\"pattern\": \"fault|failing_on|fail_on|calls_made|\\\\.log\\\\b|trace\", \"path\": \"/home/runner/work/_temp/work/item-6602/crates/server/src/db/fake.rs\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 3\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6602/crates/server/tests/store/contract.rs\", \"offset\": 9095, \"limit\": 55}\n- Grep: {\"pattern\": \"on_call\", \"path\": \"/home/runner/work/_temp/work/item-6602/crates/server\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 20}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6602/crates/server/tests/api/seats.rs\", \"offset\": 400, \"limit\": 95}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6602/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Shape of the new read.** `duos_matches_live_full() -> StoreResult<Vec<DuosMatch>>`, a thin `duos_d\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"One new store method in two backends and one caller in crates/server, with no engine, AI or migration change. It touches about 4 files, so none of the hard rule's lines hold.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-11T19:54:21Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -25387,9 +25386,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-11T19:24:50Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48863138031",
+      "run_id": "pending:bbc8f413-1797026536",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T19:54:21Z",
+      "started_at": "2026-12-11T22:02:56Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -26589,9 +26588,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T22:02:01Z",
+    "at": "2026-12-11T22:02:56Z",
     "url": "",
-    "what": "plan #6620 on claude-1"
+    "what": "build #6602 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-11T21:42:39Z",
