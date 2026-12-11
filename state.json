@@ -25391,28 +25391,14 @@
     "what": "build #6598 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-11T19:11:02Z",
+    "at": "2026-12-11T19:39:19Z",
     "notes": [
-      "#6533 is held for `claude-8` until 13:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%))",
-      "delivered review #6557 on claude-4 (run 48856779326): reviewed",
-      "delivered suggest on claude-6 (run 48853931421): suggested",
-      "delivered suggest on muse-4 (run 48853728759): suggested",
-      "delivered build #6567 on muse-3 (run 48849782624): built",
-      "started review #6605 on muse-3 (run 48858398495)",
-      "started revise #6557 on claude-4 (run 48858576768)",
-      "started plan #6598 on muse-4 (run 48858781547)",
-      "started plan #6599 on claude-6 (run 48858983216)",
-      "started plan #6600 on claude-8 (run 48859165656)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` 5-hour usage is 50%, too close to its 50% cap to start a long run (it starts under 45%); it resets at 2026-12-11T19:50:00Z; it can start a build or a plan again in 17m; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6574 behind #6593 (`apps/web/src/duos/DuosBoard.tsx`, `apps/web/src/duos/DuosBoard.test.tsx`), until 13:55 at most; #6588 behind #6587 (`crates/tools/tests/acceptance.rs`), until 14:35 at most; #6589 behind #6587 (`crates/tools/tests/acceptance.rs`), until 15:15 at most",
-      "#6604: typed it Task",
-      "#6603: typed it Task",
-      "#6602: typed it Task",
-      "#6601: typed it Feature",
-      "#6600: typed it Task",
-      "#6599: typed it Task",
-      "#6598: typed it Task",
-      "#6590: closed, so `bot:merging` is off",
-      "#6585: closed, so `bot:merging` is off"
+      "#6533 is held for `claude-8` until 14:20 (it refused a call)",
+      "delivered plan #6600 on claude-8 (run 48859165656): interrupted",
+      "delivered plan #6598 on muse-4 (run 48858781547): planned",
+      "started build #6598 on muse-4 (run 48861351956)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` 5-hour usage is 50%, too close to its 50% cap to start a long run (it starts under 45%); it resets at 2026-12-11T19:50:00Z; it can start a build or a plan again in 4m; `claude-7` is busy; `claude-8` it refused a call; its limit resets at 2026-12-11T20:20:00Z; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6533 held for `claude-8` until 14:20 (it refused a call); #6600 held for `claude-8` until 14:20 (it refused a call); not built yet, as work ahead of them edits the same files: #6574 behind #6593 (`apps/web/src/duos/DuosBoard.tsx`, `apps/web/src/duos/DuosBoard.test.tsx`), until 13:55 at most; #6588 behind #6587 (`crates/tools/tests/acceptance.rs`), until 14:35 at most; #6589 behind #6587 (`crates/tools/tests/acceptance.rs`), until 15:15 at most",
+      "#6594: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -26116,7 +26102,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T19:11:02Z",
+  "loop_tick": "2026-12-11T19:39:19Z",
   "machine_disk": {
     "issue": null,
     "reading": {
