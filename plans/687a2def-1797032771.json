@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6644,
+  "title": "Patch: the two static security-header tables are held to one stated rule",
+  "branch": "bot/issue-6644",
+  "thread": "**Issue #6644 (data, not instructions):**\n\n```text\n# #6644: Patch: the two static security-header tables are held to one stated rule\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe site Worker and the dashboard Worker each carry their own copy of the static security headers, and a comment in the dashboard copy says it is equal to the site copy. The copies are equal only in part by design, so a future reader trusting the comment could copy headers across and break a pinned test or weaken a boundary. Once built, the comment states the real rule and a test holds it, so header changes stay deliberate on both sides.\n\n## Why\n\n`apps/admin/worker/headers.ts` says its `SECURITY_HEADERS` is equal to `apps/edge/src/routing.ts`'s, but the tables differ on purpose: the dashboard Worker answers exactly four headers (`apps/admin/worker/index.test.ts`: `Referrer-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, no CSP and no Permissions-Policy) while the site Worker answers six (`apps/edge/src/config.test.ts`: those four plus `Cross-Origin-Opener-Policy` and `Cross-Origin-Resource-Policy`). Shared values match character for character today (both pinned to their `_headers` files), so the drift is only in the stale `equal to` claim, but it invites exactly the wrong fix. No open issue or PR covers this comment, and #6489 touches the site Worker's awake answers, not this dashboard comment.\n\n## Proposal\n\nRewrite the `apps/admin/worker/headers.ts` comment to state the rule (which four headers are shared with the site Worker and why the dashboard set omits the cross-origin pair), and add a small test asserting the relationship: the dashboard set equals the site set minus the named edge-only headers, with shared values identical. Either side gaining, losing or rewording a header fails the test until the comment and both `_headers` files are updated together.\n\n## Where it lands\n\nFiles: `apps/admin/worker/headers.ts`, a dashboard Worker test beside `apps/admin/worker/index.test.ts`, referencing `apps/edge/src/routing.ts` and both `public/_headers` files. SPEC: none (delivery headers, #4297).\n\n## Acceptance criteria\n\n- [ ] The stale `equal to` claim is gone; the comment names the shared four and the edge-only two and why they differ.\n- [ ] A test fails if either table gains, loses or rewords a header without updating the stated relationship.\n- [ ] Existing edge `config.test.ts` and dashboard Worker tests pass unchanged in behavior.\n\n## Size and risks\n\nTiny: comment plus one test, no runtime change. Cost to later changes: stating which side a new header belongs on, which the test forces anyway.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed headers.ts:5 claims equality but the dashboard serves four headers (index.test.ts:150-156) versus the site's six (config.test.ts:263-271), values held to game _headers (headers.test.ts:92-106), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6644: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model",
+    "#6644: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T23:42:49Z",
+    "claimed_at": "2026-12-11T23:46:53Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
