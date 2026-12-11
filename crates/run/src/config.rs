@@ -369,7 +369,6 @@ pub const ASSAULT_FEWER_OPENING: i32 = 1;
 pub const ASSAULT_FEWER_OPENING_LEVELS: u8 = 3;
 /// IA2: the deck's size before Bigger Dataset; a strawman.
 pub const ASSAULT_DECK_SIZE: i32 = DECK_SIZE;
-/// IA2: the rarities a deck's slots count, Common to Mythic.
 pub const ASSAULT_RARITIES: usize = 5;
 /// IA2: level 1's deck as Common, Rare, Epic, Legendary and Mythic slots; a strawman.
 pub const ASSAULT_START_SLOTS: [i32; ASSAULT_RARITIES] = [19, 6, 0, 0, 0];
