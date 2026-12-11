@@ -70,8 +70,14 @@ exclude_re = [
   # The plain build's stand-ins for the testkit's overrides (crates/engine/src/catalog.rs,
   # scripts.rs), each one `None` or `false`: under the testkit, which every test runs with, they are
   # compiled out, so no test can see them. Their testkit twins share their names and only reach the
-  # harness (above), catalog.rs's `stand_in` (#3836) handing its id to testkit/stand_in.rs.
-  'replace (test_override|shipped_override|previewed|override_map|stand_in) -> ',
+  # harness (above).
+  'replace (test_override|shipped_override|previewed|override_map) -> ',
+  # crates/engine (#3836): catalog.rs's `stand_in` twins, one per cfg gate (testkit on and off): under
+  # the testkit, which every test runs with, the plain one is compiled out, so no test can see it, and
+  # the testkit twin hands its id to testkit/stand_in.rs (the harness, above). Pinned to `catalog.rs`
+  # so scorer.rs's `stand_in` (R222's hidden-card constructor) stays in the run: it is unviable today
+  # (`CardDef` has no `Default`), but excluding it would hide a real mutant if one ever gained it.
+  'catalog\.rs:.*replace stand_in -> ',
   # crates/engine (#3836): IdHasher::finish's xor-shifts, splitmix64's finaliser: each of its three stages
   # is `x ^ (x >> k)`, the first two then multiplied. One stage weakened (its `^` as `|` or `&`, its `>>`
   # as `<<`) leaves the others to mix: a thousand catalog-shaped ids still fill 626 to 654 of 1024 buckets
@@ -79,14 +85,15 @@ exclude_re = [
   # first and last stages' `&` and the last's `|`, which thin it, fail catalog.rs's spread test). A map
   # orders by insertion whatever its hasher, so only speed could tell the rest apart.
   'replace (\^ with (\||&)|>> with <<) in <impl std::hash::Hasher for IdHasher>::finish',
-  # crates/engine (#3514): Burn and Toxic's tick (R3540001), tick_at_turn_start's four `> 0`. A count is
-  # never below 0 (`burn_on`, `toxic_on` and `counter_on` floor it there), so `>= 0` lets every acting Unit
-  # into the targets and runs both hits at a count of 0. A hit of 0 is no damage instance (deal_damage
-  # returns before step 1, R63) and Burn's drop from 0 is to 0, a change `set_counter` neither stores nor
-  # reports; and a Unit that carried neither count at the read gains none inside the tick: its hits have no
-  # source for a rider or a conversion (R3540002, R3540003), no state check runs (R59), and a replacement's
-  # follow-up waits as work.
-  'afflictions\.rs:.*replace > with >= in tick_at_turn_start',
+  # crates/engine (#3514): Burn and Toxic's ticks (R3540001, R4154000), the four `> 0` in
+  # `tick_at_turn_start` (`toxic > 0`), `tick_burn_at_turn_end` (`burn > 0`) and `carrying` (the two pile
+  # filters). A count is never below 0 (`burn_on`, `toxic_on` and `counter_on` floor it there), so `>= 0`
+  # lets every acting Unit into the targets and runs both hits at a count of 0. A hit of 0 is no damage
+  # instance (deal_damage returns before step 1, R63) and Burn's drop from 0 is to 0, a change
+  # `set_counter` neither stores nor reports; and a Unit that carried neither count at the read gains none
+  # inside the tick: its hits have no source for a rider or a conversion (R3540002, R3540003), no state
+  # check runs (R59), and a replacement's follow-up waits as work.
+  'afflictions\.rs:.*replace > with >= in (tick_at_turn_start|tick_burn_at_turn_end|carrying)',
   # crates/run (#3513): a boss card's slot is the last, Anything, and `run_check_setup` only asks
   # whether a card's slot is at or above each rank, so any index at or past the last fits the same
   # slots (`len - 1`, `len + 1` and `len / 1` alike).
@@ -292,10 +299,6 @@ exclude_re = [
   # stats and keywords are catalog data, so both faces are `Script::default()`, which is exactly what
   # `CardScripts`'s derived Default builds.
   'training_grounds/(c001_spikey_steven|c004_boulder_fist_ogre|c006_chosen_by_the_sun|c007_chosen_by_the_moon|c008_clobberer)\.rs:.*replace script -> CardScripts with Default::default\(\)',
-  # crates/cards (#3517): TG #5 Midlane Menace's lane `-1` stands in only when `slot_of` finds no field zone, and
-  # then `in_units_row_or_standing`, which reads the same card's zone, is false too, so the `&&` decides
-  # "not in midlane" whatever lane the sentinel is (`1` included, midlane on a board of one or two lanes).
-  'training_grounds/c005_midlane_menace\.rs:.*delete - in cry',
   # crates/cards (#3517): Core #8 Mr. Vanilla is vanilla, Core #11 Tempo Timmy, Core #20 Pointmaster, Core #25 4-mana
   # 7/7 and M+ #8 Arch Mage keywords only (spec §8.1 rows 8, 11 and 20, §8.2 row 25, §8.9 row 8): their stats and
   # keywords are catalog data, so both faces are `Script::default()`, which is exactly what `CardScripts`'s derived
@@ -322,10 +325,6 @@ exclude_re = [
   # version's own place in the list, so a key held from an earlier place never equals a later one: `<=` replaces
   # exactly when `<` does.
   'c033_true_conservative\.rs:.*replace < with <= in strongest',
-  # crates/cards (#3517): S+ #25 Snom Bunny's Death at a Lucky of 0: `Rng::lucky(0, roll, keep)` makes its one roll
-  # and no other (its loop runs `x.max(0)` times), the very `rng.int(n)` the other branch draws, from the same
-  # cursor. Pinned to the `lucky > 0` column (34): the cost comparison's `>` (column 46) is held by a test.
-  'c025_snom_bunny\.rs:\d+:34: replace > with >= in snom_bunny',
   # crates/run (#4038): `tier_row`'s extra opening cards, `if opening > 0 { opening } else { 0 }`: at 0 both arms are
   # 0, so `>=` gives every row the same. Pinned to that `>` (column 41); `draw_every`'s `>` (35) is held by a test.
   'crates/run/src/config\.rs:\d+:41: replace > with >= in tier_row',

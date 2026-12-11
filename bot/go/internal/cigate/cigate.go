@@ -13,7 +13,7 @@
 // requests': a ready one's, then a draft's, each the oldest first. Past the budget, each rung may
 // always start one run of more than `SmallJobs` when none of its own goes, and pull requests hold
 // `PullJobs` of their own, so the pull requests that feed the merge queue never stop. A run of `SmallJobs` or fewer never waits, and a small run goes past a large
-// one that does not fit.
+// one that does not fit. A run going holds the jobs it has left (`Remaining`), not its whole size.
 //
 // A run that has waited `MaxWaitRelease` or `MaxWaitPull` goes first of its rung, and one that does
 // not fit then holds its rung's later runs back until it does, so a large run never starves behind
@@ -82,8 +82,11 @@ var Budget = 45
 var ReleaseJobs = 2 * SuperJobs
 
 // PullJobs is how many jobs pull requests' runs may hold whatever the others hold (past it, as in
-// every rung, one run of more than `SmallJobs` starts when none of the rung's goes).
-var PullJobs = 24
+// every rung, one run of more than `SmallJobs` starts when none of the rung's goes): two full runs
+// of the sizes ci.yml now writes (30 to 35, #148). At 24 no second full run ever fit, so with the
+// merge queue building one pull request's run went at a time: on 2026-12-10 19 waited, the oldest
+// 4h 17m, with 26 of the 60 hosted runners busy, and the night bot's work stood idle behind them.
+var PullJobs = 60
 
 // SmallJobs: a run of this many jobs or fewer never waits (a pull request that changes only the
 // docs or the bot's files holds two to six, #6038).
@@ -303,9 +306,48 @@ func Count(runs []*pyjson.Object, jobs func(*pyjson.Object) ([]*pyjson.Object, b
 			going.Dead = append(going.Dead, run)
 			continue
 		}
-		going.add(run, size(run))
+		held := size(run)
+		if pyjson.Equal(run.Get("status"), "in_progress") {
+			if found, read := jobs(run); read {
+				held = Remaining(held, found)
+			}
+		}
+		going.add(run, held)
 	}
 	return going
+}
+
+// Remaining is what a run going of `size` jobs still holds (#148): its size less the jobs past its
+// `gate` job that have finished, at least one. A run's jobs go in stages and each frees its runner
+// when it ends, so a run near its end holds a few runners, not its whole count: on 2026-12-10 the
+// gate counted 70 jobs with 19 of CI's running. A job that started before the gate (`changes`), a
+// skipped one, and a run whose gate has not started hold their whole size, so the count never falls
+// below what the run can still ask for.
+func Remaining(size int, jobs []*pyjson.Object) int {
+	var gate *pyjson.Object
+	for _, job := range jobs {
+		if strings.HasPrefix(py.OrStr(job.Get("name"), ""), GatePrefix) {
+			gate = job
+			break
+		}
+	}
+	if gate == nil {
+		return size
+	}
+	opened := clock.ParseISOValue(gate.Get("started_at"))
+	if opened.IsZero() {
+		return size
+	}
+	done := 0
+	for _, job := range jobs {
+		if job == gate || !pyjson.Equal(job.Get("status"), "completed") || pyjson.Equal(job.Get("conclusion"), "skipped") {
+			continue
+		}
+		if started := clock.ParseISOValue(job.Get("started_at")); !started.IsZero() && !started.Before(opened) {
+			done++
+		}
+	}
+	return max(size-done, 1)
 }
 
 func jobsOf(ctx *hctx.Context, run *pyjson.Object) ([]*pyjson.Object, bool) {

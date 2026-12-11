@@ -72,6 +72,40 @@ async fn long_fields_are_cut_and_a_huge_body_is_refused() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_report_is_measured_in_bytes_at_the_cap() {
+    let app = test_app().await;
+    let logs = record_logs();
+    let with_stack = |stack: &str| {
+        let mut body = report();
+        body["stack"] = json!(stack);
+        body
+    };
+    let room = CLIENT_ERROR_BODY_MAX_BYTES - with_stack("").to_string().len();
+
+    let ascii = with_stack(&"s".repeat(room));
+    assert_eq!(ascii.to_string().len(), CLIENT_ERROR_BODY_MAX_BYTES);
+    let (status, _, _) = send(&app, json_request("POST", PATH, &ascii, None, Some(&ip(1)))).await;
+    assert_eq!(status, 200, "ASCII report at exactly the cap");
+    let over = with_stack(&"s".repeat(room + 1));
+    let (status, _, _) = send(&app, json_request("POST", PATH, &over, None, Some(&ip(2)))).await;
+    assert_eq!(status, 400, "ASCII report one byte over");
+    assert_eq!(logs.named("client.error").len(), 1);
+
+    // `é` is two bytes: `room` is even or odd, so one `s` takes the odd byte.
+    let pad = format!("{}{}", "é".repeat(room / 2), "s".repeat(room % 2));
+    let multibyte = with_stack(&pad);
+    assert_eq!(multibyte.to_string().len(), CLIENT_ERROR_BODY_MAX_BYTES);
+    assert!(multibyte.to_string().chars().count() < CLIENT_ERROR_BODY_MAX_BYTES);
+    let (status, _, _) = send(&app, json_request("POST", PATH, &multibyte, None, Some(&ip(3)))).await;
+    assert_eq!(status, 200, "multibyte report at exactly the cap");
+    let over = with_stack(&format!("{pad}é"));
+    assert_eq!(over.to_string().len(), CLIENT_ERROR_BODY_MAX_BYTES + 2);
+    let (status, _, _) = send(&app, json_request("POST", PATH, &over, None, Some(&ip(4)))).await;
+    assert_eq!(status, 400, "multibyte report two bytes over");
+    assert_eq!(logs.named("client.error").len(), 2, "only the two at the cap raised the alert");
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_bad_trigger_or_a_missing_message_or_stack_is_400() {
     let app = test_app().await;
     let logs = record_logs();

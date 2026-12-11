@@ -111,8 +111,10 @@ func Render(ctx *hctx.Context, extra []string /* = () */, statistics string /* =
 		view.Explained
 	updated := Local(ctx, ctx.Now()).Format("2006-01-02 15:04 MST")
 	// The first line says how fresh the issue is; then how far the training lanes have played.
-	lines := []string{"**Last updated at " + updated + "**", "", Progress(ctx, view.Found), "",
-		"# 🤖 " + Title, ""}
+	lines := []string{"**Last updated at " + updated + "**", ""}
+	// Then, in capitals, whether the night bot wants more hard or medium work (#148).
+	lines = append(lines, NeedsWork(ctx, state, explained, extra)...)
+	lines = append(lines, Progress(ctx, view.Found), "", "# 🤖 "+Title, "")
 	if halted != "" {
 		lines = append(lines, "> [!WARNING]", "> 🛑 **Halted**: "+halted+". Nothing starts until it is lifted.",
 			"")

@@ -736,7 +736,7 @@ pub const CLIENT_ERROR_MESSAGE_MAX_CHARS: usize = 300;
 pub const CLIENT_ERROR_STACK_MAX_CHARS: usize = 2000;
 /// The longest route or catalog version a client report keeps.
 pub const CLIENT_ERROR_FIELD_MAX_CHARS: usize = 64;
-/// The largest client report body, in bytes, refused before it is counted.
+/// The largest client report body, in bytes of its compact JSON (`parsed_body_bytes`), refused before it is counted.
 pub const CLIENT_ERROR_BODY_MAX_BYTES: usize = 8192;
 /// How many client reports one address may send in `CLIENT_ERROR_WINDOW_MS`.
 pub const CLIENT_ERROR_REPORTS_PER_ADDRESS: usize = 10;
@@ -968,7 +968,7 @@ pub const PLAYER_STATS_CACHE_TTL_SECONDS: i64 = 60;
 pub const PLAYER_STATS_PAGE_LIMIT: usize = 50;
 
 /// The most text one account's stored player statistics JSON may come to, in bytes, bounding the request
-/// body (R1142000: 771 entries came to 67,445 bytes).
+/// body, measured as `parsed_body_bytes` (R1142000: 771 entries came to 67,445 bytes).
 pub const PLAYER_STATS_BYTES_MAX: usize = 131_072;
 
 // ---- Play telemetry (SPEC §9.11, R1442): human pacing, for the ladder bots ----
@@ -1322,6 +1322,24 @@ pub const NEWS_POSTS_PAGE: i64 = 100;
 pub const NEWS_POST_TITLE_MAX_CHARS: usize = 80;
 /// §14.13, R3074003: the most characters a post's summary holds. Exported.
 pub const NEWS_POST_SUMMARY_MAX_CHARS: usize = 400;
+
+// ---- The dashboard's figures by day (§14.10, R6026000; issue #6026, `admin::daily`) ----
+
+/// R6026000: how often the server rebuilds the open days' rows while awake; it builds them at boot too.
+pub const ADMIN_DAILY_BUILD_INTERVAL_SECONDS: i64 = 3600;
+/// R6026000: the UTC days each build rebuilds, today and the ones before it; an older row is final.
+pub const ADMIN_DAILY_OPEN_DAYS: i64 = 2;
+/// R6026000: the most days `GET /api/admin/stats/daily` answers (its default), and how far back a rebuild
+/// reaches, today included.
+pub const ADMIN_DAILY_DAYS_MAX: i64 = 90;
+/// R6026000: the ranges the Statistics tab offers, in days, the last `ADMIN_DAILY_DAYS_MAX`. Exported.
+pub const ADMIN_DAILY_RANGES_DAYS: [i64; 3] = [7, 30, ADMIN_DAILY_DAYS_MAX];
+/// R6026000: each cohort a day follows: the accounts created this many days before it, and how many played.
+pub const ADMIN_DAILY_COHORT_DAYS: [i64; 3] = [1, 7, 30];
+/// R6026000: the percentile each time figure's middle is, by nearest rank.
+pub const ADMIN_DAILY_MEDIAN_PERCENT: i64 = 50;
+/// R6026000: the percentile each time figure's high end is, by nearest rank.
+pub const ADMIN_DAILY_HIGH_PERCENT: i64 = 90;
 
 // ---- The match actor's speed ----
 // `tests/actor/perf.rs`, daily: bot-against-bot matches on the in-memory store. No R-row; never exported.

@@ -87,7 +87,7 @@ use crate::api::collection::caller_profile;
 use crate::api::dev::{dev_caller, is_dev};
 use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, Req, bad_request, lock, now_ms, ok_of, open_route_profile,
-    query_trimmed, to_json, whole_number,
+    parsed_body_bytes, query_trimmed, to_json, whole_number,
 };
 use crate::app::App;
 use crate::config::{
@@ -3583,13 +3583,9 @@ fn account_copy(stats: &Map<String, Value>, defs: &CardDefs) -> IndexMap<String,
     copy
 }
 
-fn stringified_length(body: &Value) -> usize {
-    body.to_string().encode_utf16().count()
-}
-
 pub async fn put_player(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
-    if stringified_length(&req.body) > PLAYER_STATS_BYTES_MAX {
+    if parsed_body_bytes(&req.body) > PLAYER_STATS_BYTES_MAX {
         return Err(bad_request(format!(
             "player stats exceeds maximum payload size of {PLAYER_STATS_BYTES_MAX} bytes"
         )));

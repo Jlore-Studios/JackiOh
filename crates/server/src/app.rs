@@ -423,6 +423,18 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::admin::get_live),
     ),
+    (
+        "GET",
+        "/api/admin/stats/daily",
+        AuthLevel::Active,
+        h!(api::admin::get_daily),
+    ),
+    (
+        "POST",
+        "/api/admin/stats/daily/rebuild",
+        AuthLevel::Active,
+        h!(api::admin::post_rebuild_daily),
+    ),
     ("GET", "/api/news", AuthLevel::Active, h!(api::news::get_news)),
     (
         "POST",
@@ -1469,6 +1481,11 @@ fn spawn_loops(app: &Arc<App>) -> Vec<(&'static str, JoinHandle<()>)> {
         (
             "daily.sweeper",
             loops::spawn_supervised("daily.sweeper", app.clone(), crate::daily::notify::run_sweeper),
+        ),
+        // R6026000: the dashboard's figures by day, at once (a boot finishes yesterday's), then hourly.
+        (
+            "admin.daily",
+            loops::spawn_supervised("admin.daily", app.clone(), crate::admin::daily::run_builds),
         ),
     ];
     // Keeps the pool's warm connections open while the server is quiet.

@@ -108,9 +108,10 @@ def pass2_entry(
     return entry
 
 
-def pass2_line(forced, tier, *entries, **fields):
-    """A pass-2 line (`sweep --pass2`'s): the card forced, and every at-risk card the AI was dealt."""
-    line = {"forced": forced, "tier": tier, "games": 24, "cards": list(entries), "suspects": []}
+def pass2_line(forced, tier, *entries, suspects=(), **fields):
+    """A pass-2 line (`sweep --pass2`'s): the card forced, every at-risk card the AI was dealt, and the
+    suspect games (`suspects`, one dict per suspect with `defId`, `seed`, `forced`, `errors`, `timeouts`)."""
+    line = {"forced": forced, "tier": tier, "games": 24, "cards": list(entries), "suspects": list(suspects)}
     line.update(fields)
     return line
 
@@ -141,6 +142,16 @@ def flagged_sweep(tmp_path):
             "core-011",
             "hard",
             pass2_entry("core-011", face="radiant", errors=1),
+            pass2_entry("gone-001", games=6),
+            suspects=[
+                {
+                    "defId": "gone-001",
+                    "seed": "sweep2:hard:core-011:radiant:7",
+                    "forced": "core-011",
+                    "errors": 1,
+                    "timeouts": 0,
+                }
+            ],
             firstFailure={
                 "seed": "sweep2:hard:core-011:radiant:7",
                 "error": {"seat": "p1", "message": "controller ai threw: canned boom"},
@@ -244,7 +255,7 @@ def test_the_sweep_notebook_runs_on_a_sweep_with_flags(monkeypatch, flagged_swee
 
     # Pass 2, the pass that bans: each state under its own heading, a ban apart from a cleared-but-watched card.
     assert "6 pass-2 rows: 4 at-risk cards at 2 tiers, 144 games dealt, 3 banned, 1 watched, 1 cleared, 1 unswept" in text
-    assert "1 more row(s) hold cards dealt only as at-risk filler" in text
+    assert "2 more row(s) hold cards dealt only as at-risk filler" in text
     headings = [
         "Banned (pass 2's own numbers raise a ban flag): 3",
         "Cleared of a ban but still watched (pass 2 raises only half-strength flags): 1",
@@ -260,6 +271,13 @@ def test_the_sweep_notebook_runs_on_a_sweep_with_flags(monkeypatch, flagged_swee
     assert "  Speciesist (hard):" in cleared
     # Five slow decisions the re-timer cleared: shown beside the 0 counted, and the card stays cleared.
     assert "0 timeouts (5 raw)" in cleared
+
+    # The suspects: one printed line per suspect game, naming the seed the report's suspect line names.
+    assert "1 suspect game(s)" in text
+    assert (
+        "  gone-001 (hard, Radiant): 1 error(s), 0 timeout(s) in sweep2:hard:core-011:radiant:7 "
+        "(forced Tempo Timmy)" in text
+    )
 
 
 def test_the_win_rates_notebook_says_what_it_cannot_compare_with_one_patch_and_no_live_games(monkeypatch):
@@ -308,6 +326,7 @@ def test_the_sweep_notebook_runs_on_an_empty_sweep_and_a_repository_with_no_prom
     text = "".join(output.text for output in outputs if output.output_type == "stream")
     assert "0 lines: 0 cards" in text and "1 generations, 0 to 0" in text
     assert "No pass-2 line in these sweep files" in text
+    assert "No suspect game in these sweep files" in text
 
 
 def test_the_sweep_notebook_shows_the_pass_2_table_on_the_committed_fixture(monkeypatch):
@@ -317,6 +336,8 @@ def test_the_sweep_notebook_shows_the_pass_2_table_on_the_committed_fixture(monk
     assert "4 pass-2 rows: 1 at-risk cards at 2 tiers" in streams(executed)
     # The fixture's Radiant core-001 at hard was slow eight times and cleared by the re-timer every time.
     assert "0 timeouts (8 raw)" in streams(executed)
+    # The fixture's pass-2 lines carry no suspects, so the notebook says so.
+    assert "No suspect game in these sweep files" in streams(executed)
 
 
 PLAYS_PER_TURN = """

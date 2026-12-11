@@ -535,3 +535,67 @@ mod a_mineral_launcher_is_kept_for_its_use_r6340000 {
         assert!(uses, "{keys:?}");
     }
 }
+
+/// R6420000: the beam keeps a Starpiece Assembler's line (S++ #1, #2) until its use is tried.
+mod a_starpiece_assembler_is_kept_for_its_use_r6420000 {
+    use super::*;
+
+    const MK3: &str = "stinkyscapeplusplus-001";
+    const MK4: &str = "stinkyscapeplusplus-002";
+    /// (1) 1/1: most (1) pieces kill it, and placed on the field its Cry does not fire.
+    const GARY: &str = "core-004";
+
+    /// A one-line beam's lines at 4 crystals against a 1/1, and whether one plays the Assembler `def` on
+    /// the face `radiant` and then uses it. The seat has no unit of its own to kill the 1/1 first and leave
+    /// the Activate no target.
+    fn plays_and_uses(def: &str, radiant: bool) -> (bool, Vec<Vec<String>>) {
+        register_cards();
+        let s = scenario(json!({
+            "seed": "r6420000", "active": AI, "turn": 9,
+            "p1": { "hand": [{ "def": def, "radiant": radiant }, MENACE, VANILLA], "mana": 4, "library": DECK },
+            "p2": { "hand": ["core-011"], "library": DECK, "field": [GARY] },
+        }));
+        let played = s.card(def).id.clone();
+        assert_eq!(s.card(def).radiant, radiant);
+        let narrow = SearchBudget {
+            beam_width: 1,
+            ..AI_BUDGET
+        };
+        let lines = beam_search(
+            s.state(),
+            AI,
+            &create_node_counter(AI_BUDGET.nodes, None),
+            narrow,
+            Prices::NONE,
+        );
+        let uses = lines.iter().any(|line| {
+            matches!(line.actions.first(), Some(ActionBody::Play { instance_id, .. }) if *instance_id == played)
+                && line.actions.iter().skip(1).any(
+                    |action| matches!(action, ActionBody::Activate { instance_id, .. } if *instance_id == played),
+                )
+        });
+        let keys = lines
+            .iter()
+            .map(|line| line.actions.iter().map(action_key).collect::<Vec<_>>())
+            .collect();
+        (uses, keys)
+    }
+
+    #[test]
+    fn r6420000_a_beam_one_line_wide_plays_a_starpiece_assembler_mk3_and_uses_it() {
+        let (uses, keys) = plays_and_uses(MK3, false);
+        assert!(uses, "{keys:?}");
+    }
+
+    #[test]
+    fn r6420000_a_beam_one_line_wide_plays_a_radiant_starpiece_assembler_mk3_and_uses_it() {
+        let (uses, keys) = plays_and_uses(MK3, true);
+        assert!(uses, "{keys:?}");
+    }
+
+    #[test]
+    fn r6420000_a_beam_one_line_wide_plays_a_starpiece_assembler_mk4_and_uses_it() {
+        let (uses, keys) = plays_and_uses(MK4, false);
+        assert!(uses, "{keys:?}");
+    }
+}

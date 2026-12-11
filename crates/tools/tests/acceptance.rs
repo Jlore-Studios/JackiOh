@@ -149,6 +149,68 @@ fn v2_the_reader_sees_through_tables_and_inline_tables() {
     assert_eq!(names, ["serde", "rand", "regex", "libc"]);
 }
 
+fn takes_workspace_lints(manifest: &str) -> bool {
+    let mut in_lints = false;
+    for raw in manifest.lines() {
+        let line = raw.split('#').next().unwrap_or("").trim();
+        if line.starts_with('[') {
+            in_lints = line == "[lints]";
+            continue;
+        }
+        if in_lints
+            && let Some((key, value)) = line.split_once('=')
+            && key.trim() == "workspace"
+            && value.trim() == "true"
+        {
+            return true;
+        }
+    }
+    false
+}
+
+#[test]
+fn every_crate_takes_the_workspace_lints() {
+    let metadata = metadata();
+    let root = repo();
+    let packages = workspace_packages(&metadata);
+    assert!(!packages.is_empty(), "cargo metadata listed no workspace package");
+    let missing: Vec<String> = packages
+        .iter()
+        .map(|package| format!("{}/Cargo.toml", package.dir))
+        .filter(|path| {
+            let manifest =
+                fs::read_to_string(root.join(path)).unwrap_or_else(|error| panic!("{path}: {error}"));
+            !takes_workspace_lints(&manifest)
+        })
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "these manifests lack `[lints]` with `workspace = true`, so the workspace's ban on suppressions without a reason (CLAUDE.md rule 15) does not reach them: {missing:?}"
+    );
+}
+
+#[test]
+fn every_crate_takes_the_workspace_lints_reader_names_only_the_bare_lints_table_opt_in() {
+    let table = "[package]\nname = \"x\"\n\n[lints]\nworkspace = true # shared\n";
+    assert!(takes_workspace_lints(table));
+    assert!(takes_workspace_lints(
+        "[lints]\nworkspace=true\n\n[dependencies]\n"
+    ));
+    assert!(!takes_workspace_lints("[package]\nname = \"x\"\n"));
+    assert!(!takes_workspace_lints(
+        "[package]\n\n[lints]\nworkspace = false\n"
+    ));
+    assert!(!takes_workspace_lints("[package]\nworkspace = true\n"));
+    assert!(!takes_workspace_lints(
+        "[dependencies]\nserde = { workspace = true }\nworkspace = true\n"
+    ));
+    assert!(!takes_workspace_lints("[lints.clippy]\nworkspace = true\n"));
+    assert!(!takes_workspace_lints(
+        "[lints]\nworkspace = true\n".replace("true", "\"true\"").as_str()
+    ));
+    assert!(!takes_workspace_lints("[lints]\n[package]\nworkspace = true\n"));
+}
+
 const PURITY_FIXTURE: &str = include_str!("fixtures/purity.rs");
 
 fn banned_paths(toml: &str) -> Vec<String> {
@@ -1549,6 +1611,40 @@ fn config_every_engine_constant_is_read_where_its_rule_is_played() {
     assert!(
         unread.is_empty(),
         "constants in crates/engine/src/config.rs that no code reads (BUILD §2, #1640): read each where its rule is played, or assert there at compile time the one value that code plays: {unread:?}"
+    );
+}
+
+#[test]
+fn config_every_run_constant_is_read_where_its_rule_is_played() {
+    let root = repo();
+    let config = fs::read_to_string(root.join("crates/run/src/config.rs")).expect("the run's config.rs");
+    let mut files = Vec::new();
+    for entry in fs::read_dir(root.join("crates"))
+        .expect("crates/ lists")
+        .flatten()
+    {
+        rust_sources(&entry.path().join("src"), &mut files);
+        files.push(entry.path().join("build.rs"));
+    }
+    let readers: Vec<String> = files
+        .iter()
+        .filter(|file| !file.ends_with("crates/run/src/config.rs"))
+        .filter_map(|file| fs::read_to_string(file).ok())
+        .collect();
+    assert!(
+        readers.len() > 500,
+        "only {} files read under crates/",
+        readers.len()
+    );
+    assert!(
+        config_constants(&config).len() > 40,
+        "only {} constants found in crates/run/src/config.rs",
+        config_constants(&config).len()
+    );
+    let unread = unread_constants(&config, &readers);
+    assert!(
+        unread.is_empty(),
+        "constants in crates/run/src/config.rs that no code reads (BUILD §2, #1640): read each where its rule is played, or assert there at compile time the one value that code plays: {unread:?}"
     );
 }
 

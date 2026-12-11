@@ -514,6 +514,38 @@ describe("B63 the portal", () => {
     expect(ended).not.toBe(playing);
   });
 
+  describe("R6428000 the teammate's disconnect line", () => {
+    const board = (teammate: { connected: boolean; aiPlaying: boolean; graceMs?: number | null } | null): Board =>
+      renderDuosBoard({}, { teammate });
+    const strip = (): HTMLElement => screen.getByTestId(ID.teammateStrip);
+    const grace = (): HTMLElement | null => screen.queryByTestId("duos-teammate-grace");
+
+    it("R6428000 a disconnected teammate with grace left reads the countdown", () => {
+      board({ connected: false, aiPlaying: false, graceMs: 42_000 });
+      expect(grace()).toHaveTextContent("Disconnected: the AI plays for them in 42s");
+      expect(grace()).toHaveAttribute("data-ms", "42000");
+      expect(grace()).toHaveAttribute("role", "timer");
+    });
+
+    it("R6428000 the AI playing reads its own line, with no countdown", () => {
+      board({ connected: false, aiPlaying: true, graceMs: 12_000 });
+      expect(strip()).toHaveTextContent("Disconnected: the AI is playing for them");
+      expect(grace()).toBeNull();
+    });
+
+    it("R6428000 a connected teammate shows no countdown and no Disconnected", () => {
+      board({ connected: true, aiPlaying: false, graceMs: 42_000 });
+      expect(grace()).toBeNull();
+      expect(strip()).not.toHaveTextContent("Disconnected");
+    });
+
+    it.each([null, 0, undefined])("R6428000 a disconnected teammate with grace %s reads the bare Disconnected", (graceMs) => {
+      board({ connected: false, aiPlaying: false, graceMs });
+      expect(grace()).toBeNull();
+      expect(strip()).toHaveTextContent(/Disconnected$/);
+    });
+  });
+
   it("B63 \"Waiting for your teammate\" shows after the seat has ended", () => {
     renderDuosBoard({ view: duosView({ ended: [true, false] }) });
     expect(document.body).toHaveTextContent(/waiting for your teammate/i);
