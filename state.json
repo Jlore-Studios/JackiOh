@@ -16414,6 +16414,13 @@
     "6441": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T00:57:41Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Test-only addition inside crates/ai/src/observe.rs, no engine rules, AI decision or search change, one file, no cross-crate contract."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
