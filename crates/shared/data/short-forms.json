@@ -243,18 +243,18 @@
     },
     "stinkyscape-023": {
       "base": {
-        "en": "Stack, Brittle 3\nAura: Units have Can't Defend and +{attack} Attack.\nWhen your opponent summons a Unit, a random Unit of yours attacks it."
+        "en": "Stack, Brittle 3\nDormant for {dormant|turn|turns}.\nAura: Units have Can't Defend and +{attack} Attack.\nYour random Unit attacks each Unit they summon."
       },
       "radiant": {
-        "en": "Stack, Brittle 3\nAura: Units have Can't Defend and +{attack} Attack; yours First Strike.\nYour random Unit attacks each Unit they summon."
+        "en": "Stack\nAura: Units have Can't Defend and +{attack} Attack.\nWhen your opponent summons a Unit, a random Unit of yours attacks it."
       }
     },
     "stinkyscape-024": {
       "base": {
-        "en": "Stack, Brittle 5\nAura: Units have Can't Defend and +{attack} Attack.\nWhen your opponent summons a Unit, each Unit of yours attacks it."
+        "en": "Stack, Brittle 5\nDormant for {dormant|turn|turns}.\nAura: Units have Can't Defend and +{attack} Attack.\nEach Unit of yours attacks each Unit they summon."
       },
       "radiant": {
-        "en": "Stack, Brittle 5\nAura: Units have Can't Defend and +{attack} Attack; yours First Strike.\nEach Unit of yours attacks each Unit they summon."
+        "en": "Stack\nAura: Units have Can't Defend and +{attack} Attack.\nWhen your opponent summons a Unit, each Unit of yours attacks it."
       }
     },
     "stinkyscape-025": {
@@ -414,10 +414,10 @@
     },
     "stinkyscapeplus-024": {
       "base": {
-        "en": "Shuffle {copy|copy|copies} of a non-fused card in your hand or field into your deck, as printed.\nEmbiggened (+2): {copy2|copy|copies}."
+        "en": "Shuffle {copy|copy|copies} of a non-fused card in your hand or field into your deck, as printed.\nEmbiggened (+1): {copy2|copy|copies}."
       },
       "radiant": {
-        "en": "Shuffle {copy|copy|copies} of a non-fused card in your hand or field into your deck, as printed, then Buff them.\nEmbiggened (+2): {copy2}."
+        "en": "Shuffle {copy|copy|copies} of a non-fused card in your hand or field into your deck, as printed, then Buff them.\nEmbiggened (+1): {copy2}."
       }
     },
     "stinkyscapeplus-031": {
@@ -512,8 +512,11 @@
       "radiant": "colon"
     },
     "stinkyscapeplus-157": {
+      "base": {
+        "en": "Start of turn: Fuse a random Starship Piece into this.\nDormant until launched.\nActivate: Launch this as a Starship, free. It fuses no more."
+      },
       "radiant": {
-        "en": "Start of turn: Fuse a random Radiant Starship Piece into this.\nDormant until launched.\nActivate 3: Launch this as a Starship."
+        "en": "Start of turn: Fuse a random Radiant Starship Piece into this.\nDormant until launched.\nActivate: Launch this as a Starship, free."
       }
     },
     "stinkyscapeplus-t-terminus-starship-ark-of-ashes": {
@@ -574,10 +577,10 @@
     },
     "felinorsvshumans-082": {
       "base": {
-        "en": "Exile your hand and board. Fill it with Shrinking Felinors. Lose when the last one dies.\nCosts ({surcharge}) more per Felinor in your hand or deck."
+        "en": "Exile your hand and board. Fill it with Weakened Shrinking Felinors. Lose when the last one dies.\nCosts ({surcharge}) more per Felinor in your hand or deck."
       },
       "radiant": {
-        "en": "Exile your hand and board. Fill it with Radiant Shrinking Felinors. Lose when the last one dies.\nCosts ({surcharge}) more per Felinor in your deck."
+        "en": "Exile your hand and board. Fill it with Radiant Weakened Shrinking Felinors. Lose when the last one dies.\nCosts ({surcharge}) more per Felinor in your deck."
       }
     },
     "felinorsvshumans-100": {
