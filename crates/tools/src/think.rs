@@ -108,9 +108,9 @@ fn inspect(
 ) -> Result<Inspection> {
     let at = at.unwrap_or(input.log.len());
     let (state, fold_errors) = fold_at(input, at)?;
-    let Some(seat) = seat.or_else(|| seat_to_act(&state)) else {
-        bail!("no seat owes an action at entry {at}; name one with --seat");
-    };
+    // A finished game waits on no seat, though its board still shows `seat_to_act`'s view.
+    let to_act = seat_to_act(&state).filter(|_| state.result.is_none());
+    let seat = seat.or_else(|| seat_to_act(&state)).unwrap_or(state.active);
     let budget = if full_budget { AI_BUDGET } else { AI_GATE_BUDGET };
     let view = redact(&state, seat);
     let eval = evaluate(&view, seat, NextSwing::Enemy, &AI_EVAL);
@@ -139,7 +139,7 @@ fn inspect(
         hash: hash_state(&state),
         result: state.result,
         seat,
-        seat_to_act: seat_to_act(&state),
+        seat_to_act: to_act,
         legal_count: legal_actions(&state, seat).len(),
         eval,
         board: PLAYER_IDS.map(|p| board(&view, p)),
@@ -306,10 +306,11 @@ mod tests {
         assert_eq!(first.reason, Some(DecisionReason::Search));
         let stats = first.stats.expect("a search has stats");
         assert!(stats.nodes > 0);
-        assert!(matches!(
+        assert_ne!(
             stats.stopped_by,
-            StoppedBy::Exhausted | StoppedBy::Budget | StoppedBy::Clock
-        ));
+            StoppedBy::Clock,
+            "inspect passes no clock, so a position gives the same answer on every run"
+        );
         assert!(!first.line.is_empty());
         assert_eq!(first.line.len(), first.line_described.len());
         assert_eq!(first.action.as_ref(), first.line.first());
@@ -390,6 +391,9 @@ mod tests {
         assert!(whole.result.is_some());
         assert_eq!(whole.reason, None);
         assert!(render(&whole).contains("decision none"));
+        assert_eq!(whole.seat_to_act, None);
+        assert!(render(&whole).contains("seatToAct none"), "{}", render(&whole));
+        assert_eq!(serde_json::to_value(&whole).unwrap()["seatToAct"], Value::Null);
 
         let error = inspect(&input, Some(input.log.len() + 1), None, false).unwrap_err();
         assert!(format!("{error}").contains("past the end"), "{error}");
