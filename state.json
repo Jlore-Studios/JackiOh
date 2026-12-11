@@ -19545,12 +19545,15 @@
           6474
         ],
         "ends": "2026-12-11T11:11:59Z",
+        "lifted": true,
+        "lifted_at": "2026-12-11T11:12:20Z",
         "paths": [
           "spec/09-architecture/9.9-practice-ai.md",
           "spec/rulings/R6496000.md",
           "spec/pending/6496.md"
         ],
-        "since": "2026-12-11T09:11:59Z"
+        "since": "2026-12-11T09:11:59Z",
+        "why": "it waited 120 minutes behind #6464, #6474 and #6527, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
