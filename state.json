@@ -20718,7 +20718,7 @@
       "planned_model": "muse-spark-1.3-contributor",
       "planned_tier": "medium",
       "provider": "muse-1",
-      "run_id": "pending:ca257540-1796996535",
+      "run_id": "48794851110",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-11T13:43:21Z",
       "stop_requested": false,
