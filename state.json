@@ -21322,9 +21322,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-3",
-      "owner_since": "2026-12-11T15:33:44Z",
-      "owner_why": "handed off from `claude-7`: `claude-7` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-11T16:18:44Z",
+      "owner": "claude-8",
+      "owner_since": "2026-12-11T16:51:58Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` 5-hour usage is 50%, too close to its 50% cap to start a long run (it starts under 45%); it resets at 2026-12-11T19:50:00Z; it can start again only in 2h 58m, more than the 120 minutes an item waits for its owner",
       "paused": {
         "at": "2026-12-11T16:07:47Z",
         "interrupt": "usage",
@@ -21336,10 +21336,10 @@
       "planned_by_id": "claude-8",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-8",
       "queued_at": "2026-12-11T15:28:43Z",
       "round_tier": "strong",
-      "run_id": "48814955307",
+      "run_id": "pending:f8b9afd9-1797007866",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -21358,7 +21358,7 @@
         "provider": "claude-3",
         "run": "48814955307"
       },
-      "started_at": "2026-12-11T15:33:44Z",
+      "started_at": "2026-12-11T16:51:58Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
@@ -23979,9 +23979,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T16:50:51Z",
+    "at": "2026-12-11T16:51:58Z",
     "url": "",
-    "what": "plan #6370 on claude-1"
+    "what": "build #6533 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-11T16:16:52Z",
