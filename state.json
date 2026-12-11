@@ -20395,13 +20395,6 @@
     "6522": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48766203859",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-11T10:57:15Z",
-        "until": "2026-12-11T11:27:15Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T10:57:05Z",
         "difficulty": "medium",
@@ -20410,6 +20403,21 @@
         "why": "The change is confined to the fuzz monitor in crates/engine/src/testkit/invariants.rs, its tests and a doc line in crates/tools/src/fuzz.rs. It touches no engine rules (rule 1), the AI, several crates, a migration, or about 40 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6487,
+          6369
+        ],
+        "building": [
+          6369
+        ],
+        "ends": "2026-12-11T13:08:15Z",
+        "paths": [
+          "crates/engine/src/testkit/invariants.rs",
+          "crates/tools/src/fuzz.rs"
+        ],
+        "since": "2026-12-11T11:08:15Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T10:44:06Z",
