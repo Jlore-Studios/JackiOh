@@ -20999,16 +20999,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-1",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "spec/13-duos.md"
+          ],
+          "from": "e13fd9cc47a37c433c190719e682a975606322c5",
+          "main": "735df83e94a281b24a1021bc51c6b8ac353f1c77"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-1",
-            "run": "48790089033",
+            "run": "48811372267",
             "tier": "strong"
           }
         ],
-        "sha": "e13fd9cc47a37c433c190719e682a975606322c5",
+        "sha": "8b50cc83f270d7ee7565b8e054612a43b21f601c",
         "tiers": {
           "claude": "strong"
         }
