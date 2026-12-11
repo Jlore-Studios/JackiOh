@@ -19637,7 +19637,7 @@
       "verdict_rounds": 1
     },
     "6498": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-11T09:04:57Z",
@@ -19671,25 +19671,24 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"; (9|5|6)\\\\]|\\\\[0; 9\\\\]|; 5\\\\]\", \"path\": \"/home/runner/work/_temp/work/item-6498/crates/run/src\", \"output_mode\": \"content\", \"glob\": \"{lib.rs,config.rs,assault/day.rs,assault/mod.rs}\"}\n- Grep: {\"pattern\": \"ASSAULT_START_SLOTS|ASSAULT_UPGRADES|RUN_SLOT_COUNT\", \"path\": \"/home/runner/work/_temp/work/item-6498/crates/run/src/config.rs\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"\\\\.rarities|rarities:|ASSAULT_START_SLOTS|slot_ladder\", \"path\": \"/home/runner/work/_temp/work/item-6498/crates\", \"output_mode\": \"content\", \"glob\": \"*.rs\", \"head_limit\": 40}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6498/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Rarity constant placement.** Add `pub const ASSAULT_RARITIES: usize = 5;` in `crates/run/src/confi\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No hard line holds: the change is about 15 lines in crates/run (not engine, AI, a migration or a multi-crate contract) and leaves the wire types byte-identical.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-1",
-      "owner_since": "2026-12-11T08:54:22Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-4",
+      "owner_since": "2026-12-11T11:13:59Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-11T09:05:00Z",
       "planned_by": "`claude-1` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-1",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-1",
+      "provider": "claude-4",
       "queued_at": "2026-12-11T08:44:10Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48749078684",
+      "run_id": "pending:c96f526a-1796987568",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T08:54:22Z",
+      "started_at": "2026-12-11T11:13:59Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -20875,9 +20874,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T11:12:34Z",
+    "at": "2026-12-11T11:13:59Z",
     "url": "",
-    "what": "build #6496 on muse-2"
+    "what": "build #6498 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-11T10:23:41Z",
