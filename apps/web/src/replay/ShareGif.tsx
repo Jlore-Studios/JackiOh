@@ -13,7 +13,7 @@ import { t } from "../i18n/i18n.ts";
 import { REPLAY_GIF_SIZES } from "./config.ts";
 import type { ReplayGifPreset } from "./config.ts";
 import type * as Gif from "./gif/export.ts";
-import { clampClip, loadClip, turnRange } from "./steps.ts";
+import { clampClip, loadClip, turnExtent } from "./steps.ts";
 import type { StepCache } from "./steps.ts";
 import { isAbort, messageOf } from "../net/errors.ts";
 
@@ -123,9 +123,12 @@ export function useGifExport(cache: StepCache, current: number, portraits: SeatP
     setPhase({ kind: "working", frame: 0, frames: 0, attempt: 1, attempts: 1 });
     void (async () => {
       try {
-        const range = markedClip(from, to) ?? (await turnRange(cache, current));
-        const [first, last] = range;
-        if (!controller.signal.aborted) setDrawn(range);
+        const marked = markedClip(from, to);
+        // The turn's whole extent is what the move check reads: a turn past the cap is drawn from its first
+        // steps only, yet the viewer anywhere in it is still on the turn the GIF shows.
+        const extent = marked ?? (await turnExtent(cache, current));
+        const [first, last] = marked ?? clampClip(extent[0], extent[1]);
+        if (!controller.signal.aborted) setDrawn(extent);
         const clip = await loadClip(cache, first, last);
         const gif = await import("./gif/export.ts");
         loaded.current = gif;

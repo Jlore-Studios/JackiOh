@@ -349,4 +349,15 @@ describe("Share as GIF", () => {
     expect(screen.getByTestId(gifTestid.share)).toBeInTheDocument();
     expect(screen.getByTestId(gifTestid.clip)).toHaveTextContent("Clip: steps 4 to 8");
   });
+
+  it("a turn longer than the clip cap still reaches Share when the viewer is past the cap", async () => {
+    const long = steps.map((step) => ({ ...step, turn: 1 }));
+    expect(long.length).toBeGreaterThan(REPLAY_GIF_MAX_STEPS);
+    await open(fakeReplaySource(long));
+    exporting.mockResolvedValue(READY);
+    await jump(REPLAY_GIF_MAX_STEPS + 1);
+    await make();
+    expect(askedSteps()).toHaveLength(REPLAY_GIF_MAX_STEPS);
+    expect(await screen.findByTestId(gifTestid.share)).toBeInTheDocument();
+  });
 });
