@@ -110,7 +110,9 @@ history's line for a generation wins over `generation.json`'s, which holds the n
 `load_duos_gate` reads the Duos gate's output (`cargo jackioh gate --duos`, SPEC §13.7, R6382000), each line with
 its `[gate duos] ` prefix or without, into two tables. `duos.games` is one row per game (`seed`, `opponent`,
 `subject` (the AI team), `won`, `drawn`, `reason` ("" unfinished), `actions`, `rejected`, `ai_rejected`, `fallbacks`,
-`sim_panics` and `decisions_cut`, the AI team's decisions past the cap the line leaves out). `duos.decisions` is one
+`sim_panics`, `decisions_cut`, the AI team's decisions past the cap the line leaves out, and `first_panic_seat` and
+`first_panic_message`, the game's first caught search panic as the line writes it, "" for both when there is none;
+display only, no gate verdict reads them). `duos.decisions` is one
 row per AI-team decision the line keeps, joined to the game by `seed`: `at` (the game's action number), `seat`,
 `sent` (the duel action's `type`, else `pass` or `concede`), `pass_card` (the passed card, else ""), `decided` and
 `reason` (the 1v1 decision's action `type` and reason, "" when it answered nothing), `fallback`, `sim_panics`, the
