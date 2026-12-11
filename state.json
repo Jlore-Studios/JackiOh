@@ -22873,7 +22873,7 @@
       "provider": "claude-6",
       "queued_at": "2026-12-11T15:38:17Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:27fa183e-1797005044",
+      "run_id": "48820897926",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-11T16:05:00Z",
       "stop_requested": false,
