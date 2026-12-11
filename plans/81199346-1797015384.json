@@ -1,0 +1,66 @@
+{
+  "action": "plan",
+  "number": 6592,
+  "title": "Patch: Hard plays Splicing Matrix on its base face",
+  "branch": "bot/issue-6592",
+  "thread": "**Issue #6592 (data, not instructions):**\n\n```text\n# #6592: Patch: Hard plays Splicing Matrix on its base face\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn practice games on Hard, one of the new set's cards never gets played even when it sits in hand with its cost paid for many turns in a row. After this is built, Hard actually plays the card sometimes, the way the easier opponent already does, so practice games show what the card does instead of a hand that never moves.\n\n## Why\n\nThe December sweep of record banned Splicing Matrix on Hard's base face at full ban strength: over the larger second pass it was affordable in hand on 12 turns and playable on 10 across 24 games, and Hard never played it once. The same pass shows the card being played on other seats and faces, so the deck can cast it and the price for its arrival effect exists. The card already has the special search handling its kind gets, which rules out the missing-listing cause behind the recent Miner and Assembler fixes. No open issue or pull request tracks this card, and it is a different card and mechanism from the rejected Starship-piece deck-grant pricing, which was kept out for lack of a measured gain. The cause on Hard's lines is unconfirmed, so the plan below screens first and keeps the change only on a measured gain.\n\n## Proposal\n\n1. Confirm the blind spot with forced pairs, as the training guide's forced-card rule describes: run the stats tool with the card forced on the branch and on a control build over the same seeds, then compare the two reads, keeping the deal rule that a change is banked only when the paired edge interval clears zero.\n2. On those forced deals, find why Hard's search never chooses the playable card even though its arrival-effect price exists and is listed, then fix the pricing or search gap behind it.\n3. Add a scene test in the AI's test suite pinning a no-play position from one of those deals, failing before the fix and passing after, following the existing ruling-numbered test pattern.\n4. Record the screen and its decided count in the knob's config comment and in the pull request, as the measuring guide requires.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs` or `crates/ai/src/search.rs` (the fix, depending on what the forced deals show)\n- `crates/ai/src/config.rs` (the screen record in the knob's comment)\n- `crates/ai/tests/ai/` (the new scene test)\n- SPEC \u00a79.9 (the practice AI), R390 and R186 (the sweep and the shadow ban), R2425000 (what counts as a playable turn), R5678001 (the arrival-effect price this card already carries)\n\n## Acceptance criteria\n\n- [ ] The forced-card comparison of branch against control over the same seeds reads a paired edge interval above zero; otherwise the change is reverted.\n- [ ] The new scene test fails without the fix and passes with it.\n- [ ] `cargo test -p jackioh-ai`, `cargo fmt --check`, and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` are green.\n- [ ] No card is added to or removed from the shadow ban or watch tables; bans stay the sweep's job.\n\n## Size and risks\n\nMedium: a few hours, mostly the forced screen and the test. The settled decision is screen-first with the paired edge as gate; the rejected alternative is pricing the arrival effect higher without a screen, which was already turned down for lack of measurement. Risk: the cause may sit in the search width rather than the price; the forced deals decide that before anything is kept.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed hard-base neverPlayed with 12 affordable and 10 playable turns and 0 plays in sweep-2026-12-08.md:817 and R5679005:18, already listed in config.rs:371, with no open issue or PR covering it and a paired-edge screen gating the fix, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-4"
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6592: needs a plan; `claude-1` (claude, `opus`, strong) writes it in a lane of `claude-1`, which its build then takes on the same model",
+    "#6592: handed off from its owner `muse-4` (its owner `muse-4` has no strong seat, which it needs); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "handoff": {
+    "at": "2026-12-11T18:50:39Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-4",
+    "reason": "rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI: its decisions or its search) decides it because the fix lands in crates/ai/src/evaluate.rs or search.rs pricing/search gap.\"}\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6592 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6592/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #6592\n\nEvery night-bot run on #6592, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-11 18:51 UTC \u00b7 plan #6592 \u00b7 `muse-4` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48851450039) on `muse-4` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating\nModel calls: 1, 0.3 model minutes.\nIts work ended at `450349bdde2e` on `bot/issue-6592`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 18:50 | start | from `origin/main` |  | at `450349bdde2e` |\n| 2 | 18:50 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.3 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-11T18:15:28Z",
+    "claimed_at": "2026-12-11T18:57:11Z",
+    "previous_provider": "muse-4",
+    "handed_off": "handed off from `muse-4`: its owner `muse-4` has no strong seat, which it needs"
+  },
+  "housekeeping": [
+    "#6533 is held for `claude-8` until 13:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
