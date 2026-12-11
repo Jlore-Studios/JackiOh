@@ -24653,24 +24653,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-6",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-4",
-            "run": "48847792012",
-            "tier": "strong"
-          }
-        ],
-        "sha": "7555fa1c5049b4875ceb769d7d7914178edf9d32",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "5bec62d684d44a588338102659f519cb74dd6a30",
+        "tiers": {}
       }
     },
     "6594": {
