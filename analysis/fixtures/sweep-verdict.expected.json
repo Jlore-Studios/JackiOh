@@ -20,6 +20,7 @@
 {"card":"timeout","tier":"hard","face":"base","flags":["timeout"],"halfFlags":[],"status":"banned"},
 {"card":"capped-and-winning-only","tier":"hard","face":"base","flags":[],"halfFlags":[],"status":"cleared"},
 {"card":"dormant","tier":"hard","face":"base","flags":[],"halfFlags":[],"status":"unswept"},
+{"card":"draw-cast","tier":"hard","face":"base","flags":[],"halfFlags":[],"status":"cleared"},
 {"card":"radiant-never-at-ban","tier":"hard","face":"radiant","flags":["neverPlayed"],"halfFlags":["neverPlayed"],"status":"banned"},
 {"card":"easy-tier-kill","tier":"easy","face":"base","flags":["selfKill"],"halfFlags":["selfKill"],"status":"banned"},
 {"card":"every-flag","tier":"hard","face":"base","flags":["error","timeout","neverPlayed","selfHarm","selfKill"],"halfFlags":["neverPlayed","selfHarm","selfKill"],"status":"banned"},

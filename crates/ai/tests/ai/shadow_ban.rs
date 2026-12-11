@@ -2157,6 +2157,237 @@ mod drawn_games_r186 {
     }
 }
 
+// R6622000: a cast-on-draw card never sits in a hand, so its sweep reads its resolved draw-cast instead.
+
+mod draw_casts_r6622000 {
+    use super::*;
+
+    /// S++ #41 Coercive Compute Build Out: cast on draw.
+    const BUILD_OUT: &str = "stinkyscapeplusplus-041";
+    const FILLER: &str = "core-005";
+
+    /// `def_id`'s stats before its game drew it.
+    fn undrawn(def_id: &str) -> SweepStats {
+        json_as::<SweepStats>(stats(json!({ "defId": def_id, "drawnGames": 0 })))
+    }
+
+    /// The draw-cast games `record_sweep_draw_casts` counts for `ids` over one action, for the AI's seat.
+    fn draw_casts(before: &GameState, after: &GameState, ids: &[&str]) -> Vec<i32> {
+        let mut cards: Vec<SweepStats> = ids.iter().map(|id| undrawn(id)).collect();
+        record_sweep_draw_casts(&mut cards, before, after, AI);
+        cards.iter().map(|card| card.draw_cast_games).collect()
+    }
+
+    /// `top` on top of `seat`'s library and its opponent on turn: the state before, and the state after,
+    /// that opponent's End turn (a real `reduce`), which draws `top` for `seat`.
+    fn drawn_by(seat: PlayerId, top: &str) -> (GameState, GameState) {
+        jackioh_cards::register_all();
+        let mut library = vec![json!(top)];
+        library.extend(vec![json!(FILLER); 6]);
+        let (p1, p2) = if seat == PlayerId::P1 {
+            (library, vec![json!(FILLER); 7])
+        } else {
+            (vec![json!(FILLER); 7], library)
+        };
+        let mut s = scenario(json!({
+            "seed": "r6622000-draw-cast",
+            "p1": { "library": p1 },
+            "p2": { "library": p2 },
+        }));
+        for player in [PlayerId::P1, PlayerId::P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        if s.state().active == seat {
+            s.end_turn();
+        }
+        let before = s.state().clone();
+        let opponent = opponent_of(seat);
+        assert_eq!(before.active, opponent);
+        let reduced = reduce(&before, &Action::new(ActionBody::EndTurn, opponent, "r6622000"));
+        assert_eq!(reduced.error, None);
+        (before, reduced.state)
+    }
+
+    fn resolved_on_draw(state: &GameState, def_id: &str) -> bool {
+        state.applied.last().is_some_and(|applied| {
+            applied.events.iter().any(|event| {
+                matches!(event, GameEvent::CardResolved { def_id: resolved, on_draw: Some(true), .. }
+                    if resolved == def_id)
+            })
+        })
+    }
+
+    #[test]
+    fn r6622000_a_cast_on_draw_card_the_ai_draws_and_casts_counts_its_game_once() {
+        let (before, after) = drawn_by(AI, BUILD_OUT);
+        assert!(
+            resolved_on_draw(&after, BUILD_OUT),
+            "the End turn drew and cast it"
+        );
+
+        // It never sat in the hand, so the hand count misses it (the hole R6622000 closes).
+        let mut held = vec![undrawn(BUILD_OUT)];
+        record_sweep_draws(&mut held, &before, &after, AI);
+        assert_eq!(held[0].drawn_games, 0);
+
+        assert_eq!(draw_casts(&before, &after, &[BUILD_OUT, FILLER]), vec![1, 0]);
+
+        // Once per game: recording the same draw-cast again leaves it at 1.
+        let mut cards = vec![undrawn(BUILD_OUT)];
+        record_sweep_draw_casts(&mut cards, &before, &after, AI);
+        record_sweep_draw_casts(&mut cards, &before, &after, AI);
+        assert_eq!(cards[0].draw_cast_games, 1);
+    }
+
+    #[test]
+    fn r6622000_a_draw_cast_by_the_other_seat_or_an_ordinary_cards_on_draw_cast_counts_nothing() {
+        let (before, after) = drawn_by(HUMAN, BUILD_OUT);
+        assert!(
+            resolved_on_draw(&after, BUILD_OUT),
+            "the greedy seat drew and cast it"
+        );
+        assert_eq!(draw_casts(&before, &after, &[BUILD_OUT]), vec![0]);
+
+        let (before, after) = drawn_by(AI, "core-008");
+        assert!(
+            zone_cards(&after, AI, OffFieldZone::Hand)
+                .iter()
+                .any(|card| card.def_id == "core-008"),
+            "an ordinary card is drawn into the hand"
+        );
+        assert_eq!(draw_casts(&before, &after, &["core-008"]), vec![0]);
+
+        // A deck cast's shape (R3920001): an ordinary card's cardResolved with onDraw counts nothing.
+        let held = running();
+        let ordinary = zone_cards(&held, AI, OffFieldZone::Hand)
+            .iter()
+            .find(|card| card.def_id == "core-008")
+            .map(|card| card.id.clone())
+            .expect("core-008 in the AI's hand");
+        let mut cast = held.clone();
+        cast.applied.push(AppliedAction {
+            nonce: "r6622000-deck-cast".to_string(),
+            events: vec![GameEvent::CardResolved {
+                player: AI,
+                instance_id: ordinary,
+                def_id: "core-008".to_string(),
+                permanent: true,
+                cost_paid: 0,
+                radiant: None,
+                arrived_during: None,
+                exits_from: None,
+                answer: None,
+                on_draw: Some(true),
+            }],
+        });
+        assert_eq!(draw_casts(&held, &cast, &["core-008"]), vec![0]);
+    }
+
+    /// A pass-1 result of Build Out at `tier`, with `unswept` as the sweep would set it.
+    fn build_out_result(tier: &str, overrides: Value) -> SweepResult {
+        let mut result: SweepResult = json_as(result(spread(
+            json!({ "defId": BUILD_OUT, "tier": tier }),
+            Some(&overrides),
+        )));
+        result.unswept = never_swept(&result);
+        result
+    }
+
+    #[test]
+    fn r6622000_a_clean_draw_cast_card_is_not_unswept_and_an_erred_one_still_flags() {
+        let easy = build_out_result("easy", json!({ "drawCastGames": 3 }));
+        let hard = build_out_result("hard", json!({ "drawCastGames": 2 }));
+        assert_eq!(easy.affordable_turns, 0);
+        assert!(!never_swept(&easy));
+        assert!(!easy.unswept);
+        let judged = sweep_verdict(&[easy.clone(), hard.clone()], &[]);
+        assert!(!judged.unswept);
+        assert_eq!(judged.reason, None);
+        assert!(judged.flags.is_empty());
+
+        // Pass 2's draw-casts count too: never draw-cast in pass 1, draw-cast in pass 2.
+        let quiet = build_out_result("easy", json!({}));
+        assert!(never_swept(&quiet));
+        let pass2: Vec<SweepPass2> = passes(&[pass2_of(
+            BUILD_OUT,
+            "easy",
+            vec![json!({ "drawCastGames": 5 })],
+            json!([]),
+        )]);
+        let judged = sweep_verdict(std::slice::from_ref(&quiet), &pass2);
+        assert!(!judged.unswept);
+        assert_eq!(judged.reason, None);
+
+        // An error still bans it, through its flag, and lists it banned, not unswept.
+        let erred = build_out_result("easy", json!({ "drawCastGames": 3, "errors": 1 }));
+        assert!(!erred.unswept);
+        assert_eq!(js(&erred.flags), json!(["error"]));
+        let judged = sweep_verdict(&[erred, hard], &[]);
+        assert_eq!(js(&judged.flags), json!(["error"]));
+        assert!(!judged.unswept);
+        let reason = judged.reason.unwrap_or_default();
+        assert!(
+            reason.starts_with("error: easy: 1 engine or search error"),
+            "{reason}"
+        );
+    }
+
+    #[test]
+    fn r6622000_an_ordinary_never_affordable_card_is_still_unswept() {
+        let none = build_out_result("easy", json!({ "defId": "core-100", "drawCastGames": 0 }));
+        assert!(none.unswept);
+        // A line from before R6622000 has no drawCastGames and reads 0.
+        let older: SweepResult = json_as(json!({
+            "defId": "core-100", "games": 8, "drawnGames": 8, "affordableTurns": 0, "plays": 0,
+            "errors": 0, "timeouts": 0, "evalDeltaSum": 0, "evalDeltaCount": 0, "tier": "hard",
+            "flags": [], "unswept": true,
+        }));
+        assert_eq!(older.draw_cast_games, 0);
+        assert!(never_swept(&older));
+        let judged = sweep_verdict(&[none.clone(), older], &[]);
+        assert!(judged.unswept);
+        assert_eq!(judged.reason, None);
+
+        // A zero count stays out of the line; one draw-cast is written.
+        assert_eq!(js(&none.stats).get("drawCastGames"), None);
+        let cast = build_out_result("easy", json!({ "drawCastGames": 1 }));
+        assert_eq!(js(&cast.stats)["drawCastGames"], json!(1));
+    }
+
+    /// The most games Easy's check reads for one that draw-casts Build Out (game 1 does, at #6622).
+    const BUILD_OUT_GAMES_BOUND: i32 = 4;
+
+    #[test]
+    fn r6622000_coercive_compute_build_out_draw_cast_in_a_sweep_game_is_swept() {
+        jackioh_cards::register_all();
+        // As R186's Ceaseless Void (#848): read games 1, 2, … and judge the first that draw-casts it.
+        let easy = (1..=BUILD_OUT_GAMES_BOUND)
+            .map(|game| {
+                sweep_card(
+                    BUILD_OUT,
+                    &SweepOptions {
+                        seeds: Some(1),
+                        now: None,
+                        retime: None,
+                        tier: Some(Difficulty::Easy),
+                        banned: Some(FIXTURE_BANNED_IDS),
+                        face: None,
+                        first: Some(game),
+                    },
+                )
+            })
+            .find(|easy| easy.draw_cast_games == 1)
+            .unwrap_or_else(|| {
+                panic!("none of the first {BUILD_OUT_GAMES_BOUND} games draw-casts Build Out")
+            });
+        assert_eq!(easy.tier, Difficulty::Easy);
+        assert_eq!(easy.affordable_turns, 0);
+        assert_eq!(easy.errors, 0);
+        assert!(easy.flags.is_empty(), "{:?}", easy.flags);
+        assert!(!easy.unswept);
+    }
+}
+
 // V12 (docs/v0.3.0/SURFACE.md §0): the table at cutover
 
 const GENERATION_JSON: &str = include_str!("../../generation.json");
