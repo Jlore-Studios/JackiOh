@@ -40863,6 +40863,10 @@
       "6441": {
         "at": "2026-12-11T00:36:27Z",
         "why": "Both scrubbers clear the same fields today with no equivalence test (crates/ai/src/observe.rs:253 vs :290), so the test guards the recurring leak class the comments record."
+      },
+      "6442": {
+        "at": "2026-12-11T00:36:31Z",
+        "why": "Accuracies and streaks agree only by comment (crates/ai/src/config.rs:22-33) with range-only asserts, so the test pins the stated formula to KY_COMPETITION_MAX."
       }
     },
     "auto_approved": [
