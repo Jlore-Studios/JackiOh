@@ -17739,24 +17739,13 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-1",
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-1",
-            "run": "48754952683",
-            "tier": "medium"
-          }
-        ],
-        "sha": "be712d929b76401ca3f03e89bd009f02662b745b",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "fa5ac51753717b6f3137f6177c65391521960f5b",
+        "tiers": {}
       }
     },
     "6461": {
