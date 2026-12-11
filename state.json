@@ -40909,16 +40909,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6443": {
-        "at": "2026-12-11T00:37:24Z",
-        "why": "Confirmed validator.rs:327-374 repeats deckable's three arms from catalog.rs:1213-1217, drifted once in #5531, per-set suites pin deckable (fvh_set.rs:242-247) with no L3-to-deckable cross-test, and the change is one test with no production code."
-      },
-      "6444": {
-        "at": "2026-12-11T00:37:28Z",
-        "why": "Confirmed census.rs:519-572 holds seven private gated helpers called only inside census.rs with identical shape, so collapsing them into one shipped_count helper is a byte-identical mechanical fold."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-10T01:24:13Z",
       "2026-12-10T01:24:13Z",
@@ -40986,7 +40977,9 @@
       "2026-12-11T00:34:54Z",
       "2026-12-11T00:34:54Z",
       "2026-12-11T00:36:33Z",
-      "2026-12-11T00:36:33Z"
+      "2026-12-11T00:36:33Z",
+      "2026-12-11T00:37:30Z",
+      "2026-12-11T00:37:30Z"
     ],
     "decided": [
       {
