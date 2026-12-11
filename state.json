@@ -47599,6 +47599,10 @@
       "6561": {
         "at": "2026-12-11T15:36:32Z",
         "why": "Confirmed: Stats.tsx:184-188 shows read.value?.rows whatever range they were read for, useRead keeps the previous value on failure (section.ts:22-24), and Leaderboard.tsx:44 and Traffic.tsx:34 already guard this; #6545 only changes how figures are written."
+      },
+      "6562": {
+        "at": "2026-12-11T15:36:35Z",
+        "why": "Confirmed: app.rs:704-709 serves GET /api/stats/hall-of-fame and no row of crates/server/README.md names it, and no server test reads the README's route tables; keep the row parser simple, with the two failing cases as its bar."
       }
     },
     "auto_approved": [
