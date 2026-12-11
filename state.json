@@ -21296,10 +21296,13 @@
         ],
         "building": [],
         "ends": "2026-12-11T14:18:18Z",
+        "lifted": true,
+        "lifted_at": "2026-12-11T14:02:07Z",
         "paths": [
           "docs/implicit-states.md"
         ],
-        "since": "2026-12-11T12:18:18Z"
+        "since": "2026-12-11T12:18:18Z",
+        "why": "#6521, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "handoff": {
         "at": "2026-12-11T11:57:16Z",
