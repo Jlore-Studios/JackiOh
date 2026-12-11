@@ -48659,7 +48659,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6646": {
+        "at": "2026-12-11T23:55:54Z",
+        "why": "Confirmed on main: pool_probe.rs:8-9 lists Marketplace pool_ids as out of reach while marketplace.rs:127-167 builds Set/SetKeyword/Tagged pools in catalog order, so a new card moves later offers; the rotation is zero-cost behind the existing feature."
+      }
+    },
     "auto_approved": [
       "2026-12-11T00:34:54Z",
       "2026-12-11T00:34:54Z",
