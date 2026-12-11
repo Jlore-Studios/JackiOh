@@ -16650,6 +16650,8 @@
       "suggestion": true
     },
     "6445": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T00:42:27Z",
@@ -16663,8 +16665,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the analysis sweep loader reads pass-2 suspects, and notebook 03 lists them\"} -->\n- ## What changed\n- Pass-2 suspect games are now first-class data in the analysis kit instead of report-only text:\n- - `analysis/jackioh_records/__init__.py`: new `load_sweep_suspects` returning one row per suspect with the seven planned columns (`forced`, `tier`, `face`, `suspect`, `seed`, `errors`, `timeouts`). `load_sweep_pass2` is untouched. A line with no `suspects` key reads as no suspects; a malformed entr\u2026\n- - `analysis/notebooks/03-ai-sweep-and-generations.ipynb`: one new code cell under the pass-2 verdict listing each suspect (suspect and forced names via the catalog, tier/face, seed, errors/timeouts), plus a one-line none-message when the table is empty. Outputs stay cleared.\n- - `analysis/tests/test_card_stats.py`: two loader tests (every suspect with seed/errors/timeouts across tiers and faces; empty-as-empty plus malformed-line naming), and both `pass2_line` helpers grew explicit `suspects=` support.\n- - `analysis/tests/test_notebooks.py`: the flagged sweep fixture gains a Radiant-face suspect seed (`sweep2:hard:core-011:radiant:7`, consistent with that line's `errors=1`), the flags test asserts the printed suspect line and count, and the committed-fixture and empty-sweep tests assert the none-me\u2026\n- No game, engine, gate, report-format, or spec change; SPEC \u00a79.9 and R390 are cited only.\n- ## How it was tested\n- - `uv run --project analysis pytest analysis/tests`: 76 passed (includes the notebook run on the committed fixture and the holds-no-outputs check).\n- - `cargo fmt --check`: clean.\n- - `cargo jackioh spec check` was not run: no ruling was added, and the new R390 mentions sit only in `analysis/`, which is outside `CITING_ROOTS` (`crates/tools/src/spec.rs:126`), so the check is unaffected. No Rust crates were touched, so there was no clippy scope.\n- ## Decisions the issue did not settle\n- - The `face` column identifies the enclosing line via the forced card's face in it (defaulting `base`); the filler counts as its ordinary face since only the forced card is ever dealt Radiant. Rejected: a per-suspect face (the wire carries none) and `firstError` columns (the issue enumerates seven \u2026\n- - The suspect entry's own `forced` key is ignored in favor of the enclosing line's forced card (they agree on the wire); counts must be non-negative ints and `defId`/`seed` strings. Rejected: strict cross-checks between suspect counts and the forced entry's totals (a rendering loader should not sec\u2026\n- - No duplicate-line detection in the new loader (the plan doesn't ask for it; suspects key on games, not verdict rows). Rejected alternatives are in `.bot-notes.md`.\n- - The fixture's new filler entry (`gone-001` on the hard line) moved the filler count 1 \u2192 2; the judged counts (`6 pass-2 rows`, `144 games dealt`, verdict splits) are unchanged since filler-only rows are not judged.\n- One thing for a reviewer to look at twice: the notebook cell reassigns the `suspects` name with display-name columns, mirroring how the pass-1 cell reassigns `shown`; it never feeds back into any computation.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6421 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6421/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6421,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T01:21:56Z",
         "from_run": "48683940641",
         "gates": [
           {
@@ -16770,7 +16775,14 @@
         "source": "build",
         "until": "2026-12-11T01:50:25Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-11T01:20:25Z",
+      "run_id": "pending:be93df47-1796952064",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T01:21:56Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -16784,9 +16796,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T01:10:49Z",
+    "at": "2026-12-11T01:21:56Z",
     "url": "",
-    "what": "build #6429 on claude-6"
+    "what": "review #6445 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-11T00:55:25Z",
