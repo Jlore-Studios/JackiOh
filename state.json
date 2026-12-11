@@ -15462,8 +15462,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "muse-1",
-      "owner_since": "2026-12-10T22:09:29Z",
-      "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
+      "owner_since": "2026-12-11T03:36:06Z",
+      "owner_why": "its turn came (it waited 120 minutes for #6407, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-10T22:19:29Z",
       "planned_by": "`muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
@@ -16730,17 +16730,25 @@
       "forced": false,
       "interruptions": 0,
       "issue": 6421,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "muse-1",
       "pending_request": false,
       "provider": "muse-1",
-      "queued_at": "2026-12-11T01:20:25Z",
+      "queued_at": "2026-12-11T03:36:06Z",
       "run_id": "48689534123",
       "runs_on": "ubuntu-latest",
+      "source": "conflict",
       "started_at": "2026-12-11T01:21:56Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-1",
+        "since": "2026-12-11T03:36:06Z",
+        "until": "2026-12-11T04:06:06Z",
+        "why": "it waited 120 minutes for #6407, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
+      },
       "votes": {
         "approvals": [
           "muse"
@@ -16760,17 +16768,6 @@
         "tiers": {
           "muse": "medium"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          6407
-        ],
-        "ends": "2026-12-11T03:30:39Z",
-        "from_run": "48689534123",
-        "head": "5e032007d3f05cce571dd94352df1b5ead3d35e2",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-1",
-        "since": "2026-12-11T01:30:39Z"
       }
     },
     "6446": {
