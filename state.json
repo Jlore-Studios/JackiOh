@@ -18418,6 +18418,13 @@
     "6476": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T07:31:52Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard line fires: display-only telemetry mirroring existing pass-2 columns, no engine rules, AI logic, cross-crate design, migration, or big change"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
