@@ -22935,6 +22935,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6576": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -47998,13 +48001,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T22:11:47Z",
-        "number": 5863,
-        "title": "Patch: a pull request that only adds lines to the server's code still runs the scan that keeps passwords out of its logs",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-07T23:51:03Z",
         "number": 5898,
         "reason": "The pass-2 and Thirty-turn claim is wrong \u2014 felinorsvshumans-172 has only a pass-1 entry with hard 14 playable never played at crates/ai/src/shadow_ban.rs:718-720 \u2014 and the proposal admits the pricing cause is untested, so the AI gain is unmeasured",
@@ -49422,6 +49418,13 @@
         "at": "2026-12-11T15:53:28Z",
         "number": 6575,
         "title": "Patch: a finished Duos game's win or loss sting plays once, not again after Watch the replay and Back, and the teammate strip stops saying Waiting",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T15:53:38Z",
+        "number": 6576,
+        "title": "Patch: a voice line cut short lifts the music and effects dip with it, and Event Horizon's second clock tick sounds",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
