@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6517,
+  "title": "Patch: the Infinite Assault's history reads 1 attempt, not 1 attempts",
+  "branch": "bot/issue-6517",
+  "thread": "**Issue #6517 (data, not instructions):**\n\n```text\n# #6517: Patch: the Infinite Assault's history reads 1 attempt, not 1 attempts\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Infinite Assault screen keeps a history of earlier days, one line each: the date, the best level reached and how many tries it took. A day played once reads \"Best level 3 \u00b7 1 attempts\". After this fix it reads \"1 attempt\", and \"2 attempts\" and up stay as they are. Anyone who opens the Assault screen after a day on which they made one try sees the wrong wording today.\n\n## Why\n\n- `apps/web/src/assault/day/DayScreen.tsx:171-175` prints every past day as `t(\"{date} \u00b7 Best level {best} \u00b7 {attempts} attempts\", \u2026)`, and nothing chooses a singular.\n- A day's count starts at 0 (`assault/store.ts:223`) and goes up by one with each try (`store.ts:410`). A single try on any day is common, so \"1 attempts\" is easy to reach.\n- English has no plural forms in the translation tables (\"English needs none\", `i18n/i18n.ts:32`; plural selection reads only `params.count`, `:151-154`). The client picks singular wording with its own `=== 1 ?` check, for example `cards/inspect/CardList.tsx:87` and `game/ActivateControl.tsx:35`. This line is missing that check.\n- The block above it on the same screen avoids the problem with a label instead: \"Best: level {best} \u00b7 Attempts: {attempts}\" (`DayScreen.tsx:75`). The history line kept a plural noun.\n\n## Proposal\n\nChoose the wording as the rest of the client does: `past.attempts === 1 ? t(\"{date} \u00b7 Best level {best} \u00b7 {attempts} attempt\", \u2026) : t(\"{date} \u00b7 Best level {best} \u00b7 {attempts} attempts\", \u2026)`. Add the new key's `zh-CN.json` entry with the same Chinese as the plural key (`{attempts}\u6b21\u5c1d\u8bd5`), which the i18n test \"every sentence the client wraps in t() has a zh-CN entry\" requires.\n\n## Where it lands\n\n- `apps/web/src/assault/day/DayScreen.tsx`\n- `apps/web/src/assault/day/DayScreen.test.tsx`\n- `apps/web/src/i18n/zh-CN.json`\n\n## Acceptance criteria\n\n- [ ] A DayScreen test with an earlier day of `attempts: 1` reads \"\u00b7 1 attempt\", and one with `attempts: 2` reads \"\u00b7 2 attempts\".\n- [ ] `pnpm --dir apps/web test src/assault/day/DayScreen.test.tsx src/i18n/i18n.test.ts` passes, along with typecheck and eslint.\n\n## Size and risks\n\nTiny: three files and a handful of lines. No risk beyond the new key's translation, which the existing i18n test checks.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: DayScreen.tsx:171 prints every past day as '{attempts} attempts' with no singular branch, unlike CardList.tsx:87 and ActivateControl.tsx:35, so a day with one try reads '1 attempts'. Three files, and the existing i18n test checks the new zh-CN key, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6517: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T10:23:25Z",
+    "claimed_at": "2026-12-11T10:41:00Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
