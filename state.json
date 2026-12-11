@@ -44381,7 +44381,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6497": {
+        "at": "2026-12-11T08:43:55Z",
+        "why": "Confirmed: invariants.rs:12-15 rejects a Dead run with HP above 0, but lib.rs:1790-1792 abandons by setting the phase alone, and tests.rs:1984 pins that kept HP. No walk sends Abandon, and no ruling covers it. Keep the new walk cheap and leave drive's seeds as they are."
+      }
+    },
     "auto_approved": [
       "2026-12-10T08:52:02Z",
       "2026-12-10T08:52:02Z",
