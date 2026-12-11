@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6602,
+  "title": "Patch: the seat reconcile reads every live co-op match in one statement",
+  "branch": "bot/issue-6602",
+  "thread": "**Issue #6602 (data, not instructions):**\n\n```text\n# #6602: Patch: the seat reconcile reads every live co-op match in one statement\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nEvery half minute the server compares its in-memory seat list against the database to catch seats left behind by finished games. Today that check lists the live co-op matches and then reads each one back one at a time, so a busy evening costs one database round trip per live co-op match. After this change it reads them all at once. Nothing players see changes; the check just stops growing with the number of live co-op games.\n\n## Why\n`crates/server/src/seats.rs:426-433` lists live co-op ids (`tx.duos_matches_live().await?`) and then calls `tx.duos_matches_get(&match_id).await?` once per id inside the loop. `crates/server/src/api/results.rs:800` runs `try_reconcile` on every pass of the reaper loop, which sleeps `MATCH_REAPER_INTERVAL_SECONDS` (`crates/server/src/config.rs:656`, 30 seconds), and `boot`/`hydrate` (`seats.rs:439-451`) runs the same read at startup. The store offers no batch read: `crates/server/src/duos/store.rs:262-264` only has per-id `duos_matches_get` (plus the single-profile `duos_matches_live_for`). The codebase already prefers set-based reads in exactly this situation: `crates/server/src/social/presence.rs:151-180` does five set-based reads instead of per-profile queries, and `series.rs` batches with `profiles_get_many`. The waste is plain (1+N queries on a 30-second tick) and the fix keeps behaviour identical.\n\n## Proposal\nAdd a `duos_matches_live_full` store method returning the full rows of every live co-op match in one statement (Postgres `matches_live` joined to the match rows; same shape in the fake store), and use it in `read_record` in place of the list-then-loop. Keep `duos_matches_live` for `duos/mod.rs:269`, whose sweep only needs ids. Preserve the current tolerance for a match that ends between listing and reading (today a `None` get is skipped; a single statement simply returns no such row).\n\n## Where it lands\n- `crates/server/src/seats.rs` (`read_record`)\n- `crates/server/src/duos/store.rs` plus its Postgres and fake backends\n- No SPEC section changes (implementation detail, no rule changes)\n\n## Acceptance criteria\n- [ ] A reconcile with zero, one and several live co-op matches issues a constant number of duos-match statements instead of one per match\n- [ ] A co-op match that ends mid-read is still skipped, never seated\n- [ ] The existing `r1523000_*` seat tests in `seats.rs` pass unmodified\n- [ ] `cargo test -p jackioh-server`, `cargo fmt --check` and `cargo clippy -p jackioh-server --all-targets -- -D warnings` pass\n\n## Size and risks\nMedium: one new store method across two backends, one caller, one test. Risk is backend parity (the fake must match Postgres row-for-row); the existing seats tests plus a new multi-match read test cover it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: The N+1 is real: seats.rs:427 reads each live co-op match one by one on the 30-second reaper tick (config.rs:656), and the store offers no batch read (store.rs:262-264), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6602: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model",
+    "#6602: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T19:24:50Z",
+    "claimed_at": "2026-12-11T19:54:21Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6533 is held for `claude-8` until 14:20 (it refused a call)",
+    "#6600 is held for `claude-8` until 14:20 (it refused a call)",
+    "#6588: not built yet, waits behind #6589 (being built now), which edits the same files (`crates/tools/tests/acceptance.rs`), until 14:35 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
