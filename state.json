@@ -21189,6 +21189,23 @@
       "round_tier": "strong",
       "run_id": "48814955307",
       "runs_on": "ubuntu-latest",
+      "session": {
+        "action": "build",
+        "artifact": 16538354688,
+        "artifact_bytes": 295518,
+        "artifact_name": "work",
+        "at": "2026-12-11T16:07:54Z",
+        "bytes": 366640,
+        "cwd": "/home/runner/work/_temp/work/item-6533",
+        "ended": "interrupted: `claude-3` stops mid-call: 5-hour usage is 50%, at or over its 50% cap; it resets at 2026-12-11T19:50:00Z",
+        "head": "a5fd018ae2cb446d47496260e32a907c055912d9",
+        "id": "18b097a5-b5e9-4b94-9994-c224397d1acb",
+        "kind": "build",
+        "model": "opus",
+        "project": "-home-runner-work--temp-work-item-6533",
+        "provider": "claude-3",
+        "run": "48814955307"
+      },
       "started_at": "2026-12-11T15:33:44Z",
       "stop_requested": false,
       "strike_log": [
