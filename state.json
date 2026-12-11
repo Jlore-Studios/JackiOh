@@ -18569,6 +18569,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6486": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -43401,13 +43404,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-01T20:30:16Z",
-        "number": 5638,
-        "title": "Patch: opening a daily game's board clears the \"accepted your daily challenge\" notice of the challenge that started it, as it clears that game's move and end notices",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-01T23:22:25Z",
         "number": 5646,
         "title": "Patch: the fuzz monitor checks each extra attack against what the attacker had when it declared the attack, recorded by the engine, instead of rebuilding it from the board the action left",
@@ -44831,6 +44827,13 @@
         "at": "2026-12-11T07:07:38Z",
         "number": 6485,
         "title": "Patch: the shared logic reads its hour from its config instead of declaring its own, and a scan fails a module that redeclares a config constant",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T07:07:46Z",
+        "number": 6486,
+        "title": "Patch: the client's reading of a card's picked art level is held to the shared logic's, case by case, from one table the Rust side writes",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
