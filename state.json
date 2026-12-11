@@ -25827,6 +25827,8 @@
       }
     },
     "6608": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T19:47:40Z",
@@ -25840,8 +25842,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the deck editor keeps its card win rates across deck switches, and re-picking the shown portrait adds no Undo step or save\"} -->\n- ## What changed and why\n- Two small deck-builder slips from #6601, fixed as the plan prescribed:\n- - **Win rates load once per workshop visit.** `DeckWorkshop` owned the sort but `DeckEditor` (keyed by deck id, so remounted on every switch) owned the `useCardWinRates(sort.key)` read, whose `rates` restart at `null` on each mount \u2014 hence the cost-order flash and a re-fetch under \"Loading win rate\u2026\n- - [DeckWorkshop.tsx](/home/runner/work/_temp/work/item-6601/apps/web/src/game/deckbuilder/DeckWorkshop.tsx) \u2014 calls the hook, passes `winRates` to the keyed editor.\n- - [DeckEditor.tsx](/home/runner/work/_temp/work/item-6601/apps/web/src/game/deckbuilder/DeckEditor.tsx) \u2014 accepts optional `winRates`; when absent (a direct render outside the workshop) it falls back to its own hook call, kept idle via the default sort key when the prop is provided so it never doub\u2026\n- - **Re-picking the shown portrait is a no-op.** A null-portrait deck shows Mr. Vanilla, but the picker reported every tile press, so null-vs-\"vanilla\" became an Undo step and a save. The tile handler in [PortraitPicker.tsx](/home/runner/work/_temp/work/item-6601/apps/web/src/emotes/PortraitPicker.t\u2026\n- ## Tests\n- New proving tests, all passing:\n- - `DeckWorkshop.test.tsx` \u2192 \"the Win % sort keeps its rates across deck switches with one card-statistics read\": sorts deck A by Win %, waits for rates, opens deck B; deck B's first render shows no win-rate notice, the pool is in win-rate order, and stubbed `/api/stats/cards` was read exactly once.\n- - `DeckWorkshop.test.tsx` \u2192 \"re-picking the shown portrait records no Undo step and schedules no save\": null-portrait deck, press Mr. Vanilla; menu closes, Undo stays disabled, no `putDeck` after the autosave debounce, status stays saved.\n- - `PortraitPicker.test.tsx` \u2192 \"pressing the shown portrait closes the menu, reports no pick and gives the focus back\".\n- Commands run and what they printed: `PortraitPicker.test.tsx` 18/18 passed; `DeckWorkshop.test.tsx` 84/84 passed; `browse.test.tsx` + `useCardWinRates.test.tsx` 94/94 passed; `cargo fmt --check` clean; `cargo clippy -p jackioh-tools --all-targets -- -D warnings` clean; `cargo jackioh spec check` ok\u2026\n- ## Decisions the issue did not settle\n- - The fallback hook gets the default sort key (not a conditional hook call) when `winRates` is provided, so no direct `DeckEditor` render ever fetches twice; rejected the alternative of always calling the hook with `sort.key`, which would have issued a redundant read per mount.\n- - The no-op guard lives in the picker, not in history/sync, because null-vs-\"vanilla\" genuinely differs at the store layer; rejected \"fixing\" `recorded`/`updateDeck`, which other callers rely on.\n- - Tests count `/api/stats/cards` reads rather than asserting zero network traffic ever, since after the 45 s `READ_CACHE_FRESH_MS` window a re-read is intended; rejected a stronger never-refetch assertion as over-fitting.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6601 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6601/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6601,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T20:20:46Z",
         "from_run": "48861968115",
         "gates": [
           {
@@ -25952,7 +25957,14 @@
         "source": "build",
         "until": "2026-12-11T20:47:59Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-11T20:17:59Z",
+      "run_id": "pending:bd600a6b-1797020384",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T20:20:46Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -25966,9 +25978,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T20:16:12Z",
+    "at": "2026-12-11T20:20:46Z",
     "url": "",
-    "what": "plan #6603 on muse-3"
+    "what": "review #6608 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-11T20:09:22Z",
