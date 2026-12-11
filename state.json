@@ -16496,15 +16496,8 @@
       "taken_asks": []
     },
     "6441": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48684586271",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-11T00:57:51Z",
-        "until": "2026-12-11T01:27:51Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T00:57:41Z",
         "difficulty": "medium",
@@ -16523,10 +16516,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"sed -n 235,345p crates/ai/src/observe.rs && grep -n \\\"cfg(test)\\\\|mod tests\\\" crates/ai/src/observe.rs && grep -n \\\"pub struct CardInstance\\\" -A80 crates/engine/src/state.rs | head -150\"}\n- tool error: Exit code 1 } } if let Some(pending) = own_prompt(state, seat) { for option in &pending.options { if let Selection::Instance { instance_id } = &option.selection && !find_instance(state, instance_id).\u2026\n- Bash: {\"command\": \"grep -n \\\"cfg(test)\\\\|mod tests\\\" crates/ai/src/observe.rs; grep -rn \\\"pub struct CardInstance\\\" crates/engine/src | head; \"}\n- Bash: {\"command\": \"sed -n 255,470p crates/engine/src/state.rs; grep -n \\\"to_placeholder\\\" crates/ai/src/observe.rs; wc -l crates/ai/src/observe.rs; grep -rn \\\"cfg(test)\\\" crates/ai/src | head\"}\n- Bash: {\"command\": \"sed -n 470,520p crates/engine/src/state.rs; grep -n \\\"impl CardInstance\\\" -A30 crates/engine/src/state.rs | head -60; sed -n 1,40p crates/ai/src/observe.rs; sed -n 970,980p crates/ai/src\u2026\n- Bash: {\"command\": \"cat > .bot-plan.md <<'EOF'\\n## Decisions\\n\\n- **Compare whole serialized cards, not field lists.** Build one `CardInstance` with every field the two scrubbers clear set non-default (the \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Test-only addition inside crates/ai/src/observe.rs, no engine rules, AI decision or search change, one file, no cross-crate contract.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-11T00:46:56Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -16539,9 +16531,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-11T00:36:39Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48684586271",
+      "run_id": "pending:f2422eb3-1796951149",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T00:46:56Z",
+      "started_at": "2026-12-11T01:06:48Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -16628,9 +16620,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T01:05:36Z",
+    "at": "2026-12-11T01:06:48Z",
     "url": "",
-    "what": "build #6440 on claude-8"
+    "what": "build #6441 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-11T00:33:09Z",
