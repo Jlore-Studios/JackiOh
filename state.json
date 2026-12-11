@@ -16651,6 +16651,13 @@
       "started_at": "2026-12-11T01:35:10Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "6447": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-11T01:10:49Z",
+      "issue": 6429,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
