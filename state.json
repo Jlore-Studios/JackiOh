@@ -23301,13 +23301,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-1",
         "rejections": [],
-        "reviews": [],
-        "sha": "a9a457c022a2a30020f13faaf2955546f2d54030",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-1",
+            "run": "48819455483",
+            "tier": "medium"
+          }
+        ],
+        "sha": "41d5893620a793b4622aa400dfe2813a0c649426",
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "6578": {
