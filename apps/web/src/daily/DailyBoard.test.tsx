@@ -1061,21 +1061,30 @@ describe("#6480 the tab says Your move while the move is the player's", () => {
     }, SLOW);
   });
 
-  it("#6480 the title is worded in Chinese, and follows a switch of language", async () => {
+  it("#6480 the title is worded in Chinese, and follows a switch of language in the app shell", async () => {
     onTestFinished(() => {
       resetLocaleForTests();
     });
     await setLocale("zh-CN");
-    serve(dailyGame);
-    render(<DailyBoard matchId="g-1" />);
+    stubServer((call) => {
+      if (call.path === "/api/auth/me") return { status: 200, body: meBody() };
+      if (call.method === "GET" && call.path === "/api/daily/games/g-1") return { status: 200, body: dailyGame() };
+      return undefined;
+    });
+    render(<App />);
     await waitFor(() => {
       expect(document.title).toBe("轮到你了 · JackiOh");
     }, SLOW);
 
+    // The shell rewrites the title on a switch in the same commit; the board's words must survive it.
     await act(async () => {
       await setLocale("en");
     });
     expect(document.title).toBe(MINE);
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    expect(document.title).toBe("轮到你了 · JackiOh");
   });
 
   it("#6480 leaving the board gives the next screen its own title", async () => {

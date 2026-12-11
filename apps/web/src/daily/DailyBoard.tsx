@@ -57,6 +57,7 @@ import { BackLayer } from "../net/backLayers.ts";
 import { getDailyGame, sendDailyAction, type DailyExpiredGame, type DailyGame } from "../net/daily.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { withSession } from "../net/gate.ts";
+import { registerTitleOverride } from "../net/head.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import OpenedReplay from "../replay/OpenedReplay.tsx";
 import { openOnlineMatchReplay } from "../replay/sources.ts";
@@ -178,7 +179,14 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
   // keeps the page's own title. The bell's hidden-tab count leaves this title alone for that reason (R4039001).
   const yourMove = game !== null && !game.over && game.hasMove;
   useEffect(() => {
-    document.title = yourMove ? `${t("Your move")} · ${SITE_NAME}` : documentTitleFor(paths.dailyGame(matchId));
+    const title = (): string => `${t("Your move")} · ${SITE_NAME}`;
+    if (!yourMove) {
+      document.title = documentTitleFor(paths.dailyGame(matchId));
+      return undefined;
+    }
+    document.title = title();
+    // The shell rewrites the title on a language switch after this effect ran; it reads this one then.
+    return registerTitleOverride(title);
   }, [yourMove, matchId, locale]);
 
   // The games waiting on the player changed: the opponent may have moved here.

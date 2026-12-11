@@ -85,6 +85,26 @@ export function documentTitleFor(path: string): string {
   return name === "" ? SITE_NAME : `${t(name)} · ${SITE_NAME}`;
 }
 
+let titleOverride: (() => string) | null = null;
+
+/**
+ * A board that puts its own words in the tab title (#6480) registers them here, so the shell's `useDocumentHead`,
+ * which runs after the board's effects in the same commit when the language switches, rewrites that title rather
+ * than the page's own. Returns the unregister. Only the registered one is cleared, so a board that mounts
+ * before the previous one's cleanup ran keeps its own.
+ */
+export function registerTitleOverride(title: () => string): () => void {
+  titleOverride = title;
+  return () => {
+    if (titleOverride === title) titleOverride = null;
+  };
+}
+
+/** What the tab reads on `path`: a board's registered title, else the page's own (`documentTitleFor`). */
+export function currentTitleFor(path: string): string {
+  return titleOverride === null ? documentTitleFor(path) : titleOverride();
+}
+
 /** The canonical address of a path the client serves on `origin`, or null for one it does not (a 404). */
 export function canonicalUrlFor(path: string, origin: string = siteOrigin()): string | null {
   return screenNameFor(path) === null ? null : `${origin}${path}`;
