@@ -44363,6 +44363,10 @@
       "6495": {
         "at": "2026-12-11T08:43:10Z",
         "why": "Confirmed: activation_line_def_ids (crates/ai/src/config.rs:333-340) lists neither stinkyscapeplus-053 nor stinkyscapeplusplus-036, both rows have an Activate, and the sweep of record has the Hangar's hard base face neverPlayed (training/history/sweep-2026-12-08.md:46); R5679001 adds by id one card at a time, as this does."
+      },
+      "6496": {
+        "at": "2026-12-11T08:43:13Z",
+        "why": "Confirmed: SweepStats (crates/ai/src/sweep.rs:176-208) has no Activate field and its after_action hook (:760-772) counts only a Play, with 136 scripts declaring activations; keep it to the two counters and two columns, no new flag, since only the head tests (tools/src/sweep.rs:1480-1521) read the table."
       }
     },
     "auto_approved": [
