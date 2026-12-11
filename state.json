@@ -21515,6 +21515,13 @@
     "6541": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T13:04:45Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Only web CSS and a web test change, about 3 files plus any further unsized stylesheets the scan finds; no engine, AI, migration or cross-crate contract, and well under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
