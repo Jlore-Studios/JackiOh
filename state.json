@@ -48677,6 +48677,10 @@
       "6647": {
         "at": "2026-12-11T23:55:58Z",
         "why": "Confirmed on main: play_seeds runs under seed_watch::watched (fuzz.rs:3761) but regress replays records through a bare par_iter (fuzz.rs:4326-4328) with 37 records in fuzz-corpus and no watch, so a hung record burns the job unnamed; the fix only adds the existing heartbeat."
+      },
+      "6648": {
+        "at": "2026-12-11T23:56:03Z",
+        "why": "Confirmed on main: five ignored probe tests (pool_probe.rs:196-220) pair with five legs in super.yml:472-490 and nothing in-tree checks the pairing (precedent R6079000 test at fuzz.rs:9142), so the per-PR guard only reads .github and costs almost nothing."
       }
     },
     "auto_approved": [
