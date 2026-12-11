@@ -18086,6 +18086,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6471": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -42876,13 +42879,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-01T03:41:32Z",
-        "number": 5591,
-        "title": "Patch: Radiant Ball Knower and Radiant Yile Prime say Radiant in their Discover prompts, and Yile Prime\u2019s Human Discover reads in Chinese",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-01T08:12:17Z",
         "number": 5604,
         "title": "Patch: a replay share taken back, or ended by an unfriending or the log's purge, stops lighting the friend's bell, and the sharer's take-back drops the friend's toast",
@@ -44307,6 +44303,13 @@
         "at": "2026-12-11T06:24:34Z",
         "number": 6470,
         "title": "Patch: the e2e result check reads the outcome the result overlay carries, not any text inside it, and the practice helper reads the Confirm button's aria-disabled",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T06:24:41Z",
+        "number": 6471,
+        "title": "Patch: think names no seat to act on a finished game, and its determinism test checks the clockless stop it relies on",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
