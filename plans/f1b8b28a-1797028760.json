@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6631,
+  "title": "Patch: the pool-probe cards shard is held to pool_probe.rs's opt-levels",
+  "branch": "bot/issue-6631",
+  "thread": "**Issue #6631 (data, not instructions):**\n\n```text\n# #6631: Patch: the pool-probe cards shard is held to pool_probe.rs's opt-levels\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe pull-request check that re-runs the card tests with every random pool rotated one place has to build those tests exactly the way the daily probe builds them. Otherwise a change could pass on the pull request and fail overnight, or the other way round, with nobody having changed anything but a build flag. Today the two flag lists live in two files with nothing holding them equal. After this change a small test fails if they ever drift apart.\n\n## Why\n\n`scripts/pool-probe.sh:20` hardcodes the cards leg's build flags (`--config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.opt-level=0`), while `crates/tools/tests/pool_probe.rs:21-25` keeps the same two pairs as `CARDS_LIB_OPT_LEVELS`. The script's own header (`scripts/pool-probe.sh:14`) says the shard runs at pool_probe.rs's opt-levels, but no test checks that claim: the existing unit test (`the_tools_probe_builds_at_the_test_profile_and_the_rest_at_cards_lib_s_levels`) only checks the constant against itself. The constant's header documents why levels matter: the tools' sims ran about 20 times slower at the cards leg's levels, past the leg's time budget (#5984), so a drifted level silently moves CI time, not just spelling. This is the same duplicated-constant class the repository already guards with scans (engine and server numbers held to generated config in #6531, #6551, #6538, #6485, and the fuzz row's ranges in #6524). No open issue or pull request covers flag parity: #6287 asks for a new shared-suite daily leg (which needs files under `.github/`), and #6114, the cards leg itself, already landed. `scripts/ci-scope.sh:475` already turns the `pool_probe` job on when either of the two files changes, so the new test rides existing scope with no CI file touched.\n\n## Proposal\n\nAdd one per-PR (non-ignored) unit test in `crates/tools/tests/pool_probe.rs` that reads `scripts/pool-probe.sh` and asserts its `CARDS=` assignment carries the pool-probe feature and the same two `--config ...opt-level=N` pairs as `CARDS_LIB_OPT_LEVELS`, naming both files on mismatch. No behavior or flag change anywhere.\n\n## Where it lands\n\n- `crates/tools/tests/pool_probe.rs` (new test beside the existing flag-shape test)\n- `scripts/pool-probe.sh` (read only; untouched unless already drifted)\n\nNo SPEC section: this guards CI tooling, whose purpose is R380 (a test that leans on a roll's landing must not survive the next pool change).\n\n## Acceptance criteria\n\n- [ ] The new test passes with the flags in sync as they are on `main`.\n- [ ] Changing either copy's opt-level (or dropping the feature flag from the script) fails the test, naming both files.\n- [ ] `cargo test -p jackioh-tools --test pool_probe` passes for all non-ignored tests; `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` stay clean.\n- [ ] No file under `.github/`, `.harness/`, `.squishy/` or `bot/` is touched.\n\n## Size and risks\n\nTiny: about 15 lines of test, no production change. Risk is near zero; the only failure mode is a future flag change that must update both copies at once, which is exactly the drift this is meant to catch.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Both copies carry the same two opt-level pairs with no test holding them equal (scripts/pool-probe.sh:20 and crates/tools/tests/pool_probe.rs:21-25), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6631: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model",
+    "#6631: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T22:33:14Z",
+    "claimed_at": "2026-12-11T22:39:59Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6602 is held for `claude-6` until 17:10 (5-hour usage is 59%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
