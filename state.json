@@ -25893,6 +25893,13 @@
         "sha": "a3c673daf81a1b54254a625ef152acebde0e15a3",
         "tiers": {}
       }
+    },
+    "6610": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-11T20:01:24Z",
+      "issue": 6574,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
