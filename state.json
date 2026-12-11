@@ -15405,7 +15405,7 @@
       }
     },
     "6420": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-10T22:49:12Z",
@@ -15443,25 +15443,24 @@
         "reason": "planned on opus",
         "trail": "- said: Rating first: the change edits `AI_SEARCH.activation_line_def_ids` in `crates/ai/src/config.rs`, which is the AI's search. Rule 2 makes that **hard**, which matches the bot's rating. Now the plan.\n- Bash: {\"command\": \"ls -la .bot-notes.md .bot-journal.md .bot-plan.md 2>&1; sed -n '1,60p' .bot-notes.md 2>/dev/null\", \"description\": \"Check earlier run notes and draft\"}\n- tool error: Exit code 2 ls: cannot access '.bot-notes.md': No such file or directory ls: cannot access '.bot-plan.md': No such file or directory -rw-r--r-- 1 runner runner 1017 Dec 10 22:31 .bot-journal.md\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6420/crates/ai/src/config.rs\", \"offset\": 170, \"limit\": 190}\n- Bash: {\"command\": \"cat .bot-journal.md; git log --oneline -15 -- crates/ai/src/config.rs; grep -n \\\"activation_line_def_ids\\\\|R6340000\\\\|R5679001\\\" -r crates/ai/src crates/ai/tests | head -50\", \"descriptio\u2026\n- Bash: {\"command\": \"git show 4e8e2fcc6 --stat; git show 4e8e2fcc6 -- crates/ai/src/config.rs | head -80\", \"description\": \"Show the Mineral Launcher listing commit\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6420/crates/ai/src/search.rs\", \"offset\": 40, \"limit\": 60}\n- Bash: {\"command\": \"cat spec/rulings/R6340000.md; echo ----; cat spec/rulings/R5679001.md; echo ----; cat spec/pending/6340.md 2>/dev/null; ls spec/pending | head -50; ls spec/rulings | grep -E \\\"R64(20|02|\u2026\n- Bash: {\"command\": \"grep -n '\\\"stinkyscapeplusplus-00[12]\\\"' crates/cards/catalog.json | head; ls crates/cards/src/scripts/ | head -30; ls crates/cards/src/scripts/stinkyscapeplusplus 2>/dev/null | head -60\u2026\n- Bash: {\"command\": \"ls crates/cards/src/scripts/stinkyscape_plus_plus | head -10; f=$(grep -l 'stinkyscapeplusplus-001\\\"' crates/cards/src/scripts/stinkyscape_plus_plus/*.rs); echo $f; g=$(grep -l 'stinkysc\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6420/crates/cards/src/scripts/stinkyscape_plus_plus/c001_starpiece_assembler_mk3.rs\", \"limit\": 120}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6420/crates/ai/tests/ai/discount_lines.rs\", \"offset\": 380, \"limit\": 180}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6420/crates/ai/src/config.rs\", \"offset\": 1530, \"limit\": 110}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6420/crates/ai/tests/ai/discount_lines.rs\", \"limit\": 80}\n- Bash: {\"command\": \"sed -n 1470,1500p crates/ai/src/shadow_ban.rs; python3 -I -c \\\"\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\ncards=c if isinstance(c,dict) else None\\nfor k,v in cards.it\u2026\n- Bash: {\"command\": \"grep -n -i \\\"claims\\\" crates/tools/README.md | head -20; grep -rn \\\"LANES\\\\b\\\\|pub const LANES\\\\|lanes:\\\" crates/engine/src/config.rs | head -5; grep -rln \\\"Fragile\\\" spec/*.md | head; \"\u2026\n- Bash: {\"command\": \"grep -n \\\"pub const [A-Z_]*LANE[A-Z_]*: \\\" crates/engine/src/config.rs | head -8; grep -n -i -m3 \\\"fragile\\\" spec/04-combat.md | cut -c1-400; grep -n \\\"fn scenario\\\\|pub const AI\\\\b\\\\|pu\u2026\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\nfor k,v in c.items():\\n if not isinstance(v,dict) or not k.startswith('core-'): continue\\n if v.get('type')\u2026\n- Bash: {\"command\": \"grep -n \\\"^#\\\" spec/README.md | head -30; awk '/^## Adding a ruling/,/^## [^A]/' spec/README.md | head -60\", \"description\": \"Read the spec README's Adding a ruling section\"}\n- Bash: {\"command\": \"grep -ln \\\"R6340000\\\\|R5679001\\\" spec/*.md spec/history/*.md 2>/dev/null | head; grep -n \\\"R6340000\\\\|R5679001\\\" spec/09*.md | cut -c1-300 | head\", \"description\": \"Check where the preced\u2026\n- Bash: {\"command\": \"ls crates/ai/tests/; grep -n \\\"^\\\\[\\\\[test\\\\]\\\\]\\\\|^name\\\\|^path\\\\|testkit\\\" crates/ai/Cargo.toml; grep -n \\\"jackioh-ai\\\\|^\\\\[\\\" .github/ci/rust-test.toml | head -30; sed -n 48,74p spec/\u2026\n- Bash: {\"command\": \"sed -n 1,40p crates/ai/Cargo.toml; grep -n \\\"discount_lines\\\" crates/ai/tests/ai.rs\", \"description\": \"Check jackioh-ai features and test module wiring\"}\n- Bash: {\"command\": \"head -30 crates/ai/tests/ai.rs; ls crates/ai/tests/ai/mod.rs 2>&1; grep -rn \\\"mod discount_lines\\\" crates/ai/tests | head\", \"description\": \"Find how discount_lines.rs is wired into the t\u2026\n- Bash: {\"command\": \"grep -rn \\\"activation_line\\\\|Mineral Launcher\\\\|stinkyscapeplusplus-005\\\" crates/ai/README.md docs/*.md training/README.md 2>/dev/null | head; grep -n \\\"stinkyscapeplusplus-00[12]\\\" trai\u2026\n- Bash: {\"command\": \"grep -rln \\\"^### 9.9\\\" spec/ | head -3; ls spec/rulings/ | grep -c \\\"^R6420\\\"; ls spec/pending/6420.md 2>&1 | tail -1\", \"description\": \"Confirm \\u00a79.9 exists and R6420000 is free\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6420/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue says \\\"no spec text changes\\\". That is wrong for this repository: listing two more cards is a dec\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI: its decisions or its search): the change edits AI_SEARCH.activation_line_def_ids in crates/ai/src/config.rs, which decides which lines the beam keeps past its width.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-6",
-      "owner_since": "2026-12-10T22:30:19Z",
-      "owner_why": "handed off from `muse-3`: its owner `muse-3` has no strong seat, which it needs",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-11T01:08:17Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-10T22:49:15Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
       "planned_by_id": "claude-6",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-6",
+      "provider": "claude-7",
       "queued_at": "2026-12-10T22:03:51Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48663057898",
+      "run_id": "pending:f780c30c-1796951222",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T22:30:19Z",
+      "started_at": "2026-12-11T01:08:17Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -16627,9 +16626,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T01:06:48Z",
+    "at": "2026-12-11T01:08:17Z",
     "url": "",
-    "what": "build #6441 on claude-1"
+    "what": "build #6420 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-11T00:33:09Z",
