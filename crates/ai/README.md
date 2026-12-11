@@ -287,7 +287,15 @@ the power an answer leaves that card the same way; every price is keyed by the p
 (`memory.power`, R43), so a lasting pick reads what each power keeps giving (R4197000). A shipyard's turn-start fuse (R3539004) is no hook of its script, so
 `turn_hook_prices` prices it by one run of the engine's own yard step, for each Dormant shipyard on
 either field and each in the seat's hand, and `slumber_worth` adds `AI_EVAL.turn_hook` of it outside the
-slumber share, which that probe's own evaluation already applied (R3575402).
+slumber share, which that probe's own evaluation already applied (R3575402), once for each piece the hull
+is still expected to take before its launch: `AI_EVAL.yard_launch_pieces` (6) less the pieces it holds,
+never fewer than one, and one fewer where a piece it holds gave it a turn hook, whose price stands for its
+next fuse (R5868000). The fuse and the shipyard's launch (`activation_prices`) are each the mean over
+`AI_YARD_PROBES` (4) random pieces, each probe on the random stream where the last left off, on slices grown
+by the extra probes' nodes (`AI_YARD_LAUNCH_PROBE_NODES` per launch); the walk leaves the seat's own
+shipyards to that mean (`price_own_uses`). The beam keeps `AI_SEARCH.yard_lines` (1) line that played a
+shipyard past its width at each depth, as R5858000's clears, since its fuses and launch come after the
+reply (R5868000).
 A unit's "when this attacks" and "after this attacks" hooks count by one attack (R2688000; Frenzy is
 none, since the twin below holds it too, R4799002):
 `attack_hook_prices` walks the same two turns, within `AI_ATTACK_HOOK_PROBE_NODES`; at the start of each
