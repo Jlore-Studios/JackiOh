@@ -19181,28 +19181,28 @@
     "what": "plan #6486 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-11T07:00:43Z",
+    "at": "2026-12-11T07:26:03Z",
     "notes": [
-      "started build #6470 on muse-3 (run 48734253328)",
-      "started revise #6464 on claude-6 (run 48734400377)",
-      "started plan #6476 on muse-2 (run 48734542472)",
-      "started plan #6477 on muse-4 (run 48734667169)",
-      "started plan #6480 on claude-8 (run 48734792820)",
-      "started plan #6481 on claude-7 (run 48734929371)",
-      "started plan #6482 on claude-4 (run 48735049709)",
-      "started plan #6483 on claude-1 (run 48735176553)",
-      "started plan #6484 on claude-1 (run 48735312543)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6466 behind #6410 and #6455 (`crates/server/src/db/pg.rs`, `crates/server/tests/store/contract.rs`, `crates/server/README.md`), until 02:50 at most; #6467 behind #6407, #6410, #6454, #6461 and #6464 (`crates/ai/src/config.rs`, `spec/09-architecture/9.9-practice-ai.md`, `crates/server/src/config.rs` and 5 more), until 02:50 at most; #6471 behind #6369 (being built now) and #6407 (`crates/tools/README.md`), until 03:10 at most; #6474 behind #6369 (being built now), #6395, #6407, #6410 and #6464 (`spec/`, `crates/ai/src/duos.rs`, `crates/ai/tests/ai/duos_gate.rs` and 3 more), until 03:13 at most; #6475 behind #6407 (`analysis/jackioh_records/__init__.py`, `analysis/README.md`), until 03:12 at most",
-      "#6486: typed it Task",
-      "#6485: typed it Bug",
-      "#6484: typed it Bug",
-      "#6483: typed it Task",
-      "#6482: typed it Task",
-      "#6481: typed it Task",
-      "#6480: typed it Task",
-      "#6453: closed, so `bot:merging` is off",
-      "#6452: closed, so `bot:merging` is off",
-      "runner gate: started 0 of 18 waiting run(s); 18 wait for room (79 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered plan #6480 on claude-8 (run 48734792820): planned",
+      "delivered plan #6477 on muse-4 (run 48734667169): planned",
+      "delivered plan #6476 on muse-2 (run 48734542472): planned",
+      "delivered review #6478 on claude-3 (run 48731208969): approved",
+      "delivered build #6469 on claude-6 (run 48728601366): built",
+      "delivered build #6465 on muse-1 (run 48728472000): built",
+      "started review #6487 on claude-6 (run 48737647671)",
+      "started review #6488 on muse-1 (run 48737774638)",
+      "started build #6477 on muse-4 (run 48737927592)",
+      "started build #6480 on claude-8 (run 48738062434)",
+      "started build #6481 on claude-7 (run 48738203162)",
+      "started build #6482 on claude-4 (run 48738351001)",
+      "started build #6483 on claude-1 (run 48738498645)",
+      "started build #6484 on claude-1 (run 48738650237)",
+      "started plan #6485 on muse-2 (run 48738784040)",
+      "started plan #6486 on claude-3 (run 48738917287)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6466 behind #6410 and #6455 (`crates/server/src/db/pg.rs`, `crates/server/tests/store/contract.rs`, `crates/server/README.md`), until 02:50 at most; #6467 behind #6407, #6410, #6461 and #6464 (`crates/ai/src/config.rs`, `spec/09-architecture/9.9-practice-ai.md`, `crates/server/src/config.rs` and 5 more), until 02:50 at most; #6471 behind #6369 (being built now) and #6407 (`crates/tools/README.md`), until 03:10 at most; #6474 behind #6369 (being built now), #6395, #6407, #6410 and #6464 (`spec/`, `crates/ai/src/duos.rs`, `crates/ai/tests/ai/duos_gate.rs` and 3 more), until 03:13 at most; #6475 behind #6407 (`analysis/jackioh_records/__init__.py`, `analysis/README.md`), until 03:12 at most; #6476 behind #6407 (`analysis/jackioh_records/__init__.py`), until 03:37 at most",
+      "#6455: closed, so `bot:merging` is off",
+      "#6454: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 17 waiting run(s); 17 wait for room (130 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -19908,7 +19908,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T07:00:43Z",
+  "loop_tick": "2026-12-11T07:26:03Z",
   "machine_disk": {
     "issue": null,
     "reading": {
