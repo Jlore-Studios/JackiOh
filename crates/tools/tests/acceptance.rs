@@ -27,7 +27,8 @@
 //!  - Preview (R1420, #2257): every `preview_sets(&[…])` under `crates/` names a set `SHIPPED_SETS`
 //!    does not list;
 //!  - Held-guard (R1857000): no `#[test]` under `crates/` returns from an `if set_ships(…)`
-//!    branch naming a set `SHIPPED_SETS` lists;
+//!    branch naming a set `SHIPPED_SETS` lists, nor returns from or wraps its whole body in an
+//!    `if !set_ships(…)` guard naming one;
 //!  - Briefs (#6054): a set brief under `docs/` whose sets `SHIPPED_SETS` lists says neither "proposal" nor
 //!    "plan of record" in its first ten lines, and every brief there is in `SET_BRIEFS`.
 //!  - Dungeon (DR14 B33, #2709): `spec/15-dungeon-run.md`'s and `spec/16-infinite-assault.md`'s tables
@@ -4149,8 +4150,8 @@ fn preview_no_test_previews_only_sets_that_ship() {
 
 /// The 1-based lines of `text` where a `#[test]` returns from an `if set_ships(…)` branch naming
 /// a set `SHIPPED_SETS` lists (R1857000): a held-set test that outlived the hold, the same class
-/// as a `preview_sets(&[…])` of only shipped sets (R1420). An `if !set_ships(…)` guard around a
-/// whole body is another shape and slips past this scan.
+/// as a `preview_sets(&[…])` of only shipped sets (R1420). The negated guard is
+/// `negated_guards_for_shipped_sets`.
 fn early_returns_for_shipped_sets(text: &str) -> Vec<usize> {
     const GUARD: &str = "if set_ships(";
     let shipped: Vec<String> = SHIPPED_SETS.iter().map(|set| format!("{set:?}")).collect();
@@ -4282,6 +4283,214 @@ fn r4577000_infinite_assault_opens_as_a_single_player_set() {
 }
 ";
     assert_eq!(early_returns_for_shipped_sets(unshipped), Vec::<usize>::new());
+}
+
+/// The 1-based lines of `text` where a `#[test]` guards with `if !set_ships(…)` naming a set
+/// `SHIPPED_SETS` lists and the guard leaves the test vacuous once the set ships (R1857000), the
+/// mirror of `early_returns_for_shipped_sets`: the guard's block returns, or it wraps the whole body
+/// (no `else`, nothing after it, no assertion outside it). A `continue` in a catalog loop, or a guard
+/// followed by more assertions, still passes.
+fn negated_guards_for_shipped_sets(text: &str) -> Vec<usize> {
+    const GUARD: &str = "if !set_ships(";
+    let shipped: Vec<String> = SHIPPED_SETS.iter().map(|set| format!("{set:?}")).collect();
+    let code: Vec<String> = without_line_comments(text)
+        .lines()
+        .map(without_string_contents)
+        .collect();
+    let net = |line: &str| -> i32 {
+        line.chars()
+            .map(|c| match c {
+                '{' => 1,
+                '}' => -1,
+                _ => 0,
+            })
+            .sum()
+    };
+    let words = |source: &str| -> Vec<String> {
+        source
+            .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+            .map(str::to_owned)
+            .collect()
+    };
+    // Each `#[test]` function as its first line's index and its text, tracked like `module_paths_outside_tests`.
+    let mut bodies: Vec<(usize, String)> = Vec::new();
+    let mut test_item: Option<(i32, bool, usize)> = None;
+    for (index, line) in code.iter().enumerate() {
+        let Some((depth, opened, first)) = test_item else {
+            let attribute = line
+                .trim()
+                .strip_prefix("#[")
+                .and_then(|rest| rest.strip_suffix("]"))
+                .map(|inner| inner.split(['(', '=']).next().unwrap_or("").trim());
+            if attribute.is_some_and(|path| path == "test" || path.ends_with("::test")) {
+                test_item = Some((0, false, index + 1));
+            }
+            continue;
+        };
+        let depth = depth + net(line);
+        let opened = opened || line.contains('{');
+        if opened && depth <= 0 {
+            let body = code[first..=index].join("\n");
+            bodies.push((first, body));
+            test_item = None;
+        } else {
+            test_item = Some((depth, opened, first));
+        }
+    }
+    let mut lines = Vec::new();
+    for (first, text) in bodies {
+        // The function body: between its first `{` and its last `}`.
+        let (Some(open), Some(close)) = (text.find('{'), text.rfind('}')) else {
+            continue;
+        };
+        if close <= open {
+            continue;
+        }
+        let body = &text[open + 1..close];
+        let mut from = 0;
+        while let Some(found) = body[from..].find(GUARD) {
+            let at = from + found;
+            from = at + GUARD.len();
+            let call = body[from..].split(')').next().unwrap_or("");
+            let name = call.rsplit("::").next().unwrap_or("").trim();
+            if !shipped.iter().any(|set| set == name) {
+                continue;
+            }
+            let Some(block_open) = body[from..].find('{').map(|offset| from + offset) else {
+                continue;
+            };
+            let mut nested = 0_i32;
+            let mut block_close = None;
+            for (offset, c) in body[block_open..].char_indices() {
+                nested += match c {
+                    '{' => 1,
+                    '}' => -1,
+                    _ => 0,
+                };
+                if nested == 0 {
+                    block_close = Some(block_open + offset);
+                    break;
+                }
+            }
+            let Some(block_close) = block_close else {
+                continue;
+            };
+            let inside = &body[block_open + 1..block_close];
+            let after = &body[block_close + 1..];
+            let returns = words(inside).iter().any(|word| word == "return");
+            let wraps_body =
+                after.trim().is_empty() && !words(&body[..at]).iter().any(|word| word.contains("assert"));
+            if returns || wraps_body {
+                // The line is the guard's: the function's first line plus the newlines before it.
+                let before = &text[..open + 1 + at];
+                lines.push(first + before.matches('\n').count() + 1);
+            }
+        }
+    }
+    lines
+}
+
+#[test]
+fn held_no_test_guards_its_body_with_a_negated_set_that_ships() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join("crates"), &mut files);
+    let mut guards = 0;
+    let mut stale = Vec::new();
+    for file in files {
+        let relative = fold(file.strip_prefix(&root).unwrap_or(&file)).unwrap_or_default();
+        if relative == "crates/tools/tests/acceptance.rs" {
+            continue;
+        }
+        let text = fs::read_to_string(&file).unwrap_or_default();
+        guards += text.matches("if !set_ships(").count();
+        for line in negated_guards_for_shipped_sets(&text) {
+            stale.push(format!("{relative}:{line}"));
+        }
+    }
+    assert!(guards > 0, "the scan found no `if !set_ships(…)` under crates/");
+    assert!(
+        stale.is_empty(),
+        "a test is switched off by `if !set_ships(…)` now that its set ships (R1857000): drop the guard and hold the shipped set to its counts: {stale:?}"
+    );
+}
+
+#[test]
+fn held_the_scan_flags_a_negated_guard_that_returns_or_wraps_the_body_and_passes_census_shapes() {
+    // The planted shape: an early return when the set does not ship, then the real assertions.
+    let returns = "#[test]
+fn r1857000_holds_the_stinkyscape_set_to_its_shape() {
+    if !set_ships(SetName::Stinkyscape) {
+        return;
+    }
+    assert!(true);
+}
+";
+    assert_eq!(negated_guards_for_shipped_sets(returns), [3]);
+    // The whole body inside the guard, after a prelude.
+    let wrapped = "#[test]
+fn r1857000_holds_the_stinkyscape_set_to_its_shape() {
+    register_all();
+    if !set_ships(SetName::Stinkyscape) {
+        assert!(true);
+    }
+}
+";
+    assert_eq!(negated_guards_for_shipped_sets(wrapped), [4]);
+    // `activate_listed.rs`: a `continue` in a catalog loop.
+    let census = "#[test]
+fn every_listed_card_activates() {
+    for def in catalog() {
+        if !set_ships(def.set) {
+            continue;
+        }
+        assert!(true);
+    }
+}
+";
+    assert_eq!(negated_guards_for_shipped_sets(census), Vec::<usize>::new());
+    // A literal shipped set whose block only continues.
+    let looped = "#[test]
+fn every_listed_card_activates() {
+    for def in catalog() {
+        if !set_ships(SetName::Stinkyscape) {
+            continue;
+        }
+        assert!(true);
+    }
+}
+";
+    assert_eq!(negated_guards_for_shipped_sets(looped), Vec::<usize>::new());
+    // `query.rs`: a guarded assert in the middle of a test with more assertions after it.
+    let middle = "#[test]
+fn r1178001_the_embiggen_pool_is_the_eight_shipped_cards() {
+    assert!(true);
+    if !set_ships(SetName::MeditativePlus) {
+        assert_eq!(1, 1);
+    }
+    assert!(true);
+}
+";
+    assert_eq!(negated_guards_for_shipped_sets(middle), Vec::<usize>::new());
+    // A set `SHIPPED_SETS` does not list may still guard.
+    let unshipped = "#[test]
+fn r4577000_infinite_assault_opens_as_a_single_player_set() {
+    if !set_ships(SetName::InfiniteAssault) {
+        return;
+    }
+    assert!(true);
+}
+";
+    assert_eq!(negated_guards_for_shipped_sets(unshipped), Vec::<usize>::new());
+    // A pool filter outside a `#[test]` function.
+    let helper = "fn pool() -> Vec<u32> {
+    if !set_ships(SetName::Stinkyscape) {
+        return Vec::new();
+    }
+    vec![1]
+}
+";
+    assert_eq!(negated_guards_for_shipped_sets(helper), Vec::<usize>::new());
 }
 
 /// #6054: each set brief under `docs/` and the sets it was the plan of; none for a set the catalog does
