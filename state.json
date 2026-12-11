@@ -21561,6 +21561,13 @@
     "6543": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T13:03:08Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "No rule line holds: the change is one web client file (apps/web/src/packs/PackOpening.tsx) and its test, with no engine, AI, cross-crate, migration or size impact."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
