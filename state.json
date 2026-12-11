@@ -21956,7 +21956,6 @@
       "file_wait": {
         "behind": [
           6578,
-          6557,
           6554
         ],
         "building": [
@@ -21965,7 +21964,6 @@
         "ends": "2026-12-12T00:16:33Z",
         "paths": [
           "crates/engine/src/testkit/invariants.rs",
-          "crates/engine/tests/rules/invariants.rs",
           "spec/06-keywords/6.1-unit-keywords.md"
         ],
         "since": "2026-12-11T22:16:33Z"
