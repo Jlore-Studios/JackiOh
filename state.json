@@ -22902,6 +22902,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6573": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -47965,14 +47968,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T21:58:13Z",
-        "number": 5860,
-        "reason": "The nine-copies claim is wrong because root_prices, held_copy and sandbox_copy already share the setup and no bug shows duplication caused a misplay",
-        "title": "Patch: share one sandbox-probe helper across the AI's price probes",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-07T21:58:18Z",
         "number": 5858,
         "title": "Patch: the Hard AI casts Dark Skies for its hand-scaled damage and Combo draw",
@@ -49390,6 +49385,13 @@
         "at": "2026-12-11T15:52:14Z",
         "number": 6571,
         "title": "Patch: the Stinkyscape catalog-shape test runs again now that the set has shipped, and a scan fails a test that skips itself because its set shipped",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T15:53:09Z",
+        "number": 6573,
+        "title": "Patch: the Looks screen says Collect 1 copy, and Craft a Card, a card's statistics breakdown and the Assault's strength panel say 1 line, 1 pt, 1 game and 1 boost",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
