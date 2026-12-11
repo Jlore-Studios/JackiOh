@@ -23173,6 +23173,13 @@
     "6644": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T23:55:05Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "A dashboard Worker comment and one test in apps/admin (2\u20133 files); no engine, AI, migration or cross-crate design change, so no line of the rule holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
