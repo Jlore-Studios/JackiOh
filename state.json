@@ -25107,6 +25107,8 @@
       "suggestion": true
     },
     "6605": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T18:39:57Z",
@@ -25120,8 +25122,11 @@
         "trail": "- Nothing changed since the last message: the scope named here \u2014 the \u00a79.9 body and every ruling proving into this file \u2014 was already exhaustively searched, and no sentence in it states 8 or -40.0. The two pins therefore stay out, since adding them with ruling citations would fabricate grounding the s\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6567 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6567/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6567,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T19:27:31Z",
         "from_run": "48849782624",
         "gates": [
           {
@@ -25236,7 +25241,14 @@
         "source": "build",
         "until": "2026-12-11T19:55:57Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-11T19:25:57Z",
+      "run_id": "pending:8f9e0e69-1797017199",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T19:27:31Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -25250,9 +25262,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T19:20:34Z",
+    "at": "2026-12-11T19:27:31Z",
     "url": "",
-    "what": "build #6533 on claude-8"
+    "what": "review #6605 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-11T18:53:20Z",
