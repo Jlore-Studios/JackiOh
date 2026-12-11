@@ -47640,15 +47640,6 @@
         "run_id": "48756677444",
         "taken_asks": []
       },
-      "2": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-11T09:44:10Z",
-        "provider": "claude-8",
-        "rejudge": [],
-        "run_id": "48756904880",
-        "taken_asks": []
-      },
       "3": {
         "area": "tests",
         "count": 4,
