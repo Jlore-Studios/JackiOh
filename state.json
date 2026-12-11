@@ -25349,6 +25349,8 @@
       }
     },
     "6606": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T19:39:08Z",
@@ -25362,8 +25364,11 @@
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6599/apps/web/src/replay/ShareGif.tsx\"}\n- Bash: {\"command\": \"head -60 .bot-notes.md | head -5; git status --short\"}\n- Bash: {\"command\": \"cd apps/web/src/replay && python3 - <<'EOF'\\np='ShareGif.tsx'\\ns=open(p).read()\\ns=s.replace(''' const [phase, setPhase] = useState<GifPhase>(IDLE);\\n''',''' const [phase, setPhase] = us\u2026\n- Bash: {\"command\": \"sed -n 200,330p ShareGif.test.tsx\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='ShareGif.test.tsx'\\ns=open(p).read()\\ns=s.replace('''const INSIDE = (TURN?.first ?? 0) + 1;\\n''','''const INSIDE = (TURN?.first ?? 0) + 1;\\n/** The first step of a \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6599 && timeout 500 pnpm exec eslint apps/web/src/replay 2>&1 | tail -20\", \"timeout\": 520000}\n- bash: {\"command\": \"echo\"}\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6599/apps/web/src/replay/ShareGif.tsx\", \"offset\": 96, \"limit\": 20}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6599/apps/web/src/replay/ShareGif.tsx\", \"old_string\": \" const unmarked = markedClip(from, to) === null;\\n useEffect(() => {\\n if\u2026\n- Bash: {\"command\": \"timeout 500 pnpm exec eslint apps/web/src/replay 2>&1 | tail -20; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6599/*/tasks/bm4ogc9tj.output | tail -5\", \"timeout\": 520000}\n- Bash: {\"command\": \"timeout 590 pnpm --dir apps/web exec vitest run src/replay/ShareGif.test.tsx 2>&1 | tail -30\", \"timeout\": 600000}\n- said: The WASM pkg has to be built first; the earlier backgrounded `pnpm test` was probably doing that.\n- Bash: {\"command\": \"ls apps/web/src/wasm/pkg 2>&1 | head; pgrep -fa \\\"build-wasm|wasm-pack|cargo\\\" | head -3\"}\n- said: The background build is still running. I'll wait for it.\n- Monitor: {\"command\": \"until [ -f /home/runner/work/_temp/work/item-6599/apps/web/src/wasm/pkg/jackioh_wasm.js ] && ! pgrep -f build-wasm.sh >/dev/null; do sleep 10; done; echo built\", \"timeout_ms\": \"900000\", \u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"for i in $(seq 1 55); do if [ -f apps/web/src/wasm/pkg/jackioh_wasm.js ] && ! pgrep -f build-wasm.sh >/dev/null; then echo built; break; fi; sleep 10; done; pgrep -f build-wasm.sh | head\u2026\n- Bash: {\"command\": \"tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-6599/*/tasks/bm4ogc9tj.output\"}\n- Bash: {\"command\": \"pgrep -f build-wasm.sh; timeout 300 pnpm --dir apps/web exec vitest run src/replay 2>&1 | grep -E \\\"Test Files|Tests|FAIL|\\u2717|\\u00d7\\\" ; timeout 250 pnpm --dir apps/web typecheck 2>&1\u2026\n- Bash: {\"command\": \"cd apps/web && cp src/replay/ShareGif.tsx /tmp/sg.bak && sed -i 's/if (markedClip(from, to) === null \\\\&\\\\& drawn/if (false \\\\&\\\\& drawn/' src/replay/ShareGif.tsx && timeout 200 pnpm exe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6599 && grep -c \\\"false &&\\\" apps/web/src/replay/ShareGif.tsx; cat >> .bot-notes.md <<'EOF'\\n\\n## State (run 2, build)\\nDone: ShareGif.tsx stores `dr\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a GIF made of one turn is dropped when the replay moves to another turn, so Share no longer sends the old turn as this turn\"} --> With nothing marked, moving the replay to a step outside the steps the GIF was drawn from now drops the GIF. The panel goes\u2026"
       },
       "issue": 6599,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T20:08:16Z",
         "from_run": "48860464768",
         "gates": [
           {
@@ -25474,7 +25479,11 @@
         "source": "build",
         "until": "2026-12-11T20:36:46Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-11T20:06:46Z",
+      "run_id": "pending:5ca87131-1797019652",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16564242421,
@@ -25492,6 +25501,9 @@
         "provider": "claude-6",
         "run": "48860464768"
       },
+      "started_at": "2026-12-11T20:08:16Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -25505,9 +25517,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T20:01:24Z",
+    "at": "2026-12-11T20:08:16Z",
     "url": "",
-    "what": "build #6574 on claude-6"
+    "what": "review #6606 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-11T20:02:19Z",
