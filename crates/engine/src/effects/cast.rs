@@ -10,7 +10,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::catalog::{CatalogQueryArgs, excluding_def_id, pick_generated_unique, query};
+use crate::catalog::{CatalogQueryArgs, excluding_def_id, pick_generated_unique, query_whole};
 use crate::effects::each::{ForEachCardArgs, for_each_card};
 use crate::effects::summon::SummonArgs;
 use crate::effects::targets::{PlayerSpec, TargetSpec, instance_of, player_of};
@@ -319,7 +319,7 @@ fn cast_one_random(asked: CatalogQueryArgs, radiant: bool, how: CastHow) -> Effe
             .as_ref()
             .map(|card| card.def_id.clone())
             .or_else(|| ctx.def_id.clone());
-        let pool = query(&excluding_def_id(Some(&*ctx.sink.state), &asked, own.as_deref()));
+        let pool = query_whole(&excluding_def_id(Some(&*ctx.sink.state), &asked, own.as_deref()));
         // R3563000: via the run's unique-draw tally.
         let Some(def) = pick_generated_unique(&mut *ctx.sink.rng, &pool, None, &mut ctx.draw_tally) else {
             return;
@@ -343,7 +343,7 @@ pub fn summon_or_cast_one_random(asked: CatalogQueryArgs) -> Effect {
             .as_ref()
             .map(|card| card.def_id.clone())
             .or_else(|| ctx.def_id.clone());
-        let pool = query(&excluding_def_id(Some(&*ctx.sink.state), &asked, own.as_deref()));
+        let pool = query_whole(&excluding_def_id(Some(&*ctx.sink.state), &asked, own.as_deref()));
         let Some(def) = pick_generated_unique(&mut *ctx.sink.rng, &pool, None, &mut ctx.draw_tally) else {
             return;
         };

@@ -107,7 +107,9 @@ so a fold of a game played on an older catalog version reads that version's card
 its random pools: `with_pool_hold` sets it from the game's handicaps for each `reduce`,
 `reduce_unpiloted` and `begin_game`, and for the Pareto hint's dry runs, which `view_for` makes
 outside any step (`pareto::pareto_hint_ids`, R1844001), and puts the previous one back after it, so
-every pool a step or the hint builds reads its own game's hold without the state (R2201001).
+every pool a step or the hint builds reads its own game's hold without the state (R2201001). The hold
+is a `PoolHold`, which also carries the game's format (`GameState.format`), so `query` and the other
+random pools prefer the format's sets and fall back to every set when none fits (R6369000).
 
 ## Effects, reads and scripts
 

@@ -50,7 +50,7 @@ function owning(...ids: string[]): ReturnType<typeof ownedCardCosmetics> {
   return ownedCardCosmetics({ cards: ids.map((cosmeticId) => ({ cardId: BIG_D, cosmeticId })), account: [] });
 }
 
-type Server = { tokens?: Partial<HeldTokens>; shardFull?: boolean; redeem?: Reply; chase?: Reply };
+type Server = { tokens?: Partial<HeldTokens>; shardFull?: boolean; redeem?: Reply | Promise<Reply>; chase?: Reply };
 
 function server({ tokens = {}, shardFull = false, redeem, chase }: Server = {}): ReturnType<typeof stubServer> {
   return stubServer((call) => {
@@ -208,6 +208,33 @@ describe("R3016001 a card's equip and buy screen", () => {
     await settle();
     expect(stub.to("POST", "/api/tokens/redeem-cosmetic")).toHaveLength(0);
     expect(stub.to("POST", "/api/cosmetic-packs/chase")).toHaveLength(0);
+  });
+
+  it("R6542000 Cancel is disabled while a buy is out, and nothing closes the dialog until it answers", async () => {
+    let answer: (reply: Reply) => void = () => undefined;
+    const redeem = new Promise<Reply>((resolve) => {
+      answer = resolve;
+    });
+    const stub = server({ tokens: { cosmeticEpic: 1 }, redeem });
+    await screenOf(owning(VERSION_SKETCH_ID));
+    const id = VERSION_SKETCH_FULL_ART_ID;
+    fireEvent.click(screen.getByTestId(T.looksBuy(id)));
+    fireEvent.click(screen.getByTestId(T.looksConfirm(id)));
+    await waitFor(() => {
+      expect(stub.to("POST", "/api/tokens/redeem-cosmetic")).toHaveLength(1);
+    });
+    expect(screen.getByTestId(T.looksCancel(id))).toBeDisabled();
+    fireEvent.click(screen.getByTestId(T.looksCancel(id)));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+
+    await act(async () => {
+      answer({ status: 200, body: { ...tokenBars(), tokens: held() } });
+      await redeem;
+    });
+    await settle();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(stub.to("POST", "/api/tokens/redeem-cosmetic")).toHaveLength(1);
   });
 
   // Each case is its own test: setup clears the kept reads between tests (test/setup.ts), so one case's Chase Shard

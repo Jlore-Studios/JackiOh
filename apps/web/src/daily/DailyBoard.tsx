@@ -50,6 +50,7 @@ import { MainMenuButton } from "../game/MainMenuButton.tsx";
 import { ModifierList } from "../game/ModifierList.tsx";
 import { pollWhileVisible } from "../game/net.ts";
 import { outcomeFor } from "../game/Result.tsx";
+import { useVisibleNow } from "../game/visibleNow.ts";
 import { formatDateTime, t, useLocale } from "../i18n/i18n.ts";
 import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
 import { ApiRequestError } from "../net/api.ts";
@@ -65,8 +66,8 @@ import { BackLink } from "../routes/nav.tsx";
 import { playerName } from "../routes/replayWords.ts";
 import { useCatalogLookup } from "../together/catalog.ts";
 import { useSocialReads } from "../together/socialPoll.ts";
-import { DailyClockPill, resultLine, useNow } from "./DailyClockPill.tsx";
-import { DAILY_REREAD_MS } from "./config.ts";
+import { DailyClockPill, resultLine } from "./DailyClockPill.tsx";
+import { DAILY_REREAD_MS, DAILY_TICK_MS } from "./config.ts";
 import { NewDailyDialog } from "./NewDailyDialog.tsx";
 import { dailyTestid } from "./testids.ts";
 
@@ -120,7 +121,7 @@ function ExpiredGame({ game }: { game: DailyExpiredGame }): ReactElement {
 export default function DailyBoard({ matchId }: { matchId: string }): ReactElement {
   const locale = useLocale();
   const lookup = useCatalogLookup();
-  const now = useNow();
+  const now = useVisibleNow(DAILY_TICK_MS);
   const [game, setGame] = useState<DailyGame | null>(null);
   const [expired, setExpired] = useState<DailyExpiredGame | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);

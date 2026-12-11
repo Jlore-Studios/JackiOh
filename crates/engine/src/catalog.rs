@@ -23,8 +23,9 @@ use crate::rng::Rng;
 use crate::script::CardScripts;
 use crate::state::GameState;
 use crate::wire::{
-    AttackHealth, CATALOG_SETS, CardCost, CardDef, CardDefs, CardTier, CardType, CostRange, FusedIngredient,
-    KeywordKind, OneOrMany, Rarity, SetName, Tag, TargetAim, has_keyword, set_ships, string_union,
+    AttackHealth, CATALOG_SETS, CardCost, CardDef, CardDefs, CardTier, CardType, CostRange, Format,
+    FusedIngredient, KeywordKind, OneOrMany, Rarity, SetName, Tag, TargetAim, has_keyword, set_ships,
+    string_union,
 };
 
 /// A fast hasher for card ids: SipHash's defense against chosen keys buys nothing on the catalog's own keys,
@@ -498,15 +499,84 @@ pub fn with_shipped<T>(shipped: Option<&'static ShippedCatalog>, run: impl FnOnc
     run()
 }
 
-// CLAUDE.md rule 4's scoped exception (R2201001): whether this thread's step holds pools, set for one
-// `with_pool_hold` call.
+// CLAUDE.md rule 4's scoped exception (R2201001, R6369000): this step's hold, set by `with_pool_hold`.
 thread_local! {
-    static POOL_HOLD: Cell<bool> = const { Cell::new(false) };
+    static POOL_HOLD: Cell<PoolHold> = const { Cell::new(PoolHold { rarity: false, format: None }) };
+}
+
+/// R2201001, R6369000: a step's pools hold out Legendary and Mythic cards (`rarity`) and prefer `format`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PoolHold {
+    pub rarity: bool,
+    pub format: Option<Format>,
+}
+
+impl PoolHold {
+    pub fn of(state: &GameState) -> PoolHold {
+        PoolHold {
+            rarity: crate::state::holds_pools(state),
+            format: state.format,
+        }
+    }
+}
+
+/// R6369000: this step's hold.
+pub fn pool_hold() -> PoolHold {
+    POOL_HOLD.with(Cell::get)
 }
 
 /// R2201001: whether this thread's step holds Legendary and Mythic cards out of pools.
 pub fn pool_held() -> bool {
-    POOL_HOLD.with(Cell::get)
+    pool_hold().rarity
+}
+
+/// R6369000: the format this step prefers.
+pub fn pool_format() -> Option<Format> {
+    pool_hold().format
+}
+
+/// R6369000: whether `def`'s set is in the step's format (every set with none).
+pub fn in_pool_format(def: &CardDef) -> bool {
+    pool_format().is_none_or(|format| format.holds(def.set))
+}
+
+/// R6369000: the members of `pool` that `fits` when any does, else all of it; untouched with no format.
+pub fn prefer_format_by<T>(pool: Vec<T>, fits: impl Fn(&T) -> bool) -> Vec<T> {
+    if pool_format().is_none() || !pool.iter().any(&fits) {
+        return pool;
+    }
+    pool.into_iter().filter(|member| fits(member)).collect()
+}
+
+/// R6369000: `prefer_format_by` by set.
+pub fn prefer_format(pool: Vec<&CardDef>) -> Vec<&CardDef> {
+    prefer_format_by(pool, |def| in_pool_format(def))
+}
+
+/// R6369000: `pool`'s in-format members, then the rest, in order.
+pub fn split_by_format<'a>(pool: &[&'a CardDef]) -> (Vec<&'a CardDef>, Vec<&'a CardDef>) {
+    pool.iter().copied().partition(|def| in_pool_format(def))
+}
+
+/// R6369000: `rng.shuffle(pool)` (then `order`), in a format game each part of `split_by_format` on its own,
+/// fits first, so the front holds every fit before any other card.
+pub fn shuffle_preferring<'a>(
+    rng: &mut Rng,
+    pool: &[&'a CardDef],
+    order: impl Fn(&mut Vec<&'a CardDef>),
+) -> Vec<&'a CardDef> {
+    if pool_format().is_none() {
+        let mut shuffled = rng.shuffle(pool);
+        order(&mut shuffled);
+        return shuffled;
+    }
+    let (fits, rest) = split_by_format(pool);
+    let mut first = rng.shuffle(&fits);
+    order(&mut first);
+    let mut then = rng.shuffle(&rest);
+    order(&mut then);
+    first.extend(then);
+    first
 }
 
 /// R2201001: the rarities a held pool leaves out.
@@ -517,17 +587,33 @@ pub fn held_out(def: &CardDef) -> bool {
     pool_held() && HELD_RARITIES.contains(&def.rarity)
 }
 
-/// R2201001: `run` with pools held per `state`'s handicaps, the previous hold restored after (even on panic),
-/// so a nested step (the AI's search, the autopilot) reads its own game's. Every stepping entry point runs
-/// under it, and so does the view's Pareto hint (`pareto::pareto_hint_ids`, R1844001).
+/// R2201001, R6369000: `run` with pools held per `state`'s handicaps and format, the previous hold restored
+/// after (even on panic), so a nested step (the AI's search, the autopilot) reads its own game's. Every
+/// stepping entry point runs under it, and so does the view's Pareto hint (`pareto::pareto_hint_ids`,
+/// R1844001).
 pub fn with_pool_hold<T>(state: &GameState, run: impl FnOnce() -> T) -> T {
-    struct Restore(bool);
+    holding(PoolHold::of(state), run)
+}
+
+/// R6369000: `run` with no format, for a pool that is not the catalog's (R4594009's played copies).
+pub fn without_format<T>(run: impl FnOnce() -> T) -> T {
+    holding(
+        PoolHold {
+            format: None,
+            ..pool_hold()
+        },
+        run,
+    )
+}
+
+fn holding<T>(hold: PoolHold, run: impl FnOnce() -> T) -> T {
+    struct Restore(PoolHold);
     impl Drop for Restore {
         fn drop(&mut self) {
             POOL_HOLD.with(|cell| cell.set(self.0));
         }
     }
-    let _restore = Restore(POOL_HOLD.with(|cell| cell.replace(crate::state::holds_pools(state))));
+    let _restore = Restore(POOL_HOLD.with(|cell| cell.replace(hold)));
     run()
 }
 
@@ -1225,8 +1311,13 @@ pub fn pair_key(def: &CardDef) -> &str {
 
 /// §5.1's single source of random pools and Discover, in a strict total order (`CATALOG_SETS`, §5 index, id)
 /// so a seeded `rng.pick` replays identically (R58, R60, §9.3). Only the registered catalog is searched: no
-/// fused or crafted results. `pool-probe` rotates each pool (#3117).
+/// fused or crafted results. `pool-probe` rotates each pool (#3117). R6369000: `prefer_format`ed.
 pub fn query(args: &CatalogQueryArgs) -> Vec<&'static CardDef> {
+    prefer_format(query_whole(args))
+}
+
+/// R6369000: `query` before the format is preferred, for a draw that tops up past it or filters first.
+pub fn query_whole(args: &CatalogQueryArgs) -> Vec<&'static CardDef> {
     let tokens_allowed = asks_for_tokens(args);
     let mut pool: Vec<&'static CardDef> = if args.past == Some(PastPool::Only) {
         Vec::new()
@@ -1284,7 +1375,7 @@ pub fn query(args: &CatalogQueryArgs) -> Vec<&'static CardDef> {
 /// entry.
 pub fn roll_weighted(rng: &mut Rng, table: &[RollOdds], lucky: i32) -> String {
     // R2201001: a held game drops held entries and rolls the rest.
-    let kept: Vec<RollOdds>;
+    let mut kept: Vec<RollOdds>;
     let table = if pool_held() {
         kept = table
             .iter()
@@ -1294,6 +1385,15 @@ pub fn roll_weighted(rng: &mut Rng, table: &[RollOdds], lucky: i32) -> String {
         if kept.is_empty() {
             return String::new();
         }
+        &kept[..]
+    } else {
+        table
+    };
+    // R6369000: then entries outside the format, unless none is left.
+    let table = if pool_format().is_some() {
+        kept = prefer_format_by(table.to_vec(), |entry| {
+            find_def(None, entry.def_id).is_some_and(in_pool_format)
+        });
         &kept[..]
     } else {
         table
@@ -1377,12 +1477,31 @@ pub fn least_drawn<'a>(pool: &[&'a CardDef], tally: &DrawTally) -> Vec<&'a CardD
         .collect()
 }
 
-/// R3563000: draw one card, evenly among the least-drawn with unique draws, else `rng.pick`.
+/// R6369000: the least-drawn fits, unless a card outside the format is drawn fewer times.
+pub fn least_drawn_preferring<'a>(pool: &[&'a CardDef], tally: &DrawTally) -> Vec<&'a CardDef> {
+    if pool_format().is_none() {
+        return least_drawn(pool, tally);
+    }
+    let fits = least_drawn(&prefer_format(pool.to_vec()), tally);
+    let whole = least_drawn(pool, tally);
+    let fewest = |list: &[&CardDef]| list.first().map(|def| times_drawn(tally, &def.id));
+    if fewest(&whole) < fewest(&fits) {
+        whole
+    } else {
+        fits
+    }
+}
+
+/// R3563000: draw one card, evenly among the least-drawn with unique draws, else `rng.pick`. R6369000: the
+/// format's fits first (`least_drawn_preferring`), so a run tops up past them once they are drawn.
 pub fn pick_unique<'a>(rng: &mut Rng, pool: &[&'a CardDef], tally: &mut DrawTally) -> Option<&'a CardDef> {
     if !unique_draws() {
+        if pool_format().is_some() {
+            return rng.pick(&prefer_format(pool.to_vec())).copied();
+        }
         return rng.pick(pool).copied();
     }
-    let fewest = least_drawn(pool, tally);
+    let fewest = least_drawn_preferring(pool, tally);
     let picked = rng.pick(&fewest).copied()?;
     record_draw(tally, &picked.id);
     Some(picked)
