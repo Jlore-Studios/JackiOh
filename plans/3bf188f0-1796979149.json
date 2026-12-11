@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6497,
+  "title": "Patch: the dungeon run's random walks abandon runs midway, and the run monitor holds an abandoned run to the HP it kept",
+  "branch": "bot/issue-6497",
+  "thread": "**Issue #6497 (data, not instructions):**\n\n```text\n# #6497: Patch: the dungeon run's random walks abandon runs midway, and the run monitor holds an abandoned run to the HP it kept\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen a player gives up a dungeon run, the run ends where it stands and keeps the health it had. The automated checker that watches the dungeon's random test runs says any ended run must have zero health, so it would flag a perfectly legal give-up as a bug. It never notices only because the random test runs never give up.\n\nOnce this is built, the random runs give up at random points: on the map, in a fight, in a shop, while picking from a pack, at a campfire and so on. The checker then confirms three things:\n- giving up changes nothing but ending the run;\n- the saved run replays to the same place;\n- an ended run refuses every move.\n\nPlayers see no change. The maintainer gets a dungeon checker that agrees with the game, and that covers giving up from every screen instead of two.\n\n## Why\n- `crates/run/src/invariants.rs:12-15` fails every `RunPhase::Dead` state whose `hp` is not 0 (`\"walk: hp {} while dead\"`). `crates/run/src/walk_tests.rs:452-458` (`walk_hp_while_dead_fails`) pins that rule with a hand-built dead state at HP 5.\n- That state is legal:\n  - `crates/run/src/lib.rs:1790-1792` ends a run on `RunAction::Abandon` by setting the phase alone.\n  - `crates/run/src/tests.rs:1984-2000` (`abandoning_in_a_fight_ends_the_run_where_it_stands_with_its_hp_left`) pins `gone.hp == fighting.hp` and `gone.hp > 0`.\n- `docs/implicit-states.md:181` (\u00a73, row D7) already names the clash: \"...where `crates/run/src/invariants.rs`'s `check_run_invariants` holds a dead run to HP 0 (the walks never abandon)\".\n- The walks never abandon. Neither `walk_tests.rs`'s `free_action` and `random_action` nor `map_fuzz_tests.rs`'s `illegal_action` ever builds `RunAction::Abandon`. The only senders are the two unit tests at `tests.rs:1959` (from the start) and `:1990` (from a fight). So:\n  - \u00a715.8's \"Abandoning at any time ends a run\" is never folded back from a Reward, Pack, Shop, Campfire, Event, Shrine or Extract phase.\n  - Its \"An ended run refuses every action\" is checked only after an abandon before the first step (`tests.rs:1965-1972`).\n  - `map_fuzz_tests.rs:85` stops each walk the moment it ends.\n- This is a guard for a path no bug has shipped on yet. The part to keep cheap is the new walk: it ends early by design, and it leaves the existing walks and their hand-picked seeds alone.\n\n## Proposal\n1. Move \"a dead run has HP 0\" from the state check to the step that causes the death. Add a step check in `invariants.rs`, `check_run_step(prior, action, next)`:\n   - A lost `FightOver` leaves `Dead` at HP 0, as `lib.rs:1827-1834` does.\n   - An `Abandon` leaves `next` equal to `prior` in every field but `phase`, which is `Dead`: rng cursor, HP, deck, Coins and stats included.\n   - `check_run_invariants` keeps every other bound and accepts a dead run with HP from 0 to its max.\n2. Replace `walk_hp_while_dead_fails` with hand-built failing cases for the new rules, so the dead-HP rule still has a planted bug that trips it:\n   - a lost fight that leaves HP 3;\n   - an abandon that also moves Coins;\n   - a dead state above its max HP.\n3. `drive` in `map_fuzz_tests.rs` and the whole-run walks in `walk_tests.rs` call the step check after each accepted step.\n4. Add a per-pull-request test in `map_fuzz_tests.rs`, `map_fuzz_abandons_from_every_phase_and_replays`. For `MAP_FUZZ_ABANDON_SEEDS` seeds on each content (placeholder and catalog):\n   - it walks as `drive` does, to a step the walk's own `Rng` picks, and sends `Abandon`;\n   - it checks the step, the state invariants and the fold-back;\n   - it checks that both the phase's `free_action` and a probe are refused with \"the run is over\";\n   - across its seeds, it asserts abandons from at least three distinct phases.\n\n   `map_fuzz_daily_wide_sweep` runs the same walk over `MAP_FUZZ_DAILY_SEEDS`.\n5. Update row D7 of `docs/implicit-states.md` \u00a73: the walks now abandon, and the monitor agrees with the pinned HP.\n\nThis decides no rule. The HP an abandoned run keeps is what the code does and what `tests.rs:1984` pins. If the designer rules it should drop to 0, the step check changes with it in one line.\n\n## Where it lands\n- `crates/run/src/invariants.rs`\n- `crates/run/src/map_fuzz_tests.rs`\n- `crates/run/src/walk_tests.rs`\n- `crates/run/src/config.rs` (`MAP_FUZZ_ABANDON_SEEDS`, beside `MAP_FUZZ_SEEDS`)\n- `docs/implicit-states.md` \u00a73, row D7\n- SPEC \u00a715.6 (a lost fight drops HP to 0) and \u00a715.8 (abandoning; an ended run refuses every action)\n\n## Acceptance criteria\n- [ ] `check_run_invariants` accepts a `Dead` state at HP 0 and at HP 1 to max, and fails one above max.\n- [ ] Each has a test that fails the step check: a hand-built lost fight that leaves HP above 0, and a hand-built abandon that changes any field but `phase`.\n- [ ] The new abandon walk runs per pull request on both contents and abandons from at least three distinct phases across its seeds.\n- [ ] Each abandoned run folds back to the live state and refuses the next action with \"the run is over\".\n- [ ] `drive`'s seeds (`MAP_FUZZ_CATALOG_SEEDS`) and its walks are unchanged.\n- [ ] `cargo test -p jackioh-run`, `cargo clippy -p jackioh-run --all-targets -- -D warnings` and `cargo fmt --check` pass.\n- [ ] Row D7 no longer names the clash.\n\n## Size and risks\nSmall: about 150 lines in one crate. No engine change, no wire or generated-type change and no ruling. The new walk ends early, so each of its seeds costs less than one of `drive`'s whole runs.\n\nThe one risk is review: replacing `walk_hp_while_dead_fails` could look like dropping a check. It doesn't drop one. The step check holds a lost fight to HP 0 at the step that kills, so the rule keeps a test that fails on a planted bug.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: invariants.rs:12-15 rejects a Dead run with HP above 0, but lib.rs:1790-1792 abandons by setting the phase alone, and tests.rs:1984 pins that kept HP. No walk sends Abandon, and no ruling covers it. Keep the new walk cheap and leave drive's seeds as they are, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6497: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T08:44:04Z",
+    "claimed_at": "2026-12-11T08:53:19Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6474: now waits behind #6369 (being built now), #6395, #6407, #6410, #6464 and #6467 (being built now), which edit the same files (`spec/`, `crates/ai/src/duos.rs`, `crates/ai/tests/ai/duos_gate.rs` and 3 more), until 03:13 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
