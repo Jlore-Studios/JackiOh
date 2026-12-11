@@ -25002,9 +25002,11 @@
         "by": "`claude` (strong)",
         "sha": "6686429e7317324ff8c3dae03d060a82334c707d"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T18:30:12Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T18:38:11Z",
         "family": "claude",
@@ -25014,6 +25016,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -n \\\"DUOS_GAMES_COLUMNS\\\\|_duos_game_row\\\\|decisionsCut\\\\|decisions_cut\\\" analysis/jackioh_records/__init__.py\"}\n- Bash: {\"command\": \"sed -n 800,830p analysis/jackioh_records/__init__.py; sed -n 855,925p analysis/jackioh_records/__init__.py; grep -n \\\"decisions_cut\\\\|load_duos_gate\\\" analysis/README.md; sed -n 1,120p a\u2026\n- Bash: {\"command\": \"sed -n 105,118p analysis/README.md; sed -n 744,756p crates/ai/src/duos.rs; grep -n \\\"DuosSeat\\\" -B3 crates/engine/src/wire/duos.rs | sed -n 1,20p\"}\n- said: Carry as written. Edit now.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='analysis/jackioh_records/__init__.py'\\ns=open(p).read()\\ns=s.replace(''' \\\"decisions_cut\\\": \\\"int64\\\",\\n}\\n# The 1v1''',''' \\\"decisions_cut\\\": \\\"int64\\\",\\n \\\"first_\u2026\n- Bash: {\"command\": \"cd analysis && (python3 -m pytest tests 2>&1 | tail -8)\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6566; ls ~/.local/bin /usr/local/bin 2>/dev/null | head; python3 -c \\\"import pandas, numpy; print(pandas.__version__)\\\"; ls analysis; find / -name \\\"\u2026\n- Bash: {\"command\": \"cd /tmp && python3 -m venv v && timeout 120 v/bin/pip install -q pandas pytest 2>&1 | tail -3\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6566/analysis && /tmp/v/bin/python -m pytest tests/test_duos_gate.py -q 2>&1 | tail -8\"}\n- Bash: {\"command\": \"/tmp/v/bin/python -m pytest tests -q 2>&1 | tail -8; cd ..; git status --short\"}\n- Bash: {\"command\": \"cd /tmp && timeout 200 v/bin/pip install -q nbformat nbclient ipykernel matplotlib 2>&1 | tail -3; cd /home/runner/work/_temp/work/item-6566/analysis && /tmp/v/bin/python -m pytest tests\u2026\n- Bash: {\"command\": \"cd /tmp && timeout 200 v/bin/pip install -q nbconvert 2>&1 | tail -3; cd /home/runner/work/_temp/work/item-6566/analysis && /tmp/v/bin/python -m pytest tests -q 2>&1 | tail -8\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Duos gate's first search panic reaches the analysis table\"} --> The Duos gate's games table now has `first_panic_seat` and `first_panic_message` columns, read from each line's `firstSimPanic`. I checked this with pytest in a scratch venv, not throug\u2026"
       },
+      "interruptions": 0,
       "issue": 6566,
       "kind": "review",
       "live": "reviewing",
