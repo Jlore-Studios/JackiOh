@@ -16234,7 +16234,8 @@
     "6438": {
       "owner": "muse-4",
       "owner_since": "2026-12-11T00:34:38Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6439": {
       "owner": "muse-4",
@@ -40898,13 +40899,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-30T04:05:17Z",
-        "number": 5497,
-        "title": "Patch: no deck holds the Dormant Starship: the save and queue checks refuse a card only a rule makes, as its ruling says",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-30T04:18:59Z",
         "number": 5500,
         "title": "Patch: the fuzz monitor's Dormant check (I19) learns from the engine which card's effect made each change, as its Immune to Spells check now does, instead of guessing it from animation markers",
@@ -42330,6 +42324,13 @@
         "at": "2026-12-10T22:23:54Z",
         "number": 6431,
         "title": "Patch: the two parsed-body size guards share one helper and say bytes",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T00:34:57Z",
+        "number": 6438,
+        "title": "Patch: the watch clock pauses while the tab is hidden",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
