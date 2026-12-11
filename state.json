@@ -23455,11 +23455,14 @@
         ],
         "building": [],
         "ends": "2026-12-11T19:55:51Z",
+        "lifted": true,
+        "lifted_at": "2026-12-11T19:58:39Z",
         "paths": [
           "apps/web/src/duos/DuosBoard.tsx",
           "apps/web/src/duos/DuosBoard.test.tsx"
         ],
-        "since": "2026-12-11T17:55:51Z"
+        "since": "2026-12-11T17:55:51Z",
+        "why": "it waited 120 minutes behind #6593, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
