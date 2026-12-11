@@ -26458,7 +26458,8 @@
     "6622": {
       "owner": "muse-4",
       "owner_since": "2026-12-11T21:39:30Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6623": {
       "owner": "muse-4",
@@ -51739,14 +51740,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T00:03:07Z",
-        "number": 6139,
-        "reason": "Win gain unmeasured: Jay's case is one play per face, D-fender never played, no misplay position; simulated lines are scored on boards including aura gifts (search.rs:482, evaluate.rs:1935), so the bare-body cause is untested",
-        "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-09T00:03:18Z",
         "number": 6140,
         "title": "Patch: improve.md names the forced-card screen, so single-card AI changes stop proposing new tooling",
@@ -53158,6 +53151,13 @@
         "at": "2026-12-11T21:30:11Z",
         "number": 6620,
         "title": "Patch: the fuzz monitor fails another card's buff, debuff or announced keyword on an Immutable card",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T21:39:43Z",
+        "number": 6622,
+        "title": "Patch: the sweep counts a cast-on-draw card swept when its forced games draw-cast it",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
