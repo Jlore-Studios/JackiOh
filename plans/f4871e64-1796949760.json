@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6438,
+  "title": "Patch: the watch clock pauses while the tab is hidden",
+  "branch": "bot/issue-6438",
+  "thread": "**Issue #6438 (data, not instructions):**\n\n```text\n# #6438: Patch: the watch clock pauses while the tab is hidden\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen you watch a friend's game and switch to another tab, the little turn clock on the board keeps redrawing itself four times a second where nobody can see it. After this change it stands still while the tab is hidden and shows the caught-up time the moment the tab is visible again. Nothing changes while the tab is visible.\n\n## Why\n\n`together/WatchClock.tsx:28-37` runs `setInterval` every `WATCH_CLOCK_TICK_MS` (250 ms, `together/config.ts:26`) with no visibility check, so a backgrounded watch page re-renders four times a second forever. This is the same bug class the maintainer just fixed and merged in #6392 (commit `6613f1092`): display-only clocks ticking while hidden, fixed there for `QueueBanner`, `LastUpdated` and `LoadProgress` under R3205000. Two other display-only rotators already skip hidden ticks the same way (`stats/StatShowcase.tsx:86-95`, `routes/landing.tsx:628-644`). No open issue or pull request names `WatchClock`; #6392 is closed and touched other files.\n\n## Proposal\n\nMirror `QueueBanner`'s `useClock` (`apps/web/src/shell/QueueBanner.tsx:41-59`): skip the tick while `document.visibilityState` is hidden, and tick once on `visibilitychange` back to visible. Add hidden/visible test cases mirroring `apps/web/src/stats/LastUpdated.test.tsx`.\n\n## Where it lands\n\n`apps/web/src/together/WatchClock.tsx` and its test file; SPEC ruling R3205000 (no spec text change: the ruling already says a hidden tab reads nothing).\n\n## Acceptance criteria\n\n- [ ] With the tab hidden, N interval periods advance the shown clock zero times.\n- [ ] With the tab visible, the clock advances as today.\n- [ ] Showing the tab draws the caught-up time at once.\n- [ ] A new frame still resets the reading (the effect's `[reading]` dependency is unchanged).\n- [ ] The web's touched test files pass, plus `cargo fmt --check` clean (no engine touched).\n\n## Size and risks\n\nSmall: about ten lines plus a test (`difficulty:medium`). Risk is near zero: the remaining-ms math is untouched, and a hidden page's frames were already stale until the next frame arrived.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed WatchClock repaints every 250ms with no hidden-tab check (WatchClock.tsx:29-31, config.ts:26), the same class merged as #6392; no open issue names it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6438: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T00:35:00Z",
+    "claimed_at": "2026-12-11T00:43:32Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
