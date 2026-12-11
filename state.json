@@ -20948,10 +20948,12 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "at": "2026-12-11T15:11:44Z",
+        "at": "2026-12-11T16:46:02Z",
         "built_by": "claude-1",
         "by": "`claude` (strong)",
-        "sha": "e13fd9cc47a37c433c190719e682a975606322c5"
+        "carried_from": "e13fd9cc47a37c433c190719e682a975606322c5",
+        "resolved_by": "`claude` (strong)",
+        "sha": "8b50cc83f270d7ee7565b8e054612a43b21f601c"
       },
       "died": 0,
       "difficulty": "hard",
