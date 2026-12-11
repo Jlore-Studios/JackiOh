@@ -21362,6 +21362,9 @@
           "claude": "strong"
         }
       }
+    },
+    "6539": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -46318,13 +46321,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T06:23:32Z",
-        "number": 5744,
-        "title": "Patch: a Nerfed Fortify Flesh's Unlucky rolls its Armor twice and keeps the lower, as every other luck roll does",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-07T06:34:31Z",
         "number": 5745,
         "title": "Patch: the AI counts no attack from a unit its own text keeps summoning sick, so an Old Grum that has not been Reborn stops reading as a lethal threat",
@@ -47747,6 +47743,13 @@
         "at": "2026-12-11T12:12:49Z",
         "number": 6536,
         "title": "Patch: a rules test pins the deck-cast per-action cap",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T12:34:43Z",
+        "number": 6539,
+        "title": "Patch: e2e specs read hero health, the hand cap, the zone count and the Discover limit from the engine's config, and a scan fails a spec that redeclares an engine or server number",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
