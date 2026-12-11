@@ -25046,6 +25046,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6601": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -50231,13 +50234,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-08T09:12:56Z",
-        "number": 5969,
-        "title": "Patch: the ladder bots are calibrated again on generation 14, and their seed ratings follow if the strengths moved",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-08T09:13:05Z",
         "number": 5970,
         "title": "Patch: SPEC \u00a79.9 states the quality gates' win rule as settled and drops the retired promotion gate and positions command",
@@ -51652,6 +51648,13 @@
         "at": "2026-12-11T19:23:41Z",
         "number": 6600,
         "title": "Patch: the dungeon's shop and event refusals read in Chinese, and a pack with room for one card says Keep 1 card",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T19:23:51Z",
+        "number": 6601,
+        "title": "Patch: the deck editor keeps its card win rates across deck switches, and re-picking the shown portrait adds no Undo step or save",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
