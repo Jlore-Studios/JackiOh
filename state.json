@@ -45207,6 +45207,10 @@
       "6523": {
         "at": "2026-12-11T10:29:29Z",
         "why": "Confirmed: #6432 (23361f42f) removed two exclude_re entries by hand that matched nothing. list_areas (mutants.sh:450) already runs the --no-config list but only counts it. Plan: a red stale run is a third red cause the mutants.yml:27 header (#6034) omits, so flag it for a person."
+      },
+      "6524": {
+        "at": "2026-12-11T10:29:32Z",
+        "why": "Confirmed: the module doc lists I1\u2013I26 (invariants.rs:2-80), but main.rs:61, fuzz.rs:16, testkit/mod.rs:2 and both READMEs still say I1\u2013I23, and fuzz.test.ts is not in the tree. PR #6487 changes only invariants.rs, so the two do not overlap. SURFACE.md:796 and :1213 also say I1\u2013I4."
       }
     },
     "auto_approved": [
