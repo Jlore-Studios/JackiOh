@@ -23,6 +23,9 @@
 //! I23 (#4609): nothing changes an Immutable card's text, by the keyword or by Indestructible on a Unit card
 //! (§6.1, R23, R386, R4353000), save the lawful changes (R4609001 to R4609003), a card Immutable for part of
 //! the step and a Dormant, face-down or Indestructible Field Spell card (R4609000).
+//!
+//! I29 (#6540): a card lying on a unit zone, no Unit, is no attacker or target of a declared or listed attack,
+//! takes no combat damage and switches no position (R4665000, §3.2); a card the step animates is a Unit.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -7692,5 +7695,179 @@ mod i28_void_standing {
         put_at(&mut beside, SPELL, slot(P1, Row::Backrow, 4));
         slash(&mut beside);
         assert_eq!(i28(&beside), Vec::<String>::new());
+    }
+}
+
+/// I29 (R4665000): a card lying on a unit zone, no Unit, takes no part in an attack, a combat hit or a switch.
+mod i29_lying_cards {
+    use super::*;
+
+    const FIELD_SPELL: &str = "stand-in (2) Field Spell";
+
+    /// A Unit at P2's lane 2 with a Field Spell lying on it, and a Unit beside it at lane 3; the ids of the
+    /// lying card, the Unit under it and the Unit beside.
+    fn board(seed: &str) -> (GameState, String, String, String) {
+        let mut state = playing(seed);
+        let under = put_at(&mut state, "fx-1", slot(P2, Row::Units, 2)).id;
+        let lying = stack_on(&mut state, FIELD_SPELL, slot(P2, Row::Units, 2));
+        lie_down(&mut state, &lying);
+        let beside = put_at(&mut state, "fx-1", slot(P2, Row::Units, 3)).id;
+        let attacker = put_at(&mut state, "fx-1", slot(P1, Row::Units, 2)).id;
+        assert!(
+            find_instance(&state, &lying)
+                .expect("the card")
+                .position
+                .is_none()
+        );
+        let _ = attacker;
+        (state, lying, under, beside)
+    }
+
+    fn judged(state: &GameState, events: &[GameEvent]) -> Vec<String> {
+        let mut monitor = create_invariant_monitor(state);
+        monitor.before(state, P1, &ActionBody::EndTurn);
+        invariant("I29", monitor.after(events, state))
+    }
+
+    fn declared(attacker: &str, target: &str) -> GameEvent {
+        GameEvent::AttackDeclared {
+            attacker_id: attacker.to_string(),
+            target_id: target.to_string(),
+            forced: false,
+            instead_of: None,
+        }
+    }
+
+    fn hit(target: &str, combat: bool) -> GameEvent {
+        GameEvent::Damage {
+            source_id: None,
+            target_id: target.to_string(),
+            amount: 2,
+            combat,
+            absorbed: 0,
+            via: None,
+            crit: None,
+        }
+    }
+
+    fn attack(attacker: &str, target: &str) -> ActionBody {
+        ActionBody::Attack {
+            attacker_id: attacker.to_string(),
+            target_id: target.to_string(),
+        }
+    }
+
+    #[test]
+    fn i29_a_board_with_a_card_lying_and_nothing_wrong_is_clean() {
+        let (state, lying, under, beside) = board("i29-clean");
+        let mine = state.players[P1].units[1].as_ref().expect("a unit")[0].id.clone();
+        let events = [
+            declared(&mine, &beside),
+            hit(&beside, true),
+            hit(&lying, false),
+            hit(&under, true),
+        ];
+        assert_eq!(judged(&state, &events), Vec::<String>::new());
+        let listing = [attack(&mine, &beside), attack(&mine, &under), ActionBody::EndTurn];
+        assert_eq!(lying_listing_findings(&state, P1, &listing), Vec::<String>::new());
+        assert!(invariant("I29", create_invariant_monitor(&state).hidden(&state)).is_empty());
+    }
+
+    #[test]
+    fn i29_an_attack_on_the_lying_card_is_one_finding_naming_card_zone_and_turn() {
+        let (state, lying, _, _) = board("i29-target");
+        let mine = state.players[P1].units[1].as_ref().expect("a unit")[0].id.clone();
+        let found = judged(&state, &[declared(&mine, &lying)]);
+        let turn = format!("turn {}", state.turn);
+        only(&found, &lying, &["I29", "p2's unit zone 2", &turn, "R4665000"]);
+    }
+
+    #[test]
+    fn i29_an_attack_by_the_lying_card_is_one_finding() {
+        let (state, lying, _, beside) = board("i29-attacker");
+        only(
+            &judged(&state, &[declared(&lying, &beside)]),
+            &lying,
+            &["I29", "unit zone 2"],
+        );
+        // Naming it as both attacker and target is still one breach.
+        assert_eq!(judged(&state, &[declared(&lying, &lying)]).len(), 1);
+    }
+
+    #[test]
+    fn i29_a_combat_damage_on_the_lying_card_is_one_finding_and_effect_damage_none() {
+        let (state, lying, under, _) = board("i29-splash");
+        let found = judged(&state, &[hit(&lying, true), hit(&lying, true)]);
+        only(&found, &lying, &["I29", "combat damage", "unit zone 2"]);
+        assert_eq!(judged(&state, &[hit(&lying, false)]), Vec::<String>::new());
+        // The Unit beneath it is no lying card.
+        assert_eq!(judged(&state, &[hit(&under, true)]), Vec::<String>::new());
+    }
+
+    #[test]
+    fn i29_a_switch_of_the_lying_card_is_one_finding() {
+        let (state, lying, _, beside) = board("i29-switch");
+        let switched = |id: &str| GameEvent::PositionSwitched {
+            instance_id: id.to_string(),
+            position: Position::Def,
+        };
+        only(
+            &judged(&state, &[switched(&lying)]),
+            &lying,
+            &["I29", "switches position"],
+        );
+        assert_eq!(judged(&state, &[switched(&beside)]).len(), 0);
+    }
+
+    #[test]
+    fn i29_a_card_the_step_animates_is_a_unit_and_passes() {
+        let (state, lying, _, _) = board("i29-animated");
+        let animated = GameEvent::Animated {
+            player: P2,
+            instance_id: lying.clone(),
+            def_id: "x".to_string(),
+            backrow_lane: 2,
+            unit_lane: 2,
+            carried: None,
+        };
+        assert_eq!(
+            judged(&state, &[animated, hit(&lying, true)]),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn i29_a_listed_attack_naming_the_lying_card_is_one_finding_per_role() {
+        let (state, lying, _, beside) = board("i29-listed");
+        let mine = state.players[P1].units[1].as_ref().expect("a unit")[0].id.clone();
+        let listing = [
+            attack(&mine, &lying),
+            attack(&mine, &lying),
+            attack(&mine, &beside),
+        ];
+        let found = lying_listing_findings(&state, P1, &listing);
+        only(
+            &found,
+            &lying,
+            &["I29", "target", "unit zone 2", &format!("turn {}", state.turn)],
+        );
+        let found = lying_listing_findings(&state, P1, &[attack(&lying, &beside)]);
+        only(&found, &lying, &["I29", "attacker"]);
+    }
+
+    #[test]
+    fn i29_a_card_that_is_a_unit_is_never_lying_even_with_no_position() {
+        let mut state = playing("i29-unit");
+        let bare = put_at(&mut state, "fx-1", slot(P2, Row::Units, 2)).id;
+        find_instance_mut(&mut state, &bare).expect("the unit").position = None;
+        let mine = put_at(&mut state, "fx-1", slot(P1, Row::Units, 2)).id;
+        assert_eq!(
+            judged(&state, &[declared(&mine, &bare), hit(&bare, true)]),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            lying_listing_findings(&state, P1, &[attack(&mine, &bare)]),
+            Vec::<String>::new()
+        );
     }
 }
