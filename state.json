@@ -17914,11 +17914,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-11T06:22:39Z",
+        "at": "2026-12-11T06:44:46Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "Rule 2 (The AI): duos_gate_game in crates/ai/src/duos.rs sets AI search budget, so it is AI search."
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "Rule 2 (The AI) plus rule 3: the Duos gate's search budget in crates/ai/src changes, and the ai, server and spec must agree on one shared constant"
       },
       "failures": 0,
       "forced": false,
