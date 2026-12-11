@@ -1,8 +1,6 @@
 //! Animated (docs/classic-sets.md B3.1, R383, R445): a Field Spell, Trap or Field Trap steps into a unit zone
 //! as a Unit, holding its home zone.
 
-use serde::Serialize;
-
 use jackioh_engine::effects::steal::steal;
 use jackioh_engine::effects::targets::cards_in_scope;
 use jackioh_engine::effects::{TuneDirection, TuneRow, applicable_changes, grant_keyword, place_plague};
@@ -16,28 +14,9 @@ use crate::rules::fixtures::field::{
     springer, tesla, tower, wisp,
 };
 use crate::rules::fixtures::harness::{
-    act, act_result, by, events_of_type, ids, in_hand, input, json_of, live, live_mut, matches_object, put,
-    put_at, sink_for, slot,
+    act, act_result, by, events_of_type, expect_match, ids, in_hand, input, instance_ids, json_of, live,
+    live_mut, put, put_at, sink_for, slot,
 };
-
-fn expect_match(actual: impl Serialize, expected: Value) {
-    let actual = json_of(actual);
-    assert!(
-        matches_object(&actual, &expected),
-        "{actual} does not match {expected}"
-    );
-}
-
-fn instance_ids(events: impl Serialize) -> Vec<String> {
-    json_of(events)
-        .as_array()
-        .map(|list| {
-            list.iter()
-                .map(|event| event["instanceId"].as_str().unwrap_or_default().to_string())
-                .collect()
-        })
-        .unwrap_or_default()
-}
 
 fn id_at(state: &GameState, at: ZoneSlot) -> Option<String> {
     card_at(state, at).map(|card| card.id.clone())

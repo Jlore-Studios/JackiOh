@@ -7,6 +7,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{armored, big_body, indestructible, pacifist, plain, shielded};
+use crate::rules::fixtures::harness::id_at;
 use crate::rules::fixtures::spell_verbs::register_spell_verb_fixtures;
 
 /// `active`'s turn 9, main phase; both hold `hand`s, fields and plain draws, so no turn auto-ends (§2.5).
@@ -25,12 +26,6 @@ fn board(
         "p1": { "hand": p1_hand, "field": p1_field, "library": [plain.id, plain.id, plain.id, plain.id] },
         "p2": { "hand": p2_hand, "field": p2_field, "library": [plain.id, plain.id, plain.id, plain.id] },
     }))
-}
-
-fn id_at(s: &Scenario, player: PlayerId, lane: i32) -> String {
-    s.unit(player, lane)
-        .unwrap_or_else(|| panic!("no unit at {player:?}'s lane {lane}"))
-        .id
 }
 
 fn hero_health(s: &Scenario, player: PlayerId) -> i32 {

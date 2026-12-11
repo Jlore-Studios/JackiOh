@@ -88,7 +88,6 @@ fn setup() {
     register_catalog(catalog_of(reversed));
 }
 
-/// R380: one format; a set-less pool draws from every set.
 mod r380_one_format_and_a_pool_that_names_no_set_draws_from_every_set {
     use super::*;
 
@@ -145,7 +144,6 @@ mod r380_one_format_and_a_pool_that_names_no_set_draws_from_every_set {
     }
 }
 
-/// R382: the Fruit pool holds the Grapes; only an all-token pool reaches other tokens.
 mod r382_the_fruit_pool_holds_the_grapes_and_only_a_pool_that_takes_every_token_reaches_others {
     use super::*;
 
@@ -213,7 +211,6 @@ mod r382_the_fruit_pool_holds_the_grapes_and_only_a_pool_that_takes_every_token_
     }
 }
 
-/// R387: no card generates itself, by id.
 mod r387_a_card_never_generates_itself_named_by_its_id {
     use super::*;
 

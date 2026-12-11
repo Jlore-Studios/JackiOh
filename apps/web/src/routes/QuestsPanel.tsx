@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useState, type ReactElement } from "react";
 
 import { QUEST_MAX_HELD } from "@jackioh/server-config";
-import { useSecondsUntil } from "../auth/cooldown.ts";
+import { countdownWords, useSecondsUntil } from "../auth/cooldown.ts";
 import "./entry-card.css";
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
@@ -18,12 +18,6 @@ import { getQuests, keptPaths, replaceQuest, type QuestsResponse } from "../net/
 import { cachedRead, expireRead } from "../net/readCache.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { messageOf } from "../net/errors.ts";
-
-/** Unit conversions, not configuration. */
-const SECONDS_PER_MINUTE = 60;
-const SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE;
-/** A clock's minutes and seconds take two digits each. */
-const CLOCK_DIGITS = 2;
 
 export const questsTestid = {
   panel: "quests-panel",
@@ -42,16 +36,6 @@ export const questsTestid = {
   /** R2210000: why the server refused a replace. */
   replaceError: "quests-replace-error",
 } as const;
-
-/** Whole seconds as a clock reads them, `H:MM:SS`, the hours running past a day: 3725 is "1:02:05". */
-export function countdownWords(seconds: number): string {
-  const whole = Math.max(0, Math.floor(seconds));
-  const hours = Math.floor(whole / SECONDS_PER_HOUR);
-  const minutes = Math.floor((whole % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
-  const rest = whole % SECONDS_PER_MINUTE;
-  const two = (value: number): string => String(value).padStart(CLOCK_DIGITS, "0");
-  return `${String(hours)}:${two(minutes)}:${two(rest)}`;
-}
 
 /** The sentence under the quests: the time until the next, or why none is coming; null for none. */
 function nextWords(quests: QuestsResponse, left: number, rereads: boolean): string | null {

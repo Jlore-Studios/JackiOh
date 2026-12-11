@@ -112,21 +112,25 @@
 //! fragments' claims, a held set's new card (R1420) among them; one no deck can hold is named with its
 //! reason in a `changed cards passed over:` line (#6150). `CHANGED_DEALS_PER_CARD` games deal each into
 //! both decks, seeds `1..=rotation_seeds(..)` at most `CHANGED_WAVE_MAX_SEEDS`, forced as `--cards` forces
-//! and failing as the gate does, its `reproduce:` line naming the slice; `fused_pairs::play_changed` plays
+//! and failing as the gate does, its `reproduce:` line naming the slice; past its cap a rotation widens its
+//! window (at most a deck) and names what no seed dealt;
+//! `fused_pairs::play_changed` plays
 //! every fused pair with one as body or text, up to `CHANGED_PAIRS_MAX`, and `carried::play_changed` every
 //! carried era of each, up to `CHANGED_ERAS_MAX`. A change with no card, or a run naming its own seeds,
 //! wave or cards, plays as before.
 //!
 //! Then the Radiant rotation (`play_radiant_rotation`): `CHANGED_RADIANT_DEALS_PER_CARD` games for each
-//! changed card, at most `CHANGED_RADIANT_MAX_SEEDS` seeds, each a dungeon-fight start with the cards
+//! changed card, at most `CHANGED_RADIANT_MAX_SEEDS` seeds, widened past the cap, each a dungeon-fight
+//! start with the cards
 //! forced into both decks and the forced indices (first in each deck) pinned Radiant through `deckMarks`
 //! (`GameSetup::radiant`) after the start's own draws, so no stream moves. It fails the gate as the wave
 //! does; its `reproduce:` line ends in `--radiant`, which `--cards` takes to pin those cards for one
-//! seed. Which cards resolved Radiant is printed (`changed cards resolved Radiant: …; never: …`) and
+//! seed. Which dealt cards resolved Radiant is printed (`resolved Radiant: …; never: …`) and
 //! never fails the gate: the random policy may not play a card in a few games.
 //!
 //! Then the changed-Duos rotation (#4369): `CHANGED_DUOS_DEALS_PER_CARD` Duos games for each changed card,
-//! at most `CHANGED_DUOS_MAX_SEEDS` seeds, the cards forced into all four seats' decks, through the Duos
+//! at most `CHANGED_DUOS_MAX_SEEDS` seeds, the cards forced into all four seats' decks, widened past the
+//! cap, through the Duos
 //! wave's checks with their own summary and coverage line. It fails the gate as the wave does; its
 //! `reproduce:` line names `--duos --cards …`.
 //!
@@ -310,6 +314,11 @@ fn play_changed_cards(root: &Path) -> Vec<String> {
             println!("{line}");
         }
     } else {
+        let forcing = forcing.widened(
+            CHANGED_DEALS_PER_CARD,
+            CHANGED_WAVE_MAX_SEEDS,
+            CHANGED_WINDOW_DECK_CEILING,
+        );
         let seeds = rotation_seeds(forcing.cards.len(), forcing.per_seed, CHANGED_DEALS_PER_CARD)
             .min(CHANGED_WAVE_MAX_SEEDS);
         println!(
@@ -319,6 +328,9 @@ fn play_changed_cards(root: &Path) -> Vec<String> {
             shown_ids(&forcing.cards)
         );
         if let Some(line) = forcing.passed_over_line() {
+            println!("{line}");
+        }
+        if let Some(line) = forcing.dealt_none_line(seeds) {
             println!("{line}");
         }
         let wave = play_wave(1, seeds, &forcing);
@@ -345,7 +357,13 @@ fn play_changed_cards(root: &Path) -> Vec<String> {
 /// The changed cards' Radiant rotation (#4161). Returns the failures; which cards resolved Radiant is
 /// printed, never a failure.
 fn play_radiant_rotation(forcing: &Forcing) -> Vec<String> {
-    let radiant = forcing.pinned_radiant();
+    let radiant = forcing
+        .widened(
+            CHANGED_RADIANT_DEALS_PER_CARD,
+            CHANGED_RADIANT_MAX_SEEDS,
+            CHANGED_RADIANT_WINDOW_STARTER_CEILING,
+        )
+        .pinned_radiant();
     let seeds = rotation_seeds(
         radiant.cards.len(),
         radiant.per_seed,
@@ -358,6 +376,9 @@ fn play_radiant_rotation(forcing: &Forcing) -> Vec<String> {
         radiant.per_seed,
         shown_ids(&radiant.cards)
     );
+    if let Some(line) = radiant.dealt_none_line(seeds) {
+        println!("{line}");
+    }
     let wave = play_radiant_wave(1, seeds, &radiant);
     print!("{}", wave.summary());
     let mut failed = Vec::new();
@@ -368,11 +389,7 @@ fn play_radiant_rotation(forcing: &Forcing) -> Vec<String> {
             wave.failures.len()
         ));
     }
-    let (resolved, never): (Vec<String>, Vec<String>) = radiant
-        .cards
-        .iter()
-        .cloned()
-        .partition(|id| wave.coverage.radiant.contains(id));
+    let (resolved, never) = resolved_and_never(&radiant.cards, &wave.coverage);
     let listed = |ids: &[String]| {
         if ids.is_empty() {
             "none".to_string()
@@ -390,6 +407,11 @@ fn play_radiant_rotation(forcing: &Forcing) -> Vec<String> {
 
 /// The changed cards' Duos rotation; the messages of what failed.
 fn play_changed_duos_rotation(forcing: &Forcing) -> Vec<String> {
+    let forcing = forcing.widened(
+        CHANGED_DUOS_DEALS_PER_CARD,
+        CHANGED_DUOS_MAX_SEEDS,
+        CHANGED_WINDOW_DECK_CEILING,
+    );
     let seeds = rotation_seeds(forcing.cards.len(), forcing.per_seed, CHANGED_DUOS_DEALS_PER_CARD)
         .min(CHANGED_DUOS_MAX_SEEDS);
     println!(
@@ -398,9 +420,12 @@ fn play_changed_duos_rotation(forcing: &Forcing) -> Vec<String> {
         forcing.per_seed,
         shown_ids(&forcing.cards)
     );
-    let outcomes = crate::duos_fuzz::play_duos_wave(1, seeds, forcing);
-    print!("{}", crate::duos_fuzz::summary(1, seeds, &outcomes, forcing));
-    let failures = crate::duos_fuzz::failure_lines(&outcomes, forcing);
+    if let Some(line) = forcing.dealt_none_line(seeds) {
+        println!("{line}");
+    }
+    let outcomes = crate::duos_fuzz::play_duos_wave(1, seeds, &forcing);
+    print!("{}", crate::duos_fuzz::summary(1, seeds, &outcomes, &forcing));
+    let failures = crate::duos_fuzz::failure_lines(&outcomes, &forcing);
     let mut failed = Vec::new();
     if !failures.is_empty() {
         println!("{}", failures.join("\n"));
@@ -714,8 +739,31 @@ pub const CHANGED_DUOS_DEALS_PER_CARD: u32 = 4;
 /// The most seeds the changed-Duos rotation plays, in the same budget.
 pub const CHANGED_DUOS_MAX_SEEDS: u32 = 16;
 
+/// One seed of a capped plain or Duos rotation forces at most this many cards.
+pub const CHANGED_WINDOW_DECK_CEILING: usize = DECK_SIZE as usize;
+
+/// One seed of the capped Radiant rotation forces at most this many cards.
+pub const CHANGED_RADIANT_WINDOW_STARTER_CEILING: usize = RUN_STARTER_SIZE;
+
 fn gcd(a: usize, b: usize) -> usize {
     if b == 0 { a } else { gcd(b, a % b) }
+}
+
+fn widened_per_seed(count: usize, deals: u32, cap: u32, ceiling: usize) -> usize {
+    let base = FORCED_SET_CARDS_PER_SEED.min(count);
+    if rotation_seeds(count, base, deals) <= cap {
+        return base;
+    }
+    let cap = usize::try_from(cap).unwrap_or(usize::MAX).max(1);
+    base.max(count.div_ceil(cap)).min(ceiling)
+}
+
+fn resolved_and_never(cards: &[String], coverage: &Coverage) -> (Vec<String>, Vec<String>) {
+    cards
+        .iter()
+        .filter(|id| coverage.dealt.contains(*id))
+        .cloned()
+        .partition(|id| coverage.radiant.contains(id))
 }
 
 /// The fewest seeds from seed 1 after which `Forcing::for_seed`'s windows of `per_seed` of `count` cards
@@ -864,6 +912,37 @@ impl Forcing {
             .map(|passed| format!("{} ({})", passed.id, passed.reason))
             .collect();
         Some(format!("changed cards passed over: {}", shown_ids(&entries)))
+    }
+
+    pub(crate) fn widened(&self, deals: u32, cap: u32, ceiling: usize) -> Forcing {
+        Forcing {
+            per_seed: widened_per_seed(self.cards.len(), deals, cap, ceiling),
+            ..self.clone()
+        }
+    }
+
+    pub(crate) fn undealt_ids(&self, seeds: u32) -> Vec<String> {
+        let mut dealt: IndexSet<String> = IndexSet::new();
+        for seed in 1..=seeds {
+            dealt.extend(self.for_seed(seed));
+        }
+        self.cards
+            .iter()
+            .filter(|id| !dealt.contains(*id))
+            .cloned()
+            .collect()
+    }
+
+    pub(crate) fn dealt_none_line(&self, seeds: u32) -> Option<String> {
+        let undealt = self.undealt_ids(seeds);
+        if undealt.is_empty() {
+            return None;
+        }
+        Some(format!(
+            "changed cards dealt none of: {} ({})",
+            undealt.len(),
+            shown_ids(&undealt)
+        ))
     }
 
     pub(crate) fn for_seed(&self, seed: u32) -> Vec<String> {
@@ -3028,10 +3107,15 @@ fn blank_numbers(text: &str) -> String {
 
 /// A stable bug signature blanking varying values (ids, hashes, numbers) but keeping citations (R81).
 fn signature_of(stage: FailureStage, message: &str) -> String {
+    format!("[{}] {}", stage.as_str(), blank_message(message))
+}
+
+/// A failure message blanked of what varies between seeds: the shape both waves' signatures share (#6342).
+pub(crate) fn blank_message(message: &str) -> String {
     let shape = blank_numbers(&blank_hashes(&blank_instance_ids(&blank_card_ids(
         &blank_quoted(message),
     ))));
-    format!("[{}] {}", stage.as_str(), shape.trim())
+    shape.trim().to_string()
 }
 
 thread_local! {
@@ -8385,6 +8469,140 @@ pub(crate) mod tests {
             );
             const { assert!(CHANGED_DUOS_MAX_SEEDS <= CHANGED_WAVE_MAX_SEEDS) };
             const { assert!(CHANGED_DUOS_DEALS_PER_CARD <= CHANGED_DEALS_PER_CARD) };
+        }
+
+        fn synthetic_forcing(count: usize, per_seed: usize) -> Forcing {
+            Forcing {
+                named: Vec::new(),
+                cards: (0..count).map(|n| format!("card-{n:03}")).collect(),
+                per_seed,
+                radiant: false,
+                passed_over: Vec::new(),
+            }
+        }
+
+        #[test]
+        fn capped_duos_rotation_deals_every_changed_card_within_the_ceiling() {
+            let count = 216;
+            let window = widened_per_seed(
+                count,
+                CHANGED_DUOS_DEALS_PER_CARD,
+                CHANGED_DUOS_MAX_SEEDS,
+                CHANGED_WINDOW_DECK_CEILING,
+            );
+            assert_eq!(window, 14);
+            assert!(window <= CHANGED_WINDOW_DECK_CEILING, "{window}");
+            let forcing = synthetic_forcing(count, window);
+            let seeds =
+                rotation_seeds(count, window, CHANGED_DUOS_DEALS_PER_CARD).min(CHANGED_DUOS_MAX_SEEDS);
+            assert_eq!(seeds, CHANGED_DUOS_MAX_SEEDS);
+            assert!(forcing.undealt_ids(seeds).is_empty());
+            assert_eq!(forcing.dealt_none_line(seeds), None);
+        }
+
+        #[test]
+        fn radiant_rotation_covers_every_card_at_its_cap() {
+            let count = 300;
+            let window = widened_per_seed(
+                count,
+                CHANGED_RADIANT_DEALS_PER_CARD,
+                CHANGED_RADIANT_MAX_SEEDS,
+                CHANGED_RADIANT_WINDOW_STARTER_CEILING,
+            );
+            assert_eq!(window, FORCED_SET_CARDS_PER_SEED);
+            let forcing = synthetic_forcing(count, window);
+            let seeds =
+                rotation_seeds(count, window, CHANGED_RADIANT_DEALS_PER_CARD).min(CHANGED_RADIANT_MAX_SEEDS);
+            assert_eq!(seeds, CHANGED_RADIANT_MAX_SEEDS);
+            assert!(forcing.undealt_ids(seeds).is_empty());
+            assert_eq!(forcing.dealt_none_line(seeds), None);
+        }
+
+        #[test]
+        fn uncapped_rotations_keep_todays_windows_and_seed_counts() {
+            for (count, wave, radiant, duos) in [(5, 20, 6, 4), (40, 80, 24, 16)] {
+                let base = FORCED_SET_CARDS_PER_SEED.min(count);
+                assert_eq!(
+                    widened_per_seed(
+                        count,
+                        CHANGED_DEALS_PER_CARD,
+                        CHANGED_WAVE_MAX_SEEDS,
+                        CHANGED_WINDOW_DECK_CEILING
+                    ),
+                    base,
+                    "{count} cards"
+                );
+                assert_eq!(
+                    widened_per_seed(
+                        count,
+                        CHANGED_RADIANT_DEALS_PER_CARD,
+                        CHANGED_RADIANT_MAX_SEEDS,
+                        CHANGED_RADIANT_WINDOW_STARTER_CEILING
+                    ),
+                    base,
+                    "{count} cards"
+                );
+                assert_eq!(
+                    widened_per_seed(
+                        count,
+                        CHANGED_DUOS_DEALS_PER_CARD,
+                        CHANGED_DUOS_MAX_SEEDS,
+                        CHANGED_WINDOW_DECK_CEILING
+                    ),
+                    base,
+                    "{count} cards"
+                );
+                assert_eq!(rotation_seeds(count, base, CHANGED_DEALS_PER_CARD), wave);
+                assert_eq!(
+                    rotation_seeds(count, base, CHANGED_RADIANT_DEALS_PER_CARD),
+                    radiant
+                );
+                assert_eq!(rotation_seeds(count, base, CHANGED_DUOS_DEALS_PER_CARD), duos);
+            }
+        }
+
+        #[test]
+        fn past_the_ceiling_the_rotation_names_the_cards_it_dealt_none_of() {
+            let count = 400;
+            let window = widened_per_seed(
+                count,
+                CHANGED_RADIANT_DEALS_PER_CARD,
+                CHANGED_RADIANT_MAX_SEEDS,
+                CHANGED_RADIANT_WINDOW_STARTER_CEILING,
+            );
+            assert_eq!(window, CHANGED_RADIANT_WINDOW_STARTER_CEILING);
+            let forcing = synthetic_forcing(count, window);
+            let seeds =
+                rotation_seeds(count, window, CHANGED_RADIANT_DEALS_PER_CARD).min(CHANGED_RADIANT_MAX_SEEDS);
+            assert_eq!(seeds, CHANGED_RADIANT_MAX_SEEDS);
+            let undealt = forcing.undealt_ids(seeds);
+            assert_eq!(undealt, forcing.cards[300..].to_vec());
+            let first: Vec<String> = (300..300 + CHANGED_IDS_SHOWN)
+                .map(|n| format!("card-{n:03}"))
+                .collect();
+            assert_eq!(
+                forcing.dealt_none_line(seeds),
+                Some(format!(
+                    "changed cards dealt none of: 100 ({}, … (+60 more))",
+                    first.join(", ")
+                ))
+            );
+        }
+
+        #[test]
+        fn radiant_never_lists_only_cards_it_dealt() {
+            let cards = ids(&["card-a", "card-b", "card-c"]);
+            let coverage = Coverage {
+                dealt: ids(&["card-a", "card-b"]).into_iter().collect(),
+                played: IndexSet::new(),
+                radiant: ids(&["card-b", "card-c"]).into_iter().collect(),
+                deals: IndexMap::new(),
+                forecast_judged: 0,
+            };
+            assert_eq!(
+                resolved_and_never(&cards, &coverage),
+                (ids(&["card-b"]), ids(&["card-a"]))
+            );
         }
 
         #[test]

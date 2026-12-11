@@ -6,7 +6,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{big_body, plain, stacker};
-use crate::rules::fixtures::harness::{sink_for, types_of};
+use crate::rules::fixtures::harness::{id_at, sink_for, types_of};
 use crate::rules::fixtures::mplus_b07::{
     RAISE_BY, SET_TO, banner, camp, ghoul, harmony, kidnapper, party, plain_spell, register_b07_fixtures,
     snatch, spark, stoic, summit, xerox,
@@ -23,12 +23,6 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
         }
     }
     scenario(json!({ "seed": seed, "p1": p1, "p2": p2 }))
-}
-
-fn id_at(s: &Scenario, player: PlayerId, lane: i32) -> String {
-    s.unit(player, lane)
-        .unwrap_or_else(|| panic!("no unit at {player:?}'s lane {lane}"))
-        .id
 }
 
 fn stats_of(s: &Scenario, id: &str) -> (i32, i32, i32) {

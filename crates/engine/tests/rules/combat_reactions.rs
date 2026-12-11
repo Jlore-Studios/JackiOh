@@ -7,7 +7,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat_reactions::*;
-use crate::rules::fixtures::harness::{apply_now, types_of};
+use crate::rules::fixtures::harness::{apply_now, attack_targets_offered, id_at, types_of};
 
 /// `scenario()` JSON: p1 in main, no auto-end, plain cards to draw.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
@@ -24,12 +24,6 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
         s.state_mut().players[player].auto_end_turn = Some(false);
     }
     s
-}
-
-fn id_at(s: &Scenario, player: PlayerId, lane: i32) -> String {
-    s.unit(player, lane)
-        .unwrap_or_else(|| panic!("no unit at {player:?}'s lane {lane}"))
-        .id
 }
 
 fn backrow_id(s: &Scenario, player: PlayerId, lane: i32) -> String {
@@ -56,20 +50,6 @@ fn forced_attackers(events: &[GameEvent]) -> Vec<String> {
         events,
         GameEvent::AttackDeclared { attacker_id, forced: true, .. } => attacker_id.clone(),
     )
-}
-
-fn attack_targets_offered(s: &Scenario, attacker: &str) -> Vec<String> {
-    let player = s.card(attacker).controller;
-    legal_actions(s.state(), player)
-        .into_iter()
-        .filter_map(|action| match action {
-            ActionBody::Attack {
-                attacker_id,
-                target_id,
-            } if attacker_id == attacker => Some(target_id),
-            _ => None,
-        })
-        .collect()
 }
 
 fn lists_activate(state: &GameState, instance: &str) -> bool {

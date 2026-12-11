@@ -30,15 +30,12 @@ where
 
 fn is_match(actual: &Value, expected: &Value) -> bool {
     match (actual, expected) {
-        (Value::Object(actual), Value::Object(expected)) => expected
-            .iter()
-            .all(|(key, value)| actual.get(key).is_some_and(|held| is_match(held, value))),
+        (Value::Object(actual), Value::Object(expected)) => {
+            expected.iter().all(|(key, value)| actual.get(key).is_some_and(|held| is_match(held, value)))
+        }
         (Value::Array(actual), Value::Array(expected)) => {
             actual.len() == expected.len()
-                && actual
-                    .iter()
-                    .zip(expected)
-                    .all(|(held, value)| is_match(held, value))
+                && actual.iter().zip(expected).all(|(held, value)| is_match(held, value))
         }
         _ => actual == expected,
     }
@@ -54,10 +51,7 @@ fn place(ladder: i32) -> Value {
 }
 
 fn tier_name(ladder: i32) -> String {
-    js(place_of(ladder).tier)
-        .as_str()
-        .expect("a tier serializes as its name")
-        .to_string()
+    js(place_of(ladder).tier).as_str().expect("a tier serializes as its name").to_string()
 }
 
 fn target(percentile: Percentile) -> i32 {
@@ -65,23 +59,11 @@ fn target(percentile: Percentile) -> i32 {
 }
 
 fn delta(result: GameResult, ladder: i32, target: i32, streak: i32) -> i32 {
-    pip_delta(&PipDeltaInput {
-        result,
-        ladder,
-        target,
-        streak,
-    })
+    pip_delta(&PipDeltaInput { result, ladder, target, streak })
 }
 
 fn apply(rank: &SeasonRank, result: GameResult, target: i32) -> SeasonRank {
-    apply_ranked_game(
-        rank,
-        &ApplyRankedGameInput {
-            result,
-            target,
-            at: AT,
-        },
-    )
+    apply_ranked_game(rank, &ApplyRankedGameInput { result, target, at: AT })
 }
 
 fn placed(ladder: i32) -> SeasonRank {
@@ -95,17 +77,11 @@ fn placed(ladder: i32) -> SeasonRank {
 }
 
 fn play(rank: &SeasonRank, results: &[GameResult], target: i32) -> SeasonRank {
-    results
-        .iter()
-        .fold(rank.clone(), |row, &result| apply(&row, result, target))
+    results.iter().fold(rank.clone(), |row, &result| apply(&row, result, target))
 }
 
 fn alternating(game: i32) -> GameResult {
-    if game % 2 == 0 {
-        GameResult::Win
-    } else {
-        GameResult::Loss
-    }
+    if game % 2 == 0 { GameResult::Win } else { GameResult::Loss }
 }
 
 mod r605_the_ladders_shape {
@@ -113,28 +89,19 @@ mod r605_the_ladders_shape {
 
     #[test]
     fn r605_has_five_grape_tiers_of_three_divisions_iii_up_to_i_each_of_rank_pips_per_division_pips() {
-        assert_eq!(
-            js(GRAPE_TIERS),
-            json!(["rotten", "normal", "large", "golden", "mythic"])
-        );
+        assert_eq!(js(GRAPE_TIERS), json!(["rotten", "normal", "large", "golden", "mythic"]));
         assert_eq!(RANK_DIVISIONS_PER_TIER, 3);
         assert_eq!(place(0), json!({ "tier": "rotten", "division": 3, "pips": 0 }));
         assert_eq!(
             place(RANK_PIPS_PER_DIVISION - 1),
             json!({ "tier": "rotten", "division": 3, "pips": RANK_PIPS_PER_DIVISION - 1 })
         );
-        assert_eq!(
-            place(RANK_PIPS_PER_DIVISION),
-            json!({ "tier": "rotten", "division": 2, "pips": 0 })
-        );
+        assert_eq!(place(RANK_PIPS_PER_DIVISION), json!({ "tier": "rotten", "division": 2, "pips": 0 }));
         assert_eq!(
             place(PIPS_PER_TIER - 1),
             json!({ "tier": "rotten", "division": 1, "pips": RANK_PIPS_PER_DIVISION - 1 })
         );
-        assert_eq!(
-            place(PIPS_PER_TIER),
-            json!({ "tier": "normal", "division": 3, "pips": 0 })
-        );
+        assert_eq!(place(PIPS_PER_TIER), json!({ "tier": "normal", "division": 3, "pips": 0 }));
         assert_eq!(
             place(LADDER_TOP),
             json!({ "tier": "mythic", "division": 1, "pips": RANK_PIPS_PER_DIVISION - 1 })
@@ -177,11 +144,7 @@ mod r605_the_ladders_shape {
     #[test]
     fn r605_counts_every_rated_game_of_the_season_placements_included() {
         use jackioh_shared::ranked::ladder::GameResult::{Draw, Loss, Win};
-        let rank = play(
-            &fresh_rank("v0.1", "p", AT),
-            &[Win, Loss, Draw, Win, Win, Win],
-            10,
-        );
+        let rank = play(&fresh_rank("v0.1", "p", AT), &[Win, Loss, Draw, Win, Win, Win], 10);
         assert_eq!((rank.games, rank.wins, rank.losses, rank.draws), (6, 4, 1, 1));
     }
 }
@@ -217,56 +180,24 @@ mod r606_the_rank_the_hidden_rating_calls_for {
             let tier = tier_name(target(percentile_of(rating, &others)));
             *counts.entry(tier).or_insert(0) += 1;
         }
-        let expected: BTreeMap<String, i32> = [
-            ("rotten", 120),
-            ("normal", 600),
-            ("large", 200),
-            ("golden", 70),
-            ("mythic", 10),
-        ]
-        .into_iter()
-        .map(|(tier, players)| (tier.to_string(), players))
-        .collect();
+        let expected: BTreeMap<String, i32> =
+            [("rotten", 120), ("normal", 600), ("large", 200), ("golden", 70), ("mythic", 10)]
+                .into_iter()
+                .map(|(tier, players)| (tier.to_string(), players))
+                .collect();
         assert_eq!(counts, expected);
     }
 
     #[test]
     fn r606_compares_a_boundary_exactly_a_percentile_on_one_belonging_to_the_tier_above() {
+        assert_eq!(tier_name(target(Percentile { numerator: 99, denominator: 100 })), "mythic");
+        assert_eq!(tier_name(target(Percentile { numerator: 12, denominator: 100 })), "normal");
         assert_eq!(
-            tier_name(target(Percentile {
-                numerator: 99,
-                denominator: 100
-            })),
-            "mythic"
-        );
-        assert_eq!(
-            tier_name(target(Percentile {
-                numerator: 12,
-                denominator: 100
-            })),
-            "normal"
-        );
-        assert_eq!(
-            place(target(Percentile {
-                numerator: 11,
-                denominator: 100
-            })),
+            place(target(Percentile { numerator: 11, denominator: 100 })),
             json!({ "tier": "rotten", "division": 1, "pips": 2 })
         );
-        assert_eq!(
-            target(Percentile {
-                numerator: 1,
-                denominator: 10_000
-            }),
-            0
-        );
-        assert_eq!(
-            target(Percentile {
-                numerator: 9_999,
-                denominator: 10_000
-            }),
-            LADDER_TOP
-        );
+        assert_eq!(target(Percentile { numerator: 1, denominator: 10_000 }), 0);
+        assert_eq!(target(Percentile { numerator: 9_999, denominator: 10_000 }), LADDER_TOP);
         assert_eq!(
             place(target(percentile_of(1000.0, &[]))),
             json!({ "tier": "normal", "division": 2, "pips": 2 })
@@ -308,10 +239,9 @@ mod r606_how_one_game_moves_a_placed_player {
     #[test]
     fn r606_converges_a_player_who_wins_half_their_games_drifts_to_the_rank_the_rating_calls_for() {
         // Up across tiers, and down inside one (the floor, R607, stops a fall across a tier boundary).
-        for (start, target) in [
-            (tier_bottom(0), tier_bottom(3) + 4),
-            (tier_bottom(1) + PIPS_PER_TIER - 2, tier_bottom(1)),
-        ] {
+        for (start, target) in
+            [(tier_bottom(0), tier_bottom(3) + 4), (tier_bottom(1) + PIPS_PER_TIER - 2, tier_bottom(1))]
+        {
             let mut rank = placed(start);
             for game in 0..400 {
                 rank = apply(&rank, alternating(game), target);
@@ -328,43 +258,15 @@ mod r606_how_one_game_moves_a_placed_player {
         assert_eq!(rank.streak, RANK_STREAK_LENGTH);
         assert_eq!(rank.ladder, Some(mid + RANK_STREAK_LENGTH + 1));
         assert_eq!(play(&rank, &[Loss], mid).streak, 0);
-        assert_eq!(
-            play(
-                &SeasonRank {
-                    streak: 2,
-                    ..placed(mid)
-                },
-                &[Draw],
-                mid
-            )
-            .streak,
-            2
-        );
-        assert_eq!(
-            play(
-                &SeasonRank {
-                    streak: 2,
-                    ..placed(mid)
-                },
-                &[Draw, Win],
-                mid
-            )
-            .ladder,
-            Some(mid + 2)
-        );
+        assert_eq!(play(&SeasonRank { streak: 2, ..placed(mid) }, &[Draw], mid).streak, 2);
+        assert_eq!(play(&SeasonRank { streak: 2, ..placed(mid) }, &[Draw, Win], mid).ladder, Some(mid + 2));
         let mythic = tier_bottom(4);
-        assert_eq!(
-            play(&placed(mythic), &wins, mythic).ladder,
-            Some(mythic + RANK_STREAK_LENGTH)
-        );
+        assert_eq!(play(&placed(mythic), &wins, mythic).ladder, Some(mythic + RANK_STREAK_LENGTH));
     }
 
     #[test]
     fn r606_holds_a_player_at_the_top_of_mythic_grape_i() {
-        assert_eq!(
-            play(&placed(LADDER_TOP), &[Win, Win], LADDER_TOP).ladder,
-            Some(LADDER_TOP)
-        );
+        assert_eq!(play(&placed(LADDER_TOP), &[Win, Win], LADDER_TOP).ladder, Some(LADDER_TOP));
     }
 }
 
@@ -390,17 +292,10 @@ mod r607_the_tier_floor_and_the_seasons_peak {
 
     #[test]
     fn r607_keeps_the_seasons_best_position_as_the_profiles_badge() {
-        let rank = play(
-            &placed(tier_bottom(1)),
-            &[Win, Win, Win, Loss, Loss],
-            tier_bottom(1),
-        );
+        let rank = play(&placed(tier_bottom(1)), &[Win, Win, Win, Loss, Loss], tier_bottom(1));
         assert_eq!(rank.ladder, Some(tier_bottom(1) + 1));
         assert_eq!(rank.peak_ladder, Some(tier_bottom(1) + 4));
-        assert_eq!(
-            js(peak_badge(&rank)),
-            json!({ "seasonId": "v0.1", "tier": "normal", "division": 2 })
-        );
+        assert_eq!(js(peak_badge(&rank)), json!({ "seasonId": "v0.1", "tier": "normal", "division": 2 }));
         assert!(peak_badge(&fresh_rank("v0.1", "p", AT)).is_none());
         let jlorious = with_jlorious_peak(&with_jlorious_peak(&placed(tier_bottom(4)), 12), 40);
         assert_eq!(jlorious.peak_jlorious, Some(12));
@@ -419,24 +314,14 @@ mod r608_jlorious {
     }
 
     fn standing(profile_id: &str, ladder: Option<i32>, rating: f64) -> Standing {
-        Standing {
-            profile_id: profile_id.to_string(),
-            ladder,
-            rating,
-        }
+        Standing { profile_id: profile_id.to_string(), ladder, rating }
     }
 
     #[test]
     fn r608_is_the_top_jlorious_size_mythic_grape_players_by_hidden_rating_ties_on_profile_id() {
         assert_eq!(JLORIOUS_SIZE, 100);
         let mut standings: Vec<Standing> = (0..130_i32)
-            .map(|i| {
-                standing(
-                    &format!("m-{i:03}"),
-                    Some(mythic() + (i % 9)),
-                    2000.0 - f64::from(i),
-                )
-            })
+            .map(|i| standing(&format!("m-{i:03}"), Some(mythic() + (i % 9)), 2000.0 - f64::from(i)))
             .collect();
         standings.push(standing("tie-b", Some(mythic()), 1950.5));
         standings.push(standing("tie-a", Some(mythic()), 1950.5));
@@ -444,10 +329,7 @@ mod r608_jlorious {
         assert_eq!(order.len(), count(JLORIOUS_SIZE));
         assert_eq!(order[0], "m-000");
         let index_of = |id: &str| {
-            order
-                .iter()
-                .position(|entry| entry == id)
-                .unwrap_or_else(|| panic!("{id} is not Jlorious"))
+            order.iter().position(|entry| entry == id).unwrap_or_else(|| panic!("{id} is not Jlorious"))
         };
         assert_eq!(index_of("tie-a"), index_of("tie-b") - 1);
         assert!(!order.iter().any(|entry| entry == "m-129"));
@@ -465,8 +347,8 @@ mod r608_jlorious {
         assert_eq!(order, ["mythic-high", "mythic-low"]);
     }
 
-    /// #2022: the rank reads fetch the rows from `jlorious_floor()` up for Jlorious, so it must be exactly
-    /// where Jlorious starts reading: one pip below it is never Jlorious, and it is.
+    /// #2022: the rank reads fetch rows from `jlorious_floor()` up, so it is exactly where Jlorious starts:
+    /// one pip below is not Jlorious, it is.
     #[test]
     fn r608_jlorious_floor_is_the_lowest_ladder_position_jlorious_reads() {
         assert_eq!(jlorious_floor(), mythic());
@@ -482,10 +364,7 @@ mod r608_jlorious {
     fn r608_is_shown_as_a_numbered_position_instead_of_a_division_and_a_player_who_falls_out_is_in_mythic_grape_again()
      {
         let rank = placed(mythic() + 2);
-        assert_eq!(
-            js(visible_rank(Some(&rank), Some(7))),
-            json!({ "tier": "jlorious", "position": 7 })
-        );
+        assert_eq!(js(visible_rank(Some(&rank), Some(7))), json!({ "tier": "jlorious", "position": 7 }));
         assert_match_object(
             js(visible_rank(Some(&rank), None)),
             json!({ "tier": "mythic", "division": 3, "pips": 2 }),
@@ -500,10 +379,7 @@ mod names {
     /// R605: each Grape tier's literal, as the wire and store hold it, and the Grape tier each shown tier is.
     #[test]
     fn r605_each_grape_tier_has_its_literal_and_each_shown_tier_its_grape() {
-        assert_eq!(
-            js(GRAPE_TIERS),
-            json!(["rotten", "normal", "large", "golden", "mythic"])
-        );
+        assert_eq!(js(GRAPE_TIERS), json!(["rotten", "normal", "large", "golden", "mythic"]));
         for &tier in GRAPE_TIERS {
             assert_eq!(RankTier::from(tier).grape(), Some(tier));
         }
@@ -512,8 +388,8 @@ mod names {
         assert_eq!(RankTier::Mythic.grape(), Some(GrapeTier::Mythic));
     }
 
-    /// R2778000: each ladder's literal reads back as that ladder and nothing else does; `?ladder=` is All
-    /// Random for `random`, case and spaces aside, and Constructed for anything else or nothing.
+    /// R2778000: each ladder's literal reads back as it alone; `?ladder=` is All Random for `random` (case
+    /// and spaces aside), else Constructed.
     #[test]
     fn r2778000_a_ladders_literal_reads_back_and_a_read_takes_random_or_else_constructed() {
         assert_eq!(Ladder::Constructed.as_str(), "constructed");
@@ -545,10 +421,7 @@ fn r605_a_position_past_either_end_is_in_the_end_tier() {
 fn r606_a_percentile_counts_the_ratings_below() {
     assert_eq!(
         percentile_of(1500.0, &[1400.0, 1450.0, 1600.0]),
-        Percentile {
-            numerator: 2 * 2 + 1,
-            denominator: 2 * 4,
-        }
+        Percentile { numerator: 2 * 2 + 1, denominator: 2 * 4 }
     );
 }
 
@@ -559,11 +432,7 @@ fn r605_a_rated_game_stamps_the_row_with_its_time() {
     let later = AT + 60_000;
     let after = apply_ranked_game(
         &rank,
-        &ApplyRankedGameInput {
-            result: GameResult::Win,
-            target: tier_bottom(1),
-            at: later,
-        },
+        &ApplyRankedGameInput { result: GameResult::Win, target: tier_bottom(1), at: later },
     );
     assert_eq!(after.updated_at, later);
 }

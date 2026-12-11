@@ -14,7 +14,7 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::{make_context, record_play};
 
 use crate::rules::fixtures::damage_combat::{bolt, gambit, grunt, playing, reborn_veteran};
-use crate::rules::fixtures::harness::{by, in_hand, live, new_game, put_at, run_effect, slot};
+use crate::rules::fixtures::harness::{by, in_hand, live, new_game, put_at, run_effect, slot, with_sink};
 
 /// A Unit whose static flags guard its controller's face-down cards (Infinite Assault #218).
 fn guard_def() -> CardDef {
@@ -73,12 +73,6 @@ fn register_guard() {
     scripts.insert(guard_def().id.clone(), guard_scripts());
     scripts.insert(token_def().id.clone(), CardScripts::default());
     register_scripts(scripts);
-}
-
-fn with_sink<R>(state: &mut GameState, run: impl FnOnce(&mut EngineSink) -> R) -> R {
-    let (mut events, mut rng) = events_and_rng(state);
-    let mut sink = EngineSink::new(state, &mut events, &mut rng);
-    run(&mut sink)
 }
 
 fn destroy_instance(state: &mut GameState, id: &str, controller: PlayerId) {

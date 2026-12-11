@@ -1,6 +1,5 @@
-//! The ladder bots' pool (`src/bots/pool.rs`, R1454, R1555000, R750000, R641000): its size and change,
-//! the top bots' grind, a new bot's draw, and the decks and trio a bot is dealt. The server's tests
-//! (crates/server/tests/bots/pool.rs) hold the refresh that calls these; a mutant of this crate runs here.
+//! The ladder bots' pool (`src/bots/pool.rs`, R1454, R1555000, R750000, R641000): size, grind, a new bot's
+//! draw, and the decks and trio dealt. The refresh calling these is the server's to test.
 
 use jackioh_engine::deckable;
 use jackioh_engine::validator::CatalogSnapshot;
@@ -49,15 +48,12 @@ fn r1454_the_pool_holds_its_share_of_the_weekly_people_inside_its_bounds() {
     assert_eq!(pool_target(i64::from(u32::MAX)), BOT_POOL_MAX);
     let weekly = 100;
     let scaled = (weekly as f64 * BOT_POOL_PER_WEEKLY_ACTIVE).round() as usize;
-    assert!(
-        (BOT_POOL_MIN..=BOT_POOL_MAX).contains(&scaled),
-        "PREMISE: 100 people land inside the bounds"
-    );
+    assert!((BOT_POOL_MIN..=BOT_POOL_MAX).contains(&scaled), "PREMISE: 100 people land inside the bounds");
     assert_eq!(pool_target(weekly), scaled);
 }
 
-/// R1454: a refresh retires the youngest active accounts down to the target, and below it revives the most
-/// recently retired first and makes new bots only for the rest.
+/// R1454: a refresh retires the youngest down to the target; below it revives the latest retired, then makes
+/// new.
 #[test]
 fn r1454_a_refresh_retires_the_youngest_and_puts_back_the_latest_retired_first() {
     let bots = [
@@ -69,54 +65,35 @@ fn r1454_a_refresh_retires_the_youngest_and_puts_back_the_latest_retired_first()
     ];
     assert_eq!(
         plan_pool(&bots, 1),
-        PoolChange {
-            retire: ids(&["b", "c"]),
-            reinstate: Vec::new(),
-            create: 0,
-        }
+        PoolChange { retire: ids(&["b", "c"]), reinstate: Vec::new(), create: 0 }
     );
     assert_eq!(plan_pool(&bots, 3), PoolChange::default());
     assert_eq!(
         plan_pool(&bots, 4),
-        PoolChange {
-            retire: Vec::new(),
-            reinstate: ids(&["new-retired"]),
-            create: 0,
-        }
+        PoolChange { retire: Vec::new(), reinstate: ids(&["new-retired"]), create: 0 }
     );
     assert_eq!(
         plan_pool(&bots, 7),
-        PoolChange {
-            retire: Vec::new(),
-            reinstate: ids(&["new-retired", "old-retired"]),
-            create: 2,
-        }
+        PoolChange { retire: Vec::new(), reinstate: ids(&["new-retired", "old-retired"]), create: 2 }
     );
 }
 
 fn rated(id: &str, rating: f64, grinding: bool) -> BotFacts {
-    BotFacts {
-        rating,
-        grinding,
-        ..bot(id, 0, None)
-    }
+    BotFacts { rating, grinding, ..bot(id, 0, None) }
 }
 
 const AT_THE_GAP: f64 = 1200.0 + BOT_GRIND_GAP;
 
-/// R1555000: the top BOT_GRINDERS active bots grind once the BOT_GRIND_REFERENCE_RANK-th person is more than
-/// BOT_GRIND_GAP above the top active bot, and none at the gap or with too few people placed.
+/// R1555000: the top BOT_GRINDERS bots grind once the BOT_GRIND_REFERENCE_RANK-th person is more than
+/// BOT_GRIND_GAP above the top bot; none at the gap or with too few placed.
 #[test]
 fn r1555000_the_top_bots_grind_once_the_third_person_is_past_the_gap() {
     const { assert!(BOT_GRIND_REFERENCE_RANK == 3 && BOT_GRINDERS <= 4) };
-    // A retired bot rated above them all is not the top: only active bots grind or set the gap.
+    // A retired bot rated above all is not the top: only active bots grind or set the gap.
     let bots = [
         rated("d", 1100.0, false),
         rated("a", 1200.0, false),
-        BotFacts {
-            retired_at: Some(1),
-            ..rated("e", 1500.0, false)
-        },
+        BotFacts { retired_at: Some(1), ..rated("e", 1500.0, false) },
         rated("c", 1100.0, false),
         rated("b", 1150.0, false),
     ];
@@ -129,8 +106,7 @@ fn r1555000_the_top_bots_grind_once_the_third_person_is_past_the_gap() {
     assert!(plan_grind(&bots, &two, BotLadder::Constructed).is_empty());
 }
 
-/// R1555000: a grind under way goes on until the third person is within BOT_GRIND_GAP less
-/// BOT_GRIND_HYSTERESIS of the top bot; one not yet started needs the whole gap.
+/// R1555000: a grind goes on until the third person is within BOT_GRIND_GAP less BOT_GRIND_HYSTERESIS.
 #[test]
 fn r1555000_a_grind_stops_only_past_the_hysteresis() {
     let people_at = |third: f64| [third + 50.0, third + 40.0, third];
@@ -143,34 +119,22 @@ fn r1555000_a_grind_stops_only_past_the_hysteresis() {
         rated("d", 1000.0, false),
     ];
     let top = ids(&["a", "b", "c", "d"][..BOT_GRINDERS]);
-    assert_eq!(
-        plan_grind(&grinding, &people_at(stays), BotLadder::Constructed),
-        top
-    );
+    assert_eq!(plan_grind(&grinding, &people_at(stays), BotLadder::Constructed), top);
     assert!(plan_grind(&grinding, &people_at(stops), BotLadder::Constructed).is_empty());
-    let idle = grinding.clone().map(|bot| BotFacts {
-        grinding: false,
-        ..bot
-    });
+    let idle = grinding.clone().map(|bot| BotFacts { grinding: false, ..bot });
     assert!(plan_grind(&idle, &people_at(stays), BotLadder::Constructed).is_empty());
 }
 
-/// R1454: a new bot's speed is in BOT_SPEED_MIN..=BOT_SPEED_MAX and its account is
-/// BOT_ACCOUNT_AGE_MIN_DAYS to BOT_ACCOUNT_AGE_MAX_DAYS whole days old and part of one more; both ends are
-/// drawn for some bot.
+/// R1454: a new bot's speed is in BOT_SPEED_MIN..=BOT_SPEED_MAX and its age BOT_ACCOUNT_AGE_MIN_DAYS to
+/// BOT_ACCOUNT_AGE_MAX_DAYS days and part of one more; some bot draws each end.
 #[test]
 fn r1454_a_new_bot_s_speed_and_account_age_are_inside_their_ranges() {
     let ages = BOT_ACCOUNT_AGE_MIN_DAYS * MS_PER_DAY..(BOT_ACCOUNT_AGE_MAX_DAYS + 1) * MS_PER_DAY;
     let (mut youngest, mut oldest) = (i64::MAX, i64::MIN);
     for k in 0..3_000 {
-        let (drawn, _) = draw_new_bot(&format!("new-bot-{k}"), "bot-id", NOW, &mut |name| {
-            Some(name.to_string())
-        });
-        assert!(
-            (BOT_SPEED_MIN..=BOT_SPEED_MAX).contains(&drawn.speed),
-            "seed {k}: speed {}",
-            drawn.speed
-        );
+        let (drawn, _) =
+            draw_new_bot(&format!("new-bot-{k}"), "bot-id", NOW, &mut |name| Some(name.to_string()));
+        assert!((BOT_SPEED_MIN..=BOT_SPEED_MAX).contains(&drawn.speed), "seed {k}: speed {}", drawn.speed);
         let age = NOW - drawn.created_at;
         assert!(ages.contains(&age), "seed {k}: an account {age} ms old");
         youngest = youngest.min(age);
@@ -183,26 +147,15 @@ fn r1454_a_new_bot_s_speed_and_account_age_are_inside_their_ranges() {
     );
 }
 
-/// R750000: a bot's lean runs from 0.0 (weakest strength) to 1.0 (strongest), each at its seed rating's
-/// place, and 0.0 for an index no strength holds.
+/// R750000: a bot's lean is 0.0 (weakest) to 1.0 (strongest) at its seed rating's place, 0.0 off the list.
 #[test]
 fn r750000_a_bot_s_lean_is_its_seed_rating_s_place_among_the_strengths() {
-    let ratings: Vec<f64> = BOT_STRENGTHS
-        .iter()
-        .map(|strength| strength.seed_rating)
-        .collect();
+    let ratings: Vec<f64> = BOT_STRENGTHS.iter().map(|strength| strength.seed_rating).collect();
     let low = ratings.iter().copied().fold(f64::INFINITY, f64::min);
     let high = ratings.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    assert!(
-        low < high && ratings.len() > 2,
-        "PREMISE: three strengths or more, rated apart"
-    );
+    assert!(low < high && ratings.len() > 2, "PREMISE: three strengths or more, rated apart");
     for (index, rating) in ratings.iter().enumerate() {
-        assert_eq!(
-            bot_target_strength(index),
-            (rating - low) / (high - low),
-            "strength {index}"
-        );
+        assert_eq!(bot_target_strength(index), (rating - low) / (high - low), "strength {index}");
     }
     assert_eq!(bot_target_strength(ratings.len()), 0.0);
 }
@@ -231,8 +184,8 @@ fn trio_cards(trio: &FrozenTrio) -> [&Vec<String>; 3] {
     [&trio.decks.0.cards, &trio.decks.1.cards, &trio.decks.2.cards]
 }
 
-/// R1454, R641000: a bot is dealt only decks, and a trio only of decks, a player could queue on the
-/// catalog it is handed: a deal holding a banned card is passed over for the next.
+/// R1454, R641000: a bot is dealt only decks, and trios of decks, a player could queue on its catalog; a deal
+/// holding a banned card is passed over.
 #[test]
 fn r1454_a_bot_is_dealt_only_decks_a_player_could_queue_on_its_catalog() {
     let banned = every_fiftieth_card();
@@ -255,8 +208,7 @@ fn r1454_a_bot_is_dealt_only_decks_a_player_could_queue_on_its_catalog() {
     }
 }
 
-/// R641000, R253: a trio keeps the bot's own decks in order, passing over one sharing a card with a kept
-/// deck, and deals none while it has three.
+/// R641000, R253: a trio keeps the bot's decks in order, skipping one sharing a card, and stops at three.
 #[test]
 fn r641000_a_trio_keeps_the_bot_s_own_decks_that_share_no_card() {
     let catalog = catalog(Vec::new());
@@ -264,11 +216,8 @@ fn r641000_a_trio_keeps_the_bot_s_own_decks_that_share_no_card() {
     let b = deal_bot_deck("own-b", Some(a.as_slice()), 0.0, None);
     let used: Vec<String> = a.iter().chain(&b).cloned().collect();
     let c = deal_bot_deck("own-c", Some(used.as_slice()), 0.0, None);
-    let own = |cards: &[String]| BotDeck {
-        cards: cards.to_vec(),
-        portrait: "vanilla".to_string(),
-        slots: None,
-    };
+    let own =
+        |cards: &[String]| BotDeck { cards: cards.to_vec(), portrait: "vanilla".to_string(), slots: None };
     let trio = draw_trio("own", &[own(&a), own(&a), own(&b), own(&c)], &catalog, 0.0, None)
         .expect("a trio of the bot's own decks");
     assert_eq!(trio_cards(&trio), [&a, &b, &c]);

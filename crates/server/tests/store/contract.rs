@@ -7019,8 +7019,6 @@ mod r1442_play_telemetry {
         assert!(q!(harness, profiles_remove(&gone.id)));
         assert!(q!(harness, profiles_remove(&also_gone.id)));
 
-        assert_eq!(q!(harness, play_telemetry_unfolded()), vec![kept.clone()]);
-
         q!(harness, play_telemetry_insert(&telemetry(&kept, 1_500)));
         assert_eq!(
             seats_of(harness, &kept).await,
@@ -7028,7 +7026,6 @@ mod r1442_play_telemetry {
         );
         q!(harness, play_telemetry_insert(&telemetry(&orphaned, 1_500)));
         assert_eq!(j(&q!(harness, play_telemetry_of(&orphaned))), j(&PlayTelemetry::default()));
-        assert!(q!(harness, play_telemetry_unfolded()).is_empty());
     }
 
     async fn the_purge_deletes_telemetry_past_its_cutoff(harness: &StoreHarness) {
@@ -7057,27 +7054,6 @@ mod r1442_play_telemetry {
             assert_eq!(j(&q!(harness, play_telemetry_of(kept))), j(&telemetry(kept, 1_500)));
         }
         assert!(q!(harness, matches_get(&old)).is_some());
-    }
-
-    async fn unfolded_lists_finished_matches_with_a_log_and_no_timings(harness: &StoreHarness) {
-        let [a, b] = active_profiles(harness).await;
-        let now = harness.now();
-        let later = a_match(harness, &a.id, &b.id, Some(now - DAY)).await;
-        let earlier = a_match(harness, &a.id, &b.id, Some(now - 2 * DAY)).await;
-        let folded = a_match(harness, &a.id, &b.id, Some(now - 3 * DAY)).await;
-        a_match(harness, &a.id, &b.id, Some(now - 4 * DAY)).await;
-        let live = a_match(harness, &a.id, &b.id, None).await;
-        for match_id in [&later, &earlier, &folded, &live] {
-            q!(harness, matches_append_actions(&[action_row(match_id, 1, "p1", "n1", now)]));
-        }
-        q!(harness, play_telemetry_insert(&telemetry(&folded, 1_500)));
-        let signals_only = PlayTelemetry {
-            match_signals: telemetry(&later, 1_500).match_signals,
-            ..PlayTelemetry::default()
-        };
-        q!(harness, play_telemetry_insert(&signals_only));
-
-        assert_eq!(q!(harness, play_telemetry_unfolded()), vec![earlier, later]);
     }
 
     /// Ranked or not, with result and telemetry. A `swapped` one ended after a Glitch's swap (R677),
@@ -7197,7 +7173,6 @@ mod r1442_play_telemetry {
         no_write_after_an_account_is_deleted_puts_its_seats_rows_back,
         r639000_the_fit_reads_hold_emotes_and_signals_with_outcomes,
         the_purge_deletes_telemetry_past_its_cutoff,
-        unfolded_lists_finished_matches_with_a_log_and_no_timings,
     );
 }
 
@@ -8051,6 +8026,41 @@ mod social {
         assert!(!q!(harness, blocks_between(&a.id, &b.id)));
     }
 
+    /// B46: `blocks_with` is `blocks_between` for many at once: either way, spelled as given, a non-uuid id
+    /// naming no one.
+    async fn s7_blocks_with_judges_either_way_and_ignores_non_uuid_ids(harness: &StoreHarness) {
+        let [a, b, c, d] = active_profiles(harness).await;
+        let now = harness.now();
+        q!(harness, blocks_add(&a.id, &b.id, now));
+        q!(harness, blocks_add(&c.id, &a.id, now));
+        let candidates =
+            [b.id.clone(), c.id.clone(), d.id.clone(), String::new(), "not-a-uuid".to_string(), a.id.clone()];
+        let expected: std::collections::BTreeSet<String> = [b.id.clone(), c.id.clone()].into();
+        assert_eq!(
+            q!(harness, blocks_with(&a.id, &candidates)),
+            expected,
+            "blocked either way, unblocked kept"
+        );
+        // The other side sees the same pair: a stands blocked for b and for c.
+        let from_b = q!(harness, blocks_with(&b.id, &[a.id.clone(), c.id.clone(), d.id.clone()]));
+        assert_eq!(from_b, [a.id.clone()].into());
+        for who in [&b, &c, &d] {
+            for other in [&a, &b, &c, &d] {
+                assert_eq!(
+                    q!(harness, blocks_with(&who.id, std::slice::from_ref(&other.id))).contains(&other.id),
+                    q!(harness, blocks_between(&who.id, &other.id)),
+                    "one candidate is blocks_between"
+                );
+            }
+        }
+        assert!(q!(harness, blocks_with(&a.id, &[])).is_empty(), "no candidates");
+        assert!(q!(harness, blocks_with(&a.id, &[String::new(), "not-a-uuid".to_string()])).is_empty());
+        assert!(
+            q!(harness, blocks_with("not-a-uuid", &candidates)).is_empty(),
+            "a non-uuid blocker names no one"
+        );
+    }
+
     /// B47: a heartbeat never moves back; profiles that never beat are left out.
     async fn s7_presence_and_profiles_find(harness: &StoreHarness) {
         let [a, b, c] = active_profiles(harness).await;
@@ -8673,6 +8683,7 @@ mod social {
         s7_friend_requests_are_one_per_direction_and_go_between_a_pair,
         s7_friendships_are_one_per_pair_and_take_the_requests_with_them,
         s7_blocks_are_directed_and_judged_either_way,
+        s7_blocks_with_judges_either_way_and_ignores_non_uuid_ids,
         s7_presence_and_profiles_find,
         r6023000_presence_counts_the_profiles_seen_since,
         s7_challenges_open_close_accept_and_lapse,

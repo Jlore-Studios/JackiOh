@@ -1,0 +1,47 @@
+# Each daily test's seconds on a CI runner (#6114), by its libtest name: .github/ci/daily_tests.py runs a
+# changed file's daily tests on a pull request only while their times fit its budget. From super run
+# 48365285551 (2026-12-09), its `daily tests (tools)` and `(every crate but the tools)` legs. libtest names a
+# test it has waited on for 60 s, so a time here is from then to its `ok`; 60 is "under a minute".
+run = 48365285551
+
+[seconds]
+"arena::tests::two_self_agents_over_four_games_are_deterministic" = 188
+"assault_sim::tests::the_daily_sweep_walks_whole_days_at_full_budget_and_prints_the_report" = 622
+"carried::tests::the_whole_sweep_of_carried_eras_plays_and_folds" = 188
+"duos_fuzz::tests::a_duos_channel_game_concedes_as_a_team_and_one_reaches_the_ceiling_and_each_folds_back" = 60
+"duos_gate::b32_a_seat_that_passes_its_first_card_first_fails_the_greedy_floor" = 334
+"duos_gate::b32_a_seat_that_passes_its_first_card_first_still_clears_the_random_floor" = 240
+"duos_gate::b32_the_easy_ai_team_beats_a_greedy_team_in_at_least_its_floor_of_the_smoke_games" = 363
+"duos_gate::b32_the_easy_ai_team_beats_a_random_policy_team_in_at_least_the_floor_of_the_smoke_games" = 205
+"fork_screen::tests::r4397000_fork_tally_is_byte_identical_on_one_thread_and_on_four" = 1299
+"fork_screen::tests::r4607000_a_torn_last_line_is_played_again" = 1171
+"fork_screen::tests::r4607000_resume_after_cut_prints_the_same_tally" = 433
+"fused_pairs::tests::the_days_sample_of_fused_pairs_settles" = 737
+"fuzz::tests::fuzz_coverage::the_coverage_is_the_same_on_one_thread_and_on_four" = 60
+"fuzz::tests::fuzz_endings_channel::a_planted_listener_s_opponent_emotes_through_the_channel_and_the_game_folds_back" = 60
+"fuzz::tests::fuzz_endings_channel::the_gate_s_channel_games_log_its_actions_and_fold_back_from_a_concede_and_an_accepted_draw" = 82
+"fuzz::tests::fuzz_handicapped_games_r180_r184_r187::r180_seeds_with_one_seat_on_medium_or_hard_no_throw_a_real_ending_and_a_replay_that_matches" = 585
+"fuzz::tests::fuzz_m4_gate::plays_the_seeded_games_to_a_result_and_replays_each_to_the_same_hash_short_wave" = 60
+"fuzz::tests::fuzz_regression_corpus::the_checked_in_corpus_lints_clean_and_every_record_replays" = 794
+"fuzz::tests::fuzz_run_starts::a_run_seed_played_alone_is_counted_as_run_in_the_summary_and_the_json" = 60
+"fuzz::tests::fuzz_run_starts::a_run_start_game_plays_monitor_clean_and_folds_back_to_its_live_hash" = 60
+"fuzz::tests::fuzz_starting_states::a_game_from_each_start_plays_monitor_clean_and_folds_back_to_its_live_hash" = 60
+"fuzz::tests::fuzz_starting_states::a_planted_portal_to_the_past_is_cast_from_a_manufactured_last_board_and_the_game_folds_back" = 60
+"gate::tests::b29_b31_the_easy_ai_wins_against_the_greedy_baseline_and_every_game_is_clean" = 153
+"gate::tests::b30_b31_the_hard_ai_wins_against_itself_on_easy_and_every_game_is_clean" = 756
+"gate::tests::r4513000_measure_gate_tuning_series_is_clean" = 938
+"lethal::the_lethal_solvers_walks::ready_gap_counts_exactly_the_units_legal_actions_lists_an_attack_for_from_either_seat" = 60
+"lethal::the_positions_the_search_merges::two_one_step_children_with_one_signature_score_the_same_and_offer_the_same_moves" = 60
+"match_::play_match_b26::b26_an_ai_vs_greedy_gate_game_is_deterministic_and_folds_to_its_hash_with_nothing_rejected" = 60
+"perf_holds_every_budget" = 60
+"run_sim::tests::the_daily_sweep_plays_whole_runs_at_full_budget_and_prints_the_report" = 872
+"selfplay::tests::r1006001_the_same_base_and_count_give_byte_identical_lines_on_one_or_four_threads" = 89
+"shadow_ban::a_slow_decision_timed_again_r977000::r977000_a_decision_slow_by_the_clock_and_by_the_retimer_is_a_timeout" = 60
+"shadow_ban::a_slow_decision_timed_again_r977000::r977000_a_decision_the_clock_found_slow_and_the_retimer_found_fast_is_a_raw_timeout_not_a_timeout" = 60
+"shadow_ban::a_slow_decision_timed_again_r977000::r977000_without_a_retimer_every_decision_the_clock_found_slow_is_a_timeout" = 60
+"shadow_ban::sweep_flags_b25::b25_sweep_card_on_tempo_timmy_over_2_seeds_plays_2_games_and_flags_no_error" = 60
+"shadow_ban::the_sweep_judges_a_card_at_every_tier_r186::r186_giga_glowy_jelly_bean_6_mana_is_judged_at_hards_seven_crystals" = 120
+"stats::tests::stats_chunks_match_a_serial_run_on_one_or_four_threads_plain_and_forced" = 141
+"tutorial_tier::r290_the_tutorial_tier_by_play::r290_every_game_at_either_tier_is_clean_nothing_rejected_or_thrown_no_fallback_a_result_and_a_replay_that_matches" = 190
+"tutorial_tier::r290_the_tutorial_tier_by_play::r290_on_seeds_1_8_the_same_greedy_wins_more_games_against_ai_tutorial_than_against_easy_by_at_least_1" = 115
+"tutorial_tier::r290_the_tutorial_tier_by_play::r290_r5761000_the_greedy_baseline_at_a_humans_resources_beats_the_ai_at_ai_tutorial_in_the_wins_the_gate_rule_asks" = 60
