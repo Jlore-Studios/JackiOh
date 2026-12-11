@@ -47704,6 +47704,10 @@
       "6568": {
         "at": "2026-12-11T15:39:13Z",
         "why": "Confirmed on main: validator_drafts.rs:33 accepts the rule-made HULL fixture as deckable while decks.rs:239 refuses it, so the D3 helper teaches the short check."
+      },
+      "6569": {
+        "at": "2026-12-11T15:39:19Z",
+        "why": "Confirmed on main: catalog.rs:1215 deckable already excludes every Token through is_token, so the extra Token-tag filter in both card-test pools can never fire."
       }
     },
     "auto_approved": [
