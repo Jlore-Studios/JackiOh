@@ -290,11 +290,12 @@ fn readme_lists_every_served_route() {
             ));
         }
     }
-    // The sockets upgrade under SOCKET_METHOD, never as GET rows: the WebSocket surface prose
-    // names each path (no table row does), so presence there is the coverage.
+    // The sockets upgrade under SOCKET_METHOD, never as GET rows: no table row names one, so the
+    // coverage is the WebSocket surface naming each path as a backticked path literal (V23, #133:
+    // path literals, never prose sentences).
     for path in SOCKET_PATHS {
-        if !README.contains(path) {
-            problems.push(format!("missing: {SOCKET_METHOD} {path} (no WebSocket prose names it)"));
+        if !README.contains(&format!("`{path}`")) {
+            problems.push(format!("missing: {SOCKET_METHOD} {path} (no WebSocket path literal names it)"));
         }
     }
     problems.sort();

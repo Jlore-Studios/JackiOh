@@ -326,6 +326,10 @@ const STRUCTURAL_READERS: &[&str] = &[
     // (#6054), and the `[[R…]]` links in the last cell of each row of the notes `ROW_AUDITED_SETS`
     // names (#6149).
     "crates/tools/tests/acceptance.rs",
+    // Reads `crates/server/README.md`'s two route tables (Method/Path/Auth, Route/Auth) and the
+    // WebSocket surface's backticked socket path literals, holding each served route to its
+    // documented Auth level (#6562).
+    "crates/server/tests/export_routes.rs",
 ];
 
 const READERS: &[&str] = &["readFileSync(", "include_str!(", "read_to_string("];
