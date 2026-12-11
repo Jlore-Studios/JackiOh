@@ -18205,7 +18205,7 @@
       "verdict_rounds": 1
     },
     "6471": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -18235,10 +18235,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- Planned.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6471 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6471/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-2",
       "owner_since": "2026-12-11T06:50:17Z",
       "owner_why": "it plans it",
@@ -18251,9 +18250,9 @@
       "provider": "muse-2",
       "queued_at": "2026-12-11T06:37:59Z",
       "requested_by": "jgoetzmann",
-      "run_id": "48731446660",
+      "run_id": "pending:00e6fe78-1796980480",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T06:50:17Z",
+      "started_at": "2026-12-11T09:15:33Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -20016,9 +20015,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T09:14:28Z",
+    "at": "2026-12-11T09:15:33Z",
     "url": "",
-    "what": "plan #6495 on claude-4"
+    "what": "build #6471 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-11T08:38:43Z",
