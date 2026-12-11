@@ -717,7 +717,6 @@
     "cargo tests": {
       "issue": 6634,
       "recent": [
-        false,
         true,
         true,
         false,
@@ -736,7 +735,8 @@
         true,
         false,
         false,
-        true
+        true,
+        false
       ]
     },
     "catalog": {
