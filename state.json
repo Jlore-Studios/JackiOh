@@ -23487,15 +23487,8 @@
       "taken_asks": []
     },
     "6575": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48839237507",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-11T17:45:22Z",
-        "until": "2026-12-11T18:15:22Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T17:45:09Z",
         "difficulty": "medium",
@@ -23514,10 +23507,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium. The change is confined to `apps/web/src/duos/`, which is a single app. It touches no engine, AI, migration or multi-crate surface, and it is well under 40 files. I'll read the code to plan it.\n- Grep: {\"pattern\": \"musicKey|ownMusicKey|stungMatches|WeakSet\", \"path\": \"/home/runner/work/_temp/work/item-6575/apps/web/src/duos\", \"output_mode\": \"content\", \"glob\": \"!*.test.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6575/apps/web/src/duos/LifeStrip.tsx\", \"offset\": 120, \"limit\": 70}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6575/apps/web/src/duos/DuosRoute.tsx\", \"offset\": 380, \"limit\": 110}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6575/apps/web/src/duos/DuosBoard.tsx\", \"offset\": 225, \"limit\": 20}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6575/apps/web/src/duos/DuosBoard.tsx\", \"offset\": 440, \"limit\": 40}\n- Grep: {\"pattern\": \"musicKey\", \"path\": \"/home/runner/work/_temp/work/item-6575/apps/web/src\", \"output_mode\": \"content\", \"glob\": \"!duos/DuosBoard.tsx\", \"head_limit\": 40}\n- Grep: {\"pattern\": \"playResultSting|Watch the replay|watchReplay|replayOpen|vi\\\\.mock\", \"path\": \"/home/runner/work/_temp/work/item-6575/apps/web/src/duos\", \"glob\": \"{DuosRoute.test.tsx,DuosBoard.test.tsx,Du\u2026\n- Grep: {\"pattern\": \"Waiting|Playing|teammateStrip\", \"path\": \"/home/runner/work/_temp/work/item-6575/apps/web/src\", \"glob\": \"**/*.test.tsx\", \"output_mode\": \"content\", \"head_limit\": 30}\n- Bash: {\"command\": \"cd apps/web/src/duos; ls | grep -i route; sed -n 1,20p DuosRoute.tsx; sed -n 1610,1650p DuosBoard.test.tsx; sed -n 55,80p DuosBoard.test.tsx; grep -n \\\"sounds\\\\|vi.mock\\\\|replay\\\\|conced\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6575/apps/web/src/duos; sed -n 495,530p DuosBoard.test.tsx; sed -n 225,245p duos.css; sed -n 514,550p DuosRoute.test.tsx; grep -n \\\"matchId\\\" DuosRou\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6575/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The route's key goes in as a separate prop, not as `musicKey`.** `musicKey` also reaches `Game` an\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 3 (design across crates) doesn't hold: the change is a few lines in three components of apps/web/src/duos plus two test files. It touches no engine, AI or migration and is far under 40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-11T17:42:22Z",
       "owner_why": "it plans it",
@@ -23530,9 +23522,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-11T15:53:32Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48839237507",
+      "run_id": "pending:708f807c-1797011352",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T17:42:22Z",
+      "started_at": "2026-12-11T17:50:03Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -24294,9 +24286,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T17:48:57Z",
+    "at": "2026-12-11T17:50:03Z",
     "url": "",
-    "what": "review #6586 on muse-4"
+    "what": "build #6575 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-11T17:30:22Z",
