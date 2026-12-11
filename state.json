@@ -26600,7 +26600,8 @@
     "6628": {
       "owner": "muse-4",
       "owner_since": "2026-12-11T22:14:43Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -51899,13 +51900,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T02:10:14Z",
-        "number": 6146,
-        "title": "Patch: the Vibration switch is disabled where the device cannot vibrate",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T02:22:16Z",
         "number": 6148,
         "title": "Patch: the Duos AI team counts infinite mana when it decides what to pass",
@@ -53315,6 +53309,13 @@
         "at": "2026-12-11T22:15:00Z",
         "number": 6627,
         "title": "Patch: the lobby countdown names its seconds",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T22:15:10Z",
+        "number": 6628,
+        "title": "Patch: the Play hub groups its hourly games count",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
