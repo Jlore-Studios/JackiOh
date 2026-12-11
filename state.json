@@ -22831,26 +22831,28 @@
     "what": "revise #6464 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-11T15:05:24Z",
+    "at": "2026-12-11T15:32:14Z",
     "notes": [
-      "delivered plan #6545 on muse-1 (run 48808419828): planned",
-      "delivered revise #6538 on claude-4 (run 48807913823): built",
-      "delivered review #6558 on muse-3 (run 48807683604): approved",
-      "delivered review #6555 on claude-6 (run 48807019361): approved",
-      "delivered revise #6458 on muse-2 (run 48803014130): built",
-      "delivered review #6527 on claude-1 (run 48790089033): approved",
-      "started review #6458 on muse-2 (run 48811131960)",
-      "started revise #6527 on claude-1 (run 48811372267)",
-      "started build #6545 on muse-1 (run 48811635806)",
-      "started suggest on muse-3 (run 48811875907)",
-      "started suggest on muse-4 (run 48812137685)",
-      "started suggest on claude-8 (run 48812405601)",
-      "started suggest on claude-8 (run 48812668049)",
-      "started suggest on claude-6 (run 48812930871)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6524 behind #6522 (being built now) and #6548 (`crates/tools/src/fuzz.rs`, `crates/engine/README.md`, `crates/tools/README.md` and 1 more), until 10:57 at most; #6544 behind #6553 and #6555 (`apps/web/src/daily/DailyBoard.tsx`, `apps/web/src/daily/DailyBoard.test.tsx`), until 10:58 at most",
-      "#6546: closed, so `bot:merging` is off",
-      "#6501: closed, so `bot:merging` is off",
-      "runner gate: started 0 of 9 waiting run(s); 9 wait for room (79 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "started revise #6547 on claude-8 (run 48816847969)",
+      "started plan #6560 on muse-2 (run 48817074095)",
+      "started plan #6561 on muse-4 (run 48817317054)",
+      "started revise #6464 on claude-6 (run 48817577685)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-11T16:18:44Z; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6524 behind #6522 (being built now) and #6548 (`crates/tools/src/fuzz.rs`, `crates/engine/README.md`, `crates/tools/README.md` and 1 more), until 10:57 at most; #6544 behind #6553 and #6555 (`apps/web/src/daily/DailyBoard.tsx`, `apps/web/src/daily/DailyBoard.test.tsx`), until 10:58 at most; #6554 behind #6522 (being built now), #6548 and #6557 (`crates/engine/src/testkit/invariants.rs`, `crates/engine/src/state.rs`, `crates/engine/src/effects/add_to_hand.rs` and 4 more), until 11:43 at most",
+      "#6569: typed it Task",
+      "#6568: typed it Task",
+      "#6567: typed it Task",
+      "#6566: typed it Task",
+      "#6565: typed it Task",
+      "#6563: typed it Task",
+      "#6562: typed it Bug",
+      "#6561: typed it Bug",
+      "#6560: typed it Task",
+      "#6559: typed it Task",
+      "#6552: closed, so `bot:merging` is off",
+      "#6551: closed, so `bot:merging` is off",
+      "#6550: closed, so `bot:merging` is off",
+      "#6549: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 4 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23550,7 +23552,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T15:05:24Z",
+  "loop_tick": "2026-12-11T15:32:14Z",
   "machine_disk": {
     "issue": null,
     "reading": {
