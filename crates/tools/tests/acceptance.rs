@@ -1691,6 +1691,105 @@ mod tests {
     );
 }
 
+/// #6485 (CLAUDE.md rule 9): a module's `const` declarations that reuse a name its crate's
+/// `config.rs` declares, as (name, 1-based line). Only declarations trip: `use` imports name
+/// constants without declaring them, and a longer name only holding one (`TRUE_CRAFT_POINTS_PERCENT`
+/// beside `PERCENT`) is no copy. `const _` compile-time assertions are not declarations.
+fn redeclared_config_constants(config: &str, module: &str) -> Vec<(String, usize)> {
+    let is_ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    let declared: BTreeSet<String> = config_constants(config).into_iter().collect();
+    let mut found = Vec::new();
+    for (at, line) in without_line_comments(module).lines().enumerate() {
+        let mut rest = line;
+        while let Some(pos) = rest.find("const") {
+            let (before, after) = rest.split_at(pos);
+            rest = &after["const".len()..];
+            if before.chars().next_back().is_some_and(is_ident) || !rest.starts_with(|c: char| !is_ident(c)) {
+                continue;
+            }
+            let name: String = rest.trim_start().chars().take_while(|c| is_ident(*c)).collect();
+            if !name.is_empty() && name != "_" && declared.contains(&name) {
+                found.push((name, at + 1));
+            }
+        }
+    }
+    found
+}
+
+/// #6485 (CLAUDE.md rule 9): every number lives once, in its crate's settings file, so no file
+/// under `crates/{engine,run,shared,ai,server}/src` but that crate's own `config.rs` declares a
+/// `const` of a name the `config.rs` holds. Test modules count: the rule has no test exemption.
+#[test]
+fn config_no_module_redeclares_a_config_constant() {
+    let root = repo();
+    let mut offenders = Vec::new();
+    for krate in ["engine", "run", "shared", "ai", "server"] {
+        let config_path = format!("crates/{krate}/src/config.rs");
+        let config = fs::read_to_string(root.join(&config_path)).expect("the crate's config.rs");
+        let mut files = Vec::new();
+        rust_sources(&root.join(format!("crates/{krate}/src")), &mut files);
+        for file in files {
+            if file.ends_with("src/config.rs") {
+                continue;
+            }
+            let module = fs::read_to_string(&file).expect("a source file reads");
+            for (name, line) in redeclared_config_constants(&config, &module) {
+                let relative = file
+                    .strip_prefix(&root)
+                    .unwrap_or(&file)
+                    .to_string_lossy()
+                    .into_owned();
+                offenders.push(format!(
+                    "{relative}:{line}: const {name} redeclares {config_path}'s (CLAUDE.md rule 9)"
+                ));
+            }
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "modules redeclaring a constant their crate's config.rs holds: {offenders:?}"
+    );
+}
+
+#[test]
+fn config_the_redeclaration_scan_finds_each_copy() {
+    let config = "pub const MS_PER_HOUR: i64 = 3_600_000;\npub const OTHER: i32 = 1;\n";
+    assert_eq!(
+        redeclared_config_constants(
+            config,
+            "use crate::config::MS_PER_HOUR;\n\nconst MS_PER_HOUR: i64 = 3_600_000;\n",
+        ),
+        [("MS_PER_HOUR".to_string(), 3)]
+    );
+    assert_eq!(
+        redeclared_config_constants(config, "pub(crate) const OTHER: i32 = 2;\n"),
+        [("OTHER".to_string(), 1)]
+    );
+    // An import alone is no declaration; neither are `const _` assertions, `const fn`
+    // items, comments, or longer names only holding one.
+    assert!(
+        redeclared_config_constants(
+            config,
+            "use crate::config::MS_PER_HOUR;\n\
+             const _: () = assert!(MS_PER_HOUR > 0);\n\
+             pub const fn helper() -> i32 { 0 }\n\
+             // const MS_PER_HOUR: i64 = 3_600_000;\n\
+             const MS_PER_HOUR_ADJUSTED: i64 = 1;\n",
+        )
+        .is_empty()
+    );
+    // A `const MS_PER_HOUR` put back in `fallback.rs` fails the scan, naming file and line.
+    let root = repo();
+    let shared = fs::read_to_string(root.join("crates/shared/src/config.rs")).expect("the shared config.rs");
+    let fallback =
+        fs::read_to_string(root.join("crates/shared/src/bots/fallback.rs")).expect("fallback.rs reads");
+    let planted = fallback + "\nconst MS_PER_HOUR: i64 = 3_600_000;\n";
+    assert_eq!(
+        redeclared_config_constants(&shared, &planted),
+        [("MS_PER_HOUR".to_string(), planted.lines().count())]
+    );
+}
+
 /// One family of test helpers defined once, in its home, which every test under its trees takes
 /// rather than copying (#1777, #1826, #1997, #2023, #2160, #2930, #3913).
 struct SharedHelpers {

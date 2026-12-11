@@ -18,11 +18,9 @@ use serde::{Deserialize, Serialize};
 use crate::bots::pool::{BotLadder, BotRecord};
 use crate::config::{
     BOT_FALLBACK_MAX_SECONDS, BOT_FALLBACK_MIN_SECONDS, BOT_GRIND_ACTIVE_HOURS, BOT_HOURS_PER_DAY,
-    BOT_VS_BOT_MIN_GAP_SECONDS, MAX_FAIR_GAP, MS_PER_SECOND,
+    BOT_VS_BOT_MIN_GAP_SECONDS, MAX_FAIR_GAP, MS_PER_HOUR, MS_PER_SECOND,
 };
 use crate::deck::FrozenTrio;
-
-const MS_PER_HOUR: i64 = 3_600_000;
 
 /// R257: the mode a ticket queued for, which a bot's ladder follows (R2778000).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
