@@ -41,8 +41,7 @@ pub const BOTTOM_A: &str = "e8-bottom-a";
 pub const BOTTOM_B: &str = "e8-bottom-b";
 /// Animosity: (2) Spell, 2 to the enemy hero, cast from the deck at 5 exiled.
 pub const ANIMOSITY_FX: &str = "e8-animosity";
-/// Deck-cast loop: (2) Spell, cast from the deck at 5 exiled, shuffling one copy of itself back into
-/// its owner's library (R3558007's per-action cap pin; no damage, no targets, so the count is exact).
+/// Deck-cast loop: (2) Spell, cast from the deck at 5 exiled, reshuffling a copy of itself.
 pub const DECK_LOOP: &str = "e8-loop";
 /// The owner's exile size at which Animosity casts itself.
 pub const EXILE_TO_CAST: i32 = 5;
@@ -207,9 +206,7 @@ fn animosity() -> Script {
     }
 }
 
-/// The deck-cast loop: gated on the exile threshold like Animosity, its Cry only shuffling one copy of
-/// itself back into its owner's library (§6.3, R80) — no damage, no targets, so each cast re-arms the
-/// next until `DECK_CAST_ACTION_CAP` stops the loop.
+/// Gated like Animosity; its Cry re-arms the next cast, so only `DECK_CAST_ACTION_CAP` ends the loop.
 fn deck_cast_loop() -> Script {
     Script {
         cry: Some(hook(|_ctx| {

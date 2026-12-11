@@ -639,8 +639,7 @@ fn r3920001_a_deck_cast_is_no_play() {
     assert_eq!(resolved, vec![Some(true)]);
 }
 
-/// R3558007: a self-replenishing deck cast stops at `DECK_CAST_ACTION_CAP` in one action: each cast
-/// shuffles one copy of itself back into the library, so only the cap ends the loop.
+/// R3558007: a self-replenishing deck cast stops at `DECK_CAST_ACTION_CAP` in one action.
 #[test]
 fn r3558007_a_deck_cast_loop_stops_at_the_cap() {
     let mut s = board(
