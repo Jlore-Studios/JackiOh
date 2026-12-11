@@ -21327,23 +21327,6 @@
       "round_tier": "strong",
       "run_id": "48868185736",
       "runs_on": "ubuntu-latest",
-      "session": {
-        "action": "build",
-        "artifact": 16562347555,
-        "artifact_bytes": 580004,
-        "artifact_name": "work",
-        "at": "2026-12-11T19:34:33Z",
-        "bytes": 742852,
-        "cwd": "/home/runner/work/_temp/work/item-6533",
-        "ended": "interrupted: `claude-8` reached its usage limit",
-        "head": "e793344d98aabc2185186da69bb4b308a7eee97f",
-        "id": "c4eb0670-cfc9-443a-8397-b028f8afda01",
-        "kind": "build",
-        "model": "opus",
-        "project": "-home-runner-work--temp-work-item-6533",
-        "provider": "claude-8",
-        "run": "48857162848"
-      },
       "started_at": "2026-12-11T20:22:48Z",
       "stop_requested": false,
       "strike_log": [
