@@ -42542,12 +42542,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6466": {
-        "at": "2026-12-11T06:04:44Z",
-        "why": "Confirmed pg.rs:7784 position() search can't use the order-only index in migrations/0098:29-33, with each term cached by full URL (routing.ts:269); plan must show EXPLAIN before/after and keep the plan test cheap."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-10T08:23:14Z",
       "2026-12-10T08:23:14Z",
@@ -42601,7 +42596,8 @@
       "2026-12-11T00:36:33Z",
       "2026-12-11T00:37:30Z",
       "2026-12-11T00:37:30Z",
-      "2026-12-11T06:04:02Z"
+      "2026-12-11T06:04:02Z",
+      "2026-12-11T06:04:46Z"
     ],
     "decided": [
       {
