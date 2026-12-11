@@ -132,13 +132,13 @@ const PERCENT_PLACES = 2;
  * #4180: the module's catalog (`game/currentCatalog.ts`), read in a call, never at import: the page
  * sits behind `EngineGate` (`main.tsx`), so the module is in before any of these run.
  */
+function catalog(): CardDefs {
+  return currentCatalog().cards;
+}
+
 /** A drill-down row's game count, singular at 1. */
 function gamesParen(games: number): string {
   return games === 1 ? t("({games} game)", { games }) : t("({games} games)", { games });
-}
-
-function catalog(): CardDefs {
-  return currentCatalog().cards;
 }
 
 /** A card's name as the reader reads it: the catalog's Chinese for a reader of Chinese, else the server's own. */
