@@ -42,7 +42,7 @@ export function shown(value: number, decimals: number = SHOWN_DECIMALS): string 
 }
 
 export function when(ms: number): string {
-  return new Date(ms).toLocaleString();
+  return new Date(ms).toLocaleString("en-US", { timeZone: "UTC" });
 }
 
 /** Plain text, never markup. */
