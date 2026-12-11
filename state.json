@@ -22453,7 +22453,16 @@
       "failures": 0,
       "feedback_since": "2026-12-11T13:22:47Z",
       "issue": 6541,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "bdc62cadbf92d5c0dda344f8177319d4643f8e5b",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
