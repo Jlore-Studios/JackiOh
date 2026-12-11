@@ -24152,7 +24152,16 @@
       "failures": 0,
       "feedback_since": "2026-12-11T17:09:55Z",
       "issue": 6561,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "ca853db3f58fb56353141aca32a56f2ba6fe026b",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
