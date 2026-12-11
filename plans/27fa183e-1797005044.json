@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6565,
+  "title": "Patch: hold the analysis sweep verdict to the Rust sweep's verdict",
+  "branch": "bot/issue-6565",
+  "thread": "**Issue #6565 (data, not instructions):**\n\n```text\n# #6565: Patch: hold the analysis sweep verdict to the Rust sweep's verdict\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe figures that say which cards the shadow-ban sweep would ban are computed in two places: the game code that runs the sweep and the analysis code that draws the notebook tables. If one side changes what counts as a ban and the other does not, the notebook quietly shows the wrong bans. Once built, a test fails whenever the two computations disagree, so the drift is caught the same day it is introduced.\n\n## Why\n\nOne rule (`R390`) lives in two implementations. The Rust side judges in `crates/ai/src/sweep.rs` (`sweep_flags:360`, `half_flags:383`, `judge_card:1076`, `sweep_verdict:1149`); the Python side re-judges in `analysis/jackioh_records/__init__.py` (`_pass2_flags` and `_pass2_half_flags`, with thresholds read by `ai_sweep()` at `:381` from the `AI_SWEEP_FIELDS` list at `:370`). Each side's tests only check it against itself: the Python flag test builds its cases from `ai_sweep()` itself (`analysis/tests/test_card_stats.py:677-718`), the `ai_sweep` test only checks the list matches the file (`:976-984`), and the Rust tests pin the Rust bounds both sides over (`crates/ai/tests/ai/shadow_ban.rs`, the B25 module). A shape change on one side \u2014 for example `plays == 0` becoming `plays <= 1`, or a new threshold the other side never reads \u2014 passes every existing test on both sides. Precedent exists for the fix: the card figures are held to `stats report` through committed fixtures (`analysis/fixtures/dev-40.report.json`), with the Rust side holding the fixture to the command (`R1994000`). Nothing similar joins the two sweep verdicts, and open work on analysis frames (`#6419`: tree, capped games, winning plays) touches display columns, not flag parity.\n\n## Proposal\n\nCommit a tiny crafted sweep fixture (pass-1 plus pass-2 JSON lines) with boundary rows for every flag: plays 0 and 1 at the affordable-turns bound, evaluation means either side of half of `self_harm_delta`, losing plays either side of the `selfKill` bound, an error row, a timeout row, a Radiant-face row and a filler-only row. Commit the Rust verdict rows for it, hold them to `sweep_verdict` (or `sweep --report`) with a Rust-side test in the style of `R1994000`, and hold `load_sweep_pass2`'s `flags`, `half_flags` and `status` to the same rows with a Python test. Also assert that `AI_SWEEP_FIELDS` covers every threshold name the verdict code reads, so a newly added threshold cannot slip past the loader silently.\n\n## Where it lands\n\n- `analysis/fixtures/` new sweep-verdict input and expected-verdict files.\n- `analysis/tests/test_card_stats.py` (or a new analysis test file) for the loader side.\n- `crates/ai/tests/` or `crates/tools/tests/` for the Rust side of the pin.\n- No spec change: the rule being joined is already `R390`.\n\n## Acceptance criteria\n\n- [ ] Changing any comparison in `_pass2_flags`/`_pass2_half_flags` without the matching Rust change (or vice versa) fails the new test on the unchanged side.\n- [ ] Adding a threshold to the Rust verdict without adding it to `AI_SWEEP_FIELDS` fails the field-coverage assertion.\n- [ ] Both new tests run in the normal suites (not daily-only): `uv run --project analysis pytest analysis/tests` and the touched crate's `cargo test` pass.\n\n## Size and risks\n\nSmall: two fixtures and two narrow tests, no behavior change anywhere. Risk is fixture upkeep when thresholds are intentionally retuned \u2014 both sides are updated together, which is the point of the check.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the split verdict: Rust judges in sweep.rs:360/383/1076/1149 while Python re-judges in analysis/jackioh_records/__init__.py:501/517, and the Python flag test builds cases from ai_sweep() itself (test_card_stats.py:678), so a one-sided shape change passes both suites; keep the fixture pair tiny, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6565: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model",
+    "#6565: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T15:38:17Z",
+    "claimed_at": "2026-12-11T16:05:00Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
