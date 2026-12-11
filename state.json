@@ -23191,6 +23191,13 @@
     "6643": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T23:48:22Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "None of the five hard lines hold: this is a one-branch wording change in apps/admin/src/Live.tsx plus a test, in two files, with no engine, AI, migration or cross-crate contract."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
