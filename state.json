@@ -17931,17 +17931,26 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-6",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "crates/ai/src/config.rs",
+            "crates/ai/tests/ai/discount_lines.rs"
+          ],
+          "from": "afbd0dc99a8a4cb9be076b8a47f8eb68232bbc90",
+          "main": "404ccc9e9be6f0c80fedd8f406f5d9b4d3924691"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-4",
-            "run": "48717577438",
+            "provider": "claude-6",
+            "run": "48734400377",
             "tier": "strong"
           }
         ],
-        "sha": "afbd0dc99a8a4cb9be076b8a47f8eb68232bbc90",
+        "sha": "94f6bbb94010c8d69f75a2db3fc8edea7b05a655",
         "tiers": {
           "claude": "strong"
         }
