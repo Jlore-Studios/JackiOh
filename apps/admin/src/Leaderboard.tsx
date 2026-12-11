@@ -3,6 +3,7 @@
 
 import { useCallback, useId, useState, type ReactElement } from "react";
 
+import { count } from "./count.ts";
 import { shown, useRead, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 import { LADDERS, type AdminLeaderboardRow, type Ladder, type VisibleRank } from "./types.ts";
@@ -18,7 +19,7 @@ export function rankText(rank: VisibleRank): string {
   if (rank.pips !== undefined) {
     parts.push(`${String(rank.pips)}${rank.pipsPerDivision === undefined ? "" : `/${String(rank.pipsPerDivision)}`} pips`);
   }
-  if (rank.position !== undefined) parts.push(`#${String(rank.position)}`);
+  if (rank.position !== undefined) parts.push(`#${count(rank.position)}`);
   if (rank.placementsPlayed !== undefined) {
     parts.push(
       `placements ${String(rank.placementsPlayed)}${rank.placementGames === undefined ? "" : `/${String(rank.placementGames)}`}`,
@@ -100,8 +101,8 @@ export function Leaderboard({ api, revision }: SectionProps): ReactElement {
                       <span className={`tag ${row.kind}`}>{row.kind === "bot" ? "Bot" : "Person"}</span>
                     </td>
                     <td>{shown(row.rating)}</td>
-                    <td>{String(row.games)}</td>
-                    <td>{`${String(row.wins)} / ${String(row.losses)} / ${String(row.draws)}`}</td>
+                    <td>{count(row.games)}</td>
+                    <td>{`${count(row.wins)} / ${count(row.losses)} / ${count(row.draws)}`}</td>
                     <td>{rankText(row.rank)}</td>
                     <td>{row.handSet ? "Hand-set" : ""}</td>
                     <td>{botText(row)}</td>
