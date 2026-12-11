@@ -22272,13 +22272,11 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          6578,
           6557,
-          6548,
-          6522
+          6548
         ],
-        "building": [
-          6522
-        ],
+        "building": [],
         "ends": "2026-12-11T17:43:25Z",
         "paths": [
           "crates/engine/src/testkit/invariants.rs",
