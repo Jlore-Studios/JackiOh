@@ -22714,7 +22714,8 @@
     "6566": {
       "owner": "muse-4",
       "owner_since": "2026-12-11T15:38:00Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6567": {
       "owner": "muse-4",
@@ -47756,13 +47757,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T19:03:43Z",
-        "number": 5801,
-        "title": "Patch: a private lobby whose friends list could not be read says so with Try again instead of telling the player to add friends, and a refused deck change puts Your deck back on the deck the server ho",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-07T19:15:45Z",
         "number": 5803,
         "reason": "The counts are as claimed (Tmack Trav's live script is Script::default() at c094_tmack_trav.rs:42-49 but v0.7.4d.json files it under involved, and both Logic Bombs are busted through script_kept_5475 at c141_logic_bomb.rs:114), but the code does exactly what R1846000 says, counting 'the lines of its own script file above its tests', so the proposal changes the designer's measure and moves about 13",
@@ -49183,6 +49177,13 @@
         "at": "2026-12-11T15:38:14Z",
         "number": 6565,
         "title": "Patch: hold the analysis sweep verdict to the Rust sweep's verdict",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T15:38:22Z",
+        "number": 6566,
+        "title": "Patch: the Duos gate's first search panic reaches the analysis table",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
