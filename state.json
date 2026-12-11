@@ -22363,6 +22363,13 @@
     "6626": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T22:31:05Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard rule holds: presentation-only client copy in 3 files, not engine rules, AI, cross-crate design, migration, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
