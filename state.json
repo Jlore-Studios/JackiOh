@@ -15685,7 +15685,11 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "muse-2",
+      "merge_owner_gave_up": {
+        "at": "2026-12-11T09:03:48Z",
+        "provider": "muse-2",
+        "sha": "bf21d9e5d843a8cdf6651c6ae139870a63e31d7a"
+      },
       "pending_request": false,
       "provider": "muse-2",
       "question": "",
