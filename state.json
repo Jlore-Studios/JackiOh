@@ -46269,6 +46269,10 @@
       "6543": {
         "at": "2026-12-11T12:35:38Z",
         "why": "Confirmed: PackOpening.tsx:680-681 draws a retry drag sealed at progress 0 while error is set, onPackMove (:626-634) still plays its tear sounds, and openError is only cleared when the request goes out (:1154). Keep the existing R5568000 refusal-reseal test green."
+      },
+      "6544": {
+        "at": "2026-12-11T12:35:41Z",
+        "why": "Confirmed: DailyBoard.tsx:178 rereads only when !hasMove, and games.rs:522-543 leaves ended and expired games out of the count, so a concede lowers it unseen. R3840000 rejected rereading on every frame, not on a drop, and this amends it with its own ruling."
       }
     },
     "auto_approved": [
