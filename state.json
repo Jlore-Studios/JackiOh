@@ -46301,24 +46301,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6541": {
-        "at": "2026-12-11T12:35:32Z",
-        "why": "Confirmed: VoicePreview.tsx:77's bare select has no rule in inspect.css, craft.css:384-389 gives the sheet's selects only min-height while craft.css:373 sizes the code box to stop iOS zoom, and NO_ZOOM_FIELDS (typography.test.ts:345) lists neither. Keep the FIELD_FILES scan's exemptions few."
-      },
-      "6542": {
-        "at": "2026-12-11T12:35:34Z",
-        "why": "Confirmed: ChallengeDialog.tsx:113-121 still follows the challenge and calls onSent after Cancel, Dialog.tsx wires Cancel and useModalKeys straight to onClose and ignores busy, and only account.tsx:799-802 guards this by hand. The plan should check every Dialog that has a busy action."
-      },
-      "6543": {
-        "at": "2026-12-11T12:35:38Z",
-        "why": "Confirmed: PackOpening.tsx:680-681 draws a retry drag sealed at progress 0 while error is set, onPackMove (:626-634) still plays its tear sounds, and openError is only cleared when the request goes out (:1154). Keep the existing R5568000 refusal-reseal test green."
-      },
-      "6544": {
-        "at": "2026-12-11T12:35:41Z",
-        "why": "Confirmed: DailyBoard.tsx:178 rereads only when !hasMove, and games.rs:522-543 leaves ended and expired games out of the count, so a concede lowers it unseen. R3840000 rejected rereading on every frame, not on a drop, and this amends it with its own ruling."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-10T15:07:54Z",
       "2026-12-10T15:07:54Z",
@@ -46390,7 +46373,11 @@
       "2026-12-11T12:11:55Z",
       "2026-12-11T12:12:46Z",
       "2026-12-11T12:34:40Z",
-      "2026-12-11T12:34:40Z"
+      "2026-12-11T12:34:40Z",
+      "2026-12-11T12:35:44Z",
+      "2026-12-11T12:35:44Z",
+      "2026-12-11T12:35:44Z",
+      "2026-12-11T12:35:44Z"
     ],
     "decided": [
       {
