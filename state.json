@@ -18729,6 +18729,13 @@
     "6484": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T07:27:13Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Rule 3 does not hold: the change is two header calls in one Worker file (apps/edge/src/index.ts) plus its tests and a README clause, with no engine, AI, migration or cross-crate agreement and only three files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
