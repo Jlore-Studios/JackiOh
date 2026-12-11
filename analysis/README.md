@@ -76,7 +76,10 @@ sweep re-timed each slow decision, R977000), `raw_timeouts` (the slow decisions 
 `timeouts` and read by no flag; 0 for a line that predates it), `eval_delta_sum`, `eval_delta_count`,
 `eval_delta_mean` (NaN with no plays), `losing_plays` (the plays on which the AI lost the game, `selfKill`'s
 count; 0 for a line that predates it), `flags` (a list of `error`, `timeout`, `neverPlayed`, `selfHarm` and
-`selfKill`) and `unswept`). It skips a pass-2 line, so the files of a whole sweep may be named together, and refuses a card, tier
+`selfKill`) and `unswept`, and `first_failure_seed`, `first_failure_seat` and `first_failure_message`
+(the line's first game that erred, else its first that timed out, and its first error's seat and message, as in
+`load_sweep_pass2` below; "" where it has none, and in an older slice; display only, read by no flag).
+It skips a pass-2 line, so the files of a whole sweep may be named together, and refuses a card, tier
 and face it has already read.
 
 `load_sweep_pass2` reads the pass-2 lines `load_sweep` skips, the pass that bans (SPEC §9.9, R390), and skips

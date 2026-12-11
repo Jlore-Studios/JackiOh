@@ -277,6 +277,9 @@ SWEEP_COLUMNS = {
     "losing_plays": "int64",
     "flags": "object",
     "unswept": "bool",
+    "first_failure_seed": "str",
+    "first_failure_seat": "str",
+    "first_failure_message": "str",
 }
 
 
@@ -285,6 +288,7 @@ def _sweep_row(line: dict) -> dict:
     face = line.get("face", "base")
     if face not in SWEEP_FACES:
         raise ValueError(f"face {face!r}")
+    seed, seat, message = _pass2_failure(line.get("firstFailure"))
     return {
         "card": line["defId"],
         "tier": line["tier"],
@@ -310,6 +314,9 @@ def _sweep_row(line: dict) -> dict:
         "losing_plays": line.get("losingPlays", 0),
         "flags": list(line["flags"]),
         "unswept": line["unswept"],
+        "first_failure_seed": seed,
+        "first_failure_seat": seat,
+        "first_failure_message": message,
     }
 
 
@@ -321,8 +328,11 @@ def load_sweep(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
     R2425000; 0 for a line that predates it), plays, errors, timeouts, raw_timeouts, eval_delta_sum,
     eval_delta_count, eval_delta_mean (NaN with no plays), losing_plays (the plays on which the AI lost the
     game, `selfKill`'s count; 0 for a line that predates it), flags (a list of `error`, `timeout`,
-    `neverPlayed`, `selfHarm` and `selfKill`, as the sweep wrote them) and unswept (never once affordable in
-    hand: no evidence either way). `timeouts` is what flags a card (after the sweep re-timed each slow
+    `neverPlayed`, `selfHarm` and `selfKill`, as the sweep wrote them), unswept (never once affordable in
+    hand: no evidence either way) and, for display only, first_failure_seed, first_failure_seat and
+    first_failure_message (the line's first game that erred, else its first that timed out, and its first
+    error's seat and message; "" where it has none, and in an older slice: no flag reads them).
+    `timeouts` is what flags a card (after the sweep re-timed each slow
     decision, R977000); `raw_timeouts` is the slow decisions before that re-timing, shown beside it and read
     by no flag (0 for a line that predates the field). A pass-2 line (`--pass2`'s, which names a `forced`
     card) is skipped, so the files of a whole sweep may be named together. A blank line is skipped; a line
@@ -462,7 +472,7 @@ def _pass2_entry(tier: str, entry: dict) -> tuple[tuple[str, str, str], dict]:
 
 
 def _pass2_failure(failure) -> tuple[str, str, str]:
-    """A pass-2 line's `firstFailure` as (seed, seat, message), each "" when there is none or it has no error."""
+    """A sweep line's `firstFailure` as (seed, seat, message), each "" when there is none or it has no error."""
     if failure is None:
         return ("", "", "")
     if not isinstance(failure, dict):
