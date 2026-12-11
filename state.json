@@ -14188,15 +14188,6 @@
       "failures": 0,
       "feedback_since": "2026-12-11T06:08:57Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-11T06:47:18Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "",
-        "provider": "claude-8",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; grep -n \\\"ls-files\\\\|walk\\\\|read_dir\\\\|WalkDir\\\\|fn units\\\\|fn report\\\" crates/tools/src/comments.rs | head -20; git status --short --ignored c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; git diff --stat b85a792a8 HEAD -- crates/ai | tail -5; git log --oneline b85a792a8..HEAD -- crates/ai | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; cargo build --release -p jackioh-tools 2>&1 | tail -1; /home/runner/work/JackiOh/JackiOh/target/release/jackioh comments report --json | python\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; grep -n '^\\\\s*//[^/!]' crates/ai/src/candidates.rs | awk -F: '$1>1000 && $1<1250'; grep -n '^\\\\s*//[^/!]' crates/ai/tests/ai/held_plays.rs | he\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; sed -n 286,325p crates/ai/tests/ai/held_plays.rs; sed -n 112,120p crates/ai/tests/ai/held_plays.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; python3 - <<'E'\\np='crates/ai/tests/ai/held_plays.rs'\\ns=open(p).read()\\nfor a,b in [\\n(\\\" // Its (2) is paid for, but with nothing to vanilla \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; sed -n 1242,1246p crates/ai/src/candidates.rs; sed -n 1288,1292p crates/ai/src/candidates.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; python3 - <<'E'\\np='crates/ai/src/candidates.rs'\\ns=open(p).read()\\nfor a in [\\\" // Tier 4, each with `even_trade`'s value.\\\\n\\\",\\\" // Each att\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; /home/runner/work/JackiOh/JackiOh/target/release/jackioh spec check 2>&1 | tail -1; git status --short\", \"timeout\": 300000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's text-phrase holds are pinned to the catalog's wordings\"} --> I trimmed 528 bytes of `//` comments in `crates/ai` to get `comments_density_stays_under_each_ceiling` under its ceiling in the tree CI tested. I haven't been able to re-run it agains\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6395/2f5c1eb7-aa1a-46e1-a317-2a51aab413ff/tasks/bq5p3ljhn.output | tail -3\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's text-phrase holds are pinned to the catalog's wordings\"} --> The background `cargo jackioh spec check` has finished. It passed: \"3234 rulings, 7551 proofs, 86164 citations in 5544 files, 37506 links: ok\". It matches the direct run I reported ab\u2026"
-      },
       "interruptions": 0,
       "issue": 6380,
       "kind": "review",
