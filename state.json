@@ -26713,7 +26713,7 @@
           "resets_at": "2026-12-11T13:00:00Z",
           "utilization": 1.0
         },
-        "observed_at": "2026-12-11T11:24:11Z",
+        "observed_at": "2026-12-11T11:26:38Z",
         "rejected_resets_at": "2026-12-11T13:00:00Z",
         "status": "rejected"
       }
@@ -48597,7 +48597,8 @@
       "2026-12-11T11:11:08Z,muse-1,usage-command,before,48770496455,0,2026-12-11T13:34:00Z,14,2026-12-14T00:00:00Z,allowed,100,100,",
       "2026-12-11T11:21:16Z,muse-1,usage-command,call,48770496455,1,2026-12-11T13:34:00Z,14,2026-12-14T00:00:00Z,allowed,100,100,",
       "2026-12-11T11:09:35Z,claude-3,ping,before,48770291548,4,2026-12-11T14:10:00Z,,,allowed,50,,",
-      "2026-12-11T11:10:19Z,claude-3,stream,call,48770291548,5,2026-12-11T14:10:00Z,,,allowed,50,,"
+      "2026-12-11T11:10:19Z,claude-3,stream,call,48770291548,5,2026-12-11T14:10:00Z,,,allowed,50,,",
+      "2026-12-11T11:07:02Z,claude-1,ping,before,48769795368,100,2026-12-11T13:00:00Z,,,rejected,100,,"
     ],
     "runs": [
       "2026-12-11T11:12:18Z,48770716926,claude-1,opus,plan,6524,medium,interrupted,5-hour cap,0,0,0,0,,100,100,,,41.2,claude-1,none,,0,,,",
