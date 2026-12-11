@@ -86,7 +86,9 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   a named `WorkerEntrypoint` has no public address, and the dev dashboard's Worker binds it
   (`apps/admin/wrangler.jsonc`, `entrypoint`); that Worker checks Cloudflare Access's token first, since
   the server cannot (`apps/admin/README.md`, Three locks). The public entrypoint answers the path 404 on
-  every hostname, without asking the object. It carries timestamps, counts and a commit, no player data.
+  every hostname, without asking the object. The 200 carries the Worker's static security headers
+  (`SECURITY_HEADERS`, #4297) beside `Cache-Control: no-store`; any other method gets a 405 with the same
+  headers and `Allow: GET`. It carries timestamps, counts and a commit, no player data.
 - **Once a day** (`triggers.crons`) the Worker requests `/readyz`, which wakes the server: its hourly
   loops run, and a server that cannot start or reach its database is told to people the same day
   (#3618). Both Supabase projects are on the Pro plan, which pauses no project, so the wake is not

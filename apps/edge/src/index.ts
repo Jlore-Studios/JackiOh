@@ -457,9 +457,14 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmi
   // #6022: no server route, so before the gate.
   if (pathname === AWAKE_PATH) {
     if (!viaAdmin) return notFound();
-    if (request.method !== "GET") return ownAnswer("Method not allowed", 405);
+    if (request.method !== "GET") {
+      const refusal = ownAnswer("Method not allowed", 405);
+      refusal.headers.set("Allow", "GET");
+      return refusal;
+    }
     const answer = Response.json(await server(env).awake());
     answer.headers.set("Cache-Control", "no-store");
+    withSecurityHeaders(answer.headers);
     return answer;
   }
   if (!isServerPath(pathname)) return notFound();

@@ -30,6 +30,7 @@ import {
   DAILY_SWEEP_PATH,
   HEALTH_PATH,
   READY_PATH,
+  SECURITY_HEADERS,
   SERVER_PORT,
   STATS_LOAD_STEPS,
   WAKES_KEPT,
@@ -1998,6 +1999,7 @@ describe("#6022 whether the server is awake, asked without waking it", () => {
 
     expect(answer.status).toBe(200);
     expect(answer.headers.get("Cache-Control")).toBe("no-store");
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(answer.headers.get(name)).toBe(value);
     expect((await answer.json()) as AwakeReport).toEqual({
       running: false,
       startedAt: null,
@@ -2034,6 +2036,8 @@ describe("#6022 whether the server is awake, asked without waking it", () => {
     const answer = await admin(env).fetch(new Request(`https://admin.jackioh.com${AWAKE_PATH}`, { method: "POST" }));
 
     expect(answer.status).toBe(405);
+    expect(answer.headers.get("Allow")).toBe("GET");
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(answer.headers.get(name)).toBe(value);
     expect(get).not.toHaveBeenCalled();
   });
 
