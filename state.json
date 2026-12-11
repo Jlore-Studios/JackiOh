@@ -17829,12 +17829,10 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "at": "2026-12-11T07:55:48Z",
+        "at": "2026-12-11T13:08:21Z",
         "built_by": "claude-6",
         "by": "`claude` (strong)",
-        "carried_from": "afbd0dc99a8a4cb9be076b8a47f8eb68232bbc90",
-        "resolved_by": "`claude` (strong)",
-        "sha": "94f6bbb94010c8d69f75a2db3fc8edea7b05a655"
+        "sha": "f2d3854e51d10409b7c560590fc83069af14d7c5"
       },
       "died": 0,
       "difficulty": "hard",
