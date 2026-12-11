@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #196 Plagiarized: Singularity, a frozen copy of IA #216.1 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #196 Plagiarized: Singularity, a frozen copy of IA #216.1 (R2195003, R4577000, FV4; §8.13,
+//! R5235001, R380, R1420, R5113000).
 //! Differs from IA: a Mythic card, not a token, tagged Plagiarized and Wincon (FV4's one exception, so M+ #1
 //! Bob's Plan's pool holds it), Immutable on both faces, played from the hand.
 //! "In N turns" starts when it arrives (R4593005): the arrival's `Summoned` names it, and the trigger plants

@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #48 Toxic Timmy (R5235000).
+//! SPEC §8.14 FvH #48 Toxic Timmy (R5235000, R5222000).
 //! Poisonous and Rush are catalog keywords. The Cry (R1) is one Discover of three (§6.3) from a pool naming
 //! the set, so it reaches the held set's non-token cards (R1420), never this card (R387); the pick goes to
 //! the hand (a full one burns it, R317), Radiant on the Radiant face, as S+ #39's (R3549000).

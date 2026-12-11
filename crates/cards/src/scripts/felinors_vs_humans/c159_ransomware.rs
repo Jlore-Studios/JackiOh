@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #159 Plagiarized: Ransomware, a frozen copy of IA #132 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #159 Plagiarized: Ransomware, a frozen copy of IA #132 (R2195003, R4577000, FV4; §8.13,
+//! R5235001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! S T-AI-9 Honeypot's shape on an opponent's Unit play (R61, R99): the Unit is Frozen where it stands and
 //! the opponent's next refresh loses the declared `mana` (§6.3). A Spell play and the controller's own

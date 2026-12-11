@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #153 Plagiarized: Overclocked Core (R2195003, R4577000, R4577003, §2.2, R68, §8.13).
+//! SPEC §8.14 FvH #153 Plagiarized: Overclocked Core (R2195003, R4577000, R4577003, §2.2, R68, §8.13,
+//! R5235001).
 //! A copy of IA #58 as of the set's founding (FV4), not a re-export; no change. The cost aura is IA #18 Prompt
 //! Engineer's shape narrowed to Spells (C #77's `costAura`, R4577003's floor left off: none is printed). Radiant
 //! adds IA #22 Assault Mainframe's aura over its controller's Units, itself included. End of turn: the declared

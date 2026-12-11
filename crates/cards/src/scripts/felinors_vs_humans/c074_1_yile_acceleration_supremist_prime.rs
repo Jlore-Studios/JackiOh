@@ -1,4 +1,5 @@
-//! FvH #74.1 Yile, Acceleration Supremacist Prime (SPEC §8.14 row 74.1; §10.6, R4353021, R4751000, R5235000, R60, R77, R469, R1183001, R5239000, R4).
+//! FvH #74.1 Yile, Acceleration Supremacist Prime (SPEC §8.14 row 74.1; §10.6, R4353021, R4751000, R5235000,
+//! R60, R77, R469, R1183001, R5239000, R4, R5382015, R1).
 //! The list's "Overload 4" is folded into the Cry (FV2, R4353021, R4751000), paid first, whatever the
 //! Discovers find. Then four Discovers in turn (Core #99's chain, picks carried in the step data): two of
 //! non-token Human Units, two of Felinor Units, of the sets that ship (R5235000); a Unit with both tags

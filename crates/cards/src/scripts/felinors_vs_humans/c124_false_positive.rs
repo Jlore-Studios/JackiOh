@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #124 Plagiarized: False Positive (R2195003, R4577000, R53, R61, R44, R4586000, §4.2).
+//! SPEC §8.14 FvH #124 Plagiarized: False Positive (R2195003, R4577000, R53, R61, R44, R4586000, §4.2,
+//! R5235001).
 //! A copy of IA #29 (§8.13) as of the set's founding (FV4), not a re-export; no change. Any declared enemy
 //! attack springs it (§4.2 step 4's trap window on `attackDeclared`), but a forced one declares nothing (R53)
 //! and its controller's attacks never do. Order: `cancel_attack` (R44), `freeze`, then the Radiant Figment

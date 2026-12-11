@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #99 Jlorewalker Cho (R57, R70, R316, R2179002, R5238004, R5260001).
+//! SPEC §8.14 FvH #99 Jlorewalker Cho (R57, R70, R316, R2179002, R5238004, R5260001, R5382015, R767000).
 //! A trigger on `cardPlayed` for either player whose played type (`played_type_of`) is Spell, a Cast
 //! included (R70); a cast on draw is no play (R2179002), so its own copies never feed it. R5260001:
 //! `shuffle_into` its controller's deck of the Spell's definition with `copy_of` the played card (R57, a
