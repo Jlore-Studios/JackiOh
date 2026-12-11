@@ -49494,16 +49494,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6588": {
-        "at": "2026-12-11T18:08:10Z",
-        "why": "Confirmed on main: UNIQUE_DRAW_AUDITED_SETS at acceptance.rs:481 covers six sets while the five newer sets ship 45-255 scripts each, and the only repeats-allowed hits are the legitimate rng.pick and fuse_cards cases."
-      },
-      "6589": {
-        "at": "2026-12-11T18:08:16Z",
-        "why": "Confirmed on main: ROW_AUDITED_SETS at acceptance.rs:555 holds only S++, spec 8.14:27 row 19 pairs with c019_1_wall_of_bricks.rs instead of c019_trowel.rs, and row_rulings at acceptance.rs:567 drops 19.1."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-10T19:06:30Z",
       "2026-12-10T19:20:34Z",
@@ -49583,7 +49574,9 @@
       "2026-12-11T15:53:04Z",
       "2026-12-11T15:53:04Z",
       "2026-12-11T15:53:04Z",
-      "2026-12-11T15:53:04Z"
+      "2026-12-11T15:53:04Z",
+      "2026-12-11T18:08:18Z",
+      "2026-12-11T18:08:18Z"
     ],
     "decided": [
       {
