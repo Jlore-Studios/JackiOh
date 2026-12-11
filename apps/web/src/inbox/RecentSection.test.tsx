@@ -3,7 +3,7 @@
 // bell, as `main.tsx` mounts it: it is the one social poll the bell reads. Each row says what happened in words
 // and opens where it happened; opening the panel marks the feed read up to the newest row shown.
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { FeedNotification } from "../net/notifications.ts";
@@ -371,4 +371,78 @@ describe("R4039001 a row in words and where it opens", () => {
       expect(feedPath(each), each.kind).toBe(path);
     }
   });
+});
+
+describe("notification read mark states 6533", () => {
+  it(
+    "R6015000 a row pushed while the panel's last page read is still out reads the page again by itself and marks up to that row",
+    async () => {
+      const fake = fakeSockets();
+      setSocialSocketFactory(fake.factory);
+      try {
+        signIn("tok-feed");
+        const state = world({ feed: [row(3, "friendAccepted")] });
+        const server = serve(state);
+        // The next page read is answered as the server had it when it was sent, but held until released.
+        const answered = globalThis.fetch;
+        let holding = false;
+        let release: () => Promise<Response> = () => Promise.reject(new Error("no read held"));
+        vi.stubGlobal("fetch", (input: string, init?: RequestInit) => {
+          const reply = answered(input, init);
+          const read = (init?.method ?? "GET") === "GET" && new URL(input, "http://localhost").pathname === "/api/notifications";
+          if (!holding || !read) return reply;
+          holding = false;
+          return new Promise<Response>((resolve) => {
+            release = () => {
+              resolve(reply);
+              return reply;
+            };
+          });
+        });
+        shell();
+        const panel = await openPanel();
+        await waitFor(() => {
+          expect(recentRows(panel)).toHaveLength(1);
+        }, SOON);
+        const socket: FakeSocket = must(fake.sockets.at(-1), "the tab's social socket");
+        socket.open();
+        const reads = (): number => server.to("GET", "/api/notifications").length;
+        const before = reads();
+
+        holding = true;
+        const first = row(4, "dailyMove", { read: false });
+        state.feed = [first, ...state.feed];
+        state.unread = 1;
+        socket.deliver({ type: "notification", notification: first });
+        await waitFor(() => {
+          expect(reads(), "the first push's read is out, held").toBe(before + 1);
+        }, SOON);
+
+        const second = row(5, "dailyMove", { read: false, subject: "s-other" });
+        state.feed = [second, ...state.feed];
+        state.unread = 2;
+        socket.deliver({ type: "notification", notification: second });
+        await waitFor(() => {
+          expect(recentRows(panel), "the second push's read is its own, never the held one").toHaveLength(3);
+        }, SOON);
+        expect(reads()).toBe(before + 2);
+        await waitFor(() => {
+          expect(server.to("POST", "/api/notifications/read")).toHaveLength(1);
+        }, SOON);
+        expect(server.to("POST", "/api/notifications/read")[0]?.body).toEqual({ upTo: 5 });
+        expect(state.unread).toBe(0);
+
+        // The held answer, older than the one shown, is dropped: no row goes and no second mark is sent.
+        await act(async () => {
+          await release();
+          for (let turn = 0; turn < 20; turn += 1) await Promise.resolve();
+        });
+        expect(recentRows(panel)).toHaveLength(3);
+        expect(server.to("POST", "/api/notifications/read")).toHaveLength(1);
+      } finally {
+        setSocialSocketFactory(null);
+      }
+    },
+    TEST_MS,
+  );
 });

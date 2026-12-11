@@ -15,8 +15,10 @@ use std::sync::Arc;
 use indexmap::IndexMap;
 use serde_json::{Value, json};
 
+use jackioh_shared::economy::rewards::utc_day_bounds;
+
 use crate::actor::match_actor::{LiveSeatKind, LiveSummary};
-use crate::admin::daily::{AdminDailyRow, build_day, day_of, day_start, is_final, parse_day};
+use crate::admin::daily::{AdminDailyRow, build_day, day_of, is_final, parse_day};
 use crate::admin::store::{
     AdminActionFilter, HandSetRating, NEWS_POST_ID_PREFIX, NewAdminAction, NewsPost, RatingChange,
     RatingGrant,
@@ -569,7 +571,7 @@ pub async fn get_daily(app: &Arc<App>, req: Req) -> ApiResult {
             })?,
     };
     let now = now_ms();
-    let today = day_start(now);
+    let today = utc_day_bounds(now).0;
     let mut tx = app.db.begin(Some(&profile.id)).await?;
     let rows = tx
         .admin_daily_range(&day_of(today - (days - 1) * MS_PER_DAY), &day_of(today))
@@ -585,7 +587,7 @@ pub async fn get_daily(app: &Arc<App>, req: Req) -> ApiResult {
 pub async fn post_rebuild_daily(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
     let now = now_ms();
-    let today = day_start(now);
+    let today = utc_day_bounds(now).0;
     let earliest = today - (ADMIN_DAILY_DAYS_MAX - 1) * MS_PER_DAY;
     let text = req
         .body

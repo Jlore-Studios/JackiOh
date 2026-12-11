@@ -1,7 +1,7 @@
 // `usePoll` behavior.
 
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { useState, type ReactElement } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Paused, usePoll } from "./poll.tsx";
@@ -197,5 +197,177 @@ describe("usePoll", () => {
     await advance(IDLE_QUIET_MS - 1);
     expect(screen.queryByTestId(testids.paused)).toBeNull();
     expect(within(document.body).queryAllByTestId(testids.paused)).toHaveLength(0);
+  });
+});
+
+// #6533's map of the poll's implicit state (`docs/implicit-states.md`, rows DP1..DPn).
+describe("poll states 6533", () => {
+  // As `Live.tsx` does: reads at its mount through `refresh`.
+  function MountReadHarness({ read }: { read: () => Promise<unknown> }): ReactElement {
+    const { paused, refresh } = usePoll(read, EVERY_MS);
+    useEffect(() => {
+      refresh();
+    }, [refresh]);
+    return <div>{paused ? <Paused refresh={refresh} /> : null}</div>;
+  }
+
+  function hideNow(): void {
+    act(() => {
+      visibility = "hidden";
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  }
+
+  function gated(): { read: ReturnType<typeof vi.fn<() => Promise<void>>>; release: () => void } {
+    let releaseOne: (() => void) | null = null;
+    const read = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          releaseOne = resolve;
+        }),
+    );
+    return {
+      read,
+      release: () => {
+        releaseOne?.();
+      },
+    };
+  }
+
+  it("R3576000 hidden less than HIDDEN_QUIET_MS: no read, no Paused; shown, it reads once at once and the count starts over", async () => {
+    const read = vi.fn(async () => undefined);
+    render(<Harness read={read} />);
+    await advance(2 * EVERY_MS);
+    const before = read.mock.calls.length;
+    hideNow();
+    await advance(HIDDEN_QUIET_MS - EVERY_MS);
+    expect(read.mock.calls.length).toBe(before);
+    expect(screen.queryByTestId(testids.paused)).toBeNull();
+    await show();
+    expect(read.mock.calls.length).toBe(before + 1);
+    hideNow();
+    await advance(HIDDEN_QUIET_MS - EVERY_MS);
+    expect(screen.queryByTestId(testids.paused)).toBeNull();
+    await advance(EVERY_MS);
+    expect(screen.getByTestId(testids.paused)).toBeInTheDocument();
+  });
+
+  it("R4691001 idle, then hidden past HIDDEN_QUIET_MS, then shown: it reads once and the Paused control goes", async () => {
+    const read = vi.fn(async () => undefined);
+    render(<Harness read={read} />);
+    await advance(IDLE_QUIET_MS);
+    expect(screen.getByTestId(testids.paused)).toBeInTheDocument();
+    await hide();
+    const before = read.mock.calls.length;
+    await show();
+    expect(read.mock.calls.length).toBe(before + 1);
+    expect(screen.queryByTestId(testids.paused)).toBeNull();
+    await advance(2 * EVERY_MS);
+    expect(read.mock.calls.length).toBe(before + 3);
+  });
+
+  it("R4691001 idle, then a glance away shorter than HIDDEN_QUIET_MS: turning visible counts as input", async () => {
+    const read = vi.fn(async () => undefined);
+    render(<Harness read={read} />);
+    await advance(IDLE_QUIET_MS);
+    expect(screen.getByTestId(testids.paused)).toBeInTheDocument();
+    hideNow();
+    await advance(EVERY_MS);
+    const before = read.mock.calls.length;
+    await show();
+    expect(read.mock.calls.length).toBe(before + 1);
+    expect(screen.queryByTestId(testids.paused)).toBeNull();
+  });
+
+  it("R4691001 hidden, then idle while still hidden, then quiet, then shown: one read, as a tab only hidden", async () => {
+    const read = vi.fn(async () => undefined);
+    render(<Harness read={read} />);
+    await advance(IDLE_QUIET_MS - HIDDEN_QUIET_MS / 2);
+    hideNow();
+    await advance(HIDDEN_QUIET_MS / 2);
+    expect(screen.getByTestId(testids.paused)).toBeInTheDocument();
+    await advance(HIDDEN_QUIET_MS);
+    const before = read.mock.calls.length;
+    await show();
+    expect(read.mock.calls.length).toBe(before + 1);
+    expect(screen.queryByTestId(testids.paused)).toBeNull();
+  });
+
+  it("R4691001 a click on Paused while the last read is still out runs no second read, yet resumes the pace", async () => {
+    const { read, release } = gated();
+    render(<Harness read={read} />);
+    await advance(EVERY_MS);
+    expect(read).toHaveBeenCalledTimes(1);
+    await advance(IDLE_QUIET_MS);
+    expect(screen.getByTestId(testids.paused)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(testids.paused));
+    await advance(0);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId(testids.paused)).toBeNull();
+    release();
+    await advance(EVERY_MS);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it("R4691001 input after the idle wait while the last read is still out runs no second read, yet resumes the pace", async () => {
+    const { read, release } = gated();
+    render(<Harness read={read} />);
+    await advance(EVERY_MS);
+    await advance(IDLE_QUIET_MS);
+    expect(screen.getByTestId(testids.paused)).toBeInTheDocument();
+    act(() => {
+      window.dispatchEvent(new Event("keydown"));
+    });
+    await advance(0);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId(testids.paused)).toBeNull();
+    release();
+    await advance(EVERY_MS);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it("stopped while Paused shows: Paused goes, and no input, showing, hiding or time reads again", async () => {
+    const read = vi.fn(async () => undefined);
+    render(<Harness read={read} />);
+    await advance(IDLE_QUIET_MS);
+    expect(screen.getByTestId(testids.paused)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("harness-stop"));
+    expect(screen.queryByTestId(testids.paused)).toBeNull();
+    read.mockClear();
+    act(() => {
+      window.dispatchEvent(new Event("pointerdown"));
+    });
+    await hide();
+    await show();
+    await advance(IDLE_QUIET_MS + HIDDEN_QUIET_MS);
+    expect(read).not.toHaveBeenCalled();
+    expect(screen.queryByTestId(testids.paused)).toBeNull();
+  });
+
+  it("stopped while a read is out: its answer starts nothing", async () => {
+    const { read, release } = gated();
+    render(<Harness read={read} />);
+    await advance(EVERY_MS);
+    expect(read).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId("harness-stop"));
+    release();
+    await advance(10 * EVERY_MS);
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it("R3576000 mounted hidden: one read at its mount, then nothing, Paused HIDDEN_QUIET_MS after the mount, and one read when shown", async () => {
+    visibility = "hidden";
+    const read = vi.fn(async () => undefined);
+    render(<MountReadHarness read={read} />);
+    await advance(0);
+    expect(read).toHaveBeenCalledTimes(1);
+    await advance(HIDDEN_QUIET_MS - EVERY_MS);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId(testids.paused)).toBeNull();
+    await advance(EVERY_MS);
+    expect(screen.getByTestId(testids.paused)).toBeInTheDocument();
+    await show();
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId(testids.paused)).toBeNull();
   });
 });

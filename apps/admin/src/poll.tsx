@@ -151,17 +151,16 @@ export function usePoll(read: () => Promise<unknown> | unknown, everyMs: number)
         }, HIDDEN_QUIET_MS);
         return;
       }
+      // R4691001: a tab turning visible counts as input, so one that was hidden, idle or both
+      // reads once and goes on at its pace (R3205000), never twice.
       clearHiddenTimer();
-      const wasHidden = hiddenPaused.current;
+      const wasPaused = hiddenPaused.current || idlePaused.current;
       hiddenPaused.current = false;
-      if (idlePaused.current) {
-        showPaused();
-        return;
-      }
+      idlePaused.current = false;
       doRead();
       startPoll();
       armIdle();
-      if (wasHidden) showPaused();
+      if (wasPaused) showPaused();
     };
 
     for (const name of INPUT_EVENTS) {
