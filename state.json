@@ -26586,7 +26586,8 @@
     "6627": {
       "owner": "muse-4",
       "owner_since": "2026-12-11T22:14:37Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6628": {
       "owner": "muse-4",
@@ -51890,14 +51891,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T02:10:07Z",
-        "number": 6147,
-        "reason": "No spec, issue, or player report asks for a viewport-dependent GIF default; the shapes already have by-design roles, wide for a screen and square for a feed (config.ts:37), and the toggle is one tap away, so this is a nice-to-have nobody asked for, not a bug",
-        "title": "Patch: Share-as-GIF opens on the preset closest to the viewer's screen",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-09T02:10:14Z",
         "number": 6146,
         "title": "Patch: the Vibration switch is disabled where the device cannot vibrate",
@@ -53307,6 +53300,13 @@
         "at": "2026-12-11T22:14:51Z",
         "number": 6626,
         "title": "Patch: the Play hub's Daily line names its games",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T22:15:00Z",
+        "number": 6627,
+        "title": "Patch: the lobby countdown names its seconds",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
