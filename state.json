@@ -50184,20 +50184,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6602": {
-        "at": "2026-12-11T19:24:32Z",
-        "why": "The N+1 is real: seats.rs:427 reads each live co-op match one by one on the 30-second reaper tick (config.rs:656), and the store offers no batch read (store.rs:262-264)."
-      },
-      "6603": {
-        "at": "2026-12-11T19:24:37Z",
-        "why": "The scan hole is real: config_constants (acceptance.rs:1561) ignores pub use re-exports, so three equal MS_PER copies slip through; keep the scan change to borrowed names."
-      },
-      "6604": {
-        "at": "2026-12-11T19:24:42Z",
-        "why": "Every dashboard instant goes through when() (section.ts:44), which uses bare toLocaleString, so two maintainers can read different days for one moment; pin it to UTC."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-10T20:58:38Z",
       "2026-12-10T20:59:26Z",
@@ -50280,7 +50267,10 @@
       "2026-12-11T19:23:17Z",
       "2026-12-11T19:23:17Z",
       "2026-12-11T19:23:17Z",
-      "2026-12-11T19:23:17Z"
+      "2026-12-11T19:23:17Z",
+      "2026-12-11T19:24:45Z",
+      "2026-12-11T19:24:45Z",
+      "2026-12-11T19:24:45Z"
     ],
     "decided": [
       {
