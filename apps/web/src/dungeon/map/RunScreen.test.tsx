@@ -750,6 +750,25 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     expect(screen.queryByTestId(dungeonMapTestid.packSkip)).not.toBeInTheDocument();
   });
 
+  // A deck with one free slot gets `keep: 1`.
+  it("the pack's title says Keep 1 card for one, Keep 3 cards for three, in both languages", async () => {
+    writeSettings({ reduceMotion: true });
+    const cards = ["core-001", "core-002", "core-003", "core-004"];
+    const title = (): string | null => screen.getByTestId(dungeonMapTestid.packScreen).querySelector("h2")?.textContent ?? null;
+
+    const one = render(<RunScreen dungeon={fakeDungeon(runWith({ phase: "pack", cards, keep: 1 })).dungeon} />);
+    expect(title()).toBe("Keep 1 card");
+    await setLocale("zh-CN");
+    one.rerender(<RunScreen dungeon={fakeDungeon(runWith({ phase: "pack", cards, keep: 1 })).dungeon} />);
+    expect(title()).toBe("保留 1 张牌");
+    one.unmount();
+    await setLocale("en");
+
+    const three = render(<RunScreen dungeon={fakeDungeon(runWith({ phase: "pack", cards, keep: 3 })).dungeon} />);
+    expect(title()).toBe("Keep 3 cards");
+    three.unmount();
+  });
+
   // B28
   it("B28 with a Skip passive the pack may be kept empty", () => {
     // #3588: reduced motion shows the cards at once, past the sealed pack.
