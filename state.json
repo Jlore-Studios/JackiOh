@@ -46213,13 +46213,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T03:52:11Z",
-        "number": 5737,
-        "title": "Patch: the dungeon's starting-deck meter fills slots as the run does, so a deck the run accepts never reads over its limit",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-07T03:52:45Z",
         "number": 5738,
         "reason": "The low cast rates are real (Hard cast each Reconstructor once in 13 to 18 playable turns, training/history/sweep-2026-11-29-2.md:675-679, and all three are on SHADOW_WATCH, crates/ai/src/shadow_ban.rs:1374-1382), but the claim that decides the case, that the one-firing turn-hook price keeps them in hand, is untested (its own step 1 is to find out), its comparison point is wrong (the +8.0 it cites",
@@ -47644,6 +47637,14 @@
         "title": "Patch: pin the quality gates' required wins and game counts to the spec's",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T12:12:44Z",
+        "number": 6537,
+        "reason": "R5966000 explicitly rejected changing this check, ruling that Zephrys's lethal scorer keeps its one-zone check of a Charge Unit, which this rewrites without naming that decision or saying what changed",
+        "title": "Patch: the Zephyrs scorer's Charge check needs a four-zone fit for a GIGA face",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -48830,6 +48831,13 @@
         "number": 6535,
         "reason": "The check already exists: dev_run.rs:127 already asserts generation.json matches hand.jsonl's tip on generation, lane, parent, tree and date, so the no-test claim is wrong on main",
         "title": "Patch: hold generation.json to the tip of its training history lane",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-11T12:12:44Z",
+        "number": 6537,
+        "reason": "R5966000 explicitly rejected changing this check, ruling that Zephrys's lethal scorer keeps its one-zone check of a Charge Unit, which this rewrites without naming that decision or saying what changed",
+        "title": "Patch: the Zephyrs scorer's Charge check needs a four-zone fit for a GIGA face",
         "why": "rejected by the judge"
       }
     ],
