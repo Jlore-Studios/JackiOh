@@ -42801,7 +42801,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6474": {
+        "at": "2026-12-11T06:43:09Z",
+        "why": "Confirmed on main: 1v1 gate folds each game into replay_hash/replay_errors (gate.rs:304-316) while DuosGateGame carries none and passes checks wins/refusals/fallbacks/panics only (duos.rs:697-733); duos_fold exists unused by the gate (replay.rs:39); keep the fold to one cheap replay per gate game."
+      }
+    },
     "auto_approved": [
       "2026-12-10T08:23:14Z",
       "2026-12-10T08:23:14Z",
