@@ -18768,15 +18768,8 @@
       "taken_asks": []
     },
     "6484": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48735312543",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-11T07:27:24Z",
-        "until": "2026-12-11T07:57:24Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T07:27:13Z",
         "difficulty": "medium",
@@ -18795,10 +18788,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6484/apps/edge/src/index.ts\", \"offset\": 435, \"limit\": 45}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6484/apps/edge/src/routing.ts\", \"offset\": 320, \"limit\": 30}\n- Grep: {\"pattern\": \"awake\", \"path\": \"/home/runner/work/_temp/work/item-6484/apps/edge/README.md\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6484/apps/edge/README.md\", \"offset\": 76, \"limit\": 12}\n- Grep: {\"pattern\": \"AWAKE_PATH|Method not allowed\", \"path\": \"/home/runner/work/_temp/work/item-6484/apps/edge/src/index.test.ts\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6484/apps/edge/src/index.test.ts\", \"offset\": 1975, \"limit\": 75}\n- Grep: {\"pattern\": \"SECURITY_HEADERS\", \"path\": \"/home/runner/work/_temp/work/item-6484/apps/edge/src\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6484/apps/edge/README.md\", \"offset\": 86, \"limit\": 10}\n- Grep: {\"pattern\": \"from \\\"\\\\./routing\\\"|from \\\"\\\\./config\\\"\", \"path\": \"/home/runner/work/_temp/work/item-6484/apps/edge/src/index.test.ts\", \"output_mode\": \"content\", \"-n\": true, \"-B\": 12}\n- Bash: {\"command\": \"sed -n 1,45p apps/edge/src/index.test.ts | grep -n \\\"import\\\\|routing\\\\|SECURITY\\\\|from\\\" \"}\n- Bash: {\"command\": \"sed -n 26,40p apps/edge/src/index.test.ts\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6484/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Headers on the 200:** `Response.json(...)` already has `Content-Type`; call `withSecurityHeaders(a\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 3 does not hold: the change is two header calls in one Worker file (apps/edge/src/index.ts) plus its tests and a README clause, with no engine, AI, migration or cross-crate agreement and only three files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-11T07:18:56Z",
       "owner_why": "it plans it",
@@ -18811,9 +18803,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-11T07:07:34Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48735312543",
+      "run_id": "pending:f0c7c91b-1796974939",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T07:18:56Z",
+      "started_at": "2026-12-11T07:43:11Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -19160,9 +19152,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T07:42:06Z",
+    "at": "2026-12-11T07:43:11Z",
     "url": "",
-    "what": "build #6483 on claude-1"
+    "what": "build #6484 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-11T07:00:43Z",
