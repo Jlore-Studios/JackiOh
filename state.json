@@ -19166,6 +19166,8 @@
       }
     },
     "6490": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T07:42:06Z",
@@ -19179,8 +19181,11 @@
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6483/apps/admin/src/Chart.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6483/apps/admin/src/Chart.test.tsx\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6483/apps/admin/src/Chart.tsx\", \"old_string\": \"const BAR_WIDTH = 24;\\n\", \"new_string\": \"const BAR_WIDTH = 24;\\n// A bar takes at\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6483/apps/admin/src/Chart.tsx\", \"old_string\": \" const barY = (value\", \"new_string\": \" const barWidth = Math.min(BAR_WIDTH, step \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6483/apps/admin/src/Chart.tsx\", \"old_string\": \" x={centerX(index) - BAR_WIDTH / 2}\\n y={barY(row.bar)}\\n width={BAR_WIDTH}\", \"ne\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6483/apps/admin/src/Chart.test.tsx\", \"old_string\": \" it(\\\"shows the same rows as a table\\\", () => {\", \"new_string\": \" it(\\\"keeps\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6483/apps/admin/src/Chart.test.tsx\", \"old_string\": \"describe(\\\"Chart\\\", () => {\", \"new_string\": \"// These mirror WIDTH and BAR_W\u2026\n- Bash: {\"command\": \"pnpm --dir apps/admin test src/Chart.test.tsx 2>&1 | tail -20; pnpm --dir apps/admin typecheck 2>&1 | tail -8; pnpm exec eslint apps/admin 2>&1 | tail -15\"}\n- Bash: {\"command\": \"printf '\\\\n## State (run 2)\\\\nDone: Chart.tsx BAR_SHARE/barWidth, 3 new tests; tests, typecheck, eslint green. Nothing left.\\\\n' >> .bot-notes.md; git status --short\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dev dashboard's charts draw each bar inside its own day, so 30, 60 and 90 rows stay readable and a hover reads the day under the pointer\"} --> Each chart bar now fits inside its own day's slot. Crowded charts (30, 60 and 90 rows) no longer overlap, \u2026"
       },
       "issue": 6483,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T08:27:20Z",
         "from_run": "48738498645",
         "gates": [
           {
@@ -19288,7 +19293,11 @@
         "source": "build",
         "until": "2026-12-11T08:50:26Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-11T08:20:26Z",
+      "run_id": "pending:a6d4f6a6-1796977591",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16499306947,
@@ -19306,6 +19315,9 @@
         "provider": "claude-1",
         "run": "48738498645"
       },
+      "started_at": "2026-12-11T08:27:20Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -19889,9 +19901,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T08:26:18Z",
+    "at": "2026-12-11T08:27:20Z",
     "url": "",
-    "what": "review #6489 on claude-1"
+    "what": "review #6490 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-11T08:05:31Z",
