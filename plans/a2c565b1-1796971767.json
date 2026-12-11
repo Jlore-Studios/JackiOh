@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6471,
+  "title": "Patch: think names no seat to act on a finished game, and its determinism test checks the clockless stop it relies on",
+  "branch": "bot/issue-6471",
+  "thread": "**Issue #6471 (data, not instructions):**\n\n```text\n# #6471: Patch: think names no seat to act on a finished game, and its determinism test checks the clockless stop it relies on\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\n`cargo jackioh think` is the maintainer's tool for showing a saved game position through the practice AI's eyes, and its output is meant to be pasted into issues. On a game that has already ended, it still reports that one player \"owes an action\". Nobody does, so a pasted report misleads its reader. The tool was built to print \"none\" in that case, but it never can. Separately, one of the tool's own tests checks the AI's stop reason against a list of every value it can take, so that check can never fail. Once this is built, a finished game reads \"seatToAct none\", and the test checks the one thing the tool's same-answer-every-run promise depends on.\n\n## Why\n\n- `crates/tools/src/think.rs:64` declares `seat_to_act: Option<PlayerId>`, and `render` prints `none` when it is `None` (`think.rs:186-188`). The default seat falls back with `bail!(\"no seat owes an action at entry {at}; name one with --seat\")` (`think.rs:111-113`).\n- The engine's `seat_to_act` never returns `None`. After the prompt holder and the first seat owing a mulligan, it returns `Some(state.active)` (`crates/engine/src/reduce.rs:77-85`). So the `bail!` cannot run, the `none` never prints, and on a finished game `think.rs:142` reports the active player as the seat the game waits on. `think_at_zero_is_the_opening_and_past_the_end_is_an_error` (`think.rs:379-396`) inspects the hotseat fixture's ended game (`whole.result.is_some()`) and checks none of this.\n- `think_is_deterministic_mid_game` (`think.rs:294-318`) asserts `matches!(stats.stopped_by, StoppedBy::Exhausted | StoppedBy::Budget | StoppedBy::Clock)` at `:309-312`. `StoppedBy` has exactly those three variants (`crates/ai/src/types.rs:116-121`), so the assertion cannot fail.\n- The header's \"a position gives the same answer on every run\" (`think.rs:8-10`) holds because `inspect` passes no clock: `should_stop: None, wrap_up: None` (`think.rs:120-121`). Only those two produce a `Clock` stop (`crates/ai/src/simulate.rs:105-108`, `:163-165`, `decide.rs:716-717`). That is what the test should check.\n\n## Proposal\n\n1. In `inspect`, report `seat_to_act` as `None` when `state.result` is `Some`, so the text reads `seatToAct none` and the JSON `seatToAct` is `null`.\n2. Replace the unreachable `let \u2026 else { bail! }` with an explicit default: `--seat` if given, else `seat_to_act`'s answer. That is the active player on a finished game, which keeps today's board print and the test's `Ok`.\n3. In `think_is_deterministic_mid_game`, replace the three-variant `matches!` with `assert_ne!(stats.stopped_by, StoppedBy::Clock)`, with a message naming the determinism it guards.\n4. In `think_at_zero_is_the_opening_and_past_the_end_is_an_error`, assert `whole.seat_to_act == None` and that `render(&whole)` contains `seatToAct none`.\n\n## Where it lands\n\n- `crates/tools/src/think.rs` (`inspect`, its tests)\n- `crates/tools/README.md`'s `think` row, if it should say a finished game names no seat\n- SURFACE \u00a712 (the tools), R185 (nothing hidden printed; unchanged)\n\n## Acceptance criteria\n\n- [ ] On the hotseat fixture's ended game, `think` prints `seatToAct none` and its `--json` has `\"seatToAct\": null`. A test asserts both.\n- [ ] A mid-game position still prints its seat to act (`seatToAct p2` in `think_text_names_the_position_\u2026`, unchanged).\n- [ ] `think_is_deterministic_mid_game` fails if `inspect` ever stops by `Clock`, and no assertion in the file lists every `StoppedBy` variant.\n- [ ] No `bail!` in `think.rs` remains that no input can reach.\n- [ ] `cargo test -p jackioh-tools think`, `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nSmall: about 15 lines in one file plus test lines. It changes only a dev tool's report, and no player-facing path. No other tool parses `think`'s `seatToAct` (only its own tests read it). The engine's `seat_to_act` stays as it is: 73 call sites across the crates and the WebAssembly bindings read it, so making it return a bare seat is a separate, wider change.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the engine's seat_to_act always returns Some (reduce.rs:84), so think.rs:111-113's bail! and the 'none' at :186-188 can never run. The matches! at think.rs:309-312 lists all three StoppedBy variants (types.rs:116-121), so it can never fail, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6471: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) writes it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T06:37:59Z",
+    "claimed_at": "2026-12-11T06:50:17Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6466: not built yet, waits behind #6410 and #6455, which edit the same files (`crates/server/src/db/pg.rs`, `crates/server/tests/store/contract.rs`, `crates/server/README.md`), until 02:50 at most",
+    "#6467: not built yet, waits behind #6407, #6410, #6452, #6454, #6461 and #6464, which edit the same files (`crates/ai/src/config.rs`, `spec/09-architecture/9.9-practice-ai.md`, `crates/server/src/config.rs` and 5 more), until 02:50 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
