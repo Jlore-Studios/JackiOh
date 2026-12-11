@@ -26155,6 +26155,7 @@
     "6615": {
       "action": "review",
       "asks": [],
+      "cross_rounds": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-11T19:19:29Z",
