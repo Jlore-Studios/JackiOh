@@ -16318,7 +16318,8 @@
     "6444": {
       "owner": "muse-1",
       "owner_since": "2026-12-11T00:37:26Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -40981,13 +40982,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-30T10:10:25Z",
-        "number": 5535,
-        "title": "Patch: a friend request or daily challenge taken back, or lapsed, stops lighting its friend's bell and leaves their toast, as a closed lobby invite does",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-30T10:10:36Z",
         "number": 5536,
         "title": "Patch: a daily board's Next game skips a game already lost on time, as the Daily badge does",
@@ -42412,6 +42406,13 @@
         "at": "2026-12-11T00:37:32Z",
         "number": 6443,
         "title": "Patch: a cross-test holds the deck validator's L3 to deckable",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T00:37:39Z",
+        "number": 6444,
+        "title": "Patch: the tag census counts gated sets through one helper",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
