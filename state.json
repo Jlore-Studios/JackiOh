@@ -6619,10 +6619,13 @@
         ],
         "building": [],
         "ends": "2026-12-11T07:18:59Z",
+        "lifted": true,
+        "lifted_at": "2026-12-11T06:31:17Z",
         "paths": [
           "crates/server/src/config.rs"
         ],
-        "since": "2026-12-11T05:18:59Z"
+        "since": "2026-12-11T05:18:59Z",
+        "why": "it is not queued to build any more, so it waits behind nothing"
       },
       "forced": false,
       "handoff": {
