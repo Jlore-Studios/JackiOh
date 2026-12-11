@@ -18429,13 +18429,6 @@
     "6476": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48734542472",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-2",
-        "since": "2026-12-11T07:32:01Z",
-        "until": "2026-12-11T08:02:01Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T07:31:52Z",
         "difficulty": "medium",
@@ -18444,6 +18437,17 @@
         "why": "No hard line fires: display-only telemetry mirroring existing pass-2 columns, no engine rules, AI logic, cross-crate design, migration, or big change"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6407
+        ],
+        "building": [],
+        "ends": "2026-12-11T09:37:46Z",
+        "paths": [
+          "analysis/jackioh_records/__init__.py"
+        ],
+        "since": "2026-12-11T07:37:46Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T07:17:32Z",
