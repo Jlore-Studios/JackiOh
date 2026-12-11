@@ -552,7 +552,7 @@ mod a_resource_miner_is_kept_for_its_use_r6402000 {
         let s = scenario(json!({
             "seed": "r6402000", "active": AI, "turn": 9,
             "p1": { "hand": [{ "def": miner, "radiant": radiant }, MENACE, VANILLA], "mana": 4, "library": DECK },
-            "p2": { "hand": ["core-011"], "library": DECK, "units": [VANILLA] },
+            "p2": { "hand": ["core-011"], "library": DECK },
         }));
         let state = s.state();
         let played = s.card(miner).id.clone();
