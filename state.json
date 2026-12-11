@@ -718,7 +718,6 @@
       "issue": 6634,
       "recent": [
         true,
-        true,
         false,
         true,
         true,
@@ -736,6 +735,7 @@
         false,
         false,
         true,
+        false,
         false
       ]
     },
