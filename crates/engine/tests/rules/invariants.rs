@@ -7572,3 +7572,125 @@ mod i26_hole_standing {
         assert_eq!(i26(&state), Vec::<String>::new());
     }
 }
+
+/// I27 (R3554002): a listed play into the slashed void lane is a finding.
+mod i27_void_plays {
+    use super::*;
+
+    fn play_into(card: &str, lane: i32) -> ActionBody {
+        ActionBody::Play {
+            instance_id: card.to_string(),
+            zone: Some(ZoneChoice {
+                row: Row::Units,
+                lane,
+                player: None,
+            }),
+            x: None,
+            embiggen: None,
+            equip: None,
+            tributes: None,
+            targets: None,
+            modes: None,
+            plague: None,
+            face_down: None,
+        }
+    }
+
+    #[test]
+    fn i27_a_listed_play_into_the_void_lane_is_flagged_and_none_without_a_slash() {
+        let mut state = playing("i27-planted");
+        let card = state.players[P1].hand[0].clone();
+        let listing = [
+            play_into(&card.id, 3),
+            play_into(&card.id, 2),
+            ActionBody::EndTurn,
+        ];
+        assert_eq!(void_play_findings(&state, P1, &listing), Vec::<String>::new());
+        assert!(invariant("I27", create_invariant_monitor(&state).hidden(&state)).is_empty());
+
+        state.slashed_lane = Some(3);
+        let found = void_play_findings(&state, P1, &listing);
+        only(&found, &card.id, &["I27", "lane 3", "R3554002", &card.def_id]);
+        assert!(!found[0].contains("lane 2"), "{}", found[0]);
+        assert!(invariant("I27", create_invariant_monitor(&state).hidden(&state)).is_empty());
+
+        // A slash elsewhere leaves lane 3 and lane 2 offers alone; a listing with no play judges nothing.
+        state.slashed_lane = Some(4);
+        assert_eq!(void_play_findings(&state, P1, &listing), Vec::<String>::new());
+        state.slashed_lane = Some(3);
+        assert_eq!(
+            void_play_findings(&state, P1, &[ActionBody::EndTurn]),
+            Vec::<String>::new()
+        );
+    }
+}
+
+/// I28 (R3554002): a settled board holds no card in the slashed void lane, a Dormant one included.
+mod i28_void_standing {
+    use super::*;
+
+    const SPELL: &str = "stand-in (0) Spell";
+
+    fn i28(state: &GameState) -> Vec<String> {
+        invariant("I28", branch_state_findings(&[], state))
+    }
+
+    /// `put_at` refuses a void slot, so a stranded card is placed first and the slash set after it.
+    fn slash(state: &mut GameState) {
+        state.slashed_lane = Some(3);
+    }
+
+    #[test]
+    fn i28_a_live_unit_stranded_in_the_void_lane_is_flagged() {
+        let mut state = playing("i28-unit");
+        let id = put_at(&mut state, "fx-1", slot(P1, Row::Units, 3)).id;
+        slash(&mut state);
+        let found = i28(&state);
+        only(&found, &id, &["I28", "lane 3", "R3554002", "units"]);
+        assert!(
+            invariant("I28", create_invariant_monitor(&state).after(&[], &state)).len() == 1,
+            "the monitor judges it after an action"
+        );
+    }
+
+    #[test]
+    fn i28_a_backrow_card_in_the_void_lane_is_flagged() {
+        let mut state = playing("i28-backrow");
+        let id = put_at(&mut state, SPELL, slot(P2, Row::Backrow, 3)).id;
+        slash(&mut state);
+        only(&i28(&state), &id, &["I28", "backrow", "lane 3"]);
+    }
+
+    #[test]
+    fn i28_a_dormant_card_in_the_void_lane_is_flagged_unlike_the_hole() {
+        let mut state = playing("i28-dormant");
+        let id = put_at(&mut state, "fx-1", slot(P1, Row::Units, 3)).id;
+        slash(&mut state);
+        find_instance_mut(&mut state, &id).expect("the unit").slumber = Some(Slumber { turns: None });
+        only(&i28(&state), &id, &["I28", "lane 3", "Dormant"]);
+    }
+
+    #[test]
+    fn i28_a_giga_anchored_left_of_the_void_covering_it_is_flagged_once() {
+        let mut state = playing("i28-giga");
+        let id = put_at(&mut state, "fx-1", slot(P1, Row::Units, 2)).id;
+        find_instance_mut(&mut state, &id).expect("the unit").giga = Some(true);
+        slash(&mut state);
+        only(&i28(&state), &id, &["I28", "lane 3"]);
+    }
+
+    #[test]
+    fn i28_silent_with_no_slash_and_for_cards_off_the_void_lane() {
+        let mut state = playing("i28-silent");
+        put_at(&mut state, "fx-1", slot(P1, Row::Units, 3));
+        // No slash: nothing is void.
+        assert_eq!(i28(&state), Vec::<String>::new());
+        // A slash at lane 3 with the cards in the lanes beside it, and the void lane empty.
+        let mut beside = playing("i28-beside");
+        put_at(&mut beside, "fx-1", slot(P1, Row::Units, 2));
+        put_at(&mut beside, "fx-1", slot(P2, Row::Units, 4));
+        put_at(&mut beside, SPELL, slot(P1, Row::Backrow, 4));
+        slash(&mut beside);
+        assert_eq!(i28(&beside), Vec::<String>::new());
+    }
+}

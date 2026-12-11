@@ -141,6 +141,13 @@ pub const UNSTOPPABLE_LETHAL_REPLY_NODES: usize = AI_BUDGET.lethal_nodes;
 /// the greedy baseline, `duos.rs`'s `duos_gate_game`.
 pub const DUOS_GATE_GAMES_SMOKE: usize = 20;
 
+/// R6382000: the AI-team decisions a Duos gate game keeps a row of (`DuosGateGame::decisions`) before it keeps
+/// only those with a fallback or a panic. Twice the longest of `cargo jackioh gate --duos --games 4`
+/// (2026-12-10): 49 to 77 AI-team decisions a game over its eight games; the whole gate's 40 games
+/// (`gate --duos`, the same day) reached 106. So it cuts only a runaway game, one played toward
+/// `DUOS_GATE_MAX_ACTIONS`.
+pub const DUOS_GATE_MAX_DECISION_ROWS: usize = 160;
+
 /// #936 B32: the share of its games the Easy AI team must win against the random-policy team. Only
 /// wins count; a draw is reported beside them.
 pub const DUOS_GATE_WIN_FLOOR: f64 = 0.8;

@@ -16,19 +16,35 @@ export function isServerPath(pathname: string): boolean {
 /** #6003, R6003000: a scanner's probe for a dotfile or a script, refused even under a `:name` segment. */
 export const PROBE_PATH = /\/\.|\.(?:php|env|git|sql)$/iu;
 
-/** R6003000: `match_path`'s rule (crates/server/src/api/http.rs): equal segments, `:name` any one. */
+/** R6416000: `decode_segment` as the server reads it: raw on bad encoding. */
+function decodeName(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+/** R6003000, R6416000: `match_path` (http.rs): equal segments, `:name` any non-empty one, NUL-decoded none (R5160000). */
 export function matchesRoute(pattern: string, pathname: string): boolean {
   const want = pattern.split("/");
   const got = pathname.split("/");
   if (want.length !== got.length) return false;
-  return want.every((segment, at) => (segment.startsWith(":") ? got[at] !== "" : segment === got[at]));
+  return want.every((segment, at) => {
+    if (!segment.startsWith(":")) return segment === got[at];
+    const raw = got[at];
+    if (raw === "" || raw === undefined) return false;
+    const decoded = decodeName(raw);
+    return !decoded.includes("\u0000");
+  });
 }
 
-/** R6003000: whether a server route takes the request (`OPTIONS` on any routed path), never a `PROBE_PATH`. */
-export function isRoutedRequest(method: string, pathname: string): boolean {
+/** R6003000, R6416000: a route takes its method, or `OPTIONS` with `Access-Control-Request-Method`, never `PROBE_PATH`. */
+export function isRoutedRequest(method: string, pathname: string, preflight: boolean): boolean {
   if (PROBE_PATH.test(pathname)) return false;
   return SERVER_ROUTE_TABLE.some(
-    ([routeMethod, pattern]) => (method === routeMethod || method === "OPTIONS") && matchesRoute(pattern, pathname),
+    ([routeMethod, pattern]) =>
+      (method === routeMethod || (method === "OPTIONS" && preflight)) && matchesRoute(pattern, pathname),
   );
 }
 

@@ -78,6 +78,10 @@
 //!   I26 a settled board holds no live card in an open Black Hole's lane, either row, either seat, a GIGA
 //!      met once: only a pile holding a Dormant card stands there (R3554000, R4524000,
 //!      `hole_standing_findings`), the settled-state complement of I25.
+//!   I27 no listed play names a zone in the slashed void lane (R3554002, `void_play_findings`).
+//!   I28 a settled board holds no card at all in the slashed void lane, a Dormant one included (the slash
+//!      exiles it too), either row, either seat, a GIGA met once (R3554002, `void_standing_findings`), the
+//!      settled-state complement of I27.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -847,6 +851,7 @@ fn state_check_findings(events: &[GameEvent], state: &GameState) -> Vec<String> 
         return found;
     }
     found.extend(hole_standing_findings(state));
+    found.extend(void_standing_findings(state));
     let auras = AuraTable::new(state);
     let barred = crate::restrictions::defense_barred(state);
     for player in PLAYER_IDS {
@@ -3012,6 +3017,73 @@ pub fn hole_standing_findings(state: &GameState) -> Vec<String> {
     found
 }
 
+/// I27 (R3554002): no `play` in `legal` names a zone in the slashed void lane, either side; one finding per
+/// card and zone. Reads `state.slashed_lane` and the listing only.
+pub fn void_play_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBody]) -> Vec<String> {
+    let Some(void) = state.slashed_lane else {
+        return Vec::new();
+    };
+    let mut found: IndexSet<String> = IndexSet::new();
+    for body in legal {
+        let ActionBody::Play {
+            instance_id,
+            zone: Some(zone),
+            ..
+        } = body
+        else {
+            continue;
+        };
+        if zone.lane != void {
+            continue;
+        }
+        let def_id = find_instance(state, instance_id).map_or("?", |card| card.def_id.as_str());
+        found.insert(format!(
+            "I27 play into the void: {viewer} is offered {instance_id} ({def_id}) in {} lane {}{} on turn {}, \
+             though the slash voided that lane (R3554002)",
+            zone.row,
+            zone.lane,
+            zone.player.map_or_else(String::new, |side| format!(" of {side}'s side")),
+            state.turn
+        ));
+    }
+    found.into_iter().collect()
+}
+
+/// I28 (R3554002): with a lane slashed, whatever a settled board holds there, either seat and row, is one
+/// finding naming the card and the zone, a GIGA once. Unlike I26 nothing is lawful, a Dormant pile included:
+/// the slash exiles Dormant cards too. Reads `state.slashed_lane` and the board only.
+pub fn void_standing_findings(state: &GameState) -> Vec<String> {
+    let Some(void) = state.slashed_lane else {
+        return Vec::new();
+    };
+    let mut found: Vec<String> = Vec::new();
+    let mut met: Vec<String> = Vec::new();
+    for player in PLAYER_IDS {
+        for row in [Row::Units, Row::Backrow] {
+            let at = crate::zones::ZoneSlot {
+                player,
+                row,
+                lane: void,
+            };
+            let Some(top) = crate::giga::occupant_at(state, at) else {
+                continue;
+            };
+            if met.contains(&top.id) {
+                continue;
+            }
+            met.push(top.id.clone());
+            found.push(format!(
+                "I28 card in the void: {} stands in {player}'s {row} lane {} on turn {}, though the slash \
+                 voided that lane and exiled even a Dormant card (R3554002)",
+                name_of(top),
+                void,
+                state.turn
+            ));
+        }
+    }
+    found
+}
+
 /// I13 for one seat and state (§10.8, R979000, R1571000, R2975000): while it may act (R979000), each hand
 /// card and admitted graveyard card carries `playReason` exactly when `legal` lists no `play` of it, other
 /// graveyard cards never; not a tutorial seat (R2533000).
@@ -4094,7 +4166,7 @@ fn plain_combat(
 /// The monitor (`create_invariant_monitor`): the header's shadow and its checks. `before` is I1, I3 and the
 /// snapshots (I12's chosen action, I18's forecast and hook record, I2's, I19's, I21's and I22's records);
 /// `after` feeds an action's events to the shadow and runs I2, I4, I5, I7, I9, I10, I11, I12, I16, I17, I18,
-/// I19, I20, I21 and I22's draws; `hidden` is I6, I13, I15, I22 and I25's listed targets and open prompt;
+/// I19, I20, I21 and I22's draws; `hidden` is I6, I13, I15, I22, I25 and I27's listed targets and open prompt;
 /// `unlisted` is I8; `listed` is I14 (I19 and I21 on each branch).
 #[derive(Clone, Debug)]
 pub struct InvariantMonitor {
@@ -5383,7 +5455,7 @@ impl InvariantMonitor {
         found
     }
 
-    /// I6, I13, I15, I22 and I25 for both seats on a fuzz state, panics reported. Empty when clean.
+    /// I6, I13, I15, I22, I25 and I27 for both seats on a fuzz state, panics reported. Empty when clean.
     pub fn hidden(&self, state: &GameState) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();
         for viewer in PLAYER_IDS {
@@ -5395,6 +5467,7 @@ impl InvariantMonitor {
                 violations.extend(play_reason_violations(state, viewer, &view, &legal));
                 violations.extend(activation_reason_violations(state, viewer, &view, &legal));
                 violations.extend(hole_play_findings(state, viewer, &legal));
+                violations.extend(void_play_findings(state, viewer, &legal));
                 // I22: and every target the listing declares (R450, #4540).
                 violations.extend(listed_target_findings(state, viewer, &legal));
                 violations
