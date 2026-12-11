@@ -22179,7 +22179,16 @@
       "failures": 0,
       "feedback_since": "2026-12-11T13:18:29Z",
       "issue": 6539,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "b2dfa4f3e45bd6aa4b600d2ce9e2aa8b7e3f2095",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
