@@ -24678,7 +24678,8 @@
     "6592": {
       "owner": "muse-2",
       "owner_since": "2026-12-11T18:15:15Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -49819,13 +49820,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-08T00:06:04Z",
-        "number": 5924,
-        "title": "Patch: a pull request that edits an e2e fixture deck runs the specs that play it",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-08T00:06:49Z",
         "number": 5925,
         "title": "Patch: a failed notification-settings load offers Try again",
@@ -51241,6 +51235,13 @@
         "at": "2026-12-11T18:08:31Z",
         "number": 6589,
         "title": "Patch: Felinors vs Humans joins the row-citation scan, with sub-row pairing",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T18:15:21Z",
+        "number": 6592,
+        "title": "Patch: Hard plays Splicing Matrix on its base face",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
