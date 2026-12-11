@@ -22702,6 +22702,8 @@
       }
     },
     "6635": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T22:36:28Z",
@@ -22715,8 +22717,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Play hub's Daily line names its games\"} -->\n- ## What changed and why\n- The Play hub's Daily card told a player with waiting games only \"Your move in 3\" \u2014 in 3 what? It now names its unit, branching on `dailyWaiting === 1` exactly as the issue and plan describe:\n- - [playModes.ts](/home/runner/work/_temp/work/item-6626/apps/web/src/routes/playModes.ts): the Daily `line` renders `t(\"Your move in 1 game\")` for one waiting game and `t(\"Your move in {count} games\", \u2026)` otherwise; the `dailyWaiting: 0` sentence is untouched.\n- - [zh-CN.json](/home/runner/work/_temp/work/item-6626/apps/web/src/i18n/zh-CN.json): retired the old `\"Your move in {count}\"` entry; added `\"Your move in 1 game\"` \u2192 `\"1 \u5c40\u8f6e\u5230\u4f60\u4e86\"` and `\"Your move in {count} games\"` \u2192 `\"{count} \u5c40\u8f6e\u5230\u4f60\u4e86\"`, following the existing \u5c40 pattern.\n- - [playModes.test.ts](/home/runner/work/_temp/work/item-6626/apps/web/src/routes/playModes.test.ts): the `dailyWaiting: 3` expectation is now `\"Your move in 3 games\"`, with a new `dailyWaiting: 1` case expecting `\"Your move in 1 game\"`; the `0` assertion is unchanged.\n- No behavior, routing, or spec change: presentation copy only (CLAUDE.md rule 7).\n- ## How tested\n- - `pnpm --dir apps/web test src/routes/playModes.test.ts src/i18n/i18n.test.ts` \u2014 2 files, 23/23 tests pass, including the R711000 literal/token-match checks for both new strings.\n- - `git status --porcelain` confirms only the three intended files changed; the diff above is the whole change.\n- ## Decisions the issue did not settle\n- None \u2014 the plan settled every choice and the code confirmed it: exact-string `t()` keys with a `=== 1` branch (not ICU plurals, so the `i18n.test.ts` literal scanner discovers them), old key retired rather than kept, singular Chinese entry spells out `1` with no `{count}` token (required by the R71\u2026\n- ## For the reviewer\n- Worth a second look: the singular/plural English wording and whether `\"1 \u5c40\u8f6e\u5230\u4f60\u4e86\"` is the most natural Chinese rendering \u2014 both follow the existing conventions cited in the plan, but translator wording is the one risk the issue itself names.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6626 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6626/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6626,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T23:14:45Z",
         "from_run": "48890562692",
         "gates": [
           {
@@ -22827,7 +22832,14 @@
         "source": "build",
         "until": "2026-12-11T23:43:23Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-11T23:13:23Z",
+      "run_id": "pending:32a2fe57-1797030842",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T23:14:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -22841,9 +22853,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T23:11:45Z",
+    "at": "2026-12-11T23:14:45Z",
     "url": "",
-    "what": "build #6602 on claude-6"
+    "what": "review #6635 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-11T23:02:41Z",
