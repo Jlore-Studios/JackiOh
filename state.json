@@ -51776,6 +51776,10 @@
       "6626": {
         "at": "2026-12-11T22:14:33Z",
         "why": "Confirmed playModes.ts:194 renders `Your move in {count}` with no noun while zh-CN.json:4575 supplies the unit (\u5c40), and playModes.test.ts:74 pins the truncated line."
+      },
+      "6627": {
+        "at": "2026-12-11T22:14:40Z",
+        "why": "Confirmed LobbyScreen.tsx:987 renders a unit-less `The game starts in {seconds}` over a 3-2-1-0 count (serverConfig.ts:48) while zh-CN.json:4458 carries the unit (\u79d2)."
       }
     },
     "auto_approved": [
