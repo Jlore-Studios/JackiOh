@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6541,
+  "title": "Patch: the card view's Voice menu and True Craft a Card's menus are 16 px on a touch screen, so tapping one no longer zooms the page in, and a scan fails a field the no-zoom table leaves out",
+  "branch": "bot/issue-6541",
+  "thread": "**Issue #6541 (data, not instructions):**\n\n```text\n# #6541: Patch: the card view's Voice menu and True Craft a Card's menus are 16 px on a touch screen, so tapping one no longer zooms the page in, and a scan fails a field the no-zoom table leaves out\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOn an iPhone, tapping a text box or drop-down whose text is under 16 px makes Safari zoom the whole page in. It stays zoomed until the player pinches back out. Two drop-downs still do this. One is the Voice menu at the foot of every card's detail view: tap a card in the Collection, the deck builder or the Almanac, then tap Voice. The other is the set of menus in True Craft a Card's editor, which the player fills in mid-game, so the board itself ends up zoomed. Once this is built, both read 16 px on a touch screen, and a test fails when a later screen adds a field that nobody sized.\n\n## Why\n- `apps/web/src/cards/inspect/VoicePreview.tsx:77` draws a bare `<select>` inside `.voice-preview`. No stylesheet names `.voice-preview` or styles a select under `.inspect-actions` (`cards/inspect/inspect.css:662`, `:801`). So the menu takes the browser's own form-control size, about 13 px. That is the exact case the #5759 comment in `shop.css` described for the card menu it fixed (\"the card menu sets no font, so it takes the browser's own form-control size (about 13 px)\").\n- `game/craft/CraftEditor.tsx:487`, `:510`, `:577` and `:590` draw unclassed selects (granted keyword, name words). On the phone sheet (`data-layout=sheet`, `PHONE_SHEET_QUERY` at `breakpoints.ts:37`), `game/craft/craft.css:384-389` gives them only `min-height: 44px`. The code box beside them got `font-size: var(--type-xl)` with the comment `iOS zooms into a field under 16px` (`craft.css:371-374`); the selects did not. True Craft a Card (`meditative-017`, Mythic) ships, and R880 opens this editor.\n- The bug keeps coming back. #5748 fixed the searches and #5759 (#5771) fixed eleven more stylesheets. Then #5950's Shop rebuild had to carry its entry over by hand. `NO_ZOOM_FIELDS` (`typography.test.ts:345-366`) is a list kept by hand, so nothing checks a field nobody listed, and these two got through. The viewport tag at `index.html:5` sets no `maximum-scale`, so iOS does zoom.\n\n## Proposal\n1. `inspect.css`: under `(pointer: coarse), (max-width: 600px)`, add `.voice-preview select { font: inherit; font-size: var(--type-lg); }`.\n2. `craft.css`: give `.craft-editor[data-layout=sheet] select` `font-size: var(--type-lg)`. Add a rule under `(pointer: coarse)` so the panel layout on a tablet gets the same.\n3. Add both selectors to `NO_ZOOM_FIELDS`.\n4. Add a scan to `typography.test.ts`, using the TypeScript AST as `i18n.test.ts` already does to walk sources. Every non-test `.tsx` under `src/` that renders a `<select>`, a `<textarea>` or a text-like `<input>` (no type, or text, search, email, number, password, tel or url) must be named in a `FIELD_FILES` table. The table maps each file to either the `NO_ZOOM_FIELDS` selectors that size its fields, or an exemption with its reason. The exemptions are: dev-only routes (`routes/dev/`, `routes/DevTools.tsx`); the command menu, which only Ctrl/Cmd+K opens (R2118000); and fields whose base rule is already 16 px (`.code-field__input` at `auth/code-field.css:152`, `.consent-birth select` at `auth/consent.css:50`, and the sign-in form's inputs, which inherit the page's 16 px; the builder confirms each). A file missing from the table fails, naming its file and line. A table entry naming a file that draws no field also fails.\n\n## Where it lands\n`apps/web/src/cards/inspect/inspect.css`, `apps/web/src/game/craft/craft.css`, `apps/web/src/typography.test.ts`. No SPEC section; #5759 carried no ruling.\n\n## Acceptance criteria\n- [ ] `NO_ZOOM_FIELDS` holds `.voice-preview select` (inspect.css) and the craft editor's selects (craft.css), and their coarse-pointer test passes.\n- [ ] The new scan fails on main's tree before the CSS fix, naming `cards/inspect/VoicePreview.tsx:77` and `game/craft/CraftEditor.tsx`'s selects, and passes after it.\n- [ ] A bare `<select>` added to a new component file makes the scan fail with its file and line.\n- [ ] `pnpm --dir apps/web test src/typography.test.ts` and `pnpm --dir apps/web typecheck` pass.\n\n## Size and risks\nSmall: two CSS rules, two table entries and one scan of about 80 lines. The cost to later changes is one table line for each new file that draws a field. Risk: the craft sheet's selects grow from about 13 px to 16 px, so check at 360 px wide that its effect rows still fit, as #5759 checked the Join row.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: VoicePreview.tsx:77's bare select has no rule in inspect.css, craft.css:384-389 gives the sheet's selects only min-height while craft.css:373 sizes the code box to stop iOS zoom, and NO_ZOOM_FIELDS (typography.test.ts:345) lists neither. Keep the FIELD_FILES scan's exemptions few, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6541: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T12:35:52Z",
+    "claimed_at": "2026-12-11T12:50:36Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6527 is held for `claude-1` until 07:00 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%))",
+    "#6524 is held for `claude-1` until 07:00 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
