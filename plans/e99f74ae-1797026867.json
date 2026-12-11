@@ -1,0 +1,64 @@
+{
+  "action": "plan",
+  "number": 6622,
+  "title": "Patch: the sweep counts a cast-on-draw card swept when its forced games draw-cast it",
+  "branch": "bot/issue-6622",
+  "thread": "**Issue #6622 (data, not instructions):**\n\n```text\n# #6622: Patch: the sweep counts a cast-on-draw card swept when its forced games draw-cast it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome cards cast themselves the moment they are drawn, so they never sit in a hand. The sweep only counts turns a card sits affordable in hand, so such a card can never count as tested: every sweep lists it as having no evidence either way and moves on. After this change, drawing and resolving the card counts as its test. A clean cast keeps it in decks, and a faulty one still flags it. Players notice nothing directly, but the practice AI stops shipping cards of this kind with zero evidence behind them.\n\n## Why\n\n- `training/history/sweep-2026-10-18.md:12` says of Cognitive Offloading that it \"is cast when drawn and so is never affordable from a hand\", leaving it unswept.\n- `training/history/sweep-2026-12-08.md:888-890` lists `stinkyscapeplusplus-041` Coercive Compute Build Out as unswept, a card whose script sets `cast_on_draw` (`crates/cards/src/scripts/stinkyscape_plus_plus/c041_coercive_compute_build_out.rs:10-15`). Same structural hole, two months later.\n- The metric cannot clear it: `unswept` is `affordable_turns == 0` (`crates/ai/src/sweep.rs:973`), affordable turns count only cards sitting in hand (`crates/ai/src/sweep.rs:714-723`), and draws are observed only through hand holds (`holds_card`, `crates/ai/src/sweep.rs:611-615`, used by `record_sweep_draws`, `crates/ai/src/sweep.rs:726-735`), which a draw-cast never leaves behind.\n- No open issue or pull request covers sweep evidence for cast-on-draw cards. #6193 is the discard-room check in the engine, a different mechanism.\n\n## Proposal\n\nIn `crates/ai/src/sweep.rs`, observe the forced card's draw-cast per forced game (its departure from the library or its resolved cast, counted once per game the way `drawn_games` is), and treat a cast-on-draw card that was draw-cast with no error or timeout as swept instead of unswept. Keep the error and timeout flags as the ban path, and leave ordinary cards exactly as they are. Add unit tests beside the existing `suspects_of` and verdict tests.\n\n## Where it lands\n\n- `crates/ai/src/sweep.rs` and its test module (stats counting, the `unswept` condition at `:973` and `:1268`)\n- SPEC \u00a79.9 (the AI and its shadow ban), R186, R390, R2425000; no report-format change, the existing Unswept section just stops catching these cards\n\n## Acceptance criteria\n\n- [ ] New unit tests: a forced cast-on-draw card that is draw-cast cleanly is not unswept; one whose game errors still flags; an ordinary never-affordable card is still unswept.\n- [ ] `cargo jackioh sweep --json stinkyscapeplusplus-041` no longer reports it unswept when its forced games draw-cast it cleanly.\n- [ ] The crate's existing sweep tests still pass.\n\n## Size and risks\n\nSmall: one observation point plus the flag condition and tests. The main risk is double-counting a draw-cast across actions; counting once per game, as `drawn_games` already does, avoids it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: sweeps list cast-on-draw cards unswept (sweep-2026-12-08.md:890, sweep-2026-10-18.md:12), c041 sets cast_on_draw (c041_coercive_compute_build_out.rs:13), and unswept is affordable_turns==0 (sweep.rs:973) counted only from hand (sweep.rs:714-723,731), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-4"
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6622: needs a plan; `claude-4` (claude, `opus`, strong) writes it in a lane of `claude-4`, which its build then takes on the same model",
+    "#6622: handed off from its owner `muse-4` (its owner `muse-4` has no strong seat, which it needs); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "handoff": {
+    "at": "2026-12-11T21:46:40Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-4",
+    "reason": "rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 The AI (crates/ai/src/) decides it because the change is in crates/ai/src/sweep.rs\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6622 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6622/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #6622\n\nEvery night-bot run on #6622, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-11 21:47 UTC \u00b7 plan #6622 \u00b7 `muse-4` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48882310371) on `muse-4` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating\nModel calls: 1, 0.3 model minutes.\nIts work ended at `fef8a88e25a3` on `bot/issue-6622`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 21:46 | start | from `origin/main` |  | at `fef8a88e25a3` |\n| 2 | 21:46 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.3 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-11T21:39:46Z",
+    "claimed_at": "2026-12-11T22:08:26Z",
+    "previous_provider": "muse-4",
+    "handed_off": "handed off from `muse-4`: its owner `muse-4` has no strong seat, which it needs"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
