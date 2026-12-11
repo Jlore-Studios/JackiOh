@@ -20719,12 +20719,20 @@
     "6526": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48770496455",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-1",
-        "since": "2026-12-11T11:24:56Z",
-        "until": "2026-12-11T11:54:56Z"
+      "file_wait": {
+        "behind": [
+          6530,
+          6519,
+          6369
+        ],
+        "building": [
+          6369
+        ],
+        "ends": "2026-12-11T13:37:38Z",
+        "paths": [
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-11T11:37:38Z"
       },
       "handoff": {
         "at": "2026-12-11T11:23:28Z",
