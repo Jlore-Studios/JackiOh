@@ -44956,10 +44956,6 @@
   "suggest": {
     "asks": [],
     "auto": {
-      "6516": {
-        "at": "2026-12-11T09:55:55Z",
-        "why": "Confirmed: RunTimer.tsx:26, sequenceClock.ts:40 and FriendList.tsx:39 redraw in a hidden tab, and the same guard-and-show body is pasted in DailyClockPill.tsx:27, WatchClock.tsx:31, QueueBanner.tsx:45, emotes/ui.tsx:132 and LastUpdated.tsx:97. Plan: sequenceStartedAt must not record a stale hidden-tab now as a sequence's start."
-      },
       "6517": {
         "at": "2026-12-11T09:55:58Z",
         "why": "Confirmed: DayScreen.tsx:171 prints every past day as '{attempts} attempts' with no singular branch, unlike CardList.tsx:87 and ActivateControl.tsx:35, so a day with one try reads '1 attempts'. Three files, and the existing i18n test checks the new zh-CN key."
@@ -45027,7 +45023,8 @@
       "2026-12-11T08:43:59Z",
       "2026-12-11T08:43:59Z",
       "2026-12-11T08:44:51Z",
-      "2026-12-11T09:03:22Z"
+      "2026-12-11T09:03:22Z",
+      "2026-12-11T09:56:01Z"
     ],
     "decided": [
       {
