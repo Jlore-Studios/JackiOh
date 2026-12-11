@@ -21296,7 +21296,7 @@
       "provider": "claude-8",
       "queued_at": "2026-12-11T15:28:43Z",
       "round_tier": "strong",
-      "run_id": "pending:d67baa4c-1797020523",
+      "run_id": "48868185736",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
