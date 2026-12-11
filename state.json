@@ -18009,13 +18009,6 @@
     "6466": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48728860054",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-11T06:45:37Z",
-        "until": "2026-12-11T07:15:37Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T06:45:29Z",
         "difficulty": "hard",
@@ -18024,6 +18017,20 @@
         "why": "Rule 4 (a migration): the change adds crates/server/migrations/0112, the first to create an extension (pg_trgm) and a GIN index, and rewrites the search SQL in pg.rs"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6455,
+          6410
+        ],
+        "building": [],
+        "ends": "2026-12-11T08:50:02Z",
+        "paths": [
+          "crates/server/src/db/pg.rs",
+          "crates/server/tests/store/contract.rs",
+          "crates/server/README.md"
+        ],
+        "since": "2026-12-11T06:50:02Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T06:40:25Z",
