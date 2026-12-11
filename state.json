@@ -22145,7 +22145,11 @@
       "issue": 6533,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "claude-8",
+      "merge_owner_gave_up": {
+        "at": "2026-12-11T23:03:42Z",
+        "provider": "claude-8",
+        "sha": "72ecfc8c87808395992fccbe6cfe1eabf007400c"
+      },
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-11T21:31:10Z",
