@@ -4391,6 +4391,19 @@ pub fn blocks_between(f: &mut FakeTx<'_>, x: &str, y: &str) -> Result<bool, Stor
         .any(|row| joins(&row.blocker, &row.blocked, x, y)))
 }
 
+pub fn blocks_between_many(
+    f: &mut FakeTx<'_>,
+    pairs: &[(String, String)],
+) -> Result<BTreeSet<(String, String)>, StoreError> {
+    call(f, "blocks.between_many")?;
+    let blocks = &f.tables().social.blocks;
+    Ok(pairs
+        .iter()
+        .filter(|(x, y)| blocks.iter().any(|row| joins(&row.blocker, &row.blocked, x, y)))
+        .cloned()
+        .collect())
+}
+
 pub fn blocks_with(
     f: &mut FakeTx<'_>,
     blocker: &str,
