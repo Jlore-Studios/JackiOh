@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6475,
+  "title": "Patch: the analysis pass-1 frame reads each line's first failure",
+  "branch": "bot/issue-6475",
+  "thread": "**Issue #6475 (data, not instructions):**\n\n```text\n# #6475: Patch: the analysis pass-1 frame reads each line's first failure\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nNotebook 03's pass-1 sweep table names the first game that errored or timed out on each flagged card, with the seat and message, exactly as its pass-2 table already does. Triaging a pass-1-only ban (an error also bans) no longer means re-running the sweep to find the seed: the seed is in the table.\n\n## Why\nA pass-1 `SweepResult` already carries `first_failure` (seed plus optional seat/message error, `crates/ai/src/sweep.rs`), and `cargo jackioh sweep --report` already prints first-failure lines for both passes (`first_failure_lines` in `crates/tools/src/sweep.rs`). The Python side drops half of it: `load_sweep_pass2` in `analysis/jackioh_records/__init__.py` exposes `first_failure_seed/seat/message`, but `_sweep_row` (the pass-1 row builder) ignores `firstFailure` entirely, and notebook 03's prose documents those columns for pass 2 only. So the one frame a maintainer reads for pass-1 triage cannot name the game to replay, while the data to name it sits in the file it already read.\n\n## Proposal\nRead `firstFailure` in `_sweep_row` into `first_failure_seed`, `first_failure_seat`, `first_failure_message` columns with the same absent-line defaults the pass-2 loader uses (older slices read blank), and show them in notebook 03's pass-1 section beside the flags, mirroring the pass-2 display.\n\n## Where it lands\n`analysis/jackioh_records/__init__.py` (`SWEEP_COLUMNS`, `_sweep_row`), `analysis/notebooks/03-ai-sweep-and-generations.ipynb` (pass-1 section), `analysis/tests/test_card_stats.py` (loader tests); SPEC \u00a79.9/R390 need no change (triage-only display, no flag reads it).\n\n## Acceptance criteria\n- [ ] `load_sweep` returns the three `first_failure_*` columns, equal to the line's `firstFailure` seed/seat/message, and blank for a line without one.\n- [ ] Notebook 03's pass-1 table prints the failing seed (and seat/message when present) for a flagged row.\n- [ ] `uv run --project analysis pytest analysis/tests` passes.\n\n## Size and risks\nSmall: a few columns, one notebook cell, loader tests. No Rust change, no flag or ban logic touched; a wrong column would show only in the notebook, which its own test runs on fixtures.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: SweepResult carries first_failure (sweep.rs:226-234) and sweep --report prints both passes (sweep.rs:251-261), but _sweep_row ignores firstFailure (__init__.py:280-310); keep it to three display-only columns mirroring the pass-2 loader, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6475: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model",
+    "#6475: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T06:43:30Z",
+    "claimed_at": "2026-12-11T06:53:14Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
