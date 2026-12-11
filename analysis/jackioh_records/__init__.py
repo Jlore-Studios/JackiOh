@@ -485,6 +485,15 @@ def _pass2_failure(failure) -> tuple[str, str, str]:
     return (failure["seed"], error.get("seat", ""), error.get("message", ""))
 
 
+def _suspect_first_error(error) -> tuple[str, str]:
+    """A suspect entry's `firstError` as (seat, message), each "" when it has none (an older slice, or a game that only timed out)."""
+    if error is None:
+        return ("", "")
+    if not isinstance(error, dict):
+        raise ValueError("firstError is not an object")
+    return (error.get("seat", ""), error.get("message", ""))
+
+
 def _pass2_mean(totals: dict) -> float:
     return totals["eval_delta_sum"] / max(totals["eval_delta_count"], 1)
 
@@ -633,6 +642,8 @@ SUSPECT_COLUMNS = {
     "seed": "str",
     "errors": "int64",
     "timeouts": "int64",
+    "first_error_seat": "str",
+    "first_error_message": "str",
 }
 
 
@@ -648,6 +659,7 @@ def _suspect_row(forced: str, tier: str, face: str, suspect: dict) -> dict:
         value = suspect[name]
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise ValueError(f"{name} is not a non-negative whole number (got {value!r})")
+    seat, message = _suspect_first_error(suspect.get("firstError"))
     return {
         "forced": forced,
         "tier": tier,
@@ -656,6 +668,8 @@ def _suspect_row(forced: str, tier: str, face: str, suspect: dict) -> dict:
         "seed": suspect["seed"],
         "errors": suspect["errors"],
         "timeouts": suspect["timeouts"],
+        "first_error_seat": seat,
+        "first_error_message": message,
     }
 
 
@@ -668,10 +682,13 @@ def load_sweep_suspects(paths: str | Path | Iterable[str | Path]) -> pd.DataFram
     Columns: forced (the card whose line names the suspect), tier, face (the forced card's face in that
     line, `base` or `radiant`, `base` for a line with none, as in `load_sweep_pass2`; the filler counts as
     its ordinary face since only the forced card is ever dealt Radiant), suspect (the at-risk filler card),
-    seed (the game it was dealt in), errors and timeouts (that game's counts). Pass-1 lines are skipped,
+    seed (the game it was dealt in), errors and timeouts (that game's counts), first_error_seat and
+    first_error_message (that game's first error, "" for an older slice or a game that only timed out; to
+    tell whether suspects share one failure, and read by no flag or status, as error text may vary, R5679005). Pass-1 lines are skipped,
     so the files of a whole sweep may be named together; a line with no `suspects` key reads as no
     suspects, as an older slice. A blank line is skipped; a line that is neither a pass-1 nor a pass-2
-    line, or a suspect entry that is not an object or names no suspect card, seed or counts, raises a
+    line, or a suspect entry that is not an object, names no suspect card, seed or counts, or has a
+    `firstError` that is not an object, raises a
     ValueError naming its file and line. No input line at all is the empty table with its columns.
     """
     if isinstance(paths, (str, Path)):
