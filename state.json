@@ -17917,6 +17917,13 @@
     "6468": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T06:21:56Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Python-only change in analysis/ (two games-frame columns, one validation branch, tests); none of the rule's lines holds: no engine, AI, cross-crate, migration, or ~40-file change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
