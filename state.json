@@ -40854,7 +40854,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6441": {
+        "at": "2026-12-11T00:36:27Z",
+        "why": "Both scrubbers clear the same fields today with no equivalence test (crates/ai/src/observe.rs:253 vs :290), so the test guards the recurring leak class the comments record."
+      }
+    },
     "auto_approved": [
       "2026-12-10T01:24:13Z",
       "2026-12-10T01:24:13Z",
