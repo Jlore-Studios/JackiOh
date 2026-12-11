@@ -373,6 +373,68 @@ fn borrowed_entry_points_match_owned_inputs_for_legal_and_every_l1_l6_result() {
     }
 }
 
+/// SPEC §9.4 loadout rule L3's three deckability arms (Token, rule-made, unshipped set) stay
+/// pinned to `catalog::deckable` (R1420, R1857001, R5497000): every registered card trips L3 iff
+/// `deckable` refuses it. Each probe deck holds 25 distinct cards (L2) under `validate_deck_in`
+/// (Best-of-1 scope: skips L1/L4), with empty bans and one owned copy of every decked id, so only
+/// the three deckability arms can fire per target; unknown ids stay L6's job and are not iterated.
+/// Both sides read the same `set_is_open`, so testkit preview sets behave identically on each side.
+#[test]
+fn l3_matches_deckable_for_every_registered_card() {
+    jackioh_cards::register_all();
+    let cards = jackioh_engine::catalog::registered_catalog().clone();
+    let version = jackioh_engine::catalog::catalog_version();
+    let deckable: Vec<CardId> = cards
+        .values()
+        .filter(|def| jackioh_engine::catalog::deckable(def))
+        .map(|def| def.id.clone())
+        .collect();
+    assert!(
+        deckable.len() >= DECK_SIZE as usize,
+        "fixture error: need at least {DECK_SIZE} deckable cards to fill a probe deck, found {}",
+        deckable.len()
+    );
+    let collection: jackioh_engine::validator::Collection = cards.keys().map(|id| (id.clone(), 1)).collect();
+    let banned: Vec<CardId> = Vec::new();
+    for def in cards.values() {
+        let mut probe: Vec<CardId> = vec![def.id.clone()];
+        probe.extend(
+            deckable
+                .iter()
+                .filter(|id| id.as_str() != def.id.as_str())
+                .take(DECK_SIZE as usize - 1)
+                .cloned(),
+        );
+        assert_eq!(
+            probe.len(),
+            DECK_SIZE as usize,
+            "fixture error: probe deck for {} is short",
+            def.id
+        );
+        let result = validate_deck_in(
+            &LoadoutDeck {
+                name: None,
+                cards: probe,
+            },
+            version,
+            &cards,
+            &banned,
+            &collection,
+        );
+        let l3 = result
+            .errors
+            .iter()
+            .any(|error| error.rule == LoadoutRule::L3 && error.card_id.as_deref() == Some(def.id.as_str()));
+        assert_eq!(
+            l3,
+            !jackioh_engine::catalog::deckable(def),
+            "L3 and deckable() disagree on \"{}\" ({})",
+            def.name,
+            def.id
+        );
+    }
+}
+
 // properties over random loadouts (BUILD §"Property: random loadouts")
 
 fn required() -> Vec<CardId> {
