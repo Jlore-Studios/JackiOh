@@ -15402,10 +15402,12 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2026-12-11T06:26:15Z",
+        "at": "2026-12-11T11:01:34Z",
         "built_by": "claude-8",
         "by": "`claude` (strong)",
-        "sha": "b9c561108550d7a303fd730cdc959492fc4c6cbf"
+        "carried_from": "b9c561108550d7a303fd730cdc959492fc4c6cbf",
+        "resolved_by": "`claude` (strong)",
+        "sha": "3ee4d62391842e26b0cc8510b0d0f140e7502995"
       },
       "died": 0,
       "difficulty": "hard",
