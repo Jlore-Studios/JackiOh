@@ -22818,6 +22818,8 @@
       }
     },
     "6558": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T12:45:28Z",
@@ -22831,8 +22833,11 @@
         "trail": "- Verification re-run is in flight; I will report once its result arrives.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a rules test pins the deck-cast per-action cap\"} -->\n- # Patch: a rules test pins the deck-cast per-action cap\n- ## What changed and why\n- Pass 1 built the full test-only guard for `DECK_CAST_ACTION_CAP` and it was correct in design, but it did not compile: the new test's first assertion called `matches!` with only a pattern and no scrutinee (`GameEvent::CardPlayed { def_id, .. } if def_id == DECK_LOOP`), which broke `cargo clippy --w\u2026\n- The change on the branch as a whole (passes 1+2): a self-replenishing `e8-loop`/`DECK_LOOP` fixture (exile-gated like Animosity, Cry shuffles one copy of itself back into its owner's library, no damage or targets) plus `r3558007_a_deck_cast_loop_stops_at_the_cap`, which asserts zero loop casts afte\u2026\n- ## How it was tested\n- - `cargo test -p jackioh-engine --features testkit --test 'rules' r3558007`: 4 passed, including the new test.\n- - Full `cargo test -p jackioh-engine --features testkit --test 'rules*'`: all binaries green (942 passed in the final binary, 0 failed).\n- - Bound sensitivity: with the `>= DECK_CAST_ACTION_CAP` guard at `deck_cast.rs:47` temporarily lifted, the new test fails as required (333 casts vs 60, stopped only by a global loop guard); guard restored afterwards and the file verified byte-identical (`git diff` shows no change to it), then the `\u2026\n- - `cargo fmt --check`: clean.\n- - `cargo clippy --workspace --all-targets -- -D warnings` (the exact gate that failed): clean.\n- - `cargo jackioh spec check`: ok (3238 rulings, 7561 proofs).\n- - `git status`: only the one-line test fix modified; no extra worktrees, no other files touched.\n- ## Decisions\n- - Fixed the typo in place rather than restructuring the assertion: the surrounding `collect_events!` usage was already valid, so only the single `matches!` call needed the scrutinee. No alternative was rejected beyond this; everything else follows pass 1's plan (exile gate, exact-equality count, ex\u2026\n- ## Findings disposition\n- - **blocking / checks turned red (workspace clippy `matches!` error): holds.** It was a genuine compile error in the new test \u2014 the `matches!` invocation was missing its `event,` first argument. Fixed with a one-line edit; the failing gate now passes. No check was weakened or skipped.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6536 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6536/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6536,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T14:55:32Z",
         "from_run": "48785375590",
         "gates": [
           {
@@ -22949,7 +22954,14 @@
         "source": "build",
         "until": "2026-12-11T15:20:17Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-11T14:50:17Z",
+      "run_id": "pending:b61d6232-1797000874",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T14:55:32Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -22963,9 +22975,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T14:54:19Z",
+    "at": "2026-12-11T14:55:32Z",
     "url": "",
-    "what": "review #6557 on claude-4"
+    "what": "review #6558 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-11T14:16:01Z",
