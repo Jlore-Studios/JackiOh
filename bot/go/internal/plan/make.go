@@ -103,6 +103,7 @@ func Make(ctx *hctx.Context, force bool /* = False */, item *int /* = None */, m
 	}
 	if mode == "suggest" || mode == "auto" {
 		if planned := SuggestionPlan(ctx, lanes, mode == "suggest", quiet, Queued(q)); planned != nil {
+			planned.Set("housekeeping", pyjson.ListOf(notes))
 			planned.Set("skipped", pyjson.ListOf(skipped))
 			return taken(planned)
 		}
