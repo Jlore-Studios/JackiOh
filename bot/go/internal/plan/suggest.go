@@ -51,12 +51,9 @@ func SuggestionsDue(ctx *hctx.Context, state *pyjson.Object, force bool /* = Fal
 		return 0 // a survey claimed before #4026 holds every area while it runs
 	}
 	idle := clock.ParseISOValue(suggest.Get("idle_since"))
-	// With no wait (`idle_minutes` 0) the spare lanes alone make a survey due: the caller asks only once
-	// nothing queued can start on them, and the clock, which any startable item anywhere stops, would hold a
-	// survey back while other lanes stand spare.
-	stood := cfg.SuggestionsIdleMinutes <= 0 ||
-		(!idle.IsZero() && ctx.Now().Sub(idle) >= time.Duration(cfg.SuggestionsIdleMinutes)*time.Minute)
-	due := force || suggest.Truthy("requested") || (spare >= cfg.SuggestionsSpareLanes && stood)
+	due := force || suggest.Truthy("requested") ||
+		(spare >= cfg.SuggestionsSpareLanes && !idle.IsZero() &&
+			ctx.Now().Sub(idle) >= time.Duration(cfg.SuggestionsIdleMinutes)*time.Minute)
 	if !due {
 		return 0
 	}
@@ -69,7 +66,8 @@ func SuggestionsDue(ctx *hctx.Context, state *pyjson.Object, force bool /* = Fal
 // NoteIdle keeps the clock a survey waits on (#797): `suggest.idle_since` is when the excess compute last
 // reached `suggestions.spare_lanes`, the queue holding nothing a free lane could start (`Peek.idle`, #3659),
 // and goes when it drops under that again. The sweep calls this every tick, writing only when it changes; a
-// survey claimed restarts it.
+// survey claimed restarts it. Under the status loop the tick decides it once the loop has started all it can
+// (`SpareNow`): a run starting on one lane no longer stops the clock of the lanes left spare beside it.
 func NoteIdle(ctx *hctx.Context, idle bool) {
 	if !ctx.Cfg.SuggestionsEnabled {
 		return

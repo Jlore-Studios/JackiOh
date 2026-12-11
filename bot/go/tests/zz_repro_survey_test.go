@@ -2,30 +2,31 @@ package tests
 
 import (
 	"testing"
+	"time"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/fakes"
-	"github.com/Jlore-Studios/JackiOh/bot/go/internal/plan"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/sweep"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 )
 
-// Repro: one item can start, the rest of the lanes stand spare, and the idle clock is empty (the sweep
-// cleared it because something could start). After that item is claimed, does a survey follow?
-func TestRepro_ASurveyFollowsWorkOnTheOtherLanes(t *testing.T) {
-	ctx := spareNight(20, 6)
-	ctx.GH.(*fakes.FakeGitHub).AddIssue(7, fakes.Issue{Labels: []string{config.LabelBuild}})
-	look := plan.Peek_(ctx, false, nil, "auto")
-	t.Logf("peek: work=%v idle=%v spare=%d reason=%s", look.Work, look.Idle, look.Spare, look.Reason)
-	first := surveyClaim(ctx, "101")
-	t.Logf("first: %v #%v on %v", first.Get("action"), first.Get("number"), first.Get("provider"))
-	second := surveyClaim(ctx, "102")
-	t.Logf("second: %v on %v (%v)", second.Get("action"), second.Get("provider"), second.Get("reason"))
-	assertEqual(t, second.Get("action"), "suggest")
-}
-
-// Repro: nothing queued, lanes spare, clock empty: is the first sweep's peek already work?
-func TestRepro_TheFirstIdleTickIsWork(t *testing.T) {
-	ctx := spareNight(20, 6)
-	look := plan.Peek_(ctx, false, nil, "auto")
-	t.Logf("peek: work=%v idle=%v spare=%d reason=%s", look.Work, look.Idle, look.Spare, look.Reason)
-	assertTrue(t, look.Work, "the first idle tick is work")
+// Tonight's 23:20Z and 02:48Z: one tick sees the lanes spare and starts the clock; the next has a build
+// to start. With lanes still spare beside that build, a survey starts on them in that tick.
+func TestRepro_WorkOnOneLaneLeavesTheOthersSurveying(t *testing.T) {
+	h := newFlowHarness(t, flowHarnessOpts{Overrides: pyjson.New("controller", true), Env: crossAll})
+	cfg := *h.cfg
+	cfg.ControllerLoop, cfg.RunID = true, "777"
+	ctx := testsupport.MakeCtx(h.gh, testsupport.Ctx{At: testsupport.Night, Cfg: &cfg})
+	controllerListing(h.gh)
+	first := sweep.NightRun(ctx, time.Time{})
+	t.Logf("tick 1: %q idle_since=%v", first, ctx.Store.Load().Obj("suggest").Get("idle_since"))
+	assertEqual(t, len(controllerStarted(first)), 0)
+	assertIsNotNone(t, ctx.Store.Load().Obj("suggest").Get("idle_since"))
+	h.gh.AddIssue(12, fakes.Issue{Title: "Make the rules v2", Labels: []string{config.LabelBuild}})
+	testsupport.ClockOf(ctx).At = testsupport.Night.Add(10 * time.Minute)
+	second := controllerStarted(sweep.NightRun(ctx, time.Time{}))
+	t.Logf("tick 2: %q", second)
+	assertTrue(t, controllerAny(second, "started build #12"), "the build starts")
+	assertTrue(t, controllerAny(second, "started suggest"), "a survey starts beside it")
 }
