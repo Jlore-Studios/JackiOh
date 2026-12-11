@@ -19712,7 +19712,8 @@
     "6500": {
       "owner": "muse-2",
       "owner_since": "2026-12-11T08:44:47Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6501": {
       "action": "review",
@@ -44737,13 +44738,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-02T04:59:09Z",
-        "number": 5659,
-        "title": "Patch: answering a friend request or daily challenge anywhere in the tab takes its toast away, as the sender's take-back already does",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-02T04:59:16Z",
         "number": 5660,
         "title": "Patch: leaving a board also cuts a Unit's attack pick-up line and the crowd's roar it started, so neither plays over the menus or holds the next practice game's AI",
@@ -46166,6 +46160,13 @@
         "at": "2026-12-11T08:44:52Z",
         "number": 6499,
         "title": "Patch: check-fixtures refuses the two rule-made ids",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T09:03:24Z",
+        "number": 6500,
+        "title": "Patch: a per-PR smoke test runs the trace subcommand",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
