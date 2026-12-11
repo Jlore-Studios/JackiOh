@@ -214,9 +214,12 @@ export function createSoundDirector(
     return cues;
   }
 
-  function send(cue: SoundCue, delayMs: number): void {
-    if (cue.kind === "sfx") sink.playSfx(cue.id, cue.params, delayMs);
-    else if (cue.kind === "effect") sink.playEffect(cue.defId, cue.hook, delayMs);
+  /** `bed`: a set-piece bed's step, whose repeats of one id are guarded when each sounds. */
+  function send(cue: SoundCue, delayMs: number, bed = false): void {
+    if (cue.kind === "sfx") {
+      if (bed) sink.playSfx(cue.id, cue.params, delayMs, { guardWhenSounding: true });
+      else sink.playSfx(cue.id, cue.params, delayMs);
+    } else if (cue.kind === "effect") sink.playEffect(cue.defId, cue.hook, delayMs);
     else sink.playVoice(cue.defId, cue.line, delayMs, cue.priority);
   }
 
@@ -313,7 +316,7 @@ export function createSoundDirector(
       const at = owed.findIndex((item) => item.event === first);
       if (at > 0) flush(owed.splice(0, at));
       // R2800000: a set piece's bed, laid across its hold.
-      for (const cue of setPieceBed(entry)) send(cue, cue.delayMs);
+      for (const cue of setPieceBed(entry)) send(cue, cue.delayMs, true);
       // R3389000: a signature's bed, laid across the entry its card makes its entrance in.
       for (const cue of signatureBed(entry)) send(cue, cue.delayMs);
       // R3334000–R3334003: the Starship's own sounds, each at its beat of what the board draws.
