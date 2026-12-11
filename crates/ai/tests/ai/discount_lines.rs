@@ -535,3 +535,73 @@ mod a_mineral_launcher_is_kept_for_its_use_r6340000 {
         assert!(uses, "{keys:?}");
     }
 }
+
+/// R6402000: the beam keeps a resource Miner's line (S++ #15, #17, #18) until its use and the Resource it
+/// brings are tried, as R5679001's does for #13 and #16.
+mod a_resource_miner_is_kept_for_its_use_r6402000 {
+    use super::*;
+
+    const STRIP_MK4: &str = "stinkyscapeplusplus-015";
+    const ICE_MK4: &str = "stinkyscapeplusplus-017";
+    const ICE_MK5: &str = "stinkyscapeplusplus-018";
+
+    /// A one-line beam's lines at 4 crystals beside the Menace and the 4/4, and whether one plays `miner`
+    /// (on its Radiant face when `radiant`), then a Resource its use brought.
+    fn plays_on_from(miner: &str, radiant: bool) -> (bool, Vec<Vec<String>>) {
+        register_cards();
+        let s = scenario(json!({
+            "seed": "r6402000", "active": AI, "turn": 9,
+            "p1": { "hand": [{ "def": miner, "radiant": radiant }, MENACE, VANILLA], "mana": 4, "library": DECK },
+            "p2": { "hand": ["core-011"], "library": DECK, "units": [VANILLA] },
+        }));
+        let state = s.state();
+        let played = s.card(miner).id.clone();
+        let held = ids(&state.players[AI].hand);
+        let narrow = SearchBudget {
+            beam_width: 1,
+            ..AI_BUDGET
+        };
+        let lines = beam_search(
+            state,
+            AI,
+            &create_node_counter(AI_BUDGET.nodes, None),
+            narrow,
+            Prices::NONE,
+        );
+        let uses_its_gain = lines.iter().any(|line| {
+            matches!(line.actions.first(), Some(ActionBody::Play { instance_id, .. }) if *instance_id == played)
+                && line.actions.iter().skip(1).any(
+                    |action| matches!(action, ActionBody::Play { instance_id, .. } if !held.contains(instance_id)),
+                )
+        });
+        let keys = lines
+            .iter()
+            .map(|line| line.actions.iter().map(action_key).collect::<Vec<_>>())
+            .collect();
+        (uses_its_gain, keys)
+    }
+
+    #[test]
+    fn r6402000_a_beam_one_line_wide_plays_a_resource_a_strip_miner_mk4_gained() {
+        let (uses_its_gain, keys) = plays_on_from(STRIP_MK4, false);
+        assert!(uses_its_gain, "{keys:?}");
+    }
+
+    #[test]
+    fn r6402000_a_beam_one_line_wide_plays_a_resource_an_ice_miner_mk4_gained() {
+        let (uses_its_gain, keys) = plays_on_from(ICE_MK4, false);
+        assert!(uses_its_gain, "{keys:?}");
+    }
+
+    #[test]
+    fn r6402000_a_beam_one_line_wide_plays_a_resource_an_ice_miner_mk5_gained() {
+        let (uses_its_gain, keys) = plays_on_from(ICE_MK5, false);
+        assert!(uses_its_gain, "{keys:?}");
+    }
+
+    #[test]
+    fn r6402000_a_beam_one_line_wide_plays_a_resource_a_radiant_ice_miner_mk5_gained() {
+        let (uses_its_gain, keys) = plays_on_from(ICE_MK5, true);
+        assert!(uses_its_gain, "{keys:?}");
+    }
+}

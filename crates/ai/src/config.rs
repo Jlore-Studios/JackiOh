@@ -183,8 +183,8 @@ pub struct AiSearch {
     /// listed, so shipped decks search as before (#4595).
     /// Test-pinned: Spells.
     pub discount_def_ids: &'static [&'static str],
-    /// R5679001, R6340000: cards worth their Activate's use the turn they land (S++ #5 Mineral Launcher,
-    /// #13, #14, #16 Miners): a line that played one is kept as a `discount_def_ids` card's is, its own
+    /// R5679001, R6340000, R6402000: cards worth their Activate's use the turn they land (S++ #5 Mineral
+    /// Launcher, #13 to #18 Miners): a line that played one is kept as a `discount_def_ids` card's is, its own
     /// prompts' answers too.
     /// Test-pinned: an Activate on each face.
     pub activation_line_def_ids: &'static [&'static str],
@@ -330,11 +330,17 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     discount_def_ids: &["infiniteassault-072", "felinorsvshumans-034"],
     // R5679001, R6340000: unscreened, as R5224002's listing; discount_lines.rs's r5679001_ and r6340000_ tests
     // settle it.
+    // R6402000 (#15, #17, #18): 400 games on improve-dev, 201-199, edge +0.005 (-0.005 to +0.015), 1 decided
+    // (1–0), 8 diverged vs control ae2c03fb2: inconclusive (R4319000); discount_lines.rs's r6402000_ tests
+    // settle it.
     activation_line_def_ids: &[
         "stinkyscapeplusplus-005",
         "stinkyscapeplusplus-013",
         "stinkyscapeplusplus-014",
+        "stinkyscapeplusplus-015",
         "stinkyscapeplusplus-016",
+        "stinkyscapeplusplus-017",
+        "stinkyscapeplusplus-018",
     ],
     launch_death_def_ids: &["stinkyscapeplusplus-037", "stinkyscapeplusplus-038"],
     // R5419001: unscreened: only a listed card's line that answers its own prompts changes.
