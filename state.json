@@ -21307,9 +21307,11 @@
         "by": "`claude` (strong)",
         "sha": "d705d662e2fc4d0d14e4d9f1929330e507555810"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T11:13:59Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T11:59:40Z",
         "family": "claude",
@@ -21319,6 +21321,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -nE '; (9|5|6)\\\\]' crates/run/src/lib.rs crates/run/src/assault/day.rs crates/run/src/assault/mod.rs; sed -n 365,395p crates/run/src/config.rs; grep -n\u2026\n- Bash: {\"command\": \"sed -n 8,13p crates/run/src/assault/day.rs; grep -n 'ASSAULT_UPGRADES' crates/run/src/assault/day.rs | head -3\\nsed -i 's/pub slot_ladder: Vec<\\\\[usize; 6\\\\]>/pub slot_ladder: Vec<[usize\u2026\n- said: Duplicate doc line remains above; fix, then import in day.rs.\n- Bash: {\"command\": \"sed -n 370,373p crates/run/src/config.rs\"}\n- Bash: {\"command\": \"sed -i '372d' crates/run/src/config.rs\\nsed -i '12s/ASSAULT_SEED_PREFIX, ASSAULT_START_SLOTS, ASSAULT_UPGRADES,/ASSAULT_RARITIES, ASSAULT_SEED_PREFIX, ASSAULT_START_SLOTS, ASSAULT_UPGRAD\u2026\n- Bash: {\"command\": \"sleep 100; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-6498/99e0f6a3-fce5-47d7-9e48-518c34636421/tasks/bfyn6m2zs.output\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-6498/99e0f6a3-fce5-47d7-9e48-518c34636421/tasks/bfyn6m2zs.output. To wait for a condition, u\u2026\n- Monitor: {\"command\": \"until grep -qE 'test result|error' /tmp/claude-1001/-home-runner-work--temp-work-item-6498/99e0f6a3-fce5-47d7-9e48-518c34636421/tasks/bfyn6m2zs.output; do sleep 5; done; tail -20 /tmp/cl\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-6498/99e0f6a3-fce5-47d7-9e48-518c34636421/tasks/bfyn6m2zs.output; timeout 110 bash -c \\\"until grep -qE 'test result: .*\\\\n?|error\\\\[|\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6498/99e0f6a3-fce5-47d7-9e48-518c34636421/tasks/bfyn6m2zs.output | head -30; grep -n 'ts' crates/run/Cargo.toml | head\"}\n- said: Tests pass and the generated types are unchanged. Now clippy.\n- Bash: {\"command\": \"cargo clippy -p jackioh-run --all-targets -- -D warnings 2>&1 | tail -5; cargo fmt --check && echo fmt ok; git status --porcelain -- apps/web/src/wire\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dungeon run's slot ladder, the Assault's upgrade stacks and its rarity buckets take their sizes from the config tables they restate\"} --> The dungeon run and Assault code now read array sizes from the config tables instead of typing 9, 5 and 6 by ha\u2026"
       },
+      "interruptions": 0,
       "issue": 6498,
       "kind": "review",
       "live": "reviewing",
