@@ -25706,9 +25706,11 @@
         "by": "`muse` (medium)",
         "sha": "f561b0cd5bf949832f758e1a1188a5a55950b1fb"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T19:44:07Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T20:06:09Z",
         "family": "muse",
@@ -25718,6 +25720,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: arrow keys wait for the replay's first step, and Pause drops a step still loading\"} -->\n- What changed and why: `apps/web/src/replay/ReplayPlayer.tsx` now ignores ArrowLeft/ArrowRight (with or without Shift) while no step is on the board (`at === null`), returning before `preventDefault` so the event stays with the browser. This keeps a Shift+Left during loading from bumping `wanted` an\u2026\n- How tested: `pnpm --dir apps/web test src/replay/ReplayPlayer.test.tsx` gives 31 passed (28 existing unchanged plus 3 new #6598 tests: held-opening Shift+Left lands on `Step 1 of N` with the key event un-canceled; held loading ArrowRight and Shift+ArrowRight each land on the last step with the mock\u2026\n- Decisions not settled by the issue: the gated-page test helper wraps `fakeReplaySource(...).page` per test instead of changing the shared `test/replay.ts` fixture, rejected because every replay suite shares that helper. The `gif/export` mock is copied file-wide from `opening.test.tsx` with `mockRes\u2026\n- Watch twice: the key guard reads the render's `at` via the reassigned `keys.current` closure, so it is always current; and scrubber pointer-down now also routes through the pause bump, which only drops a fetch a newer scrub move immediately supersedes.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6598 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6598/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6598,
       "kind": "review",
       "live": "reviewing",
