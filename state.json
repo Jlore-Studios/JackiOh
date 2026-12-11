@@ -18558,6 +18558,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6485": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -43390,14 +43393,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-01T20:12:49Z",
-        "number": 5636,
-        "reason": "The removal half checks out: the six bools have one value each in AI_SEARCH and AI_REPLY (config.rs:298, :324, :339, :343, :347, :1452), they are read straight off the constants (decide.rs:314, :539, :750; search.rs:290, :394; simulate.rs:955; lethal.rs:294, :488; candidates.rs:436), and #5100 set the precedent for this cleanup; but the scan that bans every bool field in AiSearch and AiReply would",
-        "title": "Patch: the AI's six one-value switches settle at on, as #5027's three did, and a scan keeps a new one out of AI_SEARCH and AI_REPLY",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-01T20:30:16Z",
         "number": 5638,
         "title": "Patch: opening a daily game's board clears the \"accepted your daily challenge\" notice of the challenge that started it, as it clears that game's move and end notices",
@@ -44821,6 +44816,13 @@
         "at": "2026-12-11T07:07:30Z",
         "number": 6484,
         "title": "Patch: the site Worker's awake report and its wrong-method refusal carry the Worker's static security headers, and the refusal names the method it takes",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T07:07:38Z",
+        "number": 6485,
+        "title": "Patch: the shared logic reads its hour from its config instead of declaring its own, and a scan fails a module that redeclares a config constant",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
