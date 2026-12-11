@@ -18398,12 +18398,17 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6407
+          6407,
+          6475
         ],
-        "building": [],
+        "building": [
+          6475
+        ],
         "ends": "2026-12-11T09:37:46Z",
         "paths": [
-          "analysis/jackioh_records/__init__.py"
+          "analysis/jackioh_records/__init__.py",
+          "analysis/notebooks/03-ai-sweep-and-generations.ipynb",
+          "analysis/tests/test_card_stats.py"
         ],
         "since": "2026-12-11T07:37:46Z"
       },
