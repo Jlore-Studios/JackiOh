@@ -20146,6 +20146,9 @@
         "sha": "dbb6669026cd01b305747cc4a6242019e1c8457f",
         "tiers": {}
       }
+    },
+    "6516": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -45020,13 +45023,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-02T04:59:16Z",
-        "number": 5660,
-        "title": "Patch: leaving a board also cuts a Unit's attack pick-up line and the crowd's roar it started, so neither plays over the menus or holds the next practice game's AI",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-02T06:04:37Z",
         "number": 5665,
         "reason": "The bug is real for three of the five: Joy!, Scandalous Top Hat and Adorable Infestation only grant keywords or +N/+N with a minimum of 1, yet declare no aim (felinors_vs_humans/c008_joy.rs:12, c021_scandalous_top_hat.rs:29, c055_adorable_infestation.rs:17), so target_aim reads them as harm (crates/engine/src/targeting.rs:186-188) and a Solarius Prime or Palantir cast lands them on the enemy; but",
@@ -46449,6 +46445,13 @@
         "at": "2026-12-11T09:03:24Z",
         "number": 6500,
         "title": "Patch: a per-PR smoke test runs the trace subcommand",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T09:56:03Z",
+        "number": 6516,
+        "title": "Patch: every clock that only shows a time redraws through one hook that pauses in a hidden tab, and a scan makes each timer that keeps running say why",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
