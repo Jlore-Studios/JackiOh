@@ -51390,7 +51390,8 @@
       "2026-12-11T16:21:08Z,48819455483,muse-1,muse-spark-1.3-contributor,review,6577,medium,approved,,7.4,0,0,0,,1,1,15,15,3,,none,,3,,,",
       "2026-12-11T16:29:34Z,48825229695,muse-4,muse-spark-1.3-contributor,plan,6568,medium,planned,,0.5,0,0,0,,1,1,15,15,48.3,,none,other,1,,,",
       "2026-12-11T16:29:17Z,48825017590,muse-1,muse-spark-1.3-contributor,plan,6567,medium,planned,,1.2,0,0,0,,1,1,15,15,48.1,,none,other,1,,,",
-      "2026-12-11T16:24:06Z,48824063310,muse-2,muse-spark-1.3-contributor,review,6580,medium,approved,,1,0,0,0,,1,1,15,15,1.7,,none,,1,,,"
+      "2026-12-11T16:24:06Z,48824063310,muse-2,muse-spark-1.3-contributor,review,6580,medium,approved,,1,0,0,0,,1,1,15,15,1.7,,none,,1,,,",
+      "2026-12-11T16:23:42Z,48816847969,claude-8,opus,revise,6547,hard,approved,,4.8,16,3191,294853,0.3616,39,40,,,2.5,claude-6,none,other,1,,,"
     ]
   },
   "version": 1
