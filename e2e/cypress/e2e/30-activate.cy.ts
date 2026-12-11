@@ -2,7 +2,7 @@
 // Read player 1's DOM only (CLAUDE.md rule 7). Both are once per turn; Thrive's third mode makes a
 // card in hand cheaper (R831009), and a Turtinator use Tributes another Unit (R683).
 
-import { seedFor } from "../../support/config.ts";
+import { constants, seedFor } from "../../support/config.ts";
 import {
   PROMPT,
   activateId,
@@ -21,8 +21,7 @@ import type { PlayerId } from "../../support/types.ts";
 
 const SEED = seedFor("30-activate-353");
 
-const HERO_HEALTH = 30;
-/** SPEC §8.6: #8 Mr. Vanilla's Attack. */
+/** SPEC §8.6: #8 Mr. Vanilla's Attack (starting health is the engine's, `constants.HERO_HEALTH`). */
 const VANILLA_ATTACK = 4;
 const THRIVE_MODES = ["heal", "draw", "reduce"] as const;
 const OPPONENT_HERO = "hero:p2";
@@ -99,7 +98,7 @@ describe("BUILD M9 30: Activate controls (R384, R510)", () => {
         cy.settled();
         cy.get(ts(cardId(vanilla))).should("not.exist");
         cy.get(ts(graveyardCountId("you"))).should("have.text", "1");
-        cy.get(ts(heroId("opponent"))).find(healthIs(HERO_HEALTH - VANILLA_ATTACK)).should("exist");
+        cy.get(ts(heroId("opponent"))).find(healthIs(constants.HERO_HEALTH - VANILLA_ATTACK)).should("exist");
 
         cy.get(ts(activateUsesId(turtinator))).should("have.text", "0");
         cy.get(control).should("have.attr", "data-legal", "false");
@@ -109,7 +108,7 @@ describe("BUILD M9 30: Activate controls (R384, R510)", () => {
         cy.get(PROMPT).should("not.exist");
         cy.get(ts(cardId(turtinator))).should("exist");
         cy.get(ts(graveyardCountId("you"))).should("have.text", "1");
-        cy.get(ts(heroId("opponent"))).find(healthIs(HERO_HEALTH - VANILLA_ATTACK)).should("exist");
+        cy.get(ts(heroId("opponent"))).find(healthIs(constants.HERO_HEALTH - VANILLA_ATTACK)).should("exist");
       });
     });
     cy.replayCheck("30-activate");

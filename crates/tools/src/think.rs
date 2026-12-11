@@ -108,9 +108,7 @@ fn inspect(
 ) -> Result<Inspection> {
     let at = at.unwrap_or(input.log.len());
     let (state, fold_errors) = fold_at(input, at)?;
-    let Some(seat) = seat.or_else(|| seat_to_act(&state)) else {
-        bail!("no seat owes an action at entry {at}; name one with --seat");
-    };
+    let seat = seat.or_else(|| seat_to_act(&state)).unwrap_or(state.active);
     let budget = if full_budget { AI_BUDGET } else { AI_GATE_BUDGET };
     let view = redact(&state, seat);
     let eval = evaluate(&view, seat, NextSwing::Enemy, &AI_EVAL);
@@ -139,7 +137,11 @@ fn inspect(
         hash: hash_state(&state),
         result: state.result,
         seat,
-        seat_to_act: seat_to_act(&state),
+        seat_to_act: if state.result.is_some() {
+            None
+        } else {
+            seat_to_act(&state)
+        },
         legal_count: legal_actions(&state, seat).len(),
         eval,
         board: PLAYER_IDS.map(|p| board(&view, p)),
@@ -306,10 +308,12 @@ mod tests {
         assert_eq!(first.reason, Some(DecisionReason::Search));
         let stats = first.stats.expect("a search has stats");
         assert!(stats.nodes > 0);
-        assert!(matches!(
+        assert_ne!(
             stats.stopped_by,
-            StoppedBy::Exhausted | StoppedBy::Budget | StoppedBy::Clock
-        ));
+            StoppedBy::Clock,
+            "think passes no clock (should_stop: None, wrap_up: None), so a Clock stop \
+             would mean the answer may differ from run to run"
+        );
         assert!(!first.line.is_empty());
         assert_eq!(first.line.len(), first.line_described.len());
         assert_eq!(first.action.as_ref(), first.line.first());
@@ -389,6 +393,13 @@ mod tests {
         assert_eq!(whole.hash, "ceea0935");
         assert!(whole.result.is_some());
         assert_eq!(whole.reason, None);
+        assert_eq!(whole.seat_to_act, None);
+        assert!(render(&whole).contains("seatToAct none"));
+        assert!(
+            serde_json::to_string(&whole)
+                .unwrap()
+                .contains("\"seatToAct\":null")
+        );
         assert!(render(&whole).contains("decision none"));
 
         let error = inspect(&input, Some(input.log.len() + 1), None, false).unwrap_err();

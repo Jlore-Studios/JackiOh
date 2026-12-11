@@ -163,6 +163,7 @@
       "name": "cargo tests",
       "run": "cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"",
       "timeout_minutes": 15,
+      "rest_minutes": 3,
       "machine": false,
       "scope": "rust"
     },
