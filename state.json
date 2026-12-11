@@ -22640,6 +22640,8 @@
       "taken_asks": []
     },
     "6633": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T22:16:44Z",
@@ -22653,8 +22655,11 @@
         "trail": "- Bash: {\"command\": \"head -c 1500 .bot-notes.md | head -30; grep -n \\\"early_returns_for_shipped_sets\\\\|SHIPPED_SETS\\\\|slips past\\\" crates/tools/tests/acceptance.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6617/crates/tools/tests/acceptance.rs\", \"offset\": 4145, \"limit\": 150}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6617/crates/tools/tests/acceptance.rs\", \"offset\": 24, \"limit\": 12}\n- Bash: {\"command\": \"cat > /tmp/new_fn.rs <<'EOF'\\n/// The 1-based lines of `text` where a `#[test]` guards with `if !set_ships(\\u2026)` naming a set\\n/// `SHIPPED_SETS` lists and the guard leaves the test v\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6617/c2aacdfb-12e3-4243-baa2-3a0d9f1f82ca/tasks/bbwu2hf8m.output | tail -30\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6617/c2aacdfb-12e3-4243-baa2-3a0d9f1f82ca/tasks/bbwu2hf8m.output tail -30. To wait for a conditi\u2026\n- Monitor: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6617/c2aacdfb-12e3-4243-baa2-3a0d9f1f82ca/tasks/bbwu2hf8m.output; do sleep 5; done; tail -30 /tmp\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|^error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6617/c2aacdfb-12e3-4243-baa2-3a0d9f1f82ca/tasks/bbwu2hf8m.output; do sleep 5; done; tail -30 /tm\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo FMT_OK; timeout 550 cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -15; git status --short\", \"timeout\": 580000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the shipped-set skip scan also fails the negated-guard shape\"} --> The shipped-set scan in `crates/tools/tests/acceptance.rs` now also fails a `#[test]` that an `if !set_ships(<shipped set>)` guard switches off. Only that file changed. **What changed** \u2026"
       },
       "issue": 6617,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T22:54:02Z",
         "from_run": "48887451468",
         "gates": [
           {
@@ -22762,7 +22767,11 @@
         "source": "build",
         "until": "2026-12-11T23:22:39Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-11T22:52:39Z",
+      "run_id": "pending:3ba95357-1797029603",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16578862359,
@@ -22780,6 +22789,9 @@
         "provider": "claude-3",
         "run": "48887451468"
       },
+      "started_at": "2026-12-11T22:54:02Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -22793,9 +22805,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T22:50:16Z",
+    "at": "2026-12-11T22:54:02Z",
     "url": "",
-    "what": "build #6631 on claude-8"
+    "what": "review #6633 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-11T22:25:44Z",
