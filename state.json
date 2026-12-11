@@ -16550,7 +16550,7 @@
       "verdict_rounds": 1
     },
     "6442": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-11T00:56:55Z",
@@ -16588,10 +16588,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6442/crates/ai/src/config.rs\", \"limit\": 70}\n- Grep: {\"pattern\": \"cfg\\\\(test\\\\)|KY_COMPETITION_MAX\", \"path\": \"/home/runner/work/_temp/work/item-6442/crates/ai/src\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6442/crates/ai/src/config.rs\", \"offset\": 1560, \"limit\": 50}\n- Bash: {\"command\": \"grep -n \\\"KY_COMPETITION_MAX\\\" crates/engine/src/config.rs | head -3; grep -rn \\\"clippy::\\\\|float_cmp\\\\|disallowed\\\" crates/ai/clippy.toml | head\"}\n- Bash: {\"command\": \"sed -n 1,60p crates/ai/clippy.toml; ls crates/ai; ls spec/rulings | grep -c .; grep -rn \\\"R1563005\\\\|r1563005\\\" crates/ai --include=*.rs | head -5\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6442/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Test only, no behavior change.** Nothing in `crates/ai/src/` that decides or searches changes: the\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Test-only addition inside crates/ai/src/config.rs's test module; no AI decision or search changes (rule 2), one file, no cross-crate or engine change.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-11T00:48:04Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -16604,9 +16603,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-11T00:36:47Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48684749067",
+      "run_id": "pending:3c98b5da-1796958651",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T00:48:04Z",
+      "started_at": "2026-12-11T03:12:02Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -17507,9 +17506,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T03:00:34Z",
+    "at": "2026-12-11T03:12:02Z",
     "url": "",
-    "what": "review #6455 on muse-3"
+    "what": "build #6442 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-11T02:54:50Z",
