@@ -25035,6 +25035,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6600": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -50220,14 +50223,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-08T08:59:49Z",
-        "number": 5967,
-        "reason": "The chore is real: e2e/support/playthrough.ts:215 and spec 19's line 359 were each hand-edited in seven set releases, and playthrough's list leaves out infiniteassault. But the proposed isDealtCard ('not a token and in SHIPPED_SETS') would accept stinkyscape-t-dormant-starship, which the catalog marks token:false in the shipped Stinkyscape set, and that card is the one today's -\\d{3}$ check in 19-",
-        "title": "Patch: the tests that spot card ids read the sets from the catalog, so a set release edits no hand-kept list",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-08T09:12:56Z",
         "number": 5969,
         "title": "Patch: the ladder bots are calibrated again on generation 14, and their seed ratings follow if the strengths moved",
@@ -51642,6 +51637,13 @@
         "at": "2026-12-11T19:23:30Z",
         "number": 6599,
         "title": "Patch: a GIF made of one turn is dropped when the replay moves to another turn, so Share no longer sends the old turn as this turn",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T19:23:41Z",
+        "number": 6600,
+        "title": "Patch: the dungeon's shop and event refusals read in Chinese, and a pack with room for one card says Keep 1 card",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
