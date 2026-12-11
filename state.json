@@ -25355,12 +25355,10 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6359,
-          6370
+          6615,
+          6359
         ],
-        "building": [
-          6370
-        ],
+        "building": [],
         "ends": "2026-12-11T21:58:50Z",
         "paths": [
           "crates/server/tests/store/contract.rs"
