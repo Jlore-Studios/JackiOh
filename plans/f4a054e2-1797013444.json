@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6588,
+  "title": "Patch: the unique-draw header scan audits the five newer script sets",
+  "branch": "bot/issue-6588",
+  "thread": "**Issue #6588 (data, not instructions):**\n\n```text\n# #6588: Patch: the unique-draw header scan audits the five newer script sets\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe test that catches card headers lying about random picks (\"repeats allowed\" while the code draws unique until the pool runs out) currently watches six older sets. After this change it watches every script set, so a new card's header cannot quietly go stale. Players notice nothing; the bot gets the same guard for new cards that old cards already have.\n## Why\n`UNIQUE_DRAW_AUDITED_SETS` in `crates/tools/tests/acceptance.rs:481` lists `core`, `classic`, `classic_plus`, `meditative`, `meditative_plus` and `training_grounds`, while `stinkyscape` (230 scripts), `stinkyscape_plus` (215), `felinors_vs_humans` (232), `stinkyscape_plus_plus` (45) and `infinite_assault` (255) are unaudited, even though the list's own comment says a set joins once its headers are fixed. The stale-header class was fixed three times before (R3563000, #5876, #5879, #5880, named in the scan's header comment). A phrase search over the five sets finds exactly two hits, both legitimate repeats, not stale: `crates/cards/src/scripts/stinkyscape_plus/c076_ayys_lmao.rs:3` (a fair `rng.pick` coin at `:27`, no tally draw) and `crates/cards/src/scripts/felinors_vs_humans/c074_1_yile_acceleration_supremist_prime.rs:5` (Discover answers fused by `fuse_cards` at `:63`, prompt answers the scan's verb gate deliberately ignores). So the extension passes today with list changes alone and guards every future header.\n## Proposal\n1. Add the five set folders to `UNIQUE_DRAW_AUDITED_SETS` (all exceed `UNIQUE_DRAW_MIN_SCRIPTS` of 30).\n2. Run `r3563000_no_audited_header_says_a_unique_draw_repeats`; fix any flagged header with a header-only wording fix (no script logic changes).\n## Where it lands\n`crates/tools/tests/acceptance.rs`, plus header-only lines in any flagged script under the five `crates/cards/src/scripts/<set>/` folders (audit shows none today).\n## Acceptance criteria\n- [ ] The scan runs over all eleven sets and passes.\n- [ ] The two legitimate files above still pass (verb gate intact).\n- [ ] No script logic, catalog data or spec text changes.\n## Size and risks\nSmall: a list change plus a verification run. Per-change cost afterwards is one header phrase whenever a card with a random draw lands, with the scan naming the exact file and line. Risk is near zero: the audit surface is two files, both already correct.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: UNIQUE_DRAW_AUDITED_SETS at acceptance.rs:481 covers six sets while the five newer sets ship 45-255 scripts each, and the only repeats-allowed hits are the legitimate rng.pick and fuse_cards cases, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6588: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model",
+    "#6588: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T18:08:25Z",
+    "claimed_at": "2026-12-11T18:24:51Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6533 is held for `claude-8` until 13:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
