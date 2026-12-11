@@ -16695,9 +16695,11 @@
         "by": "`claude` (strong)",
         "sha": "649f1be272b0461b93acc3d63c7896bf8f034fb7"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T01:10:49Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T01:39:35Z",
         "family": "claude",
@@ -16707,6 +16709,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cd apps/admin/src; ls; cat section.ts | sed -n 20,60p; grep -n \\\"String(\\\\|shown(\\\" Traffic.tsx Live.tsx Leaderboard.tsx Holdings.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6429/apps/admin/src\\ncat > count.ts <<'EOF'\\n/** Digit groups for a count, in a fixed locale so the grouping does not follow the browser's. */\\nconst\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6429/apps/admin/src\\nsed -i 's#^import { useRead, type SectionProps } from \\\"./section.ts\\\";#import { count } from \\\"./count.ts\\\";\\\\n&#' Traffic.tsx\\\u2026\n- Bash: {\"command\": \"pnpm --dir apps/admin typecheck 2>&1 | tail -5; pnpm exec eslint apps/admin 2>&1 | tail -15; git status --short\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dev dashboard groups its counts' digits\"} --> The dev dashboard's counts now print with digit separators (`50,000`, `1,053`), through one new helper in the admin app. **What changed** - `apps/admin/src/count.ts` is new. `count(value)` formats in a f\u2026"
       },
+      "interruptions": 0,
       "issue": 6429,
       "kind": "review",
       "live": "reviewing",
