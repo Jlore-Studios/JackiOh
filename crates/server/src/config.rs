@@ -957,32 +957,8 @@ pub const PLAY_RATES_REFRESH_SECONDS: i64 = 3600;
 /// R1583000: the human live seats that must have held a card before its play rate is listed.
 pub const PLAY_RATES_MIN_GAMES: i64 = 20;
 
-/// R1935000: the workflow whose runs `/stats`'s Daily runs tab lists (`GET /api/stats/ci`), in
-/// `GITHUB_ISSUES_REPO`'s repository.
-pub const CI_RUNS_WORKFLOW: &str = "super.yml";
-
-/// R1935000: the branch whose runs of `CI_RUNS_WORKFLOW` the tab lists.
-pub const CI_RUNS_BRANCH: &str = "main";
-
-/// R1935000: how many runs the tab lists, newest first: two weeks of daily runs.
-pub const CI_RUNS_LISTED: usize = 14;
-
-/// R1935000: how long, in seconds, the server keeps GitHub's answer, the `Cache-Control` max-age it
-/// answers with and how often the open tab asks again. Without a token GitHub allows one address 60
-/// requests an hour; this reads at most 30 times.
-pub const CI_RUNS_CACHE_TTL_SECONDS: i64 = 120;
-
-/// R1935000: the most jobs one read of a run attempt takes, GitHub's largest page.
-pub const CI_RUNS_JOBS_PAGE: usize = 100;
-
-/// GitHub's REST API, for the daily runs.
-pub const CI_RUNS_API_URL: &str = BUG_REPORT_API_URL;
-
-/// How long one request to GitHub for the daily runs may take.
-pub const CI_RUNS_TIMEOUT_MS: u64 = 10_000;
-
 /// R1044000: how many game records one transaction folds into the totals, in `stats-import` and
-/// `stats-fold` (or the retention loop). A batch rewrites each card row it touches once.
+/// the retention loop. A batch rewrites each card row it touches once.
 pub const STATS_FOLD_BATCH_RECORDS: usize = 500;
 
 /// Cache-Control max-age, in seconds, of the public player statistics endpoints.
@@ -1346,6 +1322,24 @@ pub const NEWS_POSTS_PAGE: i64 = 100;
 pub const NEWS_POST_TITLE_MAX_CHARS: usize = 80;
 /// §14.13, R3074003: the most characters a post's summary holds. Exported.
 pub const NEWS_POST_SUMMARY_MAX_CHARS: usize = 400;
+
+// ---- The dashboard's figures by day (§14.10, R6026000; issue #6026, `admin::daily`) ----
+
+/// R6026000: how often the server rebuilds the open days' rows while awake; it builds them at boot too.
+pub const ADMIN_DAILY_BUILD_INTERVAL_SECONDS: i64 = 3600;
+/// R6026000: the UTC days each build rebuilds, today and the ones before it; an older row is final.
+pub const ADMIN_DAILY_OPEN_DAYS: i64 = 2;
+/// R6026000: the most days `GET /api/admin/stats/daily` answers (its default), and how far back a rebuild
+/// reaches, today included.
+pub const ADMIN_DAILY_DAYS_MAX: i64 = 90;
+/// R6026000: the ranges the Statistics tab offers, in days, the last `ADMIN_DAILY_DAYS_MAX`. Exported.
+pub const ADMIN_DAILY_RANGES_DAYS: [i64; 3] = [7, 30, ADMIN_DAILY_DAYS_MAX];
+/// R6026000: each cohort a day follows: the accounts created this many days before it, and how many played.
+pub const ADMIN_DAILY_COHORT_DAYS: [i64; 3] = [1, 7, 30];
+/// R6026000: the percentile each time figure's middle is, by nearest rank.
+pub const ADMIN_DAILY_MEDIAN_PERCENT: i64 = 50;
+/// R6026000: the percentile each time figure's high end is, by nearest rank.
+pub const ADMIN_DAILY_HIGH_PERCENT: i64 = 90;
 
 // ---- The match actor's speed ----
 // `tests/actor/perf.rs`, daily: bot-against-bot matches on the in-memory store. No R-row; never exported.

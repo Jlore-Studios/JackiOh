@@ -6,6 +6,8 @@ export type Forwarded = { method: string | null; path: string } | { method: null
 /** #6022: the server never sees it, so access.ts checks the caller (apps/edge's `AWAKE_PATH`). */
 export const AWAKE_PATH = "/api/admin/awake";
 
+/** #6028: the Worker answers it itself, from GitHub and the data branch, and never forwards it (`forwards` says no, though `/api/admin/` is a prefix). */
+export const PIPELINE_PATH = "/api/admin/pipeline";
 /** #6025: the traffic report, answered by this Worker itself so it wakes no container. */
 export const TRAFFIC_PATH = "/api/admin/traffic";
 
@@ -24,6 +26,7 @@ export const FORWARDED: readonly Forwarded[] = [
 
 /** `pathname` is a parsed URL's, so dot segments are gone. */
 export function forwards(method: string, pathname: string): boolean {
+  if (pathname === PIPELINE_PATH) return false;
   return FORWARDED.some((route) =>
     "prefix" in route
       ? pathname.startsWith(route.prefix)

@@ -170,17 +170,12 @@ pub async fn send_spectator_emote(
     recipients: Vec<(String, Socket)>,
     frame: String,
 ) {
-    let blocked = one_tx!(app.db, |t| {
-        let mut blocked = Vec::with_capacity(recipients.len());
-        for (recipient_id, _) in &recipients {
-            blocked.push(t.blocks_between(&sender_id, recipient_id).await?);
-        }
-        blocked
-    });
+    let ids: Vec<String> = recipients.iter().map(|(id, _)| id.clone()).collect();
+    let blocked = one_tx!(app.db, |t| t.blocks_with(&sender_id, &ids).await?);
     match blocked {
         Ok(blocked) => {
-            for ((_, socket), blocked) in recipients.iter().zip(blocked) {
-                if !blocked && socket.is_open() {
+            for (recipient_id, socket) in &recipients {
+                if !blocked.contains(recipient_id) && socket.is_open() {
                     socket.send(frame.as_str());
                 }
             }

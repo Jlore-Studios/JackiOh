@@ -90,10 +90,9 @@ pub struct Env {
     pub ladder_bots: bool,
     /// `CREATE_ISSUES_TOKEN`: a token that may open issues in `github_issues_repo`, with which the
     /// server files a report of a match its own log does not reproduce (`bug_reports.rs`); unset, a
-    /// finding is only logged. It also reads the daily runs for `/stats` (`api/ci_runs.rs`, R1935000),
-    /// read without a token when it is unset. Secret.
+    /// finding is only logged. Secret.
     pub github_issues_token: Option<String>,
-    /// `GITHUB_ISSUES_REPO`: the `owner/name` a report is filed in and the daily runs are read from;
+    /// `GITHUB_ISSUES_REPO`: the `owner/name` a report is filed in;
     /// unset, `BUG_REPORT_REPO_DEFAULT`.
     pub github_issues_repo: String,
     /// R1300000: `DEV_PROFILE_IDS`, the dev accounts' profile ids (SPEC §14.10), each a canonical

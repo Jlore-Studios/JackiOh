@@ -102,7 +102,8 @@ function useKeepOnScreen(ref: RefObject<HTMLDivElement | null>, enabled: boolean
 /**
  * Your portrait's menu: the hand's voice lines on their arc, its emoji below (R1343). `gate` is
  * the shared limiter's live reading — while limited the items grey and carry the wait in seconds,
- * and the press reports nothing (R643). Re-polled every EMOTE_MENU_TICK_MS so the wait counts down.
+ * and the press reports nothing (R643). Re-polled every EMOTE_MENU_TICK_MS so the wait counts down; a
+ * hidden tab's tick draws nothing (R3205000).
  */
 export function EmoteMenu({
   side,
@@ -125,9 +126,21 @@ export function EmoteMenu({
   useMenuLifetime(!inline, onClose, menuRef);
   useKeepOnScreen(menuRef, !inline);
   const [, forceTick] = useState(0);
+  // R3205000: a hidden tab's tick draws nothing, and showing the tab draws the caught-up wait at once.
+  // A bare `visibilitychange` wake, as `QueueBanner`'s clock: an `online` wake would draw with nobody looking.
   useEffect(() => {
-    const timer = window.setInterval(() => forceTick((tick) => tick + 1), EMOTE_MENU_TICK_MS);
-    return () => window.clearInterval(timer);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "hidden") return;
+      forceTick((tick) => tick + 1);
+    }, EMOTE_MENU_TICK_MS);
+    const onShow = (): void => {
+      if (document.visibilityState === "visible") forceTick((tick) => tick + 1);
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onShow);
+    };
   }, []);
   const state = gate();
   const waitS = state.ok === false ? Math.ceil(state.retryAfterMs / 1000) : 0;

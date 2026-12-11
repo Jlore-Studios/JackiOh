@@ -24,6 +24,7 @@ from jackioh_records import (
     loser_draws_reasons,
     load_sweep,
     load_sweep_pass2,
+    load_sweep_suspects,
 )
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
@@ -554,8 +555,10 @@ def pass2_entry(card, **fields):
     return entry
 
 
-def pass2_line(forced, tier, *entries, **fields):
-    line = {"forced": forced, "tier": tier, "games": 24, "cards": list(entries), "suspects": []}
+def pass2_line(forced, tier, *entries, suspects=(), **fields):
+    """A pass-2 line with its suspect games: one dict per suspect (`defId`, `seed`, `forced`, `errors`,
+    `timeouts`), as `suspects_of` writes them (`crates/ai/src/sweep.rs`)."""
+    line = {"forced": forced, "tier": tier, "games": 24, "cards": list(entries), "suspects": list(suspects)}
     line.update(fields)
     return line
 
@@ -830,6 +833,74 @@ def test_load_sweep_pass2_names_the_file_and_line_it_cannot_read_and_a_card_tier
         [pass2_line("a", "easy", pass2_entry("a")), pass2_line("a", "easy", pass2_entry("a", face="radiant"))],
     )
     assert list(load_sweep_pass2(faces)["face"]) == ["base", "radiant"]
+
+
+def test_load_sweep_suspects_reads_every_suspect_with_seed_errors_and_timeouts(tmp_path):
+    path = write_records(
+        tmp_path / "suspects.jsonl",
+        [
+            sweep_line("a", "easy"),
+            pass2_line(
+                "a",
+                "easy",
+                pass2_entry("a", errors=1),
+                pass2_entry("b"),
+                suspects=[{"defId": "b", "seed": "sweep2:easy:a:3", "forced": "a", "errors": 1, "timeouts": 0}],
+            ),
+            pass2_line(
+                "c",
+                "hard",
+                pass2_entry("c", face="radiant", timeouts=2),
+                pass2_entry("d"),
+                pass2_entry("e"),
+                suspects=[
+                    {"defId": "d", "seed": "sweep2:hard:c:radiant:9", "forced": "c", "errors": 0, "timeouts": 2},
+                    {"defId": "e", "seed": "sweep2:hard:c:radiant:9", "forced": "c", "errors": 0, "timeouts": 2},
+                ],
+            ),
+            pass2_line("f", "easy", pass2_entry("f")),
+        ],
+    )
+    table = load_sweep_suspects(path)
+    # One row per suspect; the pass-1 line and the suspect-free line read nothing.
+    assert list(table.columns) == ["forced", "tier", "face", "suspect", "seed", "errors", "timeouts"]  # fmt: skip
+    assert [(row.forced, row.tier, row.face, row.suspect) for row in table.itertuples()] == [
+        ("a", "easy", "base", "b"),
+        ("c", "hard", "radiant", "d"),
+        ("c", "hard", "radiant", "e"),
+    ]
+    by_suspect = table.set_index("suspect")
+    assert list(by_suspect.loc["b", ["seed", "errors", "timeouts"]]) == ["sweep2:easy:a:3", 1, 0]
+    assert list(by_suspect.loc["d", ["seed", "errors", "timeouts"]]) == ["sweep2:hard:c:radiant:9", 0, 2]
+    assert by_suspect.loc["e", "seed"] == "sweep2:hard:c:radiant:9"
+    assert table["errors"].dtype == "int64" and table["timeouts"].dtype == "int64"
+    for name in ("forced", "tier", "face", "suspect", "seed"):
+        assert table[name].dtype == "str", name
+    # The face is the forced card's face in its line: the filler counts as its ordinary face.
+    assert set(table[table["forced"] == "c"]["face"]) == {"radiant"}
+
+
+def test_load_sweep_suspects_reads_no_suspects_as_empty_and_names_a_bad_line(tmp_path):
+    aged = pass2_line("a", "easy", pass2_entry("a"))
+    del aged["suspects"]
+    path = write_records(tmp_path / "none.jsonl", [sweep_line("a", "easy"), aged])
+    table = load_sweep_suspects(path)
+    assert table.empty
+    assert list(table.columns) == ["forced", "tier", "face", "suspect", "seed", "errors", "timeouts"]  # fmt: skip
+    empty = tmp_path / "empty.jsonl"
+    empty.write_text("\n", encoding="utf-8")
+    assert load_sweep_suspects(empty).empty and "seed" in load_sweep_suspects(empty).columns
+
+    good = json.dumps(pass2_line("a", "easy", pass2_entry("a")))
+    for name, bad in (
+        ("malformed", json.dumps(pass2_line("a", "easy", pass2_entry("a"), suspects=[{"defId": "b"}]))),
+        ("not-object", json.dumps(pass2_line("a", "easy", pass2_entry("a"), suspects=["boom"]))),
+        ("neither", json.dumps({"x": 1})),
+    ):
+        check = tmp_path / f"{name}.jsonl"
+        check.write_text(good + "\n" + bad + "\n", encoding="utf-8")
+        with pytest.raises(ValueError, match=rf"{name}\.jsonl: line 2: not a sweep result"):
+            load_sweep_suspects(check)
 
 
 def test_ai_sweep_reads_the_numbers_off_the_rust(tmp_path):

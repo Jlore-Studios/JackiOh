@@ -4,6 +4,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApiUnreachableError, type StatsLoading } from "../net/api.ts";
+import { resetVisibility, setVisibility } from "../test/setup.ts";
 import {
   STATS_LOADING_AFTER_MS,
   STATS_LOADING_GUESS_MS,
@@ -30,6 +31,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  resetVisibility();
 });
 
 /** The bar's fill, as the percentage its width draws. */
@@ -196,6 +198,81 @@ describe("R5219000 the card statistics' load progress always moves", () => {
     expect(early.sent()).toBe(0);
     expect(vi.getTimerCount()).toBe(0);
   }, SLOW.timeout);
+
+  it("R5219000 R3205000 a hidden tab neither asks nor redraws, and catches up at once on show", async () => {
+    vi.useFakeTimers();
+    // Every ask fails, so the bar runs on the page's own clock and the ask chain keeps polling.
+    let asked = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => {
+        asked += 1;
+        return Promise.reject(new TypeError("Failed to fetch"));
+      }),
+    );
+    render(<StatsLoadProgress carryRef={{ current: null }} />);
+    const since = Date.now();
+    await wait(STATS_LOADING_AFTER_MS + STATS_LOADING_TICK_MS);
+    expect(asked).toBe(1);
+    const before = drawn();
+    expect(before).toBeGreaterThan(0);
+    act(() => {
+      setVisibility("hidden");
+    });
+    await wait(3 * STATS_LOADING_POLL_MS);
+    expect(asked, "hidden: no server reads").toBe(1);
+    expect(drawn(), "hidden: no redraws").toBe(before);
+    act(() => {
+      setVisibility("visible");
+    });
+    await wait(0);
+    expect(asked, "showing reads at once").toBe(2);
+    const after = drawn();
+    // R5219000: the bar never draws less, and the wake draws what continuous ticking would show.
+    expect(after).toBeGreaterThanOrEqual(before);
+    expect(after).toBeCloseTo(loadShare(Date.now() - since, null) * 100, 9);
+    await wait(STATS_LOADING_POLL_MS);
+    expect(asked, "the ask's pace starts over").toBe(3);
+  });
+
+  it("R5219000 R3205000 a wake while an ask is in flight starts no second ask chain", async () => {
+    vi.useFakeTimers();
+    // The server holds the first ask open until the test answers it; later asks fail at once.
+    let asked = 0;
+    let holdFirst = true;
+    const pending: ((answer: Response) => void)[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => {
+        asked += 1;
+        if (!holdFirst) return Promise.reject(new TypeError("Failed to fetch"));
+        return new Promise<Response>((resolve) => {
+          pending.push(resolve);
+        });
+      }),
+    );
+    render(<StatsLoadProgress carryRef={{ current: null }} />);
+    await wait(STATS_LOADING_AFTER_MS);
+    expect(asked).toBe(1);
+    // The first ask is still in flight: leaving and showing the tab must not start a second one,
+    // or both completions would each arm a timer and two chains would poll forever.
+    act(() => {
+      setVisibility("hidden");
+    });
+    act(() => {
+      setVisibility("visible");
+    });
+    await wait(0);
+    expect(asked, "wake while an ask runs sends no second ask").toBe(1);
+    holdFirst = false;
+    await act(async () => {
+      pending[0]?.(new Response(JSON.stringify(HALFWAY), { status: 200 }));
+    });
+    await wait(STATS_LOADING_POLL_MS);
+    expect(asked, "one chain polls on").toBe(2);
+    await wait(STATS_LOADING_POLL_MS);
+    expect(asked, "no second chain doubles the pace").toBe(3);
+  });
 
   it("R5219000 the bar draws no less, and at once, when it mounts again while the page's read still waits", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
