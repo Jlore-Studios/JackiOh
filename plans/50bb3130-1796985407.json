@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6516,
+  "title": "Patch: every clock that only shows a time redraws through one hook that pauses in a hidden tab, and a scan makes each timer that keeps running say why",
+  "branch": "bot/issue-6516",
+  "thread": "**Issue #6516 (data, not instructions):**\n\n```text\n# #6516: Patch: every clock that only shows a time redraws through one hook that pauses in a hidden tab, and a scan makes each timer that keeps running say why\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA few clocks on screen redraw several times a second even when nobody is looking at the tab: the dungeon run's time, the countdown on a timed card question, and the \"Last seen\" times in the friends list. In the last two days the bot fixed six clocks like these one at a time, and each fix pasted in the same dozen lines. Nothing would catch the next one.\n\nOnce this is built, every clock that only shows a time uses one shared piece of code. It stops redrawing while the tab is hidden and shows the right time the moment the player comes back. A test lists every repeating timer in the client. A new one either uses the shared piece or states in one line why it has to keep running, for example a queue ticket the server would drop or a turn alarm. Players see almost nothing new. The one difference is that \"Last seen\" in the friends list is right at once when you come back to the tab, instead of up to a minute out of date. The maintainer stops getting this same fix as a new issue every night.\n\n## Why\n\n- **This kind of bug keeps coming back, and each case was found by reading code.** Four pull requests on 2026-12-10 and 12-11 each fixed clocks that kept redrawing in a hidden tab: 6613f1092 (#6392: `shell/QueueBanner.tsx`, `stats/LastUpdated.tsx`, `stats/LoadProgress.tsx`), 1799f3b69 (#6451: `together/WatchClock.tsx`), 4ca48493a (#6450: `daily/DailyClockPill.tsx`) and 1c0b1f8b0 (#6449: `emotes/ui.tsx`). No test looks for the next one.\n- **Three clocks that only show a time still redraw in a hidden tab on `main`:**\n  - `apps/web/src/dungeon/fight/RunTimer.tsx:26` redraws every `FIGHT_TIMER_TICK_MS` (1 s). The run's own clock already stops while the page is hidden (`dungeon/store.ts:483-485`), so every hidden redraw shows the same time.\n  - `apps/web/src/game/sequenceClock.ts:40` redraws every 250 ms. It only displays the seconds left; the host decides when time is up (header, lines 1-6).\n  - `apps/web/src/together/FriendList.tsx:36-45` (`useMinuteNow`) redraws every `MINUTE_MS` and does not redraw when the tab is shown again, so \"Last seen\" can be up to a minute late on return.\n- **The same code is pasted five times.** The \"redraw on a timer, skip while hidden, redraw once on show\" body is written out in `daily/DailyClockPill.tsx:27` (`useNow`; `inbox/InboxBell.tsx:18` already imports it from that daily file), `shell/QueueBanner.tsx:42` (`useClock`, the same body), `together/WatchClock.tsx:24-45`, `emotes/ui.tsx:128-144` and `stats/LastUpdated.tsx:95-111`.\n- **Some timers must keep running, and the test has to respect that.**\n  - R3205000 keeps these reads going in a hidden tab: `routes/series.tsx:178`, `routes/play.tsx:393`, `net/liveGame.ts:248` and `lobby/LobbyScreen.tsx:160`.\n  - R3207000 decided not to pause the queue population read (`routes/play.tsx:650`).\n  - The turn clock and the Duos clocks feed the alarms, which plan ahead while the tab is hidden (R506): `game/Clock.tsx:411`, with the hidden check at `:425`, and `duos/DuosRoute.tsx:84`, `:103` and `:155`.\n  - The lobby's start countdown (`LobbyScreen.tsx:979`) sends each member to the board when it reaches 0 (`:987-989`). Pausing it would leave a member whose tab is hidden behind.\n- **The spec does not state the rule for clocks that only show a time.** R3205000 is about server reads. The six fixes cite it for redraws only in code comments.\n\n## Proposal\n\n1. Add one hook, `useVisibleNow(everyMs, on = true)`. Take `useNow`'s body out of `daily/DailyClockPill.tsx` and put it in a module of its own beside `game/net.ts`'s `pageWake`. It returns `Date.now()`, redrawn every `everyMs` while the tab is visible. It redraws nothing while the tab is hidden, and once when `visibilitychange` shows the tab again. The current importers of `useNow` read it from the new module.\n2. Replace the copies with the hook: QueueBanner's `useClock`, WatchClock's redraw, the emote menu's redraw and LastUpdated's redraw. Behaviour stays exactly the same.\n3. Move the three remaining display-only clocks onto the hook: `RunTimer`, `useSequenceSecondsLeft` (with `on` set to `showing`) and FriendList's `useMinuteNow` (with `MINUTE_MS`).\n4. Add a scan, `apps/web/src/hidden-tab-ticks.test.ts`, that reads the source files through `test/sourceFiles.ts` as `compositor-loops.test.ts` does. Every `setInterval(` in a non-test source must be in the hook's module, in `pollWhileVisible`, or in a `KEEPS_RUNNING` table. The table lists each file with how many intervals it holds and a one-line reason that names the ruling.\n   - Today's table, about 16 rows: the reads and clocks above, plus `auth/cooldown.ts` (stops at its deadline and reads on show), `packs/PackOpening.tsx` (runs only while a finger holds a pack), `notfound/NotFoundPlay.tsx` (a short settle animation), `stats/StatShowcase.tsx`, `routes/landing.tsx` and `stats/LoadProgress.tsx` (they skip a tick while hidden), and `tutorial/Coach.tsx` (a layout tracker that sets nothing when nothing moved).\n   - The scan fails, naming file and line, on an interval that is not listed, or on a listed file whose count changed. A self-test checks that it flags a planted interval with no guard.\n5. Add a ruling note for the lowest free id in the issue's block. It says a display-only redraw draws nothing while the tab is hidden and draws once when the tab shows, and that each interval that keeps running says why. Its \u00a711 paragraph goes in `spec/pending/<N>.md`, and the scan is its proving test.\n\nWhat the scan cannot see: a `setTimeout` that re-arms itself, and `requestAnimationFrame` loops (browsers already pause those in a hidden tab).\n\n## Where it lands\n\n- New: the hook's module, and `apps/web/src/hidden-tab-ticks.test.ts`.\n- Changed: `daily/DailyClockPill.tsx`, `daily/DailyRoute.tsx`, `daily/DailyBoard.tsx`, `inbox/InboxBell.tsx`, `shell/QueueBanner.tsx`, `together/WatchClock.tsx`, `emotes/ui.tsx`, `stats/LastUpdated.tsx`, `dungeon/fight/RunTimer.tsx`, `game/sequenceClock.ts` and `together/FriendList.tsx`, with tests beside the three newly paused clocks.\n- Spec: a new `spec/rulings/R<N\u2026>.md` and `spec/pending/<N>.md` (SPEC \u00a711), next to R3205000.\n\n## Acceptance criteria\n\n- [ ] `RunTimer`, the sequence clock and the friends list's \"Last seen\" draw nothing while `document.visibilityState` is `hidden`, and draw the caught-up value as soon as the tab shows. There is one fake-timer test for each, using `test/setup.ts`'s `setVisibility`.\n- [ ] QueueBanner, WatchClock, the emote menu, LastUpdated and the daily screens read the shared hook. Their existing hidden-tab tests pass without edits.\n- [ ] The guard plus show-redraw pair appears only in the hook's module.\n- [ ] The scan passes on the changed tree. Its self-test fails, naming file and line, on an interval that is not listed.\n- [ ] The lobby countdown, the turn clock, the Duos clocks and the queue, series and lobby reads are unchanged, and are in the table with their rulings.\n- [ ] `cargo jackioh spec check` passes. The web tests of the touched files pass, along with `pnpm --dir apps/web typecheck` and eslint.\n\n## Size and risks\n\nMedium: about 15 files, most of the change being removed copies. Risk: a test somewhere may rely on a redraw while jsdom reports the page as hidden. The earlier fixes found none, and the folded components' own tests catch any. Cost to every later change: one table row with its reason when someone adds a timer that must keep running in a hidden tab, and nothing for a clock that uses the hook.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: RunTimer.tsx:26, sequenceClock.ts:40 and FriendList.tsx:39 redraw in a hidden tab, and the same guard-and-show body is pasted in DailyClockPill.tsx:27, WatchClock.tsx:31, QueueBanner.tsx:45, emotes/ui.tsx:132 and LastUpdated.tsx:97. Plan: sequenceStartedAt must not record a stale hidden-tab now as a sequence's start, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6516: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T09:56:06Z",
+    "claimed_at": "2026-12-11T10:38:01Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6495: now waits behind #6464, #6467 (being built now), #6474 (being built now) and #6478, which edit the same files (`crates/ai/tests/ai/discount_lines.rs`, `crates/ai/src/config.rs`, `spec/rulings/R6495000.md` and 1 more), until 05:33 at most",
+    "#6496: now waits behind #6464, #6467 (being built now) and #6474 (being built now), which edit the same files (`spec/09-architecture/9.9-practice-ai.md`, `spec/rulings/R6496000.md`, `spec/pending/6496.md`), until 05:11 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
