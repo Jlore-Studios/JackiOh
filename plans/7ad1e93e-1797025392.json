@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6620,
+  "title": "Patch: the fuzz monitor fails another card's buff, debuff or announced keyword on an Immutable card",
+  "branch": "bot/issue-6620",
+  "thread": "**Issue #6620 (data, not instructions):**\n\n```text\n# #6620: Patch: the fuzz monitor fails another card's buff, debuff or announced keyword on an Immutable card\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nImmutable cards can't be changed by other cards. No other card may raise or lower their Attack or Health, or give them a keyword. The random-game tester checks the rules after every move, but it only half checks this one. It never looks at the Attack and Health boosts on an Immutable card. It also accepts any keyword a card was given as long as the game announced the gift, whoever gave it.\n\nBoth gaps match bugs people found by hand. In a practice game, an Arg Arg Defender gave a Megabase +1/+1. Separately, Last Hurrah gave an Immutable card in hand Flashback. Once this is built, a future card or rule change that lets another card buff, debuff or give a keyword to an Immutable card fails the fuzz gate on its pull request, before it reaches players. Nothing changes at the table.\n\n## Why\n\n- R5113000 (`spec/rulings/R5113000.md`, Layer 4) keeps every change another card makes to an Immutable card's stats off it. That covers buffs and debuffs, for good or this turn, a set Attack this turn, and every keyword another card gives. It came from a practice game in which S #15 Arg Arg Defender's Cry gave S #116 Megabase +1/+1 and Taunt (#5113, fixed in #5116).\n- **I23 can't see the stat half.** Its `TextRecord` (`crates/engine/src/testkit/invariants.rs:1773-1787`) holds the definition, Vanilla, `tuning`, hidden Nerfs, `statsOverride`, copied text, `grantedKeywords` and `grants`. It holds none of the four fields that Layer 4 writes to: `buffs` (`crates/engine/src/state.rs:286`), `turn_buff` (`:332`), `timed_buffs` (`:337`) and `attack_this_turn` (`:524`). Nothing else in the monitor reads them for Immutable. The guards that keep them off (`effects/buff.rs:72`, `effects/turn_buff.rs:37` and `:113`, `effects/firewall.rs:41`) have no oracle behind them. If #5113's +1/+1 came back, the fuzz would pass it.\n- **I23 lets an announced keyword through, whoever gave it.** `kept` (`invariants.rs:2159-2169`) is every `keywordGranted` that names the card in the step, with no check on what pushed it. `granted_keywords_differ` (`:1867`) and `kept_grants_only` (`:1903`) then clear any addition one of those events backs. That is R4609003's allowance, and `r4609003_a_keyword_kept_for_good_is_no_buff_and_i23_allows_it` (`crates/engine/tests/rules/invariants.rs:7241-7253`) pins it: Flashback in an Immutable card's `tuning` plus a `keywordGranted`, with nothing saying who gave it, is no finding. That is exactly the state #5226's bug left (fix 0cb4d6fe2): `gain_keyword_for_good` wrote Flashback into an Immutable hand card *and* reported a `keywordGranted`. A this-turn or N-turn keyword (`turn_buff.rs:71`, `:138`) goes into `turn_buff` or `timed_buffs`, which I23 doesn't hold at all.\n- **The decision this changes, and what has changed since.** R5226000 (`spec/rulings/R5226000.md:11`) says I23 \"still allows a keyword kept for good on an Immutable card ..., which is now only the card's own\". It kept the allowance because the monitor couldn't tell who pushed an event. Now it can. The run record (R5432000, R5500000, `testkit/seams.rs`, `RunLog::span_at`) landed after #5226, and I19 and I21 already read it (`immune_reach_findings(.., log)`, `invariants.rs:1573`). At both I23 call sites the log is already built a line above (`:3598-3606`, `:5410-5421`). I23 just isn't given it.\n- **The bug class is already here.** Three Immutable guard misses were fixed in two weeks (#5116 stats and keywords, #5226 keyword for good, #5795 granted abilities), each found by a person. #6207 closed I23's gaps for granted abilities and silent keywords. This closes the other two.\n- **How it differs from what was turned down.** #5654 played a hand-kept list of verbs at Immutable stand-ins. This uses no list: it reads stored fields and events, so a new verb is covered the day it ships. Unlike #4687, it never calls `restrictions::immutable_keeps_off` or `layers::is_immutable`. It judges from the record and the run log, as I21 does.\n\n## Proposal\n\n1. `immutable_text_findings` takes the step's `&RunLog`, as `immune_reach_findings` does, at both call sites and in each Duos duel.\n2. A `keywordGranted` counts as backing a keyword (`kept`, for `grantedKeywords` and `tuning.addKeywords`) only when the innermost span over it is the card's own run (a `SpanBy::Card` naming its instance). So another card's announced keyword on an Immutable card becomes a finding, and the card's own still lands (R23, R1870007's Dice of Doom). What an event no span covers means is settled the way I21 settled it, with a test.\n3. Record `buffs`, `turn_buff`, `timed_buffs` and `attack_this_turn` beside `TextRecord`. A card that is still Immutable, in the same zone, with any of them different after the step is a finding, unless every `buffed` and `keywordGranted` naming it in the step came from its own run. A change no event backs is a finding, as an unbacked granted keyword is today. A silent scoped buff (`buff_cards`, `buff.rs:598`) is always another card's. The existing lawful paths stay: R78 resets, R4609002's restores and Glitches, `transformed` and `fused` (already judged), and leaving I23's zones.\n4. Amend R4609003 (since R5226000 and R5113000, its allowance covers only the card's own keyword) and R4609000's What fails. Add a ruling note in the issue's block with its proving tests, and update the module header's I23 line.\n\n## Where it lands\n\n- `crates/engine/src/testkit/invariants.rs`: I23's `TextRecord`, `immutable_text_findings`, its two call sites and the Duos monitor\n- `crates/engine/tests/rules/invariants.rs`: planted cases beside `i23_a_planted_change_of_each_kind_fails_on_each_immutable_card` (`:6700`), and the R4609003 test rewritten\n- `spec/rulings/R4609000.md`, `spec/rulings/R4609003.md`, a new note, `spec/pending/<N>.md`\n- SPEC \u00a76.1 (Immutable), \u00a710.4 Layer 4\n\n## Acceptance criteria\n\n- [ ] Planted (#5226's shape): Flashback added to an Immutable hand card's `tuning.addKeywords`, with a `keywordGranted` from another card's run, fails I23. The same keyword from the card's own run passes.\n- [ ] Planted (#5113's shape): another card's `buffed` +1/+1 on an Immutable field Unit, with `buffs` raised, fails I23. A buff from its own Cry passes.\n- [ ] Planted: another card's this-turn buff (`turn_buff`), N-turn buff (`timed_buffs`) and set Attack this turn (`attack_this_turn`) each fail, and a `buffs` change with no event fails.\n- [ ] The other I23 tests stay green unchanged. The R4609003 test is rewritten so the allowed grant is the card's own.\n- [ ] `cargo jackioh fuzz --seeds 200`, `--duos` and `--handicap` pass. Any new finding is fixed as a bug or ruled lawful in the same pull request, never allowed silently.\n- [ ] `cargo test -p jackioh-engine --features testkit --test 'rules*' invariants` and `cargo jackioh spec check` pass.\n\n## Size and risks\n\nMedium: about 100-200 lines in the monitor, a handful of planted tests and two ruling amendments. No engine change and nothing a player sees. Runtime is a few more field comparisons per Immutable card per step, small next to I14's probes. The risk is a lawful path the new record exposes, for example an own effect run as a continuation whose instance is gone. The fuzz waves will show it, and it gets a ruling as R4609001-R4609003 did. A wave that finds a real guard miss is the point.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: I23's TextRecord (invariants.rs:1778-1787) has no buffs, turn_buff, timed_buffs or attack_this_turn, and its kept list (:2159-2169) accepts any keywordGranted naming the card. The run log is already built at :3598 but is not passed to it. R5226000:11 limits the allowance to the card's own keyword, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6620: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T21:30:16Z",
+    "claimed_at": "2026-12-11T21:43:59Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6617: not built yet, waits behind #6596 and #6618, which edit the same files (`crates/tools/tests/acceptance.rs`), until 17:43 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
