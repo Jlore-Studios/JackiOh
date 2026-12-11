@@ -42513,7 +42513,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6465": {
+        "at": "2026-12-11T06:04:00Z",
+        "why": "Confirmed: LobbyScreen.tsx:106-108 refusalOf stores t(messageOf(cause)) via setError at :260 and :1037, :245 translates in a block-bodied useState initializer, and replays.tsx:122/:166 store replayFailureText's t() output, all missed by the eslint.config.js:162 lint. Keep the scan cheap and time it."
+      }
+    },
     "auto_approved": [
       "2026-12-10T01:24:13Z",
       "2026-12-10T01:24:13Z",
