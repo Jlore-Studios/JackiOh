@@ -21721,10 +21721,10 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "at": "2026-12-11T21:28:37Z",
-        "built_by": "claude-4",
+        "at": "2026-12-11T23:17:24Z",
+        "built_by": "claude-1",
         "by": "`claude` (strong)",
-        "sha": "17f682aed03e740a0057a4f735e50587aa94daf4"
+        "sha": "cc4ea5b767f435eddc4717b21de05ee73a7eab6b"
       },
       "cross_rounds": 0,
       "died": 0,
