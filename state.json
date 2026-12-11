@@ -12880,17 +12880,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-1",
+        "built_by": "claude-6",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/admin/src/Live.tsx"
+          ],
+          "from": "204b5ab9cf2ba76a2db74e93f4eb2225fbd2715d",
+          "main": "0038d84dcb75dc7343bbc92788c517e0e301ef4e"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-1",
-            "run": "48717923072",
+            "provider": "claude-6",
+            "run": "48761685011",
             "tier": "strong"
           }
         ],
-        "sha": "204b5ab9cf2ba76a2db74e93f4eb2225fbd2715d",
+        "sha": "34384247368f0708aad4dfa49b3caeb2df7aa87a",
         "tiers": {
           "claude": "strong"
         }
