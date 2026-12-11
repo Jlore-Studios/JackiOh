@@ -22694,6 +22694,13 @@
     "6561": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T15:49:22Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "medium: a two-file change in one app; none of the hard lines (engine rules, the AI, design across crates, a migration, ~40 files) holds"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
