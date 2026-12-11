@@ -26208,8 +26208,19 @@
     "what": "suggestions (ai) on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-11T21:00:50Z",
-    "notes": [],
+    "at": "2026-12-11T21:09:37Z",
+    "notes": [
+      "delivered review #6613 on muse-4 (run 48876408587): approved",
+      "delivered build #6600 on claude-8 (run 48871338020): built",
+      "delivered build #6370 on claude-4 (run 48856963070): built",
+      "started review #6614 on claude-8 (run 48877702749)",
+      "started review #6615 on claude-1 (run 48877895865)",
+      "started suggest on muse-4 (run 48878058888)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6602 behind #6359 and #6615 (`crates/server/tests/store/contract.rs`), until 15:58 at most; #6603 behind #6359, #6588 (being built now), #6596, #6612 and #6615 (`crates/server/src/api/replays.rs`, `crates/tools/tests/acceptance.rs`, `crates/server/src/config.rs`), until 16:31 at most",
+      "#6610: closed, so `bot:merging` is off",
+      "#6606: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 1 waiting run(s); run 48877363320 on bot/issue-6370: it waits on nothing this account may approve; run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -26912,7 +26923,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T21:00:50Z",
+  "loop_tick": "2026-12-11T21:09:37Z",
   "machine_disk": {
     "issue": null,
     "reading": {
