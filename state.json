@@ -18725,15 +18725,8 @@
       "taken_asks": []
     },
     "6483": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48735176553",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-11T07:28:09Z",
-        "until": "2026-12-11T07:58:09Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T07:27:59Z",
         "difficulty": "medium",
@@ -18752,10 +18745,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6483/apps/admin/src/Chart.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6483/apps/admin/src/Chart.test.tsx\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6483/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Bar width.** In `Chart.tsx` add `const BAR_SHARE = 0.8;` beside `BAR_WIDTH`, and compute `const ba\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only apps/admin/src/Chart.tsx and its test change; no engine, AI, cross-crate, migration or ~40-file change, so none of the five hard lines holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-11T07:17:56Z",
       "owner_why": "it plans it",
@@ -18768,9 +18760,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-11T07:07:25Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48735176553",
+      "run_id": "pending:de29110f-1796974874",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T07:17:56Z",
+      "started_at": "2026-12-11T07:42:06Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -19168,9 +19160,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T07:41:02Z",
+    "at": "2026-12-11T07:42:06Z",
     "url": "",
-    "what": "build #6482 on claude-4"
+    "what": "build #6483 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-11T07:00:43Z",
