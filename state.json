@@ -19613,15 +19613,8 @@
       "taken_asks": []
     },
     "6497": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48748920178",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-11T09:05:51Z",
-        "until": "2026-12-11T09:35:51Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T09:05:42Z",
         "difficulty": "medium",
@@ -19640,10 +19633,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium. The change stays in `crates/run` plus one doc row, with no engine, AI, migration or cross-crate change. I'll read the code next.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6497/crates/run/src/invariants.rs\"}\n- Grep: {\"pattern\": \"MAP_FUZZ|check_run_invariants|fn drive|fn free_action|fn illegal_action|fn random_action\", \"path\": \"/home/runner/work/_temp/work/item-6497/crates/run/src\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"D7\", \"path\": \"/home/runner/work/_temp/work/item-6497/docs/implicit-states.md\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6497/crates/run/src/map_fuzz_tests.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6497/crates/run/src/walk_tests.rs\", \"offset\": 50, \"limit\": 280}\n- Bash: {\"command\": \"sed -n 181p docs/implicit-states.md | cut -c1-2500; sed -n 425,440p crates/run/src/config.rs; sed -n 1780,1840p crates/run/src/lib.rs\"}\n- Bash: {\"command\": \"cd crates/run/src; grep -n \\\"pub fn run_reduce\\\" -A25 lib.rs | head -50; grep -n \\\"pub struct RunState\\\" -A60 lib.rs | head -90; sed -n 440,470p walk_tests.rs; sed -n 1955,2002p tests.rs\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6497/crates/run/src; grep -n \\\"mod invariants\\\\|mod map_fuzz\\\\|mod walk_tests\\\" -B2 lib.rs; grep -n \\\"WALK_MAX_STEPS\\\\|WALK_LOSS_PERCENT\\\" config.rs;\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6497/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **No spec or ruling change.** The issue lists SPEC \\u00a715.6/\\u00a715.8 under \\\"Where it lands\\\" bu\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Test-only changes in crates/run (invariants, two walk test files, a test config constant) plus one docs row: no engine, AI, migration, cross-crate or ~40-file change.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-11T08:53:19Z",
       "owner_why": "it plans it",
@@ -19656,9 +19648,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-11T08:44:04Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48748920178",
+      "run_id": "pending:98c06968-1796980272",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T08:53:19Z",
+      "started_at": "2026-12-11T09:12:11Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -20020,9 +20012,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T09:10:58Z",
+    "at": "2026-12-11T09:12:11Z",
     "url": "",
-    "what": "review #6506 on claude-3"
+    "what": "build #6497 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-11T08:38:43Z",
