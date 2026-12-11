@@ -46257,16 +46257,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6539": {
-        "at": "2026-12-11T12:34:35Z",
-        "why": "Confirmed: HERO_HEALTH = 30 at 29-animated-trap.cy.ts:24, 30-activate.cy.ts:24 and 32-tribute-full-board.cy.ts:10, plus playthrough.ts:53,60 and meditative-faces.cy.tsx:200-201, all equal to engineConfig.ts:49-77; no scan checks e2e. A same-name scan would catch only HERO_HEALTH, so the plan should weigh that."
-      },
-      "6540": {
-        "at": "2026-12-11T12:34:38Z",
-        "why": "Confirmed: R4665000 says nothing attacks a card lying on a unit zone (zones.rs:658), two fixes followed (2573310ee, 4f1d75fd9), and I1\u2013I26 (invariants.rs:17-80) never check it. Keep it cheap, take the next free I-number after #6487/#6522, and report how many fuzz games reach the state."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-10T15:07:54Z",
       "2026-12-10T15:07:54Z",
@@ -46336,7 +46327,9 @@
       "2026-12-11T10:29:35Z",
       "2026-12-11T10:29:35Z",
       "2026-12-11T12:11:55Z",
-      "2026-12-11T12:12:46Z"
+      "2026-12-11T12:12:46Z",
+      "2026-12-11T12:34:40Z",
+      "2026-12-11T12:34:40Z"
     ],
     "decided": [
       {
