@@ -20409,7 +20409,16 @@
       "failures": 0,
       "feedback_since": "2026-12-11T09:12:11Z",
       "issue": 6497,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "b6e5944a21ca36acdd448513b2e73ed2cc253234",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
