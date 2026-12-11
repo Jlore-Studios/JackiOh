@@ -1641,7 +1641,7 @@ to 2 ms, the sample from 4 ms to under 0.1 ms and the reaper's pass over 400 liv
 `tests/sql/01_schema_invariants.sql` CHECK 29 holds each index to its shape and plans each read with sequential
 scans off.
 
-Migration 0111 only adds `profiles_username_key_c_idx` (#6080, R6080000), `(username_key collate "C",
+Migration 0112 only adds `profiles_username_key_c_idx` (#6080, R6080000), `(username_key collate "C",
 coalesce(username_tag, 0))`, for the dev dashboard's player search (`profiles_search_username`). Under the
 database's own collation (postgres:16's default is `en_US.utf8`) neither a `like` prefix nor a range can seek
 0028's `profiles_username_unique`, and a bound `like` pattern seeks nothing in a generic plan, so the search reads
