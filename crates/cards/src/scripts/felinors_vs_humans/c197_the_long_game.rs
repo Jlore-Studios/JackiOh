@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #197 Plagiarized: The Long Game, a frozen copy of IA #213 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #197 Plagiarized: The Long Game, a frozen copy of IA #213 (R2195003, R4577000, FV4; §8.13,
+//! R5235001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! Dormant (R1839000), `StaticFlags.slumber { turns: 2 }`, awake at the start of its controller's second turn
 //! after it arrived (R1839001). `when_this_awakens` (R1839002) `destroy_all`s the enemy Units; the Radiant

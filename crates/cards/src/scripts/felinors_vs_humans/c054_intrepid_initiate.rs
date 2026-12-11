@@ -1,4 +1,4 @@
-//! FvH #54 Intrepid Initiate (SPEC §8.14 row 54; R783005, R70, R78).
+//! FvH #54 Intrepid Initiate (SPEC §8.14 row 54; R783005, R70, R78, R5382015).
 //! Triggers on its controller's `cardPlayed` of a Spell (`played_type_of`), a cast included (R70): a
 //! permanent `buff` of Attack (§10.4 layer 4), then `grant_keyword` Divine Shield, which restores a
 //! spent shield (§6.1). Base: once per stay on the field, an instance memory mark that leaving clears

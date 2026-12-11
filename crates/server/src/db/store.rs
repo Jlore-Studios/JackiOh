@@ -1845,6 +1845,13 @@ impl Tx<'_> {
         dispatch!(self, decks_get(deck_id))
     }
 
+    /// Whoever owns them, unordered, one row per stored deck; the caller checks `profile_id` and
+    /// rebuilds slot order, so a deck named twice is looked up twice. Missing and malformed ids
+    /// are left out, and an empty input reads nothing.
+    pub async fn decks_get_many(&mut self, deck_ids: &[String]) -> StoreResult<Vec<SavedDeck>> {
+        dispatch!(self, decks_get_many(deck_ids))
+    }
+
     /// Inserts, or replaces the profile's own deck (keeping `created_at`). The cap is checked under a lock on
     /// the profile, so two concurrent creates cannot both pass it (`app.upsert_deck`).
     pub async fn decks_upsert(&mut self, deck: &SavedDeck, max_decks: i64) -> StoreResult<UpsertOutcome> {

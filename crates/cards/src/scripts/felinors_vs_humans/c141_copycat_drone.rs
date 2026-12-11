@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #141 Plagiarized: Copycat Drone (R2195003, R4577000, R4592000, R4592007).
+//! SPEC §8.14 FvH #141 Plagiarized: Copycat Drone (R2195003, R4577000, R4592000, R4592007, R5235001,
+//! R5237013).
 //! A copy of IA #173 as of the set's founding (FV4), not a re-export; no change.
 
 use jackioh_engine::effects::{TransformArgs, TransformTarget, transform};

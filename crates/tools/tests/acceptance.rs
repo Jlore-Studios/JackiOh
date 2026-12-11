@@ -53,11 +53,14 @@
 //!    in its header that its random picks repeat while its code calls a draw R3563000 makes unique;
 //!  - Core comments (#5880): a Core script cites the §8 note holding the card it names, and no card script
 //!    names a token's only maker (§7's row lists them).
-//!  - Row citations (#6149): every script of a set in `ROW_AUDITED_SETS` pairs with one row of its
-//!    note, cites in its header each ruling the row's Engine cell links, and names no test for its
-//!    build issue's item (`fn b5_…`).
+//!  - Row citations (#6149, #6589): every script of a set in `ROW_AUDITED_SETS` pairs with one row of
+//!    its note (the longest prefix, so sub-row 19.1 is `c019_1_`), cites in its header each ruling the
+//!    row's Engine cell links, and names no test for its build issue's item (`fn b5_…`).
 //!  - Shell (#6298): the shell scripts pass `shellcheck --severity=warning`, and the fuzz slice
 //!    refuses an empty Duos seed count.
+//!  - Ranges (#6524): no tracked file but `BUILD.md` and `spec/history/` names a stale invariant
+//!    range (an `I1`-to-`I<n>` range in either dash); the fuzz's help, READMEs and headers point at
+//!    the list `testkit::invariants` keeps instead.
 //!  - GIGA fit (#6477, R5966000): every `first_free_zone` gate on the unit row goes through
 //!    the fit-aware path, the scorer's one-zone read the named exception.
 
@@ -554,21 +557,28 @@ fn r3563000_the_scan_finds_a_stale_header_and_passes_a_true_one() {
 }
 
 /// The script folders the row scan holds to their §8 note (#6149); a set joins once its pass lands.
-const ROW_AUDITED_SETS: &[(&str, &str)] = &[(
-    "stinkyscape_plus_plus",
-    "spec/08-catalog/8.15-stinkyscape-plus-plus.md",
-)];
+const ROW_AUDITED_SETS: &[(&str, &str)] = &[
+    (
+        "stinkyscape_plus_plus",
+        "spec/08-catalog/8.15-stinkyscape-plus-plus.md",
+    ),
+    ("felinors_vs_humans", "spec/08-catalog/8.14-felinors-vs-humans.md"),
+];
 
-/// A §8 note's card rows: the script file prefix each names (`c001_`, `t_water.`) and the R-ids its last
-/// cell, the Engine cell, links (`[[R64]]`).
+/// A §8 note's card rows: the script file prefix each names (`c001_`, sub-row 19.1's `c019_1_`,
+/// `t_water.`) and the R-ids its last cell, the Engine cell, links (`[[R64]]`).
 fn row_rulings(note: &str) -> Vec<(String, Vec<String>)> {
     note.lines()
         .filter_map(|line| {
             let cells: Vec<&str> = line.split('|').map(str::trim).collect();
             let key = *cells.get(1)?;
-            let prefix = match key.parse::<u32>() {
-                Ok(number) => format!("c{number:03}_"),
-                Err(_) => format!("t_{}.", key.strip_prefix("T-")?.replace('-', "_")),
+            let sub_row = key
+                .split_once('.')
+                .and_then(|(row, sub)| Some((row.parse::<u32>().ok()?, sub.parse::<u32>().ok()?)));
+            let prefix = match (key.parse::<u32>(), sub_row) {
+                (Ok(number), _) => format!("c{number:03}_"),
+                (_, Some((number, sub))) => format!("c{number:03}_{sub}_"),
+                _ => format!("t_{}.", key.strip_prefix("T-")?.replace('-', "_")),
             };
             let engine = cells.get(cells.len().checked_sub(2)?)?;
             let ids = engine
@@ -590,13 +600,27 @@ fn cites(header: &str, id: &str) -> bool {
     })
 }
 
-/// What a row-audited set's scripts lack against `note` (the `//!` bullet's list).
+/// What a row-audited set's scripts lack against `note` (the `//!` bullet's list). A script pairs
+/// with the row of the longest prefix it starts with, so `c019_1_wall.rs` is row 19.1's, not 19's.
 fn row_audit_gaps(note: &str, scripts: &[(String, String)]) -> Vec<String> {
     let rows = row_rulings(note);
+    let row_of = |name: &str| {
+        rows.iter()
+            .filter(|(prefix, _)| name.starts_with(prefix.as_str()))
+            .max_by_key(|(prefix, _)| prefix.len())
+            .map(|(prefix, _)| prefix.as_str())
+    };
     let mut gaps = Vec::new();
     for (prefix, ids) in &rows {
-        let Some((name, text)) = scripts.iter().find(|(name, _)| name.starts_with(prefix.as_str())) else {
-            gaps.push(format!("row {prefix}: no script"));
+        let paired: Vec<&(String, String)> = scripts
+            .iter()
+            .filter(|(name, _)| row_of(name) == Some(prefix.as_str()))
+            .collect();
+        let [(name, text)] = paired.as_slice() else {
+            match paired.len() {
+                0 => gaps.push(format!("row {prefix}: no script")),
+                count => gaps.push(format!("row {prefix}: {count} scripts")),
+            }
             continue;
         };
         let header = text
@@ -609,7 +633,7 @@ fn row_audit_gaps(note: &str, scripts: &[(String, String)]) -> Vec<String> {
         }
     }
     for (name, text) in scripts {
-        if !rows.iter().any(|(prefix, _)| name.starts_with(prefix.as_str())) {
+        if row_of(name).is_none() {
             gaps.push(format!("{name}: no row"));
         }
         for (index, line) in text.lines().enumerate() {
@@ -684,6 +708,31 @@ fn the_row_scan_finds_a_missing_ruling_a_build_item_name_and_an_unpaired_row() {
             "row t_water.: no script".to_string(),
             "t_ice.rs: no row".to_string()
         ]
+    );
+}
+
+#[test]
+fn the_row_scan_pairs_a_sub_row_by_its_longest_prefix() {
+    let full = "| 19 | T | [[R384]] [[R64]] |\n| 19.1 | W | [[R385]] |\n| 42 | Y | [[R638]] |\n| 112.1 | A | [[R64]] |\n| 112.10 | B | [[R385]] |\n";
+    let scripts = |trowel: &str| {
+        [
+            ("c019_1_wall.rs", "//! #19.1 (R385)."),
+            ("c019_trowel.rs", trowel),
+            ("c042_5_year_plan.rs", "//! #42 (R638)."),
+            ("c112_10_b.rs", "//! #112.10 (R385)."),
+            ("c112_1_a.rs", "//! #112.1 (R64)."),
+        ]
+        .map(|(name, text)| (name.to_string(), text.to_string()))
+    };
+    assert!(row_audit_gaps(full, &scripts("//! #19 (R384, R64).")).is_empty());
+    assert_eq!(
+        row_audit_gaps(full, &scripts("//! #19 (R384).")),
+        vec!["c019_trowel.rs: its header cites no R64".to_string()]
+    );
+    let no_sub_row = full.replace("| 19.1 | W | [[R385]] |\n", "");
+    assert_eq!(
+        row_audit_gaps(&no_sub_row, &scripts("//! #19 (R384, R64).")),
+        vec!["row c019_: 2 scripts".to_string()]
     );
 }
 
@@ -5582,6 +5631,77 @@ fn shell_scripts_pass_shellcheck() {
         "shellcheck --severity=warning:\n{}{}",
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+/// Whether `text` holds a stale invariant range (#6524): an `I1`-to-`I<n>` range in the tree's
+/// en dash (U+2013) or the ASCII hyphen. It matches only a range that starts at `I1`, so single
+/// ids and the module doc's own one-per-line list stay quiet.
+fn names_invariant_range(text: &str) -> bool {
+    for (at, _) in text.match_indices('I') {
+        if text[..at].chars().next_back().is_some_and(char::is_alphanumeric) {
+            continue;
+        }
+        let after = &text[at + 1..];
+        let Some(second) = after
+            .strip_prefix('1')
+            .and_then(|rest| rest.strip_prefix('–').or_else(|| rest.strip_prefix('-')))
+            .and_then(|rest| rest.strip_prefix('I'))
+        else {
+            continue;
+        };
+        if second.chars().next().is_some_and(|next| next.is_ascii_digit()) {
+            return true;
+        }
+    }
+    false
+}
+
+#[test]
+fn the_invariant_range_scan_finds_a_stale_range_and_passes_a_true_one() {
+    // The en dash is spelled as an escape so this file holds no literal range for the tree scan.
+    assert!(names_invariant_range("the I1\u{2013}I23 invariants hold"));
+    assert!(names_invariant_range(&format!(
+        "the I1-{} invariants hold",
+        "I23"
+    )));
+    assert!(!names_invariant_range("the I14 invariant holds"));
+    assert!(!names_invariant_range("I1 holds and I28 holds"));
+    assert!(!names_invariant_range(
+        "//!   I1 no sick attack is offered.\n//!   I2 one declared attack per stint.\n"
+    ));
+    assert!(!names_invariant_range("nothing to do with invariants here"));
+}
+
+#[test]
+fn no_tracked_file_names_an_invariant_range() {
+    let root = repo();
+    let listed = Command::new("git")
+        .args(["ls-files"])
+        .current_dir(&root)
+        .output()
+        .expect("git runs");
+    assert!(
+        listed.status.success(),
+        "git ls-files: {}",
+        String::from_utf8_lossy(&listed.stderr)
+    );
+    let mut offenders = Vec::new();
+    for path in String::from_utf8_lossy(&listed.stdout).lines() {
+        // BUILD.md's milestones record what was built then, and spec/history/ files each fold.
+        if path.ends_with("BUILD.md") || path.starts_with("spec/history/") {
+            continue;
+        }
+        let Ok(text) = fs::read_to_string(root.join(path)) else {
+            continue;
+        };
+        if names_invariant_range(&text) {
+            offenders.push(path.to_string());
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "these tracked files name a stale invariant range (#6524): an `I1`-to-`I<n>` range in either dash. Reword each to the invariants `testkit::invariants` lists (crates/engine/src/testkit/invariants.rs), never to a new last number: {offenders:?}"
     );
 }
 

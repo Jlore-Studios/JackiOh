@@ -793,7 +793,7 @@ for its owner, `s.activations_of(card)` and `s.attacks_of(card)` its activations
 `testkit::plays_in(state, seat, id)` and `testkit::is_play_of(action, id)` are the same read for a state a test
 holds, another seat or one action, and `pick::instance_ids(selections)` the instance ids among a `Selection[]`;
 tests take these rather than a copy (#3913). `testkit::invariants::InvariantMonitor`
-is `_invariants.ts`'s I1–I4 monitor (used by `cargo jackioh fuzz`). `testkit::glow` is `_glow.ts`.
+is `_invariants.ts`'s invariant monitor (used by `cargo jackioh fuzz`). `testkit::glow` is `_glow.ts`.
 
 ## 9. The AI crate
 
@@ -1210,7 +1210,7 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
 
 | Command | Module | Part | Replaces | Does |
 |---|---|---|---|---|
-| `fuzz [--from N] [--seeds N] [--handicap]` | `fuzz.rs` | 22 | `pnpm fuzz`, `fuzz.test.ts`, `fuzz-handicap.test.ts` | random-policy games exactly as `fuzz.test.ts` seeds and deals them; I1–I4 each step; `fold(args, log)` hash equals the live hash; rayon-parallel |
+| `fuzz [--from N] [--seeds N] [--handicap]` | `fuzz.rs` | 22 | `pnpm fuzz`, `fuzz.test.ts`, `fuzz-handicap.test.ts` | random-policy games exactly as `fuzz.test.ts` seeds and deals them; every invariant `testkit::invariants` lists checked at each applicable step; `fold(args, log)` hash equals the live hash; rayon-parallel |
 | `replay` | `replay.rs` | 22 | `e2e/support/tasks/replay-runner.ts`'s TS fold | reads `{seed, decks, log, handicaps?, dealt?, lastBoards?, glitchBoards?, sandbox?}` on stdin, prints `{"hash", "errors"}` |
 | `trace <matchup> <n>` | `trace.rs` | 22 | `packages/ai/scripts/trace.ts` | prints one gate game turn by turn |
 | `catalog check` | `catalog.rs` | 22 | `validate-catalog.ts`, the catalog/registry/references/params/radiant-standard tests | data checks |

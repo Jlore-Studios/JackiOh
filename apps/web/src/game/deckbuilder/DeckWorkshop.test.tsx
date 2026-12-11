@@ -40,6 +40,10 @@ import {
   type ServerCall,
 } from "./testkit.ts";
 import {
+  CARD_POOL,
+  DB_SORT,
+  DB_SORT_DIR,
+  DB_WINRATE_NOTICE,
   DECK_CAP,
   DECK_CAP_REASON,
   DECK_CODE_OUTPUT,
@@ -1452,6 +1456,72 @@ describe("issue #2099 undo and redo", () => {
     fireEvent.click(screen.getByTestId(deckRowId("b")));
     expect(undoButton()).toBeDisabled();
     expect(screen.getByTestId(deckRowId("b"))).toHaveAttribute("data-count", "2");
+  });
+});
+
+describe("issue #6601 deck-switch polish", () => {
+  function poolOrder(): string[] {
+    const pool = screen.getByTestId(CARD_POOL);
+    return Array.from(pool.querySelectorAll<HTMLElement>(".db-item")).map((item) => item.getAttribute("data-card") ?? "");
+  }
+
+  it("issue #6601 the Win % sort keeps its rates across deck switches with one card-statistics read", async () => {
+    const RATES: Readonly<Record<string, number>> = {
+      [fixtureCardId(3)]: 0.9,
+      [fixtureCardId(1)]: 0.7,
+      [fixtureCardId(2)]: 0.6,
+    };
+    let reads = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        if (url.pathname !== "/api/stats/cards") return new Promise<Response>(() => {});
+        reads += 1;
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ cards: Object.entries(RATES).map(([id, winRate]) => ({ id, winRate, hasEnoughGames: true })) }),
+            { status: 200 },
+          ),
+        );
+      }),
+    );
+    try {
+      mount({ decks: [savedDeck("a", "Aggro", [], 1), savedDeck("b", "Tempo", [], 2)], initialOpen: { kind: "deck", id: "a" } });
+      fireEvent.change(screen.getByTestId(DB_SORT), { target: { value: "winRate" } });
+      const dir = screen.getByTestId(DB_SORT_DIR);
+      if (dir.getAttribute("data-dir") !== "desc") fireEvent.click(dir);
+      // All fixture cards share a cost, so the cost order is name order; the rated cards lead by rate.
+      const byRate = [fixtureCardId(3), fixtureCardId(1), fixtureCardId(2), fixtureCardId(4), fixtureCardId(5)];
+      await waitFor(() => {
+        expect(screen.queryByTestId(DB_WINRATE_NOTICE)).toBeNull();
+      });
+      await waitFor(() => {
+        expect(poolOrder().slice(0, 5)).toEqual(byRate);
+      });
+
+      fireEvent.click(screen.getByTestId(deckRowId("b")));
+      expect(screen.getByTestId(DECK_EDITOR)).toHaveAttribute("data-deck", "b");
+      // Deck B's first render: the rates are already in, so no loading notice and the pool is in win-rate order.
+      expect(screen.queryByTestId(DB_WINRATE_NOTICE)).toBeNull();
+      expect(poolOrder().slice(0, 5)).toEqual(byRate);
+      expect(reads).toBe(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("issue #6601 re-picking the shown portrait records no Undo step and schedules no save", async () => {
+    const { server, tick } = mount({ decks: [savedDeck("a", "Aggro", ONE, 1)], initialOpen: { kind: "deck", id: "a" } });
+    // A deck with a null portrait shows Mr. Vanilla.
+    expect(screen.getByTestId(DECK_UNDO)).toBeDisabled();
+    fireEvent.click(screen.getByTestId("portrait-current"));
+    fireEvent.click(screen.getByTestId("portrait-pick-vanilla"));
+    expect(screen.queryByRole("dialog", { name: "Choose a hero portrait" })).toBeNull();
+    expect(screen.getByTestId(DECK_UNDO)).toBeDisabled();
+    await tick(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(server.calls.filter((call) => call.op === "putDeck")).toHaveLength(0);
+    expect(syncState()).toBe("saved");
   });
 });
 

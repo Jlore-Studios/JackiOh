@@ -820,11 +820,17 @@ pub async fn import_trio(app: &Arc<App>, req: Req) -> ApiResult {
     tx.commit().await?;
 
     let mut tx = app.db.begin(Some(&profile.id)).await?;
+    // One read for the filled slots, walked in order, so a repeated id answers twice and the
+    // first gone or foreign deck refuses, exactly as the per-slot loop did.
+    let read = tx.decks_get_many(&filled_ids).await?;
     let mut saved_decks: Vec<DeckView> = Vec::with_capacity(filled_ids.len());
     for id in &filled_ids {
-        match tx.decks_get(id).await? {
-            Some(saved) if saved.profile_id == profile.id => saved_decks.push(deck_view(&saved)),
-            _ => return Err(not_found("deck")),
+        match read
+            .iter()
+            .find(|deck| deck.id == *id && deck.profile_id == profile.id)
+        {
+            Some(saved) => saved_decks.push(deck_view(saved)),
+            None => return Err(not_found("deck")),
         }
     }
     let saved_trio = tx.trios_get(&input.trio.id).await?;
@@ -1253,10 +1259,18 @@ pub async fn freeze_choice(
         Some(trio) if trio.profile_id == profile_id => trio,
         _ => return Err(refused(TRIO_GONE)),
     };
-    let mut filled: Vec<SavedDeck> = Vec::new();
-    for deck_id in slots_in(&trio.deck_ids).into_iter().flatten() {
-        if let Some(deck) = own_deck(&mut tx, profile_id, &deck_id).await? {
-            filled.push(deck);
+    // One read for the trio's filled slots; the walk below rebuilds slot order, so a deck named
+    // in two slots appears twice and a gone or foreign deck's slot is dropped, exactly as the
+    // per-slot loop did.
+    let wanted: Vec<String> = slots_in(&trio.deck_ids).into_iter().flatten().collect();
+    let read = tx.decks_get_many(&wanted).await?;
+    let mut filled: Vec<SavedDeck> = Vec::with_capacity(wanted.len());
+    for deck_id in &wanted {
+        if let Some(deck) = read
+            .iter()
+            .find(|deck| deck.id == *deck_id && deck.profile_id == profile_id)
+        {
+            filled.push(deck.clone());
         }
     }
     tx.commit().await?;

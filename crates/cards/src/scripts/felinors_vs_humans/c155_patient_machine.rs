@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #155 Plagiarized: Patient Machine (R2195003, R4577000, R1839000, R1839001, R1839002, §8.13).
+//! SPEC §8.14 FvH #155 Plagiarized: Patient Machine (R2195003, R4577000, R1839000, R1839001, R1839002, §8.13,
+//! R5235001).
 //! A copy of IA #199 as of the set's founding (FV4), not a re-export. Change: it costs (1), from (2). Dormant
 //! (`StaticFlags.slumber { turns: 1 }`), awake at the start of its controller's next turn; Radiant's
 //! `when_this_awakens` deals `damage` to one random enemy still standing (`damage_random_enemies`).

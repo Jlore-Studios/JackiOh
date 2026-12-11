@@ -2621,6 +2621,28 @@ pub async fn decks_get(t: &mut PgTx<'_>, deck_id: &str) -> Result<Option<SavedDe
     row.map(|row| DeckRow::read(&row).and_then(to_deck)).transpose()
 }
 
+/// Through `decks_pkey`, like `matches_portraits`: one read for every asked id, whoever owns it.
+/// A non-uuid id is left out, as Postgres would refuse it.
+pub async fn decks_get_many(t: &mut PgTx<'_>, deck_ids: &[String]) -> Result<Vec<SavedDeck>, StoreError> {
+    let ids: Vec<String> = deck_ids.iter().filter(|id| is_uuid(id)).cloned().collect();
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    run_as(t, None).await?;
+    let rows = sqlx::query(concat!(
+        "select ",
+        deck_columns!(),
+        " from public.decks where id = any($1::uuid[])"
+    ))
+    .bind(ids)
+    .fetch_all(&mut **t)
+    .await
+    .map_err(db_error)?;
+    rows.iter()
+        .map(|row| DeckRow::read(row).and_then(to_deck))
+        .collect()
+}
+
 /// R250, R256: one `app.upsert_deck` call, which takes the profile row lock, re-checks the shape (D1, D2,
 /// D4), refuses another profile's id and counts the cap under the lock. `p_at` sets `updated_at` (KNOWN
 /// DIVERGENCES, deck and trio timestamps); the cap is the lesser of the caller's and

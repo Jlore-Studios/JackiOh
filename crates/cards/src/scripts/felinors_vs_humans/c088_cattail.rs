@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #88 Cattail (R5235000, R5382008, R940, R5237009, R767000).
+//! SPEC §8.14 FvH #88 Cattail (R5235000, R5382008, R940, R5237009, R767000, R3543000, R783000, R346).
 //! Holds M #25's static flag `immune_to_tribal_hate` (R940): while on the field, a harmful effect whose card
 //! filter names a tribal tag in `tags` or `not_tags` can neither pick nor reach it; harm naming no tribe
 //! still does. `script_before_5382` keeps the v0.7.0 `harm_ignores_tags` [Felinor] read (R5237009).

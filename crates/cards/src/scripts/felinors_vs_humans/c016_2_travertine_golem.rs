@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #16.2 Living Travertine (R5235000, R386).
+//! SPEC §8.14 FvH #16.2 Living Travertine (R5235000, R386, R5382010, R767000, R5235002).
 //! A self-aura read live (§10.4 layer 5): +x Attack and Armor x (§6.1 Armor X), x = min(`cap`,
 //! `float_last_turn`) of its controller (R5237002: mana left unspent at the cleanup of their last ended
 //! turn, 0 before any; R1563000's Float), Radiant three times it before the cap. At x 0 it has no Armor.

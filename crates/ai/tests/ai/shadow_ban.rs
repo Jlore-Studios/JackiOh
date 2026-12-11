@@ -812,10 +812,27 @@ mod the_two_pass_sweep_r390 {
     use super::*;
 
     #[test]
-    fn r390_pass_2s_numbers_24_games_per_at_risk_card_and_tier_at_risk_filler_x4_bans_at_6_affordable_turns_and_8_plays()
+    fn r390_r6567000_pass_2s_numbers_24_games_per_at_risk_card_and_tier_at_risk_filler_x4_bans_at_6_affordable_turns_and_8_plays()
      {
-        assert_eq!(AI_SWEEP.seeds_per_card_at_risk as i64, 24);
-        assert_eq!(AI_SWEEP.at_risk_boost as f64, 4.0);
+        // R6567000: pass 1 plays 8 games per card per tier.
+        assert_eq!(AI_SWEEP.seeds_per_card as i64, 8); // R6567000
+        // R390: pass 1's floors put a card at risk at half strength.
+        assert_eq!(AI_SWEEP.min_affordable_turns as i64, 3); // R390, R2425000
+        assert_eq!(AI_SWEEP.min_harm_plays as i64, 4); // R390
+        assert_eq!(AI_SWEEP.min_losing_plays as i64, 2); // R390
+        // R390: pass 2's bans need the full counts, 6 playable turns, 8 plays, 4 lost games.
+        assert_eq!(AI_SWEEP.ban_affordable_turns as i64, 6); // R390, R2425000
+        assert_eq!(AI_SWEEP.ban_harm_plays as i64, 8); // R390
+        assert_eq!(AI_SWEEP.self_harm_delta, -40.0); // R6567000
+        assert_eq!(AI_SWEEP.ban_losing_plays as i64, 4); // R390
+        // R390: pass 2 plays 24 games per at-risk card with filler weight x4.
+        assert_eq!(AI_SWEEP.seeds_per_card_at_risk as i64, 24); // R390
+        assert_eq!(AI_SWEEP.at_risk_boost as f64, 4.0); // R390
+        // R977000: a timeout is a decision over 2,000 ms or a game past 600 actions.
+        assert_eq!(AI_SWEEP.decision_ms as i64, 2000); // R977000
+        assert_eq!(AI_SWEEP.max_actions as i64, 600); // R977000
+        // R5248000: a re-timed decision counts only over decisionMs x this margin.
+        assert_eq!(AI_SWEEP.retime_margin, 1.25); // R5248000
         assert_eq!(
             AI_SWEEP.ban_affordable_turns as i64,
             2 * AI_SWEEP.min_affordable_turns as i64
