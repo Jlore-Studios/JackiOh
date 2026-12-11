@@ -17928,17 +17928,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          6547
-        ],
-        "ends": "2026-12-11T16:44:00Z",
-        "from_run": "48802061273",
-        "head": "6f72d21c5d84ec6a6c154d40840dbc0cbc3a5194",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-11T14:44:00Z"
       }
     },
     "6465": {
