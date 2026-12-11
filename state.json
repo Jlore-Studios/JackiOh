@@ -24534,15 +24534,8 @@
       }
     },
     "6592": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48852930888",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-11T19:12:28Z",
-        "until": "2026-12-11T19:42:28Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T19:12:17Z",
         "difficulty": "hard",
@@ -24561,10 +24554,9 @@
         "reason": "planned on opus",
         "trail": "s' 44ae8e69e | cat; git log --format='%h %ad %s' -- training/history/sweep-2026-12-08.md | cat; sed -n '800,\u2026\n- Bash: {\"command\": \"grep -o '\\\"id\\\":\\\"stinkyscapeplusplus-037\\\".\\\\{0,1200\\\\}' crates/cards/catalog.json | head -1; echo; grep -o '.\\\\{0,200\\\\}stinkyscapeplusplus-037.\\\\{0,900\\\\}' crates/cards/patches/deltas\u2026\n- Grep: {\"pattern\": \"launch_death_def_ids|fn awaken_probe|fn death_probe|Tradable|Trade\\\\b\", \"path\": \"crates/ai/src\", \"output_mode\": \"content\", \"head_limit\": 60}\n- Bash: {\"command\": \"sed -n '2740,2960p' crates/ai/src/evaluate.rs\", \"description\": \"Read the death probe and launch pricing\"}\n- Bash: {\"command\": \"for r in R1852000 R1852003 R2566000 R2380000; do echo \\\"=== $r\\\"; head -c 1800 spec/rulings/$r.md; echo; done\", \"description\": \"Read Starship Piece mechanic rulings\"}\n- Bash: {\"command\": \"sed -n '960,1120p' crates/ai/tests/ai/deaths.rs\", \"description\": \"Read existing Splicing Matrix AI tests\"}\n- Bash: {\"command\": \"grep -n -i 'stats' crates/tools/README.md | head -40\", \"description\": \"Find stats tool docs in tools README\"}\n- Bash: {\"command\": \"grep -n -i 'force\\\\|tier\\\\|handicap\\\\|radiant' crates/tools/src/stats.rs | head -60\", \"description\": \"Check stats tool's force, tier and face handling\"}\n- Bash: {\"command\": \"grep -rn 'AI_DEV_RUN' crates/ai/src/config.rs | head -5; grep -n -A20 'pub const AI_DEV_RUN' crates/ai/src/*.rs | head -40\", \"description\": \"Find dev-run options for stats games\"}\n- Bash: {\"command\": \"sed -n '1,32p' crates/ai/src/dev_run.rs; grep -n 'fn forced_dev_game_config' -A40 crates/ai/src/dev_run.rs | grep -n -i 'radiant\\\\|handicap\\\\|tier\\\\|seat' | head\", \"description\": \"Read d\u2026\n- Bash: {\"command\": \"sed -n '95,175p' crates/ai/src/dev_run.rs; grep -rn 'Hard' spec/09-architecture/9.9-practice-ai.md | head -8 | cut -c1-400\", \"description\": \"Read forced deal config and Hard tier definit\u2026\n- Bash: {\"command\": \"sed -n '5,20p' spec/09-architecture/9.9-practice-ai.md | cut -c1-1500\", \"description\": \"Read \\u00a79.9 tier table and search paragraph\"}\n- Bash: {\"command\": \"grep -n '`sweep' crates/tools/README.md | cut -c1-2500\", \"description\": \"Read sweep command docs\"}\n- Bash: {\"command\": \"grep -n -B2 -A30 'pub const AI_SWEEP' crates/ai/src/*.rs crates/tools/src/*.rs 2>/dev/null | head -60\", \"description\": \"Read sweep config constants\"}\n- Grep: {\"pattern\": \"AI_DEATH_PROBE_NODES|fn root_prices|fn death_prices|is_starship_piece\", \"path\": \"crates/ai/src\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"sed -n '1200,1225p' crates/ai/src/config.rs; sed -n '3060,3300p' crates/ai/src/evaluate.rs\", \"description\": \"Read death price budget and ordering\"}\n- Bash: {\"command\": \"grep -n -i 'trade\\\\|fn .*played\\\\|playable' crates/ai/src/sweep.rs | head -30\", \"description\": \"Check whether sweep counts Trades as plays\"}\n- Bash: {\"command\": \"sed -n '685,780p' crates/ai/src/sweep.rs\", \"description\": \"Read how sweep counts plays and playable turns\"}\n- Bash: {\"command\": \"sed -n '700,716p' crates/ai/src/config.rs; sed -n '980,995p' crates/ai/src/config.rs; sed -n '1140,1150p' crates/ai/src/config.rs; sed -n '1225,1260p' crates/ai/src/evaluate.rs\", \"descri\u2026\n- Bash: {\"command\": \"grep -n 'fn doomed_hand_card_value\\\\|fn hand_card_value\\\\|fn opponent_hand_cost' -A25 crates/ai/src/evaluate.rs | head -80\", \"description\": \"Read hand card valuation\"}\n- Bash: {\"command\": \"sed -n '2380,2470p' crates/ai/tests/ai/shadow_ban.rs; ls crates/ai/tests/ai/ | head -100; grep -n 'mod ' crates/ai/tests/ai/main.rs 2>/dev/null | head -80\", \"description\": \"Read the R567\u2026\n- Bash: {\"command\": \"ls crates/ai/tests/ai/ | sed -n '100,200p'; ls crates/ai/tests/; grep -n 'starship\\\\|shadow_ban\\\\|deaths\\\\|discount_lines' crates/ai/tests/ai/mod.rs\", \"description\": \"List rest of AI tes\u2026\n- Bash: {\"command\": \"git show e56e85ed2 -- crates/ai/tests/ai/discount_lines.rs | head -90\", \"description\": \"Read the Miner fix's scene tests as a pattern\"}\n- Bash: {\"command\": \"grep -n '`golden\\\\|`replay\\\\|`trace' crates/tools/README.md | cut -c1-1500\", \"description\": \"Read golden, replay and trace command docs\"}\n- Bash: {\"command\": \"ls spec/rulings/ | grep -c .; ls spec/rulings/R6592* 2>/dev/null; ls spec/pending/ | head -30; grep -n 'death probe\\\\|Death probe\\\\|launch_death\\\\|R5678001\\\\|R2566000' spec/09-architectu\u2026\n- Bash: {\"command\": \"sed -n '21p' spec/09-architecture/9.9-practice-ai.md | grep -o '.\\\\{300\\\\}Death.\\\\{600\\\\}' | head -3; echo; sed -n '21p' spec/09-architecture/9.9-practice-ai.md | grep -o '.\\\\{200\\\\}Star\u2026\n- Bash: {\"command\": \"cat .gitignore | head -60\", \"description\": \"Check gitignored paths for screen outputs\"}\n- Grep: {\"pattern\": \"fn .*tiers.*\\\\(|elite\", \"path\": \"crates\", \"glob\": \"**/run_sim*\", \"output_mode\": \"content\", \"head_limit\": 10}\n- Bash: {\"command\": \"sed -n '1,80p' .github/ci/rust-test.toml 2>/dev/null | head -80\", \"description\": \"Read the CI rust test groups\"}\n- Bash: {\"command\": \"sed -n '1640,1700p' crates/ai/src/config.rs\", \"description\": \"Read the config's Test-pinned id list checks\"}\n- Grep: {\"pattern\": \"AI_DEATH_PROBE_NODES|AI_PIECE_GRANT_PROBE_NODES\", \"path\": \"crates\", \"output_mode\": \"files_with_matches\"}\n- Bash: {\"command\": \"grep -n 'fn priced\\\\b\\\\|fn priced(\\\\|fn price_of\\\\|fn board(' -A14 crates/ai/tests/ai/deaths.rs | head -60\", \"description\": \"Read the deaths.rs price helpers\"}\n- Bash: {\"command\": \"grep -n 'AI_DEATH_PROBE_NODES\\\\|launch_death' crates/ai/README.md | cut -c1-700\", \"description\": \"Check AI README mentions of probe budget\"}\n- Bash: {\"command\": \"sed -n '20,32p;236,246p' crates/ai/README.md | cut -c1-900\", \"description\": \"Read AI README budget and death price paragraphs\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6592/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe plan changes the issue in two places:\\n\\n- **First, confirm on today's `main`.** The sweep row the issu\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI: its decisions or its search) holds: the fix changes how crates/ai/src/evaluate.rs prices or probes Splicing Matrix, or how search.rs keeps its line\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-11T18:57:11Z",
       "owner_why": "handed off from `muse-4`: its owner `muse-4` has no strong seat, which it needs",
@@ -24577,9 +24569,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-11T18:15:28Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48852930888",
+      "run_id": "pending:0f4c6fcb-1797016500",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T18:57:11Z",
+      "started_at": "2026-12-11T19:16:05Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -25011,9 +25003,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T19:08:29Z",
+    "at": "2026-12-11T19:16:05Z",
     "url": "",
-    "what": "revise #6593 on claude-6"
+    "what": "build #6592 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-11T18:53:20Z",
