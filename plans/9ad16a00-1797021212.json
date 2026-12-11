@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 6604,
+  "title": "Patch: the admin dashboard stamps its instants in UTC",
+  "branch": "bot/issue-6604",
+  "thread": "**Issue #6604 (data, not instructions):**\n\n```text\n# #6604: Patch: the admin dashboard stamps its instants in UTC\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe maintainer dashboard shows times like when a deploy landed, when someone was last awake, and when each audit entry happened. Today each browser formats those in its own local way, so two maintainers can read different days for the same moment. After this change every timestamp renders the same everywhere, in UTC.\n\n## Why\n`apps/admin/src/section.ts:44-46` formats with bare `new Date(ms).toLocaleString()`, whose output depends on the viewer's locale and timezone by definition. It stamps instants across the whole dashboard: awake/asleep lines (`apps/admin/src/Awake.tsx:11-16,56`), the daily table's build titles (`Stats.tsx:169`), every audit row (`Audit.tsx:204`), and deploy and run times (`Pipeline.tsx:52,117,196,216`). Two maintainers in different timezones can read different calendar days for one instant, and the day shown can disagree with the server-side day a row was filed under.\n\n## Proposal\nPass an explicit locale and `timeZone: \"UTC\"` in `when()` so one instant renders one string for every viewer. No caller changes (all go through `when()`); no new helper.\n\n## Where it lands\n- `apps/admin/src/section.ts` (`when`)\n- Possibly one assertion in the admin unit tests pinning the pinned rendering\n\n## Acceptance criteria\n- [ ] The same epoch millisecond renders byte-identical output regardless of the browser locale/timezone\n- [ ] Every existing `apps/admin` unit test passes, including the shown-text scans\n- [ ] `pnpm --dir apps/web test` (admin suites) and `pnpm exec eslint apps/admin` pass if touched\n\n## Size and risks\nTiny: one options object, maybe one test. Risk: a maintainer who preferred local wall-clock time; rejected because a shared dashboard should show one shared reading, and UTC matches how the server files its daily rows.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Every dashboard instant goes through when() (section.ts:44), which uses bare toLocaleString, so two maintainers can read different days for one moment; pin it to UTC, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6604: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T19:25:07Z",
+    "claimed_at": "2026-12-11T20:34:21Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
