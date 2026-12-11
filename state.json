@@ -21301,7 +21301,8 @@
       ],
       "strikes": 1,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 0,
+      "waiting_comment": 7628730381
     },
     "6534": {
       "action": "build",
