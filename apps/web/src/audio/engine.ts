@@ -352,6 +352,8 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   let duckUntil = 0;
   /** The live music dips: a voice line's, a sting's, a card effect's. */
   let musicDips: Dip[] = [];
+  /** Music dips of lines a cut-in replaced: kept until the new line books its own, then dropped. */
+  let orphanDips: Dip[] = [];
   /** R669: the context time the effects' duck under a voice line lets go at. */
   let sfxDuckUntil = 0;
   let waiting: VoiceLine[] = [];
@@ -461,6 +463,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     silenceVoice();
     duckUntil = 0;
     musicDips = [];
+    orphanDips = [];
     sfxDuckUntil = 0;
     sfxEnds = [];
     // The decoded voice buffers belong to the dead context; the compressed bytes stay cached.
@@ -517,6 +520,15 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     gain.setTargetAtTime(MUSIC_DUCK_GAIN, t, MUSIC_DUCK_ATTACK_TC_S);
     gain.setTargetAtTime(1, duckUntil, MUSIC_DUCK_RELEASE_TC_S);
     return dip;
+  }
+
+  /** R631: the new line of a cut-in has booked its own dip, so the cut line's no longer holds the music down. */
+  function dropOrphanDips(): void {
+    if (orphanDips.length === 0) return;
+    const gone = orphanDips;
+    orphanDips = [];
+    musicDips = musicDips.filter((d) => !gone.includes(d));
+    duckUntil = musicDips.reduce((m, d) => Math.max(m, d.end), 0);
   }
 
   /**
@@ -932,6 +944,10 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   function cut(ch: VoiceChannel, keepDips = false): void {
     if (channel !== ch) return;
     if (!keepDips) liftDips(ch);
+    else if (ch.musicDip !== null) {
+      orphanDips.push(ch.musicDip);
+      ch.musicDip = null;
+    }
     // Not `setChannel`: `begin` or `silenceVoice` reports next, so a cut-in never flickers `speaking`.
     channel = null;
     if (ch.phase === "loading" || ch.phase === "waiting") setOutcome(ch.line, "dropped");
@@ -992,6 +1008,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     };
     setOutcome(ch.line, "speech");
     if (ctx !== null) {
+      dropOrphanDips();
       ch.musicDip = duck(ctx.currentTime, VOICE_SPEECH_MAX_MS / 1000);
       duckSfx(ctx.currentTime, VOICE_SPEECH_MAX_MS / 1000);
       ch.sfxDipped = true;
@@ -1049,6 +1066,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       }
     };
     source.start(startAt, span.offsetS, span.lengthS);
+    dropOrphanDips();
     ch.musicDip = duck(startAt, span.lengthS);
     duckSfx(startAt, span.lengthS);
     ch.sfxDipped = true;

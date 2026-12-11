@@ -2279,6 +2279,27 @@ describe("R669 the mix's panning, ducking and reverb", () => {
       }
     });
 
+    it("R655 a pick-up cut-in drops the cut line's music dip: the new line cut at 0.51 s lifts the music then, not at 4 s", async () => {
+      writeAudioSettings({ duckMusic: true });
+      const r = rig();
+      const audio = unlocked(r);
+      const bus = buses(audio);
+      const duck = musicDuck(audio, r);
+
+      expect(r.engine.playVoice("core-005", "cast", 0)).toBe(true);
+      await elapse(r, 10);
+      expect(r.engine.playVoice("core-004", "play", 0, VOICE_PRIORITY.pickup)).toBe(true);
+      await settle();
+      await elapse(r, 500);
+      writeAudioSettings({ voiceOn: false });
+
+      for (const node of [bus.sfxDuck, duck]) {
+        const last = must(live(node).at(-1), "the release");
+        expect(last.value).toBe(1);
+        expect(last.time).toBeLessThan(1);
+      }
+    });
+
     it("R631 a line cut while a victory sting's music dip is due keeps the music dipped until the sting ends", async () => {
       const r = threeSeconds();
       const audio = unlocked(r);
