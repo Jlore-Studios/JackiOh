@@ -22539,15 +22539,8 @@
       "taken_asks": []
     },
     "6631": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48891086006",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-11T22:47:08Z",
-        "until": "2026-12-11T23:17:08Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T22:46:58Z",
         "difficulty": "medium",
@@ -22566,10 +22559,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6631/crates/tools/tests/pool_probe.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6631/scripts/pool-probe.sh\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6631/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Parse the `CARDS=` line, not the whole script.** `scripts/pool-probe.sh:48-49` (the by-hand all-cr\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"A single test-only change in crates/tools/tests/pool_probe.rs that touches none of the five hard lines (no engine, AI, cross-crate design, migration or bulk).\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-11T22:39:59Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -22582,9 +22574,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-11T22:33:14Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48891086006",
+      "run_id": "pending:6e506085-1797029372",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T22:39:59Z",
+      "started_at": "2026-12-11T22:50:16Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -22615,9 +22607,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T22:49:17Z",
+    "at": "2026-12-11T22:50:16Z",
     "url": "",
-    "what": "build #6628 on muse-2"
+    "what": "build #6631 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-11T22:25:44Z",
