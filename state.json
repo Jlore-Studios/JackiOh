@@ -47872,6 +47872,10 @@
       "6573": {
         "at": "2026-12-11T15:52:53Z",
         "why": "Confirmed: LooksScreen.tsx:68 says 'Collect {count} copies' while MAX_COPIES is 1 (config.rs:28), CraftEditor.tsx:98/110 print '{lines} lines', stats.tsx:3068/3088/3111 '({games} games)' and DayScreen.tsx:133 '{count} boosts'. Coordinate the stats lines with open #6413."
+      },
+      "6574": {
+        "at": "2026-12-11T15:52:55Z",
+        "why": "Confirmed: DuosBoard.tsx:282/293 keeps armedFor as a seat with no round, ConcedeControl stays mounted (:578), and reduce.rs:296 clears offers each round, so a later offer from the same teammate arrives already armed and one click concedes."
       }
     },
     "auto_approved": [
