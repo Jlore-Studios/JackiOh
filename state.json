@@ -25013,6 +25013,9 @@
         "sha": "0e3b46812e473ee08352280fbaea0967e8b8bc2b",
         "tiers": {}
       }
+    },
+    "6598": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -50198,13 +50201,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-08T00:06:49Z",
-        "number": 5925,
-        "title": "Patch: a failed notification-settings load offers Try again",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-08T08:59:15Z",
         "number": 5966,
         "title": "Patch: under Call to Chaos's lasting GIGA, a Unit cast on draw and the Activates and Traps that summon a Unit need room for all four of its zones",
@@ -51620,6 +51616,13 @@
         "at": "2026-12-11T18:15:21Z",
         "number": 6592,
         "title": "Patch: Hard plays Splicing Matrix on its base face",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T19:23:20Z",
+        "number": 6598,
+        "title": "Patch: a replay opened with an arrow key pressed before it loads still opens on its first step, and Pause stops a step still loading from landing",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
