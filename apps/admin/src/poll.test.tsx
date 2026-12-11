@@ -355,6 +355,23 @@ describe("poll states 6533", () => {
     expect(read).toHaveBeenCalledTimes(1);
   });
 
+  it("a read that throws or rejects is not left in flight: the next tick reads again", async () => {
+    for (const fails of [
+      () => {
+        throw new Error("thrown");
+      },
+      () => Promise.reject(new Error("refused")),
+    ]) {
+      const read = vi.fn(fails);
+      const { unmount } = render(<Harness read={read} />);
+      await advance(EVERY_MS);
+      expect(read).toHaveBeenCalledTimes(1);
+      await advance(EVERY_MS);
+      expect(read).toHaveBeenCalledTimes(2);
+      unmount();
+    }
+  });
+
   it("R3576000 mounted hidden: one read at its mount, then nothing, Paused HIDDEN_QUIET_MS after the mount, and one read when shown", async () => {
     visibility = "hidden";
     const read = vi.fn(async () => undefined);

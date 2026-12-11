@@ -1,0 +1,2 @@
+files: apps/web/src/game/deckbuilder/sync.ts apps/web/src/undo/hold.ts
+d13d9d786 Patch: the routes' and settings' components follow the React hooks rules, with no suppressions (#5891)

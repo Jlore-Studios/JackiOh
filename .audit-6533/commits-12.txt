@@ -1,0 +1,3 @@
+files: apps/web/src/game/idle.ts apps/web/src/game/net.ts apps/web/src/together/socialPoll.ts apps/web/src/together/socialSocket.ts apps/web/src/net/social.ts
+b69222c46 Patch: the pipeline audit's build: owner guards, a job-budgeted runner gate, scoped CI, failure reports, host alerts and a leaner night bot (#6158)
+148df33a3 Patch: the dungeon run and the Infinite Assault count their finished runs, so the dashboard can show them (#6121)

@@ -1,0 +1,9 @@
+files: crates/engine/src/game_over.rs crates/engine/src/setup.rs crates/engine/src/state.rs crates/engine/src/subsystems/ai_policy.rs crates/engine/src/testkit/invariants.rs crates/engine/src/work.rs
+a2496319e bot: build pass 1 for #6369 (#6548)
+b5333f669 bot: build pass 1 for #6469 (#6487)
+2f491dfb7 bot: build pass 1 for #6384 (#6394)
+8d6529e97 Patch: the fuzz monitor fails a game that offers a play into the open Black Hole, and a Stack card is offered it no longer (#6355)
+b69222c46 Patch: the pipeline audit's build: owner guards, a job-budgeted runner gate, scoped CI, failure reports, host alerts and a leaner night bot (#6158)
+48c994ff1 Patch: the fuzz monitor fails a game that grants an Immutable card another card's ability or keyword (#6207)
+a24e8687a Patch: land 5 ready web pull requests in one build: the hooks rules, the Almanac test timeouts and board choices (#6130)
+a2c4f93fc Patch: the Vainglorious set's plan and its engine mechanics (Crit, Cast on Discard, Heroic) (#5990)

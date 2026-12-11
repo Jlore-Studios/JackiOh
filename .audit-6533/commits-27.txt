@@ -1,0 +1,5 @@
+files: apps/web/src/net/api.ts apps/web/src/net/spending.ts crates/server/migrations/0067_idempotency_keys.sql crates/server/src/api/retention.rs crates/server/src/economy/idempotency.rs crates/server/src/economy/store.rs
+4966bb871 Patch: the players directory pages by cursor, so a stats update mid-scroll skips or repeats no row (#6410)
+ca01e48ee Patch: the recent-games list pages by cursor, so a match ending mid-scroll skips or repeats no row (#6229)
+1cc6d52e4 Patch: the Shop is rebuilt as a card pack storefront (#5950)
+31973a03d Patch (part 10 of 14): test setup helpers for crates/server/tests, second pass (#5869)

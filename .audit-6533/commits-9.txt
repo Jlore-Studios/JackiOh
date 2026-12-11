@@ -1,0 +1,6 @@
+files: apps/web/src/practice/controller.ts apps/web/src/practice/resume.ts apps/web/src/practice/saveStore.ts apps/web/src/routes/practice.tsx crates/shared/src/host/practice/host.rs
+a2496319e bot: build pass 1 for #6369 (#6548)
+dda30c6c5 bot: build pass 1 for #6217 (#6228)
+fd4d1ec58 Patch: a screen's code loads beside the engine, the practice setup boots no worker, and three smaller first-load wins (#6201)
+6ced5a200 Patch (part 6 of 14): shorter comments in crates/ai, run, shared, tools and wasm (#5814)
+d13d9d786 Patch: the routes' and settings' components follow the React hooks rules, with no suppressions (#5891)

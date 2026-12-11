@@ -1,0 +1,11 @@
+files: crates/server/src/actor/registry.rs crates/server/src/app.rs crates/server/src/duos/registry.rs
+e673afff1 Patch: the dev dashboard's Statistics tab shows games, players, retention and the economy by day, one stored row a day (#6363)
+11bb4cb7d Patch: remove what nothing called, staging files only the newest major's games, and a pull request runs the daily tests it can break (#6375)
+1b741d902 bot: build pass 1 for #6023 (#6356)
+1afa8d4f1 Patch: `jackioh-server match-export` writes an unreproducible match's replay file as the server folds it, win-rate snapshot and All Random deal included, in place of the README's SQL that drops them (#6306)
+af75482d7 Patch (part 3 of 3): seal game seeds and checkpoints at rest with AES-256-GCM (#5843)
+b69222c46 Patch: the pipeline audit's build: owner guards, a job-budgeted runner gate, scoped CI, failure reports, host alerts and a leaner night bot (#6158)
+c491df77c Patch: a co-op start runs on its own task from its seat claim (#6257)
+148df33a3 Patch: the dungeon run and the Infinite Assault count their finished runs, so the dashboard can show them (#6121)
+3e9f01837 Patch: the public catalog stops broadcasting the issue-filing token's health (#6136)
+ff5dd6fde Patch: the site Worker gates unknown /api paths, reports awake to the dashboard, keeps stats at the edge and logs what keeps it awake; the Math.random ban restored (#6122)

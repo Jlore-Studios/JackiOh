@@ -1,0 +1,3 @@
+files: apps/web/src/game/Game.tsx apps/web/src/game/actions.ts apps/web/src/game/animations.ts apps/web/src/game/drag/DragLayer.tsx apps/web/src/game/drag/model.ts apps/web/src/game/promptOver.ts
+adce971d7 Patch: sign-in and the leaderboard read the database less, the players list comes from the edge cache, and a practice game starts without compiling the engine twice (#6133)
+a24e8687a Patch: land 5 ready web pull requests in one build: the hooks rules, the Almanac test timeouts and board choices (#6130)

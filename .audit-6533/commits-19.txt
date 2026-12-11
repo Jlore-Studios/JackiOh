@@ -1,0 +1,9 @@
+files: crates/server/src/api/stats.rs crates/server/src/config.rs
+4966bb871 Patch: the players directory pages by cursor, so a stats update mid-scroll skips or repeats no row (#6410)
+8f2fdac51 bot: build pass 1 for #6431 (#6454)
+e673afff1 Patch: the dev dashboard's Statistics tab shows games, players, retention and the economy by day, one stored row a day (#6363)
+11bb4cb7d Patch: remove what nothing called, staging files only the newest major's games, and a pull request runs the daily tests it can break (#6375)
+af75482d7 Patch (part 3 of 3): seal game seeds and checkpoints at rest with AES-256-GCM (#5843)
+b69222c46 Patch: the pipeline audit's build: owner guards, a job-budgeted runner gate, scoped CI, failure reports, host alerts and a leaner night bot (#6158)
+ca01e48ee Patch: the recent-games list pages by cursor, so a match ending mid-scroll skips or repeats no row (#6229)
+1cc6d52e4 Patch: the Shop is rebuilt as a card pack storefront (#5950)
