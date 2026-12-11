@@ -23459,6 +23459,13 @@
     "6570": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T16:54:30Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "one line: no hard line holds \u2014 web/e2e test-selector sharing, not engine rules, AI, cross-crate design, migration, or 40+ files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
