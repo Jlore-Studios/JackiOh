@@ -25024,6 +25024,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6599": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -50209,13 +50212,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-08T08:59:15Z",
-        "number": 5966,
-        "title": "Patch: under Call to Chaos's lasting GIGA, a Unit cast on draw and the Activates and Traps that summon a Unit need room for all four of its zones",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-08T08:59:49Z",
         "number": 5967,
         "reason": "The chore is real: e2e/support/playthrough.ts:215 and spec 19's line 359 were each hand-edited in seven set releases, and playthrough's list leaves out infiniteassault. But the proposed isDealtCard ('not a token and in SHIPPED_SETS') would accept stinkyscape-t-dormant-starship, which the catalog marks token:false in the shipped Stinkyscape set, and that card is the one today's -\\d{3}$ check in 19-",
@@ -51631,6 +51627,13 @@
         "at": "2026-12-11T19:23:20Z",
         "number": 6598,
         "title": "Patch: a replay opened with an arrow key pressed before it loads still opens on its first step, and Pause stops a step still loading from landing",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T19:23:30Z",
+        "number": 6599,
+        "title": "Patch: a GIF made of one turn is dropped when the replay moves to another turn, so Share no longer sends the old turn as this turn",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
