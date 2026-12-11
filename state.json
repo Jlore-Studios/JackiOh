@@ -43251,6 +43251,10 @@
       "6480": {
         "at": "2026-12-11T07:06:04Z",
         "why": "Confirmed: DailyBoard.tsx never sets document.title, so /daily/:id keeps 'Daily game' (head.ts:72), while match.tsx:354-357 shows 'Your turn' and inbox/title.ts:22-24 plus R4039001 assume a board's title says whose move it is. 'Your move' already has a zh-CN entry (zh-CN.json:1778)."
+      },
+      "6481": {
+        "at": "2026-12-11T07:06:08Z",
+        "why": "Confirmed: FilterBar.tsx:320 passes a bare count that t() fills with String() (i18n.ts:148), while OwnedCards.tsx:324 groups it; there are 1,040 non-token cards outside Infinite Assault. Plurals still work, since words() reads Number(count) and zh-CN has plain entries."
       }
     },
     "auto_approved": [
