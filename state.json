@@ -23439,7 +23439,7 @@
       "verdict_rounds": 2
     },
     "6574": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-11T17:54:16Z",
@@ -23474,25 +23474,24 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"none of the hard lines hold: one client component plus its test, no engine, AI, cross-crate, migration, or ~40 files\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6574 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6574/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "muse-1",
-      "owner_since": "2026-12-11T17:41:20Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-6",
+      "owner_since": "2026-12-11T20:01:24Z",
+      "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-11T17:54:21Z",
       "planned_by": "`muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse-1",
       "planned_model": "muse-spark-1.3-contributor",
       "planned_tier": "medium",
-      "provider": "muse-1",
+      "provider": "claude-6",
       "queued_at": "2026-12-11T15:53:22Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48839054436",
+      "run_id": "pending:e3ed08c5-1797019239",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T17:41:20Z",
+      "started_at": "2026-12-11T20:01:24Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -25346,9 +25345,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T19:54:21Z",
+    "at": "2026-12-11T20:01:24Z",
     "url": "",
-    "what": "plan #6602 on claude-6"
+    "what": "build #6574 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-11T19:53:06Z",
