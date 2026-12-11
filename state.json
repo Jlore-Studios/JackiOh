@@ -22700,7 +22700,8 @@
     "6565": {
       "owner": "muse-4",
       "owner_since": "2026-12-11T15:37:54Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6566": {
       "owner": "muse-4",
@@ -47747,14 +47748,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T18:03:18Z",
-        "number": 5786,
-        "reason": "The case depends on listing having worked for Half-True Craft a Card, and the records don't show that: the sweep of record taken after Half-True was listed (training/history/sweep-2026-11-29-2.md:208-209, main at b07645f) has Hard casting it 1 time in 30 playable turns on its base face and 2 in 26 on its Radiant face, about the same as unlisted Craft a Card's 5 in 242 (sweep-2026-11-29.md:218, whi",
-        "title": "Patch: the Hard AI searches Craft a Card through both Discovers to the fused Unit it makes, as it already does Half-True Craft a Card",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-07T19:03:43Z",
         "number": 5801,
         "title": "Patch: a private lobby whose friends list could not be read says so with Try again instead of telling the player to add friends, and a refused deck change puts Your deck back on the deck the server ho",
@@ -49177,6 +49170,13 @@
         "title": "Patch: price Mineral Launcher's launch so Hard plays its base face",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-11T15:38:14Z",
+        "number": 6565,
+        "title": "Patch: hold the analysis sweep verdict to the Rust sweep's verdict",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
