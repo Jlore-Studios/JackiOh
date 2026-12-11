@@ -25061,7 +25061,8 @@
     "6602": {
       "owner": "muse-4",
       "owner_since": "2026-12-11T19:24:30Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6603": {
       "owner": "muse-4",
@@ -50257,13 +50258,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-08T09:13:05Z",
-        "number": 5970,
-        "title": "Patch: SPEC \u00a79.9 states the quality gates' win rule as settled and drops the retired promotion gate and positions command",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-08T20:14:29Z",
         "number": 6123,
         "reason": "No missed slowdown is cited \u2014 the gate-blind changes were improvements that should pass \u2014 so re-baselining the loose budgets in frameBudgets.ts guards against something that hasn't happened",
@@ -51678,6 +51672,13 @@
         "at": "2026-12-11T19:23:51Z",
         "number": 6601,
         "title": "Patch: the deck editor keeps its card win rates across deck switches, and re-picking the shown portrait adds no Undo step or save",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T19:24:47Z",
+        "number": 6602,
+        "title": "Patch: the seat reconcile reads every live co-op match in one statement",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
