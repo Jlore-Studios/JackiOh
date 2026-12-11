@@ -21126,9 +21126,11 @@
         "by": "`muse` (medium)",
         "sha": "d40a0f6ca2b90ec08bce8151fb07d23fce00677b"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T10:39:37Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T11:14:52Z",
         "family": "muse",
@@ -21138,6 +21140,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a per-PR smoke test runs the trace subcommand\"} -->\n- Added [crates/tools/tests/trace.rs](/home/runner/work/_temp/work/item-6500/crates/tools/tests/trace.rs) with two integration tests driving the built `jackioh` binary (`CARGO_BIN_EXE_jackioh`, the `golden.rs` pattern):\n- - `trace_ai_vs_greedy_game_reports_result_line`: `trace ai-vs-greedy 1` exits 0 and the last non-empty stdout line starts with `result ` and contains `turns `, matching `trace.rs`'s `\"\\nresult {} turns {}\"` write. Judges only completion and reporting, never the winner.\n- - `trace_unknown_matchup_exits_nonzero`: `trace bogus-matchup 1` exits nonzero, proving the tests execute the binary rather than passing vacuously (`parse_matchup` rejects it, `main` maps `Err` to exit 1).\n- How I tested it: `cargo test -p jackioh-tools --test trace` passes 2/2 in ~9s (gate budget, deterministic tuning-series seeds, so cheap by construction); `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` pass. No ruling applies and none was added; `trace` is alrea\u2026\n- Decisions the issue did not settle: none beyond the plan, which I followed exactly. Two small choices worth naming: I asserted on the trimmed last non-empty line (stdout ends with a trailing newline) and used `.rev().find(..)` instead of `.filter(..).next_back()` because clippy's `filter_next` lint\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6500 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6500/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6500,
       "kind": "review",
       "live": "reviewing",
