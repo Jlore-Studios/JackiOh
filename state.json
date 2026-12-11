@@ -21275,14 +21275,6 @@
         "reason": "`claude-8` reached its usage limit",
         "trail": "d only at their definition\"}\n- Bash: {\"command\": \"cd /tmp/z && python3 - <<'EOF'\\ns=open('scan.py').read()\\ns=s.replace('''uniq={k:list(v)[0] for k,v in consts.items() if len(v)==1}''','''uniq={k:list(v)[0] for k,v in consts.items() if \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; python3 - <<'EOF'\\nimport re,subprocess,collections\\nfs=[f for f in subprocess.run(['git','ls-files','analysis','training','scripts'],capture_o\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; sed -n 50,70p scripts/findings.py; git log --format='%h %s' -3 -- scripts/findings.py; git grep -n 'findings.py' -- . ':!scripts/findings.py' |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; grep -n '\\\"success\\\"\\\\|\\\"failure\\\"\\\\|conclusion\\\\|ran' scripts/findings.py | head -15\", \"description\": \"Check whether findings.py tests conclus\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6533/.audit-6533/recheck-20.md\", \"content\": \"NEW CHECKED-AT:\\n**Checked at** `1cea938867`, plus #6533's pull request. Since `cfc78bd12f` (`git log cfc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; sed -n 125,150p scripts/findings.py\", \"description\": \"Read where findings.py judges conclusions\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; git log -p -S'RAN' --format='%h %s' -- scripts/findings.py | grep -E '^[0-9a-f]{9} |^[-+].*RAN' | head\", \"description\": \"Trace RAN's history\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; python3 -I - <<'EOF'\\nd=open('docs/implicit-states.md').read()\\nolds=[\\\"`try_pair`,\\\\n`pair_with_bots`,\\\",\\\"`crates/server/src/api/auth.rs` (`g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; grep -c '^| Z6 |' docs/implicit-states.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; cat > /tmp/rscand.py <<'EOF'\\nimport re,subprocess,collections,json\\nallf=subprocess.run(['git','ls-files','crates','apps','e2e','scripts','spe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; sed -n 1,40p apps/web/src/net/runCounts.ts | grep -n \\\"api\\\\|PATH\\\\|fetch\\\\|Request\\\"; grep -n \\\"HEALTH_PATH\\\\|READY_PATH\\\" apps/edge/src/*.ts \u2026\n- said: I've written `/home/runner/work/_temp/work/item-6533/.audit-6533/recheck-20.md`. I checked every old text it quotes against `docs/implicit-states.md`, and each appears there exactly once. No cargo, pnpm or vitest was run. **What the commits change:** - **`8544c123c5` (#6321, R6313000) moves Z6.** T\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; git grep -n \\\"RUN_FINISHED_PATH\\\\s*=\\\\|HEALTH_PATH\\\\s*=\\\\|READY_PATH\\\\s*=\\\" ; git grep -n \\\"lobbyPath\\\" -- apps | head -3\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; sed -i 's/if words\\\\[n\\\\]<=1:/if words[n]<=2:/' /tmp/rscand.py; python3 /tmp/rscand.py > /tmp/rscand.txt; tail -1 /tmp/rscand.txt; head -n -1 /\u2026\n- Bash: {\"command\": \"cd /tmp/z && python3 - <<'EOF'\\ns=open('scan.py').read()\\ns=s.replace(\\\"\\\"\\\" if '/' not in line: continue\\n l2=subst(line)\\\"\\\"\\\",\\\"\\\"\\\" l2=subst(line)\\n if '/' not in l2: continue\\\"\\\"\\\")\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; head -n -1 /tmp/rscand.txt | while read f l n c; do git grep -nw \\\"$n\\\" -- crates apps e2e scripts spec | grep -v \\\"^$f:$l:\\\" | awk -v n=\\\"$n\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; sed -i 's/|WebSocket\\\\\\\\(/|WebSocket\\\\\\\\(|\\\\\\\\bask\\\\\\\\(|\\\\\\\\bpath:/' /tmp/z/scan.py; grep -n \\\"CALLWORD=\\\" /tmp/z/scan.py; git grep -n \\\"rooms\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; for p in \\\"api/rooms\\\" \\\"api/duos/rooms\\\" \\\"api/trios\\\" \\\"api/decks/\\\" \\\"api/stats/player\\\\b\\\" \\\"api/auth/signin\\\" \\\"healthz\\\"; do echo \\\"=== $\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; git grep -nE \\\"[\\\\\\\"'\\\\`/]rooms\\\" -- apps/web/src apps/admin/src ':!*.test.*' ':!*.md' | cut -c1-200 | head; echo ---; git grep -nE \\\"createRoo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; git show --stat 1ddbe8cc2 | head -20; git log -1 --format=%ad 1ddbe8cc2; git log --oneline -S\\\"/api/duos/rooms\\\\`\\\" -- apps/web/src | head -3; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; cat crates/server/tests/api/removed_routes.rs; git show 11bb4cb7d1 --stat | grep -v \\\"^ \\\\.\\\\.\\\\.\\\" | sed -n 40,200p | grep \\\"|\\\" ; git log --a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; git grep -n 'expect(dead_code\\\\|allow(dead_code' -- crates | head; sed -n 28,36p crates/engine/src/prompts.rs\", \"description\": \"Look for dead_c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; cat spec/rulings/R6055000.md; cat spec/pending/6055.md\"}\n- tool error: Exit code 1 --- id: R6055000 title: \"The routes, commands and files nothing in the tree called are removed at an owner's word (issue #6055)\" cards: \"\u00a79.4, \u00a79.11, R1044000, R1442, R1935000, R1973000, \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; cat .audit-6533/recheck-20.md | cut -c1-4000\", \"description\": \"Read state 20's re-check\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; python3 /tmp/z/scan.py >/dev/null && python3 /tmp/z/report.py > /tmp/z/rep.txt; python3 - <<'EOF'\\nimport json\\nd=json.load(open('/tmp/z/byrout\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; python3 - <<'EOF'\\nimport re\\np='docs/implicit-states.md'; s=open(p).read()\\nr=open('.audit-6533/recheck-20.md').read()\\nz6old=re.search(r'^(\\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; python3 .audit-6533/apply_checked.py 20 && echo \\\"- run5: applied 20 (Z6 decided by #6321, Z9 Z15 Z13 Z14 wording)\\\" >> .bot-notes.md; python3 \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6533; timeout 900 pnpm exec vitest run --project web apps/web/src/routes/replays.test.tsx apps/web/src/net/abandon.test.ts apps/web/src/routes/GameBa\u2026\n- said: You've hit your 5-hour limit \u00b7 resets 8:20pm (UTC)\n- said: You've hit your 5-hour limit \u00b7 resets 8:20pm (UTC)"
       },
-      "hold": {
-        "ends": "2026-12-11T21:37:45Z",
-        "lifted": "2026-12-11T20:20:20Z",
-        "owner": "claude-8",
-        "since": "2026-12-11T19:37:45Z",
-        "until": "2026-12-11T20:20:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -21304,7 +21296,7 @@
       "provider": "claude-8",
       "queued_at": "2026-12-11T15:28:43Z",
       "round_tier": "strong",
-      "run_id": "48857162848",
+      "run_id": "pending:d67baa4c-1797020523",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -21323,7 +21315,7 @@
         "provider": "claude-8",
         "run": "48857162848"
       },
-      "started_at": "2026-12-11T19:20:34Z",
+      "started_at": "2026-12-11T20:22:48Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
@@ -25980,9 +25972,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T20:21:48Z",
+    "at": "2026-12-11T20:22:48Z",
     "url": "",
-    "what": "review #6557 on claude-4"
+    "what": "build #6533 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-11T20:09:22Z",
