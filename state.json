@@ -22625,7 +22625,8 @@
     "6630": {
       "owner": "muse-2",
       "owner_since": "2026-12-11T22:32:19Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -47934,13 +47935,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T02:22:16Z",
-        "number": 6148,
-        "title": "Patch: the Duos AI team counts infinite mana when it decides what to pass",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T02:22:58Z",
         "number": 6149,
         "title": "Patch: Stinkyscape++ scripts' headers, test names and tests agree with their \u00a78.15 rows",
@@ -49350,6 +49344,13 @@
         "at": "2026-12-11T22:15:10Z",
         "number": 6628,
         "title": "Patch: the Play hub groups its hourly games count",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T22:32:25Z",
+        "number": 6630,
+        "title": "Patch: a deck-cast Unit with no room stays in its library",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
