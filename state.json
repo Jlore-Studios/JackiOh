@@ -17330,9 +17330,11 @@
         "by": "`muse` (medium)",
         "sha": "584e1670e34740befb5fc86a5acf1be4e2937e40"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T01:03:14Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T01:33:28Z",
         "family": "muse",
@@ -17342,6 +17344,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the watch clock pauses while the tab is hidden\"} -->\n- ## What changed\n- - [WatchClock.tsx](/home/runner/work/_temp/work/item-6438/apps/web/src/together/WatchClock.tsx): the 250 ms interval now returns early while `document.visibilityState` is `hidden`, and a `visibilitychange` listener ticks once when the tab is back to `visible`. The remaining-ms math is untouched, th\u2026\n- - [WatchClock.test.tsx](/home/runner/work/_temp/work/item-6438/apps/web/src/together/WatchClock.test.tsx) (new): four tests \u2014 hidden ticks draw nothing across 8 periods, visible ticks advance exactly as the existing #2974 route test expects, showing the tab draws the caught-up time synchronously wi\u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/together/WatchClock.test.tsx` \u2014 4 passed.\n- - `pnpm --dir apps/web test src/together/WatchRoute.test.tsx` \u2014 35 passed, unchanged.\n- - Web typecheck (`tsc --noEmit`) clean; `eslint` on both touched files clean; `cargo fmt --check` clean; `cargo jackioh spec check` ok (3231 rulings, 7538 proofs). No engine touched, so no engine gates apply.\n- ## Decisions the issue did not settle\n- - Mirrored `QueueBanner`'s `useClock` exactly (guard + `visibilitychange` wake in the same effect) rather than extracting a shared hook: the issue names that pattern, it keeps the diff to about ten lines, and the two clocks differ in what they draw (`Date.now()` vs local frame math). Rejected alter\u2026\n- - No spec or ruling change: R3205000 already covers display-only pauses, the clock performs no read, and `spec check` passes with the comment cite alone.\n- - Tests use `setVisibility`/`resetVisibility` from `test/setup.ts` with `resetVisibility()` in `afterEach`, not `WatchRoute.test.tsx`'s local `wakeTab`, so no hidden state can leak into other tests.\n- Reviewers should look twice at: the `visibilitychange` handler firing `setTick` even when the reading is stale by many seconds \u2014 that is the intended catch-up (the value is derived at render from `defaultMonotonic()`, so one tick is enough).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6438 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6438/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6438,
       "kind": "review",
       "live": "reviewing",
