@@ -24138,6 +24138,13 @@
           "muse": "medium"
         }
       }
+    },
+    "6586": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-11T16:59:43Z",
+      "issue": 6571,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
