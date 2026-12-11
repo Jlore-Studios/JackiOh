@@ -14032,6 +14032,15 @@
       "failures": 0,
       "feedback_since": "2026-12-10T23:10:54Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-10T23:51:20Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-8",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; sed -n 1,40p .bot-notes.md; grep -n \\\"comments_density_stays_under_each_ceiling\\\" -B5 -A60 crates/tools/tests/acceptance.rs | head -150\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; git diff 11bb4cb7d...HEAD -- crates/ai | grep -n '^+.*//' | head -120; cargo run --release -p jackioh-tools -- comments report --json 2>&1 | ta\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; git diff 11bb4cb7d...HEAD -- crates/ai/src/candidates.rs | sed -n 100,350p\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; sleep 60; python3 - <<'E'\\nimport json,re\\ns=open('/tmp/claude-1001/-home-runner-work--temp-work-item-6395/2f5c1eb7-aa1a-46e1-a317-2a51aab413ff\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; sleep 100; ls target/release/jackioh 2>&1; pgrep -fa cargo | head -3\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; ls target/release/jackioh; ./target/release/jackioh comments report --json | python3 -c \\\"import json,sys;d=json.load(sys.stdin);print(d['units\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; cargo metadata --format-version 1 --no-deps 2>/dev/null | python3 -c \\\"import json,sys;print(json.load(sys.stdin)['target_directory'])\\\"\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; grep -n \\\"fn comment\\\\|doc\\\\b\\\" crates/tools/src/comments*.rs 2>/dev/null | head; ls crates/tools/src | grep -i comm\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; python3 - <<'E'\\np='crates/ai/src/candidates.rs'\\ns=open(p).read()\\nreps=[\\n(\\\"\\\"\\\" /// Whether the text hands Taunt or stats to a Unit Old Gru\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; until [ -s /tmp/rep.json ] || grep -q done /tmp/claude-1001/-home-runner-work--temp-work-item-6395/2f5c1eb7-aa1a-46e1-a317-2a51aab413ff/tasks/b\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6395; cargo test --workspace --test acceptance --features jackioh-engine/testkit,jackioh-engine/ts -- --exact comments_density_stays_under_each_ceili\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's text-phrase holds are pinned to the catalog's wordings\"} --> CI failed on `comments_density_stays_under_each_ceiling` (rust, test tools, wasm 3/4). The comment-density ceiling for `crates/ai` is 169969 ppm, and the branch put it just over. I re\u2026"
+      },
       "interruptions": 0,
       "issue": 6380,
       "kind": "revise",
