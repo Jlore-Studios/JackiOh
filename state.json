@@ -22680,6 +22680,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6563": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -47722,13 +47725,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T12:50:17Z",
-        "number": 5769,
-        "title": "Patch: a card search finds a name whichever apostrophe or accent it is typed with, so jlockeed's finds Jlockeed\u2019s Forever War and montana finds Monta\u00f1a Giant",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-07T12:50:27Z",
         "number": 5770,
         "title": "Patch: End turn reads Mulligan for both players during the mulligan, not Enemy turn for the one going second",
@@ -49149,6 +49145,13 @@
         "at": "2026-12-11T15:37:02Z",
         "number": 6562,
         "title": "Patch: the server's README lists the Hall of Fame route, and a test fails any served route its route tables leave out or give the wrong sign-in level",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T15:37:11Z",
+        "number": 6563,
+        "title": "Patch: a best-of-three join reads its trio's three decks in one query, not three",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
