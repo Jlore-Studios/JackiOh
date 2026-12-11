@@ -18637,6 +18637,13 @@
     "6480": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T07:30:18Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "Web-client-only: one effect in DailyBoard.tsx, its tests and a comment in head.ts; none of the rule's five lines (engine, AI, cross-crate design, migration, 40+ files) holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
