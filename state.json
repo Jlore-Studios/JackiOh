@@ -22318,6 +22318,8 @@
       }
     },
     "6553": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T13:24:15Z",
@@ -22331,8 +22333,11 @@
         "trail": "p -n \\\"describe(\\\\\\\"#1667\\\" -A30 shop/Shop.test.tsx | head -60; sed -n 1515,1560p shop/Shop.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542/apps/web/src; python3 - <<'EOF'\\np='shop/Shop.test.tsx'\\ns=open(p).read()\\na=''' fireEvent.click(screen.getByTestId(T.chaseConfirm(AURORA.id)));\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542/apps/web; python3 - <<'EOF'\\np='src/shop/Shop.test.tsx'\\ns=open(p).read()\\na=''' fireEvent.click(screen.getByTestId(T.chasePick(AURORA.id)));\\n \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542/apps/web; timeout 115 pnpm exec vitest run src/shop/Shop.test.tsx -t \\\"R2683000\\\" 2>&1 | grep -E \\\"FAIL|\\u00d7|\\u2713|Tests |Error\\\" | head -20;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542/apps/web; timeout 115 pnpm exec vitest run src/shop/Shop.test.tsx -t \\\"R6542000 a chase\\\" 2>&1 | grep -vE \\\"^\\\\s*$\\\" | head -60\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542/apps/web/src; sed -n 476,525p shop/CosmeticPacks.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542/apps/web; git checkout src/shop/CosmeticPacks.tsx; python3 - <<'EOF'\\nimport re\\np='src/shop/Shop.test.tsx'\\ns=open(p).read()\\ni=s.index(' it(\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6542/*/tasks/b1aazp9df.output | tail -3\\ncat > spec/rulings/R6542000.md <<'EOF'\\n---\\nid\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542; sed -i 's/The dialog opens again to closing when/The dialog can be closed again when/' spec/rulings/R6542000.md; (timeout 110 cargo jackioh spe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542; ls -la /home/runner/work/JackiOh 2>&1 | head -3; grep -rn \\\"CARGO_MANIFEST_DIR\\\\|current_dir\\\" crates/tools/src/main.rs crates/tools/src/spec*.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542; echo \\\"R9999999 x\\\" > /dev/null; sed -i 's/R6542000 a busy action holds Cancel/R6542001 a busy action holds Cancel/' apps/web/src/game/Dialog.t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542; env | grep -i \\\"cargo\\\\|target\\\" | head; grep -rn \\\"fn repo_root\\\\|fn workspace_root\\\" -A8 crates/tools/src | head -20\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542; ls spec/rulings | wc -l; ls /home/runner/work/JackiOh/JackiOh | head; ls -la target 2>&1 | head -2\"}\n- Bash: {\"command\": \"ls /home/runner/work/JackiOh/JackiOh/spec/rulings | wc -l; ls /home/runner/work/JackiOh/JackiOh/spec/rulings | grep 6542; cd /home/runner/work/_temp/work/item-6542; strings /home/runner/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542; cp spec/rulings/R6542000.md /tmp/r.bak; sed -i '/proven_in:/,/^---$/{/^ - /d}' spec/rulings/R6542000.md; head -8 spec/rulings/R6542000.md; (tim\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542; git status --short; (timeout 115 pnpm exec eslint $(git diff --name-only | grep apps/web) 2>&1 | tail -20)\"}\n- said: ESLint clean. Typecheck and the broader tests in the background.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542/apps/web; (timeout 590 pnpm typecheck 2>&1 | tail -15)\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542/apps/web/src; python3 - <<'EOF'\\np='collection/LooksScreen.test.tsx'\\ns=open(p).read()\\ns=s.replace(\\\"type Server = { tokens?: Partial<HeldToken\u2026\n- said: Typecheck clean. Now the broader affected web tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542/apps/web; (timeout 590 pnpm exec vitest run --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' 2>&1 | grep -E \\\"FAIL|\\u0\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542/apps/web; timeout 115 pnpm exec vitest run src/routes src/daily/DailyRoute.test.tsx src/together 2>&1 | grep -E \\\"FAIL|\\u00d7|Test Files|Tests \\\u2026\n- tool error: Exit code 143 Terminated timeout 115 pnpm exec vitest run src/routes src/daily/DailyRoute.test.tsx src/together 2>&1 | grep -E \"FAIL|\u00d7|Test Files|Tests \" | head -20\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542/apps/web; nohup pnpm exec vitest run --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' src/routes src/daily src/togethe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6542; python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\nstate='''## State\\n\\nBuilt (run 2): Dialog `locked` rule + `useModalKeys` 4th arg `closable`\u2026\n- Monitor: {\"command\": \"until grep -q \\\"Tests \\\" /tmp/vt.out; do sleep 5; done; grep -E \\\"FAIL|\\u00d7|Test Files|Tests \\\" /tmp/vt.out | head -20\", \"timeout_ms\": \"600000\", \"description\": \"wait for vitest run\"}\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"timeout 110 bash -c 'until grep -q \\\"Tests \\\" /tmp/vt.out; do sleep 5; done'; grep -E \\\"FAIL|\\u00d7|Test Files|Tests \\\" /tmp/vt.out | head -20; tail -3 /tmp/vt.out\", \"timeout\": 120000}\n- Bash: {\"command\": \"timeout 115 bash -c 'until grep -q \\\"Tests \\\" /tmp/vt.out; do sleep 5; done'; grep -E \\\"FAIL|\\u00d7|Test Files|Tests \\\" /tmp/vt.out | head -20\", \"timeout\": 120000}\n- Bash: {\"command\": \"timeout 115 bash -c 'until grep -q \\\"Tests \\\" /tmp/vt.out; do sleep 5; done'; grep -E \\\"FAIL|\\u00d7|Test Files|Tests \\\" /tmp/vt.out | head -20; wc -l /tmp/vt.out\", \"timeout\": 120000}\n- Bash: {\"command\": \"timeout 115 bash -c 'until grep -q \\\"Tests \\\" /tmp/vt.out; do sleep 5; done'; grep -E \\\"FAIL|\\u00d7|Test Files|Tests \\\" /tmp/vt.out | head -20; wc -l /tmp/vt.out; ps aux | grep -c vitest\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a dialog whose request is still out cannot be closed until it answers, so Cancel after Send challenge no longer sends the challenge anyway and moves the player\"} --> A dialog with a busy answer now stays open until the request answers or fails. Cancel i\u2026"
       },
       "issue": 6542,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T14:26:04Z",
         "from_run": "48791683079",
         "gates": [
           {
@@ -22443,7 +22448,11 @@
         "source": "build",
         "until": "2026-12-11T14:51:41Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-11T14:21:41Z",
+      "run_id": "pending:99defe1b-1796999105",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16530001152,
@@ -22461,6 +22470,9 @@
         "provider": "claude-8",
         "run": "48791683079"
       },
+      "started_at": "2026-12-11T14:26:04Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -22474,9 +22486,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T14:24:42Z",
+    "at": "2026-12-11T14:26:04Z",
     "url": "",
-    "what": "review #6464 on claude-6"
+    "what": "review #6553 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-11T13:54:12Z",
