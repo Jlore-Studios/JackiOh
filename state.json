@@ -18057,8 +18057,8 @@
       "interruptions": 0,
       "kind": "build",
       "pending_request": false,
-      "queued_at": "2026-12-11T06:24:37Z",
-      "requested_by": "jgoetzmann-bot",
+      "queued_at": "2026-12-11T06:38:02Z",
+      "requested_by": "jgoetzmann",
       "stop_requested": false,
       "suggestion": true
     },
