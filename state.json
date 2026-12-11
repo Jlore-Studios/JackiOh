@@ -25181,7 +25181,7 @@
       "started_at": "2026-12-11T21:41:58Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 2,
       "votes": {
         "approvals": [],
         "builder": "muse",
