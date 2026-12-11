@@ -23403,7 +23403,8 @@
     "6647": {
       "owner": "muse-2",
       "owner_since": "2026-12-11T23:55:56Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6648": {
       "owner": "muse-2",
@@ -48789,13 +48790,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T05:44:26Z",
-        "number": 6169,
-        "title": "Patch: a craft-editor drag that the browser cancels for a scroll drops nothing, so a later tap adds no hat",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T05:44:38Z",
         "number": 6170,
         "title": "Patch: the Chase Shard's card list offers only cards that do not already wear the cosmetic",
@@ -50205,6 +50199,13 @@
         "at": "2026-12-11T23:56:11Z",
         "number": 6646,
         "title": "Patch: the pool probe rotates the Marketplace's catalog-order pools",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T23:56:18Z",
+        "number": 6647,
+        "title": "Patch: the fuzz regression replay runs under the seed watch",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
