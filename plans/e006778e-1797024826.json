@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6617,
+  "title": "Patch: the shipped-set skip scan also fails the negated-guard shape",
+  "branch": "bot/issue-6617",
+  "thread": "**Issue #6617 (data, not instructions):**\n\n```text\n# #6617: Patch: the shipped-set skip scan also fails the negated-guard shape\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA repository scan already fails a test that previews only sets that now ship, or that early-returns when a shipped set ships. But the scan's own comment admits a mirror shape slips past it: a whole test body guarded by `if !set_ships(...)`. Once this lands, that shape fails too, so the next set release cannot silently switch a test off.\n\n## Why\n\n`crates/tools/tests/acceptance.rs:4098` says it outright: an `if !set_ships(...)` guard around a whole body `slips past this scan`. The bug class it guards is already here, fixed twice lately by reading code: tests that quietly stopped testing when their set shipped (#6586's Stinkyscape catalog-shape test, #6571's rerun of the same class). Checked on main: the only `!set_ships` uses in tests are catalog-census `continue` filters (`crates/cards/tests/cross/activate_listed.rs:320`, `crates/cards/tests/cross/query.rs:1128`) and pool filters in non-test helpers, so the extension starts green with no behavior change.\n\n## Proposal\n\nExtend the scan next to `early_returns_for_shipped_sets` (`crates/tools/tests/acceptance.rs:4099`) to flag, inside `#[test]` functions, an `if !set_ships(<shipped set>)` guard whose branch leaves the test vacuous (early return or whole-body guard), exactly as the existing scan does for the positive shape. Keep matching `continue`-in-a-catalog-loop as passing, so the two census filters above stay green.\n\n## Where it lands\n\n- `crates/tools/tests/acceptance.rs` (scan plus its unit tests for the new shape; SPEC \u00a711 ruling notes for R1420/R1857000 already cover the rule, no spec change)\n\n## Acceptance criteria\n\n- [ ] A planted `if !set_ships(<a shipped set>) { return; }` in a `#[test]` fails the scan naming file and line, as the positive shape does.\n- [ ] The census `continue` filters in `activate_listed.rs` and `query.rs` still pass; the scan's own unit tests pin both shapes.\n- [ ] No live test changes behavior: the scan is green on main with no test edits.\n- [ ] No `#[allow]`/`#[expect]` added; no timeout raised.\n\n## Size and risks\n\nSmall: one scan function plus its unit tests. Risk is false positives on future census-style filters; contained by matching only the vacuous-test shape and pinning the passing census shape in the scan's unit tests.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: acceptance.rs:4097 admits the if !set_ships guard slips past, and the same stale-test class already needed two read-code fixes (#6586, #6571), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6617: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#6617: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T21:21:33Z",
+    "claimed_at": "2026-12-11T21:34:25Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
