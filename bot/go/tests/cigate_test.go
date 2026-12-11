@@ -111,7 +111,7 @@ func TestCigate_AWaitingRunStartsAtOnceWhenThereIsRoom(t *testing.T) {
 // workflows' runs hold none. A run starts once the budget has room for it.
 func TestCigate_TheRunsGoingHoldAtMostABudgetOfJobs(t *testing.T) {
 	assertEqual(t, cigate.Budget, 45)
-	assertEqual(t, []int{cigate.FullJobs, cigate.QueueJobs, cigate.SuperJobs, cigate.DeployJobs}, []int{50, 17, 20, 2})
+	assertEqual(t, []int{cigate.FullJobs, cigate.QueueJobs, cigate.SuperJobs, cigate.DeployJobs}, []int{49, 17, 20, 2})
 	w := newCigateWorld(t)
 	patch(t, &cigate.PullJobs, 0)            // the budget alone: the pull requests' own room is the next tests'
 	w.running("ci.yml", "merge_group", 1, 2) // 17 each
@@ -442,7 +442,7 @@ func TestCigate_ARunListedAsPendingThatWaitsHereStartsToo(t *testing.T) {
 	}
 	note := cigate.Tick(w.ctx)
 	assertEqual(t, w.approved(), []string{"11"})
-	assertIn(t, "started 1 of 2 waiting run(s) (run 11 on branch-11, 50 job(s)); 1 wait for room", note)
+	assertIn(t, "started 1 of 2 waiting run(s) (run 11 on branch-11, 49 job(s)); 1 wait for room", note)
 	w.gh.Patch.PendingDeployments = nil
 	w.gh.Runs.Obj("5").Set("status", "completed")
 	cigate.Tick(w.ctx)
@@ -477,7 +477,7 @@ func TestCigate_ItApprovesOnlyItsOwnEnvironmentForTheGatedEvents(t *testing.T) {
 	w.waitingIn(7, "super.yml", "workflow_dispatch", 1)
 	w.waitingIn(8, "super.yml", "pull_request", 0)
 	assertIn(t, "started 3 of 5 waiting run(s) (super run 7 on branch-7, 20 job(s), super run 8 on branch-8, "+
-		"20 job(s), run 3 on branch-3, 50 job(s))",
+		"20 job(s), run 3 on branch-3, 49 job(s))",
 		cigate.Tick(w.ctx))
 	squishy := newCigateWorld(t)
 	squishy.ctx.Cfg.BotLogin = "squishy-squooby"
@@ -526,7 +526,7 @@ func TestCigate_EverySweepTicksTheGate(t *testing.T) {
 	w := newCigateWorld(t)
 	eventsUpdateState(w.ctx, "last_sweep", pyjson.New("since", clock.ISO(testsupport.Day.Add(-time.Hour))))
 	w.waiting(1, "pull_request", 0)
-	assertIn(t, "runner gate: started 1 of 1 waiting run(s) (run 1 on branch-1, 50 job(s))", sweep.Sweep(w.ctx))
+	assertIn(t, "runner gate: started 1 of 1 waiting run(s) (run 1 on branch-1, 49 job(s))", sweep.Sweep(w.ctx))
 	assertEqual(t, w.approved(), []string{"1"})
 }
 
@@ -551,7 +551,7 @@ func TestWorkflows_CIAndTheSuperRunWaitForTheRunnerGate(t *testing.T) {
 	assertIn(t, "    needs: changes\n    if: ${{ needs.changes.outputs.full == 'true' }}\n", gate)
 	assertEqual(t, strings.Count(text, "environment:"), 1, "only `gate` names an environment")
 	assertIn(t, "      jobs: ${{ steps.jobs.outputs.jobs }}\n", workflowsJob(t, text, "changes"))
-	for _, job := range []string{"rust-lint", "rust-test-build", "rust-build", "rust-base-build", "wasm", "wasm-c",
+	for _, job := range []string{"rust-lint", "rust-test-build", "rust-build", "rust-base-build", "wasm",
 		"db-suite", "db-deploy-deps"} {
 		assertIn(t, "    needs: [changes, gate]\n", workflowsJob(t, text, job))
 	}
@@ -608,7 +608,7 @@ func TestCigate_ARunGoingHoldsTheJobsItHasLeft(t *testing.T) {
 		job("runner gate (30 jobs)", "completed", "success", 10),
 		job("rust (base build)", "completed", "success", 10),
 		job("web (wasm module)", "completed", "failure", 11),
-		job("web (wasm c module)", "completed", "skipped", 11),
+		job("web (audio)", "completed", "skipped", 11),
 		job("rust (build tests tools)", "in_progress", "", 11),
 	}
 	assertEqual(t, cigate.Remaining(30, jobs), 28)

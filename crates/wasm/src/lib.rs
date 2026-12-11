@@ -7,9 +7,8 @@
 //! `ReduceResult` (SURFACE §6.1). A panic is a broken engine invariant (SURFACE §4.4.9);
 //! `console_error_panic_hook` prints it before the trap.
 //!
-//! Every body, the JSON helpers and the state cache live in `jackioh-wasm-core` (#1505), which the C module
-//! (`crates/wasm/c`, #3093) wraps too; this module keeps the wasm-bindgen wrappers, the panic hook and the
-//! clock. The pure crates read none (CLAUDE.md rule 4, SURFACE §3): `ai_decide` hands the body
+//! Every body, the JSON helpers and the state cache live in `jackioh-wasm-core` (#1505); this module keeps
+//! the wasm-bindgen wrappers, the panic hook and the clock. The pure crates read none (CLAUDE.md rule 4, SURFACE §3): `ai_decide` hands the body
 //! `js_sys::Date::now` against the deadline the page computed.
 //!
 //! The `jackioh-shared` calls keep its host contract (`crates/shared/README.md`). For `series`, `loadout`,

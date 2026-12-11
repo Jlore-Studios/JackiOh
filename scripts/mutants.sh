@@ -240,7 +240,7 @@ rust_area() {
       cap_tests "$TEST_MEMORY_SERVER"
       ;;
     tools) FILTER="-p jackioh-tools" SIZE=$SIZE_TOOLS ;;
-    wasm) FILTER="-p jackioh-wasm -p jackioh-wasm-core -p jackioh-wasm-c" SIZE=$SIZE_WASM ;;
+    wasm) FILTER="-p jackioh-wasm -p jackioh-wasm-core" SIZE=$SIZE_WASM ;;
     cards-lib)
       FILTER="-p jackioh-cards -e crates/cards/src/scripts/**" SIZE=$SIZE_CARDS_LIB
       AREA_JOBS=$JOBS_CARDS_LIB AREA_MEMORY=$BUILD_MEMORY

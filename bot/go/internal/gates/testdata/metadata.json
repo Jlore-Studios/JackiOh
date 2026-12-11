@@ -179,28 +179,6 @@
     {
      "name": "jackioh-wasm-core",
      "path": "/repo/crates/wasm/core"
-    }
-   ]
-  },
-  {
-   "name": "jackioh-wasm-c",
-   "manifest_path": "/repo/crates/wasm/c/Cargo.toml",
-   "dependencies": [
-    {
-     "name": "jackioh-cards",
-     "path": "/repo/crates/cards"
-    },
-    {
-     "name": "jackioh-wasm-core",
-     "path": "/repo/crates/wasm/core"
-    },
-    {
-     "name": "jackioh-engine",
-     "path": "/repo/crates/engine"
-    },
-    {
-     "name": "jackioh-shared",
-     "path": "/repo/crates/shared"
     },
     {
      "name": "jackioh-wasm-core",

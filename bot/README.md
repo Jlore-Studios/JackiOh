@@ -921,7 +921,7 @@ has room for it ([`go/internal/cigate/`](go/internal/cigate/)).
   `gate` job after it carries it in its name, `runner gate (N jobs)` (`cigate.GateJob`,
   `cigate.Sizes`). The count takes the sharded jobs' matrices from the same files the `matrix` step
   reads, whatever lines it is handed. A run whose `gate` job was skipped has only bot selftest to do
-  (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (50, a pull
+  (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (49, a pull
   request's full run, which `bot/tests/test_ci_matrix.py` holds to the count), a merge-queue
   build's `QueueJobs` (17), a super run's `SuperJobs` (20), a deploy's `DeployJobs` (2).
 - **What a run going holds.** Its size less the jobs past its `gate` job that have finished, at

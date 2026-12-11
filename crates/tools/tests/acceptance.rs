@@ -4380,7 +4380,7 @@ const GONE: &[Gone] = &[
         ..NOTHING
     },
     // R4159000: `crates/ai` has no build script, `learned` or `policy` module or weights file, and no source
-    // of the AI or the WebAssembly crates names what only they used.
+    // of the AI or WASM crates names what only they used.
     Gone {
         test: "r4159000_r1010000_r1010001_r1011000_r1171001_r3112001_the_ai_compiles_no_network_and_no_prior",
         what: "the retired network (R4159000)",
@@ -4398,7 +4398,6 @@ const GONE: &[Gone] = &[
         unnamed: &[
             ("crates/ai/src", 15, RETIRED_NETWORK_NAMES),
             ("crates/wasm/src", 0, RETIRED_NETWORK_NAMES),
-            ("crates/wasm/c/src", 0, RETIRED_NETWORK_NAMES),
             ("crates/wasm/core/src", 0, RETIRED_NETWORK_NAMES),
         ],
         ..NOTHING
@@ -4611,14 +4610,14 @@ fn dev_dependency_missing_duos(manifest: &str) -> bool {
     true
 }
 
-/// #4542: the C crate's dev-dependency turns `jackioh-wasm-core`'s `duos` feature on.
+/// #4542: crates/wasm's dev-dependency turns on `jackioh-wasm-core`'s `duos`.
 #[test]
-fn duos_the_c_test_build_compiles_the_duos_bodies() {
-    let path = repo().join("crates/wasm/c/Cargo.toml");
+fn duos_the_wasm_test_build_compiles_the_duos_bodies() {
+    let path = repo().join("crates/wasm/Cargo.toml");
     let manifest = fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
     assert!(
         !dev_dependency_missing_duos(&manifest),
-        "crates/wasm/c/Cargo.toml's [dev-dependencies] no longer turn on `duos` for \
+        "crates/wasm/Cargo.toml's [dev-dependencies] no longer turn on `duos` for \
          jackioh-wasm-core: no test build compiles the real Duos bodies (#4542); restore the \
          `features = [\"duos\"]` line"
     );

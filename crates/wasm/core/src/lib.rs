@@ -1,7 +1,6 @@
-//! `jackioh-wasm-core`: the bodies the two wrappers bind. JSON strings in and out: the state is the
+//! `jackioh-wasm-core`: the bodies `crates/wasm` binds. JSON strings in and out: the state is the
 //! `GameState` JSON object, which the client keeps behind its opaque `EngineState` brand (CLAUDE.md rule 7)
-//! and hands back on every call. `crates/wasm` wraps each body for wasm-bindgen and `crates/wasm/c`
-//! for C on a plain `wasm32-unknown-unknown` link; the exports stay identical.
+//! and hands back on every call. `crates/wasm` wraps each body for wasm-bindgen.
 //!
 //! The state cache (`STATE_CACHE`): the bodies keep the few states they parsed or produced last, each under
 //! its exact JSON text. A text that differs by one byte is parsed, so the answer never depends on the cache.
@@ -522,7 +521,7 @@ pub fn ai_to_act(state_json: &str, seat: &str) -> Result<bool, String> {
 }
 
 /// R3498000: a host's clock for one search: the deadline and the wrap-up `AI_WRAP_UP_SHARE` of the way
-/// there from the call's start. None for `deadline_ms <= 0`: no clock is read (the C module's `no_clock`).
+/// there from the call's start. None for `deadline_ms <= 0`: no clock is read.
 struct SearchClock {
     deadline_ms: f64,
     wrap_up_ms: f64,

@@ -51,9 +51,6 @@
 #                      spec it adds (#6014)
 #   infra              `rust (checks, fuzz 200)`'s terraform steps over infra/ (#1708): fmt, init
 #                      without the backend, validate, and the lock file
-#   wasm_c             `web (wasm c module)` (#6032): what it compiles, the crates jackioh-wasm-c
-#                      builds on (engine, cards, ai, run, shared, wasm) but their test sources and
-#                      READMEs, scripts/build-wasm.sh, and what runs every job; never the web or e2e
 #
 # ci.yml's `changes` job runs `main`'s copy of this script, the base's, not a pull request's own
 # (#2986): an edit here scopes the pull requests after it lands, never the one that makes it, which
@@ -212,8 +209,7 @@
 #    tests/fixtures/practice-claim.json, which the worker's claim test plays), every crate's README, the
 #    engine's, the cards', the AI's, the shared crate's tests (its source and data run it: the shared crate's
 #    quest pool, quests.json, has titles the quests panel's test holds to zh-CN, #3104) and the WASM crate's tests (except the engine's tests/fixtures/,
-#    which two web tests read), the C module's tests (crates/wasm/c/src/tests.rs; its other sources run
-#    `web`, since build-wasm-cache.test.ts reads them, #3097; `wasm_c` builds them, #6032), docs/, training/ (but training/file-day.sh,
+#    which two web tests read), docs/, training/ (but training/file-day.sh,
 #    training/file-production.sh, training/file-staging.sh, training/gather-due.sh and training/gather-alert.sh,
 #    which env-production.test.ts holds to R1933001, R5335000, R5363000 and R5664000), reviews/, analysis/, infra/ but
 #    infra/cloudflare.tf (#4011) and the top-level
@@ -259,9 +255,7 @@
 #  - e2e runs for everything but what neither the client, the server, the `jackioh` binary (of whose
 #    commands it runs two: `replay`, whose specs 01 and 13 fold the browser's game, and `catalog-version`,
 #    which the shard action runs to boot the server) nor a spec reads: every crate's tests (except the
-#    engine's tests/golden/, whose hotseat fixture tools' `replay` includes) and README, the C module's
-#    sources (crates/wasm/c/src/: no client, server or `jackioh` links it; its manifest, which every cargo
-#    command loads, is not among them), the tools' sources but the four those commands run (#4219: main.rs,
+#    engine's tests/golden/, whose hotseat fixture tools' `replay` includes) and README, the tools' sources but the four those commands run (#4219: main.rs,
 #    which dispatches them, replay.rs, catalog.rs, whose run_version is `catalog-version`, and patches.rs,
 #    whose `js` parser and repo_root it calls) and the fuzz's and the perf corpus's records
 #    (crates/tools/fuzz-corpus/, crates/tools/perf-corpus/), so a change to the fuzz, the classifier, the perf
@@ -297,7 +291,7 @@ head=$2
 # a glob.
 set -f
 
-LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm jackioh_build jackioh_checks daily_tests daily_tests_ai daily_tests_tools daily_tests_others pool_probe fuzz_full web web_promote web_audio web_fx e2e e2e_new infra wasm_c"
+LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm jackioh_build jackioh_checks daily_tests daily_tests_ai daily_tests_tools daily_tests_others pool_probe fuzz_full web web_promote web_audio web_fx e2e e2e_new infra"
 RUST="rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm"
 
 # Every line, set to $1.
@@ -434,19 +428,12 @@ for file in $files; do
   case "$file" in
     Cargo.toml | Cargo.lock | rust-toolchain.toml | .cargo/* | .github/* | scripts/ci-scope.sh)
       echo "ci-scope: $file runs every job" >&2
-      on clippy $RUST web web_promote web_audio web_fx e2e wasm_c
+      on clippy $RUST web web_promote web_audio web_fx e2e
       ;;
   esac
 
   case "$file" in
     infra/* | .github/* | scripts/ci-scope.sh) on infra ;;
-  esac
-
-  # What `web (wasm c module)` compiles: jackioh-wasm-c's crates (crates/wasm/c/Cargo.toml and
-  # crates/wasm/core/Cargo.toml), data under a tests/ directory included (a crate's src may include it).
-  case "$file" in
-    crates/*/tests/*.rs | crates/*/README.md | crates/wasm/c/src/tests.rs) ;;
-    crates/engine/* | crates/cards/* | crates/ai/* | crates/run/* | crates/shared/* | crates/wasm/* | scripts/build-wasm.sh) on wasm_c ;;
   esac
 
   case "$file" in
@@ -538,7 +525,6 @@ for file in $files; do
     crates/server/tests/fixtures/practice-claim.json) on web ;;
     crates/server/* | crates/tools/* | crates/*/README.md) ;;
     crates/engine/tests/* | crates/cards/tests/* | crates/ai/tests/* | crates/wasm/tests/* | crates/shared/tests/*) ;;
-    crates/wasm/c/src/tests.rs) ;;
     training/file-day.sh | training/file-production.sh | training/file-staging.sh | training/gather-due.sh | training/gather-alert.sh) on web ;;
     infra/cloudflare.tf) on web ;;
     docs/* | training/* | reviews/* | analysis/* | infra/*) ;;
@@ -566,7 +552,7 @@ for file in $files; do
     crates/engine/tests/golden/*) on e2e ;;
     # The dev dashboard's test ids: the daily dashboard spec's only dashboard read (spec 49, #4371).
     apps/admin/src/testids.ts) on e2e ;;
-    crates/*/tests/* | crates/*/README.md | crates/wasm/c/src/* | apps/web/*.test.ts | apps/web/*.test.tsx) ;;
+    crates/*/tests/* | crates/*/README.md | apps/web/*.test.ts | apps/web/*.test.tsx) ;;
     docs/* | spec/* | training/* | reviews/* | analysis/* | infra/*) ;;
     SPEC.md | BUILD.md | REVIEW.md | README.md | ARCHITECTURE-CCG.md | JackiOh_*.md) ;;
     crates/server/Dockerfile | wrangler.jsonc | apps/edge/* | apps/admin/* | eslint.config.js | eslint-suppressions.json | vitest.config.ts) ;;

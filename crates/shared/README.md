@@ -2,10 +2,9 @@
 
 The logic the server and its clients share (#2956, Part B): one pure crate that every decision now made
 twice, once in `crates/server` and once in `apps/web`, moves into. This file is the contract other code
-relies on. The aim (the owner's, 2026-11-05) is that a Roblox version (#2898) needs as little rewriting as
-possible: Roblox runs the pure crates translated from the C module (`crates/wasm/c`, #3093), so its server
-scripts and client supply only I/O (timers, RemoteEvents, DataStores) and layout, and everything else
-comes from this crate through that module.
+relies on. The aim (the owner's, 2026-11-05) is that any host, a Roblox version (#2898) among them,
+needs as little rewriting as possible: it supplies only I/O (timers, sockets, storage) and layout, and
+everything else comes from this crate.
 
 It is pure (CLAUDE.md rule 4). The first thing in is the Conquest series rules (SPEC §9.5, R330 to R337),
 from `crates/server` (#3098); the second is the match host's decisions (#3101), which the server's 1v1
@@ -22,9 +21,8 @@ face prints (#3106), from `apps/web`; the eighth is the lines of the game log (#
 
 Every Part B issue follows it, and review holds each one to it.
 
-1. **One copy, three callers.** The server calls the crate natively. The browser and Roblox call it
-   through a body in `jackioh-wasm-core`, bound by both `crates/wasm` and `crates/wasm/c`.
-   `crates/wasm/tests/export_parity.rs` fails a body bound in only one of them, with no list to edit. A body is a JSON adapter
+1. **One copy, every caller.** The server calls the crate natively. The browser calls it through a
+   body in `jackioh-wasm-core`, bound by `crates/wasm`. A body is a JSON adapter
    and nothing more: it parses its argument into this crate's types, calls this crate and writes the
    answer as JSON, so no decision is made, or restated, there.
 2. **JSON at the boundary.** Every type that crosses it derives serde and, behind the `ts` feature,
@@ -103,8 +101,7 @@ points per rarity), the cosmetic pack and Chase Shard bar, the set track's `SET_
 `PRACTICE_REPLAYS_KEPT` (R768). The daily games' (#3727, SPEC §9.13) are `MS_PER_HOUR`, `DAILY_TIME_PER_MOVE_DAYS`,
 `DAILY_CHALLENGE_TTL_DAYS`, `DAILY_SEEK_TTL_DAYS`, `DAILY_MAX_ACTIVE_GAMES` (R3727004), `DAILY_REMINDER_HOURS`,
 `DAILY_EMAIL_MIN_GAP_HOURS`, `DAILY_URGENT_HOURS` and `DAILY_RECENT_FINISHED`. The server re-exports the series', the match host's, the ranked ladder's, the bots' and the economy's
-from its own `config.rs` (so `serverConfig.ts` and its code name them as before), and `jackioh-wasm-core`'s `constants` carries them all, which the browser and the C module
-(`crates/wasm/c`) both bind. `bot-calibrate --write` and `timing-fit` rewrite and print items of this file, and `cosmetics-fit` prints the rows
+from its own `config.rs` (so `serverConfig.ts` and its code name them as before), and `jackioh-wasm-core`'s `constants` carries them all, which the browser binds. `bot-calibrate --write` and `timing-fit` rewrite and print items of this file, and `cosmetics-fit` prints the rows
 to paste over `BOT_COSMETIC_FITS`.
 
 ## `src/series.rs`: the Conquest series
@@ -158,7 +155,7 @@ The reads under them (`seat_of`, `won_slots`, `unwon_slots`, `first_unwon`, `bot
 The calls are `newSeries`, `pickDeck`, `beginGame`, `gameEnded`, `timeoutPicks`, `abandonUnstarted`,
 `forfeitSeries`, `rateSeries`, `gameSeats`, `alreadyPicked`, `projectSeries` and `seriesScore`; the
 answers are `row`, `refused`, `seats`, `picked`, `view` and `score`. A call that does not parse is
-refused by the body as an error (thrown in the browser, status 1 in the C module), and a rules refusal
+refused by the body as an error (thrown in the browser), and a rules refusal
 is never one. `apply` is the one function behind it, and `tests/boundary.rs` holds it to the functions it
 names.
 
@@ -378,7 +375,7 @@ The AI's search is a body of its own, `bot_decide(call, deadline_ms)`: a `Decide
 (the browser) passes the `deadline_ms` the request's `deadlineMs` makes of its clock, and the search ends
 there with its best line, its beam wrapped up at `AI_WRAP_UP_SHARE` of the time so that the reply and the
 other worlds still run (R3498000: `bots::decide`, `DecideJob::run` and `boundary::decide` take the
-wrap-up beside the hard stop); the C module has no clock, so the search ends at the strength's budget.
+wrap-up beside the hard stop); with no clock (`deadline_ms` 0) the search ends at the strength's budget.
 
 ### Daily games (`src/host/daily.rs`, `src/notify.rs`; #3727, SPEC §9.13)
 
@@ -445,8 +442,7 @@ back. The boundary's `HostCall` carries the Duos host (`newDuos`, `stepDuos`, `d
 `host/practice/` is practice as a mode of the host machine: a game against the AI seat, with practice's own
 setup and rules (SPEC §9.9, §9.10), in place of the web's practice core and the server's copy of it. The
 web's practice worker (`apps/web/src/practice/driver.ts`) runs it through `crates/wasm`, the server checks a
-claim by stepping it natively over the claimed game (`check_claim`), and a Roblox server runs it through
-`crates/wasm/c`: one body for all three. It rides `host(call)` as `{ "call": "practice", "op": … }` (a
+claim by stepping it natively over the claimed game (`check_claim`): one body for both. It rides `host(call)` as `{ "call": "practice", "op": … }` (a
 `PracticeCall`, answered as `{ "answer": "practice", "reply": … }`), so no export is added.
 
 ```

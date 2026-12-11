@@ -27,11 +27,8 @@
 #              it changes, in a job for each part they sit in (`rust (daily tests, ai)`, `tools` and
 #              `others`, #6182), within a budget of their measured times (#6114); and the pool
 #              probe's cards leg in shards, for a change to the cards (`rust (pool probe, cards k/K)`).
-#   web        the two WASM modules, side by side: the browser's, restored from the cache when no
-#              Rust it is built from changed (#6032), and the C module (crates/wasm/c),
-#              the one a Roblox port translates (#2898), built for wasm32-unknown-unknown with its
-#              import section checked empty and its size in the job summary; the e2e client on the
-#              browser's, built once for the run; typecheck and eslint, of the Worker in front of
+#   web        the browser's WASM module, restored from the cache when no Rust it is built from
+#              changed (#6032); the e2e client on it, built once for the run; typecheck and eslint, of the Worker in front of
 #              the server (apps/edge) too;
 #              the web's and the Worker's unit tests in quarters, without the audio, fx and asset
 #              tests; and promote-production.test.ts in a job of its own, only when what it tests
@@ -89,8 +86,7 @@
 # fmt and clippy run on `clippy`; each `rust (test …)` group on its own `rust_<scope>` line, which
 # follows the crate graph (a server-only change builds `rust (build tests server)` and runs the
 # server's `rust (test …)` jobs alone); the browser's WASM module and the client build on `web` or
-# `e2e` (the module also on every push to main, to keep its cache), the C module on `wasm_c`, the
-# crates it compiles (#6032); the web's typecheck, lint and unit tests on `web`; e2e
+# `e2e` (the module also on every push to main, to keep its cache, #6032); the web's typecheck, lint and unit tests on `web`; e2e
 # smoke on `e2e`; each db suite on its own `db_<suite>` line;
 # infra/'s terraform steps, inside `rust (checks, fuzz 200)`, on `infra`. The release build of
 # `jackioh`, the checks, fuzz 200 and the classifier run on `full`, whatever changed (`jackioh_build`
@@ -237,7 +233,6 @@ jobs:
       e2e: ${{ steps.scope.outputs.e2e }}
       e2e_new: ${{ steps.scope.outputs.e2e_new }}
       infra: ${{ steps.scope.outputs.infra }}
-      wasm_c: ${{ steps.scope.outputs.wasm_c }}
       bot: ${{ steps.scope.outputs.bot }}
       after_queue: ${{ steps.scope.outputs.after_queue }}
       rust_test_build: ${{ steps.matrix.outputs.rust_test_build }}
@@ -1298,9 +1293,8 @@ jobs:
   # web
   # ------------------------------------------------------------------------------------------------
 
-  # The two WASM modules (scripts/build-wasm.sh, SURFACE §10.2), each in a job of its own and side
-  # by side: the browser module, and the C module. Neither installs Node; both use the runner's own
-  # (the browser one's brotli step, the C one's import check).
+  # The browser's WASM module (scripts/build-wasm.sh, SURFACE §10.2). It installs no Node: its brotli
+  # step uses the runner's own.
   #
   # The browser module is kept in GitHub's cache under a key of everything it is built from
   # (WASM_CACHE and a hash of the workspace's manifests, lock file and toolchain, crates/ and the script, as
@@ -1349,46 +1343,6 @@ jobs:
           path: ${{ runner.temp }}/web-wasm.tgz
           if-no-files-found: error
           retention-days: 1
-
-  # The C module (crates/wasm/c, #3093, SURFACE §10.5), the engine's boundary for a host that is not
-  # JavaScript and the module a Roblox port translates (#2898): one plain `wasm32-unknown-unknown`
-  # link, so it must instantiate with an empty import object. `JACKIOH_WASM_C=1` builds it and
-  # `scripts/build-wasm.sh` reads the built module's import section with node, failing the job on
-  # any import (a wasm-bindgen glue, a JavaScript function, a system call). Its size goes to the job
-  # summary, for #2898's risk 3 (the translated module's weight). No artifact: nothing in the web
-  # loads it, so it runs on scripts/ci-scope.sh's `wasm_c`, the crates it compiles, and not on a
-  # change to the web or e2e alone (#6032).
-  wasm-c:
-    name: web (wasm c module)
-    needs: [changes, gate]
-    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.wasm_c == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
-        with:
-          node: "false"
-      - name: the C WASM module, and its import section
-        env:
-          JACKIOH_WASM_NORMAL: "0"
-          JACKIOH_WASM_C: "1"
-        run: sh scripts/build-wasm.sh
-      - name: its size, in the job summary
-        run: |
-          module=target/wasm32-unknown-unknown/release/jackioh_wasm_c.wasm
-          raw=$(wc -c < "$module")
-          gzipped=$(gzip -9 -c "$module" | wc -c)
-          {
-            echo "### The C module (the one a Roblox port translates, #2898)"
-            echo
-            echo "| jackioh_wasm_c.wasm | bytes |"
-            echo "| --- | ---: |"
-            echo "| as built | $raw |"
-            echo "| gzip -9 | $gzipped |"
-            echo
-            echo "Its import section is empty (scripts/build-wasm.sh checked it)."
-          } >> "$GITHUB_STEP_SUMMARY"
 
   # The e2e client on the browser module, once for the run: `vite build --mode development`, as `pnpm
   # build:e2e` runs it (BUILD M5-T3's `window.__jackioh` needs the mode: a plain `build` strips it),
@@ -1600,7 +1554,7 @@ jobs:
 
   web:
     name: web
-    needs: [changes, wasm, wasm-c, web-build, web-check, web-unit, web-promote, web-left-out]
+    needs: [changes, wasm, web-build, web-check, web-unit, web-promote, web-left-out]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1611,8 +1565,6 @@ jobs:
           WEB: ${{ needs.changes.outputs.web }}
           E2E: ${{ needs.changes.outputs.e2e }}
           WASM: ${{ needs.wasm.result }}
-          WASM_C: ${{ needs.wasm-c.result }}
-          WASM_C_SCOPE: ${{ needs.changes.outputs.wasm_c }}
           BUILD: ${{ needs.web-build.result }}
           CHECK: ${{ needs.web-check.result }}
           UNIT: ${{ needs.web-unit.result }}
@@ -1621,16 +1573,10 @@ jobs:
           LEFT_OUT: ${{ needs.web-left-out.result }}
           LEFT_OUT_MATRIX: ${{ needs.changes.outputs.web_left_out }}
         run: |
-          echo "full=$FULL web=$WEB e2e=$E2E wasm=$WASM wasm_c=$WASM_C_SCOPE wasm-c=$WASM_C build=$BUILD check=$CHECK unit=$UNIT web_promote=$WEB_PROMOTE promote=$PROMOTE left-out=$LEFT_OUT"
+          echo "full=$FULL web=$WEB e2e=$E2E wasm=$WASM build=$BUILD check=$CHECK unit=$UNIT web_promote=$WEB_PROMOTE promote=$PROMOTE left-out=$LEFT_OUT"
           if [ "$FULL" = false ]; then
             echo "only files no job reads changed (scripts/ci-scope.sh)"
             exit 0
-          fi
-          # The C module runs on its own line, the crates it compiles (#6032).
-          if [ "$WASM_C_SCOPE" = false ]; then
-            echo "nothing the C module compiles changed (scripts/ci-scope.sh's wasm_c)"
-          else
-            test "$WASM_C" = success
           fi
           # The browser module and the client serve the web's checks and e2e smoke both.
           if [ "$WEB" = false ] && [ "$E2E" = false ]; then

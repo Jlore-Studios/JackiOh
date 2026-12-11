@@ -18,21 +18,21 @@ hands back on every call; a run's `RunState` crosses the same way, as plain JSON
 | `hash_state(state)`, `fold(args)` | the state hash, and a log folded (`{ state, errors }`) |
 | `replay_open(args, record)`, `replay_page(checkpoints, seat, from, count)` | R768's `ReplayOpen`, then `ReplayPage` |
 | `last_board_for`, `seat_played_by`, `find_instance` | as the engine's |
-| `combat_forecast(state, seat)` | R3100000: `{ attacks, lethal }`, what each attack `seat` may declare would do (the damage after Armor and Divine Shield, the strike back, whether it kills, whether the attacker lives, whether the shield breaks, a Cleave attack's splash on each neighbour and a Trample attack's overflow onto the hero, R4290000) and whether the attackers that reach the enemy hero finish it, as the board shows it (`jackioh_engine::combat_forecast`); the practice worker asks it of a tutorial lesson's game, and the coach names its attacks by it. The browser and C modules bind it |
+| `combat_forecast(state, seat)` | R3100000: `{ attacks, lethal }`, what each attack `seat` may declare would do (the damage after Armor and Divine Shield, the strike back, whether it kills, whether the attacker lives, whether the shield breaks, a Cleave attack's splash on each neighbour and a Trample attack's overflow onto the hero, R4290000) and whether the attackers that reach the enemy hero finish it, as the board shows it (`jackioh_engine::combat_forecast`); the practice worker asks it of a tutorial lesson's game, and the coach names its attacks by it. |
 | `deal_emote_hand(seed, seat)` | `EmoteId[]`: the seat's hand of eight emotes for that seed, as the server deals it (R1341), for hotseat and practice |
 | `ai_to_act(state, seat)`, `ai_decide(state, seat, options, deadline_ms)` | the AI; `options` is `{ rngSeed, rngCursor, budget? }`, the answer `{ decision, rngCursor }` |
 | `lethal_hint(state, seat, deadline_ms)` | R2102000: whether `seat` has a sure win this turn by what it can see (`jackioh_ai::lethal_hint`), for the practice AI's lethal hint; a search still running at `deadline_ms` (as `ai_decide`'s) answers no |
 | `build_ai_deck(options)` | `{ deck, rngCursor }`; `options` is `{ rngSeed, rngCursor, size }` and `AiDeckOptions`' own keys, `leanSet` among them (R1370) |
 | `choose_action(state, seat, rng_seed, rng_cursor)` | spec §10.7's random policy, `{ action, rngCursor }` |
 | `validator(call, input)` | one of the validator's functions (`validateDeck`, `validateTrio`, `checkDeckDraft`, `checkImportRoom`, …) by name |
-| `series(call)` | #3098: one call of `jackioh-shared`'s Conquest series rules (SPEC §9.5, R330 to R337): a `SeriesCall` (`{ "call": "pickDeck", "series": …, "seat": "p1", "slot": 2, "now": … }`), answered as a `SeriesAnswer` (`{ "row": … }` to write back, `{ "refused": … }`, or a read). The host holds the series row and passes the time in (`crates/shared/README.md`, the host contract); a rules refusal is the returned `refused`, never thrown. The C module binds it as `series(call_ptr, call_len)` |
+| `series(call)` | #3098: one call of `jackioh-shared`'s Conquest series rules (SPEC §9.5, R330 to R337): a `SeriesCall` (`{ "call": "pickDeck", "series": …, "seat": "p1", "slot": 2, "now": … }`), answered as a `SeriesAnswer` (`{ "row": … }` to write back, `{ "refused": … }`, or a read). The host holds the series row and passes the time in (`crates/shared/README.md`, the host contract); a rules refusal is the returned `refused`, never thrown. |
 | `host(call)` | #3101: one call of `jackioh-shared`'s match host machine (the clocks, the disconnect grace, the rematch offers and the aim relay as one pure state machine): a `HostCall` (`{ "call": "stepDuel", "host": …, "event": …, "now": … }`, or `stepDuos` for the co-op host, whose answer is `steppedDuos`), answered as a `HostAnswer` (`{ "answer": "stepped", "host": …, "outputs": [ … ] }` or a read; the rematch and Play again books' calls answer their next state). The host holds the `DuelHost` and passes the time in (`crates/shared/README.md`, the host contract); the outputs are timers to set, messages to send, rows to append and moves to decide, carried out in order. #3099: the practice session rides it too, as `{ "call": "practice", "op": … }` (a `PracticeCall`: `start`, `resume`, `step`, `replays`, `replay`), answered as `{ "answer": "practice", "reply": … }`: a game against the AI seat as a `PracticeHost` the caller holds, whose outputs are the page's snapshot, the AI's move to decide, the save and the kept game to write; the web's practice worker (`apps/web/src/practice/driver.ts`) drives it |
-| `loadout(call)` | #3102, #3103: one call of `jackioh-shared`'s loadout rule (SPEC §10.8, R1834002, R1834003, R3013002), which decides what a seat wears when its match starts and when a card's cosmetics may be shown without leaking a decklist: a `LoadoutCall` (`{ "call": "dealtCards", "state": … }`, `{ "call": "shownDefs", "view": …, "dealt": … }`, `{ "call": "cardsDue", "shown": …, "loadouts": …, "sent": … }`, `{ "call": "freezeSeat", "picks": …, "deck": …, "deckCards": … }`, `defaultLoadout`, `accountPicks` or `wornStamps`), answered as a `LoadoutAnswer` (`{ "dealt": … }`, `{ "shown": … }`, `{ "due": { "cards": …, "sent": … } }`, `{ "frozen": … }`, `{ "account": … }` or `{ "stamps": … }`). The host holds the match's deal and each receiver's `sent` set and hands them back (`crates/shared/README.md`, the host contract). The C module binds it as `loadout(call_ptr, call_len)` |
-| `ranked(call)` | #3105: one call of `jackioh-shared`'s ranked ladder (SPEC §9.12, R603 to R612): a `RankedCall` (`{ "call": "rateGame", "game": { "standings": …, "sides": …, "season": …, "nowMs": … } }`, `planSeason`, `softReset`, `visibleRank`, `peakBadge` or `jloriousOrder`), answered as a `RankedAnswer` (`{ "game": { "sides": …, "ranks": …, "peaks": …, "records": … } }`, `{ "season": … }`, …). The host holds the ladder's records, passes the time and the season's dates in, and writes what the answer says; each record carries the integer key a leaderboard sorts by (`crates/shared/README.md`, `src/ranked/`). The C module binds it as `ranked(call_ptr, call_len)` |
+| `loadout(call)` | #3102, #3103: one call of `jackioh-shared`'s loadout rule (SPEC §10.8, R1834002, R1834003, R3013002), which decides what a seat wears when its match starts and when a card's cosmetics may be shown without leaking a decklist: a `LoadoutCall` (`{ "call": "dealtCards", "state": … }`, `{ "call": "shownDefs", "view": …, "dealt": … }`, `{ "call": "cardsDue", "shown": …, "loadouts": …, "sent": … }`, `{ "call": "freezeSeat", "picks": …, "deck": …, "deckCards": … }`, `defaultLoadout`, `accountPicks` or `wornStamps`), answered as a `LoadoutAnswer` (`{ "dealt": … }`, `{ "shown": … }`, `{ "due": { "cards": …, "sent": … } }`, `{ "frozen": … }`, `{ "account": … }` or `{ "stamps": … }`). The host holds the match's deal and each receiver's `sent` set and hands them back (`crates/shared/README.md`, the host contract). |
+| `ranked(call)` | #3105: one call of `jackioh-shared`'s ranked ladder (SPEC §9.12, R603 to R612): a `RankedCall` (`{ "call": "rateGame", "game": { "standings": …, "sides": …, "season": …, "nowMs": … } }`, `planSeason`, `softReset`, `visibleRank`, `peakBadge` or `jloriousOrder`), answered as a `RankedAnswer` (`{ "game": { "sides": …, "ranks": …, "peaks": …, "records": … } }`, `{ "season": … }`, …). The host holds the ladder's records, passes the time and the season's dates in, and writes what the answer says; each record carries the integer key a leaderboard sorts by (`crates/shared/README.md`, `src/ranked/`). |
 | `bots(call)`, `bot_decide(call, deadline_ms)` | #3103: the ladder bots. `bots` is one call of `jackioh-shared`'s decisions around a bot (the pool's size and who grinds, a new bot, its decks and trio, the empty-queue pairing, a Conquest series pick, the cosmetics it wears): a `BotCall` (`{ "call": "chooseBot", "ticket": …, "bots": …, … }`) answered as a `BotAnswer`, over plain records the host read from its store. `bot_decide` is the move a bot owes: a `DecideCall` (the `DuelHost` and the `DecideRequest` a machine `decide` output made) answered as the `BotChoice` the host feeds back as `decided`; once `Date.now()` passes `deadline_ms` the search answers with its best line (`<= 0`: no clock). A bot at a seat is the machine's (`host`): its pace, aim, emotes and habits come out as its timers and actions. |
-| `face(call)` | #3106: one call of `jackioh-shared`'s card face model (`crates/shared/src/face`): a `FaceCall` (`{ "call": "card", "source": …, "locale": "zh-CN" }`, or `live`, `view`, `named`, `text`, `wordDiff`) answered as a `FaceAnswer` (`{ "answer": "face", "face": … }`, `faces`, `rich`, `diff`, `noFace`). The catalog is the one `init` registered and the locale an argument, so the answer is final text as spans in the reader's words (`crates/shared/README.md`, the host contract). The C module binds it as `face(call_ptr, call_len)` |
-| `game_log(call)` | #3108: one call of `jackioh-shared`'s game log (`crates/shared/src/log`): a `LogCall` (`{ "call": "view", "view": …, "locale": "zh-CN" }` or `gap`) answered as a `LogAnswer` (`{ "answer": "lines", "lines": [ … ] }`, a line or `null` for each event of the view's window, or `{ "answer": "line", "line": … }`). The catalog is the one `init` registered and the locale an argument, so each line is final text as spans in the reader's words, naming only what the view lets its viewer read (`crates/shared/README.md`, the host contract). The C module binds it as `game_log(call_ptr, call_len)` |
-| `economy(call)` | #3104: one call of `jackioh-shared`'s collection economy (SPEC §14.3 to §14.7): an `EconomyCall` (`{ "call": "openCardPack", "records": …, "pack": "global", "seed": "…", "now": … }`; `openCosmeticPack`, `fillBar`, `levelReward`, `payGame` (a finished game's Jlore, XP, track levels and quests), `payXp`, `startingRewards` and the quest calls `topUpQuests`, `replaceQuest`, `giveQuest` and `completeQuest` beside it), answered as an `EconomyAnswer` (`{ "opened": … }`, `{ "cosmeticOpened": … }`, `{ "filled": … }`, `{ "reward": … }`, `{ "paid": … }`, `{ "granted": … }` (the writes, in order), `{ "toppedUp": … }` or `{ "refused": … }`). The host reads the records from its store, passes the seed and the time in (`crates/shared/README.md`, the host contract) and writes the answer's `grants` back; a pool, registry or catalog version a call leaves out is the compiled-in one, and a rules refusal is the returned `refused`, never thrown. The C module binds it as `economy(call_ptr, call_len)` |
+| `face(call)` | #3106: one call of `jackioh-shared`'s card face model (`crates/shared/src/face`): a `FaceCall` (`{ "call": "card", "source": …, "locale": "zh-CN" }`, or `live`, `view`, `named`, `text`, `wordDiff`) answered as a `FaceAnswer` (`{ "answer": "face", "face": … }`, `faces`, `rich`, `diff`, `noFace`). The catalog is the one `init` registered and the locale an argument, so the answer is final text as spans in the reader's words (`crates/shared/README.md`, the host contract). |
+| `game_log(call)` | #3108: one call of `jackioh-shared`'s game log (`crates/shared/src/log`): a `LogCall` (`{ "call": "view", "view": …, "locale": "zh-CN" }` or `gap`) answered as a `LogAnswer` (`{ "answer": "lines", "lines": [ … ] }`, a line or `null` for each event of the view's window, or `{ "answer": "line", "line": … }`). The catalog is the one `init` registered and the locale an argument, so each line is final text as spans in the reader's words, naming only what the view lets its viewer read (`crates/shared/README.md`, the host contract). |
+| `economy(call)` | #3104: one call of `jackioh-shared`'s collection economy (SPEC §14.3 to §14.7): an `EconomyCall` (`{ "call": "openCardPack", "records": …, "pack": "global", "seed": "…", "now": … }`; `openCosmeticPack`, `fillBar`, `levelReward`, `payGame` (a finished game's Jlore, XP, track levels and quests), `payXp`, `startingRewards` and the quest calls `topUpQuests`, `replaceQuest`, `giveQuest` and `completeQuest` beside it), answered as an `EconomyAnswer` (`{ "opened": … }`, `{ "cosmeticOpened": … }`, `{ "filled": … }`, `{ "reward": … }`, `{ "paid": … }`, `{ "granted": … }` (the writes, in order), `{ "toppedUp": … }` or `{ "refused": … }`). The host reads the records from its store, passes the seed and the time in (`crates/shared/README.md`, the host contract) and writes the answer's `grants` back; a pool, registry or catalog version a call leaves out is the compiled-in one, and a rules refusal is the returned `refused`, never thrown. |
 | `constants()`, `engine_tables()` | every rules, AI and run number a client reads, as one flat object (#3093): the AI budgets, shadow-ban ids and deck builder's numbers (`AI_BUDGET`, `AI_GATE_BUDGET`, `SHADOW_BAN_IDS`, `FIXTURE_BANNED_IDS`, `FIXTURE_GATED_SETS`, `AI_DECK`), `RUN` (`run_constants`'s object) and each constant of `apps/web/src/wire/engineConfig.ts` under its own name (`DECK_SIZE`, …), so a host restates none (CLAUDE.md rule 9); the three Call to Chaos tables (Core's, Classic+'s and Meditative's) and the Heroic Power table the web's tests check the card text against (`wire/engine.ts`'s `subsystems`) |
 | `preview_sets(sets)` | R1400, R1420: treat `SetName[]` as shipped for the module's life (the dev hotseat's E2E injection); a module built without the `preview` feature refuses any set |
 | `duos_create(options)`, `duos_begin(state)`, `duos_reduce(state, action)`, `duos_legal_actions(state, seat)`, `duos_view_for(state, seat)` | #936: the Duos wrapper for `/dev/duos`: a `DuosState` (its four decks and handicaps checked first, as `create_game`'s setup is), then `{ state, events, error? }`, `DuosActionBody[]` and `DuosView`; the seat crosses as its string (`"a1"`). Built only with the `duos` feature (the dev server's build only: `JACKIOH_WASM_DUOS=1`, off by default); without it each throws the reason |
@@ -90,8 +90,8 @@ are missing. `apps/web/package.json`'s `predev`, `prebuild`, `prebuild:staging`,
 `JACKIOH_WASM_PREVIEW=0` and build without it. The `duos`
 feature (#936's Duos bindings, which only the development-only `/dev/duos` calls) is off by default
 and on only for `predev` (`JACKIOH_WASM_DUOS=1`), so no other module, the one a player loads
-included, carries them. Test and lint builds still compile the real bodies: `jackioh-wasm-c`'s
-dev-dependency on `jackioh-wasm-core`'s `duos` feature (`crates/wasm/c/Cargo.toml`, held by
+included, carries them. Test and lint builds still compile the real bodies: this crate's
+dev-dependency on `jackioh-wasm-core`'s `duos` feature (`Cargo.toml`, held by
 `crates/tools/tests/acceptance.rs`) turns it on for every test build, while every module
 `scripts/build-wasm.sh` makes still builds the stubs.
 
@@ -105,9 +105,7 @@ Seven bindings are bound with no wrapper in `index.ts`: `find_instance` (the eng
 `FightOver`-to-action report, which the client receives through the practice machine behind `host`,
 so only `assault_fight_report` is wrapped), and `series`, `loadout`, `ranked`, `bot_decide` and
 `economy` (one call each of `jackioh-shared`'s Conquest series rules, loadout rule, ranked ladder,
-ladder-bot move and collection economy, which the server calls natively; they stay bound in both
-wasm modules so `tests/export_parity.rs` holds and non-JavaScript hosts such as the Roblox port in
-#2898 can call them). `bots`, the practice persona, is wrapped; `bot_decide`, the ladder bot's move,
+ladder-bot move and collection economy, which the server calls natively). `bots`, the practice persona, is wrapped; `bot_decide`, the ladder bot's move,
 is not. `apps/web/src/wire/`
 maps the client's `@jackioh/*` imports onto those functions and the generated types
 (`apps/web/README.md`).
@@ -119,38 +117,8 @@ cargo build -p jackioh-wasm --release --target wasm32-unknown-unknown
 
 ## The shared bodies (`core/`, #1505)
 
-The two wrappers wrap one set of bodies: `crates/wasm/core` (`jackioh-wasm-core`) holds the
-JSON helpers, the state cache, the setup check and every binding's work as `Result<String, String>`
-(or `Result<bool | (), String>`) functions. `src/lib.rs` keeps only the wasm-bindgen wrappers, the
-panic hook and the clock; `c/src/lib.rs` keeps only the C wrappers on a plain
-`wasm32-unknown-unknown` link, the memory interface, the panic hook and no clock. The exports stay
-identical, and behavior does not change.
-
-A binding cannot be added to one side and forgotten in the other: `tests/export_parity.rs` reads each
-module's export list and fails when the C module lacks a binding the browser module binds, or exports
-one of its own that `C_ONLY` (its memory interface, with the reason) does not name. There is no list of
-bindings to edit: a binding added for the web is bound in `src/lib.rs`, exported in `c/src/lib.rs` and
-tested in `c/src/tests.rs`, and the C module, the one a Roblox port translates (#2898), has it by
-itself. The test also holds the C module's sources to importing nothing from the host.
-
-```
-cargo test -p jackioh-wasm --test export_parity
-```
-
-## The C module (`c/`, #3093)
-
-`crates/wasm/c` (`jackioh-wasm-c`) is the engine's C boundary on its own: every binding the browser
-module binds, as an `extern "C"` function over JSON strings, built as a plain `wasm32-unknown-unknown`
-`cdylib` with no emscripten, no wasm-bindgen glue, no JavaScript and no system interface,
-so its import section is empty. A host that is not JavaScript (a Roblox port's translation of it,
-#2898) runs it as it is, with the numbers it needs read from `constants()` and none restated. Its
-memory interface (`jackioh_alloc`, `jackioh_free`, `jackioh_result_ptr`, `jackioh_result_len`), its
-calling convention, its errors and its determinism are written in `c/README.md`, the contract. It reads no clock:
-`ai_decide` and `lethal_hint` take `deadline_ms` for the browser's signature and ignore it, so the
-search ends at its `budget`.
-
-```
-cargo test -p jackioh-wasm-c                                  # each export against its core body
-cargo build -p jackioh-wasm-c --release --target wasm32-unknown-unknown
-JACKIOH_WASM_C=1 JACKIOH_WASM_NORMAL=0 sh scripts/build-wasm.sh   # the same, and checks its imports with node; CI's `web (wasm c module)` runs it and records the size
-```
+`crates/wasm/core` (`jackioh-wasm-core`) holds the JSON helpers, the state cache, the setup check and
+every binding's work as `Result<String, String>` (or `Result<bool | (), String>`) functions;
+`src/lib.rs` keeps only the wasm-bindgen wrappers, the panic hook and the clock. The C module that
+also wrapped them for a Roblox port (#3093, #2898) was removed on the owner's call (#6052); git
+history keeps it for a port that starts again.

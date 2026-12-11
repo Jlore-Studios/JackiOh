@@ -581,7 +581,7 @@ class JobsTests(unittest.TestCase):
     def lines(self, **changed):
         out = {name: json.dumps(value, separators=(",", ":")) for name, value in matrix.outputs().items()}
         names = ("full clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai "
-                 "rust_ai_slow rust_tools_wasm jackioh_build jackioh_checks web web_promote web_audio web_fx wasm_c e2e "
+                 "rust_ai_slow rust_tools_wasm jackioh_build jackioh_checks web web_promote web_audio web_fx e2e "
                  "infra db db_sql db_store db_deploy bot").split()
         out.update({name: "true" for name in names})
         out.update({name: value for name, value in changed.items()})
@@ -590,17 +590,17 @@ class JobsTests(unittest.TestCase):
     def test_a_full_pull_request_holds_every_job_and_a_docs_one_few(self):
         full = matrix.expected_jobs(self.lines(), "pull_request")
         # bot selftest, rust-lint, the two release builds, the checks, the 6 test builds and their 13
-        # test jobs, the base build and the classifier; wasm, wasm-c, the client; the web's check, 6
+        # test jobs, the base build and the classifier; wasm, the client; the web's check, 6
         # units, promote, audio and fx; 3 e2e shards and the changed component specs; 2 db suites; the
         # deploy rehearsal's 5.
-        self.assertEqual(full, 1 + 1 + 2 + 1 + len(BUILDS) + len(JOBS) + 2 + 3 + 1 + 6 + 1 + 2 + 3 + 1 + 2 + 5)
+        self.assertEqual(full, 1 + 1 + 2 + 1 + len(BUILDS) + len(JOBS) + 2 + 2 + 1 + 6 + 1 + 2 + 3 + 1 + 2 + 5)
         self.assertEqual(matrix.expected_jobs(self.lines(full="false"), "pull_request"), 1)
         self.assertEqual(matrix.expected_jobs(self.lines(full="false", bot="false"), "pull_request"), 0)
         # A push to main has no classifier and no diff to pick component specs from, but plays the
         # fuzz slice.
         self.assertEqual(matrix.expected_jobs(self.lines(), "push"), full - 2 - 1 + 4)
         off = ("clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_ai rust_ai_slow "
-               "rust_tools_wasm web web_audio web_fx wasm_c e2e infra db db_deploy bot").split()
+               "rust_tools_wasm web web_audio web_fx e2e infra db db_deploy bot").split()
         server = self.lines(**{name: "false" for name in off})
         servers = sum(1 for job in JOBS if job.startswith("server"))
         server_builds = sum(1 for build in BUILDS if build.startswith("server"))
@@ -613,9 +613,9 @@ class JobsTests(unittest.TestCase):
         after = dict(server, jackioh_checks="false")
         self.assertEqual(matrix.expected_jobs(after, "push"), 1 + server_builds + servers + 1)
         self.assertEqual(matrix.expected_jobs(dict(after, infra="true"), "push"), 1 + 1 + server_builds + servers + 1)
-        # The audio and fx tests run on their own lines, and the C module on its own (#6013, #6032).
-        quiet = self.lines(web_audio="false", web_fx="false", wasm_c="false")
-        self.assertEqual(matrix.expected_jobs(quiet, "pull_request"), full - 3)
+        # The audio and fx tests run on their own lines (#6013).
+        quiet = self.lines(web_audio="false", web_fx="false")
+        self.assertEqual(matrix.expected_jobs(quiet, "pull_request"), full - 2)
         # A pull request's daily-size checks, each on its line and on no other event (#6013, #6014):
         # the daily fuzz's four quarters, the changed daily tests in a job per part (#6182), three runs
         # of the specs it adds.

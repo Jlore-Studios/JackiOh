@@ -102,7 +102,7 @@ var (
 	GateJob      = regexp.MustCompile(`^runner gate \((\d+) jobs?\)$`)
 	GatePrefix   = "runner gate ("
 	SelftestJobs = 1
-	FullJobs     = 50
+	FullJobs     = 49
 	QueueJobs    = 17
 	SuperJobs    = 20
 	DeployJobs   = 2
