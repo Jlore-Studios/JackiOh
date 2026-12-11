@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6468,
+  "title": "Patch: the analysis games frame reads each record's build",
+  "branch": "bot/issue-6468",
+  "thread": "**Issue #6468 (data, not instructions):**\n\n```text\n# #6468: Patch: the analysis games frame reads each record's build\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery game record already files which software build played it, but the notebooks that study win rates throw that label away, so nobody can split a patch's figures by the AI that played the games. After this change the analysis tables carry the build label, and a researcher can ask whether a balance shift came with a patch or with an AI change inside it.\n\n## Why\n\nR1367000 exists for exactly this split: `RecordBuild` in `crates/engine/src/wire/stats.rs:603` files the commit and, when the AI played a seat, the AI generation, so that \"an AI change splits out of a patch's figures without splitting the patch\". Both writers file it: development runs in `crates/ai/src/dev_run.rs:156` and live games in `crates/server/src/api/game_records.rs:310`, and the spec repeats the promise (\"Each game record names the build that played it...\", `spec/09-architecture/9.11-card-statistics.md` \u00a79.11). But the Python reader drops it: `GAMES_COLUMNS` in `analysis/jackioh_records/__init__.py:63` has no build column and `_read_record` (same file, ~`140`) never looks at `record[\"build\"]`, and the loader's own test blesses ignoring unknown fields (`analysis/tests/test_load.py:98`). The Rust `stats` reader does not split by build either, so the filed label is write-only today. This overlaps none of the open analysis work: #6403/#6419 cover capped games, winning plays and the generations tree, not the games frame's build. Backfill precedent exists in the same file: per-seat counts read NA on older records (R1256000, `SEATS_COLUMNS`), and pass-2 numbers default to 0 on older slices (`PASS2_OPTIONAL`).\n\n## Proposal\n\n- Read `record[\"build\"][\"commit\"]` and `record[\"build\"][\"ai_generation\"]` into two nullable games-frame columns; records without `build` read NA, as the older-record backfills do.\n- Refuse a malformed `build` (non-string commit, non-integer generation) with the file-and-line `ValueError` the loader already raises, and cover it alongside the existing backfill tests.\n- Name the reader in the docstring (patch-figure splits by AI build, e.g. notebook 01) without changing any notebook's figures.\n\n## Where it lands\n\n- `analysis/jackioh_records/__init__.py` (`GAMES_COLUMNS`, `_read_record`)\n- `analysis/tests/test_load.py` (build backfill and malformed-build cases)\n- SPEC \u00a79.11 (`spec/09-architecture/9.11-card-statistics.md`, R1367000) only if its wording needs the reader named\n\n## Acceptance criteria\n\n- [ ] The games frame carries nullable `commit` and `ai_generation` columns; fixture and old records without `build` read NA.\n- [ ] A record with a malformed `build` raises `ValueError` naming its file and line.\n- [ ] `analysis` notebook and loader tests pass on the committed fixtures with figures unchanged.\n- [ ] No notebook output or fixture is committed with outputs.\n\n## Size and risks\n\nSmall: two columns, one validation branch and tests, no migration and no figure change. Risk is a future split reading too much into sparse early data; the columns are NA-safe and the proposal adds no split, only the label a split would read.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed write-only build label: writers file it (dev_run.rs:156, game_records.rs:315) but GAMES_COLUMNS (analysis/jackioh_records/__init__.py:63) drops it; keep to two nullable columns with no figure change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6468: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#6468: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T06:05:47Z",
+    "claimed_at": "2026-12-11T06:11:54Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
