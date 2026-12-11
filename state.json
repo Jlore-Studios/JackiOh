@@ -21771,7 +21771,7 @@
       "verdict_rounds": 0
     },
     "6544": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-11T14:41:03Z",
@@ -21805,25 +21805,24 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"client-only condition plus three tests and a ruling; none of the hard lines (engine, AI, cross-crate, migration, ~40 files) holds\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6544 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6544/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "muse-4",
-      "owner_since": "2026-12-11T14:31:22Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "muse-3",
+      "owner_since": "2026-12-11T16:17:52Z",
+      "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-11T14:41:06Z",
       "planned_by": "`muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse-4",
       "planned_model": "muse-spark-1.3-contributor",
       "planned_tier": "medium",
-      "provider": "muse-4",
+      "provider": "muse-3",
       "queued_at": "2026-12-11T12:36:26Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48803248119",
+      "run_id": "pending:1f7ccc79-1797005810",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T14:31:22Z",
+      "started_at": "2026-12-11T16:17:52Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -23561,9 +23560,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T16:16:35Z",
+    "at": "2026-12-11T16:17:52Z",
     "url": "",
-    "what": "plan #6566 on muse-4"
+    "what": "build #6544 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-11T15:57:10Z",
