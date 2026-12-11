@@ -1,4 +1,6 @@
-//! SPEC §8.15 S++ #21 Hydrax (R62, R65, §2.4, R783002): start of turn, `spices` Spices (S #89) at (0).
+//! SPEC §8.15 S++ #21 Hydrax (R62, R65, §2.4, R783002, R767000, R6510000): start of turn, `spices` Spices
+//! (S #89) at (0). R6510000: since issue #6510 it costs Tribute 1 to play (§6.3, the tributes in the play
+//! action, R81, R90), a 2/14 and 4/28; `script_before_6510` keeps it with no Tribute (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -6,6 +8,8 @@ pub const ID: &str = "stinkyscapeplusplus-021";
 
 const SPICE: &str = "stinkyscape-089";
 const SPICE_COST: i32 = 0;
+/// R6510000: the Units it Tributes to be played.
+const TRIBUTE: i32 = 1;
 
 fn spice(radiant: bool) -> Effect {
     add_to_hand(json_as(
@@ -13,8 +17,12 @@ fn spice(radiant: bool) -> Effect {
     ))
 }
 
-fn hydrax(radiant: bool) -> Script {
+fn hydrax(radiant: bool, tribute: Option<i32>) -> Script {
     Script {
+        static_flags: tribute.map(|count| StaticFlags {
+            tribute: Some(count),
+            ..StaticFlags::default()
+        }),
         start_of_turn: Some(hook(move |ctx| {
             let spices = param(&*ctx, "spices");
             (0..spices).map(|_| spice(radiant)).collect()
@@ -25,8 +33,16 @@ fn hydrax(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: hydrax(false),
-        radiant: hydrax(true),
+        base: hydrax(false, Some(TRIBUTE)),
+        radiant: hydrax(true, Some(TRIBUTE)),
+    }
+}
+
+/// R767000: before #6510 it was played with no Tribute; `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_before_6510() -> CardScripts {
+    CardScripts {
+        base: hydrax(false, None),
+        radiant: hydrax(true, None),
     }
 }
 
@@ -34,7 +50,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    use super::ID;
+    use super::{ID, script_before_6510};
 
     const SPICE: &str = "stinkyscape-089";
     const GROUND: &str = "stand-in (1) 3/3";
@@ -70,9 +86,45 @@ mod tests {
             .collect()
     }
 
+    /// p1's main phase with Hydrax in hand, `field` its side's Units.
+    fn in_hand(radiant: bool, field: Value) -> Scenario {
+        scenario(json!({
+            "seed": "hydrax-play",
+            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "field": field, "mana": 10, "library": filler(4) },
+            "p2": { "hand": [FILLER], "library": filler(4) },
+        }))
+    }
+
     #[test]
-    fn its_faces_are_3_17_and_6_34_flying_cant_attack() {
-        for (radiant, attack, health) in [(false, 3, 17), (true, 6, 34)] {
+    fn r6510000_it_is_played_by_tributing_one_of_your_units() {
+        for radiant in [false, true] {
+            let mut s = in_hand(radiant, json!([GROUND]));
+            let ground = s.unit_at(P1, 1).id;
+            s.play(ID, json!({ "tributes": [GROUND] }));
+            s.expect_in_zone(ground.as_str(), "graveyard");
+            s.expect_in_zone(ID, "field");
+        }
+    }
+
+    #[test]
+    fn r6510000_with_no_unit_to_tribute_it_cannot_be_played() {
+        let mut s = in_hand(false, json!([]));
+        assert!(!s.can_play(ID));
+        s.expect_refused(|s| s.play(ID, json!({})));
+    }
+
+    #[test]
+    fn r767000_r6510000_the_script_kept_before_6510_is_played_with_no_tribute() {
+        crate::under_kept(ID, script_before_6510(), || {
+            let mut s = in_hand(false, json!([]));
+            s.play(ID, json!({}));
+            s.expect_in_zone(ID, "field");
+        });
+    }
+
+    #[test]
+    fn r6510000_its_faces_are_2_14_and_4_28_flying_cant_attack() {
+        for (radiant, attack, health) in [(false, 2, 14), (true, 4, 28)] {
             let mut s = p2_turn_coming(fielded(radiant));
             let hydrax = s.unit_at(P1, 1).id;
             s.expect_stats(hydrax.as_str(), json!({ "attack": attack, "health": health }));
