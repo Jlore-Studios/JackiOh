@@ -20057,17 +20057,12 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6492,
-          6474
+          6492
         ],
-        "building": [
-          6474
-        ],
+        "building": [],
         "ends": "2026-12-11T13:06:43Z",
         "paths": [
-          "apps/web/src/daily/DailyBoard.tsx",
-          "spec/rulings/R6516000.md",
-          "spec/pending/6516.md"
+          "apps/web/src/daily/DailyBoard.tsx"
         ],
         "since": "2026-12-11T11:06:43Z"
       },
