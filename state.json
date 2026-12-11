@@ -47591,7 +47591,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6560": {
+        "at": "2026-12-11T15:36:29Z",
+        "why": "Confirmed: day slots start at the window's hour (traffic.ts:59-65, :162-166) and rows are matched by exact toISOString text (:268-273), so Cloudflare's calendar-day rows never land in a slot; the test builds its fake answer in the Worker's own format (traffic.test.ts:72-73)."
+      }
+    },
     "auto_approved": [
       "2026-12-10T15:07:54Z",
       "2026-12-10T15:07:54Z",
