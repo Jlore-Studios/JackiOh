@@ -47649,7 +47649,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6565": {
+        "at": "2026-12-11T15:37:57Z",
+        "why": "Confirmed the split verdict: Rust judges in sweep.rs:360/383/1076/1149 while Python re-judges in analysis/jackioh_records/__init__.py:501/517, and the Python flag test builds cases from ai_sweep() itself (test_card_stats.py:678), so a one-sided shape change passes both suites; keep the fixture pair tiny."
+      }
+    },
     "auto_approved": [
       "2026-12-10T15:37:27Z",
       "2026-12-10T15:37:27Z",
