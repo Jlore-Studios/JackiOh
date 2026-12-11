@@ -44412,7 +44412,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6499": {
+        "at": "2026-12-11T08:44:44Z",
+        "why": "Confirmed on main: check-fixtures.mjs:130 refuses only Token cards while Dormant Starship is token:false/tags [Starship] yet rule-made (catalog.rs:869) and refused by deckable/validator/golden; no open issue covers it and it enforces R674/R1857001."
+      }
+    },
     "auto_approved": [
       "2026-12-10T08:52:02Z",
       "2026-12-10T08:52:02Z",
