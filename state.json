@@ -21092,6 +21092,8 @@
       }
     },
     "6529": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T10:39:37Z",
@@ -21105,8 +21107,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a per-PR smoke test runs the trace subcommand\"} -->\n- Added [crates/tools/tests/trace.rs](/home/runner/work/_temp/work/item-6500/crates/tools/tests/trace.rs) with two integration tests driving the built `jackioh` binary (`CARGO_BIN_EXE_jackioh`, the `golden.rs` pattern):\n- - `trace_ai_vs_greedy_game_reports_result_line`: `trace ai-vs-greedy 1` exits 0 and the last non-empty stdout line starts with `result ` and contains `turns `, matching `trace.rs`'s `\"\\nresult {} turns {}\"` write. Judges only completion and reporting, never the winner.\n- - `trace_unknown_matchup_exits_nonzero`: `trace bogus-matchup 1` exits nonzero, proving the tests execute the binary rather than passing vacuously (`parse_matchup` rejects it, `main` maps `Err` to exit 1).\n- How I tested it: `cargo test -p jackioh-tools --test trace` passes 2/2 in ~9s (gate budget, deterministic tuning-series seeds, so cheap by construction); `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` pass. No ruling applies and none was added; `trace` is alrea\u2026\n- Decisions the issue did not settle: none beyond the plan, which I followed exactly. Two small choices worth naming: I asserted on the trimmed last non-empty line (stdout ends with a trailing newline) and used `.rev().find(..)` instead of `.filter(..).next_back()` because clippy's `filter_next` lint\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6500 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6500/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6500,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T11:33:42Z",
         "from_run": "48765760894",
         "gates": [
           {
@@ -21214,7 +21219,14 @@
         "source": "build",
         "until": "2026-12-11T11:57:41Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-11T11:27:41Z",
+      "run_id": "pending:f137fe78-1796988751",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T11:33:42Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -21525,9 +21537,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T11:32:15Z",
+    "at": "2026-12-11T11:33:42Z",
     "url": "",
-    "what": "review #6528 on claude-3"
+    "what": "review #6529 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-11T10:54:00Z",
