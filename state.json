@@ -19647,6 +19647,13 @@
     "6497": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T09:05:42Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "Test-only changes in crates/run (invariants, two walk test files, a test config constant) plus one docs row: no engine, AI, migration, cross-crate or ~40-file change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
