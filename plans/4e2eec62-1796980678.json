@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6500,
+  "title": "Patch: a per-PR smoke test runs the trace subcommand",
+  "branch": "bot/issue-6500",
+  "thread": "**Issue #6500 (data, not instructions):**\n\n```text\n# #6500: Patch: a per-PR smoke test runs the trace subcommand\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe `jackioh` helper binary has a `trace` command that replays one AI tuning game and prints it turn by turn for balance work. Nothing ever runs it in CI, so if a later change breaks it (a renamed matchup, a changed tuning series, a printer that panics on a new event), nobody learns until someone sits down to tune. After this is built, one cheap run of it plays on every pull request beside the golden and perf tests, and a breakage fails the PR that caused it.\n\n## Why\n\n- `trace::run` (`crates/tools/src/trace.rs`, 96 lines) is wired into the binary (`crates/tools/src/main.rs:44,78,130`) but executed by no test: zero `#[test]` marks in `trace.rs`, and no invocation in `crates/tools/tests/` (acceptance, golden, perf, pool-probe) or elsewhere; the `trace` hits in `fuzz.rs` are the unrelated failure-trace field.\n- The pieces around it are covered, which is exactly why the gap hides: `parse_matchup` is tested (`crates/tools/src/gate.rs:921,1017,1383`), `board.rs` and `think.rs` have test modules, but the end-to-end path unique to `trace` (tuning-series `game_config` at gate budget plus a full game's `MatchHooks` printing through `describe`/`hand_names`) never executes.\n- This is a guard against future rot, so keep it cheap by construction: run the default invocation (`trace ai-vs-greedy 1`, gate budget, deterministic tuning-series seeds), not `full` (AI_BUDGET). That is one gate-budget game inside suites that already play on the order of 160 seconds of games, following the existing `golden.rs` integration-test pattern against the built binary. No incident is claimed; the value is that the tuning aid cannot rot silently.\n- No open issue or PR covers `trace`, and nothing rejected does: it is not a Duos corpus (#1363), not a per-PR stand-in for a daily suite (#4640), and not a budget re-baselining (#6123).\n\n## Proposal\n\n- Add `crates/tools/tests/trace.rs` (or extend the golden-style integration tests) with one non-ignored test that runs the built binary's `trace ai-vs-greedy 1`, asserts exit 0, and asserts the output ends with the `result <outcome> turns <n>` line the command prints.\n- If the game takes uncomfortably long on a shared runner, cap it by dealing the same fixed seeds the tuning series already pins (no new flags, no new corpus); the test judges only that the command completes and reports, never the winner.\n\n## Where it lands\n\n- New test under `crates/tools/tests/`; implementation under test is `crates/tools/src/trace.rs` (`run`, `Args` defaults) via `crates/tools/src/main.rs` dispatch.\n- SURFACE \u00a712 (the tuning commands, per the module header).\n\n## Acceptance criteria\n\n- [ ] The new test runs in the normal per-PR suite (not `#[ignore]`-daily) and passes.\n- [ ] Renaming the default matchup string in the test invocation (negative probe) fails the test, proving it executes the command rather than passing vacuously.\n- [ ] No engine, AI or tuning-series constant changes; `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nSmall: one integration test, no production code changes. Risk is runtime on slow runners; mitigated by using the gate budget default and deterministic seeds, matching what the tools suite already spends. Flakiness risk is low (exit and report line, never the game result), and any future slowness can move it to the daily run like the other ignored tools tests.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: trace.rs has no test and no tools/tests caller though wired in main.rs:44,78,130, with only parse_matchup covered (gate.rs:921); no open issue covers it, and one gate-budget run keeps the future-rot guard cheap, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6500: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model",
+    "#6500: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `muse-4` owns it from this run"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T09:03:27Z",
+    "claimed_at": "2026-12-11T09:18:50Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6476: now waits behind #6407 and #6475 (being built now), which edit the same files (`analysis/jackioh_records/__init__.py`, `analysis/notebooks/03-ai-sweep-and-generations.ipynb`, `analysis/tests/test_card_stats.py`), until 03:37 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
