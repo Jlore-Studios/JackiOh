@@ -817,6 +817,8 @@ DUOS_GAMES_COLUMNS = {
     "fallbacks": "int64",
     "sim_panics": "int64",
     "decisions_cut": "int64",
+    "first_panic_seat": "str",
+    "first_panic_message": "str",
 }
 # The 1v1 search's stats (`SearchStats`), NA on a row whose decision the search never answered.
 DUOS_STATS_COLUMNS = {
@@ -855,6 +857,8 @@ class DuosGate:
 
 
 def _duos_game_row(line: dict) -> dict:
+    # `firstSimPanic` is null for a game with no caught search panic (and tolerated missing).
+    panic = line.get("firstSimPanic") or {}
     return {
         "seed": line["seed"],
         "opponent": line["opponent"],
@@ -868,6 +872,8 @@ def _duos_game_row(line: dict) -> dict:
         "fallbacks": line["fallbacks"],
         "sim_panics": line["simPanics"],
         "decisions_cut": line.get("decisionsCut", 0),
+        "first_panic_seat": panic.get("seat") or "",
+        "first_panic_message": panic.get("message") or "",
     }
 
 
@@ -901,7 +907,9 @@ def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
 
     `games` is one row per game: seed, opponent (`random` or `greedy`), subject (the AI team, `A` or `B`), won,
     drawn, reason ("" for a game that never ended), actions, rejected, ai_rejected, fallbacks, sim_panics and
-    decisions_cut (the AI team's decisions past the cap its line leaves out; 0 for a line that predates it).
+    decisions_cut (the AI team's decisions past the cap its line leaves out; 0 for a line that predates it),
+    first_panic_seat and first_panic_message (the game's first caught search panic as its `firstSimPanic` writes
+    it, for triage only: "" and "" for a game with none).
     `decisions` is one row per AI-team decision a line keeps: seed, at (the game's action number), seat, sent
     (the duel action's `type`, else the Duos body's `kind`), pass_card (the passed instance id, else ""),
     decided (the 1v1 decision's action `type`, "" when it answered nothing), reason ("" likewise), fallback,
