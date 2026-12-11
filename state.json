@@ -26228,6 +26228,8 @@
       "suggestion": true
     },
     "6618": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T20:41:49Z",
@@ -26241,8 +26243,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the unique-draw header scan audits the five newer script sets\"} -->\n- Extended the R3563000 header scan to all eleven script sets.\n- What changed: added `stinkyscape`, `stinkyscape_plus`, `felinors_vs_humans`, `stinkyscape_plus_plus`, and `infinite_assault` to `UNIQUE_DRAW_AUDITED_SETS` in [acceptance.rs](crates/tools/tests/acceptance.rs) (list-only change). No script, catalog, or spec changes: the extended scan flagged nothing,\u2026\n- How tested:\n- - `cargo test -p jackioh-tools --test acceptance r3563000` \u2014 both tests pass (`r3563000_no_audited_header_says_a_unique_draw_repeats` over all eleven sets, and the verb-gate unit test `r3563000_the_scan_finds_a_stale_header_and_passes_a_true_one`).\n- - `cargo fmt --check` \u2014 clean.\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings` \u2014 clean.\n- - No new ruling (governed by R3563000), so no `spec check` ruling work.\n- Decisions made beyond the issue: none \u2014 the plan settled everything (exact set names and order, no scan/floor/gate changes, header-only fixes if flagged, and none were flagged).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6588 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6588/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6588,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T21:23:44Z",
         "from_run": "48871522586",
         "gates": [
           {
@@ -26350,7 +26355,14 @@
         "source": "build",
         "until": "2026-12-11T21:52:18Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-11T21:22:18Z",
+      "run_id": "pending:44f53823-1797024176",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T21:23:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -26364,9 +26376,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T21:19:46Z",
+    "at": "2026-12-11T21:23:44Z",
     "url": "",
-    "what": "suggestions (ai) on muse-4"
+    "what": "review #6618 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-11T21:09:37Z",
