@@ -18706,6 +18706,13 @@
     "6483": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T07:27:59Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Only apps/admin/src/Chart.tsx and its test change; no engine, AI, cross-crate, migration or ~40-file change, so none of the five hard lines holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
