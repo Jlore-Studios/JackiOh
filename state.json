@@ -20389,6 +20389,9 @@
           "claude": "strong"
         }
       }
+    },
+    "6522": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -45281,13 +45284,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-02T06:20:42Z",
-        "number": 5666,
-        "title": "Patch: the AI keeps every made card's definition its redacted state still names, as the player's view does, so a new place naming one cannot crash its search",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-02T06:34:46Z",
         "number": 5668,
         "title": "Patch: Skip to haul on a sealed pack plays no tear: no ripping sound, no tear buzz and no ray fan behind the haul",
@@ -46709,6 +46705,13 @@
         "at": "2026-12-11T10:23:22Z",
         "number": 6517,
         "title": "Patch: the Infinite Assault's history reads 1 attempt, not 1 attempts",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T10:29:37Z",
+        "number": 6522,
+        "title": "Patch: the fuzz monitor fails a play announced into one zone that lands in another",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
