@@ -21271,7 +21271,8 @@
     "6536": {
       "owner": "muse-1",
       "owner_since": "2026-12-11T12:12:35Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6537": {
       "owner": "muse-1",
@@ -46213,14 +46214,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T03:52:45Z",
-        "number": 5738,
-        "reason": "The low cast rates are real (Hard cast each Reconstructor once in 13 to 18 playable turns, training/history/sweep-2026-11-29-2.md:675-679, and all three are on SHADOW_WATCH, crates/ai/src/shadow_ban.rs:1374-1382), but the claim that decides the case, that the one-firing turn-hook price keeps them in hand, is untested (its own step 1 is to find out), its comparison point is wrong (the +8.0 it cites",
-        "title": "Patch: the AI prices a Field Spell's turn text over the turns it keeps firing, so Hard casts Tetrative and Exponential Reconstructor",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-07T06:23:32Z",
         "number": 5744,
         "title": "Patch: a Nerfed Fortify Flesh's Unlucky rolls its Armor twice and keeps the lower, as every other luck roll does",
@@ -47645,6 +47638,13 @@
         "title": "Patch: the Zephyrs scorer's Charge check needs a four-zone fit for a GIGA face",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-11T12:12:49Z",
+        "number": 6536,
+        "title": "Patch: a rules test pins the deck-cast per-action cap",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
