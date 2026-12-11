@@ -18296,13 +18296,6 @@
     "6474": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48731704693",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-11T07:03:07Z",
-        "until": "2026-12-11T07:33:07Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T07:02:57Z",
         "difficulty": "medium",
@@ -18311,6 +18304,28 @@
         "why": "The change is Duos gate bookkeeping in crates/ai/src/duos.rs, a replay fold plus a report rule, a tools verdict and tests. It changes no AI decision or search and no engine rules, and it touches no migration, and it is far under 40 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6464,
+          6410,
+          6407,
+          6395,
+          6369
+        ],
+        "building": [
+          6369
+        ],
+        "ends": "2026-12-11T09:13:06Z",
+        "paths": [
+          "spec/",
+          "crates/ai/src/duos.rs",
+          "crates/ai/tests/ai/duos_gate.rs",
+          "crates/tools/src/duos_gate.rs",
+          "crates/ai/README.md",
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-11T07:13:06Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T06:53:57Z",
