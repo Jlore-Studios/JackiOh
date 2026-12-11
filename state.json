@@ -16391,6 +16391,13 @@
     "6440": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T00:58:27Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "Client-only change to one web component and its test file (about two files); none of the hard lines (engine rules, AI, cross-crate design, migration, 40+ files) applies."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
