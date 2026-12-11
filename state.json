@@ -26764,6 +26764,13 @@
     "6623": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T21:52:00Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "None of the five lines holds: the change is one pd.isna guard in an analysis notebook plus one test in analysis/tests, with no engine, AI, migration or cross-crate change and about 2 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
