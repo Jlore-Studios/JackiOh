@@ -51,9 +51,12 @@ func SuggestionsDue(ctx *hctx.Context, state *pyjson.Object, force bool /* = Fal
 		return 0 // a survey claimed before #4026 holds every area while it runs
 	}
 	idle := clock.ParseISOValue(suggest.Get("idle_since"))
-	due := force || suggest.Truthy("requested") ||
-		(spare >= cfg.SuggestionsSpareLanes && !idle.IsZero() &&
-			ctx.Now().Sub(idle) >= time.Duration(cfg.SuggestionsIdleMinutes)*time.Minute)
+	// With no wait (`idle_minutes` 0) the spare lanes alone make a survey due: the caller asks only once
+	// nothing queued can start on them, and the clock, which any startable item anywhere stops, would hold a
+	// survey back while other lanes stand spare.
+	stood := cfg.SuggestionsIdleMinutes <= 0 ||
+		(!idle.IsZero() && ctx.Now().Sub(idle) >= time.Duration(cfg.SuggestionsIdleMinutes)*time.Minute)
+	due := force || suggest.Truthy("requested") || (spare >= cfg.SuggestionsSpareLanes && stood)
 	if !due {
 		return 0
 	}
