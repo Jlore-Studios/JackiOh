@@ -22879,9 +22879,11 @@
         "by": "`muse` (medium)",
         "sha": "1123d70235c0248bacfa2c76723f735e8c6c4f32"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T22:55:02Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T23:20:59Z",
         "family": "muse",
@@ -22891,6 +22893,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the tools README's fuzz row names the five newest monitor checks\"} -->\n- The fuzz row in [crates/tools/README.md](/home/runner/work/_temp/work/item-6632/crates/tools/README.md) now names I24 through I28, one compressed clause each, inserted between the I23 clause and the I12 clause so the row's numeric flow is kept:\n- - I24 holds every option captioned as a lane or zone to its place (R5718000)\n- - I25 holds every listed play off a zone in an open Black Hole's lane (R3554000)\n- - I26 holds a settled board to no live card standing in an open Black Hole's lane, only a pile holding a Dormant card (R3554000, R4524000)\n- - I27 holds every listed play off a zone in the slashed void lane (R3554002)\n- - I28 holds a settled board to no card at all in the slashed void lane, a Dormant one included (R3554002)\n- Only the row's prose cell grew; the command cell and every other file are untouched.\n- How I tested it (commands I ran, output I saw):\n- - `cargo test -p jackioh-tools --test acceptance readme_` \u2014 5 passed, 0 failed, covering the #1720 table-shape test and both #4287 spec-citation tests named in the plan.\n- - `cargo jackioh spec check` \u2014 `spec check: 3247 rulings, 7581 proofs, 86762 citations in 5558 files, 37597 links: ok`, so the cited rulings resolve with no new note needed.\n- - `cargo fmt --check` \u2014 clean.\n- - `git status --porcelain` shows only `crates/tools/README.md` modified, satisfying the no-other-file-changes criterion. I did not run clippy because no Rust file changed and a markdown edit cannot affect it; the harness reruns the gates anyway.\n- Decisions I made that the issue did not settle:\n- - I carried R4524000 beside R3554000 on the I26 clause. The plan allowed it as matching the row's habit of secondary cites, and it is the ruling behind the Dormant-passes-by exception the clause states, so the exception is sourced rather than bare. The alternative was citing only the three pinned i\u2026\n- - I phrased I25/I27 as listed-play checks (\"holds every listed play off a zone in\u2026\") and I26/I28 as settled-board checks, preserving the play-versus-standing split and the Dormant asymmetry (the hole tolerates a pile holding a Dormant card, the void exiles Dormant cards too), rather than merging ei\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6632 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6632/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6632,
       "kind": "review",
       "live": "reviewing",
