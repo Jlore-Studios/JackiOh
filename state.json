@@ -52823,15 +52823,6 @@
         "rejudge": [],
         "run_id": "48853728759",
         "taken_asks": []
-      },
-      "2": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-11T19:02:41Z",
-        "provider": "claude-6",
-        "rejudge": [],
-        "run_id": "48853931421",
-        "taken_asks": []
       }
     },
     "taken_asks": []
