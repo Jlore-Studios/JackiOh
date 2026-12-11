@@ -15879,7 +15879,7 @@
       "verdict_rounds": 0
     },
     "6429": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-10T22:44:41Z",
@@ -15913,25 +15913,24 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium. It is a presentation-only change in `apps/admin/src`, with no engine, AI, migration or cross-crate agreement. I'll look at the code before writing the plan.\n- Bash: {\"command\": \"cd apps/admin && ls . src | head -60; cat package.json | head -40; grep -n \\\"toLocale\\\\|Intl\\\\.\\\" -r src | head; sed -n 30,50p src/section.ts\"}\n- Bash: {\"command\": \"cd apps/admin/src && sed -n 45,120p Traffic.tsx; sed -n 190,230p Traffic.tsx\"}\n- Bash: {\"command\": \"cd apps/admin/src && sed -n 135,195p Live.tsx; sed -n 95,108p Leaderboard.tsx; sed -n 60,75p Holdings.tsx; grep -n \\\"formatNumber\\\" -B3 -A12 ../../web/src/i18n.ts | head -50\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6429/apps/admin/src && sed -n 135,195p Live.tsx; sed -n 95,108p Leaderboard.tsx; sed -n 60,75p Holdings.tsx; grep -n \\\"export function formatNumber\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6429/apps && grep -rn \\\"export function formatNumber\\\" -B3 -A10 web/src/i18n.ts web/src/*.ts | head -30; cd admin/src; grep -n \\\"[0-9]\\\\{4,\\\\}\\\" Dash\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6429/apps && grep -rn \\\"formatNumber\\\" web/src/i18n* -r | head -5; sed -n 335,360p web/src/i18n.ts 2>/dev/null; ls web/src | grep -i i18n; sed -n 280\u2026\n- Bash: {\"command\": \"grep -n \\\"export function formatNumber\\\" -B4 -A10 web/src/i18n/*.ts | head -30; sed -n 921,960p admin/src/Dashboard.test.tsx; grep -n \\\"bytes\\\\|requests\\\\|visits\\\\|hours\\\\|dollars\\\" admi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6429 && grep -n \\\"[0-9]\\\\{4,\\\\}\\\\|toLocale\\\\|Intl\\\" e2e/cypress/e2e/49-dev-dashboard.cy.ts | head; grep -n \\\"Intl\\\\|toLocale\\\" eslint.config.js | hea\u2026\n- Bash: {\"command\": \"grep -n \\\"1053\\\\|1234\\\\|50000\\\\|50,000\\\\|toContain\\\\|textContent\\\" e2e/cypress/e2e/49-dev-dashboard.cy.ts | head -20; sed -n 195,215p e2e/cypress/e2e/49-dev-dashboard.cy.ts; grep -n \\\"se\u2026\n- Bash: {\"command\": \"grep -n \\\"walletJlore\\\\|wallet\\\" e2e/cypress/e2e/49-dev-dashboard.cy.ts | head -5; sed -n 40,56p apps/admin/src/Holdings.tsx\"}\n- said: Now I'll write the plan.\n- Write: {\"path\": \"/home/runner/work/_temp/work/item-6429/.bot-plan.md\", \"file_text\": \"## Decisions\\n\\n- **Helper home and name.** Put `count(value: number): string` in a new `apps/admin/src/count.ts` (not in\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No line of the rule holds: the change is presentation only in about six files of apps/admin/src (one helper, one test, four tabs), with no engine, AI, migration or cross-crate agreement.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-8",
-      "owner_since": "2026-12-10T22:36:05Z",
-      "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-6",
+      "owner_since": "2026-12-11T01:10:49Z",
+      "owner_why": "handed off from `claude-8`: `claude-8` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-10T22:44:44Z",
       "planned_by": "`claude-8` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-8",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-8",
+      "provider": "claude-6",
       "queued_at": "2026-12-10T22:23:43Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48664028079",
+      "run_id": "pending:5b128335-1796951387",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T22:36:05Z",
+      "started_at": "2026-12-11T01:10:49Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -16627,9 +16626,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T01:09:34Z",
+    "at": "2026-12-11T01:10:49Z",
     "url": "",
-    "what": "build #6425 on claude-8"
+    "what": "build #6429 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-11T00:33:09Z",
