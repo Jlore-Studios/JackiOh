@@ -154,3 +154,25 @@ it("R4581000 a day screen moved on to a new day offers that day's deck and a sta
   expect(start).toHaveBeenLastCalledWith({ date: next, deck: [`deck-of-${next}`], source: "dayDeck", startLevel: 1 });
   bindingFixtures.assaultDayDeck.mockReset().mockReturnValue(["core-001", "core-002"]);
 });
+
+it("the history reads '1 attempt' for a single try and 'N attempts' for any other count", () => {
+  const day = (date: string, attempts: number) => ({ date, best: 3, checkpoints: [], attempts, repelledOn: null });
+  render(
+    <DayScreen
+      assault={assault({
+        records: {
+          [DAY.date]: RECORD,
+          "2026-11-20": day("2026-11-20", 1),
+          "2026-11-21": day("2026-11-21", 2),
+          "2026-11-22": day("2026-11-22", 0),
+        },
+      })}
+      saved={NO_SAVED}
+    />,
+  );
+  const rows = within(screen.getByTestId(assaultTestid.history)).getAllByRole("listitem");
+  const row = (date: string) => rows.find((r) => r.textContent?.startsWith(date))?.textContent;
+  expect(row("2026-11-20")).toMatch(/· 1 attempt$/);
+  expect(row("2026-11-21")).toMatch(/· 2 attempts$/);
+  expect(row("2026-11-22")).toMatch(/· 0 attempts$/);
+});
