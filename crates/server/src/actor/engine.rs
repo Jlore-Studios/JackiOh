@@ -92,6 +92,8 @@ pub fn create_game_args(
         deck_marks: None,
         win_rates,
         deck_sets: None,
+        // R6369000: no format until the queue pairs one (issue #6367).
+        format: None,
     }
 }
 
@@ -114,11 +116,13 @@ pub fn fold_args(
         dealt,
         last_boards,
         glitch_boards,
-        // R923000, R2702000, R4595000: as `create_game_args`, never a sandbox, no deck mark, no deck set.
+        // R923000, R2702000, R4595000, R6369000: as `create_game_args`, never a sandbox, no deck mark, no deck
+        // set, no format.
         sandbox: None,
         deck_marks: None,
         win_rates,
         deck_sets: None,
+        format: None,
     }
 }
 

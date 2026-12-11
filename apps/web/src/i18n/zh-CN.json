@@ -4778,6 +4778,7 @@
   "Your attempt waits at level {level}.": "你的挑战停在第{level}层。",
   "Resume the fight": "继续战斗",
   "No earlier Assaults on this device.": "这台设备上还没有更早的突袭记录。",
+  "{date} · Best level {best} · {attempts} attempt": "{date} · 最佳第{best}层 · {attempts}次尝试",
   "{date} · Best level {best} · {attempts} attempts": "{date} · 最佳第{best}层 · {attempts}次尝试",
   "Commander rank {rank}": "指挥官阶级{rank}",
   "{doctrine}: {line}": "{doctrine}：{line}",

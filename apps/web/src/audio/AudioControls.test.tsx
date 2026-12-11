@@ -1,14 +1,14 @@
 // The audio panel (SPEC §10.11 "Settings"; R631; docs/polish/2-sound.md, B30, B54) at the edges ui.test.tsx
 // and music-ui.test.tsx leave open.
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AudioControls from "./AudioControls.tsx";
 import { AUDIO_SETTINGS_KEY } from "./constants.ts";
-import { setAudioEngineForTests } from "./engine.ts";
+import { createAudioEngine, setAudioEngineForTests } from "./engine.ts";
 import { resetAudioSettingsForTests, subscribeAudioSettings } from "./settings.ts";
-import { fakeAudioEngine } from "./test/fakeAudio.ts";
+import { fakeAudioEngine, fakeContextFactory } from "./test/fakeAudio.ts";
 import type { AudioSettings } from "./types.ts";
 
 type ControlsModule = typeof import("./AudioControls.tsx");
@@ -89,6 +89,37 @@ describe("B54 which controls answer with a sound", () => {
     }
     expect(engine.playSfx).not.toHaveBeenCalled();
     expect(engine.playVoice).not.toHaveBeenCalled();
+  });
+});
+
+describe("B54 the crowd slider's answer", () => {
+  it("B54 the crowd slider answers with a murmur on the crowd bus, not the effects click", async () => {
+    const factory = fakeContextFactory({ state: "running" });
+    const engine = createAudioEngine({ createContext: factory.create });
+    engine.unlock();
+    const playSfx = vi.spyOn(engine, "playSfx");
+    setAudioEngineForTests(engine);
+    render(<AudioControls />);
+
+    fireEvent.change(screen.getByTestId("audio-crowd"), { target: { value: "25" } });
+    expect(playSfx).not.toHaveBeenCalled();
+    // The tick loads crowd.ts lazily (#4428), so the murmur lands after the import resolves.
+    await waitFor(() => {
+      expect(factory.last().nodes.filter((node) => node.kind === "bufferSource")).toHaveLength(1);
+    });
+    engine.dispose();
+  });
+
+  it("B54 the master and sound effects sliders still click", () => {
+    const engine = fakeAudioEngine();
+    setAudioEngineForTests(engine);
+    render(<AudioControls />);
+
+    fireEvent.change(screen.getByTestId("audio-master"), { target: { value: "25" } });
+    expect(engine.playSfx).toHaveBeenCalledTimes(1);
+    fireEvent.change(screen.getByTestId("audio-sfx"), { target: { value: "25" } });
+    expect(engine.playSfx).toHaveBeenCalledTimes(2);
+    expect(engine.playSfx).toHaveBeenLastCalledWith("uiClick");
   });
 });
 

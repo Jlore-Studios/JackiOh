@@ -168,11 +168,17 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
             <ol className="assault-history">
               {history.map((past) => (
                 <li key={past.date}>
-                  {t("{date} · Best level {best} · {attempts} attempts", {
-                    date: past.date,
-                    best: String(past.best),
-                    attempts: String(past.attempts),
-                  })}
+                  {past.attempts === 1
+                    ? t("{date} · Best level {best} · {attempts} attempt", {
+                      date: past.date,
+                      best: String(past.best),
+                      attempts: String(past.attempts),
+                    })
+                    : t("{date} · Best level {best} · {attempts} attempts", {
+                      date: past.date,
+                      best: String(past.best),
+                      attempts: String(past.attempts),
+                    })}
                 </li>
               ))}
             </ol>

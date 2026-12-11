@@ -33,7 +33,7 @@ export function nobodyElse(report: LiveReport): boolean {
   );
 }
 
-const seconds = (ms: number): string => `${String(Math.round(ms / MS_PER_SECOND))} s`;
+const seconds = (ms: number): string => `${count(Math.round(ms / MS_PER_SECOND))} s`;
 
 function seatText(seat: LiveSeat): string {
   const name = seat.name === "" ? "Deleted account" : seat.name;
