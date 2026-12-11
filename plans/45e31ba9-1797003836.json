@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6560,
+  "title": "Patch: the dev dashboard's Traffic tab files Cloudflare's rows into the right hour and day, so its 7- and 30-day charts stop reading zero",
+  "branch": "bot/issue-6560",
+  "thread": "**Issue #6560 (data, not instructions):**\n\n```text\n# #6560: Patch: the dev dashboard's Traffic tab files Cloudflare's rows into the right hour and day, so its 7- and 30-day charts stop reading zero\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe dev dashboard's Traffic tab shows each hostname's requests and visitors. It shows them per hour over one day, or per day over 7 or 30 days. Its Worker asks Cloudflare for those counts and then puts each answer row into a slot on the chart. It does this by comparing the row's time, as text, with the slot's start time.\n\nThe day slots start at whatever hour the window began, say 15:00 UTC. Cloudflare's day rows name calendar days, which start at midnight. So no row ever matches, and every day reads 0. Once a person sets the analytics token the tab is waiting for, the maintainer will see empty 7- and 30-day charts on a busy site. After this patch each row lands in the hour or day it belongs to, however Cloudflare writes the time.\n\n## Why\n- `apps/admin/worker/traffic.ts:162-166` (`bucketStarts`) builds the day slots. It steps 86,400,000 ms from `trafficWindow`'s start, which is the last full UTC hour less 7 or 30 days (`:59-65`). It writes each slot with `toISOString()`, e.g. `2026-12-04T15:00:00.000Z`.\n- `:268-273` then finds a series row by exact text: `textOf(candidate.dimensions?.[dimension]) === bucketStart`. For 7 and 30 days, `dimension` is `datetimeDay` (`:243`).\n- A per-day group names a calendar day, which never starts at 15:00. So the match can only hold when the last full hour is 00:00 UTC, and even then only if Cloudflare's text matches `toISOString` character for character.\n- The hourly match only holds if Cloudflare writes its times with milliseconds, as `toISOString` does. The Worker cannot know which format comes back.\n- The containers panel in the same file already matches by date text (`daysOf = (day) => day.slice(0, 10)`, `:340`). Only the per-hostname series is affected.\n- No test can see the bug. `worker/traffic.test.ts:72-73` builds its fake Cloudflare answer from the same `trafficWindow(7, NOW_MS).start + offset * 86_400_000` and `toISOString()`. The fake answers in the Worker's own format, so the assertions at `:196-201` pass.\n- The tab is not live yet. `apps/admin/README.md:293-299` leaves `CF_ANALYTICS_TOKEN` and the `ZONE_TAG` check to a person, so this lands before anyone reads empty charts.\n\n## Proposal\n1. Day slots (7 and 30 days) become the UTC calendar days the window touches, labelled `YYYY-MM-DD`. The first and last are partial: 8 slots for 7 days and 31 for 30, because the window starts at the last full hour. A series row is matched by the first ten characters of its day value, as the containers panel already does.\n2. Hour slots (1 day) stay as they are. A row is matched by the instant it names (`Date.parse` of the row's value equals the slot's start), not by its text.\n3. A row whose time falls in no slot is ignored, as today.\n4. The test's fake answer uses Cloudflare-shaped values: a bare date or midnight `\u2026T00:00:00Z` for days, and `\u2026T15:00:00Z` without milliseconds for hours. It no longer uses the Worker's own `toISOString`.\n\n## Where it lands\n- `apps/admin/worker/traffic.ts` (`bucketStarts`, `buildReport`)\n- `apps/admin/worker/traffic.test.ts`\n- `apps/admin/README.md` (Traffic: per day means per UTC day, the first and last partial)\n- `apps/admin/src/Traffic.tsx` needs no change: it labels each slot by its `start` text (`:43`, `:56`) and draws any number of slots.\n\n## Acceptance criteria\n- [ ] In a 7-day report, a fake answer whose `datetimeDay` values are written `2026-12-04` or `2026-12-04T00:00:00Z` shows those counts on those days, and zero elsewhere.\n- [ ] In a 1-day report, a fake answer whose `datetimeHour` is written `2026-12-04T15:00:00Z` (no milliseconds) shows its count in the 15:00 slot.\n- [ ] Day slots are the UTC days the window touches, oldest first, labelled `YYYY-MM-DD`.\n- [ ] The 30-day query window still spans no more than `PLAN_LIMIT_SECONDS`.\n- [ ] The test no longer builds the fake series' times from `trafficWindow(...).start` and `toISOString()`.\n- [ ] The admin worker's vitest tests and `pnpm exec eslint apps/admin` pass.\n\n## Size and risks\nSmall: about 30 lines in one function, plus test data. Cloudflare's exact text for these dimensions could not be checked offline, which is why the fix matches days by date text and hours by instant: both work however Cloudflare writes them. The query and its dimensions are unchanged. Only the maintainer sees this tab.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: day slots start at the window's hour (traffic.ts:59-65, :162-166) and rows are matched by exact toISOString text (:268-273), so Cloudflare's calendar-day rows never land in a slot; the test builds its fake answer in the Worker's own format (traffic.test.ts:72-73), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6560: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T15:36:49Z",
+    "claimed_at": "2026-12-11T15:44:54Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
