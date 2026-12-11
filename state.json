@@ -24227,9 +24227,11 @@
         "by": "`muse` (medium)",
         "sha": "8ff5cbf4ad9e0693d8ec45a5726a18d9d4ff1ec0"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T16:59:43Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T17:38:03Z",
         "family": "muse",
@@ -24239,6 +24241,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Stinkyscape catalog-shape test runs again now that the set has shipped, and a scan fails a test that skips itself because its set shipped\"} -->\n- What changed and why:\n- - [catalog.rs](/home/runner/work/_temp/work/item-6571/crates/tools/src/catalog.rs): rewrote `r1857000_holds_the_stinkyscape_set_to_its_shape_alone_until_it_ships` as `r1857000_holds_the_stinkyscape_set_to_every_count_since_it_shipped`, mirroring the Meditative+ test. It keeps the shape assertions (\u2026\n- - [acceptance.rs](/home/runner/work/_temp/work/item-6571/crates/tools/tests/acceptance.rs): added `early_returns_for_shipped_sets` plus repo test `held_no_test_returns_early_for_a_set_that_ships`, fixture test `held_the_scan_flags_an_early_return_and_passes_a_guarded_assert`, and a header-list bull\u2026\n- How I tested it (commands I ran, output I saw):\n- - `cargo test -p jackioh-tools --bin jackioh catalog::` \u2014 30 passed, including the rewritten test on its first run.\n- - `cargo test -p jackioh-tools --test acceptance` \u2014 98 passed, including the 2 new tests.\n- - Swapped the pre-change `catalog.rs` back in temporarily and re-ran the new repo scan: it FAILED as required, then I restored the file and confirmed the diff touches only the two intended files.\n- - `cargo jackioh spec check` \u2014 ok (3242 rulings, 7575 proofs); `cargo fmt --check` \u2014 clean after one let-chain fix; `cargo clippy -p jackioh-tools --all-targets -- -D warnings` \u2014 clean.\n- Decisions the issue did not settle, with the rejected alternative:\n- - Missing-entry probe removes `stinkyscape-002` (Rare) rather than an Epic card: `002` mirrors the R1178000 test's `meditativeplus-002` slot, and the failure strings were verified by running, not copied.\n- - The scan checks the `if` branch and a same-line `else` branch (`} else {`, the only shape rustfmt emits) but not `if !set_ships(\u2026)` wrapping a whole body \u2014 rejected covering it because the issue and judge require a cheap text check and name that shape as the documented limit; the fixture test pin\u2026\n- - Test-scope tracking accepts `#[test]` and `#[<path>::test]` (same rule as `spec.rs`), so `#[tokio::test]` fns count too; rejected scoping to `#[cfg(test)]` modules instead because some passing guards live in non-`#[test]` helpers (e.g. `seed_catalog.rs`), which the scan must not flag.\n- A reviewer should look twice at: the exact-equality `with_field` probes (they assume a rarity/tag edit perturbs only those counts \u2014 true today, verified by the green run) and the scan's brace tracking, which like `module_paths_outside_tests` strips line comments and string contents but not block co\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6571 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6571/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6571,
       "kind": "review",
       "live": "reviewing",
