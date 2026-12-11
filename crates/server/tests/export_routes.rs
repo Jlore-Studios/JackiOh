@@ -1,6 +1,7 @@
 //! R6003000: writes the routes the server answers under the Worker's two prefixes to
 //! `apps/edge/src/serverRoutes.ts` (apps/edge/README.md); a route added without regenerating it fails here.
 
+use jackioh_server::api::http::{AuthLevel, SOCKET_METHOD};
 use jackioh_server::app::{ROUTES, SOCKET_PATHS};
 
 const OUTPUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/edge/src/serverRoutes.ts");
@@ -94,6 +95,210 @@ fn r6003000_every_socket_route_is_one_of_socket_paths() {
     for other in [".nest(", ".merge(", ".route_service(", ".nest_service("] {
         assert!(!APP_SOURCE.contains(other), "app.rs routes with {other}");
     }
+}
+
+/// The README's route tables hold every served route (CLAUDE.md rule 15): the Hall of Fame row
+/// landed with this check, which fails naming a route added without a row or with the wrong Auth
+/// cell. R4681001 is cited, not proven, so the name stays clear of `spec check`'s `r<n>` proofs.
+const README: &str = include_str!("../README.md");
+
+/// One documented route: every method × path combination one table row covers.
+struct Documented {
+    method: String,
+    path: String,
+    auth: String,
+}
+
+/// Splits a Markdown table line into cells, leaving `\|` inside a cell alone.
+fn cells(line: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cell = String::new();
+    let mut escaped = false;
+    for char in line.chars() {
+        if escaped {
+            cell.push(char);
+            escaped = false;
+        } else if char == '\\' {
+            cell.push(char);
+            escaped = true;
+        } else if char == '|' {
+            out.push(std::mem::take(&mut cell));
+        } else {
+            cell.push(char);
+        }
+    }
+    out.push(cell);
+    let mut out: Vec<String> = out.into_iter().map(|cell| cell.trim().to_string()).collect();
+    if out.first().is_some_and(String::is_empty) {
+        out.remove(0);
+    }
+    if out.last().is_some_and(String::is_empty) {
+        out.pop();
+    }
+    out
+}
+
+/// The body rows of the table under `header`: the header names its columns, so no line number.
+fn table_rows(header: &[&str]) -> Vec<Vec<String>> {
+    let mut rows = Vec::new();
+    let mut in_table = false;
+    for line in README.lines() {
+        if !in_table {
+            if cells(line).iter().map(String::as_str).collect::<Vec<_>>() == header {
+                in_table = true;
+            }
+            continue;
+        }
+        if !line.starts_with('|') {
+            break;
+        }
+        let row = cells(line);
+        if row.iter().all(|cell| cell.chars().all(|char| char == '-' || char == ':')) {
+            continue;
+        }
+        rows.push(row);
+    }
+    rows
+}
+
+/// A Path cell's comma pieces, not splitting inside `{…}` groups.
+fn path_pieces(cell: &str) -> Vec<String> {
+    let mut pieces = Vec::new();
+    let mut piece = String::new();
+    let mut depth = 0;
+    for char in cell.chars() {
+        if char == ',' && depth == 0 {
+            pieces.push(std::mem::take(&mut piece));
+        } else {
+            if char == '{' {
+                depth += 1;
+            } else if char == '}' {
+                depth -= 1;
+            }
+            piece.push(char);
+        }
+    }
+    pieces.push(piece);
+    pieces
+}
+
+/// Backticks and whitespace off, any `?query` cut: the cell names the path it documents.
+fn clean_path(path: &str) -> String {
+    path.replace('`', "").trim().split('?').next().unwrap_or("").to_string()
+}
+
+/// A piece naming a whole path; anything else (`/pick`, `/:id/accept`) hangs off the nearest
+/// whole path before it, read both as its child and as its sibling.
+fn is_full_path(path: &str) -> bool {
+    ["/api", "/healthz", "/readyz", "/daily-"].iter().any(|prefix| path.starts_with(prefix))
+}
+
+/// Every path one HTTP table Path cell documents, brace groups expanded.
+fn expand_paths(cell: &str) -> Vec<String> {
+    let mut paths = Vec::new();
+    let mut anchor = String::new();
+    for piece in path_pieces(cell) {
+        let piece = clean_path(&piece);
+        if piece.is_empty() {
+            continue;
+        }
+        if let Some(open) = piece.find('{') {
+            let base = &piece[..open];
+            let members = &piece[open + 1..piece.rfind('}').unwrap_or(piece.len())];
+            for member in members.split(',') {
+                paths.push(format!("{base}{}", member.trim()));
+            }
+            anchor = base.trim_end_matches('/').to_string();
+        } else if is_full_path(&piece) {
+            anchor = piece.clone();
+            paths.push(piece);
+        } else if !anchor.is_empty() {
+            paths.push(format!("{anchor}{piece}"));
+            let parent = anchor.rsplit_once('/').map_or("", |(parent, _)| parent);
+            paths.push(format!("{parent}{piece}"));
+        }
+    }
+    paths
+}
+
+/// Every (method, path) one daily-table Route cell documents. The cell carries its method, and
+/// `POST …` is the same path under the other method, the only ellipsis in either table.
+fn expand_daily(cell: &str) -> Vec<(String, String)> {
+    let mut routes = Vec::new();
+    let mut last = String::new();
+    for piece in path_pieces(cell) {
+        let piece = piece.replace('`', "").trim().to_string();
+        let (method, rest) = match piece.split_once(' ') {
+            Some((method, rest)) if ["GET", "POST", "PUT", "DELETE"].contains(&method) => {
+                (method.to_string(), rest.trim().to_string())
+            }
+            _ => (String::new(), piece),
+        };
+        if rest == "…" || rest == "..." {
+            routes.push((method, last.clone()));
+        } else {
+            last = clean_path(&rest);
+            routes.push((method, last.clone()));
+        }
+    }
+    routes
+}
+
+fn level_name(level: AuthLevel) -> &'static str {
+    match level {
+        AuthLevel::None => "none",
+        AuthLevel::User => "user",
+        AuthLevel::Active => "active",
+    }
+}
+
+#[test]
+fn readme_lists_every_served_route() {
+    let mut documented = Vec::new();
+    for row in table_rows(&["Method", "Path", "Auth", "What"]) {
+        assert!(row.len() >= 4, "README HTTP row has no Method/Path/Auth cells: {row:?}");
+        let auth = row[2].replace('`', "").trim().to_lowercase();
+        for method in row[0].split(',') {
+            let method = method.replace('`', "").trim().to_uppercase();
+            for path in expand_paths(&row[1]) {
+                documented.push(Documented { method: method.clone(), path, auth: auth.clone() });
+            }
+        }
+    }
+    for row in table_rows(&["Route", "Auth", "What it does"]) {
+        assert!(row.len() >= 3, "README daily row has no Route/Auth cells: {row:?}");
+        let auth = row[1].replace('`', "").trim().to_lowercase();
+        for (method, path) in expand_daily(&row[0]) {
+            documented.push(Documented { method, path, auth: auth.clone() });
+        }
+    }
+
+    let mut problems = Vec::new();
+    for (method, path, level, _) in ROUTES {
+        let expected = level_name(*level);
+        let found: Vec<&str> = documented
+            .iter()
+            .filter(|doc| (doc.method.is_empty() || doc.method == *method) && doc.path == *path)
+            .map(|doc| doc.auth.as_str())
+            .collect();
+        if found.is_empty() {
+            problems.push(format!("missing: {method} {path} (expected {expected})"));
+        } else if !found.contains(&expected) {
+            problems.push(format!(
+                "auth mismatch: {method} {path} (documented {}, expected {expected})",
+                found.join("/"),
+            ));
+        }
+    }
+    // The sockets upgrade under SOCKET_METHOD, never as GET rows: the WebSocket surface prose
+    // names each path (no table row does), so presence there is the coverage.
+    for path in SOCKET_PATHS {
+        if !README.contains(path) {
+            problems.push(format!("missing: {SOCKET_METHOD} {path} (no WebSocket prose names it)"));
+        }
+    }
+    problems.sort();
+    assert!(problems.is_empty(), "README misses served routes:\n{}", problems.join("\n"));
 }
 
 #[test]
