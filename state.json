@@ -26669,10 +26669,6 @@
       "refused_until": "2026-12-07T06:50:00Z",
       "spent": [
         {
-          "at": "2026-11-28T15:28:04Z",
-          "minutes": 3.2
-        },
-        {
           "at": "2026-11-28T15:48:56Z",
           "minutes": 9.7
         },
@@ -27467,16 +27463,13 @@
         {
           "at": "2026-12-11T09:09:16Z",
           "minutes": 22.7
+        },
+        {
+          "at": "2026-12-11T09:37:24Z",
+          "minutes": 23.1
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-11-28T01:14:41Z",
-          "cache": 9579738,
-          "cost": 4.1657,
-          "input": 160,
-          "output": 50928
-        },
         {
           "at": "2026-11-28T01:15:23Z",
           "cache": 373081,
@@ -28869,14 +28862,21 @@
           "cost": 0.3961,
           "input": 4,
           "output": 120
+        },
+        {
+          "at": "2026-12-11T09:37:24Z",
+          "cache": 80607,
+          "cost": 0.9824,
+          "input": 4,
+          "output": 1160
         }
       ],
       "usage": {
         "five_hour": {
-          "resets_at": "2026-12-11T09:00:00Z",
-          "utilization": 0.09
+          "resets_at": "2026-12-11T14:10:00Z",
+          "utilization": 0.02
         },
-        "observed_at": "2026-12-11T09:09:16Z",
+        "observed_at": "2026-12-11T09:37:24Z",
         "status": "allowed"
       }
     },
@@ -47735,7 +47735,10 @@
   },
   "usage_spool": {
     "readings": [
-      "2026-12-11T09:18:55Z,muse-3,usage-command,before,48752737681,0,2026-12-11T13:34:00Z,14,2026-12-14T00:00:00Z,allowed,100,100,"
+      "2026-12-11T09:18:55Z,muse-3,usage-command,before,48752737681,0,2026-12-11T13:34:00Z,14,2026-12-14T00:00:00Z,allowed,100,100,",
+      "2026-12-11T09:12:07Z,claude-3,ping,before,48751669748,0,2026-12-11T14:10:00Z,,,allowed,50,,",
+      "2026-12-11T09:12:42Z,claude-3,stream,call,48751669748,1,2026-12-11T14:10:00Z,,,allowed,50,,",
+      "2026-12-11T09:30:58Z,claude-3,stream,call,48751669748,2,2026-12-11T14:10:00Z,,,allowed,50,,"
     ],
     "runs": [
       "2026-12-11T09:28:29Z,48752737681,muse-3,muse-spark-1.3-contributor,build,6475,medium,built,,5,0,0,0,,0,0,14,14,154.2,claude-8,none,other,1,,,"
