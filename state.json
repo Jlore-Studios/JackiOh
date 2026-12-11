@@ -23566,15 +23566,8 @@
       "taken_asks": []
     },
     "6576": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48839439201",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-11T17:53:33Z",
-        "until": "2026-12-11T18:23:33Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T17:53:21Z",
         "difficulty": "medium",
@@ -23593,10 +23586,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium. The change is confined to `apps/web/src/audio`. It touches no engine or AI code, no migration, and nothing several crates must agree on. I'll read the code before planning.\n- Grep: {\"pattern\": \"duckUntil|sfxDuckUntil|function duck|function duckSfx|silenceVoice|function cut|SCHEDULED_SFX|SFX_RETRIGGER_MS|alarm\", \"path\": \"/home/runner/work/_temp/work/item-6576/apps/web/src/audio/\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6576/apps/web/src/audio/director.ts\", \"offset\": 200, \"limit\": 140}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6576/apps/web/src/audio/engine.ts\", \"offset\": 335, \"limit\": 200}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6576/apps/web/src/audio/engine.ts\", \"offset\": 540, \"limit\": 150}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6576/apps/web/src/audio/engine.ts\", \"offset\": 780, \"limit\": 260}\n- Grep: {\"pattern\": \"alarm\", \"path\": \"/home/runner/work/_temp/work/item-6576/apps/web/src/audio\", \"glob\": \"!*.test.ts\", \"output_mode\": \"content\", \"head_limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6576/apps/web/src/audio/appAudio.ts\"}\n- Grep: {\"pattern\": \"playSfx\", \"path\": \"/home/runner/work/_temp/work/item-6576/apps/web/src\", \"glob\": \"!*.test.*\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6576/apps/web/src/audio/engine.ts\", \"offset\": 1150, \"limit\": 90}\n- Grep: {\"pattern\": \"SoundSink\", \"path\": \"/home/runner/work/_temp/work/item-6576/apps/web/src\", \"output_mode\": \"content\", \"glob\": \"!*.test.*\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6576/apps/web/src/audio/setPieceBeds.ts\", \"offset\": 55, \"limit\": 30}\n- Grep: {\"pattern\": \"duck|Duck\", \"path\": \"/home/runner/work/_temp/work/item-6576/apps/web/src/audio/engine.test.ts\", \"output_mode\": \"content\", \"head_limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6576/apps/web/src/audio/types.ts\", \"offset\": 330, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6576/apps/web/src/audio/engine.test.ts\", \"offset\": 2160, \"limit\": 50}\n- Grep: {\"pattern\": \"targets\\\\(\\\\)|class FakeParam|cancel\", \"path\": \"/home/runner/work/_temp/work/item-6576/apps/web/src/audio/test/fakeAudio.ts\", \"output_mode\": \"content\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6576/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Only a line that holds a dip lifts one.** `begin()` makes the channel in phase `loading`/`waiting`\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 3: the change is confined to apps/web/src/audio (engine.ts, types.ts, director.ts and their tests), with no engine, AI, migration or cross-crate change, and about 5 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-11T17:43:27Z",
       "owner_why": "it plans it",
@@ -23609,9 +23601,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-11T15:53:42Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48839439201",
+      "run_id": "pending:6ecb3539-1797011710",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T17:43:27Z",
+      "started_at": "2026-12-11T17:56:06Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -24350,9 +24342,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T17:51:09Z",
+    "at": "2026-12-11T17:56:06Z",
     "url": "",
-    "what": "build #6554 on claude-7"
+    "what": "build #6576 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-11T17:30:22Z",
