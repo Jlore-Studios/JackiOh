@@ -105,7 +105,8 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
 - **Traffic** (`src/tabs/traffic.tsx`, order 90; `src/Traffic.tsx`, #6025): what Cloudflare counted
   passing through the zone, read from its GraphQL Analytics API by this dashboard's own Worker (which
   wakes no container): per hostname the requests, visits and bytes per hour or day (`?days=1|7|30`,
-  the chart's bars and line with a table under each, plus a bytes, status, path and country table), each
+  the chart's bars and line with a table under each, plus a bytes, status, path and country table; per-day
+  figures are per UTC calendar day, and the window's first and last days are partial), each
   Worker's invocations and errors with the 404s it answered under `/api/`, and each container's awake
   hours a day and what that day cost. A panel the plan's dimensions did not give says so instead of
   showing numbers, and while the token below is unset the tab says so and nothing fails.

@@ -8,7 +8,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use crate::catalog::{
-    CatalogQueryArgs, def_of, excluding_def_id, glitch_or_not, pick_generated_unique, query, query_cost,
+    CatalogQueryArgs, def_of, excluding_def_id, glitch_or_not, pick_generated_unique, prefer_format,
+    query_cost, query_whole,
 };
 use crate::damage::DamageTarget;
 use crate::enchantments::add_enchantment;
@@ -476,9 +477,9 @@ pub fn transform_random(args: TransformRandomArgs) -> Effect {
             &args.query.clone().unwrap_or_default(),
             own.as_deref(),
         );
-        // `same`: one definition all could take.
+        // `same`: one definition all could take. R6369000: every set's fits, the pick preferring the format.
         let shared: Option<CardDef> = if args.same == Some(true) {
-            let pool: Vec<&CardDef> = query(&asked)
+            let pool: Vec<&CardDef> = query_whole(&asked)
                 .into_iter()
                 .filter(|def| olds.iter().all(|old| can_replace(&*ctx.state, old, def)))
                 .collect();
@@ -505,7 +506,8 @@ pub fn transform_random(args: TransformRandomArgs) -> Effect {
                 Some(shared) if held => Some(glitch_or_not(ctx.sink.rng, shared, &*ctx.sink.state).clone()),
                 Some(shared) => Some(shared.clone()),
                 None => {
-                    let pool: Vec<&CardDef> = query(&asked)
+                    // R6369000: every set's fits, the pick preferring the format.
+                    let pool: Vec<&CardDef> = query_whole(&asked)
                         .into_iter()
                         .filter(|def| can_replace(&*ctx.state, old, def))
                         .collect();
@@ -619,10 +621,13 @@ pub fn transform_cost_step(args: TransformCostStepArgs) -> Effect {
                 },
                 own.as_deref(),
             );
-            let higher: Vec<&CardDef> = query(&asked)
-                .into_iter()
-                .filter(|def| can_replace(&*ctx.state, &old, def))
-                .collect();
+            // R6369000: the format's fits when any, before the closest price is read.
+            let higher: Vec<&CardDef> = prefer_format(
+                query_whole(&asked)
+                    .into_iter()
+                    .filter(|def| can_replace(&*ctx.state, &old, def))
+                    .collect(),
+            );
             // Exact, else the closest past it (R5238010).
             let prices = higher.iter().map(|def| query_cost(def));
             let closest = if down { prices.max() } else { prices.min() };
@@ -774,7 +779,8 @@ pub fn swap_book(args: SwapBookArgs) -> Effect {
             return;
         }
         let books: CatalogQueryArgs = json_as(json!({ "tags": ["Book"] }));
-        let pool: Vec<&CardDef> = query(&books)
+        // R6369000: every set's, the pick preferring the format.
+        let pool: Vec<&CardDef> = query_whole(&books)
             .into_iter()
             .filter(|def| def.id != old.def_id && def.id != args.from)
             .collect();

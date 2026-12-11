@@ -46,7 +46,7 @@ describe("Statistics", () => {
     expect(headings("games").slice(0, 3)).toEqual(["Day", "Games", "Ranked"]);
     expect(cells("games", "2026-10-31").slice(0, 3)).toEqual(["2026-10-31", "12", "5"]);
     expect(cells("games", "2026-11-01")[0]).toBe("2026-11-01 (open)");
-    expect(headings("players")).toEqual(["Day", "Active", "New", "Joined 1 days before: played", "Joined 7 days before: played"]);
+    expect(headings("players")).toEqual(["Day", "Active", "New", "Joined 1 day before: played", "Joined 7 days before: played"]);
     expect(cells("players", "2026-10-31")).toEqual(["2026-10-31", "9", "3", "2 of 4", "1 of 5"]);
     expect(headings("times")).toContain("Queue wait p90 (s)");
     expect(cells("times", "2026-10-31")).toContain("40");
@@ -55,7 +55,32 @@ describe("Statistics", () => {
     expect(cells("runs", "2026-10-31")).toEqual(["2026-10-31", "2", "0", "4", "1"]);
     // A group the open day's row was built without shows nothing worked out.
     expect(cells("runs", "2026-11-01")).toEqual(["2026-11-01 (open)", "—", "—", "—", "—"]);
-    expect(cells("economy", "2026-10-31")).toEqual(["2026-10-31", "1200", "300", "3", "2", "1000", "200"]);
+    expect(cells("economy", "2026-10-31")).toEqual(["2026-10-31", "1,200", "300", "3", "2", "1,000", "200"]);
+  });
+
+  it("R6026000 groups large figures and writes 1 day", async () => {
+    const base = DAILY.rows[0];
+    if (base === undefined) throw new Error("a first day");
+    const big = {
+      ...base,
+      figures: {
+        ...base.figures,
+        players: {
+          active: 9,
+          new: 3,
+          cohorts: [
+            { days: 1, created: 5678, played: 1234 },
+            { days: 7, created: 5, played: 1 },
+          ],
+        },
+        economy: { ...base.figures.economy, jloreGranted: 12345 },
+      },
+    };
+    open({ "GET /api/admin/stats/daily?days=7": { body: { rows: [big] } } });
+    await screen.findAllByTestId(testids.statsRow);
+    expect(headings("players")).toEqual(["Day", "Active", "New", "Joined 1 day before: played", "Joined 7 days before: played"]);
+    expect(cells("players", "2026-10-31")).toEqual(["2026-10-31", "9", "3", "1,234 of 5,678", "1 of 5"]);
+    expect(cells("economy", "2026-10-31")).toContain("12,345");
   });
 
   it("R6026000 asks for each range's days", async () => {

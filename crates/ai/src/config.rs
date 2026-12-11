@@ -190,9 +190,10 @@ pub struct AiSearch {
     /// listed, so shipped decks search as before (#4595).
     /// Test-pinned: Spells.
     pub discount_def_ids: &'static [&'static str],
-    /// R5679001, R6340000, R6402000, R6420000: cards worth their Activate's use the turn they land (S++ #1,
-    /// #2 Starpiece Assemblers, #5 Mineral Launcher, #13 to #18 Miners): a line that played one is kept as
-    /// a `discount_def_ids` card's is, its own prompts' answers too.
+    /// R5679001, R6340000, R6402000, R6420000, R6495000: cards worth their Activate's use the turn they
+    /// land (S+ #53 Laser Drill, S++ #1, #2 Starpiece Assemblers, #5 Mineral Launcher, #13 to #18 Miners,
+    /// #36 Above Sky Hangar): a line that played one is kept as a `discount_def_ids` card's is, its own
+    /// prompts' answers too.
     /// Test-pinned: an Activate on each face.
     pub activation_line_def_ids: &'static [&'static str],
     /// R5678001: Starship Pieces whose Death price reads their "When launched" (S++ #37, #38); a shipped
@@ -335,12 +336,13 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // R5224002: #34 unscreened, though shipped: a line the listing keeps is played and scored like any
     // other, so only a game that deals #34 changes.
     discount_def_ids: &["infiniteassault-072", "felinorsvshumans-034"],
-    // R5679001, R6340000, R6420000: unscreened, as R5224002's listing; discount_lines.rs's r5679001_,
-    // r6340000_ and r6420000_ tests settle it.
+    // R5679001, R6340000, R6420000, R6495000: unscreened, as R5224002's listing; discount_lines.rs's
+    // r5679001_, r6340000_, r6420000_ and r6495000_ tests settle it.
     // R6402000 (#15, #17, #18): 400 games on improve-dev, 201-199, edge +0.005 (-0.005 to +0.015), 1 decided
     // (1–0), 8 diverged vs control ae2c03fb2: inconclusive (R4319000); discount_lines.rs's r6402000_ tests
     // settle it.
     activation_line_def_ids: &[
+        "stinkyscapeplus-053",
         "stinkyscapeplusplus-001",
         "stinkyscapeplusplus-002",
         "stinkyscapeplusplus-005",
@@ -350,6 +352,7 @@ pub const AI_SEARCH: AiSearch = AiSearch {
         "stinkyscapeplusplus-016",
         "stinkyscapeplusplus-017",
         "stinkyscapeplusplus-018",
+        "stinkyscapeplusplus-036",
     ],
     launch_death_def_ids: &["stinkyscapeplusplus-037", "stinkyscapeplusplus-038"],
     // R5419001: unscreened: only a listed card's line that answers its own prompts changes.
