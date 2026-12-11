@@ -832,7 +832,17 @@ def test_load_sweep_suspects_reads_every_suspect_with_seed_errors_and_timeouts(t
     )
     table = load_sweep_suspects(path)
     # One row per suspect; the pass-1 line and the suspect-free line read nothing.
-    assert list(table.columns) == ["forced", "tier", "face", "suspect", "seed", "errors", "timeouts"]  # fmt: skip
+    assert list(table.columns) == [
+        "forced",
+        "tier",
+        "face",
+        "suspect",
+        "seed",
+        "errors",
+        "timeouts",
+        "first_error_seat",
+        "first_error_message",
+    ]
     assert [(row.forced, row.tier, row.face, row.suspect) for row in table.itertuples()] == [
         ("a", "easy", "base", "b"),
         ("c", "hard", "radiant", "d"),
@@ -843,10 +853,43 @@ def test_load_sweep_suspects_reads_every_suspect_with_seed_errors_and_timeouts(t
     assert list(by_suspect.loc["d", ["seed", "errors", "timeouts"]]) == ["sweep2:hard:c:radiant:9", 0, 2]
     assert by_suspect.loc["e", "seed"] == "sweep2:hard:c:radiant:9"
     assert table["errors"].dtype == "int64" and table["timeouts"].dtype == "int64"
-    for name in ("forced", "tier", "face", "suspect", "seed"):
+    for name in ("forced", "tier", "face", "suspect", "seed", "first_error_seat", "first_error_message"):
         assert table[name].dtype == "str", name
     # The face is the forced card's face in its line: the filler counts as its ordinary face.
     assert set(table[table["forced"] == "c"]["face"]) == {"radiant"}
+
+
+def test_load_sweep_suspects_carries_the_suspect_games_first_error_for_display_only(tmp_path):
+    path = write_records(
+        tmp_path / "errors.jsonl",
+        [
+            pass2_line(
+                "a",
+                "easy",
+                pass2_entry("a", errors=1, timeouts=1),
+                pass2_entry("b"),
+                pass2_entry("c"),
+                pass2_entry("d"),
+                suspects=[
+                    {
+                        "defId": "b",
+                        "seed": "sweep2:easy:a:3",
+                        "forced": "a",
+                        "errors": 1,
+                        "timeouts": 0,
+                        "firstError": {"seat": "p1", "message": "index out of bounds"},
+                    },
+                    # A game that only timed out has no first error.
+                    {"defId": "c", "seed": "sweep2:easy:a:4", "forced": "a", "errors": 0, "timeouts": 1},
+                    {"defId": "d", "seed": "sweep2:easy:a:5", "forced": "a", "errors": 0, "timeouts": 1, "firstError": None},
+                ],
+            )
+        ],
+    )
+    by_suspect = load_sweep_suspects(path).set_index("suspect")
+    assert list(by_suspect.loc["b", ["first_error_seat", "first_error_message"]]) == ["p1", "index out of bounds"]
+    for blank in ("c", "d"):
+        assert list(by_suspect.loc[blank, ["first_error_seat", "first_error_message"]]) == ["", ""]
 
 
 def test_load_sweep_suspects_reads_no_suspects_as_empty_and_names_a_bad_line(tmp_path):
@@ -855,7 +898,17 @@ def test_load_sweep_suspects_reads_no_suspects_as_empty_and_names_a_bad_line(tmp
     path = write_records(tmp_path / "none.jsonl", [sweep_line("a", "easy"), aged])
     table = load_sweep_suspects(path)
     assert table.empty
-    assert list(table.columns) == ["forced", "tier", "face", "suspect", "seed", "errors", "timeouts"]  # fmt: skip
+    assert list(table.columns) == [
+        "forced",
+        "tier",
+        "face",
+        "suspect",
+        "seed",
+        "errors",
+        "timeouts",
+        "first_error_seat",
+        "first_error_message",
+    ]
     empty = tmp_path / "empty.jsonl"
     empty.write_text("\n", encoding="utf-8")
     assert load_sweep_suspects(empty).empty and "seed" in load_sweep_suspects(empty).columns
@@ -864,6 +917,19 @@ def test_load_sweep_suspects_reads_no_suspects_as_empty_and_names_a_bad_line(tmp
     for name, bad in (
         ("malformed", json.dumps(pass2_line("a", "easy", pass2_entry("a"), suspects=[{"defId": "b"}]))),
         ("not-object", json.dumps(pass2_line("a", "easy", pass2_entry("a"), suspects=["boom"]))),
+        (
+            "bad-error",
+            json.dumps(
+                pass2_line(
+                    "a",
+                    "easy",
+                    pass2_entry("a"),
+                    suspects=[
+                        {"defId": "b", "seed": "s", "forced": "a", "errors": 1, "timeouts": 0, "firstError": "boom"}
+                    ],
+                )
+            ),
+        ),
         ("neither", json.dumps({"x": 1})),
     ):
         check = tmp_path / f"{name}.jsonl"
