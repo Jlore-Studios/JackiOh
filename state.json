@@ -44944,7 +44944,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6516": {
+        "at": "2026-12-11T09:55:55Z",
+        "why": "Confirmed: RunTimer.tsx:26, sequenceClock.ts:40 and FriendList.tsx:39 redraw in a hidden tab, and the same guard-and-show body is pasted in DailyClockPill.tsx:27, WatchClock.tsx:31, QueueBanner.tsx:45, emotes/ui.tsx:132 and LastUpdated.tsx:97. Plan: sequenceStartedAt must not record a stale hidden-tab now as a sequence's start."
+      }
+    },
     "auto_approved": [
       "2026-12-10T15:07:54Z",
       "2026-12-10T15:07:54Z",
