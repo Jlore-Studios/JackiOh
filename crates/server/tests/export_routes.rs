@@ -97,19 +97,14 @@ fn r6003000_every_socket_route_is_one_of_socket_paths() {
     }
 }
 
-/// The README's route tables hold every served route (CLAUDE.md rule 15): the Hall of Fame row
-/// landed with this check, which fails naming a route added without a row or with the wrong Auth
-/// cell. R4681001 is cited, not proven, so the name stays clear of `spec check`'s `r<n>` proofs.
 const README: &str = include_str!("../README.md");
 
-/// One documented route: every method × path combination one table row covers.
 struct Documented {
     method: String,
     path: String,
     auth: String,
 }
 
-/// Splits a Markdown table line into cells, leaving `\|` inside a cell alone.
 fn cells(line: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cell = String::new();
@@ -138,7 +133,6 @@ fn cells(line: &str) -> Vec<String> {
     out
 }
 
-/// The body rows of the table under `header`: the header names its columns, so no line number.
 fn table_rows(header: &[&str]) -> Vec<Vec<String>> {
     let mut rows = Vec::new();
     let mut in_table = false;
@@ -161,7 +155,6 @@ fn table_rows(header: &[&str]) -> Vec<Vec<String>> {
     rows
 }
 
-/// A Path cell's comma pieces, not splitting inside `{…}` groups.
 fn path_pieces(cell: &str) -> Vec<String> {
     let mut pieces = Vec::new();
     let mut piece = String::new();
@@ -182,18 +175,14 @@ fn path_pieces(cell: &str) -> Vec<String> {
     pieces
 }
 
-/// Backticks and whitespace off, any `?query` cut: the cell names the path it documents.
 fn clean_path(path: &str) -> String {
     path.replace('`', "").trim().split('?').next().unwrap_or("").to_string()
 }
 
-/// A piece naming a whole path; anything else (`/pick`, `/:id/accept`) hangs off the nearest
-/// whole path before it, read both as its child and as its sibling.
 fn is_full_path(path: &str) -> bool {
     ["/api", "/healthz", "/readyz", "/daily-"].iter().any(|prefix| path.starts_with(prefix))
 }
 
-/// Every path one HTTP table Path cell documents, brace groups expanded.
 fn expand_paths(cell: &str) -> Vec<String> {
     let mut paths = Vec::new();
     let mut anchor = String::new();
@@ -221,8 +210,6 @@ fn expand_paths(cell: &str) -> Vec<String> {
     paths
 }
 
-/// Every (method, path) one daily-table Route cell documents. The cell carries its method, and
-/// `POST …` is the same path under the other method, the only ellipsis in either table.
 fn expand_daily(cell: &str) -> Vec<(String, String)> {
     let mut routes = Vec::new();
     let mut last = String::new();
@@ -290,9 +277,6 @@ fn readme_lists_every_served_route() {
             ));
         }
     }
-    // The sockets upgrade under SOCKET_METHOD, never as GET rows: no table row names one, so the
-    // coverage is the WebSocket surface naming each path as a backticked path literal (V23, #133:
-    // path literals, never prose sentences).
     for path in SOCKET_PATHS {
         if !README.contains(&format!("`{path}`")) {
             problems.push(format!("missing: {SOCKET_METHOD} {path} (no WebSocket path literal names it)"));
