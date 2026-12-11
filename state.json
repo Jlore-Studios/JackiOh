@@ -40804,7 +40804,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6438": {
+        "at": "2026-12-11T00:34:41Z",
+        "why": "Confirmed WatchClock repaints every 250ms with no hidden-tab check (WatchClock.tsx:29-31, config.ts:26), the same class merged as #6392; no open issue names it."
+      }
+    },
     "auto_approved": [
       "2026-12-09T23:24:41Z",
       "2026-12-09T23:34:39Z",
