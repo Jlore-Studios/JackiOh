@@ -71,6 +71,7 @@ import {
   trioRowId,
 } from "./testids.ts";
 import TrioEditor from "./TrioEditor.tsx";
+import { useCardWinRates } from "./useCardWinRates.ts";
 import { WorkshopFrame } from "./WorkshopFrame.tsx";
 import { copyName, deckLabel, deckStatus, deckVerdict, nextName, trioLabel, trioVerdict } from "./workshop.ts";
 
@@ -476,6 +477,9 @@ export default function DeckWorkshop(props: DeckWorkshopProps): ReactElement {
   const setSort = (next: PoolSort): void => {
     updateBrowse({ filter, sort: next });
   };
+  // Issue #6601: the win-rate read lives here, beside the sort it follows, so it outlives the
+  // deck-keyed editor below and one visit to the workshop reads the rates once.
+  const winRates = useCardWinRates(sort.key);
 
   // On phones, follow a disappearing half's focus to the newly visible half.
   const railRef = useRef<HTMLElement>(null);
@@ -607,6 +611,7 @@ export default function DeckWorkshop(props: DeckWorkshopProps): ReactElement {
         onFilter={setFilter}
         sort={sort}
         onSort={setSort}
+        winRates={winRates}
         onRename={(name) => {
           editDeck(openDeck.id, { name }, true);
         }}

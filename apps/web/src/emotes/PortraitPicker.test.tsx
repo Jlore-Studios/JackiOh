@@ -108,6 +108,18 @@ describe("the deck's portrait button (R641)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("issue #6601 pressing the shown portrait closes the menu, reports no pick and gives the focus back", () => {
+    const onPick = vi.fn();
+    render(picker("timmy", onPick));
+    openPicker();
+    const tile = screen.getByTestId("portrait-pick-timmy");
+    tile.focus();
+    fireEvent.click(tile);
+    expect(onPick).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByTestId("portrait-current")).toHaveFocus();
+  });
+
   it("the menu closes on Escape and on a press outside the picker", () => {
     render(picker("gary"));
     openPicker();
