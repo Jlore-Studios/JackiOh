@@ -47876,6 +47876,10 @@
       "6574": {
         "at": "2026-12-11T15:52:55Z",
         "why": "Confirmed: DuosBoard.tsx:282/293 keeps armedFor as a seat with no round, ConcedeControl stays mounted (:578), and reduce.rs:296 clears offers each round, so a later offer from the same teammate arrives already armed and one click concedes."
+      },
+      "6575": {
+        "at": "2026-12-11T15:52:59Z",
+        "why": "Confirmed: the sting guard keys on ownMusicKey, a fresh useMemo object on each mount (DuosBoard.tsx:444-471), and Watch the replay unmounts the board (DuosRoute.tsx:442-459), so Back plays it again against R6234000; LifeStrip.tsx:140/167 also falls to Waiting once the game ends."
       }
     },
     "auto_approved": [
