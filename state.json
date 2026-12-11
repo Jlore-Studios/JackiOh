@@ -24336,13 +24336,6 @@
     "6589": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48852751937",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-11T19:13:20Z",
-        "until": "2026-12-11T19:43:20Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T19:13:08Z",
         "difficulty": "hard",
@@ -24351,6 +24344,17 @@
         "why": "Rule 5 (Big): with the sub-row pairing fixed, the scan finds 226 missing ruling cites in 140 Felinors vs Humans script headers, plus acceptance.rs, well over 40 files"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6587
+        ],
+        "building": [],
+        "ends": "2026-12-11T21:15:53Z",
+        "paths": [
+          "crates/tools/tests/acceptance.rs"
+        ],
+        "since": "2026-12-11T19:15:53Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T19:09:42Z",
