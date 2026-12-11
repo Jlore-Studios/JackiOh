@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6544,
+  "title": "Patch: an open daily board reads the game again when the count of games waiting on the player drops while the move is theirs, so an opponent's concede shows within seconds, not up to a minute",
+  "branch": "bot/issue-6544",
+  "thread": "**Issue #6544 (data, not instructions):**\n\n```text\n# #6544: Patch: an open daily board reads the game again when the count of games waiting on the player drops while the move is theirs, so an opponent's concede shows within seconds, not up to a minute\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nIn a daily game where it is your move, if your opponent concedes or your own time runs out, the open board keeps saying it is your move for up to a minute. A move made in that minute is refused with `This game is over.`, and only then does the result appear. Once this is built, the board notices at the next social update (every 10 seconds) and shows the result before the player tries to move.\n\n## Why\n- `apps/web/src/daily/DailyBoard.tsx:174-179` rereads the game on a change of `dailyWaiting` only when `!current.current.hasMove`.\n- The server's count leaves out ended games and games past their deadline (`crates/server/src/daily/games.rs:522-543`: `ended_at.is_none()` and `deadline > now`). So when the game ends while you hold the move, the count drops by one. The board sees the drop and ignores it.\n- R3840000 names this case ('an opponent's concede while the move was the player's, which lowers the count, was ignored too') and covers it with the `DAILY_REREAD_MS` read, every 60 s (`daily/config.ts:9`). It keeps the change-read 'for the moves that do change the count and are shown at once'. A concede does lower the count, but the `hasMove` guard skips it. What the ruling rejected was rereading on every social frame, not on a change of the count. `SOCIAL_POLL_MS` is 10 s (`wire/serverConfig.ts:90`).\n- A move made in the gap is refused with a 409 `over` (`games.rs:736`), which `send` shows as an error (`DailyBoard.tsx:226`) before reading again.\n\n## Proposal\nIn the change effect, also reread when the count fell while the board's game holds the move (`dailyWaiting < waitingSeen.current` and `hasMove`), but not while one of the board's own actions is in flight (`sending.current`), as the slow read already skips. Keep skipping a rise: while you hold the move here, a new game waiting on you cannot be this one. A ruling in the issue's block amends R3840000's change-read sentence, with its proving test in `DailyBoard.test.tsx`.\n\n## Where it lands\n`apps/web/src/daily/DailyBoard.tsx` and `DailyBoard.test.tsx`; `spec/rulings/R<N\u00d71000>.md` and `spec/pending/<N>.md` (\u00a79.13's client, amending R3840000).\n\n## Acceptance criteria\n- [ ] Test: the board's game holds the move and the social read's `dailyWaiting` drops by one. The board calls `getDailyGame` again at once and shows the game as over.\n- [ ] Test: a rise in `dailyWaiting` while the board holds the move reads nothing, as today.\n- [ ] Test: a drop while one of the board's own actions is in flight reads nothing until the action answers.\n- [ ] R3840000's tests pass, and `cargo jackioh spec check` passes.\n\n## Size and risks\nSmall: a condition of a few lines, three tests and a ruling. The cost is one extra GET when the count drops while the player holds the move. A drop from another daily game ending also triggers it, which is rare, and it is the same read the board already makes every minute.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: DailyBoard.tsx:178 rereads only when !hasMove, and games.rs:522-543 leaves ended and expired games out of the count, so a concede lowers it unseen. R3840000 rejected rereading on every frame, not on a drop, and this amends it with its own ruling, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6544: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T12:36:26Z",
+    "claimed_at": "2026-12-11T14:31:22Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
