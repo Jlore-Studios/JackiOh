@@ -21384,6 +21384,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6541": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -46350,13 +46353,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T07:29:03Z",
-        "number": 5748,
-        "title": "Patch: tapping a card, player or patch search on a phone no longer zooms the page in",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-07T07:29:15Z",
         "number": 5749,
         "title": "Patch: the dungeon's post-fight pack from an ordinary, elite or ghost enemy reads Enemy deck, not Boss deck",
@@ -47779,6 +47775,13 @@
         "at": "2026-12-11T12:34:53Z",
         "number": 6540,
         "title": "Patch: the fuzz monitor fails a game that attacks, hits in combat or switches a card lying on a unit zone, which is no Unit",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T12:35:49Z",
+        "number": 6541,
+        "title": "Patch: the card view's Voice menu and True Craft a Card's menus are 16 px on a touch screen, so tapping one no longer zooms the page in, and a scan fails a field the no-zoom table leaves out",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
