@@ -19003,6 +19003,8 @@
       }
     },
     "6489": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T07:43:11Z",
@@ -19016,8 +19018,11 @@
         "trail": "- Bash: {\"command\": \"sed -n 1,30p .bot-notes.md; sed -n 440,470p apps/edge/src/index.ts; sed -n 1985,2040p apps/edge/src/index.test.ts; sed -n 20,42p apps/edge/src/index.test.ts; sed -n 76,92p apps/edge/READ\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='apps/edge/src/index.ts'\\ns=open(p).read()\\ns=s.replace(''' if (request.method !== \\\"GET\\\") return ownAnswer(\\\"Method not allowed\\\", 405);\\n const answer = \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the site Worker's awake report and its wrong-method refusal carry the Worker's static security headers, and the refusal names the method it takes\"} --> The awake route's 200 now carries the Worker's static security headers, and its 405 refusal now sends\u2026"
       },
       "issue": 6484,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T08:26:18Z",
         "from_run": "48738650237",
         "gates": [
           {
@@ -19125,7 +19130,11 @@
         "source": "build",
         "until": "2026-12-11T08:49:31Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-11T08:19:31Z",
+      "run_id": "pending:e77c2e3f-1796977525",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16498489064,
@@ -19143,6 +19152,9 @@
         "provider": "claude-1",
         "run": "48738650237"
       },
+      "started_at": "2026-12-11T08:26:18Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -19877,9 +19889,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T08:10:16Z",
+    "at": "2026-12-11T08:26:18Z",
     "url": "",
-    "what": "suggestions (ai) on claude-6"
+    "what": "review #6489 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-11T08:05:31Z",
