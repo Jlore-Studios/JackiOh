@@ -22345,13 +22345,6 @@
     "6627": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48887749552",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-11T22:30:30Z",
-        "until": "2026-12-11T23:00:30Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T22:30:20Z",
         "difficulty": "medium",
@@ -22360,6 +22353,19 @@
         "why": "No rule line holds: a one-file presentation branch in apps/web's LobbyScreen, one zh-CN entry and one test; no engine, AI, cross-crate, migration or ~40-file change."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6626
+        ],
+        "building": [
+          6626
+        ],
+        "ends": "2026-12-12T00:37:15Z",
+        "paths": [
+          "apps/web/src/i18n/zh-CN.json"
+        ],
+        "since": "2026-12-11T22:37:15Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T22:20:16Z",
