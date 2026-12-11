@@ -47719,13 +47719,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T12:50:27Z",
-        "number": 5770,
-        "title": "Patch: End turn reads Mulligan for both players during the mulligan, not Enemy turn for the one going second",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-07T18:03:18Z",
         "number": 5786,
         "reason": "The case depends on listing having worked for Half-True Craft a Card, and the records don't show that: the sweep of record taken after Half-True was listed (training/history/sweep-2026-11-29-2.md:208-209, main at b07645f) has Hard casting it 1 time in 30 playable turns on its base face and 2 in 26 on its Radiant face, about the same as unlisted Craft a Card's 5 in 242 (sweep-2026-11-29.md:218, whi",
@@ -49148,6 +49141,14 @@
         "title": "Patch: a best-of-three join reads its trio's three decks in one query, not three",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T15:37:51Z",
+        "number": 6564,
+        "reason": "R6340000 already fixed this exact 0-on-29 Hard-base neverPlayed by listing stinkyscapeplusplus-005 in AI_SEARCH.activation_line_def_ids (config.rs:343), and it explicitly rejected pricing the Activate higher, which this proposes",
+        "title": "Patch: price Mineral Launcher's launch so Hard plays its base face",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -50341,6 +50342,13 @@
         "number": 6537,
         "reason": "R5966000 explicitly rejected changing this check, ruling that Zephrys's lethal scorer keeps its one-zone check of a Charge Unit, which this rewrites without naming that decision or saying what changed",
         "title": "Patch: the Zephyrs scorer's Charge check needs a four-zone fit for a GIGA face",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-11T15:37:51Z",
+        "number": 6564,
+        "reason": "R6340000 already fixed this exact 0-on-29 Hard-base neverPlayed by listing stinkyscapeplusplus-005 in AI_SEARCH.activation_line_def_ids (config.rs:343), and it explicitly rejected pricing the Activate higher, which this proposes",
+        "title": "Patch: price Mineral Launcher's launch so Hard plays its base face",
         "why": "rejected by the judge"
       }
     ],
