@@ -23196,7 +23196,8 @@
     "6644": {
       "owner": "muse-4",
       "owner_since": "2026-12-11T23:42:23Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -48551,13 +48552,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T05:31:28Z",
-        "number": 6167,
-        "title": "Patch: Meditative+ scripts' headers, test names and tests agree with their \u00a78.9 rows",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T05:31:36Z",
         "number": 6168,
         "title": "Patch: Felinors vs Humans scripts' headers, test names and tests agree with their \u00a78.14 rows",
@@ -49967,6 +49961,13 @@
         "at": "2026-12-11T23:42:39Z",
         "number": 6643,
         "title": "Patch: the admin Live tab never says a match acted 0 seconds ago",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T23:42:47Z",
+        "number": 6644,
+        "title": "Patch: the two static security-header tables are held to one stated rule",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
