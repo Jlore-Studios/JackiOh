@@ -22804,6 +22804,8 @@
       }
     },
     "6637": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T22:50:16Z",
@@ -22817,8 +22819,11 @@
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6631/crates/tools/tests/pool_probe.rs\"}\n- Bash: {\"command\": \"sed -n 1,60p scripts/pool-probe.sh; head -30 .bot-notes.md\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6631/crates/tools/tests/pool_probe.rs\", \"old_string\": \"#[test]\\nfn the_report_names_every_failed_test_and_both_fixes() {\", \"new_\u2026\n- Bash: {\"command\": \"cargo fmt && cargo test -p jackioh-tools --test pool_probe 2>&1 | tail -20; cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -15; git status --short\", \"timeout\": 60\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; cargo jackioh patches check 2>&1 | tail -3; cargo jackioh spec check 2>&1 | tail -3; printf '## State\\\\nBuilt: helper + 2 tests in pool_probe.rs; tests,\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the pool-probe cards shard is held to pool_probe.rs's opt-levels\"} --> A new per-PR test in `crates/tools/tests/pool_probe.rs` now fails if the cards leg's build flags in `scripts/pool-probe.sh` drift from `CARDS_LIB_OPT_LEVELS`. Only that file changed.\u2026"
       },
       "issue": 6631,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T23:25:27Z",
         "from_run": "48892627438",
         "gates": [
           {
@@ -22924,7 +22929,11 @@
         "source": "build",
         "until": "2026-12-11T23:52:14Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-11T23:22:14Z",
+      "run_id": "pending:ee15760d-1797031488",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16580340938,
@@ -22942,6 +22951,9 @@
         "provider": "claude-8",
         "run": "48892627438"
       },
+      "started_at": "2026-12-11T23:25:27Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -23125,9 +23137,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T23:24:34Z",
+    "at": "2026-12-11T23:25:27Z",
     "url": "",
-    "what": "review #6638 on claude-4"
+    "what": "review #6637 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-11T23:10:41Z",
