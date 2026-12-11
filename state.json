@@ -21238,9 +21238,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T11:42:13Z",
+    "at": "2026-12-11T11:57:08Z",
     "url": "",
-    "what": "suggestions (rules) on muse-1"
+    "what": "suggestions (ai) on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-11T11:22:19Z",
@@ -48778,9 +48778,9 @@
         "why": "rejected by the judge"
       }
     ],
-    "idle_since": "2026-12-11T11:55:55Z",
-    "last_area": "rules",
-    "last_run": "2026-12-11T11:42:13Z",
+    "idle_since": "2026-12-11T11:57:08Z",
+    "last_area": "ai",
+    "last_run": "2026-12-11T11:57:08Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -48792,6 +48792,15 @@
         "provider": "muse-1",
         "rejudge": [],
         "run_id": "48775548491",
+        "taken_asks": []
+      },
+      "2": {
+        "area": "ai",
+        "count": 4,
+        "last_run": "2026-12-11T11:57:08Z",
+        "provider": "muse-4",
+        "rejudge": [],
+        "run_id": "pending:709869c1-1796990159",
         "taken_asks": []
       }
     },
