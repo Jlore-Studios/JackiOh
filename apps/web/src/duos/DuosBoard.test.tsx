@@ -1294,6 +1294,40 @@ describe("R2095000 the portal hides while both boards show", () => {
   });
 });
 
+describe("#6574 a teammate's concede offer is agreed in two clicks, every offer", () => {
+  const OFFERED = { kind: "concede" } as const;
+  const asked = (board: ReturnType<typeof renderDuosBoard>) => sent(board).filter((body) => body.kind === "concede");
+
+  it("#6574 a lapsed offer's first click does not carry over to the teammate's next offer", () => {
+    const board = renderDuosBoard({ view: { ...duosView(), round: 3, concedeOfferedBy: "a2" }, legal: [END_TURN, OFFERED] });
+    fireEvent.click(screen.getByTestId(ID.concede));
+    expect(screen.getByTestId(ID.concede)).toHaveAttribute("data-armed", "true");
+    expect(asked(board)).toHaveLength(0);
+
+    board.rerender({ view: { ...duosView(), round: 4, concedeOfferedBy: null } });
+    expect(screen.getByTestId(ID.concede)).not.toHaveAttribute("data-armed");
+
+    board.rerender({ view: { ...duosView(), round: 5, concedeOfferedBy: "a2" } });
+    const button = screen.getByTestId(ID.concede);
+    expect(button).toHaveTextContent("Concede with your teammate");
+    expect(button).not.toHaveAttribute("data-armed");
+    fireEvent.click(button);
+    expect(asked(board)).toHaveLength(0);
+    expect(screen.getByTestId(ID.concede)).toHaveAttribute("data-armed", "true");
+    fireEvent.click(screen.getByTestId(ID.concede));
+    expect(asked(board)).toHaveLength(1);
+  });
+
+  it("#6574 two clicks in one round send exactly one concede", () => {
+    const board = renderDuosBoard({ view: { ...duosView(), round: 3, concedeOfferedBy: "a2" }, legal: [END_TURN, OFFERED] });
+    fireEvent.click(screen.getByTestId(ID.concede));
+    expect(asked(board)).toHaveLength(0);
+    expect(screen.getByTestId(ID.concede)).toHaveTextContent("Confirm: concede the game");
+    fireEvent.click(screen.getByTestId(ID.concede));
+    expect(asked(board)).toEqual([OFFERED]);
+  });
+});
+
 // #3697: a game a duel's ending decided says which board and how
 
 describe("#3697 the result panel names the board whose duel decided a duelResult game", () => {

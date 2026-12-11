@@ -1,4 +1,4 @@
-//! FvH #112.5 Pylon Module (SPEC §8.14 row 112.5; §10.4, R1081000).
+//! FvH #112.5 Pylon Module (SPEC §8.14 row 112.5; §10.4, R1081000, R5700001, R386).
 //! Aura (§10.4): every other Unit its controller has on the field (the backrow too, R1081000) has
 //! +`buff`/+`buff`, as TG #3's. Fused, it runs as the fused card (`fused_aura`), so "other" is every Unit
 //! but the fused card.

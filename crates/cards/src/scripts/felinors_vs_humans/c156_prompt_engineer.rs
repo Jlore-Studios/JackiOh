@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #156 Plagiarized: Prompt Engineer, a frozen copy of IA #18 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #156 Plagiarized: Prompt Engineer, a frozen copy of IA #18 (R2195003, R4577000, FV4; §8.13,
+//! R5235001, R6216000).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! C #77 Anti-Magic Monkey's `costAura` over Created cards (R943) with a floor of (1): the discount never
 //! lifts a card already below it, and two Engineers stop at the same floor (R4577003). The Radiant face

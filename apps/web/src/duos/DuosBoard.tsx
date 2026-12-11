@@ -279,7 +279,9 @@ function againLine(again: DuosPlayAgain | undefined): { words: string; alert: bo
 
 /** B11: the team's concede, offered by one seat and agreed by the other; agreeing asks twice. */
 function ConcedeControl({ view, live, onConcede }: { view: DuosView; live: boolean; onConcede: () => void }): ReactElement | null {
-  const [armedFor, setArmedFor] = useState<DuosSeat | null>(null);
+  // The first click answers one offer: the seat that made it and the round it stands in (an offer lapses
+  // with its round and cannot be withdrawn), so a later offer from the same seat starts at the first click.
+  const [armedFor, setArmedFor] = useState<{ seat: DuosSeat; round: number } | null>(null);
   if (view.result !== null) return null;
   const offeredBy = view.concedeOfferedBy;
   if (offeredBy === view.seat) {
@@ -290,7 +292,7 @@ function ConcedeControl({ view, live, onConcede }: { view: DuosView; live: boole
     );
   }
   const offered = offeredBy !== null;
-  const armed = offered && armedFor === offeredBy;
+  const armed = offered && armedFor !== null && armedFor.seat === offeredBy && armedFor.round === view.round;
   return (
     <div className="duos-concede">
       {offered ? (
@@ -306,7 +308,7 @@ function ConcedeControl({ view, live, onConcede }: { view: DuosView; live: boole
         disabled={!live}
         onClick={() => {
           if (offered && !armed) {
-            setArmedFor(offeredBy);
+            setArmedFor({ seat: offeredBy, round: view.round });
             return;
           }
           setArmedFor(null);

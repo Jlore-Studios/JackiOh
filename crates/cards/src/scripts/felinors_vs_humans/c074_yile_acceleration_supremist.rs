@@ -1,4 +1,4 @@
-//! FvH #74 Yile, Acceleration Supremacist (SPEC §8.14 row 74; R4, R80, R311).
+//! FvH #74 Yile, Acceleration Supremacist (SPEC §8.14 row 74; R4, R80, R311, R5382015, R1, R172).
 //! M #49's Catalyst shape. The Cry `add_to_hand`s FvH #79; a full hand burns it (R4). The Death
 //! `shuffle_into`s one FvH #74.1 at a uniformly random place in the deck of the player who controlled it as
 //! it died, turned away at the deck cap (R80); its owner's own-library list shows it (R311). Radiant faces

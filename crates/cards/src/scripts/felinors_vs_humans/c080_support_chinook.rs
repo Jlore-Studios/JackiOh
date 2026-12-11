@@ -1,4 +1,5 @@
-//! FvH #80 Support Chinook (SPEC §8.14 row 80; §2.3, §2.5, R783002, R783000, R384, R64, R5236000, R5236001, R5236003, R5236005).
+//! FvH #80 Support Chinook (SPEC §8.14 row 80; §2.3, §2.5, R783002, R783000, R384, R64, R5236000, R5236001,
+//! R5236003, R5236005, R5235000, R5236004, R5236031).
 //! Flying (R783002) and Ranged (R783000) are catalog data. Two Activates (R384), each once a turn: `draw`
 //! and `gain_mana`, this turn's mana (§2.3); and `summon_random` of one non-token (2) Cost Human Unit of
 //! the sets that ship, Radiant on Radiant, into the leftmost open unit zone (R64, no Cry). Durability is

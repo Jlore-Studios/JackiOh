@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #130 Plagiarized: Packet Sniffer (R2195003, R4577000, R4590006, §6.3).
+//! SPEC §8.14 FvH #130 Plagiarized: Packet Sniffer (R2195003, R4577000, R4590006, §6.3, R5235001).
 //! A copy of IA #121 as of the set's founding (FV4), not a re-export. Change: it costs (0), from (1). The Cry
 //! opens the opponent's hand as a prompt with nothing to pick, the look itself (R4590006); an empty hand asks
 //! nothing. Radiant then Nerfs one random card of it after the answer (§6.3).

@@ -22,10 +22,10 @@ import DeckPatchBadge from "./DeckPatchBadge.tsx";
 import DeckDrag from "./DeckDrag.tsx";
 import DeckSidebar from "./DeckSidebar.tsx";
 import { DECK_SIZE } from "./deckSize.ts";
-import { visiblePool, type PoolFilter, type PoolSort } from "./filters.ts";
+import { DEFAULT_SORT, visiblePool, type PoolFilter, type PoolSort } from "./filters.ts";
 import { LoadoutErrorList } from "./LoadoutErrorList.tsx";
 import { UNTITLED_DECK, type DeckItem, type TrioItem, type WorkshopLimits } from "./sync.ts";
-import { useCardWinRates } from "./useCardWinRates.ts";
+import { useCardWinRates, type CardWinRates } from "./useCardWinRates.ts";
 import {
   DB_DETAIL_ADD,
   DECK_CODE_OUTPUT,
@@ -86,6 +86,11 @@ export type DeckEditorProps = {
   onFilter: (next: PoolFilter) => void;
   sort: PoolSort;
   onSort: (next: PoolSort) => void;
+  /**
+   * Issue #6601: the workshop's `useCardWinRates`, which outlives this deck-keyed editor. Absent
+   * (a direct render outside the workshop), the editor reads the rates itself.
+   */
+  winRates?: CardWinRates;
   onRename: (name: string) => void;
   /** #2099: the name field lost the focus, so the rename under way is one undo step. */
   onRenameDone: () => void;
@@ -152,7 +157,10 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
     return clashing;
   }, [deck.cards, holders]);
 
-  const winRates = useCardWinRates(sort.key);
+  // The hook only fetches for the Win % sort, so handing it the default sort's key while the
+  // workshop's rates are provided keeps this fallback idle.
+  const fallbackWinRates = useCardWinRates(props.winRates === undefined ? sort.key : DEFAULT_SORT.key);
+  const winRates = props.winRates ?? fallbackWinRates;
 
   const pool = useMemo(
     () => visiblePool(catalog, collection, filter, sort, winRates.rates ?? undefined, locale),

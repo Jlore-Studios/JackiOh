@@ -1,4 +1,4 @@
-//! FvH #112.4 Starpiece Module (SPEC §8.14 row 112.4; R1852000, R1852001).
+//! FvH #112.4 Starpiece Module (SPEC §8.14 row 112.4; R1852000, R1852001, R5262001, R5700001).
 //! A fusion that keeps Jilliax drops a module's printed piece (R1852001), so #112 grants it after the
 //! fusion; the fused card then dies into its owner's Dormant Starship (R1852000).
 
