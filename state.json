@@ -19615,6 +19615,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6498": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -44468,13 +44471,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-02T02:58:45Z",
-        "number": 5653,
-        "title": "Patch: Immutable keeps another card's granted Death and End-of-turn abilities off a card, so Scandalous Top Hat and Post Human Aesthetist leave an Immutable Unit as it is",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-02T04:18:38Z",
         "number": 5657,
         "title": "Patch: a player whose connection comes back mid-game is told how many friends watch now, even none, so the watching line goes once the last friend has left",
@@ -45897,6 +45893,13 @@
         "at": "2026-12-11T08:44:01Z",
         "number": 6497,
         "title": "Patch: the dungeon run's random walks abandon runs midway, and the run monitor holds an abandoned run to the HP it kept",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T08:44:08Z",
+        "number": 6498,
+        "title": "Patch: the dungeon run's slot ladder, the Assault's upgrade stacks and its rarity buckets take their sizes from the config tables they restate",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
