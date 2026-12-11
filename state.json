@@ -44359,7 +44359,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6495": {
+        "at": "2026-12-11T08:43:10Z",
+        "why": "Confirmed: activation_line_def_ids (crates/ai/src/config.rs:333-340) lists neither stinkyscapeplus-053 nor stinkyscapeplusplus-036, both rows have an Activate, and the sweep of record has the Hangar's hard base face neverPlayed (training/history/sweep-2026-12-08.md:46); R5679001 adds by id one card at a time, as this does."
+      }
+    },
     "auto_approved": [
       "2026-12-10T08:23:14Z",
       "2026-12-10T08:23:14Z",
