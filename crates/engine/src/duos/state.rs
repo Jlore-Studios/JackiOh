@@ -203,11 +203,13 @@ fn create_duel(
         dealt,
         last_boards: None,
         glitch_boards: None,
-        // Co-op: no sandbox (R923000), deck mark (R2702000), snapshot (R3049000), set names (R4595000).
+        // Co-op: no sandbox (R923000), deck mark (R2702000), snapshot (R3049000), set names (R4595000) or
+        // format (R6369000).
         sandbox: None,
         deck_marks: None,
         win_rates: None,
         deck_sets: None,
+        format: None,
     };
     let mut game = match kind {
         SetupKind::New => create_game(&duel_options),

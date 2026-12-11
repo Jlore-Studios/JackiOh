@@ -11,6 +11,7 @@ import type { DelayedEffect } from "./DelayedEffect";
 import type { DispatchItem } from "./DispatchItem";
 import type { EchoItem } from "./EchoItem";
 import type { FieldExits } from "./FieldExits";
+import type { Format } from "./Format";
 import type { GameCounters } from "./GameCounters";
 import type { GameResult } from "./GameResult";
 import type { HandMeet } from "./HandMeet";
@@ -247,4 +248,9 @@ makers?: { [key in string]: MadeBy },
  * (`win_rates::win_rates_of`), frozen so every pick reads one table; absent (D14), the catalog's frozen
  * table (R1266000). Never in a view.
  */
-winRates?: WinRateTable, };
+winRates?: WinRateTable, 
+/**
+ * R6369000: the format the game was set up in (§9.9), whose sets its random pools prefer
+ * (`catalog::with_pool_hold`); absent, none (D14). A frozen `create_game` input.
+ */
+format?: Format, };

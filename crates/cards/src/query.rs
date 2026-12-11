@@ -18,6 +18,21 @@ pub fn query(args: &CardQuery) -> Vec<&'static CardDef> {
     jackioh_engine::catalog::query(args)
 }
 
+/// R6369000: `query` over every set, the format game's preference not yet applied, for a pool drawn through
+/// `pick_unique` or `pick_generated_unique`, which prefer the format and top up past it.
+pub fn query_whole(args: &CardQuery) -> Vec<&'static CardDef> {
+    jackioh_engine::catalog::query_whole(args)
+}
+
+/// R6369000: `pool` over every set, as `query_whole`.
+pub fn pool_whole(own_id: &str, args: &CardQuery) -> Vec<&'static CardDef> {
+    query_whole(&jackioh_engine::catalog::excluding_def_id(
+        None,
+        args,
+        Some(own_id),
+    ))
+}
+
 /// `query` with `own_id` added to `excludeDefId`, not replacing what the caller passed (R387).
 ///
 /// ```text

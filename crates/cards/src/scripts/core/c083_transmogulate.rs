@@ -1,7 +1,10 @@
 //! #83 Transmogulate (SPEC §8.4 row 83, §8).
-//! Embiggened (4) is a play action (R81, R65, §10.6). Random Legendaries (R35; §5.1, R387, R60, R3563000,
-//! §9.3). Board units transform (R57, §6.3, §10.4); traps and field spells are replaced in place. A
-//! Dormant board card is left out: it stays and draws nothing (R129, R4424000).
+//! Embiggened (4) is a play action (R81, R65, §10.6). Random Legendaries of every set (R35, R380; §5.1,
+//! R387, R60, R3563000, §9.3), a format game's first (R6369000). Board units transform (R57, §6.3, §10.4);
+//! traps and field spells are replaced in place; "your board" is each pile's top (R13), and an Immutable
+//! card stays (R23). A Dormant board card is left out: it stays and draws nothing (R129, R4424000). The
+//! hand and library are replaced too (R365), the opponent never learning what a hand card became (R177)
+//! and the owner never shown a library replacement (R312). A game on v0.5.2 plays that version (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -25,13 +28,14 @@ enum Board {
     Always,
 }
 
-/// R35's pool: every non-token Legendary but this card (R387), of every set (R380).
+/// R35's pool: every non-token Legendary but this card (R387), of every set (R380); R6369000: the pick
+/// prefers a format game's sets.
 fn legendaries(type_: Option<Value>) -> Vec<&'static CardDef> {
     let mut args = json!({ "rarity": "Legendary" });
     if let Some(type_) = type_ {
         args["type"] = type_;
     }
-    crate::query::pool(ID, &json_as(args))
+    crate::query::pool_whole(ID, &json_as(args))
 }
 
 fn same_type_legendaries(type_: CardType) -> Vec<&'static CardDef> {

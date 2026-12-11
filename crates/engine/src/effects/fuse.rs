@@ -8,7 +8,10 @@
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
-use crate::catalog::{CatalogQueryArgs, complexity_of, excluding_def_id, pick_unique, query, simplest_level};
+use crate::catalog::{
+    CatalogQueryArgs, complexity_of, excluding_def_id, pick_unique, pool_format, query_whole, simplest_level,
+    split_by_format,
+};
 use crate::config::FUSE_MIN_INGREDIENTS;
 use crate::effects::choose::{DiscoverFromCatalogArgs, DiscoverOrder, chosen_options, discover_from_catalog};
 use crate::effects::targets::{PlayerSpec, TargetSpec, instance_of, player_of, self_on_its_stay};
@@ -234,6 +237,7 @@ pub fn fuse_cards(args: FuseCardsArgs) -> Effect {
 // The Fuse variants (docs/classic-sets.md B5 E23; R77, R102, R468–R470).
 
 /// B4.1, R387: a pool never offers its generating card or a fused card's ingredients (`catalog.selfDefIds`).
+/// R6369000: every set's, so `pick_unique` prefers the format and tops up past it.
 fn pool_for(ctx: &EffectContext<'_>, asked: Option<&CatalogQueryArgs>) -> Vec<&'static CardDef> {
     let own = ctx
         .self_
@@ -241,14 +245,27 @@ fn pool_for(ctx: &EffectContext<'_>, asked: Option<&CatalogQueryArgs>) -> Vec<&'
         .map(|card| card.def_id.clone())
         .or_else(|| ctx.def_id.clone());
     let asked = asked.cloned().unwrap_or_default();
-    query(&excluding_def_id(Some(&*ctx.sink.state), &asked, own.as_deref()))
+    query_whole(&excluding_def_id(Some(&*ctx.sink.state), &asked, own.as_deref()))
 }
 
-/// R5560000: with `simplest`, `pool` kept to `simplest_level`'s cards, in order.
+/// R5560000: with `simplest`, `pool` kept to `simplest_level`'s cards, in order. R6369000: in a format game,
+/// the format's fits at their own simplest level, then the rest at theirs, so the format's simplest come
+/// first and the top-up's are the rest's simplest.
 fn narrowed(pool: Vec<&'static CardDef>, simplest: Option<bool>) -> Vec<&'static CardDef> {
     if simplest != Some(true) {
         return pool;
     }
+    if pool_format().is_some() {
+        let (fits, rest) = split_by_format(&pool);
+        let mut kept = simplest_of(fits);
+        kept.extend(simplest_of(rest));
+        return kept;
+    }
+    simplest_of(pool)
+}
+
+/// R5560000: `pool` kept to `simplest_level`'s cards, in order.
+fn simplest_of(pool: Vec<&'static CardDef>) -> Vec<&'static CardDef> {
     let Some(level) = simplest_level(&pool) else {
         return Vec::new();
     };
