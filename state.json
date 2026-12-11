@@ -16437,6 +16437,13 @@
     "6442": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T00:56:55Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "Test-only addition inside crates/ai/src/config.rs's test module; no AI decision or search changes (rule 2), one file, no cross-crate or engine change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
