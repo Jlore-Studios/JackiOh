@@ -34,7 +34,7 @@ committed.
 from jackioh_records import card_stats, load, load_catalog
 
 records = load(["analysis/data/live.jsonl", "analysis/data/dev.jsonl"])
-records.games  # one row per record: id, source, mode, patch, first, winner, reason, turns
+records.games  # one row per record: id, source, mode, patch, first, winner, reason, turns, commit, ai_generation
 records.seats  # game × seat: pilot, went_first, result (win, draw or loss)
 records.seat_cards  # game × seat × distinct card in the deck: in_opening, drawn, played, first_played_turn
 stats = card_stats(records, source="all", mode="random", patch="v0.3.1", pilot="ai")

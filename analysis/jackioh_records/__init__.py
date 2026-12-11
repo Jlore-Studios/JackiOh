@@ -16,8 +16,8 @@ pass-2 lines (`--pass2`, the pass that bans), `load_sweep_suspects` the suspect 
 name and `load_generations` the AI's generations
 (`crates/ai/generation.json` and `training/history/*.jsonl`); none is a record file.
 
-Only the fields named below are read; a field a record grows later is ignored. A record id is unique among
-records (R376), so `load` refuses a second record with an id it has read: files that overlap are the caller's
+Only the fields named below are read, `build` among them; a field a record grows later is ignored. A record
+id is unique among records (R376), so `load` refuses a second record with an id it has read: files that overlap are the caller's
 to trim, where `stats report` would count the game twice.
 """
 
@@ -69,6 +69,9 @@ GAMES_COLUMNS = {
     "winner": "str",
     "reason": "str",
     "turns": "int64",
+    # R1367000: the build that played it, for splitting a patch's figures by AI build (notebook 01); NA without one.
+    "commit": "str",
+    "ai_generation": "Int64",
 }
 SEATS_COLUMNS = {
     "game": "str",
@@ -139,11 +142,29 @@ def _count(summary: dict, name: str) -> int | None:
     return value
 
 
+def _build(record: dict) -> tuple[str | None, int | None]:
+    """R1367000: a record's build as `record_build` reads it: absent or null is no build, a present one names a
+    non-empty commit, and its `aiGeneration`, absent on a game no AI played, is a non-negative whole number."""
+    build = record.get("build")
+    if build is None:
+        return None, None
+    if not isinstance(build, dict):
+        raise ValueError("build is not an object")
+    commit = build.get("commit")
+    if not isinstance(commit, str) or not commit:
+        raise ValueError(f"build.commit is not a non-empty string (got {commit!r})")
+    generation = build.get("aiGeneration")
+    if generation is not None and (isinstance(generation, bool) or not isinstance(generation, int) or generation < 0):
+        raise ValueError(f"build.aiGeneration is not a non-negative whole number (got {generation!r})")
+    return commit, generation
+
+
 def _read_record(record: dict, games: list[dict], seats: list[dict], seat_cards: list[dict]) -> None:
     game = record["game"]
     game_id = record["id"]
     winner = game["winner"]
     loser_draws = loser_draws_reasons()
+    commit, ai_generation = _build(record)
     games.append(
         {
             "id": game_id,
@@ -154,6 +175,8 @@ def _read_record(record: dict, games: list[dict], seats: list[dict], seat_cards:
             "winner": winner,
             "reason": game["reason"],
             "turns": game["turns"],
+            "commit": commit,
+            "ai_generation": ai_generation,
         }
     )
     for seat in SEATS:

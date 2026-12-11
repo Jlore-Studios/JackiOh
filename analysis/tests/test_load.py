@@ -28,7 +28,9 @@ def test_one_row_per_game_seat_and_distinct_card_in_each_deck(tmp_path):
     records = load(write_records(tmp_path / "two.jsonl", two_games()))
 
     assert list(records.games["id"]) == ["g1", "g2"]
-    assert records.games.set_index("id").loc["g2"].to_dict() == {
+    g2 = records.games.set_index("id").loc["g2"].to_dict()
+    assert pd.isna(g2.pop("commit")) and pd.isna(g2.pop("ai_generation"))
+    assert g2 == {
         "source": "dev",
         "mode": "random",
         "patch": "v0.2.3",
@@ -204,6 +206,43 @@ def test_refuses_a_count_that_is_not_a_non_negative_whole_number(tmp_path):
         path.write_text(json.dumps(lined) + "\n", encoding="utf-8")
         with pytest.raises(ValueError, match=r"bad\.jsonl: line 1: not a game record"):
             load(path)
+
+
+def test_reads_the_build_and_leaves_it_missing_on_older_records(tmp_path):
+    """R1367000: the build's commit and AI generation are columns; a record without a build reads as NA."""
+    built = record("g1", seat(["a"]), seat(["b"]), pilots=("human", "ai"), build={"commit": "abc123", "aiGeneration": 12})
+    human = record("g2", seat(["a"]), seat(["b"]), build={"commit": "def456"})
+    older = record("g3", seat(["a"]), seat(["b"]))
+    nulled = record("g4", seat(["a"]), seat(["b"]))
+    nulled["build"] = None
+    games = load(write_records(tmp_path / "builds.jsonl", [built, human, older, nulled])).games.set_index("id")
+    assert list(games.reset_index().columns) == [
+        "id", "source", "mode", "patch", "first", "winner", "reason", "turns", "commit", "ai_generation"
+    ]
+    assert games["ai_generation"].dtype == "Int64"
+    assert (games.loc["g1", "commit"], games.loc["g1", "ai_generation"]) == ("abc123", 12)
+    assert games.loc["g2", "commit"] == "def456" and pd.isna(games.loc["g2", "ai_generation"])
+    for missing in ("g3", "g4"):
+        assert pd.isna(games.loc[missing, "commit"]) and pd.isna(games.loc[missing, "ai_generation"])
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        "abc123",
+        {"aiGeneration": 3},
+        {"commit": 7},
+        {"commit": ""},
+        {"commit": "abc123", "aiGeneration": "12"},
+        {"commit": "abc123", "aiGeneration": 1.5},
+        {"commit": "abc123", "aiGeneration": True},
+        {"commit": "abc123", "aiGeneration": -1},
+    ],
+)
+def test_refuses_a_build_that_is_not_a_commit_and_a_whole_generation(tmp_path, build):
+    path = write_records(tmp_path / "bad.jsonl", [record("g1", seat(["a"]), seat(["b"]), build=build)])
+    with pytest.raises(ValueError, match=r"bad\.jsonl: line 1: not a game record"):
+        load(path)
 
 
 def test_loads_the_fixture_whole():
