@@ -26042,6 +26042,15 @@
       "failures": 0,
       "feedback_since": "2026-12-11T21:25:47Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-11T21:41:59Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-6",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cat apps/admin/src/section.test.ts; git diff 1cbe0fc6d...HEAD -- apps/admin/src/section.ts; sed -n 5230,5300p crates/tools/tests/acceptance.rs\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/admin/src/section.test.ts'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" // Midnight UTC: a viewer behind UTC reads the previous calendar day locally,\\n // so a bare `to\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project admin src/section.test.ts 2>&1 | tail -6; pnpm exec eslint apps/admin/src/section.test.ts\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin dashboard stamps its instants in UTC\"} --> **CI fix: `comments_density_stays_under_each_ceiling`** - **Cause:** the two-line comment I added in `apps/admin/src/section.test.ts` pushed `apps/admin`'s comment density to about 76,211 ppm. The cei\u2026"
+      },
       "interruptions": 0,
       "issue": 6604,
       "kind": "revise",
