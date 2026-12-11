@@ -13348,29 +13348,28 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          6597,
           6596,
           6587,
           6359,
-          6554,
-          6563
+          6554
         ],
         "building": [
-          6554,
-          6563
+          6554
         ],
         "ends": "2026-12-11T19:16:56Z",
         "paths": [
-          "crates/server/README.md",
-          "docs/v0.3.0/SURFACE.md",
-          "crates/server/src/db/migrate.rs",
           "crates/server/src/db/store.rs",
           "crates/server/src/db/pg.rs",
           "crates/server/src/db/fake.rs",
-          "crates/server/src/api/replays.rs",
+          "crates/server/src/api/decks.rs",
           "crates/server/tests/store/contract.rs",
+          "crates/server/README.md",
+          "docs/v0.3.0/SURFACE.md",
+          "crates/server/src/db/migrate.rs",
+          "crates/server/src/api/replays.rs",
           "crates/server/tests/store/migrations_pinned.rs",
-          "crates/server/tests/sql/run.sh",
-          "crates/server/src/api/decks.rs"
+          "crates/server/tests/sql/run.sh"
         ],
         "since": "2026-12-11T17:16:56Z"
       },
