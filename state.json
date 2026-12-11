@@ -6597,14 +6597,25 @@
     "6081": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48718091368",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-1",
-        "since": "2026-12-11T05:15:39Z",
-        "until": "2026-12-11T05:45:39Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6454,
+          6417,
+          6410,
+          6359
+        ],
+        "building": [],
+        "ends": "2026-12-11T07:18:59Z",
+        "paths": [
+          "crates/server/src/config.rs",
+          "crates/server/src/api/admin.rs",
+          "crates/server/src/app.rs",
+          "apps/admin/src/types.ts",
+          "spec/14-economy.md"
+        ],
+        "since": "2026-12-11T05:18:59Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T05:10:34Z",
