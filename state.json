@@ -19647,6 +19647,13 @@
     "6497": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48748920178",
+        "model": "sonnet",
+        "provider": "claude-7",
+        "since": "2026-12-11T09:05:51Z",
+        "until": "2026-12-11T09:35:51Z"
+      },
       "difficulty_by": {
         "at": "2026-12-11T09:05:42Z",
         "difficulty": "medium",
