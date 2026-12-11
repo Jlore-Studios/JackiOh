@@ -21614,6 +21614,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-11T13:21:21Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-4` (claude, opus) rejected it: `task`: Acceptance item 3 is not met: the fuzz was never run on the branch, and the PR does not report how many games put a card in this state."
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 3
