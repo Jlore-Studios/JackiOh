@@ -18639,15 +18639,8 @@
       "taken_asks": []
     },
     "6481": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48734929371",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-11T07:29:43Z",
-        "until": "2026-12-11T07:59:43Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T07:29:33Z",
         "difficulty": "medium",
@@ -18666,10 +18659,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6481/apps/web/src/game/deckbuilder/FilterBar.tsx\", \"offset\": 300, \"limit\": 35}\n- Grep: {\"pattern\": \"formatNumber\", \"path\": \"/home/runner/work/_temp/work/item-6481/apps/web/src\", \"output_mode\": \"content\", \"head_limit\": 15}\n- Grep: {\"pattern\": \"\\\\{count\\\\} cards?|\\u5f20\\u724c\", \"path\": \"/home/runner/work/_temp/work/item-6481/apps/web/src\", \"output_mode\": \"content\", \"head_limit\": 20}\n- Grep: {\"pattern\": \"db-result-count|DB_RESULT_COUNT|\\\"\\\\{count\\\\} cards\\\"\", \"path\": \"/home/runner/work/_temp/work/item-6481/apps/web\", \"output_mode\": \"files_with_matches\", \"glob\": \"!node_modules\"}\n- Grep: {\"pattern\": \"export function (formatNumber|setLocale)|export const (formatNumber)\", \"path\": \"/home/runner/work/_temp/work/item-6481/apps/web/src/i18n/i18n.ts\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"\\\\{count\\\\} cards?\\\"|db-result-count|DB_RESULT_COUNT\", \"path\": \"/home/runner/work/_temp/work/item-6481/apps/web/src\", \"output_mode\": \"content\", \"glob\": \"{*.test.tsx,*.test.ts,zh-CN.json,\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6481/apps/web/src/i18n/i18n.ts\", \"offset\": 340, \"limit\": 12}\n- Grep: {\"pattern\": \"useLocale|import .*i18n\", \"path\": \"/home/runner/work/_temp/work/item-6481/apps/web/src/game/deckbuilder/FilterBar.tsx\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"setLocale\\\\(\", \"path\": \"/home/runner/work/_temp/work/item-6481/apps/web/src/collection/collection.test.tsx\", \"output_mode\": \"content\", \"head_limit\": 6}\n- Grep: {\"pattern\": \"setLocale\\\\(\", \"path\": \"/home/runner/work/_temp/work/item-6481/apps/web/src/game/deckbuilder/browse.test.tsx\", \"output_mode\": \"content\", \"head_limit\": 6}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6481/apps/web/src/game/deckbuilder/browse.test.tsx\", \"offset\": 1020, \"limit\": 35}\n- Grep: {\"pattern\": \"export (function|interface|type) FilterBar|count[:?]|Props\", \"path\": \"/home/runner/work/_temp/work/item-6481/apps/web/src/game/deckbuilder/FilterBar.tsx\", \"output_mode\": \"content\", \"head\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6481/apps/web/src/game/deckbuilder/FilterBar.tsx\", \"offset\": 50, \"limit\": 55}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6481/apps/web/src/i18n/i18n.test.ts\", \"offset\": 550, \"limit\": 30}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6481/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **One line, one call site.** At `apps/web/src/game/deckbuilder/FilterBar.tsx:320` keep the `count ==\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 5 and rules 1-4 do not hold: it is a one-line web-only call-site change in FilterBar.tsx plus a test, with no engine, AI, cross-crate, migration or size concern.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-11T07:16:05Z",
       "owner_why": "it plans it",
@@ -18682,9 +18674,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-11T07:06:29Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48734929371",
+      "run_id": "pending:625746a6-1796974749",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T07:16:05Z",
+      "started_at": "2026-12-11T07:39:59Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -19184,9 +19176,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T07:38:57Z",
+    "at": "2026-12-11T07:39:59Z",
     "url": "",
-    "what": "build #6480 on claude-8"
+    "what": "build #6481 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-11T07:00:43Z",
