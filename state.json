@@ -24844,18 +24844,18 @@
     "what": "build #6566 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-11T18:06:22Z",
+    "at": "2026-12-11T18:21:22Z",
     "notes": [
       "#6533 is held for `claude-8` until 13:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%))",
-      "delivered suggest on muse-1 (run 48841933187): suggested",
-      "delivered build #6573 on claude-6 (run 48836446887): built",
-      "delivered build #6568 on claude-1 (run 48834536173): built",
-      "started review #6590 on claude-6 (run 48844740913)",
-      "started build #6562 on muse-1 (run 48844942775)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` 5-hour usage is 50%, too close to its 50% cap to start a long run (it starts under 45%); it resets at 2026-12-11T19:50:00Z; it can start a build or a plan again in 1h 35m; `claude-7` is busy; `claude-8` 5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%); it resets at 2026-12-11T20:20:00Z; it can start a build or a plan again in 1h 05m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6533 held for `claude-8` until 13:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%)); not built yet, as work ahead of them edits the same files: #6370 behind #6359, #6554 (being built now), #6562 (being built now) and #6587 (`docs/v0.3.0/SURFACE.md`, `crates/server/src/db/migrate.rs`, `crates/server/src/db/store.rs` and 7 more), until 13:16 at most; #6563 behind #6359 (`crates/server/src/db/store.rs`, `crates/server/src/db/pg.rs`, `crates/server/src/db/fake.rs` and 1 more), until 12:15 at most; #6566 behind #6582 (`analysis/README.md`), until 12:26 at most; #6567 behind #6582 (`crates/ai/tests/ai/shadow_ban.rs`), until 12:36 at most; #6574 behind #6575 (being built now) (`apps/web/src/duos/DuosBoard.tsx`, `apps/web/src/duos/DuosBoard.test.tsx`), until 13:55 at most",
-      "#6589: typed it Task",
-      "#6588: typed it Task",
-      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (83 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #6591 on claude-1 (run 48846813453): reviewed",
+      "delivered build #6575 on claude-4 (run 48840631193): built",
+      "started review #6593 on claude-4 (run 48847792012)",
+      "started build #6566 on claude-1 (run 48847977353)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` 5-hour usage is 50%, too close to its 50% cap to start a long run (it starts under 45%); it resets at 2026-12-11T19:50:00Z; it can start a build or a plan again in 1h 18m; `claude-7` is busy; `claude-8` 5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%); it resets at 2026-12-11T20:20:00Z; it can start a build or a plan again in 48m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6533 held for `claude-8` until 13:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%)); not built yet, as work ahead of them edits the same files: #6370 behind #6359, #6554 (being built now), #6562 (being built now), #6563 (being built now) and #6587 (`docs/v0.3.0/SURFACE.md`, `crates/server/src/db/migrate.rs`, `crates/server/src/db/store.rs` and 8 more), until 13:16 at most; #6574 behind #6593 (`apps/web/src/duos/DuosBoard.tsx`, `apps/web/src/duos/DuosBoard.test.tsx`), until 13:55 at most",
+      "#6586: closed, so `bot:merging` is off",
+      "#6584: closed, so `bot:merging` is off",
+      "#6582: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 1 waiting run(s); run 48847471197 on bot/issue-6575: it waits on nothing this account may approve; run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -25559,7 +25559,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T18:06:22Z",
+  "loop_tick": "2026-12-11T18:21:22Z",
   "machine_disk": {
     "issue": null,
     "reading": {
