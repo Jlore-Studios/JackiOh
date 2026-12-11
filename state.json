@@ -17879,7 +17879,8 @@
     "6468": {
       "owner": "muse-2",
       "owner_since": "2026-12-11T06:05:29Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -42633,13 +42634,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-30T20:19:56Z",
-        "number": 5563,
-        "title": "Patch: muting the practice AI's emotes lasts one game, not every later game it is dealt the same seat in",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-30T20:20:06Z",
         "number": 5564,
         "title": "Patch: the Collection's Filters button counts an excluded cost chip",
@@ -44064,6 +44058,13 @@
         "at": "2026-12-11T06:05:35Z",
         "number": 6467,
         "title": "Patch: the Duos gate plays its games at the shipped Duos budget",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T06:05:44Z",
+        "number": 6468,
+        "title": "Patch: the analysis games frame reads each record's build",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
