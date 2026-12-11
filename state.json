@@ -44671,17 +44671,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6500": {
-        "at": "2026-12-11T08:44:49Z",
-        "why": "Confirmed on main: trace.rs has no test and no tools/tests caller though wired in main.rs:44,78,130, with only parse_matchup covered (gate.rs:921); no open issue covers it, and one gate-budget run keeps the future-rot guard cheap."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-10T08:52:02Z",
-      "2026-12-10T08:52:02Z",
-      "2026-12-10T08:52:02Z",
-      "2026-12-10T08:52:02Z",
       "2026-12-10T15:07:54Z",
       "2026-12-10T15:07:54Z",
       "2026-12-10T15:07:54Z",
@@ -44742,7 +44733,8 @@
       "2026-12-11T08:43:15Z",
       "2026-12-11T08:43:59Z",
       "2026-12-11T08:43:59Z",
-      "2026-12-11T08:44:51Z"
+      "2026-12-11T08:44:51Z",
+      "2026-12-11T09:03:22Z"
     ],
     "decided": [
       {
