@@ -25089,7 +25089,8 @@
     "6604": {
       "owner": "muse-4",
       "owner_since": "2026-12-11T19:24:40Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -50275,14 +50276,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-08T20:15:17Z",
-        "number": 6126,
-        "reason": "It adds a replay-local speed control nobody asked for around a 700ms Play gap it never measures, while entries stay on the global Effects speed by design (ReplayPlayer.tsx:228-238)",
-        "title": "Patch: the replay toolbar gets its own playback speed",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-08T20:15:23Z",
         "number": 6124,
         "title": "Patch: the deck builder and the Almanac show each card's win rate while sorted by it",
@@ -51695,6 +51688,13 @@
         "at": "2026-12-11T19:24:54Z",
         "number": 6603,
         "title": "Patch: the config-redeclaration scan holds re-exported names, and the three server copies go",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T19:25:04Z",
+        "number": 6604,
+        "title": "Patch: the admin dashboard stamps its instants in UTC",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
