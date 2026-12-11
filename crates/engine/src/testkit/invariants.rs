@@ -28,7 +28,12 @@
 //!      §4.2, §6.3, §9.1, §10.2, §10.5; R1838000, R1853003). Not probed: R345, R923000, R79, a well-formed
 //!      `answer` (R90); a target under a Mayor (R1200).
 //!   I9 the wire tells the truth (§10.3, §10.10): `turnEnded` (§2.2), `fatigue` as `FATIGUE_DAMAGE(count)`
-//!      (§2.4, R3, R315), the last `manaChanged` (§2.3), and every 1v1 hero health move (R2201000).
+//!      (§2.4, R3, R315), the last `manaChanged` (§2.3), and every 1v1 hero health move (R2201000); a
+//!      `cardAnnounced` naming a zone is the zone its `summoned` names (§10.5 steps 3 and 4, R227), judged
+//!      from the events alone and carried across a prompt the play pauses on, as I18 carries an attack. Lawful,
+//!      so not compared: a `summoned` for the other seat's side (a hand-over, R360), a Counter or steal of
+//!      the card, and any event between that may open or close a zone, which step 4's R64 leftmost-zone
+//!      reading follows (`announce_window_opens_zones`).
 //!   I10 no prompt open for a player who is not the active player (§10.6, R1279000, R5710000).
 //!   I11 no Unit token, by definition, in a graveyard, exile pile or `held` (§3, §3.2, R11).
 //!   I12 a chosen switch and a declared attack share no turn and stint without layered Deft (R49), nor two
@@ -4197,6 +4202,9 @@ pub struct InvariantMonitor {
     behind_joiners: Vec<ShadowAttack>,
     /// R424, R1869002: the last action left a prompt or work owed, so its attack is kept, maybe resolving.
     attack_open: bool,
+    /// I9: the zone a `cardAnnounced` named, awaiting the `summoned` that lands the card, kept across a
+    /// prompt the play pauses on (§10.5 step 4).
+    open_announce: Option<OpenAnnounce>,
     /// I9: `state.resets` as the last state `after` read left it; a move is a Glitch's reset (R676).
     resets: Option<i32>,
     /// I9: each seat's counted fatigue draws (§2.4, R3, R315), restarted by a Glitch's reset (R676).
@@ -4220,6 +4228,56 @@ pub struct InvariantMonitor {
     immune_step: Option<ImmuneStep>,
     /// I23: the Immutable cards the step began with, noted and taken as `slumber_step` is.
     immutable_step: Option<ImmutableStep>,
+}
+
+/// I9: a `cardAnnounced` zone a Unit or Backrow play named, until its `summoned` lands it.
+#[derive(Clone, Debug)]
+struct OpenAnnounce {
+    instance_id: String,
+    def_id: String,
+    player: PlayerId,
+    row: Row,
+    lane: i32,
+    turn: i32,
+}
+
+/// I9: whether `event` may open or close a zone, or move a card on or off the field, so that a play's step 4
+/// rereads its leftmost free zone (R64, R70) and may land the card elsewhere than `cardAnnounced` named it.
+/// Such an event between the two drops the comparison: a summon, a control change, `animated`, `deanimated`,
+/// a lock or unlock, a rotation, a swap, Feng Shui, a board replace, a Glitch, a Rollback, a move off the
+/// field (destroyed, exiled, bounced, crumbled, flickered, entering a graveyard, held, a stolen field card),
+/// and a Dormant card that awakens, a Starship that launches, a card Transformed or Fused, a Trade, or a
+/// flight (R3546000, R5966000).
+fn announce_window_opens_zones(event: &GameEvent) -> bool {
+    match event {
+        GameEvent::Summoned { .. }
+        | GameEvent::ControlChanged { .. }
+        | GameEvent::Animated { .. }
+        | GameEvent::Deanimated { .. }
+        | GameEvent::Locked { .. }
+        | GameEvent::Unlocked { .. }
+        | GameEvent::Rotated { .. }
+        | GameEvent::Swapped { .. }
+        | GameEvent::FengShui { .. }
+        | GameEvent::BoardReplaced { .. }
+        | GameEvent::Glitched { .. }
+        | GameEvent::RolledBack { .. }
+        | GameEvent::Destroyed { .. }
+        | GameEvent::Exiled { .. }
+        | GameEvent::Bounced { .. }
+        | GameEvent::Crumbled { .. }
+        | GameEvent::Flickered { .. }
+        | GameEvent::EnteredGraveyard { .. }
+        | GameEvent::Held { .. }
+        | GameEvent::Awakened { .. }
+        | GameEvent::StarshipLaunched { .. }
+        | GameEvent::Transformed { .. }
+        | GameEvent::Fused { .. }
+        | GameEvent::Traded { .. }
+        | GameEvent::Fled { .. } => true,
+        GameEvent::Stolen { zone, .. } => *zone == ZoneName::Field,
+        _ => false,
+    }
 }
 
 /// R781004: whether `later` events summon `id` again (Reborn), whose fresh draw the end state holds.
@@ -4253,6 +4311,7 @@ impl InvariantMonitor {
             attack: None,
             behind_joiners: Vec::new(),
             attack_open: false,
+            open_announce: None,
             resets: start.resets,
             fatigue: start.players.map(|_, side| side.fatigue_count),
             health: start.players.map(|_, side| side.hero.health),
@@ -4578,6 +4637,78 @@ impl InvariantMonitor {
             state.turn,
             heroes.join(", ")
         ))
+    }
+
+    /// I9: a `cardAnnounced` naming a zone is the zone the card's `summoned` names (§10.5 steps 3 and 4,
+    /// R227), judged from the events alone, never from `announced_zone` or `cast_zone` (#6522). The card is
+    /// matched by `instanceId`, or by `formerId` when a face-down set took a fresh id (R227); only row and
+    /// lane are compared, as a hand-over lands in the other seat's zone (R360, R3837000, R4990000, R6383000)
+    /// and is not compared. A Counter or steal of the card, and any event for which
+    /// `announce_window_opens_zones` holds, ends the comparison, as does the turn ending. A prompt the play
+    /// pauses on keeps the announce open; a step that settles with neither a prompt nor work owed drops it.
+    fn announced_landing(&mut self, events: &[GameEvent], state: &GameState) -> Vec<String> {
+        let mut found: Vec<String> = Vec::new();
+        for event in events {
+            match event {
+                GameEvent::CardAnnounced {
+                    player,
+                    instance_id,
+                    def_id,
+                    row: Some(row),
+                    lane: Some(lane),
+                    ..
+                } => {
+                    self.open_announce = Some(OpenAnnounce {
+                        instance_id: instance_id.clone(),
+                        def_id: def_id.clone(),
+                        player: *player,
+                        row: *row,
+                        lane: *lane,
+                        turn: self.turn,
+                    });
+                }
+                GameEvent::Summoned {
+                    player,
+                    instance_id,
+                    former_id,
+                    row,
+                    lane,
+                    ..
+                } => {
+                    let Some(open) = self.open_announce.take() else {
+                        continue;
+                    };
+                    let landing = *instance_id == open.instance_id
+                        || former_id.as_deref() == Some(open.instance_id.as_str());
+                    if landing && *player == open.player && (*row, *lane) != (open.row, open.lane) {
+                        found.push(format!(
+                            "I9 wrong announced zone: cardAnnounced puts {} ({}) in {}'s {} lane {} on turn {}, \
+                             but its summoned lands it in {} lane {} (§10.3, §10.5 step 4, R227)",
+                            open.instance_id, open.def_id, open.player, open.row, open.lane, open.turn, row, lane
+                        ));
+                    }
+                }
+                GameEvent::Countered { instance_id, .. } | GameEvent::Stolen { instance_id, .. }
+                    if self
+                        .open_announce
+                        .as_ref()
+                        .is_some_and(|open| open.instance_id == *instance_id) =>
+                {
+                    self.open_announce = None;
+                }
+                GameEvent::TurnEnded { .. }
+                | GameEvent::TurnAutoEnded { .. }
+                | GameEvent::GameOver { .. } => {
+                    self.open_announce = None;
+                }
+                other if announce_window_opens_zones(other) => self.open_announce = None,
+                _ => {}
+            }
+        }
+        if state.pending.is_none() && state.work.is_empty() {
+            self.open_announce = None;
+        }
+        found
     }
 
     /// I9 on an action's end state: the last `turnStarted` names turn and player, each `gameOver` the result,
@@ -5365,6 +5496,10 @@ impl InvariantMonitor {
         let reset = state.resets != self.resets;
         self.resets = state.resets;
         found.extend(InvariantMonitor::announced_state(events, state, reset));
+        if reset {
+            self.open_announce = None;
+        }
+        found.extend(self.announced_landing(events, state));
         found.extend(self.counted_fatigue(state, reset));
         found.extend(self.counted_health(state, reset));
         found.extend(self.counted_damage(state, reset || anchor_all, &anchored));
@@ -5743,6 +5878,198 @@ mod tests {
             b1: ids[size * 2..size * 3].to_vec(),
             b2: ids[size * 3..size * 4].to_vec(),
         }
+    }
+
+    fn announced(id: &str, player: PlayerId, row: Row, lane: i32) -> GameEvent {
+        GameEvent::CardAnnounced {
+            player,
+            instance_id: id.to_string(),
+            def_id: "c001".to_string(),
+            card_type: CardType::Unit,
+            cost_paid: 1,
+            targets: Vec::new(),
+            row: Some(row),
+            lane: Some(lane),
+            face_down: None,
+        }
+    }
+
+    fn landed(id: &str, former: Option<&str>, player: PlayerId, row: Row, lane: i32) -> GameEvent {
+        GameEvent::Summoned {
+            player,
+            instance_id: id.to_string(),
+            def_id: "c001".to_string(),
+            row,
+            lane,
+            former_id: former.map(str::to_string),
+            source_id: None,
+            arrived_during: None,
+            exits_from: None,
+            creator: None,
+            via: None,
+        }
+    }
+
+    /// I9's announced-zone clause on a fresh 1v1 duel: the `I9 wrong announced zone` findings of each step.
+    fn i9_announce_steps(steps: &[(&[GameEvent], bool)]) -> Vec<String> {
+        let duos = crate::testkit::duos_scenario::duos_scenario("i9-announce", test_decks(), None);
+        let mut state = duos.duels[0].clone();
+        let mut monitor = create_invariant_monitor(&state);
+        let mut found = Vec::new();
+        for (events, paused) in steps {
+            state.work.clear();
+            if *paused {
+                state.work.push(crate::state::WorkItem {
+                    id: "w".to_string(),
+                    seq: 0,
+                    owner: PlayerId::P1,
+                    resume: crate::state::Resume {
+                        def_id: "c001".to_string(),
+                        hook: "onPlay".to_string(),
+                        step: "s".to_string(),
+                        radiant: false,
+                        instance_id: None,
+                        data: IndexMap::new(),
+                    },
+                });
+            }
+            found.extend(
+                monitor
+                    .after(events, &state)
+                    .into_iter()
+                    .filter(|f| f.starts_with("I9 wrong announced zone")),
+            );
+        }
+        found
+    }
+
+    /// I9 (#6522): a card announced into one zone lands in another, with nothing between.
+    #[test]
+    fn i9_announced_lane_must_be_the_landed_lane() {
+        let events = [
+            announced("p1-9", PlayerId::P1, Row::Units, 0),
+            landed("p1-9", None, PlayerId::P1, Row::Units, 1),
+        ];
+        let found = i9_announce_steps(&[(&events, false)]);
+        assert_eq!(found.len(), 1, "{found:?}");
+        let turn = create_invariant_monitor(
+            &crate::testkit::duos_scenario::duos_scenario("i9-announce", test_decks(), None).duels[0],
+        )
+        .turn;
+        assert!(found[0].contains("p1-9"), "{}", found[0]);
+        assert!(found[0].contains("units lane 0"), "{}", found[0]);
+        assert!(found[0].contains("units lane 1"), "{}", found[0]);
+        assert!(found[0].contains(&format!("turn {turn}")), "{}", found[0]);
+    }
+
+    #[test]
+    fn i9_announce_matching_zone_and_untracked_events_give_no_finding() {
+        let same = [
+            announced("p1-9", PlayerId::P1, Row::Units, 2),
+            landed("p1-9", None, PlayerId::P1, Row::Units, 2),
+        ];
+        let elsewhere = [
+            announced("p1-9", PlayerId::P1, Row::Units, 2),
+            landed("p1-8", None, PlayerId::P1, Row::Units, 0),
+        ];
+        let mut bare = announced("p1-9", PlayerId::P1, Row::Units, 2);
+        if let GameEvent::CardAnnounced { row, lane, .. } = &mut bare {
+            (*row, *lane) = (None, None);
+        }
+        let spell = [bare, landed("p1-9", None, PlayerId::P1, Row::Units, 0)];
+        assert_eq!(
+            i9_announce_steps(&[(&same, false), (&elsewhere, false), (&spell, false)]),
+            Vec::<String>::new()
+        );
+    }
+
+    /// R227: a face-down set takes a fresh id, the announced one its `formerId`.
+    #[test]
+    fn i9_announce_matches_a_face_down_set_through_former_id() {
+        let same = [
+            announced("p1-9", PlayerId::P1, Row::Backrow, 1),
+            landed("p1-40", Some("p1-9"), PlayerId::P1, Row::Backrow, 1),
+        ];
+        assert_eq!(i9_announce_steps(&[(&same, false)]), Vec::<String>::new());
+        let moved = [
+            announced("p1-9", PlayerId::P1, Row::Backrow, 1),
+            landed("p1-40", Some("p1-9"), PlayerId::P1, Row::Backrow, 2),
+        ];
+        assert_eq!(i9_announce_steps(&[(&moved, false)]).len(), 1);
+    }
+
+    #[test]
+    fn i9_a_countered_play_is_not_followed() {
+        let countered = [
+            announced("p1-9", PlayerId::P1, Row::Units, 0),
+            GameEvent::Countered {
+                player: PlayerId::P1,
+                instance_id: "p1-9".to_string(),
+                def_id: "c001".to_string(),
+                by_instance_id: None,
+                to: crate::wire::CounteredTo::Graveyard,
+            },
+            landed("p1-9", None, PlayerId::P1, Row::Units, 1),
+        ];
+        let stolen = [
+            announced("p1-9", PlayerId::P1, Row::Units, 0),
+            GameEvent::Stolen {
+                instance_id: "p1-9".to_string(),
+                def_id: "c001".to_string(),
+                from: PlayerId::P1,
+                to: PlayerId::P2,
+                zone: ZoneName::Resolving,
+                readable_from: None,
+            },
+            landed("p1-9", None, PlayerId::P1, Row::Units, 1),
+        ];
+        assert_eq!(
+            i9_announce_steps(&[(&countered, false), (&stolen, false)]),
+            Vec::<String>::new()
+        );
+    }
+
+    /// R64: a summon in the announce window changes the leftmost free zone step 4 reads.
+    #[test]
+    fn i9_a_summon_in_the_announce_window_skips_the_comparison() {
+        let events = [
+            announced("p1-9", PlayerId::P1, Row::Units, 0),
+            landed("p1-30", None, PlayerId::P1, Row::Units, 0),
+            landed("p1-9", None, PlayerId::P1, Row::Units, 1),
+        ];
+        assert_eq!(i9_announce_steps(&[(&events, false)]), Vec::<String>::new());
+        let locked = [
+            announced("p1-9", PlayerId::P1, Row::Units, 0),
+            GameEvent::Locked {
+                player: PlayerId::P1,
+                row: Row::Units,
+                lane: 0,
+            },
+            landed("p1-9", None, PlayerId::P1, Row::Units, 1),
+        ];
+        assert_eq!(i9_announce_steps(&[(&locked, false)]), Vec::<String>::new());
+    }
+
+    /// R360: a hand-over lands in the other seat's zone, whose lane the announce could not name.
+    #[test]
+    fn i9_a_hand_over_to_the_opponent_is_lawful() {
+        let events = [
+            announced("p1-9", PlayerId::P1, Row::Units, 0),
+            landed("p1-9", None, PlayerId::P2, Row::Units, 3),
+        ];
+        assert_eq!(i9_announce_steps(&[(&events, false)]), Vec::<String>::new());
+    }
+
+    /// An announce a prompt pauses stays open for the step that answers it; one that settles is dropped.
+    #[test]
+    fn i9_an_announce_carries_across_a_prompt() {
+        let first = [announced("p1-9", PlayerId::P1, Row::Units, 0)];
+        let second = [landed("p1-9", None, PlayerId::P1, Row::Units, 1)];
+        assert_eq!(i9_announce_steps(&[(&first, true), (&second, false)]).len(), 1);
+        assert_eq!(
+            i9_announce_steps(&[(&first, false), (&second, false)]),
+            Vec::<String>::new()
+        );
     }
 
     /// I18: a Duos seat sees part of its duel's forecast, so no duel monitor judges by it; a 1v1 one does.

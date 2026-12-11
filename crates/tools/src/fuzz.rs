@@ -17,7 +17,8 @@
 //! (stage "invariant"). Only the costly I6 (§10.8), I8 (§4.1, §4.2, §6.3, §10.2, §10.5) and I14 (§10.2)
 //! are sampled, by their strides (I14 also at setup); I13 and I15 ride I6's. The ones this file's reports
 //! name:
-//! - I9: wire against state, each 1v1 hero's health against a tally of the events that move it (§10.3).
+//! - I9: wire against state, each 1v1 hero's health against a tally of the events that move it (§10.3), and
+//!   a `cardAnnounced` zone against the zone its `summoned` names (§10.5 steps 3 and 4, R227).
 //! - I11: no Unit token outside play (R11). I12: switches and declared attacks shadowed (R49, R636).
 //! - I13: a hand or graveyard card with no listed play has a `playReason` (§10.8, R979000, R2975000).
 //!   I15: an Activate ability a view shows is `usable` exactly when listed (§10.8, R384, R3061000).
