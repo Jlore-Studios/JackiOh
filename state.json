@@ -25168,6 +25168,13 @@
     "6601": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T19:45:43Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "client-only move of one hook plus one picker guard in apps/web, so none of the hard lines (engine, AI, cross-crate, migration, ~40 files) holds"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
