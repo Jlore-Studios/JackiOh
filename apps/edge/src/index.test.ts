@@ -1200,7 +1200,7 @@ describe("#6003 R6003000 a path the server does not route starts no container", 
       expect(answer.headers.get("X-Content-Type-Options"), url).toBe("nosniff");
       expect(answer.headers.get("Strict-Transport-Security"), url).toBe("max-age=31536000; includeSubDomains");
     }
-    // A preflight shape on a probe path is still a probe: the scanner rule outranks the preflight one.
+    // A probe path stays a probe with the header.
     const probe = await worker.fetch(
       new Request("https://jackioh.com/api/.env", {
         method: "OPTIONS",

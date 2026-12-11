@@ -16,11 +16,7 @@ export function isServerPath(pathname: string): boolean {
 /** #6003, R6003000: a scanner's probe for a dotfile or a script, refused even under a `:name` segment. */
 export const PROBE_PATH = /\/\.|\.(?:php|env|git|sql)$/iu;
 
-/**
- * R6416000: a path segment decoded as the server decodes it (`decode_segment` in
- * crates/server/src/api/http.rs): percent-decoded, kept as it came when it is not valid
- * percent-encoding, so only a decoded NUL fails the match.
- */
+/** R6416000: `decode_segment` as the server reads it: raw on bad encoding. */
 function decodeName(raw: string): string {
   try {
     return decodeURIComponent(raw);
@@ -29,12 +25,7 @@ function decodeName(raw: string): string {
   }
 }
 
-/**
- * R6003000, R6416000: `match_path`'s rule (crates/server/src/api/http.rs): equal segments, a `:name`
- * any one non-empty segment, decoded as the server decodes it (`decode_segment` there): percent-decoded,
- * kept as it came when it is not valid percent-encoding, and taking no route when it decodes to a NUL
- * (R5160000).
- */
+/** R6003000, R6416000: `match_path` (http.rs): equal segments, `:name` any non-empty one, NUL-decoded none (R5160000). */
 export function matchesRoute(pattern: string, pathname: string): boolean {
   const want = pattern.split("/");
   const got = pathname.split("/");
@@ -48,11 +39,7 @@ export function matchesRoute(pattern: string, pathname: string): boolean {
   });
 }
 
-/**
- * R6003000, R6416000: whether a server route takes the request (its method, or `OPTIONS` as a CORS
- * preflight, which the server answers before its routes only when it carries
- * `Access-Control-Request-Method`), never a `PROBE_PATH`.
- */
+/** R6003000, R6416000: a route takes its method, or `OPTIONS` with `Access-Control-Request-Method`, never `PROBE_PATH`. */
 export function isRoutedRequest(method: string, pathname: string, preflight: boolean): boolean {
   if (PROBE_PATH.test(pathname)) return false;
   return SERVER_ROUTE_TABLE.some(

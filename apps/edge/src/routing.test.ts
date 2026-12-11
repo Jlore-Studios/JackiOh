@@ -90,8 +90,7 @@ describe("R6003000 only a path the server routes is handed on", () => {
   it("R6416000 a :name segment decoding to a NUL takes no route, as the server's router refuses it", () => {
     expect(matchesRoute("/api/catalog/:version", "/api/catalog/%00")).toBe(false);
     expect(matchesRoute("/api/stats/cards/:id", "/api/stats/cards/%00")).toBe(false);
-    // `%2500` decodes once to `%00`, which holds no NUL, and a malformed segment stays as it came:
-    // both still match, as on the server.
+    // `%2500` holds no NUL; malformed stays raw, as on the server.
     expect(matchesRoute("/api/catalog/:version", "/api/catalog/%2500")).toBe(true);
     expect(matchesRoute("/api/catalog/:version", "/api/catalog/%E0")).toBe(true);
     expect(matchesRoute("/api/catalog/:version", "/api/catalog/%ZZ")).toBe(true);
