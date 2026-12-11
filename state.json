@@ -20455,7 +20455,7 @@
       }
     },
     "6522": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-11T10:57:05Z",
@@ -20491,25 +20491,24 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"sed -n 1,80p crates/engine/src/testkit/invariants.rs && grep -n \\\"CardAnnounced\\\\|fn announced_state\\\\|open_attack\\\\|I18\\\" crates/engine/src/testkit/invariants.rs | head -60\"}\n- Bash: {\"command\": \"cd crates/engine/src; sed -n 4400,4470p testkit/invariants.rs; sed -n 5285,5352p testkit/invariants.rs; sed -n 775,802p wire/events.rs; sed -n 395,415p wire/events.rs; grep -n \\\"pending_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6522; grep -n \\\"attack_open\\\" crates/engine/src/testkit/invariants.rs | head; grep -n \\\"^ [A-Z][A-Za-z]* *[{,]\\\" crates/engine/src/wire/events.rs | h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6522; grep -n \\\"fn i9\\\\|fn i18\\\\|fn after_events\\\\|fn monitor_after\\\\|fn fresh_monitor\\\" crates/engine/src/testkit/invariants.rs | head -20; sed -n 1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6522; sed -n 5647,5720p crates/engine/src/testkit/invariants.rs; grep -n \\\"^ fn \\\\|^ #\\\\[test\\\\]\\\" crates/engine/src/testkit/invariants.rs | sed -n '\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6522/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Rating basis.** The change is the fuzz monitor (`crates/engine/src/testkit/`), not the rules or re\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"The change is confined to the fuzz monitor in crates/engine/src/testkit/invariants.rs, its tests and a doc line in crates/tools/src/fuzz.rs. It touches no engine rules (rule 1), the AI, several crates, a migration, or about 40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-4",
-      "owner_since": "2026-12-11T10:42:23Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-11T13:46:04Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-11T10:57:08Z",
       "planned_by": "`claude-4` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-4",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-4",
+      "provider": "claude-7",
       "queued_at": "2026-12-11T10:29:41Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48766203859",
+      "run_id": "pending:a03a6ad5-1796996697",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T10:42:23Z",
+      "started_at": "2026-12-11T13:46:04Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -21973,9 +21972,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T13:44:42Z",
+    "at": "2026-12-11T13:46:04Z",
     "url": "",
-    "what": "build #6516 on claude-6"
+    "what": "build #6522 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-11T13:01:22Z",
