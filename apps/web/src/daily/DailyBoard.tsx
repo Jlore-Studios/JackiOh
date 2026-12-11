@@ -16,7 +16,8 @@
 //
 // The clock pill (`DailyClockPill.tsx`) says who holds the move and how long it has left. Once the move has
 // passed on and another game waits on the player (`nextGame`), Next game opens it. The board reads again
-// when the social read says the games waiting on the player changed (the opponent moved), and every
+// when the social read says the games waiting on the player changed (the opponent moved, or the count
+// dropped while the move is the player's, which ends the game: R6544000), and every
 // `DAILY_REREAD_MS` while the tab shows and when it shows again, which shows an end the count does not
 // (R3840000). Once the game is over, Rematch sends its opponent a new daily challenge at the same mode and time per move (§9.13).
 // An opponent whose account was deleted after the game reads "a deleted account" and gets no Rematch (R4621000).
@@ -190,12 +191,20 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
     return registerTitleOverride(title);
   }, [yourMove, matchId, locale]);
 
-  // The games waiting on the player changed: the opponent may have moved here.
+  // The games waiting on the player changed: the opponent may have moved here (shown at once while
+  // the move is not the player's), or the game may have ended while the move is the player's, which lowers
+  // the count the server's read carries (R6544000). A rise while the move is the player's cannot be this
+  // game, so only a drop reads it again — and never while one of the board's own actions is in flight,
+  // which answers with the game as it stands.
   const waitingSeen = useRef(dailyWaiting);
   useEffect(() => {
     if (waitingSeen.current === dailyWaiting) return;
+    const fell = dailyWaiting < waitingSeen.current;
     waitingSeen.current = dailyWaiting;
-    if (current.current !== null && !current.current.hasMove) reread();
+    const shown = current.current;
+    if (shown === null) return;
+    if (!shown.hasMove) reread();
+    else if (fell && !sending.current) reread();
   }, [dailyWaiting, reread]);
 
   // R3840000: a game can end on the opponent's move, or while the move is the player's, with the count of games waiting on the player unchanged,
