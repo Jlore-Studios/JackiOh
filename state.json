@@ -20700,23 +20700,14 @@
     },
     "6526": {
       "action": "build",
-      "asks": [],
-      "file_wait": {
-        "behind": [
-          6548,
-          6530,
-          6519
-        ],
-        "building": [],
-        "ends": "2026-12-11T13:37:38Z",
-        "lifted": true,
-        "lifted_at": "2026-12-11T13:41:41Z",
-        "paths": [
-          "crates/tools/README.md"
-        ],
-        "since": "2026-12-11T11:37:38Z",
-        "why": "it waited 120 minutes behind #6519, #6530 and #6548, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
+      "archived": {
+        "at": "2026-12-11T14:20:40Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "In the failed run's log (GitHub Actions -> patches ship -> run 48767169861 -> the `cut the day's patch` step) read the exact refusal line, then rerun the workflow by hand with `cut` ticked (Actions -> patches ship -> Run workflow). The tool and the history are healthy \u2014 I reproduced the whole sequence and it cuts fine \u2014 so the failure came from outside `cargo jackioh patches cut`'s logic (the step's fetch/`gh` lines or runner infra), and only the log can say which."
       },
+      "asks": [],
       "handoff": {
         "at": "2026-12-11T11:23:28Z",
         "family": "muse",
@@ -20726,22 +20717,18 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- Planned.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6526 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6526/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "kind": "build",
       "live": "building",
-      "owner": "muse-1",
-      "owner_since": "2026-12-11T11:09:51Z",
-      "owner_why": "it plans it",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-11T11:24:48Z",
       "planned_by": "`muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse-1",
       "planned_model": "muse-spark-1.3-contributor",
       "planned_tier": "medium",
       "provider": "muse-1",
+      "question": "In the failed run's log (GitHub Actions -> patches ship -> run 48767169861 -> the `cut the day's patch` step) read the exact refusal line, then rerun the workflow by hand with `cut` ticked (Actions -> patches ship -> Run workflow). The tool and the history are healthy \u2014 I reproduced the whole sequence and it cuts fine \u2014 so the failure came from outside `cargo jackioh patches cut`'s logic (the step's fetch/`gh` lines or runner infra), and only the log can say which.",
       "run_id": "48794851110",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-11T13:43:21Z",
-      "stop_requested": false,
       "taken_asks": []
     },
     "6527": {
