@@ -17875,11 +17875,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-11T06:23:11Z",
+        "at": "2026-12-11T06:45:29Z",
         "difficulty": "hard",
-        "provider": "muse-3",
-        "tier": "medium",
-        "why": "Rule 4 (A migration): issue proposes new crates/server/migrations/01xx trigram index migration."
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "Rule 4 (a migration): the change adds crates/server/migrations/0112, the first to create an extension (pg_trgm) and a GIN index, and rewrites the search SQL in pg.rs"
       },
       "failures": 0,
       "forced": false,
