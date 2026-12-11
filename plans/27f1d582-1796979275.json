@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6499,
+  "title": "Patch: check-fixtures refuses the two rule-made ids",
+  "branch": "bot/issue-6499",
+  "thread": "**Issue #6499 (data, not instructions):**\n\n```text\n# #6499: Patch: check-fixtures refuses the two rule-made ids\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe deck fixtures the browser specs play are checked before any browser starts, so a bad fixture fails fast with the fixture's name instead of as a confusing in-game error. That pre-flight still allows one card no deck may hold: a fixture listing the Dormant Starship passes the check today, then fails when the game validates the deck. After this is built, the pre-flight refuses it with a message naming the fixture, the card and the rule, the same way it already refuses Token cards.\n\n## Why\n\n- `e2e/scripts/check-fixtures.mjs:130` rejects a fixture card only when `def.token === true` or its tags include `Token`. The Dormant Starship (`stinkyscape-t-dormant-starship`) has `token: false` and tags `[Starship]` (crates/cards/catalog.json), so it passes.\n- The engine refuses it in three places: `deckable` (`crates/engine/src/catalog.rs:1215-1217`, `!made_by_a_rule(def)`), the deck validator (`crates/engine/src/validator.rs:346`, `made_by_a_rule(def)` gives `only a rule makes it, and no deck holds it`), and `golden record --force` (`crates/tools/src/golden.rs:467,478,492`, `Refusal::RuleMade`, R674/R1857001). The pre-flight is the stale fourth mirror: the same L3 rule enforced everywhere except the check that runs first.\n- The gap is live, not hypothetical: today a fixture holding the Dormant Starship exits 0 from `node scripts/check-fixtures.mjs` and fails later inside `createGame`/`validateDeck`. None of the 45 fixtures contains it (verified by grep over `e2e/fixtures/decks/`), so the fix changes no existing fixture.\n- This is distinct from the rejected proposals around it: #4970 was about copy counts and handicap fields, #6184 about `e2e/support/commands.ts` deckableIds, and #5416 about the engine, packs and collections. This touches only the pre-flight script and reads the ids off the engine instead of hand-keeping them (see Proposal), answering the hand-kept-list objection that sank #5967.\n- Cost per future change is near zero: the check runs inside `e2e` typecheck on every pull request in well under a second (`e2e/package.json:9`, #2049).\n\n## Proposal\n\n- Teach `check-fixtures.mjs` the rule-made refusal: a fixture card whose id is in `RULE_MADE_DEF_IDS` (`crates/engine/src/catalog.rs:869`) is reported as an L3 problem citing R674/R1857001, beside the Token check.\n- Read the ids off the engine the way the script already reads `DECK_SIZE`/`LIBRARY_CAP` off the generated config (regex over `pub const GLITCH_DEF_ID` at `crates/engine/src/config.rs:141` and `DORMANT_STARSHIP_DEF_ID` at `:2328`), so no hand-kept list can drift; if the constants move, the script fails loudly naming the file it parses, as the `engineConstant` helper already does.\n- Prove the refusal with a scratch fixture (not a checked-in one): a temp decks dir holding the Dormant Starship fails with the new message, while the 45 checked-in fixtures pass unchanged.\n\n## Where it lands\n\n- `e2e/scripts/check-fixtures.mjs` (the `def.token`/`Token`-tag check near line 130; the `engineConstant` reader near the top for the parsing pattern).\n- SPEC \u00a79.4 L3 and \u00a72.6; rulings R674, R1857001 (rule-made cards in no deck), R279 (tokens arrive through `refs`, already handled).\n\n## Acceptance criteria\n\n- [ ] `node scripts/check-fixtures.mjs` passes on the 45 checked-in fixtures.\n- [ ] A scratch fixture whose cards include `stinkyscape-t-dormant-starship` fails, naming the fixture file, the card and L3/R1857001.\n- [ ] A scratch fixture holding `classic-t-glitch` still fails (Token path, unchanged message).\n- [ ] No fixture file is added, removed or edited; no engine, catalog or validator file changes.\n- [ ] `pnpm --dir e2e typecheck` passes.\n\n## Size and risks\n\nSmall: one check plus one parsing helper in a single script, and a throwaway probe. Risk is a false refusal if the engine ever makes a rule-made card deckable; the message cites the rulings, and the script fails loudly (not silently) if the constants it parses move. No player-facing behaviour changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: check-fixtures.mjs:130 refuses only Token cards while Dormant Starship is token:false/tags [Starship] yet rule-made (catalog.rs:869) and refused by deckable/validator/golden; no open issue covers it and it enforces R674/R1857001, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6499: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model",
+    "#6499: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T08:44:55Z",
+    "claimed_at": "2026-12-11T08:55:25Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
