@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6523,
+  "title": "Patch: the mutation run's area listing fails on a left-out pattern that matches no mutant",
+  "branch": "bot/issue-6523",
+  "thread": "**Issue #6523 (data, not instructions):**\n\n```text\n# #6523: Patch: the mutation run's area listing fails on a left-out pattern that matches no mutant\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe weekly mutation run leaves some changes out on purpose, each one listed in a settings file with its reason. When code moves, an entry can quietly stop matching anything. The run then reports survivors someone has to investigate again, or the entry just sits there as dead weight. This week four entries had to be fixed by hand, and two of them matched nothing at all. After this change, the weekly run's area listing names every left-out entry that matches nothing and fails. So does any pull request that edits the list. Stale entries are caught the week they go stale.\n\n## Why\n\n- `.cargo/mutants.toml` holds 64 `exclude_re` patterns. 11 are pinned to a column of a line, and that column moves whenever the line is edited.\n- #6432 (23361f42f, 2026-12-11) fixed four by hand:\n  - the affliction ticks' entry still named only `tick_at_turn_start`, after its `> 0` checks were also in `tick_burn_at_turn_end` and `carrying`;\n  - `stand_in` also matched scorer.rs's `stand_in`, which it was never meant to leave out;\n  - Midlane Menace's `delete - in cry` and Snom Bunny's column-34 entry matched nothing.\n  No check found them, and none landed with the fix (CLAUDE.md rule 15).\n- `scripts/mutants.sh` already checks this file: `config_check` (:192) refuses a field-deletion pattern. `list_areas` (:450) already runs `cargo mutants --list --no-config` for every Rust area, but keeps only the line count.\n- mutants.yml's `the areas` job runs `sh scripts/mutants.sh areas` weekly. It also runs on every pull request that touches `.cargo/mutants.toml` or `scripts/mutants.sh` (`.github/workflows/mutants.yml:57-64`, :136-160), and no other job needs it. So the check reaches both places with no workflow edit, and stays off per-PR CI, where `mutants.sh` is kept on purpose (#6157).\n\n## Proposal\n\n- Add `sh scripts/mutants.sh stale <list>`. It reads the `exclude_re` patterns, skipping comments as `config_check` does, and prints each pattern that matches no line of `<list>`, with the first comment line above it. It exits 1 when it prints any. It matches with an engine that reads the patterns as cargo-mutants' Rust regex does; `grep -P` accepts every pattern the file holds today.\n- In `list_areas`, write each Rust area's `--no-config` list, which it already makes, to a scratch file instead of only counting it. After the table, run `stale` over their union. `areas` then prints a section of the patterns that match nothing, and fails when that section is not empty. No new `cargo mutants` call.\n- Fix or remove, each with its reason, any entry the first run finds stale.\n\n## Where it lands\n\n`scripts/mutants.sh`: `config_check`, `list_areas`, the usage header and the dispatch at :613. `.cargo/mutants.toml` only for entries found stale.\n\n## Acceptance criteria\n\n- [ ] `stale` on a hand-written list that matches every pattern but one prints that pattern and exits 1. With every pattern matched it prints nothing and exits 0. A commented-out pattern is never read.\n- [ ] `areas` makes the same two `cargo mutants --list` calls per Rust area as before, prints the section after its table, and exits 1 only when a pattern matches no listed mutant.\n- [ ] The pull request's own mutants.yml `the areas` job is green.\n- [ ] Nothing under `.github/` changes, and no `ci.yml` job runs `mutants.sh`.\n\n## Size and risks\n\nSmall: about 40 lines of sh. Risk: Rust regex and PCRE disagree on some rare syntax, but no pattern in the file uses any today. A red `the areas` on the weekly run blocks no shard: the `rust` and `web` jobs need only `plan`.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: #6432 (23361f42f) removed two exclude_re entries by hand that matched nothing. list_areas (mutants.sh:450) already runs the --no-config list but only counts it. Plan: a red stale run is a third red cause the mutants.yml:27 header (#6034) omits, so flag it for a person, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6523: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T10:29:51Z",
+    "claimed_at": "2026-12-11T10:43:47Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
