@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6561,
+  "title": "Patch: the dev dashboard's Statistics tab shows the selected range's rows, not the previous range's, while it loads or after a failed read",
+  "branch": "bot/issue-6561",
+  "thread": "**Issue #6561 (data, not instructions):**\n\n```text\n# #6561: Patch: the dev dashboard's Statistics tab shows the selected range's rows, not the previous range's, while it loads or after a failed read\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOn the dev dashboard's Statistics tab the maintainer picks how many days to show. After clicking a new range, its button shows as selected at once. The tables and charts below keep showing the old range's days until the new answer arrives. If that request fails, the old days stay for good under the new button, next to the error, so 7 days of figures can pass for 90.\n\nAfter this patch the tab shows the loading mark while the new range is out, and only the error if that read fails. The Leaderboard and Traffic tabs already behave this way when switching.\n\n## Why\n- `apps/admin/src/Stats.tsx:184-188` reads through `useRead` and shows `read.value?.rows` whatever range they were read for.\n- `useRead` keeps the last answer while the next one is out, and also after a failure (`apps/admin/src/section.ts:13-27`, `value: previous.value`).\n- The answer does not carry its range (`StatsDailyResponse = { rows: DailyRow[] }`, `apps/admin/src/types.ts:166`), so nothing later can tell which range it is.\n- The other two tabs with a switch guard against exactly this:\n  - `Leaderboard.tsx:44`: `read.value.ladder === ladder ? read.value : null`, with the comment that the last answer is another ladder's until this one's arrives.\n  - `Traffic.tsx:33`: `answer.days !== days` gives null.\n- `Stats.test.tsx:61-68` answers every range with the same empty rows, so no test can see which range's rows are shown.\n\n## Proposal\n- The tab's loader returns `{ days, answer }`, keeping the range it asked for. There is no server or wire change.\n- The tab shows rows only when that `days` is the selected one.\n- Otherwise it shows the loading mark, or only the error when the selected range's read failed.\n- The Rebuild form and the refresh on `revision` work as now. The shared `useRead` is untouched.\n\n## Where it lands\n`apps/admin/src/Stats.tsx`, `apps/admin/src/Stats.test.tsx`. #6545 (digit grouping on this tab, now building) changes how figures are written in the same file, not how they are read; whichever lands second rebases.\n\n## Acceptance criteria\n- [ ] With 7 days shown, pressing 30 days while the 30-day read is held shows no `statsRow` and shows the loading mark.\n- [ ] When the 30-day read fails, the error shows and no 7-day row does.\n- [ ] When the 30-day read answers, its rows show.\n- [ ] Pressing 7 days again shows 7-day rows only once their answer arrives.\n- [ ] Existing `Stats.test.tsx` and `Dashboard.test.tsx` cases pass, and `pnpm exec eslint apps/admin` is clean.\n\n## Size and risks\nSmall: about 10 lines and two tests, inside one tab. Only the maintainer sees it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: Stats.tsx:184-188 shows read.value?.rows whatever range they were read for, useRead keeps the previous value on failure (section.ts:22-24), and Leaderboard.tsx:44 and Traffic.tsx:34 already guard this; #6545 only changes how figures are written, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6561: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T15:36:57Z",
+    "claimed_at": "2026-12-11T15:46:07Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
