@@ -15452,7 +15452,11 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-8",
+      "merge_owner_gave_up": {
+        "at": "2026-12-11T13:55:24Z",
+        "provider": "claude-8",
+        "sha": "3ee4d62391842e26b0cc8510b0d0f140e7502995"
+      },
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
