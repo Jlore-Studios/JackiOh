@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6646,
+  "title": "Patch: the pool probe rotates the Marketplace's catalog-order pools",
+  "branch": "bot/issue-6646",
+  "thread": "**Issue #6646 (data, not instructions):**\n\n```text\n# #6646: Patch: the pool probe rotates the Marketplace's catalog-order pools\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe pool probe pretends one more card joined every random pool, so a test that leans on where a roll lands fails before the set that would break it. Today the Marketplace's card pools sit outside that pretend rotation, so a test pinning exact shop offers would pass for months and break only on release day. After this, those pools rotate too, and any such test is converted up front like the rest.\n\n## Why\n`crates/engine/src/testkit/pool_probe.rs:8-9` documents the gap itself: out of reach are one-card pools, `roll_weighted`'s tables and the Marketplace's `pool_ids`. `pool_ids` (`crates/engine/src/marketplace.rs:127`) builds the `Set`, `SetKeyword` and `Tagged` pools by walking the catalog in order, so each new card in those sets moves every later offer `roll_offers` draws (`marketplace.rs:186`). Tests already roll offers on fixed seeds (`crates/engine/tests/rules/marketplace.rs:220`, `crates/cards/tests/cross/marketplace_table.rs:174`), and the probe's whole job (R380) is to catch order-leaning tests before the card lands, which it cannot do for these pools.\n\n## Proposal\nUnder the `pool-probe` feature, rotate the collected ids in `pool_ids` by `pool_shift()` for the three catalog-order variants only (`Set`, `SetKeyword`, `Tagged`); leave `Ids`/`OpenIds` alone (hand-written lists, no card join moves them) and leave `roll_weighted`'s tables alone (`GRAPE_ODDS` is fixed at five grapes per R382 and `ICE_MINER_ODDS` is a fixed resource table, so rotation would simulate nothing real). Update the header's out-of-reach list, then run the five probe suites and convert any test that fails the way the header says.\n\n## Where it lands\n`crates/engine/src/marketplace.rs` (`pool_ids`), `crates/engine/src/testkit/pool_probe.rs` (header), `crates/tools/tests/pool_probe.rs` (docs); SPEC \u00a714 (Marketplace) unchanged.\n\n## Acceptance criteria\n- [ ] With `--features jackioh-engine/pool-probe`, a scratch test asserting exact first-offer ids fails, and passes with the rotation scoped out via `with_pool_shift(0, \u2026)`.\n- [ ] `every_cards/ai/server/tools/shared_test_passes_with_every_random_pool_rotated` pass with no conversion, or each conversion follows the header's recipe.\n- [ ] The header no longer lists the Marketplace's `pool_ids` as out of reach, and still lists one-card pools and `roll_weighted`'s tables with the reason.\n\n## Size and risks\nSmall. Runtime cost is zero outside the probe: the rotation sits behind the existing feature gate, so normal and per-PR builds are byte-identical. Risk is a converted test that pinned offers exactly; the header already prescribes the conversion.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: pool_probe.rs:8-9 lists Marketplace pool_ids as out of reach while marketplace.rs:127-167 builds Set/SetKeyword/Tagged pools in catalog order, so a new card moves later offers; the rotation is zero-cost behind the existing feature, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6646: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T23:56:14Z",
+    "claimed_at": "2026-12-11T23:57:53Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6646 needs a plan",
+    "#6647 needs a plan",
+    "#6648 needs a plan",
+    "#6649 needs a plan",
+    "#6644: not built yet, waits behind #6359, which edits the same files (`apps/admin/README.md`), until 19:57 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
