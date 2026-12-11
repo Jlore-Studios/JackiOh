@@ -19624,6 +19624,13 @@
     "6496": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T09:06:26Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Not hard by any line: it touches crates/ai/src but changes only sweep telemetry counting, not the AI's decisions or search, and the two-crate edit shares one stats shape and one table helper rather than a cross-crate design."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
