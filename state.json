@@ -18217,8 +18217,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-1",
-      "owner_since": "2026-12-11T08:52:16Z",
-      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
+      "owner_since": "2026-12-11T15:12:47Z",
+      "owner_why": "its turn came (it conflicts with `main` now), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-11T06:44:48Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
@@ -20929,12 +20929,12 @@
       "forced": false,
       "interruptions": 0,
       "issue": 6467,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "claude-1",
       "pending_request": false,
       "provider": "claude-1",
-      "queued_at": "2026-12-11T11:03:31Z",
+      "queued_at": "2026-12-11T15:12:47Z",
       "run_id": "48790089033",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -20954,9 +20954,17 @@
         "provider": "claude-1",
         "run": "48790089033"
       },
+      "source": "conflict",
       "started_at": "2026-12-11T13:14:37Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-1",
+        "since": "2026-12-11T15:12:47Z",
+        "until": "2026-12-11T15:42:47Z",
+        "why": "it conflicts with `main` now"
+      },
       "votes": {
         "approvals": [
           "claude"
@@ -20977,21 +20985,7 @@
           "claude": "strong"
         }
       },
-      "waiting_comment": 7619006135,
-      "waiting_turn": {
-        "behind": [
-          6552,
-          6547,
-          6525,
-          6464
-        ],
-        "ends": "2026-12-11T17:11:47Z",
-        "from_run": "48790089033",
-        "head": "e13fd9cc47a37c433c190719e682a975606322c5",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-11T15:11:47Z"
-      }
+      "waiting_comment": 7619006135
     },
     "6528": {
       "action": "review",
