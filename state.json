@@ -19492,6 +19492,8 @@
       }
     },
     "6492": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T07:38:57Z",
@@ -19505,8 +19507,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; grep -n \\\"useLocale\\\\|^import\\\\|document.title\\\\|hasMove\\\" apps/web/src/daily/DailyBoard.tsx | head -80\"}\n- Bash: {\"command\": \"sed -n 335,365p apps/web/src/routes/match.tsx; sed -n 36,46p apps/web/src/routes/match.tsx; sed -n 60,90p apps/web/src/net/head.ts\"}\n- Bash: {\"command\": \"cd apps/web/src; sed -n 105,125p daily/DailyBoard.tsx; sed -n 1,36p daily/DailyBoard.tsx; grep -n \\\"matchId\\\" daily/DailyBoard.tsx | head -5; grep -n \\\"^import\\\\|^function\\\\|^const\\\\|^de\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480/apps/web/src; sed -n 40,118p daily/DailyBoard.test.tsx; sed -n 120,145p daily/DailyBoard.test.tsx; sed -n 264,282p daily/DailyBoard.test.tsx; se\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480/apps/web/src; grep -n \\\"dailyWaiting\\\\|useSocialReads\\\\|social\\\" daily/DailyBoard.test.tsx | head -20; grep -rln \\\"document.title\\\" --include=*.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480/apps/web/src; sed -n 125,170p daily/DailyBoard.tsx; grep -n \\\"dailyWaiting\\\\|Waiting\\\" together/socialPoll.ts | head -20; grep -n \\\"document.tit\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480/apps/web/src; sed -n 150,195p daily/DailyRoute.test.tsx; grep -rn \\\"dailyWaiting\\\" --include=*.test.tsx . | head -12; grep -rln \\\"render(<App\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480/apps/web/src; sed -n 86,135p daily/DailyRoute.test.tsx; sed -n 191,210p daily/DailyRoute.test.tsx; grep -n \\\"App\\\\b\\\" assault/route.test.tsx | h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480/apps/web/src; grep -n \\\"reloadSocial\\\" daily/DailyRoute.test.tsx | head -3; sed -n 1,60p assault/route.test.tsx; grep -n \\\"resetSocial\\\\|ForTest\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480/apps/web/src; grep -n \\\"document.title\\\" routes/match.test.tsx duos/DuosRoute.test.tsx routes/patch-notes.test.tsx; grep -n \\\"it(\\\\\\\"\\\" routes/m\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480/apps/web/src; python3 - <<'E'\\np='daily/DailyBoard.tsx'\\ns=open(p).read()\\ns=s.replace('import { Loading, ShellPanel } from \\\"../main.tsx\\\";','i\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480/apps/web/src; python3 - <<'E'\\np='daily/DailyBoard.test.tsx'\\ns=open(p).read()\\ns=s.replace('import { formatDateTime } from \\\"../i18n/i18n.ts\\\";\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480/apps/web/src; sed -n 22,25p net/head.ts; sed -i 's/`${t(\\\"Play\\\")} \\u00b7 JackiOh`/\\\"Play \\u00b7 JackiOh\\\"/' daily/DailyBoard.test.tsx; cd ..; p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480/apps/web; pnpm exec vitest run --project web src/daily/DailyBoard.test.tsx -t \\\"hands over\\\" --testTimeout 30000 2>&1 | grep -v \\\"^::\\\" | head -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480/apps/web/src; sed -n 95,200p together/socialPoll.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480/apps/web/src; grep -n \\\"export function\\\\|startSocial\\\\|useSocialPoll\\\" together/socialPoll.ts | head -30; grep -n \\\"SocialPoll\\\\|useSocialReads\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480/apps/web/src; grep -n \\\"meBody\\\" test/stubServer.ts; sed -n '/export function meBody/,/^}/p' test/stubServer.ts; grep -n \\\"meBody\\\" shell/MenuSh\u2026\n- said: Update tests 3 and 5.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480/apps/web/src; python3 - <<'E'\\np='daily/DailyBoard.test.tsx'\\ns=open(p).read()\\ns=s.replace('import { reloadSocial } from','import { reloadSocia\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480/apps/web; sed -i 's|^import { act, cleanup, fireEvent|import type { ReactElement } from \\\"react\\\";\\\\nimport { act, cleanup, fireEvent|' src/dail\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480/apps/web; pnpm exec vitest run --project web src/daily src/routes/match.test.tsx src/duos/DuosRoute.test.tsx src/net/head 2>&1 | grep -v \\\"^::\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480; pnpm exec eslint apps/web/src/daily apps/web/src/net/head.ts 2>&1 | tail -15; cargo jackioh spec check 2>&1 | tail -5\", \"timeout\": 900000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6480; python3 - <<'E'\\ns=open('.bot-notes.md').read()\\nopen('.bot-notes.md','w').write(\\\"## State\\\\n\\\\nBuilt per plan: effect in DailyBoard.tsx, head\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a daily game's board says Your move in the tab's title while the move is the player's, as the live board says Your turn\"} --> An open daily game's tab now reads \"Your move \u00b7 JackiOh\" while the move is the player's. It reads \"Daily game \u00b7 JackiOh\" again \u2026"
       },
       "issue": 6480,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T08:29:25Z",
         "from_run": "48738062434",
         "gates": [
           {
@@ -19614,7 +19619,11 @@
         "source": "build",
         "until": "2026-12-11T08:52:13Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-11T08:22:13Z",
+      "run_id": "pending:c2c18d23-1796977715",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16499383723,
@@ -19632,6 +19641,9 @@
         "provider": "claude-8",
         "run": "48738062434"
       },
+      "started_at": "2026-12-11T08:29:25Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -19913,9 +19925,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T08:28:22Z",
+    "at": "2026-12-11T08:29:25Z",
     "url": "",
-    "what": "review #6491 on claude-7"
+    "what": "review #6492 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-11T08:05:31Z",
