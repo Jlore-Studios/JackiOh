@@ -334,6 +334,15 @@
   }
 }
 
+/* #6541: iOS zooms into a field under 16px, and the selects (the granted keyword, the name words) take the browser's
+   own form-control size; the code box is 14px outside the phone sheet. The sheet sets its own larger code box below. */
+@media (pointer: coarse) {
+  .craft-editor select,
+  .craft-editor .craft-code-text {
+    font-size: var(--type-lg);
+  }
+}
+
 /* Phones: one column between a fixed header and footer, the card first (small, beside its
    reasons), then the canvas, then the palette; 44px targets, the same query as prompt.css. */
 @media (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
