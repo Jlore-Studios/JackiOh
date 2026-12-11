@@ -22739,6 +22739,8 @@
       }
     },
     "6636": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T22:49:17Z",
@@ -22752,8 +22754,11 @@
         "trail": "- All code changes are in place and every fast check is green (`play.test.tsx` 71/71, `i18n.test.ts` 16/16, typecheck, eslint, `cargo fmt --check`). The `cargo jackioh spec check` run is still going; I'll record its outcome and file the final report when it lands.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Play hub groups its hourly games count\"} -->\n- ## What changed\n- - [play.tsx](/home/runner/work/_temp/work/item-6628/apps/web/src/routes/play.tsx:102) \u2014 `recentGamesWords` now passes the hourly count through `formatNumber` instead of `String(games)`, so the Play hub reads \"1,000 games played in the last hour\" like the rest of the client. The singular branch (`ga\u2026\n- - [play.test.tsx](/home/runner/work/_temp/work/item-6628/apps/web/src/routes/play.test.tsx:877) \u2014 new unit case beside the R640002 readout tests: `recentGamesWords(1)` is unchanged, `recentGamesWords(1234)` equals the grouped form in the default locale (asserted via `formatNumber(1234)`), and under\u2026\n- ## How it was tested\n- - `pnpm --dir apps/web test src/routes/play.test.tsx` \u2014 71/71 pass, including the new case and all existing R640002 readout tests.\n- - `pnpm --dir apps/web test src/i18n/i18n.test.ts` \u2014 16/16 pass, scan file untouched.\n- - `pnpm --dir apps/web typecheck` and `eslint` on both touched files \u2014 clean.\n- - `cargo fmt --check` \u2014 clean. `cargo jackioh spec check` \u2014 ok (3247 rulings, 7581 proofs). No Rust was touched, so no clippy/cargo-test scope applies beyond this.\n- ## Decisions\n- - Call-site fix only, exactly as planned: no scan change (the amount-grouping scan deliberately leaves `{count}` alone), no spec or ruling change (presentation only; payload, window, and cache TTL untouched).\n- - One departure from the plan's sketch: the zh-CN literal pins the *translated* template, not the English sentence \u2014 `zh-CN.json` already translates the key, so an English literal would have failed. The alternative (English-only assertion) would have left the grouped-digits behavior unpinned under \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6628 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6628/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6628,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T23:18:44Z",
         "from_run": "48892486677",
         "gates": [
           {
@@ -22864,7 +22869,14 @@
         "source": "build",
         "until": "2026-12-11T23:46:24Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-11T23:16:24Z",
+      "run_id": "pending:c0559984-1797031083",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T23:18:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -22878,9 +22890,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T23:14:45Z",
+    "at": "2026-12-11T23:18:44Z",
     "url": "",
-    "what": "review #6635 on muse-4"
+    "what": "review #6636 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-11T23:10:41Z",
