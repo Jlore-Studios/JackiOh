@@ -23417,7 +23417,8 @@
     "6648": {
       "owner": "muse-2",
       "owner_since": "2026-12-11T23:56:01Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6649": {
       "owner": "muse-2",
@@ -48798,13 +48799,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T05:44:38Z",
-        "number": 6170,
-        "title": "Patch: the Chase Shard's card list offers only cards that do not already wear the cosmetic",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T05:45:21Z",
         "number": 6171,
         "reason": "It undoes R1675000's deliberate rule that every card a sweep did not sweep keeps its row, letting a 2-card sweep clear the 373-row watch list on tiny filler samples, so it is the maintainers' call",
@@ -50214,6 +50208,13 @@
         "at": "2026-12-11T23:56:18Z",
         "number": 6647,
         "title": "Patch: the fuzz regression replay runs under the seed watch",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T23:56:25Z",
+        "number": 6648,
+        "title": "Patch: a per-PR test holds super.yml's pool-probe legs to the probe's tests",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
