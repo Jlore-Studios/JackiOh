@@ -47838,7 +47838,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6630": {
+        "at": "2026-12-11T22:32:21Z",
+        "why": "Confirmed run_deck_cast in deck_cast.rs:56-83 casts with no room gate while the draw and discard twins gate theirs, and the only shipped user is the Spell Animosity, so gating Units to stay in the library is behavior-neutral today."
+      }
+    },
     "auto_approved": [
       "2026-12-10T22:21:40Z",
       "2026-12-10T22:21:40Z",
