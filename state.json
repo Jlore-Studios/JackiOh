@@ -23059,15 +23059,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "6565": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48820897926",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-11T16:10:24Z",
-        "until": "2026-12-11T16:40:24Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T16:10:11Z",
         "difficulty": "medium",
@@ -23086,10 +23079,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: this looks medium, since it only adds fixtures and tests and changes nothing in `crates/ai/src`. I'll read the code before I write the plan.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6565; sed -n 340,420p crates/ai/src/sweep.rs; sed -n 1060,1200p crates/ai/src/sweep.rs; ls analysis/fixtures; grep -rn \\\"R1994000\\\" --include=*.rs --\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6565; sed -n 360,420p analysis/jackioh_records/__init__.py; sed -n 480,560p analysis/jackioh_records/__init__.py; grep -n \\\"def load_sweep_pass2\\\" -A\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6565; sed -n 1200,1330p crates/ai/src/sweep.rs; grep -n \\\"pub struct SweepVerdict\\\" -B3 -A25 crates/ai/src/sweep.rs; grep -n \\\"pub struct SweepPass2\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6565; grep -rn \\\"R1994000\\\\|dev-40.report\\\" crates/tools/src/arena.rs crates/tools/tests crates/tools/README.md analysis/README.md | head -20; grep -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6565; sed -n 5000,5060p crates/tools/tests/acceptance.rs; grep -n \\\"sweep-small\\\\|ai_sweep\\\\|AI_SWEEP_FIELDS\\\\|sweep_pass2\\\\|pass2\\\" analysis/tests/t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6565; sed -n 677,720p analysis/tests/test_card_stats.py; sed -n 976,990p analysis/tests/test_card_stats.py; grep -n \\\"fn tiers_of\\\" -A22 crates/ai/sr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6565; grep -n \\\"analysis\\\" scripts/ci-scope.sh | head -20; grep -n \\\"fixtures\\\" crates/ai/tests/ai/*.rs | head -5; ls crates/ai/tests/fixtures; sed -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6565; sed -n 72,90p scripts/ci-scope.sh; sed -n 160,175p scripts/ci-scope.sh; sed -n 322,338p scripts/ci-scope.sh; sed -n 505,520p scripts/ci-scope.s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6565; cat > .bot-plan.md <<'EOF'\\n## Decisions\\n\\n- **Both sides read one committed fixture, and nothing in it is derived from `ai_sweep()` or `AI_SW\u2026\n- said: The plan is in `.bot-plan.md`. I ran no tests or checks and edited no tracked file. My reading is that the change only adds fixtures and tests, plus a `scripts/ci-scope.sh` edit. It leaves the engine rules and `crates/ai/src` alone, so it is medium. <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Adds t\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-11T16:05:00Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -23102,9 +23094,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-11T15:38:17Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48820897926",
+      "run_id": "pending:b5f43ea0-1797005654",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T16:05:00Z",
+      "started_at": "2026-12-11T16:15:20Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -23556,9 +23548,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T16:14:00Z",
+    "at": "2026-12-11T16:15:20Z",
     "url": "",
-    "what": "review #6538 on claude-4"
+    "what": "build #6565 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-11T15:57:10Z",
