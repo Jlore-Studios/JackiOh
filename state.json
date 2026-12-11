@@ -24345,6 +24345,8 @@
       }
     },
     "6587": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T17:08:38Z",
@@ -24358,8 +24360,11 @@
         "trail": "- Build still running; its result will wake me and I'll continue with the test runs then.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz's help, READMEs and testkit header point at the monitor's own list\"} -->\n- ## What changed\n- Every prose line that named a last invariant number now points at the list the checks keep themselves, and a scan stops a numbered range from coming back:\n- - [help text](/home/runner/work/_temp/work/item-6524/crates/tools/src/main.rs:61): the `fuzz` variant now reads \"Random-policy games, the invariants `testkit::invariants` lists checked at each applicable step, replay hash checked.\" No `fuzz.test.ts`, no range, no `(part 22)`.\n- - [fuzz gate doc](/home/runner/work/_temp/work/item-6524/crates/tools/src/fuzz.rs:16), [testkit header](/home/runner/work/_temp/work/item-6524/crates/engine/src/testkit/mod.rs:1), [engine README](//home/runner/work/_temp/work/item-6524/crates/engine/README.md:341): same range-free monitor phrase; s\u2026\n- - [tools README](/home/runner/work/_temp/work/item-6524/crates/tools/README.md:15): leading `I1\u2013I23` phrase and the `--duos` sub-ranges (`I1\u2013I7, I9\u2013I13, I15\u2013I17, I19\u2013I23`) both went range-free in the same row edit, so it still agrees with the help text.\n- - [SURFACE \u00a78 and \u00a712](/home/runner/work/_temp/work/item-6524/docs/v0.3.0/SURFACE.md:796): both `I1\u2013I4` phrases went range-free; the historical `fuzz.test.ts` wording stays, as do the golden-record mentions the issue did not list.\n- - [acceptance tests](/home/runner/work/_temp/work/item-6524/crates/tools/tests/acceptance.rs:5452): `names_invariant_range` matches `I1\u2013I<n>` (U+2013) and `I1-I<n>`, only when the range starts at `I1`; `the_invariant_range_scan_finds_a_stale_range_and_passes_a_true_one` covers both dash forms plus \u2026\n- ## How I tested it\n- - `cargo test -p jackioh-tools --test acceptance invariant_range`: 2 passed. `cargo test -p jackioh-tools --test acceptance`: 98 passed, 0 failed (includes `readme_the_command_table_is_the_clis` and all `ci_scope_*` tests).\n- - Negative control: temporarily appended a stale range to a tracked file, the tree scan failed naming it, then reverted; tree is back to exactly the 7 intended files.\n- - `cargo fmt --check` clean; `cargo clippy -p jackioh-tools --all-targets -- -D warnings` and the same for `jackioh-engine` clean; `cargo jackioh spec check` ok (3242 rulings).\n- - `cargo jackioh fuzz --help` prints the new line with neither `fuzz.test.ts` nor a range; a tree search for `I1\u2013I`/`I1-I` plus a number finds nothing outside `BUILD.md` and `spec/history/`.\n- ## Decisions the issue did not settle\n- - Fixtures hold no literal range: the en dash is spelled `\\u{2013}` and the hyphen case is built with `format!`, so the scan file cannot fail on itself. Rejected: exempting `acceptance.rs` from the tree scan.\n- - The scan skips files it cannot read as text (a recorded `.m4a` matches the byte pattern by chance) instead of failing on them.\n- - No `scripts/ci-scope.sh` change: the scan lists files through git, which that map's runtime-read scanner cannot see, and every scope test passes.\n- - No ruling and no engine test run: behavior is untouched (comment/prose only), so `spec check` passing unchanged is the proof; compile of the touched crates is covered by clippy.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6524 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6524/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6524,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T18:01:41Z",
         "from_run": "48832927789",
         "gates": [
           {
@@ -24477,7 +24482,14 @@
         "source": "build",
         "until": "2026-12-11T18:30:03Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-11T18:00:03Z",
+      "run_id": "pending:50fc68f6-1797012047",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T18:01:41Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -24491,9 +24503,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T17:58:13Z",
+    "at": "2026-12-11T18:01:41Z",
     "url": "",
-    "what": "suggestions (ai) on muse-2"
+    "what": "review #6587 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-11T17:52:07Z",
