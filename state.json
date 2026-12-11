@@ -17193,6 +17193,8 @@
       }
     },
     "6453": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T01:06:48Z",
@@ -17206,8 +17208,11 @@
         "trail": "- Bash: {\"command\": \"head -40 .bot-notes.md; grep -n \\\"fn to_placeholder\\\\|cfg(test)\\\\|HIDDEN_DEF_ID\\\" crates/ai/src/observe.rs | head -30\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6441/crates/ai/src/observe.rs\", \"offset\": 235, \"limit\": 90}\n- Bash: {\"command\": \"sed -n 255,420p crates/engine/src/state.rs; tail -20 crates/ai/src/observe.rs; sed -n 1,30p crates/ai/src/observe.rs\"}\n- Bash: {\"command\": \"sed -n 324,340p crates/ai/src/observe.rs; sed -n 420,520p crates/engine/src/state.rs; grep -n \\\"impl CardInstance\\\" -A30 crates/engine/src/state.rs | head -60; grep -rn \\\"CardInstance {\\\u2026\n- Bash: {\"command\": \"cd crates/ai; grep -n \\\"cfg(test)\\\" -A25 src/decide.rs | head -50; grep -n \\\"pub struct Counters\\\" -A12 ../engine/src/*.rs | head -30; grep -n \\\"struct KnownAs\\\\|struct Tuning\\\\|struct B\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6441/crates; grep -n \\\"pub struct Counters\\\" -B6 -A14 engine/src/*.rs engine/src/*/*.rs | head -40; grep -n \\\"pub struct Tuning\\\\|pub struct Enchantm\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6441/crates; grep -n \\\"scenario(json\\\" -B2 -A12 ai/src/decide.rs | head -50; grep -n \\\"pub struct Enchantment\\\" -B3 -A22 engine/src/*.rs engine/src/*\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6441/crates/engine/src; grep -rn \\\"pub struct Enchantment\\\\|pub enum RevealAt\\\\|pub enum EnchantKind\\\\|pub enum Enchant\\\" -B4 -A16 . | head -80; sed \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6441/crates; grep -n \\\"pub fn find_instance\\\\b\\\" -A12 engine/src/*.rs | head -20; grep -n \\\"pub hand\\\\|pub library\\\" engine/src/state.rs; grep -n \\\"m\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6441/crates; grep -n \\\"pub enum Keyword\\\\b\\\" -B8 -A12 engine/src/*.rs engine/src/*/*.rs | head -40; grep -n \\\"pub enum Tag\\\\b\\\" -B6 -A6 engine/src/*.\u2026\n- said: Now write the test.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6441/crates/ai && cat >> src/observe.rs <<'EOF'\\n\\n#[cfg(test)]\\nmod tests {\\n use jackioh_engine::testkit::{json, scenario};\\n use serde_json::json;\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/src/observe.rs'\\ns=open(p).read()\\ns=s.replace(\\\"use jackioh_engine::testkit::{json, scenario};\\\",\\\"use jackioh_engine::testkit::scenario;\\\")\\ns=s.replace\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md.new <<'EOF'\\n## State\\n\\n- Test `r185_to_placeholder_and_to_placeholder_json_hide_the_same_fields` added in `crates/ai/src/observe.rs` (test module at the end). First\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6441/ec7fa077-aa19-44de-bc74-be7a3f715c01/tasks/bestn7cdt.output | tail -20\", \"timeout\": 130000}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6441/ec7fa077-aa19-44de-bc74-be7a3f715c01/tasks/bestn7cdt.output tail -20. To wait for a conditi\u2026\n- Monitor: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6441/ec7fa077-aa19-44de-bc74-be7a3f715c01/tasks/bestn7cdt.output; do sleep 5; done; tail -30 /tmp\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6441/ec7fa077-aa19-44de-bc74-be7a3f715c01/tasks/bestn7cdt.output; do sleep 5; done; tail -30 /tmp\u2026\n- Bash: {\"command\": \"cp crates/ai/src/observe.rs /tmp/observe.bak\\nsed -i '0,/ card.tuning = None;/s///' crates/ai/src/observe.rs\\ncargo test -p jackioh-ai --lib r185_to_placeholder 2>&1 | grep -E \\\"^test |p\u2026\n- said: Both mutations fail the test, and the file is restored. Now fmt, clippy, the full ai tests and spec check.\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head -30; cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -8; cargo test -p jackioh-ai 2>&1 | grep -E \\\"test result|FAILED|panicked\\\" | head;\u2026\n- Bash: {\"command\": \"cargo fmt -p jackioh-ai && cargo fmt --check && echo FMT_OK; git diff --stat\"}\n- Bash: {\"command\": \"until grep -q \\\"R-ids\\\\|spec check\\\\|error\\\\|ok\\\\b\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6441/ec7fa077-aa19-44de-bc74-be7a3f715c01/tasks/bd6ydfcb9.output && ! pgrep -f \\\"c\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's two hidden-card scrubbers are held to each other\"} --> I added a test to `crates/ai/src/observe.rs` that fails when `to_placeholder` and `to_placeholder_json` hide different fields. It changes no behaviour, and no ruling or spec was needed. **W\u2026"
       },
       "issue": 6441,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T02:20:56Z",
         "from_run": "48687438947",
         "gates": [
           {
@@ -17321,7 +17326,11 @@
         "source": "build",
         "until": "2026-12-11T02:47:54Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-11T02:17:54Z",
+      "run_id": "pending:6688e155-1796955595",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16477929187,
@@ -17339,6 +17348,9 @@
         "provider": "claude-1",
         "run": "48687438947"
       },
+      "started_at": "2026-12-11T02:20:56Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -17352,9 +17364,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T02:19:41Z",
+    "at": "2026-12-11T02:20:56Z",
     "url": "",
-    "what": "review #6452 on claude-7"
+    "what": "review #6453 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-11T01:44:02Z",
