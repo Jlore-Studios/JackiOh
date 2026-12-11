@@ -24963,6 +24963,13 @@
           "claude": "strong"
         }
       }
+    },
+    "6596": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-11T18:13:33Z",
+      "issue": 6562,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
