@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6498,
+  "title": "Patch: the dungeon run's slot ladder, the Assault's upgrade stacks and its rarity buckets take their sizes from the config tables they restate",
+  "branch": "bot/issue-6498",
+  "thread": "**Issue #6498 (data, not instructions):**\n\n```text\n# #6498: Patch: the dungeon run's slot ladder, the Assault's upgrade stacks and its rarity buckets take their sizes from the config tables they restate\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThis is housekeeping in the code for the dungeon run and the Infinite Assault. In a few places the code types a table's size by hand instead of reading it from the table:\n- 6 kinds of starting-deck slot;\n- 9 kinds of Assault upgrade;\n- 5 rarities.\n\nNothing changes for players. The next person to add an upgrade or a rarity changes one table instead of hunting down copies of its size. Today a missed copy shows up only when the code runs, not when it is built.\n\n## Why\nCLAUDE.md rule 9 says every number is a named constant, and the run's config already names these sizes. These places restate them:\n- `crates/run/src/lib.rs:1395`: `RunConstants.slot_ladder: Vec<[usize; 6]>` restates `RUN_SLOT_COUNT` (`crates/run/src/config.rs:47`). The same file already writes `[usize; RUN_SLOT_COUNT]` at `:714` and `:746`.\n- `crates/run/src/assault/day.rs:59`, `:67`, `:97` and `:129` take `[i32; 9]`, and `:201` builds `[0; 9]`. All restate the nine rows of `ASSAULT_UPGRADES` (`config.rs:388`).\n- These restate the five rarities of `ASSAULT_START_SLOTS` (`config.rs:373`):\n  - `day.rs:79`, `:96` and `:128` take `[i32; 5]`;\n  - `day.rs:180-182` build `vec![Vec::new(); 5]` rarity buckets;\n  - `assault/mod.rs:150` declares `AssaultLevel.rarities: [i32; 5]`.\n\nThe copies in `day.rs` are independent of the tables, so a mismatch still builds:\n- If a tenth upgrade row lands and `day.rs` keeps its 9s, `upgrade_draw`'s filter (`day.rs:104`) indexes `stacks[9]` and panics in every day's deal.\n- A sixth rarity would likewise index past the `vec![\u2026; 5]` buckets at run time.\n\n## Proposal\n- In `config.rs`, name the rarity count once, `ASSAULT_RARITIES: usize = 5`, and type `ASSAULT_START_SLOTS` as `[i32; ASSAULT_RARITIES]`.\n- In `day.rs` and `mod.rs`, write the upgrade stacks as `[i32; ASSAULT_UPGRADES.len()]`, and the slots, buckets and `rarities` with `ASSAULT_RARITIES`.\n- Type `RunConstants.slot_ladder` as `Vec<[usize; RUN_SLOT_COUNT]>`.\n- No behaviour or wire change. ts-rs expands a const array length into the same tuple, so `apps/web/src/wire/generated/RunConstants.ts` and the Assault types come out byte-identical.\n\n## Where it lands\n- `crates/run/src/config.rs`\n- `crates/run/src/lib.rs`\n- `crates/run/src/assault/day.rs`\n- `crates/run/src/assault/mod.rs`\n- CLAUDE.md rule 9; SPEC \u00a715.3, \u00a716.2 and \u00a716.3 (no text change)\n\n## Acceptance criteria\n- [ ] No `; 9]`, `; 5]` or `; 6]` array length is left in `lib.rs`, `assault/day.rs` or `assault/mod.rs` outside the config tables' own declarations.\n- [ ] `cargo test -p jackioh-run` passes.\n- [ ] Regenerating the TypeScript types (CLAUDE.md, Commands) leaves no diff in `apps/web/src/wire/generated/`.\n- [ ] `cargo clippy -p jackioh-run --all-targets -- -D warnings` and `cargo fmt --check` pass.\n\n## Size and risks\nTiny: about 15 lines in one crate, with no behaviour change. The only thing to watch is the generated-type diff (CI's V20 step), which should be empty.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: lib.rs:1395 types slot_ladder [usize; 6] even though RUN_SLOT_COUNT exists (config.rs:47), and day.rs:59-201 and mod.rs:150 hard-code 9 and 5 instead of reading ASSAULT_UPGRADES and ASSAULT_START_SLOTS. A tenth upgrade row would panic at day.rs:104. Check the generated types come out with no diff, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6498: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T08:44:10Z",
+    "claimed_at": "2026-12-11T08:54:22Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
