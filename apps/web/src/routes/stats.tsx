@@ -132,6 +132,11 @@ const PERCENT_PLACES = 2;
  * #4180: the module's catalog (`game/currentCatalog.ts`), read in a call, never at import: the page
  * sits behind `EngineGate` (`main.tsx`), so the module is in before any of these run.
  */
+/** A drill-down row's game count, singular at 1. */
+function gamesParen(games: number): string {
+  return games === 1 ? t("({games} game)", { games }) : t("({games} games)", { games });
+}
+
 function catalog(): CardDefs {
   return currentCatalog().cards;
 }
@@ -3065,7 +3070,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                                 <span className="stats-drilldown-label">{t("Patch {patch}:", { patch: p.patch })}</span>{" "}
                                 <span>
                                   {p.winRate !== null ? `${Math.round(p.winRate * 100)}%` : t("not enough games")}{" "}
-                                  {t("({games} games)", { games: p.games })}
+                                  {gamesParen(p.games)}
                                 </span>
                               </li>
                             ))}
@@ -3085,7 +3090,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                                 <span className="stats-drilldown-label">{t("Turn {turn}:", { turn: row.turn })}</span>{" "}
                                 <span>
                                   {row.winRate !== null ? `${Math.round(row.winRate * 100)}%` : "—"}{" "}
-                                  {t("({games} games)", { games: row.games })}
+                                  {gamesParen(row.games)}
                                 </span>
                               </li>
                             ))}
@@ -3108,7 +3113,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                                 </span>{" "}
                                 <span>
                                   {c.winRate !== null ? `${Math.round(c.winRate * 100)}%` : "—"}{" "}
-                                  {t("({games} games)", { games: c.games })}
+                                  {gamesParen(c.games)}
                                 </span>
                               </li>
                             ))}
