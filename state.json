@@ -23175,13 +23175,6 @@
     "6644": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48900680638",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-11T23:55:15Z",
-        "until": "2026-12-12T00:25:15Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T23:55:05Z",
         "difficulty": "medium",
@@ -23190,6 +23183,17 @@
         "why": "A dashboard Worker comment and one test in apps/admin (2\u20133 files); no engine, AI, migration or cross-crate design change, so no line of the rule holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6359
+        ],
+        "building": [],
+        "ends": "2026-12-12T01:57:44Z",
+        "paths": [
+          "apps/admin/README.md"
+        ],
+        "since": "2026-12-11T23:57:44Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T23:48:37Z",
