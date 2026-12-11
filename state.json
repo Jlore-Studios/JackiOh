@@ -22386,6 +22386,13 @@
     "6627": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T22:30:20Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "No rule line holds: a one-file presentation branch in apps/web's LobbyScreen, one zh-CN entry and one test; no engine, AI, cross-crate, migration or ~40-file change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
