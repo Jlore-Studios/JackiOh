@@ -40822,6 +40822,10 @@
       "6439": {
         "at": "2026-12-11T00:34:46Z",
         "why": "Confirmed useNow ticks every 60s unconditionally (DailyClockPill.tsx:24-26, config.ts:6) at both sites (DailyBoard.tsx:119, DailyRoute.tsx:229); board re-reads on show (:182-185)."
+      },
+      "6440": {
+        "at": "2026-12-11T00:34:51Z",
+        "why": "Confirmed EmoteMenu force-repaints every 250ms with no hidden-tab check (emotes/ui.tsx:129, config.ts:14), the same class merged as #6392; no open issue names it."
       }
     },
     "auto_approved": [
