@@ -42574,16 +42574,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6467": {
-        "at": "2026-12-11T06:05:27Z",
-        "why": "Confirmed the gap: duos_gate_game plays at 1200-node AI_GATE_BUDGET (crates/ai/src/duos.rs:789) while the server ships 600-node DUOS_AI_BUDGET (crates/server/src/config.rs:1159, actor.rs:96)."
-      },
-      "6468": {
-        "at": "2026-12-11T06:05:31Z",
-        "why": "Confirmed write-only build label: writers file it (dev_run.rs:156, game_records.rs:315) but GAMES_COLUMNS (analysis/jackioh_records/__init__.py:63) drops it; keep to two nullable columns with no figure change."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-10T08:23:14Z",
       "2026-12-10T08:23:14Z",
@@ -42638,7 +42629,9 @@
       "2026-12-11T00:37:30Z",
       "2026-12-11T00:37:30Z",
       "2026-12-11T06:04:02Z",
-      "2026-12-11T06:04:46Z"
+      "2026-12-11T06:04:46Z",
+      "2026-12-11T06:05:33Z",
+      "2026-12-11T06:05:33Z"
     ],
     "decided": [
       {
