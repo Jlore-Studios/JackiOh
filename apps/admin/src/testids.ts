@@ -74,6 +74,16 @@ export const testids = {
   liveSockets: (kind: SocketKind) => `admin-live-sockets-${kind}`,
   liveQueue: "admin-live-queue",
 
+  // #6028 Pipeline: every branch row carries `data-branch` and `data-stale`, every super run `data-conclusion`.
+  pipeline: "admin-pipeline",
+  pipelineBranch: "admin-pipeline-branch",
+  pipelineDeployed: "admin-pipeline-deployed",
+  pipelineSuperRun: "admin-pipeline-super-run",
+  pipelineFailedJob: "admin-pipeline-failed-job",
+  pipelineAlert: "admin-pipeline-alert",
+  pipelineUnavailable: "admin-pipeline-unavailable",
+  pipelineChart: (id: "database" | "awake" | "gather") => `admin-pipeline-chart-${id}`,
+
   // Holdings and Dev tools.
   holdings: "admin-holdings",
   walletJlore: "admin-wallet-jlore",
@@ -129,6 +139,15 @@ export const testids = {
   auditApply: "admin-audit-apply",
   auditClear: "admin-audit-clear",
   auditOlder: "admin-audit-older",
+
+  // Statistics (R6026000): every row carries `data-day` and `data-final`.
+  stats: "admin-stats",
+  statsRange: (days: number) => `admin-stats-range-${String(days)}`,
+  statsGroup: (group: string) => `admin-stats-group-${group}`,
+  statsRow: "admin-stats-row",
+  statsEmpty: "admin-stats-empty",
+  statsDay: "admin-stats-day",
+  statsRebuild: "admin-stats-rebuild",
 
   // Traffic: one chart and table per hostname, under the window's buttons.
   traffic: "admin-traffic",

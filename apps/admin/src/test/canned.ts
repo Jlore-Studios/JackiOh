@@ -9,8 +9,10 @@ import type {
   LeaderboardResponse,
   LiveReport,
   NewsResponse,
+  PipelineResponse,
   QuestsResponse,
   RatingResponse,
+  StatsDailyResponse,
   TrafficReport,
   WalletResponse,
 } from "../types.ts";
@@ -174,6 +176,68 @@ export const ASLEEP: AwakeReport = {
   ],
 };
 
+const spread = (count: number, median: number | null, high: number | null) => ({ count, median, high });
+
+/** R6026000: a final day with every group, and an open day built before runs were counted. */
+export const DAILY: StatsDailyResponse = {
+  rows: [
+    {
+      day: "2026-10-31",
+      builtAt: AT,
+      final: true,
+      figures: {
+        games: {
+          total: 12,
+          ranked: 5,
+          byMode: { bo1: 6, bo3: 2, random: 3, daily: 1, other: 0 },
+          bySeats: { personVsPerson: 7, personVsAi: 4, botVsBot: 1 },
+          abandoned: 2,
+          lostOnTime: 1,
+        },
+        players: {
+          active: 9,
+          new: 3,
+          cohorts: [
+            { days: 1, created: 4, played: 2 },
+            { days: 7, created: 5, played: 1 },
+          ],
+        },
+        times: {
+          percents: { median: 50, high: 90 },
+          gameSeconds: spread(11, 420, 900),
+          gameTurns: spread(11, 14, 22),
+          queueWaitSeconds: spread(8, 12, 40),
+          turnSeconds: spread(130, 18, 61),
+        },
+        practice: { claims: 6, byOutcome: { paid: 5, expired: 1 } },
+        runs: { dungeon: { finished: 4, won: 1 }, assault: { finished: 2, won: 0 } },
+        economy: {
+          jloreGranted: 1200,
+          jloreSpent: 300,
+          jloreGrantedByReason: { game: 1000, quest: 200 },
+          packsOpened: 3,
+          cosmeticsGranted: 2,
+        },
+      },
+    },
+    {
+      day: "2026-11-01",
+      builtAt: AT,
+      final: false,
+      figures: {
+        games: {
+          total: 3,
+          ranked: 1,
+          byMode: { bo1: 3, bo3: 0, random: 0, daily: 0, other: 0 },
+          bySeats: { personVsPerson: 3, personVsAi: 0, botVsBot: 0 },
+          abandoned: 0,
+          lostOnTime: 0,
+        },
+      },
+    },
+  ],
+};
+
 /** #6025: two hostnames, two workers, one container; the 404 panel missing, so the tab says so. */
 export const TRAFFIC: TrafficReport = {
   days: 7,
@@ -216,10 +280,61 @@ export const TRAFFIC_UNCONFIGURED = {
   error: { code: "not_configured", message: "CF_ANALYTICS_TOKEN is not set on this Worker." },
 };
 
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+const RUN_URL = "https://github.com/Jlore-Studios/JackiOh/actions/runs";
+
+/** #6028: production eight days behind, a red dispatched run on staging, two alerts and a few days of figures. */
+export const PIPELINE: PipelineResponse = {
+  generatedAt: AT,
+  branches: {
+    available: true,
+    value: [
+      { branch: "main", commit: "a".repeat(40), committedAt: AT - HOUR, behind: null, hoursBehind: null },
+      { branch: "_staging", commit: "b".repeat(40), committedAt: AT - 3 * HOUR, behind: 2, hoursBehind: 2 },
+      { branch: "_production", commit: "c".repeat(40), committedAt: AT - 8 * DAY, behind: 167, hoursBehind: 192 },
+    ],
+  },
+  stagingDeploy: { available: true, value: { commit: "d".repeat(40), at: AT - 5 * HOUR } },
+  productionDeploy: { available: true, value: null },
+  mainSuperRuns: {
+    available: true,
+    value: [{ id: 3, status: "completed", conclusion: "success", sha: "a".repeat(40), createdAt: AT - 12 * HOUR, url: `${RUN_URL}/3`, failedJobs: [] }],
+  },
+  stagingSuperRuns: {
+    available: true,
+    value: [
+      {
+        id: 7,
+        status: "completed",
+        conclusion: "failure",
+        sha: "b".repeat(40),
+        createdAt: AT - 12 * HOUR,
+        url: `${RUN_URL}/7`,
+        failedJobs: [{ name: "e2e (full)", url: "https://github.com/jobs/2" }],
+      },
+    ],
+  },
+  alerts: {
+    available: true,
+    value: [{ number: 40, title: "CI: daily super run failed", url: "https://github.com/Jlore-Studios/JackiOh/issues/40", createdAt: AT - HOUR }],
+  },
+  usage: {
+    available: true,
+    value: [
+      { day: "2026-10-30", site: "production", databaseMb: 2857, awakeHours: 3.5, diskIoPercent: null, egressGb: null, usageDollars: null },
+      { day: "2026-10-30", site: "staging", databaseMb: 2544, awakeHours: 1, diskIoPercent: null, egressGb: null, usageDollars: null },
+      { day: "2026-10-31", site: "production", databaseMb: 2860, awakeHours: 4, diskIoPercent: null, egressGb: null, usageDollars: null },
+    ],
+  },
+  gather: { available: true, value: [{ day: "2026-10-31", version: "0.3.8", played: 150, filed: 140 }] },
+};
+
 export function dashboardRoutes(): Record<string, Route> {
   return {
     "GET /api/admin/me": { body: ME },
     "GET /api/admin/awake": { body: ASLEEP },
+    "GET /api/admin/pipeline": { body: PIPELINE },
     "GET /api/wallet": { body: WALLET },
     "GET /api/quests": { body: QUESTS },
     "GET /api/admin/rating": { body: RATING },
@@ -227,6 +342,7 @@ export function dashboardRoutes(): Record<string, Route> {
     "GET /api/admin/leaderboard?ladder=random": { body: RANDOM },
     "GET /api/admin/news": { body: NEWS },
     "GET /api/admin/audit": { body: AUDIT },
+    "GET /api/admin/stats/daily?days=7": { body: DAILY },
     "GET /api/admin/live": { body: BUSY },
     "GET /api/admin/traffic?days=1": { body: { ...TRAFFIC, days: 1 } },
     "GET /api/admin/traffic?days=7": { body: TRAFFIC },

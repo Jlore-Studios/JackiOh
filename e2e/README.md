@@ -64,10 +64,12 @@ Specs 46 and 47 run in the daily super run only (#4092): each took a smoke shard
 A pull request that changes a card also plays the specs whose games deal or name it (#5099):
 `--smoke` asks the release `jackioh changed-cards --json` (`JACKIOH_BIN` overrides the path;
 with no binary, as locally, or in the merge queue and on `main`, it stays `SMOKE`). It adds each
-spec that quotes a changed card's id or catalog name, then each that quotes the id of a
-`fixtures/decks/*.json` deck holding one, lightest first by `WEIGHTS`, while their weights total at
-most `SMOKE_EXTRA_BUDGET_S` (120 s) a shard. The rest is printed as left to the daily run; 46 and
-47 never join. A pull request that adds an e2e spec, or code-changes one, also plays that spec
+spec that quotes a changed card's id or catalog name — a directly-imported `support/`
+helper quoting the id counts too — then each that names the id of a
+`fixtures/decks/*.json` deck holding one, quoting it, naming it as `decks/<id>.json`, or
+importing a `support/` helper that names it, lightest first by `WEIGHTS`, while their weights
+total at most `SMOKE_EXTRA_BUDGET_S` (120 s) a shard. The rest is printed as left to the daily
+run; 46 and 47 never join. A pull request that adds an e2e spec, or code-changes one, also plays that spec
 (#5562): `changed-cards --json` carries the file names as `specs` (its text gains a `changed specs:`
 line), and `--smoke` plays them ahead of the card-reached ones, edits before names before deals,
 under the same budget. An edit that only touches comments, or one under `support/`, adds nothing;
@@ -302,16 +304,6 @@ pnpm --dir apps/web build:e2e
 pnpm --dir apps/web exec vite preview --port 5173 --strictPort
 E2E_BASE_URL=http://localhost:5173 pnpm --dir e2e exec cypress run --spec cypress/e2e/14-landing-and-sign-in.cy.ts
 ```
-
-Spec 99 (`99-online-smoke.cy.ts`) is the deployed stack, in a real Chromium with two real accounts: Cloudflare serving the bundle, Supabase issuing a token to a real password, the server's container verifying it, and Postgres behind it. Every other spec drives a local client against fixtures (A6). It is skipped unless `online` is `"true"` and is never part of the M8 gate: the daily run lists it and it reports as skipped, since CI sets none of the variables. Every value comes from the environment, nothing is committed, and `onlineReset` needs `E2E_DATABASE_URL`:
-
-```
-E2E_BASE_URL=https://jackioh.com E2E_ONLINE=true E2E_SUPABASE_URL=… E2E_SUPABASE_KEY=… \
-  E2E_SERVER_URL=… E2E_TEST_PASSWORD=… E2E_DATABASE_URL=… \
-  pnpm exec cypress run --browser chrome --spec cypress/e2e/99-online-smoke.cy.ts
-```
-
-`E2E_PLAYER1` and `E2E_PLAYER2` name the two accounts.
 
 ## The frame probe (spec 50, issue #3605)
 

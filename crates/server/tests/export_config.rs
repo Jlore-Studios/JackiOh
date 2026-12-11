@@ -175,6 +175,8 @@ fn constants() -> Vec<(&'static str, Value)> {
         ("ECONOMY_LIVE", json!(c::ECONOMY_LIVE)),
         // News (§14.13, R2875001, R2875003).
         ("NEWS_TTL_DAYS", json!(c::NEWS_TTL_DAYS)),
+        // R6026000: the Statistics tab's ranges.
+        ("ADMIN_DAILY_RANGES_DAYS", json!(c::ADMIN_DAILY_RANGES_DAYS)),
         // The dev dashboard (R3074000, R3074001, R3074003): each dev grant's cap, the hand-set rating's
         // range, and a post's caps. Going live: the starter cards a new account owns (R1310000).
         ("STARTER_CARDS", json!(c::STARTER_CARDS)),
@@ -182,7 +184,7 @@ fn constants() -> Vec<(&'static str, Value)> {
         // The tiered roll (R1339000).
         ("PACK_FLOOR_RARITY", json!(c::PACK_FLOOR_RARITY)),
         ("COSMETIC_PACK_FLOOR_RARITY", json!(c::COSMETIC_PACK_FLOOR_RARITY)),
-        // The global cosmetic roll (R1661000, R1661001). R1935000: how often `/stats`'s Daily runs tab asks.
+        // The global cosmetic roll (R1661000, R1661001).
     ]
 }
 
@@ -231,6 +233,7 @@ fn every_name_is_listed_once() {
             + 2
             + 1
             + 1
+            + 1
             - 69,
         "the 50 names the client imported from apps/server/src/config.ts, ROOM_CODE_FORMAT (R767), the \
          four USERNAME_* hints (R1432, R1435), the three WS_* heartbeat numbers (R1441), the play \
@@ -259,7 +262,8 @@ fn every_name_is_listed_once() {
          (R5817000), and #3213's \
          POST_GAME_FRAME_VERSION (R3213000), and #3694's MATCH_OVER_CLOSE_CODE (R3694000), and #3730's \
          LOBBY_START_COUNTDOWN_SECONDS (R3730002), and #3767's SEAT_TAKEN_CLOSE_CODE (R3767000), and #3619's CLIENT_ERROR_MESSAGE_MAX_CHARS and \
-         CLIENT_ERROR_STACK_MAX_CHARS, and #4669's TOTP_CODE_FORMAT (R4669000)"
+         CLIENT_ERROR_STACK_MAX_CHARS, and #4669's TOTP_CODE_FORMAT (R4669000), and #6026's \
+         ADMIN_DAILY_RANGES_DAYS (R6026000)"
     );
 }
 

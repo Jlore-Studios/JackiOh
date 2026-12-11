@@ -399,8 +399,8 @@ pub fn meaning(event: &str) -> &'static str {
     match event {
         "loop.crashed" => {
             "A background loop (the matchmaker, the series sweeper, the match reaper, the retention purge, \
-             the challenge sweeper, the co-op sweeper, the daily-games sweeper, the store's heartbeat or \
-             the bot pool) panicked. The email's `loop` field names it. It restarts by itself, but the \
+             the challenge sweeper, the co-op sweeper, the daily-games sweeper, the dashboard's daily \
+             figures, the store's heartbeat or the bot pool) panicked. The email's `loop` field names it. It restarts by itself, but the \
              panic is a bug."
         }
         "loop.returned" => "A background loop returned, which none should. It restarts by itself.",
@@ -510,6 +510,10 @@ pub fn meaning(event: &str) -> &'static str {
         "practice.sweep.failing" => failing_step!(
             "The practice settle sweep (R2422000), which settles practice claims unsettled after `PRACTICE_SETTLE_GRACE_SECONDS`, is failing.",
             "Practice claims are not paid or refused, so rewards are late."
+        ),
+        "admin.daily.failing" => failing_step!(
+            "The dashboard's daily figures (R6026000), which rebuild today's and yesterday's row of the Statistics tab, are failing.",
+            "Nothing players see: the dev dashboard's Statistics tab stops updating, and yesterday's row may stay unfinished."
         ),
         "practice.prune.failing" => failing_step!(
             "The practice seed prune (R4317001), which deletes every account's practice seeds issued over `PRACTICE_SEED_TTL_SECONDS` ago that are unclaimed or settled, is failing.",
@@ -835,7 +839,7 @@ mod tests {
         names
     }
 
-    const FAILING_STEPS: [&str; 20] = [
+    const FAILING_STEPS: [&str; 21] = [
         "matchmaker",
         "matches.reaper",
         "seats.reconcile",
@@ -856,6 +860,7 @@ mod tests {
         "duos.sweeper",
         "challenges.sweeper",
         "daily.sweeper",
+        "admin.daily",
     ];
 
     #[test]
@@ -957,6 +962,7 @@ mod tests {
             ("challenges.sweeper", "challenge sweeper"),
             ("duos.sweeper", "co-op sweeper"),
             ("daily.sweeper", "daily-games sweeper"),
+            ("admin.daily", "daily figures"),
             ("db.heartbeat", "heartbeat"),
             ("bots.pool", "bot pool"),
         ];

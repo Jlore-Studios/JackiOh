@@ -7,14 +7,17 @@ import type {
   AwakeReport,
   Bar,
   ClearPart,
+  DailyRow,
   Ladder,
   LeaderboardResponse,
   LiveReport,
   NewsPost,
   NewsResponse,
+  PipelineResponse,
   QuestView,
   QuestsResponse,
   RatingResponse,
+  StatsDailyResponse,
   TrafficDays,
   TrafficNotConfigured,
   TrafficReport,
@@ -120,6 +123,8 @@ export function adminApi(token: TokenSource) {
     me: () => call<AdminMe>("/api/admin/me"),
     // #6022: asking does not wake the server.
     awake: () => call<AwakeReport>("/api/admin/awake"),
+    // #6028: the Worker's own answer, which wakes no container and is held ten minutes.
+    pipeline: () => call<PipelineResponse>("/api/admin/pipeline"),
     // #6025: answered by this dashboard's own Worker, from Cloudflare's analytics; wakes no container.
     traffic: (days: TrafficDays) =>
       call<TrafficReport | TrafficNotConfigured>(`/api/admin/traffic?days=${String(days)}`),
@@ -143,6 +148,12 @@ export function adminApi(token: TokenSource) {
     },
     // R6023000: wakes the server, so the Live tab asks `awake` first.
     live: () => call<LiveReport>("/api/admin/live"),
+    // R6026000.
+    statsDaily: (days?: number) =>
+      call<StatsDailyResponse>(
+        days === undefined ? "/api/admin/stats/daily" : `/api/admin/stats/daily?days=${String(days)}`,
+      ),
+    rebuildDay: (day: string) => call<{ row: DailyRow }>("/api/admin/stats/daily/rebuild", "POST", { day }),
 
     // SPEC §14.10, R1300000: apps/web/src/net/api.ts's bodies exactly.
     wallet: () => call<WalletResponse>("/api/wallet"),

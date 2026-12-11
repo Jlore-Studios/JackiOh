@@ -129,6 +129,42 @@ export type LiveReport = {
   queues: LiveQueue[];
 };
 
+/** R6026000: a time figure, `null` for none. */
+export type Spread = { count: number; median: number | null; high: number | null };
+
+/** R6026000: a day's figures as stored; a group a build did not write when the row was built is absent. */
+export type DailyFigures = {
+  games?: {
+    total: number;
+    ranked: number;
+    byMode: Record<string, number>;
+    bySeats: { personVsPerson: number; personVsAi: number; botVsBot: number };
+    abandoned: number;
+    lostOnTime: number;
+  };
+  players?: { active: number; new: number; cohorts: { days: number; created: number; played: number }[] };
+  times?: {
+    percents: { median: number; high: number };
+    gameSeconds: Spread;
+    gameTurns: Spread;
+    queueWaitSeconds: Spread;
+    turnSeconds: Spread;
+  };
+  practice?: { claims: number; byOutcome: Record<string, number> };
+  runs?: Record<string, { finished: number; won: number }>;
+  economy?: {
+    jloreGranted: number;
+    jloreSpent: number;
+    jloreGrantedByReason: Record<string, number>;
+    packsOpened: number;
+    cosmeticsGranted: number;
+  };
+};
+
+export type DailyRow = { day: string; figures: DailyFigures; builtAt: number; final: boolean };
+
+export type StatsDailyResponse = { rows: DailyRow[] };
+
 /** #6025: the window `GET /api/admin/traffic` covers. */
 export type TrafficDays = 1 | 7 | 30;
 
@@ -177,3 +213,67 @@ export type TrafficReport = {
 
 /** The answer while `CF_ANALYTICS_TOKEN` is unset: 200, nothing fails. */
 export type TrafficNotConfigured = { error: { code: "not_configured"; message: string } };
+
+/** #6028: one part of `GET /api/admin/pipeline`; a part that could not be read says why, and the rest still answer. */
+export type Part<T> = { available: true; value: T } | { available: false; reason: string };
+
+/** `main`, then the branches that trail it. */
+export const PIPELINE_BRANCHES = ["main", "_staging", "_production"] as const;
+export type PipelineBranch = (typeof PIPELINE_BRANCHES)[number];
+
+/**
+ * A branch's head. `behind` is how many commits the branch before it (`main` for `_staging`, `_staging` for
+ * `_production`) holds that this one does not, and `hoursBehind` how long before that one's head the newest commit
+ * they share was made; both are null for `main` and when GitHub's comparison could not be read.
+ */
+export type BranchHead = {
+  branch: PipelineBranch;
+  commit: string;
+  committedAt: number;
+  behind: number | null;
+  hoursBehind: number | null;
+};
+
+export type SiteDeploy = { commit: string; at: number };
+
+export type FailedJob = { name: string; url: string };
+
+export type SuperRun = {
+  id: number;
+  status: string;
+  conclusion: string | null;
+  sha: string;
+  createdAt: number;
+  url: string;
+  failedJobs: FailedJob[];
+};
+
+export type PipelineAlert = { number: number; title: string; url: string; createdAt: number };
+
+/** One row of the data branch's `hosts/usage.json`: a day's figures for `production`, `staging`, `organization` or `account`. */
+export type UsageRow = {
+  day: string;
+  site: string;
+  databaseMb: number | null;
+  awakeHours: number | null;
+  diskIoPercent: number | null;
+  egressGb: number | null;
+  usageDollars: number | null;
+};
+
+export type GatherDay = { day: string; version: string; played: number; filed: number };
+
+/** `GET /api/admin/pipeline` (apps/admin/worker/pipeline.ts): answered by the Worker, which wakes no container. */
+export type PipelineResponse = {
+  generatedAt: number;
+  branches: Part<BranchHead[]>;
+  stagingDeploy: Part<SiteDeploy | null>;
+  productionDeploy: Part<SiteDeploy | null>;
+  /** The scheduled runs on `main`. */
+  mainSuperRuns: Part<SuperRun[]>;
+  /** The dispatched runs on `_staging`. */
+  stagingSuperRuns: Part<SuperRun[]>;
+  alerts: Part<PipelineAlert[]>;
+  usage: Part<UsageRow[]>;
+  gather: Part<GatherDay[]>;
+};

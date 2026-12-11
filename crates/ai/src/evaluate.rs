@@ -39,7 +39,7 @@ use jackioh_engine::{
     is_tradable, lasting_text_dormant, left_field_after, legal_actions, lost_refreshes_left,
     modifier_is_live, new_instance, outcome_for, owed_mana_of, own_cost, params_of,
     pays_credits_like_a_resource, pierces, pile_at, plague_on, playable_from_graveyard, query_cost,
-    queue_hook, reborn_body_of, reset_instance, riders_of, script_of, settle, slots_of,
+    queue_hook, reborn_body_of, reset_instance, riders_of, script_of, settle, slots_of, starship_pieces_of,
     start_slumber_on_field, stats_with_buffs, stays_sick, stolen_mana_crystals_of, subsystems,
     sync_fused_scripts, takes_move, takes_strike_back, toxic_on, tribute_cost_of, trigger_holders_with_hook,
     unit_damage_cap, unit_has, unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold,
@@ -54,7 +54,7 @@ use crate::config::{
     AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES,
     AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_TAXED_PLAYS, AI_TRADED_UNFREED,
     AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT,
-    AI_TURN_HOOK_PROBE_NODES, EvalWeights,
+    AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights,
 };
 use crate::reply::{Known, answered_activation, hidden_card_ids};
 use crate::simulate::{create_sub_counter, events_surcharge, note_sim_panic, simulate};
@@ -1628,12 +1628,21 @@ fn slumber_worth(
 
 /// R3575402: one turn start's fuse (`yard_probe`) by `prices` while the shipyard lies Dormant as a Starship.
 /// `turn_hook_price` never counts it (no hook, no granted End of turn, R5436000); it fuses while asleep, so
-/// `slumber_worth` adds it outside the share. 0 with no entry or a zero `turn_hook` weight.
+/// `slumber_worth` adds it outside the share, `yard_fuses` times, one fewer for a hooked hull, whose hook
+/// prices the next (R5868000). 0 with no entry or a zero `turn_hook` weight.
 fn yard_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
-    if w.turn_hook == 0.0 || !yard_fires(state, unit) || has_turn_hook(state, unit) {
+    if w.turn_hook == 0.0 || !yard_fires(state, unit) {
         return 0.0;
     }
-    priced_entry(state, &prices.turn_hooks, unit).map_or(0.0, |entry| entry.price)
+    let read_as_hook = if has_turn_hook(state, unit) { 1.0 } else { 0.0 };
+    let fuses = yard_fuses(unit, w) - read_as_hook;
+    priced_entry(state, &prices.turn_hooks, unit).map_or(0.0, |entry| fuses * entry.price)
+}
+
+/// R5868000: the fuses still to come before `yard_launch_pieces`, at least one.
+fn yard_fuses(unit: &CardInstance, w: &EvalWeights) -> f64 {
+    let held = starship_pieces_of(unit).len() as f64;
+    (w.yard_launch_pieces - held).max(1.0)
 }
 
 /// R3822000: the life `player`'s hero loses to its Burn and Toxic over the next `AI_AFFLICTION_TICKS` turn
@@ -3419,7 +3428,7 @@ fn spawned_turn_hook_probe(
 
 /// R3575402: whether `card` is a shipyard (`StaticFlags.starship_yard`, R3539004): a hull fusing in a random
 /// Starship Piece at each of its controller's turn starts while Dormant.
-fn is_shipyard(state: &GameState, card: &CardInstance) -> bool {
+pub(crate) fn is_shipyard(state: &GameState, card: &CardInstance) -> bool {
     flags_of(state, card).starship_yard == Some(true)
 }
 
@@ -3431,8 +3440,8 @@ fn yard_fires(state: &GameState, card: &CardInstance) -> bool {
 
 /// R3575402, R3539004: one turn start's fuse of a random Starship Piece into `owner`'s shipyard `instance_id`
 /// on sandbox `before` (R923000): `owner`'s evaluation's rise over the engine's yard step
-/// (`yard_at_turn_start`), shared among its shipyards. One node; `None`: counter refused; `Some(None)`: no
-/// firing shipyard, a panic, a prompt or the game's end.
+/// (`yard_at_turn_start`), shared among its shipyards; R5868000: the mean of `AI_YARD_PROBES` chained
+/// fuses that settle. A node each; `None`: counter refused the first; `Some(None)`: none.
 fn yard_probe(
     before: &GameState,
     owner: PlayerId,
@@ -3446,12 +3455,27 @@ fn yard_probe(
     if !yards.iter().any(|card| card.id == instance_id) {
         return Some(None);
     }
-    let Some(after) = settled_once(before, counter, |sink| yard_at_turn_start(sink, owner))? else {
-        return Some(None);
-    };
-    let gained = evaluate(&after, owner, NextSwing::Enemy, &AI_EVAL)
-        - evaluate(before, owner, NextSwing::Enemy, &AI_EVAL);
-    Some(Some(gained / yards.len() as f64))
+    let base = evaluate(before, owner, NextSwing::Enemy, &AI_EVAL);
+    let mut start = before.clone();
+    let (mut total, mut settled) = (0.0, 0_usize);
+    for probe in 0..AI_YARD_PROBES.max(1) {
+        let Some(fused) = settled_once(&start, counter, |sink| yard_at_turn_start(sink, owner)) else {
+            if probe == 0 {
+                return None;
+            }
+            break;
+        };
+        let Some(after) = fused else {
+            break;
+        };
+        total += evaluate(&after, owner, NextSwing::Enemy, &AI_EVAL) - base;
+        settled += 1;
+        if after.rng_cursor == start.rng_cursor {
+            break;
+        }
+        start.rng_cursor = after.rng_cursor;
+    }
+    Some((settled > 0).then(|| total / settled as f64 / yards.len() as f64))
 }
 
 /// R2477000, R3575402: `turn_hook_probe` plus `yard_probe` on the start- and end-of-turn price: a shipyard's
@@ -3530,7 +3554,14 @@ pub fn turn_hook_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCou
         return Vec::new();
     }
     let sandbox = sandbox_copy(world);
-    let probes = create_sub_counter(counter, AI_TURN_HOOK_PROBE_NODES);
+    let yards = candidates
+        .iter()
+        .filter(|(_, _, card, _)| is_shipyard(world, card))
+        .count();
+    let probes = create_sub_counter(
+        counter,
+        AI_TURN_HOOK_PROBE_NODES + yards * (AI_YARD_PROBES.max(1) - 1),
+    );
     let mut priced = Vec::new();
     for (key, owner, card, in_hand) in candidates {
         let probed = if in_hand {
@@ -3627,6 +3658,25 @@ fn price_uses(
     true
 }
 
+/// R5868000: `price_uses` with the seat's shipyards marked tried, left to `yard_uses_on`'s mean.
+fn price_own_uses(
+    turn: &GameState,
+    controller: PlayerId,
+    hidden: &IndexSet<String>,
+    counter: &dyn NodeCounter,
+    tried: &mut Vec<ActivationPrice>,
+    priced: &mut Vec<ActivationPrice>,
+) -> bool {
+    if AI_YARD_PROBES > 1 {
+        for unit in units_on_field_of(turn, controller) {
+            if is_shipyard(turn, unit) && !tried.iter().any(|key| key.is_for(unit)) {
+                tried.push(ActivationPrice::key(unit));
+            }
+        }
+    }
+    price_uses(turn, controller, hidden, counter, tried, priced)
+}
+
 /// R2564000, R2603000: `player`'s cards whose Activates the probes try, in order: each unit acting on its
 /// field (never a Dormant card), then each card acting face-up in its backrow, a Field Spell among them, but
 /// a Unit standing there, already a unit (R1081000).
@@ -3663,14 +3713,15 @@ type PriceTurn<P> =
 
 /// R2564000, R2603000, R2688000: the two turns `activation_prices` and `attack_hook_prices` walk on `start`:
 /// `seat` ends its turn and `price` prices the enemy's cards at its start; then, when `own` (the seat has a
-/// card to price), the enemy ends it and the seat's are priced at its next start. A turn not reached prices
-/// nothing, nor does any after it.
+/// card to price), the enemy ends it and `price_own` prices the seat's at its next start. A turn not reached
+/// prices nothing, nor does any after it.
 fn probe_turns<P>(
     start: &GameState,
     seat: PlayerId,
     own: bool,
     counter: &dyn NodeCounter,
     price: PriceTurn<P>,
+    price_own: PriceTurn<P>,
 ) -> Vec<P> {
     let hidden = hidden_card_ids(start, seat);
     let (mut tried, mut priced) = (Vec::new(), Vec::new());
@@ -3682,7 +3733,7 @@ fn probe_turns<P>(
         return priced;
     }
     if let Some(Some(own_turn)) = next_turn(&enemy_turn, enemy, counter) {
-        price(&own_turn, seat, &hidden, counter, &mut tried, &mut priced);
+        price_own(&own_turn, seat, &hidden, counter, &mut tried, &mut priced);
     }
     priced
 }
@@ -3700,16 +3751,28 @@ fn root_prices<P>(
     nodes: usize,
     price: PriceTurn<P>,
 ) -> Vec<P> {
-    if weight == 0.0 || !in_own_main(world, seat) {
+    let Some((start, own)) = root_walk(world, seat, weight, has) else {
         return Vec::new();
+    };
+    let probes = create_sub_counter(counter, nodes);
+    probe_turns(&start, seat, own, &probes, price, price)
+}
+
+/// `root_prices`' gate: its start and whether the seat has a card to price.
+fn root_walk(
+    world: &GameState,
+    seat: PlayerId,
+    weight: f64,
+    has: fn(&GameState, PlayerId) -> bool,
+) -> Option<(GameState, bool)> {
+    if weight == 0.0 || !in_own_main(world, seat) {
+        return None;
     }
     let own = has(world, seat);
     if !own && !has(world, seat.opponent()) {
-        return Vec::new();
+        return None;
     }
-    let start = held_copy(world);
-    let probes = create_sub_counter(counter, nodes);
-    probe_turns(&start, seat, own, &probes, price)
+    Some((held_copy(world), own))
 }
 
 /// R2564000, R2603000: the activation prices a decision of `seat`'s passes (`Prices`), probed on `world`
@@ -3721,15 +3784,13 @@ pub fn activation_prices(
     seat: PlayerId,
     counter: &dyn NodeCounter,
 ) -> Vec<ActivationPrice> {
-    let mut priced = root_prices(
-        world,
-        seat,
-        counter,
-        AI_EVAL.activation,
-        has_activate_card,
-        AI_ACTIVATION_PROBE_NODES,
-        price_uses,
-    );
+    let mut priced = match root_walk(world, seat, AI_EVAL.activation, has_activate_card) {
+        Some((start, own)) => {
+            let probes = create_sub_counter(counter, AI_ACTIVATION_PROBE_NODES);
+            probe_turns(&start, seat, own, &probes, price_uses, price_own_uses)
+        }
+        None => Vec::new(),
+    };
     rekeyed_activation_prices(world, seat, counter, &mut priced);
     priced
 }
@@ -3768,7 +3829,11 @@ fn rekeyed_activation_prices(
     }
     let sandbox = sandbox_copy(world);
     let hidden = hidden_card_ids(world, seat);
-    let probes = create_sub_counter(counter, AI_HAND_ACTIVATION_PROBE_NODES);
+    let yards = cards.iter().filter(|card| is_shipyard(world, card)).count();
+    let probes = create_sub_counter(
+        counter,
+        AI_HAND_ACTIVATION_PROBE_NODES + yards * (AI_YARD_PROBES.max(1) - 1) * AI_YARD_LAUNCH_PROBE_NODES,
+    );
     for card in cards {
         // A card already on the field is probed where it stands; a hand card is spawned first (R923001).
         let spawned = if card.zone.z() == ZoneName::Field {
@@ -3783,7 +3848,12 @@ fn rekeyed_activation_prices(
             continue;
         };
         // Only the spawned card is tried.
-        let Some((price, cut)) = uses_two_turns_on(&placed, seat, &unit.id, &hidden, &probes) else {
+        let probed = if is_shipyard(world, card) {
+            yard_uses_on(&placed, seat, &unit.id, &hidden, &probes)
+        } else {
+            uses_two_turns_on(&placed, seat, &unit.id, &hidden, &probes)
+        };
+        let Some((price, cut)) = probed else {
             return;
         };
         // R3575400: keyed by the card as the seat would play it, its own definition, never the one the two
@@ -3826,6 +3896,56 @@ fn uses_two_turns_on(
     let mut fresh: Vec<ActivationPrice> = Vec::new();
     let cut = !price_uses(&own_turn, seat, hidden, probes, &mut tried, &mut fresh);
     Some((fresh.into_iter().map(|entry| entry.price).reduce(f64::max), cut))
+}
+
+/// R5868000: `uses_two_turns_on` for a shipyard over `AI_YARD_PROBES` chained probes, the mean of their best
+/// prices (none counting 0); a later probe cut short is left out.
+fn yard_uses_on(
+    from: &GameState,
+    seat: PlayerId,
+    id: &str,
+    hidden: &IndexSet<String>,
+    probes: &dyn NodeCounter,
+) -> Option<(Option<f64>, bool)> {
+    let mut start = from.clone();
+    let (mut total, mut reached, mut priced) = (0.0, 0_usize, false);
+    let mean = |total: f64, reached: usize, priced: bool| priced.then(|| total / reached as f64);
+    for probe in 0..AI_YARD_PROBES.max(1) {
+        let turns = match next_turn(&start, seat, probes) {
+            None => None,
+            Some(None) => Some(None),
+            Some(Some(enemy_turn)) => next_turn(&enemy_turn, seat.opponent(), probes),
+        };
+        let own_turn = match turns {
+            None if probe == 0 => return None,
+            None => return Some((mean(total, reached, priced), true)),
+            Some(None) => break,
+            Some(Some(own_turn)) => own_turn,
+        };
+        let mut tried: Vec<ActivationPrice> = activate_sources(&own_turn, seat)
+            .into_iter()
+            .filter(|other| other.id != id)
+            .map(ActivationPrice::key)
+            .collect();
+        let mut fresh: Vec<ActivationPrice> = Vec::new();
+        let cut = !price_uses(&own_turn, seat, hidden, probes, &mut tried, &mut fresh);
+        if cut && probe > 0 {
+            return Some((mean(total, reached, priced), true));
+        }
+        reached += 1;
+        if let Some(best) = fresh.into_iter().map(|entry| entry.price).reduce(f64::max) {
+            total += best;
+            priced = true;
+        }
+        if cut {
+            return Some((mean(total, reached, priced), true));
+        }
+        if own_turn.rng_cursor == start.rng_cursor {
+            break;
+        }
+        start.rng_cursor = own_turn.rng_cursor;
+    }
+    Some((mean(total, reached, priced), false))
 }
 
 /// R4197000: the card `seat`'s own open prompt resumes on (`resume.instance_id`) when it is one of its

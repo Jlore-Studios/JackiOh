@@ -550,6 +550,54 @@ describe("e2e-smoke-selection", () => {
     expect(script.fixtureSpecs(["zz-a-long.json"], ["33-almanac.cy.ts"], world).size).toBe(1);
   });
 
+  it("#6424 a changed card of 09-deckbuilder-b reaches 09-deckbuilder.cy.ts as deals", () => {
+    const world = script.readWorld(E2E, ["core-026"]);
+    const reached = script.reachedSpecs(["core-026"], ["09-deckbuilder.cy.ts"], world);
+    expect(reached.get("09-deckbuilder.cy.ts")?.how).toBe("deals");
+    expect(reached.get("09-deckbuilder.cy.ts")?.cards).toEqual(["core-026"]);
+  });
+
+  it("#6424 a changed card of 50-busy-a reaches 50-busy-board-frames.cy.ts", () => {
+    const plain = script.reachedSpecs(["classic-014"], ["50-busy-board-frames.cy.ts"], script.readWorld(E2E, ["classic-014"]));
+    expect(plain.get("50-busy-board-frames.cy.ts")?.how).toBe("deals");
+    const anchor = script.reachedSpecs(["stinkyscape-116"], ["50-busy-board-frames.cy.ts"], script.readWorld(E2E, ["stinkyscape-116"]));
+    expect(anchor.get("50-busy-board-frames.cy.ts")?.how).toBe("names");
+  });
+
+  it("#6424 a spec reaching the deck only through a support file is reached, transitively not", () => {
+    const world: World = {
+      sources: {
+        "33-almanac.cy.ts": `import { setup } from "../../support/direct.ts";`,
+        "34-other.cy.ts": `import { setup } from "../../support/indirect.ts";`,
+        "35-third.cy.ts": `import { setup } from "../../support/other.ts";`,
+        "46-menus-fit-one-screen.cy.ts": `import { setup } from "../../support/direct.ts";`,
+      },
+      decks: { "zz-deck": ["core-077"] },
+      names: {},
+      support: {
+        "direct.ts": `export const deck = "zz-deck";`,
+        "indirect.ts": `import { deck } from "./direct.ts";`,
+        "other.ts": `export const x = 1;`,
+      },
+    };
+    const specs = ["33-almanac.cy.ts", "34-other.cy.ts", "35-third.cy.ts", "46-menus-fit-one-screen.cy.ts"];
+    const reached = script.reachedSpecs(["core-077"], specs, world);
+    expect(reached.get("33-almanac.cy.ts")?.how).toBe("deals");
+    expect(reached.has("34-other.cy.ts")).toBe(false);
+    expect(reached.has("35-third.cy.ts")).toBe(false);
+    expect(reached.has("46-menus-fit-one-screen.cy.ts")).toBe(false);
+  });
+
+  it("#6424 a spec naming decks/<key>.json is reached as deals", () => {
+    const world: World = {
+      sources: { "33-almanac.cy.ts": `cy.fixture("decks/zz-deck.json")` },
+      decks: { "zz-deck": ["core-077"] },
+      names: {},
+    };
+    const reached = script.reachedSpecs(["core-077"], ["33-almanac.cy.ts"], world);
+    expect(reached.get("33-almanac.cy.ts")?.how).toBe("deals");
+  });
+
   it("#5924 CLI with a fixtures list adds the quoting specs on every shard", () => {
     const stub = makeStub(`#!/bin/sh\necho '{"ids":[],"notes":[],"warning":null,"specs":[],"fixtures":["08-do-nothing-b.json"]}'\n`);
     const run = (k: number) =>

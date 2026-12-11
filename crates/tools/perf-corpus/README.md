@@ -58,4 +58,5 @@ corpus to the games the constants name.
 
 The deals only. A card that draws from an in-game random pool (a Discover, a random summon) draws from the live catalog, so a game
 can still play differently once that pool grows: the pinned decks keep the corpus close, not frozen. A new card joins no pinned game
-until a record is dealt again.
+until a record is dealt again, and a `perf.rs` unit test holds the corpus to the shipped sets: a set the fuzz's shipped pool deals
+from that has no card in any live record fails it, naming the set, until a range is widened and `perf --pin` run.

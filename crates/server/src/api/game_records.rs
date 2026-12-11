@@ -28,8 +28,7 @@ use crate::db::store::{
 };
 
 /// R1044000: folds every record not yet in the totals, `STATS_FOLD_BATCH_RECORDS` to a transaction. The
-/// retention loop runs it before each purge, so a purge never meets a record it may not empty (and
-/// `jackioh-server stats-fold` once after migration 0041). R1715000: a record whose detail does not read is
+/// retention loop runs it before each purge, so a purge never meets a record it may not empty. R1715000: a record whose detail does not read is
 /// set aside, alerted (`game_records.fold_poison`) once its batch has committed.
 pub async fn fold_pending(db: &Db) -> Result<FoldedRecords, StoreError> {
     let mut done = FoldedRecords::default();

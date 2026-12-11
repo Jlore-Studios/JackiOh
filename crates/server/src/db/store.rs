@@ -10,6 +10,7 @@
 //!
 //! A `Tx` is passed down, so nothing nests. Clocks and limits: `config.rs` (R79; §9.4, §9.5).
 
+use std::collections::BTreeSet;
 use std::ops::{Index, IndexMut};
 use std::sync::Arc;
 
@@ -2660,12 +2661,6 @@ impl Tx<'_> {
     pub async fn play_telemetry_outcomes(&mut self) -> StoreResult<Vec<SignalOutcomeRow>> {
         dispatch!(self, play_telemetry_outcomes())
     }
-
-    /// What `timing-backfill` folds: finished matches with a held log, no action timing yet and not both
-    /// accounts deleted, by end then id.
-    pub async fn play_telemetry_unfolded(&mut self) -> StoreResult<Vec<String>> {
-        dispatch!(self, play_telemetry_unfolded())
-    }
 }
 
 // Social (SPEC S7): friend requests, friendships, blocks, presence, challenges, chat and the spectator
@@ -2851,6 +2846,16 @@ impl Tx<'_> {
     /// Either way.
     pub async fn blocks_between(&mut self, x: &str, y: &str) -> StoreResult<bool> {
         dispatch!(self, blocks_between(x, y))
+    }
+
+    /// The `candidates` a block stands between and `blocker`, either way, in one read, spelled as given.
+    /// A non-uuid id names no one.
+    pub async fn blocks_with(
+        &mut self,
+        blocker: &str,
+        candidates: &[String],
+    ) -> StoreResult<BTreeSet<String>> {
+        dispatch!(self, blocks_with(blocker, candidates))
     }
 
     /// A block already made keeps its date.

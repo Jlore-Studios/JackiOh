@@ -15,7 +15,7 @@ use crate::candidates::{
     wall_switches_priced,
 };
 use crate::config::{AI_EVAL, AI_SEARCH};
-use crate::evaluate::{NextSwing, Prices, evaluate_priced};
+use crate::evaluate::{NextSwing, Prices, evaluate_priced, is_shipyard};
 use crate::reply::reply_score;
 use crate::simulate::{
     AnswersTried, LineStatus, added_below_printed, best_auto_answer, close_line, create_sub_counter,
@@ -47,6 +47,8 @@ struct OpenLine {
     free_steps: usize,
     /// R5858000: a step of its line played an `AI_SEARCH.clear_def_ids` card.
     cleared: bool,
+    /// R5868000: a step of its line played a shipyard.
+    yarded: bool,
 }
 
 /// R5419001: whether `action`, taken at `before`, answered the seat's own prompt of an
@@ -105,6 +107,14 @@ fn clear_played(before: &GameState, action: Option<&ActionBody>) -> bool {
     };
     find_instance(before, instance_id)
         .is_some_and(|card| AI_SEARCH.clear_def_ids.contains(&card.def_id.as_str()))
+}
+
+/// R5868000: whether `action` played a shipyard from `before`.
+fn yard_played(before: &GameState, action: Option<&ActionBody>) -> bool {
+    let Some(ActionBody::Play { instance_id, .. }) = action else {
+        return false;
+    };
+    find_instance(before, instance_id).is_some_and(|card| is_shipyard(before, card))
 }
 
 /// `b.score - a.score` as a comparator: best first; NaN ties.
@@ -188,6 +198,7 @@ pub fn beam_search(
         answers_discount: false,
         free_steps: 0,
         cleared: false,
+        yarded: false,
     }];
     let mut left_open: Vec<OpenLine> = Vec::new();
     let mut lane_variants: Vec<(GameState, Vec<ActionBody>)> = Vec::new();
@@ -285,6 +296,7 @@ pub fn beam_search(
                     line.discounted || discount_played(&line.state, actions.last(), reached, seat);
                 let answers_discount = discounted && answers_listed_prompt(&line.state, actions.last(), seat);
                 let cleared = line.cleared || clear_played(&line.state, actions.last());
+                let yarded = line.yarded || yard_played(&line.state, actions.last());
                 let mut child = OpenLine {
                     state: next,
                     actions,
@@ -293,6 +305,7 @@ pub fn beam_search(
                     answers_discount,
                     free_steps: line.free_steps,
                     cleared,
+                    yarded,
                 };
                 if child.answers_discount && child.free_steps < free_depth {
                     child.free_steps += 1;
@@ -315,6 +328,7 @@ pub fn beam_search(
                         answers_discount: false,
                         free_steps: line.free_steps,
                         cleared: line.cleared,
+                        yarded: line.yarded,
                     });
                 } else {
                     let score = static_score(&next, seat, root_turn, prices);
@@ -368,6 +382,12 @@ pub fn beam_search(
             .into_iter()
             .partition(|line| line.cleared && !line.discounted);
         next_frontier.extend(cleared.into_iter().take(clear_room));
+        // R5868000: and a shipyard's.
+        let kept_yards = next_frontier.iter().filter(|line| line.yarded).count();
+        let yard_room = (AI_SEARCH.yard_lines.max(0) as usize).saturating_sub(kept_yards);
+        let (yarded, rest): (Vec<OpenLine>, Vec<OpenLine>) =
+            rest.into_iter().partition(|line| line.yarded && !line.discounted);
+        next_frontier.extend(yarded.into_iter().take(yard_room));
         next_frontier.extend(rest.into_iter().filter(|line| line.discounted).take(room));
         let kept: IndexSet<String> = next_frontier
             .iter()

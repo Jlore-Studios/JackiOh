@@ -1,0 +1,214 @@
+//! R6026000: the dashboard's figures by day (`src/admin/daily.rs`, migration 0111; issue #6026): the
+//! pass that keeps today's and yesterday's rows, the read of the window, the rebuild and who may reach
+//! either route. Over the in-memory store; `tests/store/admin_daily.rs` holds the figures against both.
+
+use std::sync::Arc;
+
+use serde_json::{Value, json};
+
+use jackioh_server::admin::daily::{AdminDailyRow, build_pass, day_of, day_start, parse_day};
+use jackioh_server::app::{App, now_ms};
+use jackioh_server::config::{ADMIN_DAILY_DAYS_MAX, MS_PER_DAY};
+
+use crate::support::common::api;
+use crate::support::deps::{TestAppOptions, add_user, test_app_with};
+use crate::support::store::{fake_lock, from};
+
+const DEV: &str = "d0000000-0000-4000-8000-000006026000";
+const OTHER: &str = "d0000000-0000-4000-8000-000006026001";
+const HOUR_MS: i64 = MS_PER_DAY / 24;
+const READ: &str = "/api/admin/stats/daily";
+const REBUILD: &str = "/api/admin/stats/daily/rebuild";
+
+/// A lax server (no two-step code) with the dev's and the other account's tokens.
+async fn admin_app() -> (Arc<App>, String, String) {
+    let app = test_app_with(TestAppOptions {
+        skip_fixtures: true,
+        env: vec![
+            ("DEV_PROFILE_IDS".to_string(), DEV.to_string()),
+            ("DEV_STRICT".to_string(), "off".to_string()),
+        ],
+        ..TestAppOptions::default()
+    })
+    .await;
+    let mut tokens = Vec::new();
+    for (n, id) in [(1, DEV), (2, OTHER)] {
+        let user_id = format!("user-{n}");
+        fake_lock(&app).await.seed_profile(json!({
+            "id": id,
+            "userId": user_id,
+            "status": "active",
+            "username": format!("Daily{n}"),
+            "usernamePrompted": true,
+        }));
+        tokens.push(add_user(&app, &user_id, &format!("{user_id}@example.test"), true));
+    }
+    let other = tokens.pop().expect("the other's token");
+    let dev = tokens.pop().expect("the dev's token");
+    (app, dev, other)
+}
+
+/// A game between the dev and the other account that ended at `ended_at`, an hour long.
+async fn finish_game(app: &App, id: &str, ended_at: i64) {
+    let mut data = fake_lock(app).await;
+    data.tables.matches.push(from(json!({
+        "id": id,
+        "seed": "seed-1",
+        "players": [DEV, OTHER],
+        "decks": [[], []],
+        "catalogVersion": "v1",
+        "status": "finished",
+        "createdAt": ended_at - HOUR_MS,
+        "finishedAt": ended_at,
+        "clocks": { "turnDeadline": null, "promptDeadline": null,
+                    "graceDeadline": { "p1": null, "p2": null }, "ceilingAt": ended_at },
+    })));
+    data.tables.results.push(from(json!({
+        "matchId": id,
+        "players": [DEV, OTHER],
+        "winnerProfileId": DEV,
+        "reason": "concede",
+        "turns": 9,
+        "endedAt": ended_at,
+        "ratingBefore": [1000, 1000],
+        "ratingAfter": [1000, 1000],
+    })));
+}
+
+async fn stored(app: &App, day: &str) -> Option<AdminDailyRow> {
+    let mut tx = app.db.begin(None).await.expect("begin");
+    let row = tx.admin_daily_get(day).await.expect("admin.daily.get");
+    tx.commit().await.expect("commit");
+    row
+}
+
+async fn put(app: &App, day: &str, figures: Value, at: i64) {
+    let mut tx = app.db.begin(None).await.expect("begin");
+    tx.admin_daily_put(day, &figures, at).await.expect("admin.daily.put");
+    tx.commit().await.expect("commit");
+}
+
+async fn pass(app: &App, now: i64) -> Vec<String> {
+    build_pass(app, now).await.expect("a pass")
+}
+
+fn total(row: &AdminDailyRow) -> Value {
+    row.figures["games"]["total"].clone()
+}
+
+async fn expect(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value, status: u16) -> Value {
+    let (got, answer) = api(app, method, path, token, body).await;
+    assert_eq!(got, status, "{method} {path}: {answer}");
+    answer
+}
+
+#[tokio::test]
+async fn r6026000_a_boot_the_next_day_finishes_yesterday_and_a_later_pass_leaves_it_final() {
+    let (app, _, _) = admin_app().await;
+    let day = parse_day("2026-12-01").expect("a day");
+    let name = day_of(day);
+    finish_game(&app, "game-early", day + 10 * HOUR_MS).await;
+
+    assert_eq!(pass(&app, day + 12 * HOUR_MS).await, vec![name.clone(), day_of(day - MS_PER_DAY)]);
+    assert_eq!(stored(&app, &name).await.map(|row| total(&row)), Some(json!(1)));
+
+    // A game after that pass, and the server asleep until the next day's wake.
+    finish_game(&app, "game-late", day + 20 * HOUR_MS).await;
+    let wake = day + MS_PER_DAY + HOUR_MS / 2;
+    assert_eq!(pass(&app, wake).await, vec![day_of(day + MS_PER_DAY), name.clone()]);
+    let finished = stored(&app, &name).await.expect("the day's row");
+    assert_eq!(total(&finished), json!(2), "{}", finished.figures);
+    assert_eq!(finished.built_at, wake);
+    assert!(stored(&app, &day_of(day + MS_PER_DAY)).await.is_some());
+
+    // Two days on, the day is no pass's: a game planted in it changes nothing.
+    finish_game(&app, "game-planted", day + 21 * HOUR_MS).await;
+    let built = pass(&app, day + 2 * MS_PER_DAY + HOUR_MS).await;
+    assert!(!built.contains(&name), "{built:?}");
+    assert_eq!(stored(&app, &name).await, Some(finished));
+}
+
+#[tokio::test]
+async fn r6026000_the_daily_read_answers_the_window_oldest_first_and_refuses_bad_days() {
+    let (app, dev, _) = admin_app().await;
+    let now = now_ms();
+    let today = day_start(now);
+    let back = |days: i64| day_of(today - days * MS_PER_DAY);
+    for days in [0, 1, 2, 6, 7, ADMIN_DAILY_DAYS_MAX] {
+        put(&app, &back(days), json!({ "games": { "total": days } }), now).await;
+    }
+
+    let week = expect(&app, "GET", &format!("{READ}?days=7"), &dev, Value::Null, 200).await;
+    let rows = week["rows"].as_array().expect("rows");
+    let days: Vec<&str> = rows.iter().filter_map(|row| row["day"].as_str()).collect();
+    assert_eq!(days, [back(6), back(2), back(1), back(0)]);
+    let finals: Vec<bool> = rows.iter().filter_map(|row| row["final"].as_bool()).collect();
+    assert_eq!(finals, [true, true, false, false]);
+    assert_eq!(rows[0]["figures"], json!({ "games": { "total": 6 } }));
+    assert_eq!(rows[0]["builtAt"], json!(now));
+
+    let all = expect(&app, "GET", READ, &dev, Value::Null, 200).await;
+    assert_eq!(all["rows"].as_array().map(Vec::len), Some(5), "{all}");
+    assert_eq!(all["rows"][0]["day"], json!(back(7)));
+
+    for days in ["0", "91", "-1", "7.5", "x", ""] {
+        let answer = expect(&app, "GET", &format!("{READ}?days={days}"), &dev, Value::Null, 400).await;
+        assert_eq!(answer["error"]["code"], "bad_request", "{days}: {answer}");
+    }
+    assert!(fake_lock(&app).await.tables.admin.actions.is_empty(), "a read writes no audit row");
+}
+
+#[tokio::test]
+async fn r6026000_a_rebuild_writes_its_audit_row_and_refuses_a_day_outside_the_window() {
+    let (app, dev, _) = admin_app().await;
+    let today = day_start(now_ms());
+    let day = today - 3 * MS_PER_DAY;
+    finish_game(&app, "game-old", day + HOUR_MS).await;
+
+    let built = expect(&app, "POST", REBUILD, &dev, json!({ "day": day_of(day) }), 200).await;
+    assert_eq!(built["row"]["day"], json!(day_of(day)));
+    assert_eq!(built["row"]["figures"]["games"]["total"], json!(1));
+    assert_eq!(built["row"]["final"], json!(true));
+
+    // The rebuild keeps a group it does not build.
+    put(&app, &day_of(day), json!({ "peaks": { "online": 4 } }), today).await;
+    let again = expect(&app, "POST", REBUILD, &dev, json!({ "day": day_of(day) }), 200).await;
+    assert_eq!(again["row"]["figures"]["peaks"], json!({ "online": 4 }));
+
+    let actions = fake_lock(&app).await.tables.admin.actions.clone();
+    assert_eq!(actions.len(), 2);
+    for action in &actions {
+        assert_eq!(action.route, "POST /api/admin/stats/daily/rebuild");
+        assert_eq!(action.profile_id.as_deref(), Some(DEV));
+        assert_eq!(action.request, json!({ "day": day_of(day) }));
+    }
+    assert_eq!(actions[0].before, Value::Null, "a day never built had nothing before");
+    assert_eq!(actions[0].after, built["row"]["figures"]);
+    assert_eq!(actions[1].before["peaks"], json!({ "online": 4 }));
+    assert_eq!(actions[1].after, again["row"]["figures"]);
+
+    for body in [
+        json!({ "day": day_of(today + MS_PER_DAY) }),
+        json!({ "day": day_of(today - ADMIN_DAILY_DAYS_MAX * MS_PER_DAY) }),
+        json!({ "day": "2026/12/01" }),
+        json!({ "day": 20261201 }),
+        json!({}),
+    ] {
+        let answer = expect(&app, "POST", REBUILD, &dev, body.clone(), 400).await;
+        assert_eq!(answer["error"]["code"], "bad_request", "{body}: {answer}");
+    }
+    let oldest = json!({ "day": day_of(today - (ADMIN_DAILY_DAYS_MAX - 1) * MS_PER_DAY) });
+    expect(&app, "POST", REBUILD, &dev, oldest, 200).await;
+    assert_eq!(fake_lock(&app).await.tables.admin.actions.len(), 3, "a refusal writes no audit row");
+}
+
+#[tokio::test]
+async fn r6026000_a_non_dev_gets_403_from_both_stats_routes() {
+    let (app, _, other) = admin_app().await;
+    let today = day_of(now_ms());
+    for (method, path) in [("GET", format!("{READ}?days=7")), ("POST", REBUILD.to_string())] {
+        let answer = expect(&app, method, &path, &other, json!({ "day": today }), 403).await;
+        assert_eq!(answer["error"]["code"], "forbidden", "{method} {path}: {answer}");
+    }
+    assert_eq!(fake_lock(&app).await.tables.admin, Default::default(), "a refusal writes nothing");
+}
