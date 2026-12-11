@@ -21282,11 +21282,6 @@
       "owner": "claude-8",
       "owner_since": "2026-12-11T16:51:58Z",
       "owner_why": "handed off from `claude-3`: `claude-3` 5-hour usage is 50%, too close to its 50% cap to start a long run (it starts under 45%); it resets at 2026-12-11T19:50:00Z; it can start again only in 2h 58m, more than the 120 minutes an item waits for its owner",
-      "paused": {
-        "at": "2026-12-11T17:14:25Z",
-        "interrupt": "usage",
-        "provider": "claude-8"
-      },
       "pending_request": false,
       "planned_at": "2026-12-11T12:13:23Z",
       "planned_by": "`claude-8` (claude, `opus`, strong)",
