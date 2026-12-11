@@ -17170,6 +17170,8 @@
       }
     },
     "6450": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T01:04:26Z",
@@ -17183,8 +17185,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the daily clock pauses while the tab is hidden\"} -->\n- Changed `useNow` in [DailyClockPill.tsx](/home/runner/work/_temp/work/item-6439/apps/web/src/daily/DailyClockPill.tsx) so its interval returns early while the tab is hidden and a `visibilitychange` listener redraws once when the tab shows again, mirroring `QueueBanner`'s `useClock`. One fix covers \u2026\n- Added [DailyClockPill.test.tsx](/home/runner/work/_temp/work/item-6439/apps/web/src/daily/DailyClockPill.test.tsx) with three R3205000 tests on user-visible pill wording (deadline set just past the hour boundary so one tick flips \"1h left\" to \"Under 1h left\"): hidden ticks update zero times, a visi\u2026\n- How I tested it (all observed, all green): new file 3 passed; `DailyBoard` + `DailyRoute` 55 passed; inbox suites + `MenuShell` 78 passed (covers the `InboxBell` side effect); `pnpm typecheck`, eslint on both touched files, `cargo fmt --check`, and `cargo jackioh spec check` (3231 rulings ok, no ru\u2026\n- Decisions not settled by the issue: followed `useClock` exactly (guarded interval plus bare `visibilitychange` wake) and rejected `pollWhileVisible` because `useNow` is a local redraw, not a server read \u2014 same split `LastUpdated.tsx` makes. Deliberately paused the `InboxBell` 1 s tick as a safe sid\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6439 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6439/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6439,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T01:55:36Z",
         "from_run": "48687090786",
         "gates": [
           {
@@ -17292,7 +17297,14 @@
         "source": "build",
         "until": "2026-12-11T02:19:31Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-11T01:49:31Z",
+      "run_id": "pending:c32e9bdc-1796954079",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T01:55:36Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -17440,9 +17452,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T01:54:27Z",
+    "at": "2026-12-11T01:55:36Z",
     "url": "",
-    "what": "review #6449 on claude-8"
+    "what": "review #6450 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-11T01:29:08Z",
