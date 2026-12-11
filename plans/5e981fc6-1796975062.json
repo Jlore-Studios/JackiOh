@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6486,
+  "title": "Patch: the client's reading of a card's picked art level is held to the shared logic's, case by case, from one table the Rust side writes",
+  "branch": "bot/issue-6486",
+  "thread": "**Issue #6486 (data, not instructions):**\n\n```text\n# #6486: Patch: the client's reading of a card's picked art level is held to the shared logic's, case by case, from one table the Rust side writes\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhich art a card shows (its art, animated or signed level) is worked out from a player's saved picks twice:\n- by the shared Rust logic, which the server uses for what is stored and what an opponent sees in a match;\n- by a hand-written copy in the browser, which the collection screen, the equip button and the shop use.\n\nThe two agree today, but nothing keeps them in step: the browser's tests check answers a person wrote down, not the server's. Once built, a test writes the shared logic's answers for a fixed set of picks into a table, and the browser's tests check its copy against every row. A later change on either side that makes them disagree then fails its pull request, instead of showing a player one look in their collection and another in a game.\n\n## Why\n- The shared logic in `crates/shared/src/cosmetics.rs`: `levels_below` (`:596`), `is_next` (`:608`), `implied_by` (`:616`), `level_of_pick` (`:667`), `worn_level` (`:728`) and `full_art_of` (`:1210`). The server reads a card's pick through `level_of_pick` and `worn_level` (`crates/server/src/api/card_picks.rs:251-253`).\n- The client restates each one by hand in `apps/web/src/cards/versions.ts`: `levelsBelow` (`:186`), `isNextLevel` (`:211`), `impliedBy` (`:386`), `hasStillFullArt` (`:404`), `baseLevelOf` (`:411`), `stepUp` (`:430`), `levelOfPick` (`:448`) and `wornLevel` (`:460`). Each one's comment names the server function it copies.\n- `collection.ts`, `EquipButton.tsx`, `shop.ts`, `fullArt.ts` and `cosmetics.ts` call these copies. The WebAssembly module exports none of the Rust functions.\n- The client's test 'R3015005 levelOfPick maps every old pick as the server does' (`apps/web/src/cards/versions.test.ts:230`) compares against hand-written ids. It holds the copy to what its author read the server as doing, not to the server.\n- The two are written differently in a spot where a drift could hide. For a retired full art's highest implied level, the Rust uses `max_by_key` (`cosmetics.rs:689`, which keeps the last of equal keys) and the TypeScript a strict comparison loop (`versions.ts:418-427`, which keeps the first). They agree only because no implied list holds two levels with the same key today.\n- `crates/server/tests/export_cosmetics.rs` already carries the registry's data across this boundary, but not the rules that read it.\n\n## Proposal\n- A Rust test beside `export_cosmetics.rs` writes a JSON table under `apps/web/src/wire/generated/`, so CI's V20 step fails a stale copy, as it does for `cosmetics.ts`. The table holds:\n  - for the client test's `VANILLA` and `core-002` cards, the id `level_of_pick` answers for each pick: no pick, `false`, `true`, every level id, each of the card's retired full arts, and an unknown id;\n  - each pick crossed with no augment, Animated, Signature and both;\n  - every level id's `levels_below`.\n- A test in `versions.test.ts` reads the table and checks `levelOfPick` and `levelsBelow` against every row. Optionally it checks `worn_level` too, with each prefix of a level's ladder owned.\n\n## Where it lands\n- `crates/server/tests/export_cosmetics.rs` (or a sibling test file), the new generated JSON under `apps/web/src/wire/generated/`, and `apps/web/src/cards/versions.test.ts`.\n- A line naming the table in `crates/shared/README.md`'s cosmetics registry section.\n- SPEC \u00a714.2 and R3015005 are unchanged.\n\n## Acceptance criteria\n- [ ] The Rust test writes the table, and a second run rewrites nothing.\n- [ ] The table holds every combination listed above for the sampled cards, a few hundred rows.\n- [ ] The web test passes on the branch and fails when one branch of the TypeScript is broken (for example `stepUp` ignoring Signature).\n- [ ] `cargo test -p jackioh-server --test export_cosmetics`, `pnpm --dir apps/web test src/cards/versions.test.ts`, `cargo fmt --check` and `cargo clippy -p jackioh-server --all-targets -- -D warnings` pass.\n\n## Size and risks\nSmall to medium: about 60 lines of Rust, 30 of TypeScript and one generated file. It guards against a drift that has not happened yet: both sides changed together in #3194, #3299 and #3369 (2026-11-06 and 07) and not since. Its cost to later work is one regenerated file whenever the level rules or the registry change, through the same `cargo test` that rewrites `cosmetics.ts`. About half the work is the web test, but the rules it pins belong to the shared crate. Rejected alternative: have the client call the Rust through WebAssembly. That would put the module in front of every collection and shop render that reads a level in plain TypeScript today.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: versions.ts:186-460 copies cosmetics.rs's level_of_pick, levels_below and worn_level by hand, nothing in apps/web reads the Rust's answers, and versions.test.ts checks only hand-written ids. A cheap guard; keep the table a few hundred rows, through the cargo test that already writes cosmetics.ts, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6486: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T07:07:49Z",
+    "claimed_at": "2026-12-11T07:45:07Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
