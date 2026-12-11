@@ -23482,6 +23482,13 @@
     "6571": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T16:53:36Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Not engine rules, AI, cross-crate design, migration, or ~40 files: two test files in jackioh-tools only."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
