@@ -18258,7 +18258,7 @@
       "taken_asks": []
     },
     "6474": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-11T07:02:57Z",
@@ -18305,10 +18305,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"grep -n \\\"fn duos_gate_game_with\\\" -A80 crates/ai/src/duos.rs | head -160; grep -n \\\"pub struct DuosGateGame\\\" -B3 -A30 crates/ai/src/duos.rs; grep -n \\\"fn passes\\\" -B5 -A30 crates/ai/sr\u2026\n- Bash: {\"command\": \"sed -n 879,960p crates/ai/src/duos.rs; sed -n 660,720p crates/ai/src/duos.rs; sed -n 1,90p crates/engine/src/duos/replay.rs; cat crates/tools/src/duos_gate.rs | head -150; grep -n \\\"repl\u2026\n- Bash: {\"command\": \"sed -n 120,290p crates/ai/tests/ai/duos_gate.rs; grep -n \\\"duos_create_recorded\\\" -B3 -A25 crates/engine/src/duos/state.rs | head -70; sed -n 773,798p crates/ai/src/duos.rs; grep -rn \\\"D\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6474/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Log only accepted actions.** In `duos_gate_game_with` (`crates/ai/src/duos.rs`) a refused action i\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"The change is Duos gate bookkeeping in crates/ai/src/duos.rs, a replay fold plus a report rule, a tools verdict and tests. It changes no AI decision or search and no engine rules, and it touches no migration, and it is far under 40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-11T06:52:13Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -18321,9 +18320,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-11T06:43:23Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48731704693",
+      "run_id": "pending:c21b7569-1796980546",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T06:52:13Z",
+      "started_at": "2026-12-11T09:16:37Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -20015,9 +20014,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T09:15:33Z",
+    "at": "2026-12-11T09:16:37Z",
     "url": "",
-    "what": "build #6471 on muse-2"
+    "what": "build #6474 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-11T08:38:43Z",
