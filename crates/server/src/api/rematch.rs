@@ -195,6 +195,8 @@ async fn create_rematch(
             random,
             &seed,
             leans,
+            // R6370000: the format the finished match played, never drawn again on the new seed.
+            finished.format,
         )
     });
 
@@ -270,6 +272,7 @@ async fn create_rematch(
                 },
                 seats: seats.clone(),
                 win_rates: None,
+                format: finished.format,
             },
         )
         .await;

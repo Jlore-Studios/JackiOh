@@ -79,6 +79,10 @@ pub(crate) fn fold_args_of(row: &MatchRow, log: Vec<Value>) -> Result<FoldArgs, 
     if let Some(win_rates) = &row.win_rates {
         args.insert("winRates".into(), serde_json::to_value(win_rates)?);
     }
+    // R6370000: and the format, or the fold's random pools draw other cards (R6369000).
+    if let Some(format) = row.format {
+        args.insert("format".into(), serde_json::to_value(format)?);
+    }
     serde_json::from_value(Value::Object(args))
 }
 
@@ -315,6 +319,8 @@ async fn file_game(
         build: RecordBuild::of(played_on, jackioh_ai::ai_generation(), &pilots),
         pilots,
         game,
+        // R6370000: the format it was dealt in.
+        format: row.format,
     };
     let mut tx = app.db.begin(None).await.map_err(message_of)?;
     let inserted = tx.game_records_insert(&record).await.map_err(message_of)?;

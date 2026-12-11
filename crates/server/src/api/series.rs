@@ -226,6 +226,8 @@ async fn run_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<bool, Ser
                 mode: None,
                 stake: None,
                 win_rates: Some(win_rates),
+                // R6370000: a Conquest game plays the decks the trio brings.
+                format: None,
             },
         )
         .await;

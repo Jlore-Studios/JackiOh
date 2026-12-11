@@ -160,13 +160,16 @@ pub fn stored_fold_args(
 ) -> engine::FoldArgs {
     let (last_boards, glitch_boards) = last_boards_of(match_row);
     engine::fold_args(
-        &match_row.seed,
-        &match_row.decks,
+        engine::create_game_args(
+            &match_row.seed,
+            &match_row.decks,
+            last_boards,
+            glitch_boards,
+            dealt_for(mode),
+            match_row.win_rates.clone(),
+            match_row.format,
+        ),
         log,
-        last_boards,
-        glitch_boards,
-        dealt_for(mode),
-        match_row.win_rates.clone(),
     )
 }
 
@@ -299,6 +302,8 @@ pub(crate) async fn prepare_match(
         // R768: written with the result.
         final_hash: None,
         win_rates: None,
+        // R6370000: the format the door resolved on the seed and dealt both seats in.
+        format: input.format,
     };
     let dealt = dealt_for(derived_mode);
     // R388, R767000: pinned to the catalog the row froze. A version this build neither is nor carries is
@@ -321,6 +326,7 @@ pub(crate) async fn prepare_match(
         glitch,
         dealt,
         Some(snapshot),
+        match_row.format,
     );
     let state = std::panic::catch_unwind(AssertUnwindSafe(|| {
         engine::begin_game(pinned, &engine::create_game(pinned, &args)).state

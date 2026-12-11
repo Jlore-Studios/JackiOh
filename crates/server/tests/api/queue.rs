@@ -2811,3 +2811,227 @@ mod r5351000_a_pair_waits_for_the_statistics_before_it_claims {
         assert_eq!(ticket(&app, "t-b").await["status"], "cancelled");
     }
 }
+
+// R6370000 — All Random pairs and deals by format
+
+mod r6370000_all_random_by_format {
+    use super::*;
+    use jackioh_engine::{Format, FormatPick, LeanPick};
+    use jackioh_server::actor::engine::deal_random_deck_in;
+    use jackioh_shared::formats::resolve_format;
+
+    /// Two players enqueue `first` then `second`; the second's answer.
+    async fn enqueue_pair(app: &Arc<App>, names: [&str; 2], first: Value, second: Value) -> Value {
+        let one = active_profile(app, names[0], 1000.0).await;
+        let two = active_profile(app, names[1], 1000.0).await;
+        let (status, queued) = enqueue_with(app, &one, first).await;
+        assert_eq!(status, 200, "{queued}");
+        assert_eq!(queued["status"], "open", "{queued}");
+        tokio::time::advance(Duration::from_millis(1)).await;
+        let (status, answered) = enqueue_with(app, &two, second).await;
+        assert_eq!(status, 200, "{answered}");
+        answered
+    }
+
+    /// The paired match's row, its format pick read back (`"all"` when absent).
+    async fn paired_row(app: &App, answered: &Value) -> (String, Value, FormatPick) {
+        assert_eq!(answered["status"], "matched", "{answered}");
+        let match_id = answered["matchId"].as_str().expect("a match id").to_string();
+        let row = q!(app, matches_get(&match_id)).map(|row| to_json(&row)).expect("the match row");
+        let played: FormatPick = row.get("format").cloned().map_or(FormatPick::All, from);
+        (match_id, row, played)
+    }
+
+    /// Each seat's deck is what `deal_random_deck_in` deals its stream with its player's lean, in `format`.
+    async fn assert_dealt(
+        app: &App,
+        match_id: &str,
+        row: &Value,
+        seats: [(&str, Option<LeanPick>); 2],
+        format: Option<Format>,
+    ) {
+        let seed = row["seed"].as_str().expect("a seed");
+        for (profile, lean) in seats {
+            let at =
+                row["players"].as_array().and_then(|players| players.iter().position(|id| id == profile));
+            let stream = if at == Some(0) { "p1-deck" } else { "p2-deck" };
+            let dealt = deal_random_deck_in(&format!("{seed}:{stream}"), lean, format);
+            assert_eq!(seat_deck(app, match_id, profile).await, json!(dealt), "{profile}");
+            if let Some(format) = format {
+                for id in &dealt {
+                    let set = jackioh_cards::CATALOG.get(id).expect("a catalog card").set;
+                    assert!(format.holds(set), "{profile}: {id} is of {set}, outside {format}");
+                }
+            }
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r6370000_two_all_tickets_pair_and_deal_as_before() {
+        let app = test_app().await;
+        let answered = enqueue_pair(
+            &app,
+            ["fa-one", "fa-two"],
+            json!({ "mode": "random", "format": "all" }),
+            json!({ "mode": "random" }),
+        )
+        .await;
+        let (match_id, row, played) = paired_row(&app, &answered).await;
+        assert_eq!(played, FormatPick::All);
+        assert_eq!(row.get("format"), None, "an all game's row stores no format");
+        let seed = row["seed"].as_str().expect("a seed").to_string();
+        for profile in ["fa-one", "fa-two"] {
+            let at =
+                row["players"].as_array().and_then(|players| players.iter().position(|id| id == profile));
+            let stream = if at == Some(0) { "p1-deck" } else { "p2-deck" };
+            assert_eq!(
+                seat_deck(&app, &match_id, profile).await,
+                json!(deal_random_deck(&format!("{seed}:{stream}"), None)),
+                "the deal before R6370000"
+            );
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r6370000_two_tickets_of_one_format_pair_and_play_it() {
+        let app = test_app().await;
+        let answered = enqueue_pair(
+            &app,
+            ["fx-one", "fx-two"],
+            json!({ "mode": "random", "format": "core" }),
+            json!({ "mode": "random", "format": "core" }),
+        )
+        .await;
+        let (match_id, row, played) = paired_row(&app, &answered).await;
+        assert_eq!(played, FormatPick::Format(Format::Core));
+        // A format game is ranked as All Random is, on its ladder (R604, R2778000).
+        assert_eq!(row["ranked"], true);
+        assert_eq!(to_json(&q!(app, matches_mode_of(&match_id))), json!("random"));
+        assert_dealt(&app, &match_id, &row, [("fx-one", None), ("fx-two", None)], Some(Format::Core)).await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r6370000_tickets_of_two_formats_never_pair() {
+        let app = test_app().await;
+        let answered = enqueue_pair(
+            &app,
+            ["fy-one", "fy-two"],
+            json!({ "mode": "random", "format": "core" }),
+            json!({ "mode": "random", "format": "classic" }),
+        )
+        .await;
+        assert_eq!(answered["status"], "open", "{answered}");
+        try_pair(&app).await.expect("a sweep");
+        assert_eq!(open_count(&app).await, 2);
+        assert!(matches_table(&app).await.is_empty());
+        let formats: Vec<Value> = tickets_table(&app).await.iter().map(|row| row["format"].clone()).collect();
+        assert_eq!(formats, vec![json!("core"), json!("classic")], "each ticket keeps its pick");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r6370000_a_format_and_a_random_ticket_play_the_format() {
+        for (first, second) in [("stinkyscape", "random"), ("random", "stinkyscape")] {
+            let app = test_app().await;
+            let answered = enqueue_pair(
+                &app,
+                ["fr-one", "fr-two"],
+                json!({ "mode": "random", "format": first }),
+                json!({ "mode": "random", "format": second }),
+            )
+            .await;
+            let (match_id, row, played) = paired_row(&app, &answered).await;
+            assert_eq!(played, FormatPick::Format(Format::Stinkyscape), "{first} with {second}");
+            assert_dealt(
+                &app,
+                &match_id,
+                &row,
+                [("fr-one", None), ("fr-two", None)],
+                Some(Format::Stinkyscape),
+            )
+            .await;
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r6370000_two_random_tickets_play_the_format_the_seed_draws() {
+        let app = test_app().await;
+        let answered = enqueue_pair(
+            &app,
+            ["frr-one", "frr-two"],
+            json!({ "mode": "random", "format": "random" }),
+            json!({ "mode": "random", "format": "random", "leanSet": "newest" }),
+        )
+        .await;
+        let (match_id, row, played) = paired_row(&app, &answered).await;
+        let seed = row["seed"].as_str().expect("a seed");
+        let drawn = resolve_format(FormatPick::Random, FormatPick::Random, seed).expect("two randoms pair");
+        assert_eq!(played, drawn);
+        let FormatPick::Format(format) = drawn else { panic!("two randoms play a format, not {drawn:?}") };
+        assert_dealt(
+            &app,
+            &match_id,
+            &row,
+            [("frr-one", None), ("frr-two", Some(LeanPick::Newest))],
+            Some(format),
+        )
+        .await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r6370000_an_all_and_a_random_ticket_never_pair() {
+        let app = test_app().await;
+        let answered = enqueue_pair(
+            &app,
+            ["far-one", "far-two"],
+            json!({ "mode": "random" }),
+            json!({ "mode": "random", "format": "random" }),
+        )
+        .await;
+        assert_eq!(answered["status"], "open", "{answered}");
+        try_pair(&app).await.expect("a sweep");
+        assert_eq!(open_count(&app).await, 2);
+        assert!(matches_table(&app).await.is_empty());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r6370000_a_malformed_format_or_one_on_best_of_1_or_conquest_is_refused() {
+        let app = test_app().await;
+        let one = active_profile(&app, "fbad", 1000.0).await;
+        for format in [json!("junk"), json!("Core"), json!("core "), json!(true), json!(3), json!(["core"])] {
+            let (status, refused) =
+                enqueue_with(&app, &one, json!({ "mode": "random", "format": format })).await;
+            assert_eq!(status, 400, "{format}: {refused}");
+        }
+        let deck = save_deck_for(&app, "fbad", &decks_from()[0], "fbad's deck").await;
+        for format in [json!("all"), json!("core"), json!("random")] {
+            let (status, refused) =
+                enqueue_with(&app, &one, json!({ "mode": "bo1", "deckId": deck, "format": format })).await;
+            assert_eq!(status, 400, "Best of 1 with {format}: {refused}");
+            let (status, refused) =
+                enqueue_with(&app, &one, json!({ "mode": "bo3", "trioId": "any", "format": format })).await;
+            assert_eq!(status, 400, "Conquest with {format}: {refused}");
+        }
+        assert!(tickets_table(&app).await.is_empty());
+        // `null` is "all", as an absent format is.
+        let (status, queued) = enqueue_with(&app, &one, json!({ "mode": "random", "format": null })).await;
+        assert_eq!(status, 200, "{queued}");
+        assert_eq!(ticket(&app, queued["ticketId"].as_str().unwrap_or("")).await.get("format"), None);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r6370000_a_lean_outside_the_format_deals_no_lean() {
+        let app = test_app().await;
+        // Meditative is outside the Core format: that seat is dealt as if it leaned on nothing.
+        let answered = enqueue_pair(
+            &app,
+            ["fl-one", "fl-two"],
+            json!({ "mode": "random", "format": "core", "leanSet": "Meditative" }),
+            json!({ "mode": "random", "format": "core" }),
+        )
+        .await;
+        let (match_id, row, played) = paired_row(&app, &answered).await;
+        assert_eq!(played, FormatPick::Format(Format::Core));
+        assert_eq!(LeanPick::Set(jackioh_engine::SetName::Meditative).resolve_in(Some(Format::Core)), None);
+        assert_dealt(&app, &match_id, &row, [("fl-one", None), ("fl-two", None)], Some(Format::Core)).await;
+    }
+}
