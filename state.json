@@ -24001,6 +24001,8 @@
       }
     },
     "6583": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T16:49:47Z",
@@ -24014,8 +24016,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: drop the dead Token-tag conjunct after deckable in two card-test pools\"} -->\n- Changed two test-only pool builders to rely on `deckable(def)` alone:\n- - [game_summary.rs](/home/runner/work/_temp/work/item-6569/crates/cards/tests/cross/game_summary.rs:18): dropped `&& !def.tags.contains(&Tag::Token)` from `pool()` and reworded its comment to the full exclusion the code enforces: no Token, no card only a rule makes, a set that ships (R1420, R549700\u2026\n- - [lesson_pools.rs](/home/runner/work/_temp/work/item-6569/crates/cards/tests/cross/lesson_pools.rs:56): dropped the same dead conjunct from `unheld_pool()`; the rarity and named-card conjuncts are untouched.\n- Why it is safe: `deckable` is `!is_token() && !made_by_a_rule && set_is_open`, and `is_token` is `token || tags.contains(Token)`, so the removed conjunct could never fire.\n- How it was tested (all commands run, all output seen):\n- - `cargo test -p jackioh-cards --test cards game_summary`: 40 passed, 0 failed.\n- - `cargo test -p jackioh-cards --test cards lesson_pools`: 2 passed, 0 failed.\n- - `grep -rn 'deckable.*Token' crates/cards/tests`: empty.\n- - `cargo fmt --check`: clean (ran `cargo fmt` first; rustfmt collapsed both shortened filter chains).\n- - `cargo clippy -p jackioh-cards --all-targets -- -D warnings`: clean.\n- - `cargo jackioh spec check`: ok (3242 rulings, 7575 proofs, 86421 citations).\n- Decisions: none beyond the plan. Comment wording, keeping both R-ids, no import cleanup (`Tag` arrives via the testkit glob and is now unused in both files with no unused-import error), and proof via the existing suites rather than a new golden assertion all follow the plan's Decisions section; the\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6569 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6569/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6569,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T17:23:00Z",
         "from_run": "48829382915",
         "gates": [
           {
@@ -24136,7 +24141,14 @@
         "source": "build",
         "until": "2026-12-11T17:51:22Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-11T17:21:22Z",
+      "run_id": "pending:fd84c66f-1797009722",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T17:23:00Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -24150,9 +24162,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T17:18:16Z",
+    "at": "2026-12-11T17:23:00Z",
     "url": "",
-    "what": "review #6558 on claude-1"
+    "what": "review #6583 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-11T17:00:22Z",
