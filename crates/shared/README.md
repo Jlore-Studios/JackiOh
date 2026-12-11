@@ -667,6 +667,9 @@ judged against the shipped catalog (`shipped_defs`, `jackioh_cards::catalog_json
 (`CardCosmetic`, `OwnedCosmetics`, `FullArtPick`) are here because the registry's rules read them. The server's
 `cosmetics` module re-exports all of it, and `crates/server/tests/export_cosmetics.rs` writes the registry into
 `apps/web/src/wire/generated/cosmetics.ts`.
+The same test writes `apps/web/src/wire/generated/levelPicks.json`, what `level_of_pick`, `levels_below` and
+`worn_level` answer for a fixed set of picks (R3015005); the client's `versions.test.ts` holds its copies of them to
+every row.
 
 ## `src/economy/`: the collection economy
 
@@ -724,6 +727,9 @@ judged against the shipped catalog (`shipped_defs`, `jackioh_cards::catalog_json
 (`CardCosmetic`, `OwnedCosmetics`, `FullArtPick`) are here because the registry's rules read them. The server's
 `cosmetics` module re-exports all of it, and `crates/server/tests/export_cosmetics.rs` writes the registry into
 `apps/web/src/wire/generated/cosmetics.ts`.
+The same test writes `apps/web/src/wire/generated/levelPicks.json`, what `level_of_pick`, `levels_below` and
+`worn_level` answer for a fixed set of picks (R3015005); the client's `versions.test.ts` holds its copies of them to
+every row.
 
 ## `src/economy/`: the collection economy
 

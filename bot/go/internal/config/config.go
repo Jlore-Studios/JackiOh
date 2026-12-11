@@ -538,6 +538,10 @@ type Gate struct {
 	// command once for each group of .github/ci/rust-test.toml whose `rust_<group>` line is on,
 	// `{group}` in `run` being the group's `test`, all inside `timeout_minutes`. Empty runs it always.
 	Scope string
+	// RestMinutes (`rest_minutes`): once a `rust` gate has passed every group of the crates the change
+	// touches, the groups of the others get at most this many minutes, inside `timeout_minutes`, and
+	// what does not fit is left to CI, which runs them all (#148). Nil gives them the gate's whole time.
+	RestMinutes *int
 	// Skip is set by `gates.ForChange` on a scoped gate the change leaves off: it is recorded as
 	// skipped and passing, never run. Never read from the config.
 	Skip string
