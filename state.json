@@ -24576,9 +24576,11 @@
         "sha": "1c6fd8b508ed2ff5e391d79a6f189e6e28ddace1"
       },
       "cross_rounds": 0,
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-11T17:17:10Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T18:05:40Z",
         "family": "claude",
@@ -24588,6 +24590,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"sed -n '/## State/,/## Log/p' .bot-notes.md | head -40; sed -n 1,80p crates/engine/tests/rules/validator_drafts.rs; sed -n 215,245p crates/engine/tests/rules/validator_drafts.rs; sed -n \u2026\n- Bash: {\"command\": \"ls -a; head -20 .bot-notes.md 2>&1; grep -n \\\"RULE_MADE_DEF_IDS\\\" crates/engine/src/catalog.rs | head -3; grep -n \\\"HULL\\\" crates/engine/tests/rules/fixtures/validator_loadouts.rs; git s\u2026\n- Bash: {\"command\": \"cat spec/rulings/R5497000.md | head -30; sed -n 236,250p crates/server/src/api/decks.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='crates/engine/tests/rules/validator_drafts.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"use super::fixtures::validator_loadouts::{\\n ARCHIVIST, CEASELESS_VOI\u2026\n- said: Now prove the new test fails without the fix first, then passes with it.\n- Bash: {\"command\": \"echo \\\"- $(date -u +%H:%M) build run: edits done (doc, helper, sibling test); running tests\\\" >> .bot-notes.md\\nsed -i 's|^ && !jackioh_engine::RULE_MADE_DEF_IDS.contains(&card_id)$|//TM\u2026\n- said: Fails as expected without the fix. Restoring it:\n- Bash: {\"command\": \"sed -i 's|^//TMP$| \\\\&\\\\& !jackioh_engine::RULE_MADE_DEF_IDS.contains(\\\\&card_id)|' crates/engine/tests/rules/validator_drafts.rs\\ngit diff crates/engine/tests/rules/validator_drafts.rs \u2026\n- Bash: {\"command\": \"cargo fmt && cargo fmt --check && echo FMT_OK; git diff crates/engine/tests/rules/validator_drafts.rs | head -60\\ncargo test -p jackioh-engine --features testkit --test 'rules*' r250_ 2>\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstate=\\\"\\\"\\\"## State\\n\\nDONE (build run 2026-12-11, opus): plan built as written. validator.rs:659 doc fixed; validator_drafts.rs \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the draft D3 test helper refuses cards only a rule makes, as the queue check does\"} --> The engine's test helper that stands in for the deck-save check (D3) now refuses the two cards only a rule makes. It used to refuse only Tokens, so a test deck holdi\u2026"
       },
+      "interruptions": 0,
       "issue": 6568,
       "kind": "review",
       "live": "reviewing",
