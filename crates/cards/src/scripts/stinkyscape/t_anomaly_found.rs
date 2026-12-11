@@ -1,5 +1,6 @@
 //! SPEC §7 Stinkyscape T-anomaly-found Anomaly Found! (§8.10 row T-anomaly-found; §3.2, §6.3; R452,
-//! R1081000, R1839000, R1842000, R1855000–R1855002, R1879000–R1879002, R2204002, R43, R151, R2247000, R3337000).
+//! R1081000, R1839000, R1842000, R1855000–R1855002, R1879000–R1879002, R2201001, R2204002, R6369000, R43,
+//! R151, R2247000, R3337000).
 //! `replace_board` on the caster's side: exiles all but Dormant (R1839000), lays zones, fires Cries with
 //! random choices (R1855000, R1855001). Rolls BASE_BOARDS / RICH_BOARDS (R43, R151, R1879000, ST-S20-2,
 //! ST-S20-3, R2247000). Asteroid `resourcePool` (R1855002), Flying drones (R1879001), Drone Battleship stack
@@ -233,12 +234,16 @@ pub fn preset(board: &Board) -> ReplaceBoardArgs {
 }
 
 /// R2204002: `boards` less those a held game (R2201001) leaves out (MT's Sanctum lays a Legendary).
+/// R6369000: of those, a format game's boards laying only its format's cards when any does.
 fn unheld(boards: &[Board]) -> Vec<Board> {
-    boards
+    let unheld: Vec<Board> = boards
         .iter()
         .filter(|board| !board.cards.iter().any(|lay| held_out(def_of(None, lay.def_id))))
         .copied()
-        .collect()
+        .collect();
+    prefer_format_by(unheld, |board| {
+        board.cards.iter().all(|lay| in_pool_format(def_of(None, lay.def_id)))
+    })
 }
 
 /// R1879000: one of `boards` from the match rng as the Spell resolves (R2204002: of those a held game leaves in).
@@ -790,6 +795,38 @@ mod tests {
                 seeds.iter().any(|seed| found(seed, false).as_deref() == Some(MT.code)),
                 "unheld, a find holds MT"
             );
+        }
+    }
+
+    mod r6369000_a_format_game_prefers_its_formats_boards {
+        use super::*;
+
+        fn resolved(seed: &str, format: Format) -> &'static str {
+            let mut s = setup(seed, false, json!([]));
+            s.state_mut().format = Some(format);
+            s.play(ID, json!({}));
+            laid(&s, &ALL_BOARDS)
+        }
+
+        #[test]
+        fn r6369000_a_format_game_lays_a_board_of_its_formats_cards_when_one_fits() {
+            // Every board lays Stinkyscape cards: the Stinkyscape format keeps them all, the Core format
+            // holds none of them and falls back to every board, so neither ever lays nothing.
+            crate::register_all();
+            let in_format = |board: &Board| {
+                board
+                    .cards
+                    .iter()
+                    .all(|lay| Format::Stinkyscape.holds(def_of(None, lay.def_id).set))
+            };
+            assert!(ALL_BOARDS.iter().all(in_format));
+            for format in [Format::Stinkyscape, Format::Core] {
+                let seen: IndexSet<&str> = (0..SEEDS)
+                    .map(|n| resolved(&format!("r6369000-{}-{n}", format.as_str()), format))
+                    .collect();
+                // Not Radiant: the seven base boards (R1879000).
+                assert_eq!(seen.len(), BASE_BOARDS.len(), "{format:?}: {seen:?}");
+            }
         }
     }
 }

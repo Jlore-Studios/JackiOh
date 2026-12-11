@@ -8,7 +8,7 @@
 //! never CN Tech ([[R387]]), Glitch, a token or an uncataloged id; NA Tech's trailer (R1183000) the lowest
 //! alike. Snapshots rank by integer Wilson bounds (R3049001), else exact `i64` rate ([[R1100]]) so an older
 //! record picks its card again. A pool-holding game (R2201001) leaves out Legendary and Mythic cards
-//! (R2386001).
+//! (R2386001); a format game ranks among its format's cards when any is eligible (R6369000).
 
 use std::cmp::Ordering;
 
@@ -127,14 +127,24 @@ pub fn win_rate_trailer(state: &GameState, exclude_def_ids: &[&str]) -> Option<S
 
 /// R3049000: what a game keeps of its snapshot: the first `WIN_RATE_SNAPSHOT_ENDS` eligible rows at each end
 /// by bounds, sorted by id. A pick skips at most its card and the leader, so it reads the same card off these
-/// as off the whole; keeping again keeps all, so a fold keeps the same rows.
+/// as off the whole; keeping again keeps all, so a fold keeps the same rows. R6369000: a format game also keeps
+/// the first of its format's rows at each end, which its picks rank among.
 pub fn kept_for_game(table: &WinRateTable) -> WinRateTable {
     let mut cards: Vec<WinRateRow> = Vec::new();
-    for end in [RateEnd::Highest, RateEnd::Lowest] {
+    let parts: &[bool] = if crate::catalog::pool_format().is_some() {
+        &[false, true]
+    } else {
+        &[false]
+    };
+    for (end, format_only) in [RateEnd::Highest, RateEnd::Lowest]
+        .into_iter()
+        .flat_map(|end| parts.iter().map(move |only| (end, *only)))
+    {
         let mut rows: Vec<Ranked<'_>> = table
             .cards
             .iter()
             .filter_map(|row| eligible(row, WinRateRanking::Bound, &[]))
+            .filter(|ranked| !format_only || in_format(ranked.row))
             .collect();
         rows.sort_by(|a, b| rank(a, b, end));
         cards.extend(
@@ -311,10 +321,19 @@ fn ranked_end(
     exclude_def_ids: &[&str],
     end: RateEnd,
 ) -> Option<String> {
-    table
+    let rows: Vec<Ranked<'_>> = table
         .cards
         .iter()
         .filter_map(|row| eligible(row, ranking, exclude_def_ids))
+        .collect();
+    // R6369000: a format game ranks among its format's cards when any is eligible, else among all.
+    crate::catalog::prefer_format_by(rows, |ranked| in_format(ranked.row))
+        .into_iter()
         .min_by(|a, b| rank(a, b, end))
         .map(|ranked| ranked.row.id.clone())
+}
+
+/// R6369000: whether `row` names a card of the step's format.
+fn in_format(row: &WinRateRow) -> bool {
+    crate::catalog::find_def(None, &row.id).is_some_and(crate::catalog::in_pool_format)
 }

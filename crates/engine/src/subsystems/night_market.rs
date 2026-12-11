@@ -10,7 +10,9 @@ use std::sync::Arc;
 use indexmap::IndexMap;
 use serde_json::{Value, json};
 
-use crate::catalog::{CatalogQueryArgs, excluding_def_id, find_def, query, query_cost};
+use crate::catalog::{
+    CatalogQueryArgs, excluding_def_id, find_def, query_cost, query_whole, shuffle_preferring,
+};
 use crate::config::{YUAN_PER_COST, YUAN_PER_RARITY, YUAN_RADIANT_MULTIPLIER, YUAN_RARITY_RANKS};
 use crate::params::param;
 use crate::prelude::json_as;
@@ -199,16 +201,19 @@ pub fn night_market_script(shelves: &[MarketShelf]) -> NightMarketScript {
         for shelf in shelves.iter() {
             match shelf {
                 MarketShelf::Pool { query: args, count } => {
-                    let pool: Vec<String> = query(&excluding_def_id(Some(&*ctx.state), args, own.as_deref()))
-                        .into_iter()
-                        .map(|def| def.id.clone())
-                        .collect();
+                    // R6369000: every set's, the format's fits shelved first, so a shelf tops up past them.
+                    let pool = query_whole(&excluding_def_id(Some(&*ctx.state), args, own.as_deref()));
                     // R129: an empty pool draws nothing.
                     if pool.is_empty() {
                         continue;
                     }
-                    let drawn = ctx.sink.rng.shuffle(&pool);
-                    stall.extend(drawn.into_iter().take((*count).max(0) as usize));
+                    let drawn = shuffle_preferring(ctx.sink.rng, &pool, |_| {});
+                    stall.extend(
+                        drawn
+                            .into_iter()
+                            .take((*count).max(0) as usize)
+                            .map(|def| def.id.clone()),
+                    );
                 }
                 MarketShelf::Named { def_id, count } => {
                     if find_def(Some(&*ctx.state), def_id).is_some() {

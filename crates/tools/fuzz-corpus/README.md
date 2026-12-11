@@ -22,6 +22,7 @@ One JSON file per record, named `seed-<seed>-<catalogVersion>.json` (one file ea
 | `deckMarks` | Required only for `run`: an explicit per-seat list of `{ "index", "radiant", "upgrades" }` (R2702000); use an empty list when a seat has no marks. |
 | `endings` | Optional boolean: whether the seed took the endings channel. Omitted means `false`, preserving every legacy record. |
 | `handicapped` | Optional boolean: whether the failure came from the handicapped wave (`--handicap`, issue #5344). Such a record replays on that wave's streams with its literal `handicaps`, never the live `AI_DIFFICULTY`. Omitted means `false`, the gate's. |
+| `format` | Optional: the format the game was set up in (`"core"`, `"classic"`, `"meditative"` or `"stinkyscape"`, R6369000), which the report prints for a gate seed in one. Omitted means none. |
 | `found` | Which run failed, how, and the issue that fixed or filed it. |
 | `retired` | Optional: which ids left the catalog, and in which patch. |
 
