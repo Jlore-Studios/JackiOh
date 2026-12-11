@@ -17985,7 +17985,7 @@
       "taken_asks": []
     },
     "6467": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-11T06:44:46Z",
@@ -18028,25 +18028,24 @@
         "reason": "planned on opus",
         "trail": " \"/home/runner/work/_temp/work/item-6467/crates/ai/src/duos.rs\", \"offset\": 630, \"limit\": 260}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6467/crates/server/src/duos/actor.rs\", \"offset\": 40, \"limit\": 80}\n- Bash: {\"command\": \"ls crates/tools/src/ | head -80; grep -n 'duos' crates/tools/src/main.rs | head -30; wc -l crates/tools/src/duos_gate.rs\", \"description\": \"List tools sources and find duos gate wiring\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6467/crates/tools/src/duos_gate.rs\"}\n- Bash: {\"command\": \"grep -n 'Budget\\\\|budget\\\\|Quality gates\\\\|Duos\\\\|duos\\\\|600\\\\|1,200\\\\|1200' spec/09-architecture/9.9-practice-ai.md | cut -c1-400 | head -60\", \"description\": \"Find budget and Duos menti\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6467/spec/rulings/R2575000.md\"}\n- Bash: {\"command\": \"sed -n '22,23p' spec/09-architecture/9.9-practice-ai.md; echo; grep -rn 'gate --duos\\\\|Duos gate\\\\|B32' spec --include=*.md | grep -v spec/history | cut -c1-600 | head -20\", \"description\u2026\n- Bash: {\"command\": \"sed -n '125,140p' spec/13-duos.md | cut -c1-2500; grep -n 'DUOS_AI_BUDGET\\\\|budget' spec/13-duos.md | cut -c1-400\", \"description\": \"Read Duos spec gate paragraph and budget mentions\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6467/crates/ai/tests/ai/duos_gate.rs\"}\n- Bash: {\"command\": \"grep -rn 'gate --duos\\\\|gate.*duos\\\\|duos_gate' .github/workflows/*.yml .github/ci/*.toml scripts/*.sh 2>/dev/null | cut -c1-300 | head; grep -n 'duos' crates/tools/src/main.rs crates/to\u2026\n- Bash: {\"command\": \"grep -n 'AI_GATE_BUDGET\\\\|AI_BUDGET\\\\|jackioh_ai::' crates/wasm/core/src/constants.rs | head -20; echo ---; grep -rn 'DUOS_AI_BUDGET\\\\|AI_GATE_BUDGET' crates/wasm apps/web/src/wasm 2>/de\u2026\n- Bash: {\"command\": \"grep -n 'ai/src/config\\\\|server/src/config\\\\|DUOS_AI\\\\|SearchBudget' crates/tools/tests/acceptance.rs | head -20; echo ---; grep -n 'DUOS_\\\\|fn \\\\|SearchBudget\\\\|pub use' crates/server/t\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6467/crates/server/tests/export_config.rs\", \"offset\": 195, \"limit\": 80}\n- Bash: {\"command\": \"git show --stat --format='%s' 6ea292e39 | head -30; echo ---; git show --stat --format='%s' e673afff1 | head -30\", \"description\": \"Show files changed by two recent Patch PRs\"}\n- Bash: {\"command\": \"grep -n '^#\\\\|Patch' docs/issues-and-patches.md | head -60\", \"description\": \"List sections of issues-and-patches doc\"}\n- Bash: {\"command\": \"grep -n '^#' spec/README.md; awk '/^## Adding a ruling/,/^## [^A]/' spec/README.md | head -60\", \"description\": \"Read spec README's Adding a ruling section\"}\n- Bash: {\"command\": \"sed -n '48,74p' spec/README.md; grep -c . crates/tools/ruling-notes-unrewritten.txt; grep -n 'R2575000' crates/tools/ruling-notes-unrewritten.txt\", \"description\": \"Read note format and c\u2026\n- Bash: {\"command\": \"git log --format='%h %ad %s' --date=short -S'DUOS_GATE_GREEDY_WIN_FLOOR: f64' -- crates/ai/src/config.rs | tail -3; echo ---; git log --format='%h %ad %s' --date=short -S'nodes: 1200' --\u2026\n- tool error: Exit code 2 496b5cd87 2026-10-24 Patch: the Duos gate measures the co-op AI against a greedy team, not only a random one (#1780) --- 672e81c22 2026-10-31 Patch: the practice AI thinks twice as long, \u2026\n- Bash: {\"command\": \"git show 496b5cd87:crates/ai/src/config.rs | grep -n -A3 'pub const AI_BUDGET\\\\|pub const AI_GATE_BUDGET'; git show 496b5cd87:crates/ai/src/duos.rs | grep -n 'AI_GATE_BUDGET\\\\|pub fn duo\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6467/crates/ai/tests/ai/duos.rs\", \"offset\": 905, \"limit\": 35}\n- Bash: {\"command\": \"sed -n '180,200p' .github/ci/rust-test.toml; sed -n '1,10p' .github/ci/daily-times.toml; grep -n 'duos_gate\\\\|mod ' crates/ai/tests/ai_slow.rs 2>/dev/null | head; ls crates/ai/tests/\", \"\u2026\n- Bash: {\"command\": \"grep -n 'budget\\\\|bots' crates/ai/tests/ai.rs | head; grep -rn 'mod bots\\\\|path.*bots' crates/server/tests/*.rs | head; grep -n '\\\\[\\\\[test\\\\]\\\\]' -A3 crates/server/Cargo.toml | head -30\u2026\n- Bash: {\"command\": \"sed -n '1,40p' crates/ai/tests/ai.rs; ls crates/server/tests/bots/; grep -n 'budget' crates/server/tests/bots/mod.rs\", \"description\": \"Show AI test binary modules and server bots tests\"}\n- Bash: {\"command\": \"grep -rn 'gate duos\\\\|gate --duos' .github scripts crates/tools/src docs bot/go 2>/dev/null | grep -v '^crates/tools/src/duos_gate.rs' | cut -c1-250 | head\", \"description\": \"Find consume\u2026\n- Bash: {\"command\": \"sed -n '24,32p;565,570p;834,846p' crates/ai/README.md; echo ----; sed -n '470,476p' crates/server/README.md\", \"description\": \"Read README passages on gate budget and Duos seats\"}\n- Bash: {\"command\": \"grep -rn 'AI_GATE_BUDGET\\\\|DUOS_AI_BUDGET\\\\|DUOS_GATE_GAMES_SMOKE' docs crates/ai/src/lib.rs | cut -c1-250 | head; grep -n 'pub use config' -A12 crates/ai/src/lib.rs | head -30\", \"descri\u2026\n- Bash: {\"command\": \"grep -n 'classify' crates/tools/README.md | head -20\", \"description\": \"Find classify docs in tools README\"}\n- Bash: {\"command\": \"sed -n '1,19p' crates/ai/src/duos.rs | grep -n 'BUDGET\\\\|gate' ; grep -n 'AI_GATE_BUDGET\\\\|budget' crates/ai/tests/ai_slow.rs | head -5\", \"description\": \"Check duos.rs header and ai_slow\u2026\n- Bash: {\"command\": \"sed -n '1,8p' crates/ai/tests/ai_slow.rs; sed -n '8,12p' crates/ai/src/duos.rs\", \"description\": \"Read ai_slow header and duos.rs gate header lines\"}\n- said: I have enough to write the plan; drafting `.bot-plan.md` now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6467/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Share the constant; don't restate it.** Move `DUOS_AI_BUDGET` from `crates/server/src/config.rs:11\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6467/.bot-plan.md\", \"old_string\": \"- `cargo test -p jackioh-ai --features jackioh-engine/testkit` (the whole crate\", \"new_string\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI) plus rule 3: the Duos gate's search budget in crates/ai/src changes, and the ai, server and spec must agree on one shared constant\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-4",
-      "owner_since": "2026-12-11T06:31:28Z",
-      "owner_why": "handed off from `muse-2`: its owner `muse-2` has no strong seat, which it needs",
+      "live": "building",
+      "owner": "claude-1",
+      "owner_since": "2026-12-11T08:52:16Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-11T06:44:48Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
       "planned_by_id": "claude-4",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-4",
+      "provider": "claude-1",
       "queued_at": "2026-12-11T06:05:39Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48728990345",
+      "run_id": "pending:0e282e73-1796979082",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T06:31:28Z",
+      "started_at": "2026-12-11T08:52:16Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -19846,9 +19845,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T08:51:09Z",
+    "at": "2026-12-11T08:52:16Z",
     "url": "",
-    "what": "build #6466 on claude-8"
+    "what": "build #6467 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-11T08:17:28Z",
