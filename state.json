@@ -21373,6 +21373,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6540": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -46329,13 +46332,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T06:34:31Z",
-        "number": 5745,
-        "title": "Patch: the AI counts no attack from a unit its own text keeps summoning sick, so an Old Grum that has not been Reborn stops reading as a lethal threat",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-07T07:29:03Z",
         "number": 5748,
         "title": "Patch: tapping a card, player or patch search on a phone no longer zooms the page in",
@@ -47758,6 +47754,13 @@
         "at": "2026-12-11T12:34:43Z",
         "number": 6539,
         "title": "Patch: e2e specs read hero health, the hand cap, the zone count and the Discover limit from the engine's config, and a scan fails a spec that redeclares an engine or server number",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T12:34:53Z",
+        "number": 6540,
+        "title": "Patch: the fuzz monitor fails a game that attacks, hits in combat or switches a card lying on a unit zone, which is no Unit",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
