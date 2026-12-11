@@ -26762,15 +26762,8 @@
       "taken_asks": []
     },
     "6623": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48882479978",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-11T21:52:13Z",
-        "until": "2026-12-11T22:22:13Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T21:52:00Z",
         "difficulty": "medium",
@@ -26789,10 +26782,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd analysis; sed -n 350,380p notebooks/03-ai-sweep-and-generations.ipynb; ls fixtures/repo/training/history; head -c 600 fixtures/repo/training/history/improve.jsonl; echo; cat ../traini\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6623/analysis; sed -n 1,60p tests/test_notebooks.py; sed -n 140,200p tests/test_notebooks.py; sed -n 340,362p tests/test_notebooks.py; grep -rn \\\"vs_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6623/analysis; sed -n 318,340p tests/test_notebooks.py; sed -n 1050,1066p tests/test_card_stats.py; sed -n 1136,1146p tests/test_card_stats.py; grep \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6623/analysis; sed -n 695,760p jackioh_records/__init__.py; grep -rn \\\"fixtures/repo\\\\|history/\\\" README.md | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6623/analysis; grep -n \\\"vs_random\\\\|vs_parent\\\" notebooks/03*.ipynb | cut -c1-220; grep -n \\\"R4921000\\\" -r ../spec/rulings | head -3; ls ../spec/rul\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6623/analysis; sed -n 395,425p notebooks/03*.ipynb | cut -c1-200; grep -n \\\"R4921000\\\" -r ../spec/*.md ../spec/0*.md 2>/dev/null | head -3; ls ../spe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6623; cat > .bot-plan.md <<'EOF'\\n## Decisions\\n\\n- **Guard the random column the way the parent column is guarded.** In the generations cell of `ana\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five lines holds: the change is one pd.isna guard in an analysis notebook plus one test in analysis/tests, with no engine, AI, migration or cross-crate change and about 2 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-11T21:45:56Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -26805,9 +26797,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-11T21:39:53Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48882479978",
+      "run_id": "pending:8cacdc09-1797026032",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T21:45:56Z",
+      "started_at": "2026-12-11T21:54:40Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -26815,9 +26807,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T21:53:37Z",
+    "at": "2026-12-11T21:54:40Z",
     "url": "",
-    "what": "review #6578 on claude-7"
+    "what": "build #6623 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-11T21:42:39Z",
