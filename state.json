@@ -24439,7 +24439,8 @@
     "6589": {
       "owner": "muse-1",
       "owner_since": "2026-12-11T18:08:13Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -49578,14 +49579,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-08T00:04:48Z",
-        "number": 5921,
-        "reason": "The stale copy is real (crates/shared/README.md:655-711 repeats the cosmetics and economy sections, lists only 4 of the 11 calls in crates/shared/src/economy/boundary.rs:76-152 and still says the rest 'moves in its second part'), but acceptance item 1 can never pass: `### The boundary` heads seven sections (lines 148, 357, 530, 592, 642, 694, 760), not two, so `uniq -d` still prints it after the d",
-        "title": "Patch: the shared logic's README keeps one copy of its cosmetics and economy sections, dropping the stale copy that says game and quest pay have not moved in yet",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-08T00:06:04Z",
         "number": 5924,
         "title": "Patch: a pull request that edits an e2e fixture deck runs the specs that play it",
@@ -51001,6 +50994,13 @@
         "at": "2026-12-11T18:08:20Z",
         "number": 6588,
         "title": "Patch: the unique-draw header scan audits the five newer script sets",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T18:08:31Z",
+        "number": 6589,
+        "title": "Patch: Felinors vs Humans joins the row-citation scan, with sub-row pairing",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
