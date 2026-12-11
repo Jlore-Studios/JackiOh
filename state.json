@@ -18139,8 +18139,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-8",
-      "owner_since": "2026-12-11T06:30:31Z",
-      "owner_why": "handed off from `muse-3`: its owner `muse-3` has no strong seat, which it needs",
+      "owner_since": "2026-12-11T14:00:57Z",
+      "owner_why": "its turn came (it waited 120 minutes for #6359, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-11T06:45:31Z",
       "planned_by": "`claude-8` (claude, `opus`, strong)",
@@ -20764,12 +20764,12 @@
       "forced": false,
       "interruptions": 0,
       "issue": 6466,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
-      "queued_at": "2026-12-11T10:31:13Z",
+      "queued_at": "2026-12-11T14:00:57Z",
       "run_id": "48764801525",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -20789,9 +20789,17 @@
         "provider": "claude-8",
         "run": "48764801525"
       },
+      "source": "conflict",
       "started_at": "2026-12-11T10:33:31Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-8",
+        "since": "2026-12-11T14:00:57Z",
+        "until": "2026-12-11T14:30:57Z",
+        "why": "it waited 120 minutes for #6359, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
+      },
       "votes": {
         "approvals": [
           "claude"
@@ -20811,17 +20819,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          6359
-        ],
-        "ends": "2026-12-11T13:55:09Z",
-        "from_run": "48764801525",
-        "head": "3a381ef208264cebe0f5af0db8f96c474f29dff7",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-11T11:55:09Z"
       }
     },
     "6526": {
