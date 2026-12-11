@@ -167,7 +167,7 @@ function PayQuestion({
       title={questionWords(asking.way, rung.name)}
       onClose={cancel}
       cancel={{ label: t("Cancel"), kind: "secondary", testid: T.looksCancel(rung.id) }}
-      actions={[{ label: t("Confirm"), kind: "primary", onClick: confirm, testid: T.looksConfirm(rung.id), disabled: busy }]}
+      actions={[{ label: t("Confirm"), kind: "primary", onClick: confirm, testid: T.looksConfirm(rung.id), disabled: busy, busy }]}
     >
       {ways.length > 1 ? (
         <Segmented

@@ -210,7 +210,7 @@ describe("#1309 the shop model", () => {
 });
 
 /** The shop's reads, answered from the fixtures unless a test says otherwise. */
-function shopServer(answers: { wallet?: Reply; buy?: Reply } = {}): ReturnType<typeof stubServer> {
+function shopServer(answers: { wallet?: Reply; buy?: Reply | Promise<Reply> } = {}): ReturnType<typeof stubServer> {
   return stubServer((call) => {
     if (call.method === "GET" && call.path === "/api/packs") return { status: 200, body: packsInfo() };
     if (call.method === "GET" && call.path === "/api/wallet") {
@@ -480,6 +480,35 @@ describe("#1309 the Jlore shop", () => {
     expect(server.to("POST", "/api/packs/buy")).toHaveLength(0);
     expect(text(T.wallet)).toBe("250 Jlore");
     expect(text(T.held("Core"))).toBe("2 owned");
+  });
+
+  it("R6542000 Cancel is disabled while a pack buy is out, and Escape keeps the dialog until it answers", async () => {
+    let answer: (reply: Reply) => void = () => undefined;
+    const held = new Promise<Reply>((resolve) => {
+      answer = resolve;
+    });
+    const server = shopServer({ wallet: { status: 200, body: { jlore: 250 } }, buy: held });
+    render(<Shop token={TOKEN} />);
+    await screen.findByTestId(T.wallet);
+    await openDetail("Core");
+    fireEvent.click(screen.getByTestId(T.buy("Core")));
+    fireEvent.click(screen.getByTestId(T.confirm));
+    await waitFor(() => {
+      expect(server.to("POST", "/api/packs/buy")).toHaveLength(1);
+    });
+    expect(screen.getByTestId(T.cancel)).toBeDisabled();
+    fireEvent.click(screen.getByTestId(T.cancel));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+
+    await act(async () => {
+      answer({ status: 200, body: { pack: "Core", jlore: 150, unopened: 3 } satisfies BoughtPackResponse });
+      await held;
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
+    expect(server.to("POST", "/api/packs/buy")).toHaveLength(1);
   });
 
   it("#5819 Confirm sends the one buy, and the answer is bought into the wallet and the count", async () => {

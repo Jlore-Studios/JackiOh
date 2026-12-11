@@ -1,14 +1,13 @@
 // BUILD M9-T12: C #45 Nature Titan's Tribute (R391) on a full row (R180). R64 and R13 exclude lanes 1 and 2:
 // #3 Right-house defender reserves lane 1, #92 Felinor Fiender stacks in lane 2. Player 1's view (CLAUDE.md rule 7).
 
-import { seedFor } from "../../support/config.ts";
+import { constants, seedFor } from "../../support/config.ts";
 import { cardId, handCardId, healthIs, heroId, ts, zoneId } from "../../support/testids.ts";
 import type { PlayerId } from "../../support/types.ts";
 
 const SEED = seedFor("32-tribute-18");
 
-const HERO_HEALTH = 30;
-/** C #45's base `heal`. */
+/** C #45's base `heal` (starting health is the engine's, `constants.HERO_HEALTH`). */
 const TITAN_HEAL = 3;
 
 /** R391: the zones a Tribute empties, and the two it never does. */
@@ -63,7 +62,7 @@ describe("BUILD M9 32: a Tribute card on a full unit row (R391)", () => {
         cy.answerPrompt("tribute", { cards: [paid] });
         cy.get(ts(cardId(paid))).should("not.exist");
         cy.get(ts(zoneId("you", "units", INTO))).find(ts(cardId(titan))).should("exist");
-        cy.get(ts(heroId("you"))).find(healthIs(HERO_HEALTH + TITAN_HEAL)).should("exist");
+        cy.get(ts(heroId("you"))).find(healthIs(constants.HERO_HEALTH + TITAN_HEAL)).should("exist");
         cy.gameState().should((state) => {
           const side = state.players.p1 as { units?: ({ id: string }[] | null)[] };
           const piles = (side.units ?? []).map((pile) => pile?.length ?? 0);

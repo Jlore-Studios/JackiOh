@@ -110,7 +110,7 @@
 # run (one that needs no other) waits in the environment the repository variable CI_GATE_ENVIRONMENT
 # names (`ci-runners`, infra/github.tf), holding no runner, until the night bot's status loop
 # approves the run once the hosted runners have room for it: the gate fills GitHub's 60 to 57 (95%),
-# counting every workflow's jobs on them and half of what CI's runs going have yet to ask for (a super
+# counting every workflow's jobs on them and a share of what CI's runs going have yet to ask for (a super
 # run counts as 20 jobs until its own are read), and staging's and production's checks (at most two
 # super runs' jobs) take theirs after the merge queue's builds and the deploys and
 # before `main`'s CI and pull requests' (the owner's order of 2026-11-13). Every other job needs one

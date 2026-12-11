@@ -270,6 +270,7 @@ export default function PackDetail({
               onClick: confirm,
               testid: shopTestid.confirm,
               disabled: busy || spendOut,
+              busy,
             },
           ]}
         />
