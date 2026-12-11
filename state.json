@@ -15861,15 +15861,14 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6417,
           6410,
           6359
         ],
         "building": [],
         "ends": "2026-12-11T01:10:42Z",
         "paths": [
-          "crates/server/src/config.rs",
           "crates/server/src/api/stats.rs",
+          "crates/server/src/config.rs",
           "crates/server/tests/api/stats.rs"
         ],
         "since": "2026-12-10T23:10:42Z"
