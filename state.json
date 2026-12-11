@@ -21406,6 +21406,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6543": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -46372,13 +46375,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T08:35:18Z",
-        "number": 5752,
-        "title": "Patch: a co-op lobby's Start refused for a busy friend calls them your teammate, not your opponent, and the lobby's busy refusals read in Chinese",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-07T08:46:12Z",
         "number": 5753,
         "reason": "The gates are redundant as claimed (Rng::lucky at X = 0 is one plain roll, crates/engine/src/rng.rs:101-112), but the refactor would not prevent the bug it cites: once #5744 lands, every remaining gate is != 0 or == 0, which matches Rng::lucky for every X; it adds no scan, so a new script can still write Fortify Flesh's `if total > 0` (c145_fortify_flesh.rs:22); and the helper wraps luck_of, which",
@@ -47801,6 +47797,13 @@
         "at": "2026-12-11T12:36:00Z",
         "number": 6542,
         "title": "Patch: a dialog whose request is still out cannot be closed until it answers, so Cancel after Send challenge no longer sends the challenge anyway and moves the player",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T12:36:11Z",
+        "number": 6543,
+        "title": "Patch: a swipe to retry a failed pack open tears under the finger and clears the old refusal, instead of staying sealed until it suddenly tears at 60%",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
