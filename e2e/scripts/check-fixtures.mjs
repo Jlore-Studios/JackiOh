@@ -59,7 +59,7 @@ const DECK_SIZE = engineConstant("DECK_SIZE");
 const LIBRARY_CAP = engineConstant("LIBRARY_CAP");
 /** R674/R1857001: the cards only a rule makes, which no deck holds. */
 const RULE_MADE_DEF_IDS = engineStringList("RULE_MADE_DEF_IDS");
-const HANDICAP_FIELDS =["deckSize", "manaBonus", "manaCap", "extraOpeningCards", "extraDrawsPerTurn"];
+const HANDICAP_FIELDS = ["deckSize", "manaBonus", "manaCap", "extraOpeningCards", "extraDrawsPerTurn"];
 
 const isCount = (value) => Number.isInteger(value) && value >= 0;
 
