@@ -21282,6 +21282,7 @@
       "action": "build",
       "asks": [],
       "died": 1,
+      "failures": 0,
       "file_wait": {
         "behind": [
           6521
@@ -21318,7 +21319,9 @@
       "planned_by_id": "claude-8",
       "planned_model": "opus",
       "planned_tier": "strong",
+      "pr": 6621,
       "provider": "claude-8",
+      "question": "",
       "queued_at": "2026-12-11T15:28:43Z",
       "round_tier": "strong",
       "run_id": "48868185736",
