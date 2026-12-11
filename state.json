@@ -26223,7 +26223,16 @@
       "failures": 0,
       "feedback_since": "2026-12-11T20:41:49Z",
       "issue": 6588,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "cef311605537624429bace53f437574e51f496c8",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
