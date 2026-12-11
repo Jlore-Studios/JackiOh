@@ -3,6 +3,7 @@
 
 import { useCallback, useId, useState, type ReactElement } from "react";
 
+import { messageOf } from "./api.ts";
 import { Chart } from "./Chart.tsx";
 import { count, plural } from "./count.ts";
 import { useRead, when, type SectionProps } from "./section.ts";
@@ -180,15 +181,29 @@ function GroupView({ group, rows }: { group: Group; rows: DailyRow[] }): ReactEl
   );
 }
 
+/** The read of one range: its rows, or why it failed. */
+type Settled = { days: number | undefined; rows: DailyRow[] | null; error: string | null };
+
 export function Stats({ api, revision, working, run }: SectionProps): ReactElement {
   const ids = useId();
   const [days, setDays] = useState<number | undefined>(ADMIN_DAILY_RANGES_DAYS[0]);
   const [day, setDay] = useState("");
+  // The loader keeps the range it asked for, and a failure too: `useRead` keeps the last answer through the
+  // next read and past a failure, so what it holds is another range's until this one's settles.
   const read = useRead(
-    useCallback(() => api.statsDaily(days), [api, days]),
+    useCallback(
+      async (): Promise<Settled> =>
+        api.statsDaily(days).then(
+          (answer) => ({ days, rows: answer.rows, error: null }),
+          (cause: unknown) => ({ days, rows: null, error: messageOf(cause) }),
+        ),
+      [api, days],
+    ),
     revision,
   );
-  const rows = read.value?.rows ?? null;
+  const settled = read.value !== null && read.value.days === days ? read.value : null;
+  const rows = settled?.rows ?? null;
+  const error = settled?.error ?? null;
 
   return (
     <section data-testid={testids.stats} aria-labelledby={`${ids}-heading`}>
@@ -212,13 +227,15 @@ export function Stats({ api, revision, working, run }: SectionProps): ReactEleme
           </button>
         ))}
       </div>
-      {read.error === null ? null : (
+      {error === null ? null : (
         <p className="error" data-testid={testids.loadError}>
-          {read.error}
+          {error}
         </p>
       )}
       {rows === null ? (
-        <p>…</p>
+        error === null ? (
+          <p>…</p>
+        ) : null
       ) : rows.length === 0 ? (
         <p data-testid={testids.statsEmpty}>No day in this range has been built yet.</p>
       ) : (
