@@ -18,6 +18,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { CATALOG } from "@jackioh/cards";
 import { SHIPPED_SETS, setShips } from "@jackioh/shared";
 
+import levelPicks from "../wire/generated/levelPicks.json";
+
 import { COSMETIC_OFFERS } from "../wire/generated/cosmeticOffers.ts";
 import { COSMETICS, COSMETIC_LEVELS } from "../wire/generated/cosmetics.ts";
 import { loadSceneData, resetSceneDataForTests, sceneDataReady } from "./art/sceneLoader.ts";
@@ -288,6 +290,26 @@ describe("R2725000 a card's look", () => {
     expect(wornLevel(VERSION_FULL_ART_SIGNED_ID, owning(VERSION_ANIMATED_ID))).toBeNull();
     expect(wornLevel(VERSION_ANIMATED_ID, owning())).toBeNull();
     expect(wornLevel(null, owning(VERSION_FULL_ART_ID))).toBeNull();
+  });
+
+  it("R3015005 levelOfPick, levelsBelow and wornLevel match the server's table row by row", () => {
+    // `crates/server/tests/export_cosmetics.rs` writes the table from the shared Rust (`level_of_pick`,
+    // `levels_below`, `worn_level`); a copy that drifts from the server fails on the row where it does.
+    expect(levelPicks.rows.length).toBeGreaterThan(300);
+    for (const row of levelPicks.rows) {
+      expect(levelOfPick(row.card, row.fullArt, row.augments), JSON.stringify(row)).toBe(row.level);
+    }
+    const below = Object.entries(levelPicks.levelsBelow);
+    expect(below.length).toBe(Object.keys(COSMETIC_LEVELS).length);
+    for (const [id, ids] of below) expect(levelsBelow(id), id).toEqual(ids);
+    expect(levelPicks.worn.length).toBeGreaterThan(0);
+    for (const row of levelPicks.worn) {
+      const owned: readonly string[] = row.owned;
+      expect(
+        wornLevel(row.level, (id) => owned.includes(id)),
+        JSON.stringify(row),
+      ).toBe(row.worn);
+    }
   });
 
   it("R2725002 R3015005 legacy picks look as before", () => {

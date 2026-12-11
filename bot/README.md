@@ -927,17 +927,26 @@ alone counted 51.
   request's full run, which `bot/tests/test_ci_matrix.py` holds to the count), a merge-queue
   build's `QueueJobs` (17), a super run's `SuperJobs` (20), a deploy's `DeployJobs` (2).
 - **What a CI or CD run going holds** (`cigate.Holds`): its jobs on a hosted runner or queued for
-  one (`cigate.OnRunner`), read every tick, and `AheadPercent` (50%) of the jobs past its `gate` job
-  GitHub has not made yet, since a run's jobs go in stages and never all hold a runner at once; all
-  of them for a merge-queue build's and a deploy's, which never wait. A pull request's run whose
-  `gate` job does not exist yet (`changes` still runs) holds only what is on a runner: it waits for
-  the gate's word before the rest. A run the gate starts is counted at first as `AheadPercent` of its
-  size (`cigate.Ask`); the tick after reads what it really holds.
+  one (`cigate.OnRunner`), read every tick, and `AheadPercent` (10%) of the jobs past its `gate` job
+  GitHub has not made yet; `QueuePercent` (25%) for a merge-queue build's and a deploy's, which never
+  wait and come first. A pull request's run whose `gate` job does not exist yet (`changes` still
+  runs) holds only what is on a runner: it waits for the gate's word before the rest. A run the gate
+  starts is counted at first as `StartPercent` (25%) of its size (`cigate.Ask`); the tick after
+  reads what it really holds. The shares are measured (2026-12-11, #6502): a green pull request's
+  run started 25% to 30% of its jobs in its first 90 seconds past the gate and held 52% to 57% at
+  its peak. At 50% of the jobs not made yet (all of a queue build's) and 50% of a starting run, the
+  gate read 45 runners with 34 busy and started one pull request's run at a time; every runner kept
+  for a job not made yet is one GitHub leaves idle, so the look-ahead stays small, and a run that
+  fans out past it shows a tick later, its queued jobs holding the gate back until they have runners.
+  Version one of this change kept 100% of a queue build's and 50% of the rest: it read 70 runners
+  with 36 busy.
 - **What the other workflows hold** (`cigate.Others`): the status loop, gather, the bots' runs,
   triage and the rest never wait, but share the runners. Of the repository's `OtherRuns` (100)
   newest runs of each status, a run going holds its jobs on GitHub's runners (not those on the bot's
   own machines); a queued one asks for one, and one unchanged for `DeadAfter` holds only the jobs it
   has queued. Other repositories of the organization share the 60 too, and are not seen.
+- **When a run fits.** While half of what it asks for at first still fits under the target: a run
+  starts whole, so the target fills to within half a run of 57, not a whole run short of it.
 - **The order**, filling the one target:
   - **the merge queue** first, never waiting (`max_entries_to_build`, 3,
     [`infra/github.tf`](../infra/github.tf));
@@ -1412,7 +1421,11 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
      on `main`, and CI decides; the run's summary names the groups that did not fit. A run that
      passed every group of the crates the diff touches and ran out of time only in the others leaves
      those to CI, and is not counted as running out of time (#6310): a broad change turns on groups
-     no 15 minutes holds, and CI runs them anyway. Each delivery counts the rest, and a check that ran
+     no 15 minutes holds, and CI runs them anyway. With `rest_minutes` (3 for the cargo tests), the
+     groups of the crates the diff does not touch get only that long once the touched ones passed,
+     and the rest is left to CI the same way (#148): before it, every bot pull request's tests ran
+     the whole 15 minutes, nearly all of it on groups CI runs again. The `checks` step records a check
+     left to CI as `left to CI: <name>`, not red. Each delivery counts the rest, and a check that ran
      out of time in most of its last twenty builds (11) gets one
      `human` issue saying so, once
      ([`go/internal/deliver/gatetimeouts.go`](go/internal/deliver/gatetimeouts.go)). On the bot's
@@ -1929,7 +1942,7 @@ the deciding job fails (#1455). The prompts in `bot/prompts/`: `system` (pointin
 | `go/internal/memory/` | the machine's memory, for the status issue (#312) |
 | `go/internal/threads/`, `go/internal/prompts/`, `go/internal/verdicts/` | what the model is told, and reading its answers |
 | `go/internal/controller/` | the status loop as planner (#1455): plans, starts each night run with its plan (`plan-fetch`), delivers it when it ends |
-| `go/internal/dashboard/` | the status issue (#148), drawn by `bot-status.yml` (`harness dashboard --sweep --stats --companions --controller --every 300 --rewrite-every 120 --runners-every 60 --gate-every 30 --for 19800`); `excess.go`, the excess compute (#3659, #5731); `counts.go` |
+| `go/internal/dashboard/` | the status issue (#148), drawn by `bot-status.yml` (`harness dashboard --sweep --stats --companions --controller --every 300 --rewrite-every 120 --runners-every 60 --gate-every 30 --plan-every 60 --for 19800`); every `--plan-every` seconds it also delivers ended runs and starts the next in each free lane (`sweep.StartNow`, under `sweep.Starting`), so a lane is not idle until the next whole sweep, which takes about 17 minutes; `excess.go`, the excess compute (#3659, #5731); `counts.go` |
 | `go/internal/waiting/` | what each queued item waits for, from `plan.Pairs` |
 | `go/internal/stats/` | statistics: 6 hours, day, week, all time, counted every 10 minutes |
 | `go/internal/cardsets/` | each set's card win rates, read daily from `/api/stats/cards` |

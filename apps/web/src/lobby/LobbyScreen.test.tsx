@@ -729,6 +729,44 @@ describe("#6254 refusals the server words in English", () => {
   });
 });
 
+describe("#6465 refusals follow a later language switch", () => {
+  const FULL = "This lobby is full.";
+
+  /** A visitor's lobby with an empty guest seat, so the Join lobby button shows. */
+  const visitor = (): LobbyView => lobby({ you: null, seats: [seat(), seat({ role: "guest", player: null })] });
+
+  it("#6465 a refused lobby action follows a later language switch", async () => {
+    serve([lobby()], (call) =>
+      call.method === "POST" && call.path === `/api/lobbies/${CODE}/settings` ? refusal(409, "full", FULL) : undefined,
+    );
+    show();
+    fireEvent.change(await screen.findByTestId(lobbyTestid.settings, undefined, SLOW), { target: { value: "bo1" } });
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent(FULL);
+    await setLocale("zh-CN");
+    expect(screen.getByTestId(lobbyTestid.error)).toHaveTextContent("这个大厅已满。");
+  });
+
+  it("#6465 a refused join follows a later language switch", async () => {
+    serve([visitor()], (call) =>
+      call.method === "POST" && call.path === `/api/lobbies/${CODE}/enter` ? refusal(409, "full", FULL) : undefined,
+    );
+    show();
+    fireEvent.click(await screen.findByTestId(lobbyTestid.enter, undefined, SLOW));
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent(FULL);
+    await setLocale("zh-CN");
+    expect(screen.getByTestId(lobbyTestid.error)).toHaveTextContent("这个大厅已满。");
+  });
+
+  it("#6465 a held invite refusal follows a later language switch", async () => {
+    holdInviteRefusal(CODE, FULL);
+    serve([lobby()]);
+    show();
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent(FULL);
+    await setLocale("zh-CN");
+    expect(screen.getByTestId(lobbyTestid.error)).toHaveTextContent("这个大厅已满。");
+  });
+});
+
 /** R5801001: a co-op lobby where the member is Ready on Starter Deck and picks Pyre Control, the server refusing it. */
 function refusedPick(
   answer: Reply,

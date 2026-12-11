@@ -12,6 +12,14 @@ const ROWS = [
   { label: "Wed", bar: 2, line: 8 },
 ];
 
+// These mirror WIDTH and BAR_WIDTH in Chart.tsx, which keeps them private.
+const WIDTH = 360;
+const BAR_WIDTH = 24;
+
+function manyRows(count: number): { label: string; bar: number; line: number }[] {
+  return Array.from({ length: count }, (_, index) => ({ label: `Day ${String(index + 1)}`, bar: index + 1, line: (index + 1) * 2 }));
+}
+
 describe("Chart", () => {
   it("renders a bar set and a line set over the same rows", () => {
     render(<Chart rows={ROWS} />);
@@ -37,6 +45,36 @@ describe("Chart", () => {
     expect(screen.getByTestId(testids.chartValue)).toHaveTextContent("Mon: bar 4, line 10");
     fireEvent.pointerMove(figure.querySelector("polyline") as SVGPolylineElement, { clientX: 250 });
     expect(screen.getByTestId(testids.chartValue)).toHaveTextContent("Wed: bar 2, line 8");
+  });
+
+  it("keeps a 24 px bar at 3 rows", () => {
+    render(<Chart rows={ROWS} />);
+    for (const rect of screen.getByTestId(testids.chart).querySelectorAll("rect")) {
+      expect(Number(rect.getAttribute("width"))).toBe(BAR_WIDTH);
+    }
+  });
+
+  it("fits every bar inside its own day at 90 rows", () => {
+    render(<Chart rows={manyRows(90)} />);
+    const rects = [...screen.getByTestId(testids.chart).querySelectorAll("rect")];
+    expect(rects).toHaveLength(90);
+    const boxes = rects.map((rect) => ({ x: Number(rect.getAttribute("x")), width: Number(rect.getAttribute("width")) }));
+    for (const [index, box] of boxes.entries()) {
+      expect(box.width).toBeGreaterThan(0);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(WIDTH);
+      const next = boxes[index + 1];
+      if (next !== undefined) expect(box.x + box.width).toBeLessThan(next.x);
+    }
+  });
+
+  it("reads the day under the pointer at 30 rows", () => {
+    render(<Chart rows={manyRows(30)} />);
+    const rects = screen.getByTestId(testids.chart).querySelectorAll("rect");
+    fireEvent.pointerMove(rects[9] as SVGRectElement);
+    expect(screen.getByTestId(testids.chartValue)).toHaveTextContent("Day 10: bar 10, line 20");
+    fireEvent.pointerMove(rects[10] as SVGRectElement);
+    expect(screen.getByTestId(testids.chartValue)).toHaveTextContent("Day 11: bar 11, line 22");
   });
 
   it("shows the same rows as a table", () => {

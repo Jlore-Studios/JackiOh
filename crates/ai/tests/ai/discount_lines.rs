@@ -419,7 +419,7 @@ mod a_miner_is_kept_for_its_use_r5679001 {
         let s = scenario(json!({
             "seed": "r5679001", "active": AI, "turn": 9,
             "p1": { "hand": [miner, MENACE, VANILLA], "mana": 4, "library": DECK },
-            "p2": { "hand": ["core-011"], "library": DECK, "units": [VANILLA] },
+            "p2": { "hand": ["core-011"], "library": DECK },
         }));
         let state = s.state();
         let played = s.card(miner).id.clone();
@@ -471,8 +471,8 @@ mod a_mineral_launcher_is_kept_for_its_use_r6340000 {
         register_cards();
         scenario(json!({
             "seed": "r6340000", "active": AI, "turn": 9,
-            "p1": { "hand": hand, "mana": mana, "library": DECK, "units": [VANILLA, VANILLA] },
-            "p2": { "hand": ["core-011"], "library": DECK, "units": [VANILLA] },
+            "p1": { "hand": hand, "mana": mana, "library": DECK, "field": [VANILLA, VANILLA] },
+            "p2": { "hand": ["core-011"], "library": DECK, "field": [VANILLA] },
         }))
     }
 

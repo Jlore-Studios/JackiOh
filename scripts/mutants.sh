@@ -12,7 +12,13 @@
 #                                                  builder's check of their own tests before pushing;
 #                                                  it fails when one survives
 #                                                  Untracked, non-ignored .rs files count.
-#   sh scripts/mutants.sh areas                    every area: its mutants, those left out, its shards
+#   sh scripts/mutants.sh areas                    every area: its mutants, those left out, its shards,
+#                                                  then each exclude_re pattern that matches no mutant
+#                                                  of any Rust area; it fails when there is one
+#   sh scripts/mutants.sh stale <list> [toml]      each exclude_re pattern of .cargo/mutants.toml that
+#                                                  matches no line of <list> (a `cargo mutants --list
+#                                                  --no-config` output) with the first line of its
+#                                                  comment; fails when it prints any
 #   sh scripts/mutants.sh score <area>             the finished run's row of the summary table, its
 #                                                  survivors and its counts by file (an audit's rows)
 #   sh scripts/mutants.sh floor <scores> [file]    each area's score in <scores> (what `score` printed
@@ -192,6 +198,47 @@ die() {
 config_check() {
   dead=$(sed -n '/^exclude_re = \[/,/^\]/p' .cargo/mutants.toml | grep -v '^ *#' | grep 'delete field' || true)
   [ -z "$dead" ] || die ".cargo/mutants.toml's exclude_re names a field deletion, which cargo-mutants never leaves out (name every field instead): $dead"
+}
+
+# Each exclude_re pattern of .cargo/mutants.toml (or of [toml]) that matches no line of <list>, a
+# `cargo mutants --list --no-config` listing (`path:line:col: description`, the name exclude_re is matched
+# against), printed as `<pattern>   (<the first line of the comment above it>)`; it fails when it printed
+# any (#6523): a pattern pinned to a line's column goes stale when the line is edited, and then leaves
+# nothing out. A commented-out pattern is not read. `grep -P` reads the patterns as cargo-mutants' Rust
+# regex does for every syntax the file uses. The list of `areas` is a superset (--no-config also lists
+# the mutants of exclude_globs' files), so a pattern that matches only there is not named.
+stale() {
+  list=$1 toml=${2:-.cargo/mutants.toml}
+  [ -f "$list" ] || die "no list file $list"
+  [ -f "$toml" ] || die "no settings file $toml"
+  tab=$(printf '\t')
+  # One `<pattern><TAB><comment>` line per pattern: the comment is the first line of the block directly
+  # above the pattern, or of the last block seen when it has none of its own.
+  entries=$(sed -n '/^exclude_re = \[/,/^\]/p' "$toml" | awk -v tab="$tab" '
+    NR == 1 { next }
+    /^\]/ { exit }
+    /^[ ]*#/ {
+      if (!inblock) { first = $0; sub(/^[ ]*# ?/, "", first); inblock = 1 }
+      next
+    }
+    /^[ ]*'"'"'.*'"'"',[ ]*$/ {
+      pat = $0; sub(/^[ ]*'"'"'/, "", pat); sub(/'"'"',[ ]*$/, "", pat)
+      print pat tab first; inblock = 0; next
+    }
+    /^[ ]*$/ { inblock = 0; next }
+    { print "unreadable exclude_re line (only single-quoted patterns, one per line): " $0 > "/dev/stderr"; exit 1 }
+  ') || die "$toml: exclude_re holds a line stale cannot read"
+  missing=0
+  while IFS=$tab read -r pat why; do
+    [ -n "$pat" ] || continue
+    if ! grep -qP -e "$pat" "$list"; then
+      echo "$pat   ($why)"
+      missing=1
+    fi
+  done <<EOF
+$entries
+EOF
+  [ "$missing" -eq 0 ]
 }
 
 # The card sets, one area each, and the rest of the crate.
@@ -447,8 +494,13 @@ known_areas() {
   echo edge
 }
 
+# Each Rust area's `--no-config` list goes to the one scratch file LIST (git-ignored under target/), the
+# union of them all, and `stale` reads it after the table (#6523). No trap: cards_tree owns the EXIT one.
 list_areas() {
   config_check
+  LIST=$ROOT/target/mutants/areas.list
+  mkdir -p "$ROOT/target/mutants"
+  : >"$LIST"
   echo "| area | mutants | left out | shards |"
   echo "|---|---:|---:|---:|"
   for area in $(known_areas); do
@@ -458,7 +510,8 @@ list_areas() {
       *)
         rust_area "$area"
         total=$(cargo mutants --list $FILTER | count_lines)
-        all=$(cargo mutants --list --no-config $FILTER | count_lines)
+        # CARGO_TERM_COLOR=always (mutants.yml's) would colour the names `stale` matches against.
+        all=$(CARGO_TERM_COLOR=never cargo mutants --list --no-config $FILTER | tee -a "$LIST" | count_lines)
         echo "| $area | $total | $((all - total)) | $(shards "$total" "$SIZE") |"
         continue
         ;;
@@ -466,6 +519,14 @@ list_areas() {
     total=$(echo "$files" | count_lines)
     echo "| $area | $total files | | $(($(web_shards "$files" | tail -n 1 | cut -d' ' -f1) + 1)) |"
   done
+  # A pattern that matches no mutant of any Rust area leaves nothing out; the run fails on one.
+  if unmatched=$(stale "$LIST") && [ -z "$unmatched" ]; then
+    return 0
+  fi
+  printf '\n### Left-out patterns that match no mutant\n\n'
+  printf '%s\n' "$unmatched" | sed 's/^/- `/; s/   (/`: /; s/)$//'
+  printf '\nFix or remove each in .cargo/mutants.toml, with its reason.\n'
+  return 1
 }
 
 # The floor: each `<area> <percent>` line of the floor file holds that area's score in a finished
@@ -611,6 +672,11 @@ case "${1:-}" in
     in_diff "$@"
     ;;
   areas) list_areas ;;
+  stale)
+    [ $# -ge 2 ] && [ $# -le 3 ] || die "usage: sh scripts/mutants.sh stale <list> [toml]"
+    shift
+    stale "$@"
+    ;;
   score)
     [ $# -eq 2 ] || die "usage: sh scripts/mutants.sh score <area>"
     score "$2"
