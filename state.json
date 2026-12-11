@@ -19526,18 +19526,14 @@
       "file_wait": {
         "behind": [
           6464,
-          6467,
-          6474
+          6467
         ],
         "building": [
-          6467,
-          6474
+          6467
         ],
         "ends": "2026-12-11T11:11:59Z",
         "paths": [
-          "spec/09-architecture/9.9-practice-ai.md",
-          "spec/rulings/R6496000.md",
-          "spec/pending/6496.md"
+          "spec/09-architecture/9.9-practice-ai.md"
         ],
         "since": "2026-12-11T09:11:59Z"
       },
