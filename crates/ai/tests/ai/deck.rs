@@ -2038,3 +2038,489 @@ mod r2195000_r2511001_a_random_deck_may_hold_a_core_card_and_its_legacy_card {
         );
     }
 }
+
+mod r6368000_a_deck_dealt_in_a_format {
+    use super::*;
+    use jackioh_ai::{build_ai_deck_traced, ungated_lean, ungated_lean_in};
+    use jackioh_engine::testkit::{Format, LeanPick, SHIPPED_SETS, SetName};
+
+    /// Every shipped set after Classic+ (R1390): the pins deal from Core, Classic and Classic+ only, so no
+    /// release re-pins them.
+    const AFTER_CLASSIC_PLUS: [&str; 7] = [
+        "Meditative",
+        "Meditative+",
+        "Stinkyscape",
+        "Training Grounds",
+        "Stinkyscape+",
+        "Felinors vs Humans",
+        "Stinkyscape++",
+    ];
+
+    /// A player's random deck (R258) and an AI's (its shadow ban and soft gate, R186, R1390).
+    fn player() -> Value {
+        json!({ "banned": [], "gatedSets": [] })
+    }
+
+    fn ai() -> Value {
+        json!({})
+    }
+
+    /// An AI deck under a gate on Stinkyscape++ (R1390); `AI_DECK_GATED_SETS` is empty today (R5678002).
+    fn gated_ai() -> Value {
+        json!({ "gatedSets": ["Stinkyscape++"] })
+    }
+
+    fn in_format(literal: &Value, format: Format) -> Value {
+        let mut literal = literal.clone();
+        literal["format"] = json!(format);
+        literal
+    }
+
+    fn floor_of(size: i32, share: f64) -> usize {
+        (f64::from(size) * share).ceil() as usize
+    }
+
+    fn of_set(deck: &[String], set: SetName) -> usize {
+        deck.iter().filter(|id| def_of(None, id).set == set).count()
+    }
+
+    /// The deck is `size` distinct non-token cards of the deck-legal pool, every one of the format's sets.
+    fn assert_dealt_in(deck: &[String], size: i32, format: Format, at: &str) {
+        let legal: IndexSet<String> = query(&CatalogQueryArgs::default())
+            .into_iter()
+            .map(|def| def.id.clone())
+            .collect();
+        assert_eq!(deck.len(), size as usize, "{at}");
+        assert_eq!(
+            deck.iter().collect::<IndexSet<_>>().len(),
+            size as usize,
+            "{at}: {deck:?}"
+        );
+        for id in deck {
+            let def = def_of(None, id);
+            assert!(legal.contains(id), "{at}: {id} is not deck-legal");
+            assert!(!def.tags.contains(&Tag::Token), "{at}: {id} is a token");
+            assert!(
+                format.holds(def.set),
+                "{at}: {id} is of {}, outside {format}",
+                def.set
+            );
+        }
+    }
+
+    #[test]
+    fn r6368000_every_format_deals_25_distinct_non_token_cards_of_its_sets_over_500_seeds_for_a_player_and_an_ai()
+     {
+        register_cards();
+        for format in Format::ALL {
+            for (who, base) in [("player", player()), ("ai", ai()), ("gated ai", gated_ai())] {
+                let opts = options(in_format(&base, *format));
+                for n in 1..=500 {
+                    let seed = format!("r6368000:{format}:{who}:{n}");
+                    let deck = build_ai_deck(&mut create_rng(&seed, 0), DECK_SIZE, &opts);
+                    assert_dealt_in(&deck, DECK_SIZE, *format, &seed);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn r6368000_a_format_deals_the_deck_and_cursor_gating_every_set_outside_it_would() {
+        register_cards();
+        for format in Format::ALL {
+            let outside: Vec<SetName> = SHIPPED_SETS
+                .iter()
+                .copied()
+                .filter(|set| !format.holds(*set))
+                .collect();
+            let newest = LeanPick::Newest
+                .resolve_in(Some(*format))
+                .expect("every format holds a shipped set");
+            let mut leaning = player();
+            leaning["leanSet"] = json!(newest);
+            let mut themed = gated_ai();
+            themed["manaCap"] = json!(7);
+            for (who, base) in [
+                ("player", player()),
+                ("ai", ai()),
+                ("gated ai", gated_ai()),
+                ("leaning", leaning),
+                ("themed", themed),
+            ] {
+                let mut gating = base.clone();
+                let mut gate: Vec<SetName> = match base.get("gatedSets") {
+                    Some(listed) => json_as(listed.clone()),
+                    None => jackioh_ai::AI_DECK_GATED_SETS.to_vec(),
+                };
+                for set in &outside {
+                    if !gate.contains(set) {
+                        gate.push(*set);
+                    }
+                }
+                gating["gatedSets"] = json!(gate);
+                let (in_it, gated) = (options(in_format(&base, *format)), options(gating));
+                for n in 1..=50 {
+                    let seed = format!("r6368000:same:{format}:{who}:{n}");
+                    let (mut a, mut b) = (create_rng(&seed, 0), create_rng(&seed, 0));
+                    let dealt = build_ai_deck_traced(&mut a, DECK_SIZE, &in_it);
+                    let expected = build_ai_deck_traced(&mut b, DECK_SIZE, &gated);
+                    assert_eq!(dealt, expected, "{seed}");
+                    assert_eq!(a.cursor(), b.cursor(), "{seed}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn r6368000_with_no_format_these_seeds_deal_the_decks_they_dealt_before() {
+        register_cards();
+        // Dealt by the builder before R6368000 gave it a format, at the cursor the rng stopped at. A patch
+        // that moves the builder's curve or picks re-deals them at the same cursors.
+        let pins: [(&str, i32, Value, u32, &[&str]); 4] = [
+            (
+                "r6368000-pin:player",
+                25,
+                json!({ "banned": [], "gatedSets": AFTER_CLASSIC_PLUS }),
+                27,
+                &[
+                    "classic-048",
+                    "classicplus-059",
+                    "classicplus-061",
+                    "core-062",
+                    "core-074",
+                    "core-039",
+                    "classic-085",
+                    "classicplus-066",
+                    "core-047",
+                    "classicplus-041",
+                    "core-096",
+                    "classic-066",
+                    "core-022",
+                    "classicplus-067",
+                    "core-067",
+                    "core-020",
+                    "classic-069",
+                    "classic-006",
+                    "core-089",
+                    "core-019",
+                    "classicplus-012",
+                    "classicplus-062",
+                    "classicplus-058",
+                    "classicplus-065",
+                    "classic-086",
+                ],
+            ),
+            (
+                "r6368000-pin:ai",
+                25,
+                json!({ "gatedSets": AFTER_CLASSIC_PLUS }),
+                27,
+                &[
+                    "classic-053",
+                    "core-006",
+                    "classic-071",
+                    "classic-021",
+                    "core-036",
+                    "classicplus-039",
+                    "core-048",
+                    "classic-009",
+                    "core-081",
+                    "classic-087",
+                    "classic-059",
+                    "classic-044",
+                    "classic-004",
+                    "classic-025",
+                    "classicplus-008",
+                    "core-030",
+                    "classicplus-064",
+                    "core-091",
+                    "classic-042",
+                    "classic-083",
+                    "classicplus-032",
+                    "classicplus-012",
+                    "core-025",
+                    "classic-039",
+                    "classic-061",
+                ],
+            ),
+            (
+                "r6368000-pin:lean",
+                25,
+                json!({ "banned": [], "gatedSets": AFTER_CLASSIC_PLUS, "leanSet": "Classic+" }),
+                26,
+                &[
+                    "classicplus-006",
+                    "classicplus-011",
+                    "classicplus-042",
+                    "classicplus-059",
+                    "classicplus-056",
+                    "classicplus-028",
+                    "classicplus-022",
+                    "classicplus-055",
+                    "classicplus-069",
+                    "classicplus-038",
+                    "classicplus-017",
+                    "classicplus-041",
+                    "classicplus-012",
+                    "core-038",
+                    "classic-006",
+                    "classicplus-039",
+                    "classicplus-026",
+                    "classicplus-037",
+                    "classic-060",
+                    "classicplus-066",
+                    "classic-031",
+                    "classic-045",
+                    "core-053",
+                    "core-043",
+                    "core-078",
+                ],
+            ),
+            (
+                "r6368000-pin:themed",
+                30,
+                json!({ "manaCap": 7, "gatedSets": AFTER_CLASSIC_PLUS, "theme": "Human" }),
+                30,
+                &[
+                    "core-091",
+                    "classicplus-040",
+                    "classic-031",
+                    "core-083",
+                    "classicplus-051",
+                    "classicplus-069",
+                    "core-081",
+                    "classic-043",
+                    "core-045",
+                    "classic-075",
+                    "core-092",
+                    "core-037",
+                    "classicplus-003",
+                    "core-003",
+                    "core-022",
+                    "classic-029",
+                    "core-079",
+                    "core-011",
+                    "core-072",
+                    "classicplus-075",
+                    "core-014",
+                    "classic-068",
+                    "classicplus-070",
+                    "classic-060",
+                    "core-051",
+                    "classicplus-002",
+                    "classicplus-030",
+                    "core-078",
+                    "core-099",
+                    "classic-015",
+                ],
+            ),
+        ];
+        with_pool_shift(0, || {
+            let mut dealt = Vec::new();
+            let mut pinned = Vec::new();
+            for (seed, size, literal, cursor, expected) in pins {
+                let mut with_null = literal.clone();
+                with_null["format"] = Value::Null;
+                let written = serde_json::to_value(options(literal.clone())).expect("options serialize");
+                assert_eq!(
+                    written.get("format"),
+                    None,
+                    "{seed}: no format is written as none"
+                );
+                for literal in [literal, with_null, written] {
+                    let opts = options(literal.clone());
+                    assert_eq!(opts.format, None);
+                    let mut rng = create_rng(seed, 0);
+                    let traced = build_ai_deck_traced(&mut rng, size, &opts);
+                    let label = format!("{seed} {literal}");
+                    dealt.push((label.clone(), traced.deck, rng.cursor()));
+                    let expected: Vec<String> = expected.iter().map(|id| id.to_string()).collect();
+                    pinned.push((label, expected, cursor));
+                }
+            }
+            assert_eq!(dealt, pinned);
+        });
+        assert_eq!(AiDeckOptions::default().format, None);
+        assert_eq!(
+            serde_json::to_value(AiDeckOptions::default()).ok(),
+            Some(json!({}))
+        );
+        let stinkyscape = options(json!({ "format": "stinkyscape" }));
+        assert_eq!(stinkyscape.format, Some(Format::Stinkyscape));
+        assert_eq!(
+            serde_json::to_value(&stinkyscape).ok(),
+            Some(json!({ "format": "stinkyscape" }))
+        );
+    }
+
+    #[test]
+    fn r6368000_a_lean_inside_the_format_holds_its_floor_and_newest_in_stinkyscape_is_stinkyscape_plus_plus_for_a_player_and_stinkyscape_plus_for_a_gated_ai()
+     {
+        register_cards();
+        let floor = floor_of(DECK_SIZE, AI_DECK.lean_min_share);
+        // Every set of every format can be leaned on inside it, for a player and an AI.
+        for format in Format::ALL {
+            for set in format.sets() {
+                for (who, base) in [("player", player()), ("ai", ai())] {
+                    let mut literal = in_format(&base, *format);
+                    literal["leanSet"] = json!(set);
+                    let opts = options(literal);
+                    for n in 1..=40 {
+                        let seed = format!("r6368000:lean:{format}:{set}:{who}:{n}");
+                        let deck = build_ai_deck(&mut create_rng(&seed, 0), DECK_SIZE, &opts);
+                        assert_dealt_in(&deck, DECK_SIZE, *format, &seed);
+                        assert!(of_set(&deck, *set) >= floor, "{seed}: {deck:?}");
+                    }
+                }
+            }
+        }
+        // "Newest" in the Stinkyscape format is Stinkyscape++; a gate on it leans the AI on Stinkyscape+.
+        let newest = LeanPick::Newest.resolve_in(Some(Format::Stinkyscape));
+        assert_eq!(newest, Some(SetName::StinkyscapePlusPlus));
+        for (who, base, leaned) in [
+            ("player", player(), SetName::StinkyscapePlusPlus),
+            ("gated ai", gated_ai(), SetName::StinkyscapePlus),
+        ] {
+            let mut literal = in_format(&base, Format::Stinkyscape);
+            literal["leanSet"] = json!(newest);
+            let opts = options(literal);
+            for n in 1..=100 {
+                let seed = format!("r6368000:newest:{who}:{n}");
+                let deck = build_ai_deck(&mut create_rng(&seed, 0), DECK_SIZE, &opts);
+                assert_dealt_in(&deck, DECK_SIZE, Format::Stinkyscape, &seed);
+                assert!(of_set(&deck, leaned) >= floor, "{seed}: {deck:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn r6368000_a_gated_set_of_the_format_is_dealt_to_a_player_and_never_to_a_gated_ai_deck() {
+        register_cards();
+        let (mut player_dealt, mut ai_dealt) = (0, 0);
+        let (to_player, to_ai) = (
+            options(in_format(&player(), Format::Stinkyscape)),
+            options(in_format(&gated_ai(), Format::Stinkyscape)),
+        );
+        for n in 1..=200 {
+            let seed = format!("r6368000:gate:{n}");
+            let deck = build_ai_deck(&mut create_rng(&seed, 0), DECK_SIZE, &to_player);
+            player_dealt += of_set(&deck, SetName::StinkyscapePlusPlus);
+            let deck = build_ai_deck(&mut create_rng(&seed, 0), DECK_SIZE, &to_ai);
+            assert_dealt_in(&deck, DECK_SIZE, Format::Stinkyscape, &seed);
+            ai_dealt += of_set(&deck, SetName::StinkyscapePlusPlus);
+        }
+        assert!(player_dealt > 0, "no player's deck held a Stinkyscape++ card");
+        assert_eq!(ai_dealt, 0, "a gated AI deck held a Stinkyscape++ card");
+    }
+
+    #[test]
+    fn r6368000_ungated_lean_in_a_format_never_falls_back_outside_it() {
+        use SetName::*;
+        let format = Some(Format::Stinkyscape);
+        // Out of a format the gate falls back to the newest ungated shipped set; in one, only to its own.
+        assert_eq!(
+            ungated_lean(Some(StinkyscapePlusPlus), &[StinkyscapePlusPlus]),
+            Some(FelinorsVsHumans)
+        );
+        assert_eq!(
+            ungated_lean_in(Some(StinkyscapePlusPlus), &[StinkyscapePlusPlus], format),
+            Some(StinkyscapePlus)
+        );
+        assert_eq!(
+            ungated_lean_in(
+                Some(StinkyscapePlusPlus),
+                &[StinkyscapePlus, StinkyscapePlusPlus],
+                format
+            ),
+            Some(Stinkyscape)
+        );
+        assert_eq!(
+            ungated_lean_in(
+                Some(StinkyscapePlusPlus),
+                &[Stinkyscape, StinkyscapePlus, StinkyscapePlusPlus],
+                format
+            ),
+            None
+        );
+        assert_eq!(
+            ungated_lean_in(Some(MeditativePlus), &[MeditativePlus], Some(Format::Meditative)),
+            Some(Meditative)
+        );
+        assert_eq!(
+            ungated_lean_in(Some(StinkyscapePlus), &[StinkyscapePlusPlus], format),
+            Some(StinkyscapePlus)
+        );
+        assert_eq!(ungated_lean_in(None, &[], format), None);
+        for lean in SHIPPED_SETS {
+            for gated in [vec![], vec![lean], vec![StinkyscapePlusPlus, FelinorsVsHumans]] {
+                assert_eq!(
+                    ungated_lean_in(Some(lean), &gated, None),
+                    ungated_lean(Some(lean), &gated)
+                );
+            }
+        }
+        // Dealt, a gated AI deck leaning on every set of the format holds none outside it.
+        register_cards();
+        let mut literal = json!({
+            "gatedSets": ["Stinkyscape", "Stinkyscape+", "Stinkyscape++"],
+            "format": "stinkyscape",
+            "leanSet": "Stinkyscape++",
+        });
+        let every_set_gated = catch_unwind(|| {
+            build_ai_deck(
+                &mut create_rng("r6368000:all-gated", 0),
+                DECK_SIZE,
+                &options(literal.clone()),
+            )
+        });
+        assert!(
+            every_set_gated.is_err(),
+            "a format whose every set is gated has no pool to deal"
+        );
+        literal["gatedSets"] = json!(["Stinkyscape++"]);
+        let deck = build_ai_deck(
+            &mut create_rng("r6368000:fallback", 0),
+            DECK_SIZE,
+            &options(literal),
+        );
+        assert_dealt_in(&deck, DECK_SIZE, Format::Stinkyscape, "fallback");
+        assert!(of_set(&deck, StinkyscapePlus) >= floor_of(DECK_SIZE, AI_DECK.lean_min_share));
+        assert_eq!(of_set(&deck, FelinorsVsHumans), 0);
+    }
+
+    #[test]
+    fn r6368000_a_lean_or_an_include_outside_the_format_is_refused() {
+        register_cards();
+        let deal = |literal: Value| {
+            catch_unwind(move || {
+                build_ai_deck(
+                    &mut create_rng("r6368000:refused", 0),
+                    DECK_SIZE,
+                    &options(literal),
+                )
+            })
+        };
+        let outside_lean = deal(
+            json!({ "banned": [], "gatedSets": [], "format": "stinkyscape", "leanSet": "Felinors vs Humans" }),
+        );
+        assert!(outside_lean.is_err(), "a lean outside the format was dealt");
+        let outside_include =
+            deal(json!({ "banned": [], "gatedSets": [], "format": "core", "include": ["classic-001"] }));
+        assert!(
+            outside_include.is_err(),
+            "an include outside the format was dealt"
+        );
+        // Inside it, both are dealt.
+        let inside = deal(
+            json!({ "banned": [], "gatedSets": [], "format": "classic", "leanSet": "Classic", "include": ["classic-001"] }),
+        );
+        let deck = inside.expect("a lean and an include inside the format are dealt");
+        assert!(deck.contains(&"classic-001".to_string()));
+        assert_dealt_in(&deck, DECK_SIZE, Format::Classic, "inside");
+        // With no format, the same lean and include are dealt as before.
+        let unformatted = deal(
+            json!({ "banned": [], "gatedSets": [], "leanSet": "Felinors vs Humans", "include": ["classic-001"] }),
+        );
+        assert!(unformatted.is_ok());
+    }
+}
