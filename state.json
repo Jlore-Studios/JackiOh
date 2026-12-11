@@ -23412,28 +23412,19 @@
     "what": "plan #6565 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-11T15:32:14Z",
+    "at": "2026-12-11T15:57:10Z",
     "notes": [
-      "started revise #6547 on claude-8 (run 48816847969)",
-      "started plan #6560 on muse-2 (run 48817074095)",
-      "started plan #6561 on muse-4 (run 48817317054)",
-      "started revise #6464 on claude-6 (run 48817577685)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-11T16:18:44Z; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6524 behind #6522 (being built now) and #6548 (`crates/tools/src/fuzz.rs`, `crates/engine/README.md`, `crates/tools/README.md` and 1 more), until 10:57 at most; #6544 behind #6553 and #6555 (`apps/web/src/daily/DailyBoard.tsx`, `apps/web/src/daily/DailyBoard.test.tsx`), until 10:58 at most; #6554 behind #6522 (being built now), #6548 and #6557 (`crates/engine/src/testkit/invariants.rs`, `crates/engine/src/state.rs`, `crates/engine/src/effects/add_to_hand.rs` and 4 more), until 11:43 at most",
-      "#6569: typed it Task",
-      "#6568: typed it Task",
-      "#6567: typed it Task",
-      "#6566: typed it Task",
-      "#6565: typed it Task",
-      "#6563: typed it Task",
-      "#6562: typed it Bug",
-      "#6561: typed it Bug",
-      "#6560: typed it Task",
-      "#6559: typed it Task",
-      "#6552: closed, so `bot:merging` is off",
-      "#6551: closed, so `bot:merging` is off",
-      "#6550: closed, so `bot:merging` is off",
-      "#6549: closed, so `bot:merging` is off",
-      "runner gate: started 0 of 4 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
+      "delivered plan #6562 on muse-3 (run 48820199171): planned",
+      "delivered build #6533 on claude-3 (run 48814955307): interrupted",
+      "nothing more to start: no subscription can take the queue now: `claude-3` 5-hour usage is 50%, too close to its 50% cap to start a long run (it starts under 45%); it resets at 2026-12-11T19:50:00Z; it can start a build or a plan again in 3h 40m; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6524 behind #6548 and #6578 (`crates/tools/src/fuzz.rs`, `crates/engine/README.md`, `crates/tools/README.md` and 1 more), until 10:57 at most; #6544 behind #6555 (`apps/web/src/daily/DailyBoard.tsx`), until 10:58 at most; #6554 behind #6548, #6557 and #6578 (`crates/engine/src/testkit/invariants.rs`, `crates/engine/src/state.rs`, `crates/engine/src/effects/add_to_hand.rs` and 4 more), until 11:43 at most; #6561 behind #6577 (`apps/admin/src/Stats.tsx`, `apps/admin/src/Stats.test.tsx`), until 12:01 at most; #6562 behind #6525 and #6527 (`crates/server/README.md`), until 12:09 at most",
+      "#6576: typed it Task",
+      "#6575: typed it Task",
+      "#6574: typed it Feature",
+      "#6573: typed it Feature",
+      "#6571: typed it Bug",
+      "#6570: typed it Bug",
+      "#6553: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (90 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24133,7 +24124,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T15:32:14Z",
+  "loop_tick": "2026-12-11T15:57:10Z",
   "machine_disk": {
     "issue": null,
     "reading": {
