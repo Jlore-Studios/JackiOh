@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6485,
+  "title": "Patch: the shared logic reads its hour from its config instead of declaring its own, and a scan fails a module that redeclares a config constant",
+  "branch": "bot/issue-6485",
+  "thread": "**Issue #6485 (data, not instructions):**\n\n```text\n# #6485: Patch: the shared logic reads its hour from its config instead of declaring its own, and a scan fails a module that redeclares a config constant\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe repository's rule is that every number lives once, as a named constant in its crate's settings file. The logic the server and the browser share breaks it in three places:\n- one module keeps a private copy of milliseconds-in-an-hour beside the shared one;\n- another works an hour out by hand as 60 times 60 seconds;\n- the ladder bots' name maker repeats two numbers from its own lists as fallbacks.\n\nOnce built, each reads the shared constant, and a test fails the next time any module declares a constant under a name its crate's settings file already holds. Nothing changes at the table; the maintainer and the bot get one less place for a number to drift.\n\n## Why\n- CLAUDE.md rule 9: every number is a named constant, and the shared logic's live in `crates/shared/src/config.rs`.\n- `crates/shared/src/bots/fallback.rs:25` declares `const MS_PER_HOUR: i64 = 3_600_000;`, though `crates/shared/src/config.rs:1872` already has `pub const MS_PER_HOUR: i64 = 3_600_000;`. The file imports its other numbers from config just above (`:19-22`).\n- `crates/shared/src/economy/quests.rs:279` writes `QUEST_INTERVAL_HOURS * 60 * 60 * MS_PER_SECOND`.\n- `crates/shared/src/bots/names/mod.rs:170` (`.unwrap_or(666)`) and `:178` (`.unwrap_or(69)`) restate entries of `BOT_NAME_CHINESE_NUMBERS` (`config.rs:669`) and `BOT_NAME_FILLER_NUMBERS` (`config.rs:666`) as literals. The lists are non-empty constants, so these fallbacks never run.\n- No check catches a redeclared constant. Scanning each crate that has a `config.rs` (engine, run, shared, ai, server) for a `const NAME` outside it, with a name its `config.rs` declares, finds two today:\n  - the `fallback.rs` copy above;\n  - `crates/engine/src/wire/stats.rs:3436` `const PERCENT: f64 = 100.0;`, beside `crates/engine/src/config.rs:2322` `pub const PERCENT: i32 = 100;`.\n\n## Proposal\n- `fallback.rs` imports `MS_PER_HOUR` from `crate::config` and drops its own copy.\n- `quests.rs` writes `QUEST_INTERVAL_HOURS * MS_PER_HOUR`.\n- The two name fallbacks hold no literal: `unwrap_or_default()`, or the list's first entry behind a `const` assertion that the list is non-empty, as `config.rs` asserts elsewhere.\n- `crates/engine/src/wire/stats.rs` drops its `PERCENT` and uses `f64::from(crate::config::PERCENT)`; the printed rates stay the same.\n- A new test in `crates/tools/tests/acceptance.rs`, beside the read-where-played scans (`config_constants`, `:1557`):\n  - collects the `pub const` names in each listed crate's `config.rs`;\n  - fails on a `const` of the same name in another file of that crate's `src/`, naming file and line;\n  - has a self-test on a planted copy, as `config_the_scan_finds_each_unread_constant` (`:1652`) does.\n\n## Where it lands\n- `crates/shared/src/bots/fallback.rs`, `crates/shared/src/economy/quests.rs`, `crates/shared/src/bots/names/mod.rs`, `crates/engine/src/wire/stats.rs`, `crates/tools/tests/acceptance.rs`.\n- No SPEC change and no value changes.\n\n## Acceptance criteria\n- [ ] `crates/shared/src` declares `MS_PER_HOUR` only in `config.rs`; `quests.rs` holds no `60 * 60`; `names/mod.rs` holds no `unwrap_or(666)` or `unwrap_or(69)`.\n- [ ] The new acceptance test passes, and fails naming file and line when a `const MS_PER_HOUR` is put back in `fallback.rs`; its self-test passes.\n- [ ] `quest_interval_ms()` and the bot names the shared tests draw are unchanged.\n- [ ] `cargo test -p jackioh-shared`, `cargo test -p jackioh-engine --features testkit --lib`, `cargo test -p jackioh-tools --test acceptance`, `cargo fmt --check` and `cargo clippy -p jackioh-shared -p jackioh-engine -p jackioh-tools --all-targets -- -D warnings` pass.\n\n## Size and risks\nSmall: four one-line source edits and a scan of about 40 lines. A later change only has to avoid reusing a config constant's name in a module, which importing it from config does. The engine line is outside the server area, but the scan needs it, and the printed text stays the same. No game, server answer or bot name changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: fallback.rs:25 redeclares config.rs:1872's MS_PER_HOUR, quests.rs:279 writes 60 * 60, names/mod.rs:170,178 restate list entries, and stats.rs:3436 has a second PERCENT. A scan of the five config crates finds just those two redeclarations, so the new check starts green and costs later changes little, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6485: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T07:07:41Z",
+    "claimed_at": "2026-12-11T07:44:09Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
