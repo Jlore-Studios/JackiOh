@@ -12,6 +12,8 @@ export const duosTestid = {
   pool: "duos-pool",
   ownHp: "duos-own-hp",
   teammateStrip: "duos-teammate-strip",
+  /** R6428000: the disconnected teammate's grace countdown on their strip. */
+  teammateGrace: "duos-teammate-grace",
   pingWheel: "duos-ping-wheel",
   ping: (kind: PingKind): string => `duos-ping-${kind}`,
   pingMarker: "duos-ping-marker",

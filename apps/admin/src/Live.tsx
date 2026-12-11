@@ -6,6 +6,7 @@ import { Fragment, useCallback, useEffect, useId, useState, type ReactElement } 
 
 import { messageOf, type AdminApi } from "./api.ts";
 import { Game, type Opened } from "./Game.tsx";
+import { count } from "./count.ts";
 import { Paused, usePoll } from "./poll.tsx";
 import { when } from "./section.ts";
 import { testids } from "./testids.ts";
@@ -182,12 +183,12 @@ function LiveView({ report, open }: { report: LiveReport; open: Open }): ReactEl
     <>
       <dl className="facts">
         <dt>Online</dt>
-        <dd data-testid={testids.liveOnline}>{String(report.online)}</dd>
+        <dd data-testid={testids.liveOnline}>{count(report.online)}</dd>
         {SOCKET_KINDS.map((kind) => (
           <Fragment key={kind}>
             <dt>{`${SOCKET_NAMES[kind]} sockets`}</dt>
             <dd data-testid={testids.liveSockets(kind)}>
-              {`${String(report.sockets[kind])} (${String(report.yourSockets[kind])} yours)`}
+              {`${count(report.sockets[kind])} (${count(report.yourSockets[kind])} yours)`}
             </dd>
           </Fragment>
         ))}
@@ -195,7 +196,7 @@ function LiveView({ report, open }: { report: LiveReport; open: Open }): ReactEl
       <ul>
         {report.queues.map((queue) => (
           <li key={queue.mode} data-testid={testids.liveQueue} data-mode={queue.mode}>
-            {`${queue.mode}: ${String(queue.depth)} waiting${
+            {`${queue.mode}: ${count(queue.depth)} waiting${
               queue.longestWaitMs === null ? "" : `, the longest ${seconds(queue.longestWaitMs)}`
             }`}
           </li>
@@ -229,10 +230,10 @@ function LiveView({ report, open }: { report: LiveReport; open: Open }): ReactEl
                 </td>
                 <td>{MODE_NAMES[entry.mode]}</td>
                 <td>{entry.seats.map(seatText).join(", ")}</td>
-                <td>{String(entry.turn)}</td>
+                <td>{count(entry.turn)}</td>
                 <td>{when(entry.startedAt)}</td>
                 <td>{`${seconds(entry.sinceLastActionMs)} ago`}</td>
-                <td>{String(entry.watchers)}</td>
+                <td>{count(entry.watchers)}</td>
                 <td>{entry.finished ? "Finished" : "In play"}</td>
                 <td>
                   {opens(entry) ? (

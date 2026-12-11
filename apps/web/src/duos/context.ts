@@ -22,8 +22,11 @@ export type DuosChrome = {
   status?: ReactNode;
   /** The round clock, in the End turn housing (Game's `turnClock`). */
   clock?: ReactNode;
-  /** B37: the teammate's socket as the server last reported it; null before it has. */
-  teammate?: { connected: boolean; aiPlaying: boolean } | null;
+  /**
+   * B37: the teammate's socket as the server last reported it; null before it has. R6428000: `graceMs` is the
+   * time left on their disconnect grace, null (or absent) without one.
+   */
+  teammate?: { connected: boolean; aiPlaying: boolean; graceMs?: number | null } | null;
   /** Where the result panel's "back" goes. */
   onLeave?: () => void;
   /** #2116: the route `onLeave` goes to, so the button names it for a prefetch (R2116000); absent, none. */
