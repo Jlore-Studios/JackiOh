@@ -26428,11 +26428,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-11T21:47:32Z",
+        "at": "2026-12-11T22:20:03Z",
         "difficulty": "hard",
-        "provider": "muse-4",
-        "tier": "medium",
-        "why": "Rule 2 The AI (crates/ai/src/) decides it because the change is in crates/ai/src/sweep.rs"
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "Rule 2 (the AI): the change is in crates/ai/src/sweep.rs, which decides the AI's shadow ban (\u00a79.9, R186), and the bot already rated it hard"
       },
       "failures": 0,
       "forced": false,
