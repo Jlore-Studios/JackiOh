@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6476,
+  "title": "Patch: the analysis suspect frame reads the suspect game's first error",
+  "branch": "bot/issue-6476",
+  "thread": "**Issue #6476 (data, not instructions):**\n\n```text\n# #6476: Patch: the analysis suspect frame reads the suspect game's first error\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nNotebook 03's suspect list shows not just which pass-2 game implicated an at-risk filler card, but the game's first error message too. Seeing the message next to the seed tells at a glance whether several suspects share one underlying failure, without opening the sweep files.\n\n## Why\nThe Rust side already carries it: each `SweepSuspect` has a `first_error` (seat plus message, `crates/ai/src/sweep.rs`, `ThrownError` in `crates/ai/src/match_.rs`), added so a suspect names the game and error it came from. The Python side drops it: `_suspect_row` in `analysis/jackioh_records/__init__.py` keeps forced, tier, face, suspect, seed, errors and timeouts only, and notebook 03's suspect cell prints exactly those, so the message the sweep wrote never reaches the maintainer's triage view.\n\n## Proposal\nRead the suspect entry's first error into `first_error_seat` and `first_error_message` columns (blank for an older slice or a timeout-only game, as the pass-2 failure columns do), and print the message in notebook 03's suspect listing.\n\n## Where it lands\n`analysis/jackioh_records/__init__.py` (`SUSPECT_COLUMNS`, `_suspect_row`), `analysis/notebooks/03-ai-sweep-and-generations.ipynb` (suspect cell), `analysis/tests/test_card_stats.py` (loader tests); no Rust or ruling change (triage-only display).\n\n## Acceptance criteria\n- [ ] `load_sweep_suspects` returns the two `first_error_*` columns, equal to the entry's first error seat/message, blank when absent.\n- [ ] Notebook 03's suspect listing prints the error message when a suspect game has one.\n- [ ] `uv run --project analysis pytest analysis/tests` passes.\n\n## Size and risks\nSmall, same shape as the pass-2 first-failure columns. Risk is display-only; the loader test pins the mapping.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: SweepSuspect carries first_error (sweep.rs:255-264) but _suspect_row keeps seed/errors/timeouts only (__init__.py:626-647); keep it to two display-only columns mirroring the pass-2 failure columns, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6476: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model",
+    "#6476: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T06:43:36Z",
+    "claimed_at": "2026-12-11T07:13:17Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6474: not built yet, waits behind #6369 (being built now), #6395, #6407, #6410 and #6464, which edit the same files (`spec/`, `crates/ai/src/duos.rs`, `crates/ai/tests/ai/duos_gate.rs` and 3 more), until 03:13 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
