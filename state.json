@@ -47667,6 +47667,10 @@
       "6566": {
         "at": "2026-12-11T15:38:03Z",
         "why": "Confirmed: DuosSimPanic carries seat and message (duos.rs:751-754) and the gate prints them (duos_gate.rs:85-124), but the games table stops at sim_panics (__init__.py:807) with firstSimPanic null in the fixture, so two display-only columns close a real triage gap."
+      },
+      "6567": {
+        "at": "2026-12-11T15:38:09Z",
+        "why": "Confirmed: AI_SWEEP holds the spec's 6/8/4, 2000ms, 600-action and 1.25 numbers (sweep.rs:110-125) while the only pin asserts 24, 4.0 and doubling relations (shadow_ban.rs:815-824), so an absolute retune passes every test; keep it to one assertion block."
       }
     },
     "auto_approved": [
