@@ -21407,6 +21407,15 @@
       "failures": 0,
       "feedback_since": "2026-12-11T14:56:48Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-11T15:02:35Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-4",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- Bash: {\"command\": \"cargo test --workspace --test acceptance --features jackioh-engine/testkit,jackioh-engine/ts -- --exact comments_density_stays_under_each_ceiling 2>&1 | tail -15\", \"timeout\": 600000, \"ru\u2026\n- Bash: {\"command\": \"git diff origin/main --stat | tail -3; git diff origin/main -- crates/run/src/config.rs\"}\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-6538/99e0f6a3-fce5-47d7-9e48-518c34636421/tasks/b9hd3itqi.output; timeout 115 bash -c \\\"until grep -qE 'test result|error' $f; do sle\u2026\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-6538/99e0f6a3-fce5-47d7-9e48-518c34636421/tasks/b9hd3itqi.output; timeout 115 bash -c \\\"until grep -qE 'test result|error' $f; do sle\u2026\n- said: Still compiling; I'll wait for it.\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-6538/99e0f6a3-fce5-47d7-9e48-518c34636421/tasks/b9hd3itqi.output; timeout 118 bash -c \\\"until grep -qE 'test result|error' $f; do sle\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dungeon run's slot ladder, the Assault's upgrade stacks and its rarity buckets take their sizes from the config tables they restate\", \"ci_local\": \"passed\"} --> `comments_density_stays_under_each_ceiling` passes on this branch as it stands (`main` me\u2026"
+      },
       "interruptions": 0,
       "issue": 6498,
       "kind": "revise",
