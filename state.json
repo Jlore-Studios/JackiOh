@@ -17275,16 +17275,9 @@
     "what": "build #6444 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-11T02:30:46Z",
+    "at": "2026-12-11T02:46:09Z",
     "notes": [
-      "delivered plan #6444 on muse-2 (run 48697741258): planned",
-      "delivered plan #6443 on muse-1 (run 48697579364): planned",
-      "delivered review #6453 on claude-1 (run 48697413054): approved",
-      "delivered revise #6408 on claude-6 (run 48694378545): built",
-      "delivered plan #6446 on claude-3 (run 48691355078): planned",
-      "started build #6443 on muse-1 (run 48699587162)",
-      "started build #6444 on muse-2 (run 48699755637)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6442 behind #6402 (being built now), #6407 and #6452 (`crates/ai/src/config.rs`), until 21:08 at most; #6446 behind #6402 (being built now) and #6452 (`crates/ai/tests/ai/discount_lines.rs`), until 22:37 at most",
+      "delivered review #6452 on claude-7 (run 48697243917): approved",
       "runner gate: started 0 of 22 waiting run(s); 22 wait for room (16 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -17991,7 +17984,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T02:30:46Z",
+  "loop_tick": "2026-12-11T02:46:09Z",
   "machine_disk": {
     "issue": null,
     "reading": {
