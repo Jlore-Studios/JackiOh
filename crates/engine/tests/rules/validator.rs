@@ -373,12 +373,7 @@ fn borrowed_entry_points_match_owned_inputs_for_legal_and_every_l1_l6_result() {
     }
 }
 
-/// SPEC §9.4 loadout rule L3's three deckability arms (Token, rule-made, unshipped set) stay
-/// pinned to `catalog::deckable` (R1420, R1857001, R5497000): every registered card trips L3 iff
-/// `deckable` refuses it. Each probe deck holds 25 distinct cards (L2) under `validate_deck_in`
-/// (Best-of-1 scope: skips L1/L4), with empty bans and one owned copy of every decked id, so only
-/// the three deckability arms can fire per target; unknown ids stay L6's job and are not iterated.
-/// Both sides read the same `set_is_open`, so testkit preview sets behave identically on each side.
+/// L3 trips for a card iff `catalog::deckable` refuses it (R1420, R1857001, R5497000).
 #[test]
 fn l3_matches_deckable_for_every_registered_card() {
     jackioh_cards::register_all();
