@@ -18004,15 +18004,8 @@
       "taken_asks": []
     },
     "6469": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48726553239",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-11T06:21:21Z",
-        "until": "2026-12-11T06:51:21Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T06:21:12Z",
         "difficulty": "medium",
@@ -18031,10 +18024,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"grep -n \\\"hole_play_findings\\\\|hole_standing_findings\\\\|slashed_lane\\\\|I25\\\\|I26\\\" crates/engine/src/testkit/invariants.rs | head -50; grep -rn \\\"is_void\\\" crates/engine/src/geometry.rs\"}\n- Bash: {\"command\": \"sed -n 60,90p crates/engine/src/testkit/invariants.rs; sed -n 835,855p crates/engine/src/testkit/invariants.rs; sed -n 2935,3030p crates/engine/src/testkit/invariants.rs; sed -n 100,135p\u2026\n- Bash: {\"command\": \"cd crates/engine; grep -n \\\"I27\\\\|I28\\\" src/testkit/invariants.rs | head; sed -n 7440,7560p tests/rules/invariants.rs; grep -n \\\"pub fn occupant_at\\\" -A25 src/giga.rs; grep -n \\\"pub fn p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6469; grep -rln \\\"I26\\\" --include=* . 2>/dev/null | grep -v \\\"^./target\\\\|node_modules\\\\|\\\\.git/\\\" | head; grep -n \\\"I2[0-9]\\\\|I27\\\" crates/tools/src\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6469/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Monitor only, no ruling.** The findings cite the existing R3554002 (void lane, exiles Dormant card\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Testkit-only monitor findings in crates/engine/src/testkit/invariants.rs plus tests in one engine test file; no rules, resolution loop, AI, migration or cross-crate change, and about 2 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-11T06:12:53Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -18047,9 +18039,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-11T06:06:31Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48726553239",
+      "run_id": "pending:effb2de7-1796970472",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T06:12:53Z",
+      "started_at": "2026-12-11T06:28:40Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -18079,9 +18071,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T06:27:40Z",
+    "at": "2026-12-11T06:28:40Z",
     "url": "",
-    "what": "build #6465 on muse-1"
+    "what": "build #6469 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-11T06:02:32Z",
