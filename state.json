@@ -16453,15 +16453,8 @@
       "taken_asks": []
     },
     "6440": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48684426766",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-11T00:58:37Z",
-        "until": "2026-12-11T01:28:37Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T00:58:27Z",
         "difficulty": "medium",
@@ -16480,10 +16473,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6440/apps/web/src/emotes/ui.tsx\", \"offset\": 60, \"limit\": 130}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6440/apps/web/src/shell/QueueBanner.tsx\", \"offset\": 25, \"limit\": 50}\n- Grep: {\"pattern\": \"R3205000\", \"output_mode\": \"files_with_matches\"}\n- Grep: {\"pattern\": \"R3205000|visibilityState|useFakeTimers|EMOTE_MENU_TICK_MS\", \"path\": \"/home/runner/work/_temp/work/item-6440/apps/web/src/emotes/ui.test.tsx\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"R3205000\", \"path\": \"/home/runner/work/_temp/work/item-6440/apps/web/src/stats/LastUpdated.test.tsx\", \"output_mode\": \"content\", \"-C\": 12}\n- Bash: {\"command\": \"cat spec/rulings/R3205000.md | head -30; ls spec/pending | head; sed -n 1,25p apps/web/src/emotes/ui.tsx\"}\n- Bash: {\"command\": \"grep -n \\\"R3205000\\\" apps/web/src/shell/*.test.tsx apps/web/src/shell/QueueBanner.tsx | head; grep -rn \\\"R3205000\\\" spec/pending | head -3; ls spec/pending | grep 6440; grep -n \\\"proven_\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6440/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Mirror `useClock`** (`apps/web/src/shell/QueueBanner.tsx:42-59`) inside the existing effect of `Em\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only change to one web component and its test file (about two files); none of the hard lines (engine rules, AI, cross-crate design, migration, 40+ files) applies.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-11T00:45:47Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -16496,9 +16488,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-11T00:35:19Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48684426766",
+      "run_id": "pending:316a2033-1796951078",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T00:45:47Z",
+      "started_at": "2026-12-11T01:05:36Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -16636,9 +16628,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T01:04:26Z",
+    "at": "2026-12-11T01:05:36Z",
     "url": "",
-    "what": "build #6439 on muse-2"
+    "what": "build #6440 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-11T00:33:09Z",
