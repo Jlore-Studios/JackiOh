@@ -22256,10 +22256,6 @@
       "refused_until": "2026-11-30T16:10:00Z",
       "spent": [
         {
-          "at": "2026-11-27T22:13:28Z",
-          "minutes": 0.7
-        },
-        {
           "at": "2026-11-27T23:10:48Z",
           "minutes": 8.0
         },
@@ -23054,16 +23050,13 @@
         {
           "at": "2026-12-11T07:27:10Z",
           "minutes": 0.4
+        },
+        {
+          "at": "2026-12-11T07:27:55Z",
+          "minutes": 0.2
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-11-26T04:46:56Z",
-          "cache": 1889628,
-          "cost": 1.6394,
-          "input": 70,
-          "output": 22060
-        },
         {
           "at": "2026-11-26T05:21:33Z",
           "cache": 20338952,
@@ -24456,14 +24449,21 @@
           "cost": 0.1346,
           "input": 16,
           "output": 2996
+        },
+        {
+          "at": "2026-12-11T07:27:55Z",
+          "cache": 75275,
+          "cost": 0.103,
+          "input": 6,
+          "output": 1738
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-11T07:50:00Z",
-          "utilization": 0.92
+          "utilization": 0.91
         },
-        "observed_at": "2026-12-11T07:27:10Z",
+        "observed_at": "2026-12-11T07:27:55Z",
         "status": "allowed_warning"
       }
     },
@@ -46317,7 +46317,8 @@
       "2026-12-11T06:10:45Z,claude-8,stream,call,48726033034,8,2026-12-11T10:00:00Z,,,allowed,85,,",
       "2026-12-11T06:25:47Z,claude-8,stream,call,48726033034,8,2026-12-11T10:00:00Z,,,allowed,85,,",
       "2026-12-11T07:19:59Z,claude-1,ping,before,48735312543,91,2026-12-11T07:50:00Z,,,allowed_warning,100,,",
-      "2026-12-11T07:20:17Z,claude-1,stream,call,48735312543,92,2026-12-11T07:50:00Z,,,allowed_warning,100,,"
+      "2026-12-11T07:20:17Z,claude-1,stream,call,48735312543,92,2026-12-11T07:50:00Z,,,allowed_warning,100,,",
+      "2026-12-11T07:18:53Z,claude-1,ping,before,48735176553,91,2026-12-11T07:50:00Z,,,allowed_warning,100,,"
     ],
     "runs": [
       "2026-12-11T06:55:34Z,48731837279,claude-8,opus,plan,6475,medium,planned,,0.5,12,4045,222359,0.2277,13,14,,,9.7,,fresh,other,1,,,",
