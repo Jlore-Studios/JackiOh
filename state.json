@@ -47686,23 +47686,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6565": {
-        "at": "2026-12-11T15:37:57Z",
-        "why": "Confirmed the split verdict: Rust judges in sweep.rs:360/383/1076/1149 while Python re-judges in analysis/jackioh_records/__init__.py:501/517, and the Python flag test builds cases from ai_sweep() itself (test_card_stats.py:678), so a one-sided shape change passes both suites; keep the fixture pair tiny."
-      },
-      "6566": {
-        "at": "2026-12-11T15:38:03Z",
-        "why": "Confirmed: DuosSimPanic carries seat and message (duos.rs:751-754) and the gate prints them (duos_gate.rs:85-124), but the games table stops at sim_panics (__init__.py:807) with firstSimPanic null in the fixture, so two display-only columns close a real triage gap."
-      },
-      "6567": {
-        "at": "2026-12-11T15:38:09Z",
-        "why": "Confirmed: AI_SWEEP holds the spec's 6/8/4, 2000ms, 600-action and 1.25 numbers (sweep.rs:110-125) while the only pin asserts 24, 4.0 and doubling relations (shadow_ban.rs:815-824), so an absolute retune passes every test; keep it to one assertion block."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-10T15:37:27Z",
-      "2026-12-10T15:37:27Z",
       "2026-12-10T19:06:30Z",
       "2026-12-10T19:20:34Z",
       "2026-12-10T19:21:24Z",
@@ -47770,7 +47755,10 @@
       "2026-12-11T15:36:43Z",
       "2026-12-11T15:36:43Z",
       "2026-12-11T15:36:43Z",
-      "2026-12-11T15:36:43Z"
+      "2026-12-11T15:36:43Z",
+      "2026-12-11T15:38:11Z",
+      "2026-12-11T15:38:11Z",
+      "2026-12-11T15:38:11Z"
     ],
     "decided": [
       {
