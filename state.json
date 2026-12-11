@@ -51767,7 +51767,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6626": {
+        "at": "2026-12-11T22:14:33Z",
+        "why": "Confirmed playModes.ts:194 renders `Your move in {count}` with no noun while zh-CN.json:4575 supplies the unit (\u5c40), and playModes.test.ts:74 pins the truncated line."
+      }
+    },
     "auto_approved": [
       "2026-12-10T22:03:46Z",
       "2026-12-10T22:03:46Z",
