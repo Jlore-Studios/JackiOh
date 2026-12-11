@@ -32,7 +32,18 @@ type cigateWorld struct {
 	ctx *hctx.Context
 }
 
+// newCigateWorld is a world whose shares are round (half of what a run has yet to ask for, all of a
+// merge-queue build's, half of a run that starts), so its tests read the order and the arithmetic;
+// `newLiveCigateWorld` keeps the gate's own (`TestCigate_TheSharesAreThoseMeasuredOn20261211`).
 func newCigateWorld(t *testing.T) *cigateWorld {
+	t.Helper()
+	patch(t, &cigate.AheadPercent, 50)
+	patch(t, &cigate.QueuePercent, 100)
+	patch(t, &cigate.StartPercent, 50)
+	return newLiveCigateWorld(t)
+}
+
+func newLiveCigateWorld(t *testing.T) *cigateWorld {
 	t.Helper()
 	gh := fakes.NewFakeGitHub()
 	ctx := testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Day})
@@ -121,7 +132,7 @@ func (w *cigateWorld) onRunner(id int, names ...string) {
 // dispatch of CI never waits. The other workflows' runs hold the jobs they have on GitHub's runners
 // (the bots' own machines none). A run starts once the target has room for what it asks for at first.
 func TestCigate_TheGateFillsTheHostedRunnersToItsTarget(t *testing.T) {
-	assertEqual(t, []int{cigate.Runners, cigate.Target, cigate.AheadPercent}, []int{60, 57, 50})
+	assertEqual(t, []int{cigate.Runners, cigate.Target}, []int{60, 57})
 	assertEqual(t, dashboard.HostedRunners, cigate.Runners)
 	assertEqual(t, []int{cigate.FullJobs, cigate.QueueJobs, cigate.SuperJobs, cigate.DeployJobs}, []int{50, 17, 20, 2})
 	w := newCigateWorld(t)
@@ -138,16 +149,16 @@ func TestCigate_TheGateFillsTheHostedRunnersToItsTarget(t *testing.T) {
 	w.running("gather.yml", "schedule", 8)
 	w.onRunner(8, "gather the newest patch, part 1")
 	w.waiting(10, "pull_request", 2)
-	w.sized(10, 12) // it asks for 6 at first
+	w.sized(10, 20) // it asks for 10 at first: half of it past the target at 53
 	assertIn(t, "started 0 of 1 waiting run(s); 1 wait for room (53 of 57 runner(s) held or promised)", cigate.Tick(w.ctx))
 	going, read := cigate.Read(w.ctx)
 	assertEqual(t, []any{read, going.Jobs, going.Others, going.Held()}, []any{true, 17 + 17 + 2 + 5 + 10, 2, 53})
 	assertEqual(t, going.Rung, [3]int{0, 0, 10})
-	w.gh.Runs.Obj("1").Set("status", "completed") // a build ends: 36 held, room for 6
+	w.gh.Runs.Obj("1").Set("status", "completed") // a build ends: 36 held, room for it
 	cigate.Tick(w.ctx)
 	assertEqual(t, w.approved(), []string{"10"})
 	assertIn(t, "36 of the 57 hosted runners it fills held or promised (34 by CI and CD, 2 by other workflows), "+
-		"and it asks for about 6 of its 12 job(s) at first", w.gh.Approvals[0].Comment)
+		"and it asks for about 10 of its 20 job(s) at first", w.gh.Approvals[0].Comment)
 	// Every read is conditional, which costs no rate limit while the run is unchanged.
 	var reads []bool
 	w.gh.Patch.ListJobs = func(runID any, cached bool) []*pyjson.Object {
@@ -286,7 +297,7 @@ func TestCigate_ALargeRunIsNotStarvedBySmallerOnes(t *testing.T) {
 	w.running("ci.yml", "pull_request", 3)
 	w.sized(3, 20) // 44
 	w.waiting(20, "pull_request", 5)
-	w.sized(20, 55) // it asks for 28 at first
+	w.sized(20, 70) // it asks for 35 at first, and starts while 18 fit
 	w.waiting(21, "pull_request", 1)
 	w.sized(21, 14) // 7: within the target
 	cigate.Tick(w.ctx)
@@ -664,6 +675,9 @@ func TestWorkflows_CIAndTheSuperRunWaitForTheRunnerGate(t *testing.T) {
 // or waiting in an environment holds no hosted runner; a pull request's run whose `changes` has not
 // ended waits for the gate and holds what it has on runners; and a run holds one at least.
 func TestCigate_ARunGoingHoldsWhatItHasOnRunnersAndAShareOfWhatItHasYetToAskFor(t *testing.T) {
+	patch(t, &cigate.AheadPercent, 50)
+	patch(t, &cigate.QueuePercent, 100)
+	patch(t, &cigate.StartPercent, 50)
 	at := func(minute int) string { return clock.ISO(testsupport.Day.Add(time.Duration(minute) * time.Minute)) }
 	job := func(name, status, conclusion string, minute int) *pyjson.Object {
 		return pyjson.New("name", name, "status", status, "conclusion", conclusion, "started_at", at(minute))
@@ -735,4 +749,47 @@ func TestCigate_TheOtherWorkflowsRunsHoldTheHostedRunnersTheyAreOn(t *testing.T)
 	}
 	others, seen := cigate.Others(w.ctx)
 	assertEqual(t, []any{others, seen}, []any{1 + 2 + 0 + 2 + 0 + 1 + 1, true})
+}
+
+// The gate's shares are those measured on 2026-12-11 (`AheadPercent`, `QueuePercent`,
+// `StartPercent`): green pull request runs held at most 52% to 57% of their jobs at once and started
+// 25% to 30% of them in their first 90 seconds past the gate. At 50% of what a run had yet to ask
+// for, all of a merge-queue build's and half of a starting run, the gate read 45 of 57 runners with
+// 34 busy, and the oldest waiting run, overdue, asked for 18 of 12 left and held every later pull
+// request's back: one ran at a time. At these shares the same pool reads 35, and two more start,
+// each while half of its 9 fits: about 56 of the 60 busy once they have.
+func TestCigate_TheSharesAreThoseMeasuredOn20261211(t *testing.T) {
+	assertEqual(t, []int{cigate.AheadPercent, cigate.QueuePercent, cigate.StartPercent}, []int{10, 25, 25})
+	w := newLiveCigateWorld(t)
+	gate := clock.ISO(testsupport.Day.Add(-10 * time.Minute))
+	run := func(id int, event string, size, done, busy int) {
+		w.running("ci.yml", event, id)
+		jobs := []*pyjson.Object{pyjson.New("name", fmt.Sprintf("runner gate (%d jobs)", size), "status", "completed",
+			"conclusion", "success", "started_at", gate)}
+		for range done {
+			jobs = append(jobs, pyjson.New("name", "a piece", "status", "completed", "conclusion", "success",
+				"started_at", gate))
+		}
+		for range busy {
+			jobs = append(jobs, pyjson.New("name", "a piece", "status", "in_progress", "started_at", gate,
+				"labels", []any{"ubuntu-latest"}))
+		}
+		w.gh.Jobs[fmt.Sprint(id)] = jobs
+	}
+	run(1, "merge_group", 22, 9, 5)    // 5 on runners, 8 to ask for: 5 + 2
+	run(2, "pull_request", 19, 10, 11) // 11, none to ask for
+	run(3, "push", 50, 53, 1)          // 1
+	w.running("bot-night.yml", "workflow_dispatch", 10)
+	for range 16 { // the bots' `work`, gather's parts, mutants and the status loop
+		w.onRunner(10, "work")
+	}
+	going, _ := cigate.Read(w.ctx)
+	assertEqual(t, []int{going.Jobs, going.Others, going.Held()}, []int{7 + 11 + 1, 16, 35})
+	for i, size := range []int{36, 36, 43, 19, 11} { // every one overdue, the oldest first
+		w.waiting(20+i, "pull_request", 300-i)
+		w.sized(20+i, size)
+	}
+	note := cigate.Tick(w.ctx)
+	assertEqual(t, w.approved(), []string{"20", "21"}) // 9 each: 44, 53; then 11 more, half of it past
+	assertIn(t, "3 wait for room (53 of 57 runner(s) held or promised)", note)
 }

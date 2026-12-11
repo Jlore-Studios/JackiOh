@@ -927,17 +927,26 @@ alone counted 51.
   request's full run, which `bot/tests/test_ci_matrix.py` holds to the count), a merge-queue
   build's `QueueJobs` (17), a super run's `SuperJobs` (20), a deploy's `DeployJobs` (2).
 - **What a CI or CD run going holds** (`cigate.Holds`): its jobs on a hosted runner or queued for
-  one (`cigate.OnRunner`), read every tick, and `AheadPercent` (50%) of the jobs past its `gate` job
-  GitHub has not made yet, since a run's jobs go in stages and never all hold a runner at once; all
-  of them for a merge-queue build's and a deploy's, which never wait. A pull request's run whose
-  `gate` job does not exist yet (`changes` still runs) holds only what is on a runner: it waits for
-  the gate's word before the rest. A run the gate starts is counted at first as `AheadPercent` of its
-  size (`cigate.Ask`); the tick after reads what it really holds.
+  one (`cigate.OnRunner`), read every tick, and `AheadPercent` (10%) of the jobs past its `gate` job
+  GitHub has not made yet; `QueuePercent` (25%) for a merge-queue build's and a deploy's, which never
+  wait and come first. A pull request's run whose `gate` job does not exist yet (`changes` still
+  runs) holds only what is on a runner: it waits for the gate's word before the rest. A run the gate
+  starts is counted at first as `StartPercent` (25%) of its size (`cigate.Ask`); the tick after
+  reads what it really holds. The shares are measured (2026-12-11, #6502): a green pull request's
+  run started 25% to 30% of its jobs in its first 90 seconds past the gate and held 52% to 57% at
+  its peak. At 50% of the jobs not made yet (all of a queue build's) and 50% of a starting run, the
+  gate read 45 runners with 34 busy and started one pull request's run at a time; every runner kept
+  for a job not made yet is one GitHub leaves idle, so the look-ahead stays small, and a run that
+  fans out past it shows a tick later, its queued jobs holding the gate back until they have runners.
+  Version one of this change kept 100% of a queue build's and 50% of the rest: it read 70 runners
+  with 36 busy.
 - **What the other workflows hold** (`cigate.Others`): the status loop, gather, the bots' runs,
   triage and the rest never wait, but share the runners. Of the repository's `OtherRuns` (100)
   newest runs of each status, a run going holds its jobs on GitHub's runners (not those on the bot's
   own machines); a queued one asks for one, and one unchanged for `DeadAfter` holds only the jobs it
   has queued. Other repositories of the organization share the 60 too, and are not seen.
+- **When a run fits.** While half of what it asks for at first still fits under the target: a run
+  starts whole, so the target fills to within half a run of 57, not a whole run short of it.
 - **The order**, filling the one target:
   - **the merge queue** first, never waiting (`max_entries_to_build`, 3,
     [`infra/github.tf`](../infra/github.tf));
