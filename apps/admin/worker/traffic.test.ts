@@ -61,6 +61,22 @@ async function token(): Promise<string> {
   return `${head}.${body}.${base64url(new Uint8Array(signature))}`;
 }
 
+/**
+ * NOW_MS is 2027-01-15T08:00:00Z, so the 7-day window [2027-01-08T08:00, 2027-01-15T08:00)
+ * touches these UTC calendar days, oldest first. Written as literals on purpose: the fakes
+ * below must use Cloudflare's shapes, never this Worker's own `toISOString` of its window.
+ */
+const DAYS_7 = [
+  "2027-01-08",
+  "2027-01-09",
+  "2027-01-10",
+  "2027-01-11",
+  "2027-01-12",
+  "2027-01-13",
+  "2027-01-14",
+  "2027-01-15",
+];
+
 /** One canned GraphQL answer: two hostnames, two workers, two containers. */
 function canned(): unknown {
   const series = (bucket: string, host: string, count: number, uniques: number, bytes: number): unknown => ({
@@ -69,17 +85,16 @@ function canned(): unknown {
     sum: { bytes },
     uniq: { uniques },
   });
-  const day = (offset: number): string =>
-    new Date(trafficWindow(7, NOW_MS).start.getTime() + offset * 86_400_000).toISOString();
   return {
     data: {
       viewer: {
         zones: [
           {
             series: [
-              series(day(0), "jackioh.com", 100, 40, 50_000),
-              series(day(0), "staging.jackioh.com", 10, 5, 1000),
-              series(day(1), "jackioh.com", 50, 25, 20_000),
+              // Cloudflare's shapes: a bare date and midnight without milliseconds.
+              series("2027-01-08", "jackioh.com", 100, 40, 50_000),
+              series("2027-01-08T00:00:00Z", "staging.jackioh.com", 10, 5, 1000),
+              series("2027-01-09T00:00:00Z", "jackioh.com", 50, 25, 20_000),
             ],
             byStatus: [
               { count: 120, dimensions: { clientRequestHTTPHost: "jackioh.com", edgeResponseStatus: 200 } },
@@ -128,8 +143,8 @@ function canned(): unknown {
             ],
             containers: [
               // 3276 samples of ten seconds: 9.1 awake hours; 5076: 14.1.
-              { count: 3276, dimensions: { date: day(6).slice(0, 10), applicationId: "jackioh-server" } },
-              { count: 5076, dimensions: { date: day(6).slice(0, 10), applicationId: "jackioh-staging-server" } },
+              { count: 3276, dimensions: { date: "2027-01-14", applicationId: "jackioh-server" } },
+              { count: 5076, dimensions: { date: "2027-01-14", applicationId: "jackioh-staging-server" } },
             ],
           },
         ],
@@ -189,16 +204,14 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
     expect(report.start).toBe(window.start.toISOString());
     expect(report.end).toBe(window.end.toISOString());
 
-    const day = (offset: number): string =>
-      new Date(window.start.getTime() + offset * 86_400_000).toISOString();
     expect(report.hosts.map((host) => host.hostname)).toEqual(["jackioh.com", "staging.jackioh.com"]);
     const [production, staging] = report.hosts;
-    expect(production?.buckets).toHaveLength(7);
-    expect(production?.buckets[0]).toEqual({ start: day(0), requests: 100, visits: 40, bytes: 50_000 });
-    expect(production?.buckets[1]).toEqual({ start: day(1), requests: 50, visits: 25, bytes: 20_000 });
+    expect(production?.buckets).toHaveLength(8);
+    expect(production?.buckets[0]).toEqual({ start: "2027-01-08", requests: 100, visits: 40, bytes: 50_000 });
+    expect(production?.buckets[1]).toEqual({ start: "2027-01-09", requests: 50, visits: 25, bytes: 20_000 });
     // A bucket with no sample reads zero.
-    expect(production?.buckets[2]).toEqual({ start: day(2), requests: 0, visits: 0, bytes: 0 });
-    expect(staging?.buckets[0]).toEqual({ start: day(0), requests: 10, visits: 5, bytes: 1000 });
+    expect(production?.buckets[2]).toEqual({ start: "2027-01-10", requests: 0, visits: 0, bytes: 0 });
+    expect(staging?.buckets[0]).toEqual({ start: "2027-01-08", requests: 10, visits: 5, bytes: 1000 });
 
     expect(production?.statusByClass).toContainEqual({ class: "2xx", requests: 120 });
     expect(production?.statusByClass).toContainEqual({ class: "4xx", requests: 5 });
@@ -219,8 +232,8 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
     ]);
 
     expect(report.containers).toEqual([
-      { container: "production", days: [{ day: day(6).slice(0, 10), hours: 9.1, dollars: 0.34 }] },
-      { container: "staging", days: [{ day: day(6).slice(0, 10), hours: 14.1, dollars: 0.53 }] },
+      { container: "production", days: [{ day: "2027-01-14", hours: 9.1, dollars: 0.34 }] },
+      { container: "staging", days: [{ day: "2027-01-14", hours: 14.1, dollars: 0.53 }] },
     ]);
     expect(CONTAINER_DOLLARS_A_MONTH).toBe(27);
   });
@@ -262,6 +275,92 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
     const [, init] = analytics.mock.calls[0] as [string, RequestInit];
     const sent = JSON.parse(String(init.body)) as { query: string };
     expect(sent.query).toContain("datetimeHour");
+  });
+
+  it("matches datetimeDay rows by calendar date in either Cloudflare shape", async () => {
+    const { env } = harness();
+    const report = await reportOf(await traffic(env, "?days=7", await authed()));
+    const production = report.hosts.find((host) => host.hostname === "jackioh.com");
+    // The bare date and the midnight form land on their days; the rest stays zero.
+    expect(production?.buckets.filter((bucket) => bucket.requests > 0)).toEqual([
+      { start: "2027-01-08", requests: 100, visits: 40, bytes: 50_000 },
+      { start: "2027-01-09", requests: 50, visits: 25, bytes: 20_000 },
+    ]);
+    expect(production?.buckets.filter((bucket) => bucket.requests === 0)).toHaveLength(6);
+  });
+
+  it("matches datetimeHour rows by instant without milliseconds", async () => {
+    const hour = (value: string, count: number): unknown => ({
+      count,
+      dimensions: { datetimeHour: value, clientRequestHTTPHost: "jackioh.com" },
+      sum: { bytes: count * 10 },
+      uniq: { uniques: count },
+    });
+    const answer = {
+      data: {
+        viewer: {
+          zones: [
+            {
+              series: [
+                // No milliseconds, unlike the Worker's own `toISOString`.
+                hour("2027-01-14T15:00:00Z", 42),
+                // Outside the 1-day window: ignored.
+                hour("2027-01-13T15:00:00Z", 999),
+              ],
+              byStatus: [],
+              byPath: [],
+              byCountry: [],
+              api404: [],
+            },
+          ],
+          accounts: [{ workers: [], containers: [] }],
+        },
+      },
+    };
+    const { env } = harness(answer);
+    const report = await reportOf(await traffic(env, "?days=1", await authed()));
+    const production = report.hosts.find((host) => host.hostname === "jackioh.com");
+    // The 1-day window is [2027-01-14T08:00, 2027-01-15T08:00): 15:00 is the eighth slot.
+    expect(production?.buckets).toHaveLength(24);
+    expect(production?.buckets[7]).toEqual({
+      start: "2027-01-14T15:00:00.000Z",
+      requests: 42,
+      visits: 42,
+      bytes: 420,
+    });
+    expect(production?.buckets.filter((bucket) => bucket.requests > 0)).toHaveLength(1);
+  });
+
+  it("labels day slots as the UTC days the window touches", async () => {
+    const answer = {
+      data: {
+        viewer: {
+          zones: [
+            {
+              series: [
+                {
+                  count: 999,
+                  dimensions: { datetimeDay: "2026-12-01", clientRequestHTTPHost: "jackioh.com" },
+                  sum: { bytes: 1 },
+                  uniq: { uniques: 1 },
+                },
+              ],
+              byStatus: [],
+              byPath: [],
+              byCountry: [],
+              api404: [],
+            },
+          ],
+          accounts: [{ workers: [], containers: [] }],
+        },
+      },
+    };
+    const { env } = harness(answer);
+    const report = await reportOf(await traffic(env, "?days=7", await authed()));
+    const production = report.hosts.find((host) => host.hostname === "jackioh.com");
+    expect(production?.buckets.map((bucket) => bucket.start)).toEqual(DAYS_7);
+    // A row outside every slot changes nothing.
+    expect(production?.buckets.every((bucket) => bucket.requests === 0)).toBe(true);
   });
 
   it("answers 400 for a days it does not know, and forwards nothing", async () => {

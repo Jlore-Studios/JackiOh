@@ -160,9 +160,20 @@ function statusClass(status: unknown): string {
 }
 
 function bucketStarts(days: TrafficDays, start: Date, end: Date): string[] {
-  const stepMs = (days === 1 ? SECONDS_PER_HOUR : SECONDS_PER_DAY) * MS_PER_SECOND;
+  if (trafficBucket(days) === "hour") {
+    const starts: string[] = [];
+    for (let at = start.getTime(); at < end.getTime(); at += SECONDS_PER_HOUR * MS_PER_SECOND)
+      starts.push(new Date(at).toISOString());
+    return starts;
+  }
+  // #6560: day slots are the UTC calendar days the window touches, oldest first, labelled
+  // YYYY-MM-DD. The window starts at the last full hour, so the first and last days are partial.
   const starts: string[] = [];
-  for (let at = start.getTime(); at < end.getTime(); at += stepMs) starts.push(new Date(at).toISOString());
+  let at = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate());
+  while (at < end.getTime()) {
+    starts.push(new Date(at).toISOString().slice(0, 10));
+    at += SECONDS_PER_DAY * MS_PER_SECOND;
+  }
   return starts;
 }
 
@@ -266,11 +277,15 @@ function buildReport(days: TrafficDays, start: Date, end: Date, zone: ZoneAnswer
 
   const hosts: TrafficHost[] = hostnamesOf(zone).map((hostname) => {
     const buckets: TrafficBucket[] = starts.map((bucketStart) => {
-      const node = seriesNodes.find(
-        (candidate) =>
-          textOf(candidate.dimensions?.[dimension]) === bucketStart &&
-          textOf(candidate.dimensions?.["clientRequestHTTPHost"]) === hostname,
-      );
+      const node = seriesNodes.find((candidate) => {
+        if (textOf(candidate.dimensions?.["clientRequestHTTPHost"]) !== hostname) return false;
+        const raw = textOf(candidate.dimensions?.[dimension]);
+        if (raw === null) return false;
+        // #6560: Cloudflare's text is not this Worker's own `toISOString`, so days match by
+        // date text (as the containers panel already does) and hours by instant. A row whose
+        // time falls in no slot matches nothing and is ignored, as today.
+        return bucket === "hour" ? Date.parse(raw) === Date.parse(bucketStart) : raw.slice(0, 10) === bucketStart;
+      });
       return {
         start: bucketStart,
         requests: numberOf(node?.count),
