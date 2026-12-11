@@ -22521,6 +22521,13 @@
     "6631": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T22:46:58Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "A single test-only change in crates/tools/tests/pool_probe.rs that touches none of the five hard lines (no engine, AI, cross-crate design, migration or bulk)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
