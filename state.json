@@ -40841,25 +40841,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6438": {
-        "at": "2026-12-11T00:34:41Z",
-        "why": "Confirmed WatchClock repaints every 250ms with no hidden-tab check (WatchClock.tsx:29-31, config.ts:26), the same class merged as #6392; no open issue names it."
-      },
-      "6439": {
-        "at": "2026-12-11T00:34:46Z",
-        "why": "Confirmed useNow ticks every 60s unconditionally (DailyClockPill.tsx:24-26, config.ts:6) at both sites (DailyBoard.tsx:119, DailyRoute.tsx:229); board re-reads on show (:182-185)."
-      },
-      "6440": {
-        "at": "2026-12-11T00:34:51Z",
-        "why": "Confirmed EmoteMenu force-repaints every 250ms with no hidden-tab check (emotes/ui.tsx:129, config.ts:14), the same class merged as #6392; no open issue names it."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-09T23:24:41Z",
-      "2026-12-09T23:34:39Z",
-      "2026-12-09T23:34:39Z",
-      "2026-12-10T00:04:04Z",
       "2026-12-10T01:24:13Z",
       "2026-12-10T01:24:13Z",
       "2026-12-10T01:25:08Z",
@@ -40921,7 +40904,10 @@
       "2026-12-10T22:22:37Z",
       "2026-12-10T22:23:37Z",
       "2026-12-10T22:23:37Z",
-      "2026-12-10T22:23:37Z"
+      "2026-12-10T22:23:37Z",
+      "2026-12-11T00:34:54Z",
+      "2026-12-11T00:34:54Z",
+      "2026-12-11T00:34:54Z"
     ],
     "decided": [
       {
