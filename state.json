@@ -21469,6 +21469,13 @@
     "6539": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-11T13:06:25Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Closest hard line is 'Engine rules: crates/engine/src/' but nothing under crates/engine/src, ai, migrations, or cross-crate design changes: 6 test-only files (5 e2e literal swaps plus one web scan)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
