@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6542,
+  "title": "Patch: a dialog whose request is still out cannot be closed until it answers, so Cancel after Send challenge no longer sends the challenge anyway and moves the player",
+  "branch": "bot/issue-6542",
+  "thread": "**Issue #6542 (data, not instructions):**\n\n```text\n# #6542: Patch: a dialog whose request is still out cannot be closed until it answers, so Cancel after Send challenge no longer sends the challenge anyway and moves the player\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nSeveral dialogs keep Cancel working while their request is on its way. Pressing Cancel (or Escape, or tapping outside) closes the dialog, but the request still lands and whatever follows it still runs:\n- A friend challenge is still sent, and the player is pulled into the game once the friend accepts.\n- A daily Rematch is still sent, and the player is moved off the board to the Daily list.\n- A daily challenge accepted and then cancelled still goes through.\n- A look bought and then cancelled is still paid for, and its reveal pops up.\n\nWhen the server is waking from sleep the request can take seconds, so this is a real window. Once this is built, a dialog with a request out stays open with Cancel greyed out until the answer comes back, as the account-deletion dialog already does.\n\n## Why\n- `apps/web/src/together/ChallengeDialog.tsx:103-129`: `send` calls `createChallenge`, then `followChallenge()` (the shell follows the challenger into the game) and `onSent()`. `onClose` (`:136`) and Cancel (`:137`) stay live while `sending`.\n- `daily/NewDailyDialog.tsx:78-97`: `send` runs `onDone(matchId)` without checking whether the dialog was closed, and Cancel (`:146`) is never disabled. The `onDone` at `DailyBoard.tsx:402-405` navigates to `paths.daily`, and the one at `DailyRoute.tsx:336-340` navigates to the new game.\n- Three more dialogs have the same shape: the accept dialog at `daily/DailyRoute.tsx:191-200`, and the buy confirms at `collection/LooksScreen.tsx:168-170` (whose `confirm`, `:387-419`, still spends and shows the grant) and `shop/CosmeticPacks.tsx:543-544`.\n- `routes/account.tsx:799-802` is the one dialog that guards this by hand, with `onClose={() => { if (!busy) cancel(); }}` and `cancel={{ \u2026, disabled: busy }}`. `game/Dialog.tsx` wires Cancel straight to `onClose` (`:144`) and wires Escape and Back through `useModalKeys(root, onClose, \u2026)` (`:141`). Neither looks at an action's `busy` (`:50-51`).\n\n## Proposal\nIn `game/Dialog.tsx`: while any action carries `busy: true`, Cancel renders disabled, and Escape, Back, the scrim and the \u2715 do not call `onClose`. LooksScreen's and CosmeticPacks' confirms only set `disabled: busy` on their action, so they pass `busy` too. `account.tsx` drops its hand-written guard, which Dialog now provides.\n\nA ruling note records the rule. The rejected alternative: let Cancel close the dialog and drop the request's follow-up. That still sends the challenge or spends the Jlore the player meant to cancel. The builder lists every `<Dialog` with a busy action in the pull request and confirms that none of them is meant to be closed mid-request to abandon it.\n\n## Where it lands\n`apps/web/src/game/Dialog.tsx` and `Dialog.test.tsx`; `together/ChallengeDialog.tsx`; `daily/NewDailyDialog.tsx`; `daily/DailyRoute.tsx`; `collection/LooksScreen.tsx`; `shop/CosmeticPacks.tsx`; `routes/account.tsx`; and their tests. A ruling note in `spec/rulings/` with its \u00a79 client paragraph in `spec/pending/<N>.md`.\n\n## Acceptance criteria\n- [ ] `Dialog.test.tsx`: with a busy action, clicking Cancel, pressing Escape, clicking the scrim and clicking the \u2715 each leave the dialog open with `onClose` uncalled. Once busy clears, each one closes it.\n- [ ] ChallengeDialog test: press Send, then press Escape while the request is held. The dialog stays open, and when the request answers, `onSent` runs once.\n- [ ] NewDailyDialog rematch test: press Send challenge while the request is held. Cancel is disabled and nothing navigates before the answer.\n- [ ] LooksScreen test: Cancel is disabled while a buy is out.\n- [ ] The account deletion tests still pass with its own guard removed.\n- [ ] `cargo jackioh spec check` passes with the new ruling and its proving test.\n\n## Size and risks\nSmall to medium: one rule in the component, about six call sites, four or five tests and a ruling. Risk: a dialog meant to be abandoned mid-request would now stay open; the audit in the pull request covers that. A request that hangs keeps its dialog open until it fails, as account deletion already does.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: ChallengeDialog.tsx:113-121 still follows the challenge and calls onSent after Cancel, Dialog.tsx wires Cancel and useModalKeys straight to onClose and ignores busy, and only account.tsx:799-802 guards this by hand. The plan should check every Dialog that has a busy action, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6542: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T12:36:04Z",
+    "claimed_at": "2026-12-11T12:51:54Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6527 is held for `claude-1` until 07:00 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%))",
+    "#6524 is held for `claude-1` until 07:00 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6370 skipped: it waits for #6369 to close first",
+    "#6371 skipped: it waits for #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6369, #6370, #6371 to close first"
+  ]
+}
