@@ -50156,6 +50156,10 @@
       "6602": {
         "at": "2026-12-11T19:24:32Z",
         "why": "The N+1 is real: seats.rs:427 reads each live co-op match one by one on the 30-second reaper tick (config.rs:656), and the store offers no batch read (store.rs:262-264)."
+      },
+      "6603": {
+        "at": "2026-12-11T19:24:37Z",
+        "why": "The scan hole is real: config_constants (acceptance.rs:1561) ignores pub use re-exports, so three equal MS_PER copies slip through; keep the scan change to borrowed names."
       }
     },
     "auto_approved": [
