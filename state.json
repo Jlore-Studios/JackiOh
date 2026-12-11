@@ -46107,7 +46107,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6534": {
+        "at": "2026-12-11T12:11:45Z",
+        "why": "SPEC \u00a79.9's six gate counts recompute exactly from AI_GATE's seeds and rates (gate.rs:99-119, gate_needed at :170-181), and no test pins them \u2014 Duos tests derive floors from the constants themselves."
+      }
+    },
     "auto_approved": [
       "2026-12-10T15:07:54Z",
       "2026-12-10T15:07:54Z",
