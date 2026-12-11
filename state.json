@@ -20005,6 +20005,8 @@
       }
     },
     "6511": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T09:17:45Z",
@@ -20018,8 +20020,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the analysis pass-1 frame reads each line's first failure\"} -->\n- What changed: `load_sweep` now reads each pass-1 line's `firstFailure` into three trailing display-only columns (`first_failure_seed`, `first_failure_seat`, `first_failure_message`), mirroring the pass-2 loader's names and `\"\"` defaults, and notebook 03's pass-1 and flagged tables print them beside\u2026\n- - [analysis/jackioh_records/__init__.py](/home/runner/work/_temp/work/item-6475/analysis/jackioh_records/__init__.py): three `\"str\"` columns appended to the end of `SWEEP_COLUMNS`; `_sweep_row` fills them via the existing `_pass2_failure` parser (timeout-only failure reads seed plus `\"\"`/`\"\"`, abse\u2026\n- - [03-ai-sweep-and-generations.ipynb](/home/runner/work/_temp/work/item-6475/analysis/notebooks/03-ai-sweep-and-generations.ipynb): the three columns appended to the pass-1 `shown` list and to the flagged table's `display_columns` (order of existing columns untouched), plus one prose sentence namin\u2026\n- - [test_card_stats.py](/home/runner/work/_temp/work/item-6475/analysis/tests/test_card_stats.py): `test_load_sweep_reads_the_first_failing_game_and_blank_for_a_line_without_one` (error failure, timeout-only, absent; dtype/order; flags unchanged) and parametrized `test_load_sweep_names_the_line_of_a\u2026\n- - [test_notebooks.py](/home/runner/work/_temp/work/item-6475/analysis/tests/test_notebooks.py): `sweep_line` takes `first_failure`; the flagged fixture gives a flagged pass-1 line a `sweep:`-seeded failure distinct from pass 2's; the test asserts that seed and message print (counts still `11 lines`\u2026\n- - [analysis/README.md](/home/runner/work/_temp/work/item-6475/analysis/README.md): `load_sweep` columns documented, pointing at the pass-2 paragraph for meaning.\n- How tested: `python3 -m pytest tests/test_card_stats.py` in `analysis/` \u2014 42 passed; the flagged-sweep notebook test \u2014 passed; full `python3 -m pytest tests` \u2014 80 passed in 45s. (`uv` is not installed in this worktree, so tests ran on system Python with pip-installed pinned-equivalent deps; the har\u2026\n- Decisions: kept the `_pass2_failure` name rather than renaming to `_first_failure` (rejected: smaller diff, docstring fix suffices); left pass 2's notebook prose and table exactly as they are \u2014 they show seed/message only, and the issue asks for pass-1 parity at the loader level, so widening the pa\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6475 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6475/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6475,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T09:39:41Z",
         "from_run": "48752737681",
         "gates": [
           {
@@ -20125,7 +20130,14 @@
         "source": "build",
         "until": "2026-12-11T10:06:43Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-11T09:36:43Z",
+      "run_id": "pending:a9082843-1796981907",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-11T09:39:41Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -20139,9 +20151,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T09:33:19Z",
+    "at": "2026-12-11T09:39:41Z",
     "url": "",
-    "what": "build #6500 on muse-4"
+    "what": "review #6511 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-11T09:02:41Z",
