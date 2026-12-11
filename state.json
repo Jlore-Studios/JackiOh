@@ -17926,7 +17926,7 @@
       "verdict_rounds": 1
     },
     "6466": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-11T06:45:29Z",
@@ -17962,10 +17962,9 @@
         "reason": "planned on opus",
         "trail": "EADME.md | head -40\", \"description\": \"Read pool opt\u2026\n- Bash: {\"command\": \"grep -rn \\\"extensions\\\\b\\\" crates/server/migrations crates/server/tests/sql crates/server/src/db/migrate.rs infra/*.md docs/architecture.md 2>/dev/null | head -20; grep -rn \\\"search_path\u2026\n- Bash: {\"command\": \"grep -n -i \\\"supabase\\\\|migrat\\\" crates/server/README.md | head -30; grep -n -i \\\"postgres\\\\|supabase\\\" infra/README.md | head -15\", \"description\": \"Find database host and migration note\u2026\n- Bash: {\"command\": \"sed -n 1,80p crates/server/tests/sql/run.sh; ls crates/server/tests/store/; tail -15 crates/server/tests/store/migrations_pinned.rs\", \"description\": \"Read sql run.sh and store test list\"}\n- Bash: {\"command\": \"sed -n 80,200p crates/server/tests/sql/run.sh; grep -n \\\"0111\\\\|0110\\\" crates/server/tests/store/migrations_pinned.rs\", \"description\": \"Read the rest of run.sh and pinned migrations\"}\n- Bash: {\"command\": \"grep -n \\\"nspname not in\\\\|nspname <> \\\\|nspname in\\\\|pg_extension\\\\|information_schema.routines\\\" crates/server/tests/sql/*.sql | head -20; grep -rn \\\"pg_namespace\\\\|nspname\\\" crates/se\u2026\n- Bash: {\"command\": \"sed -n 1395,1440p crates/server/tests/sql/01_schema_invariants.sql\", \"description\": \"Read function checks around line 1408\"}\n- Bash: {\"command\": \"docker version --format '{{.Server.Version}}' 2>&1 | head -3; which psql postgres pg_ctl 2>&1 | head; ls /usr/lib/postgresql 2>/dev/null\", \"description\": \"Check Docker and local Postgres\u2026\n- said: Docker works here, so the builder can run `run.sh` and take the `EXPLAIN ANALYZE` measurements itself. Next: how the existing Rust plan tests work, and the contract cases.\n- Bash: {\"command\": \"sed -n 1,80p crates/server/tests/store/stats_plans.rs\", \"description\": \"Read the stats plan test pattern\"}\n- Bash: {\"command\": \"sed -n 2560,2760p crates/server/tests/store/contract.rs\", \"description\": \"Read player list contract cases\"}\n- Bash: {\"command\": \"cat spec/rulings/R5369000.md | head -30; sed -n 3205,3250p crates/server/src/db/fake.rs\", \"description\": \"Read R5369000 and fake search\"}\n- Bash: {\"command\": \"grep -rn \\\"proven_in\\\" crates/tools/src/spec*.rs crates/tools/src/spec/*.rs 2>/dev/null | head -15\", \"description\": \"Find spec check proven_in logic\"}\n- said: I have the shape of the change. Writing the draft now so it survives a cut-off, then I'll confirm the index choice against a throwaway `postgres:16`.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6466/.bot-plan.md\", \"content\": \"DRAFT (planner run 2, in progress): rated hard (rule 4, a migration).\\n\\nFound so far:\\n- migrations live in crates/se\u2026\n- Bash: {\"command\": \"set -e\\nC=planner-6466-pg\\ndocker rm -f $C >/dev/null 2>&1 || true\\ndocker run -d --name $C -e POSTGRES_PASSWORD=postgres postgres:16 >/dev/null\\nfor i in $(seq 1 60); do docker exec $C \u2026\n- said: `pg_trgm` 1.6 ships in `postgres:16`. Now a scaled-down copy of the two tables to compare plans before and after.\n- Bash: {\"command\": \"C=planner-6466-pg\\ndocker exec -i $C psql -U postgres -q -v ON_ERROR_STOP=1 <<'SQL'\\ncreate table profiles (id uuid primary key default gen_random_uuid(), username_key text not null, use\u2026\n- said: Before the index, the rare term walks all 78,476 public rows: 125 ms. Adding the trigram index next.\n- Bash: {\"command\": \"C=planner-6466-pg\\ndocker exec -i $C psql -U postgres -q -v ON_ERROR_STOP=1 <<'SQL'\\ncreate schema if not exists extensions;\\ncreate extension if not exists pg_trgm with schema extension\u2026\n- Bash: {\"command\": \"C=planner-6466-pg\\ndocker exec -i $C psql -U postgres -q -v ON_ERROR_STOP=1 <<'SQL'\\n\\\\echo '--- LIKE $1 no escape clause, generic, costs ---'\\nexplain (generic_plan) select ps.profile_i\u2026\n- Bash: {\"command\": \"grep -n \\\"async fn run_as\\\" -A30 crates/server/src/db/pg.rs | head -45\", \"description\": \"Read run_as role switching\"}\n- Bash: {\"command\": \"grep -n \\\"const ACTING_ROLE\\\\|const SESSION_SQL\\\" -A8 crates/server/src/db/pg.rs | head -30; grep -rn \\\"bypassrls\\\\|service_role\\\" crates/server/tests/sql/00_supabase_stub.sql | head -5\"\u2026\n- said: The read runs as `service_role`, which bypasses RLS. Quick check of whether that matters for the plan test.\n- Bash: {\"command\": \"C=planner-6466-pg\\ndocker exec -i $C psql -U postgres -q -v ON_ERROR_STOP=1 <<'SQL'\\ncreate role svc nologin bypassrls; create role cli nologin;\\ngrant select on profiles, player_stats t\u2026\n- Bash: {\"command\": \"sed -n 80,200p crates/server/tests/store/stats_plans.rs | grep -n \\\"role\\\\|explain\\\\|fn \\\\|PG_SERIAL\\\\|IS NULL\\\\|Seq Scan\\\" | head -30; cat crates/server/tests/store/mod.rs | head -40; g\u2026\n- Bash: {\"command\": \"sed -n 1,25p crates/server/tests/store/admin_daily_plans.rs; sed -n 120,160p crates/server/tests/db/run.sh\", \"description\": \"Read admin_daily_plans header and db run\"}\n- Bash: {\"command\": \"grep -rn \\\"player_stats_public_games_idx\\\\|stats/players\\\" crates/server/README.md spec/09-architecture/9.11-card-statistics.md docs/architecture.md 2>/dev/null | head; grep -rn \\\"6410\\\"\u2026\n- Bash: {\"command\": \"sed -n 1595,1615p crates/server/README.md\", \"description\": \"Read README note on migration 0098\"}\n- Bash: {\"command\": \"sed -n 1,20p crates/server/tests/store/migrations_pinned.rs; grep -n \\\"assert\\\\|panic\\\" crates/server/tests/store/migrations_pinned.rs | head -8; grep -n \\\"0111\\\" crates/server/README.md\u2026\n- Bash: {\"command\": \"grep -n \\\"#\\\\[cfg(test)\\\\]\\\\|^mod tests\\\\|^pub const .*_SQL\\\" crates/server/src/db/pg.rs | head -12; grep -n \\\"0028-0111\\\\|0001-0101\\\" crates/server/tests/sql/run.sh\", \"description\": \"Fi\u2026\n- said: I have what I need: no other trap needs checking before the builder starts. Writing the plan.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6466/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue says `pg.rs` changes only if the predicate needs reshaping. It does: `position()` is not an opera\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 4 (a migration): the change adds crates/server/migrations/0112, the first to create an extension (pg_trgm) and a GIN index, and rewrites the search SQL in pg.rs\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-11T06:30:31Z",
       "owner_why": "handed off from `muse-3`: its owner `muse-3` has no strong seat, which it needs",
@@ -17978,9 +17977,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-11T06:04:52Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48728860054",
+      "run_id": "pending:785326d4-1796979016",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T06:30:31Z",
+      "started_at": "2026-12-11T08:51:09Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -19847,9 +19846,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T08:50:03Z",
+    "at": "2026-12-11T08:51:09Z",
     "url": "",
-    "what": "plan #6496 on muse-4"
+    "what": "build #6466 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-11T08:17:28Z",
