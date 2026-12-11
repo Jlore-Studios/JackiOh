@@ -17836,6 +17836,9 @@
         "provider": "claude-4",
         "since": "2026-12-11T05:16:29Z"
       }
+    },
+    "6465": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -42592,13 +42595,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-30T10:10:36Z",
-        "number": 5536,
-        "title": "Patch: a daily board's Next game skips a game already lost on time, as the Daily badge does",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-30T15:06:08Z",
         "number": 5548,
         "title": "Patch: a daily game's turn is pushed and emailed once, even when it passes while the hourly sweep runs",
@@ -44023,6 +44019,13 @@
         "at": "2026-12-11T00:37:39Z",
         "number": 6444,
         "title": "Patch: the tag census counts gated sets through one helper",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-11T06:04:07Z",
+        "number": 6465,
+        "title": "Patch: the lobby screen's and the replays page's refusals are worded when drawn, and a scan catches a sentence translated through a helper into React state",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
