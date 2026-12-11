@@ -23332,11 +23332,9 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6565
+          6582
         ],
-        "building": [
-          6565
-        ],
+        "building": [],
         "ends": "2026-12-11T18:36:12Z",
         "paths": [
           "crates/ai/tests/ai/shadow_ban.rs"
