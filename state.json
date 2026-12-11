@@ -47880,6 +47880,10 @@
       "6575": {
         "at": "2026-12-11T15:52:59Z",
         "why": "Confirmed: the sting guard keys on ownMusicKey, a fresh useMemo object on each mount (DuosBoard.tsx:444-471), and Watch the replay unmounts the board (DuosRoute.tsx:442-459), so Back plays it again against R6234000; LifeStrip.tsx:140/167 also falls to Waiting once the game ends."
+      },
+      "6576": {
+        "at": "2026-12-11T15:53:02Z",
+        "why": "Confirmed: cut()/silenceVoice() (engine.ts:875-893) leave duckUntil/sfxDuckUntil and the ramps set by duck()/duckSfx() (:496-516) in place, and Event Horizon's two clockTick steps (setPieceBeds.ts:70-71) are sent together, so the send-time guard (:590-592) refuses the second. The two parts can land separately."
       }
     },
     "auto_approved": [
