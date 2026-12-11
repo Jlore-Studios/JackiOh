@@ -23000,13 +23000,6 @@
     "6563": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48820432712",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-4",
-        "since": "2026-12-11T16:11:23Z",
-        "until": "2026-12-11T16:41:23Z"
-      },
       "difficulty_by": {
         "at": "2026-12-11T16:11:10Z",
         "difficulty": "medium",
@@ -23015,6 +23008,18 @@
         "why": "No hard line holds: one-crate server store batching beside its call sites, no engine rules, AI, migration, or multi-crate design, far under 40 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6525
+        ],
+        "building": [],
+        "ends": "2026-12-11T18:15:04Z",
+        "paths": [
+          "crates/server/src/db/pg.rs",
+          "crates/server/tests/store/contract.rs"
+        ],
+        "since": "2026-12-11T16:15:04Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-11T16:08:27Z",
