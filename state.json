@@ -25513,6 +25513,13 @@
         "sha": "8b2a359e40cc6068492edba19b9b66a5f0432819",
         "tiers": {}
       }
+    },
+    "6607": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-11T19:44:07Z",
+      "issue": 6598,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
