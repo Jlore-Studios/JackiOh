@@ -42819,6 +42819,10 @@
       "6475": {
         "at": "2026-12-11T06:43:14Z",
         "why": "Confirmed: SweepResult carries first_failure (sweep.rs:226-234) and sweep --report prints both passes (sweep.rs:251-261), but _sweep_row ignores firstFailure (__init__.py:280-310); keep it to three display-only columns mirroring the pass-2 loader."
+      },
+      "6476": {
+        "at": "2026-12-11T06:43:18Z",
+        "why": "Confirmed: SweepSuspect carries first_error (sweep.rs:255-264) but _suspect_row keeps seed/errors/timeouts only (__init__.py:626-647); keep it to two display-only columns mirroring the pass-2 failure columns."
       }
     },
     "auto_approved": [
