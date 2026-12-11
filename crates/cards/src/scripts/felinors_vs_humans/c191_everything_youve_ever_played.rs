@@ -3,23 +3,40 @@
 //! `summonPlayedCopies` with `fill` over the recursion log's Units played (R4589000, R4594009): one unique
 //! pick per open unit zone among the Units the opponent played, distinct, uniform and balanced, fresh on
 //! their printed face, Radiant ones on the Radiant face. With nothing played or nowhere to go it draws
-//! nothing (R129).
+//! nothing (R129). R6510001: since issue #6510 each played Unit comes once at most (`unique`), so a short pool
+//! leaves zones open, and each copy's base stats are the declared `stats` (3/3, Radiant 6/6);
+//! `script_before_6510` drew with replacement at printed stats (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-191";
 
-fn everything(radiant: bool) -> Script {
+fn everything(radiant: bool, unique: bool) -> Script {
     Script {
-        cry: Some(hook(move |_| {
-            vec![summon_played_copies(json_as(json!({ "fill": true, "radiant": radiant })))]
+        cry: Some(hook(move |ctx| {
+            let stats = unique
+                .then(|| param(&*ctx, "stats"))
+                .map(|n| json!({ "attack": n, "health": n }));
+            let args = json!({ "fill": true, "radiant": radiant, "unique": unique, "stats": stats });
+            vec![summon_played_copies(json_as(args))]
         })),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
-    CardScripts { base: everything(false), radiant: everything(true) }
+    CardScripts {
+        base: everything(false, true),
+        radiant: everything(true, true),
+    }
+}
+
+/// R767000: before issue #6510 the fill drew with replacement, at printed stats (R6510001).
+pub fn script_before_6510() -> CardScripts {
+    CardScripts {
+        base: everything(false, false),
+        radiant: everything(true, false),
+    }
 }
 
 // IA #230's tests (R4594009), on this card.
@@ -27,7 +44,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    use super::ID;
+    use super::{ID, script_before_6510};
 
     const FIRST: &str = "stand-in (1) 2/2";
     const SECOND: &str = "stand-in (3) 5/5";
@@ -41,6 +58,21 @@ mod tests {
             .flatten()
             .filter(|card| card.def_id == FIRST || card.def_id == SECOND)
             .map(|card| (card.def_id.clone(), card.radiant))
+            .collect()
+    }
+
+    /// Each copy's base stats.
+    fn copy_stats(s: &Scenario) -> Vec<(i32, i32)> {
+        s.state().players[P1]
+            .units
+            .iter()
+            .flatten()
+            .flatten()
+            .filter(|card| card.def_id == FIRST || card.def_id == SECOND)
+            .map(|card| {
+                let stats = card.stats_override.expect("the copy is given its stats");
+                (stats.attack, stats.health)
+            })
             .collect()
     }
 
@@ -68,20 +100,41 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4594009_an_empty_board_fills_with_the_one_def_played() {
+        fn r6510001_one_def_played_comes_once_at_3_3() {
             let s = filled(false, "everything-fill", json!([]), &[FIRST]);
             let copies = played_copies(&s);
-            assert_eq!(copies.len(), 5, "every zone");
+            assert_eq!(copies.len(), 1, "without replacement");
             assert!(copies.iter().all(|(def, radiant)| def == FIRST && !radiant));
+            assert_eq!(copy_stats(&s), vec![(3, 3)]);
         }
 
         #[test]
-        fn r4594009_two_defs_over_four_zones_come_twice_each() {
+        fn r6510001_two_defs_come_once_each_leaving_zones_open() {
             let s = filled(false, "everything-balanced", json!([FILLER]), &[FIRST, SECOND]);
             let copies = played_copies(&s);
-            assert_eq!(copies.len(), 4, "the four open zones");
-            assert_eq!(copies.iter().filter(|(def, _)| def == FIRST).count(), 2);
-            assert_eq!(copies.iter().filter(|(def, _)| def == SECOND).count(), 2);
+            assert_eq!(copies.len(), 2, "each played Unit once");
+            assert_eq!(copies.iter().filter(|(def, _)| def == FIRST).count(), 1);
+            assert_eq!(copies.iter().filter(|(def, _)| def == SECOND).count(), 1);
+            assert_eq!(copy_stats(&s), vec![(3, 3), (3, 3)]);
+        }
+
+        #[test]
+        fn r4594009_r767000_the_kept_script_fills_every_zone_balanced_at_printed_stats() {
+            under_kept(ID, script_before_6510(), || {
+                let s = filled(false, "everything-kept", json!([FILLER]), &[FIRST, SECOND]);
+                let copies = played_copies(&s);
+                assert_eq!(copies.len(), 4, "the four open zones");
+                assert_eq!(copies.iter().filter(|(def, _)| def == FIRST).count(), 2);
+                assert_eq!(copies.iter().filter(|(def, _)| def == SECOND).count(), 2);
+                assert!(
+                    s.state().players[P1]
+                        .units
+                        .iter()
+                        .flatten()
+                        .flatten()
+                        .all(|card| card.stats_override.is_none())
+                );
+            });
         }
 
         #[test]
@@ -95,11 +148,12 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4594009_the_copies_are_radiant() {
-            let s = filled(true, "everything-radiant", json!([]), &[FIRST]);
+        fn r4594009_r6510001_the_copies_are_radiant_at_6_6() {
+            let s = filled(true, "everything-radiant", json!([]), &[FIRST, SECOND]);
             let copies = played_copies(&s);
-            assert_eq!(copies.len(), 5);
+            assert_eq!(copies.len(), 2);
             assert!(copies.iter().all(|(_, radiant)| *radiant));
+            assert_eq!(copy_stats(&s), vec![(6, 6), (6, 6)]);
         }
     }
 }

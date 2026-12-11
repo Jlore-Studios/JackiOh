@@ -2,14 +2,15 @@
 //!
 //! The pool: the recursion log's Units (`recursion_log::units_played_by`, R4589000) with a definition
 //! (`find_def`). With `fill`, one `pick_generated_unique` per `fill_board_zones` slot, distinct and balanced
-//! (R4594009); else one pick `copies` times. No pool or no room: no draw (R129).
+//! (R4594009); else one pick `copies` times. No pool or no room: no draw (R129). R6510001: `unique` draws the
+//! fill without replacement, each played Unit once at most, and `stats` sets each copy's base stats.
 
 use serde::{Deserialize, Serialize};
 
 use crate::catalog::{find_def, pick_generated_unique};
 use crate::effects::summon::{SummonPlacement, summon_fresh};
 use crate::script::Effect;
-use crate::wire::{CardDef, CardType, PlayerId, opponent_of};
+use crate::wire::{AttackHealth, CardDef, CardType, PlayerId, opponent_of};
 use crate::zones::fill_board_zones;
 
 /// `summonPlayedCopies`'s argument.
@@ -26,6 +27,12 @@ pub struct SummonPlayedCopiesArgs {
     /// The copies are Radiant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
+    /// R6510001: with `fill`, each played Unit is drawn once at most, so a short pool leaves zones open.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unique: Option<bool>,
+    /// R6510001: each copy's base stats (`SummonPlacement.stats_override`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stats: Option<AttackHealth>,
 }
 
 fn played_unit_pool(state: &crate::state::GameState, opponent: PlayerId) -> Vec<CardDef> {
@@ -45,7 +52,7 @@ pub fn summon_played_copies(args: SummonPlayedCopiesArgs) -> Effect {
         if pool.is_empty() {
             return;
         }
-        let pool_refs: Vec<&CardDef> = pool.iter().collect();
+        let mut pool_refs: Vec<&CardDef> = pool.iter().collect();
         let slots = fill_board_zones(ctx.state, player);
         if slots.is_empty() {
             return;
@@ -57,9 +64,14 @@ pub fn summon_played_copies(args: SummonPlayedCopiesArgs) -> Effect {
                 else {
                     return;
                 };
+                if args.unique == Some(true) {
+                    // R6510001: without replacement; an empty pool ends the fill.
+                    pool_refs.retain(|def| def.id != def_id);
+                }
                 let at = SummonPlacement {
                     lane: Some(slot.lane),
                     radiant: args.radiant,
+                    stats_override: args.stats,
                     ..Default::default()
                 };
                 summon_fresh(ctx, &def_id, player, &at);
@@ -78,6 +90,7 @@ pub fn summon_played_copies(args: SummonPlayedCopiesArgs) -> Effect {
         for _ in 0..copies {
             let at = SummonPlacement {
                 radiant: args.radiant,
+                stats_override: args.stats,
                 ..Default::default()
             };
             summon_fresh(ctx, &def_id, player, &at);
