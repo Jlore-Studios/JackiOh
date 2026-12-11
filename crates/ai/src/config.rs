@@ -121,6 +121,13 @@ pub const UNSTOPPABLE_LETHAL_REPLY_NODES: usize = AI_BUDGET.lethal_nodes;
 /// baseline, `duos.rs`'s `duos_gate_game`.
 pub const DUOS_GATE_GAMES_SMOKE: usize = 20;
 
+/// R6382000: the AI-team decisions a Duos gate game keeps a row of (`DuosGateGame::decisions`) before it keeps
+/// only those with a fallback or a panic. Twice the longest of `cargo jackioh gate --duos --games 4`
+/// (2026-12-10): 49 to 77 AI-team decisions a game over its eight games; the whole gate's 40 games
+/// (`gate --duos`, the same day) reached 106. So it cuts only a runaway game, one played toward
+/// `DUOS_GATE_MAX_ACTIONS`.
+pub const DUOS_GATE_MAX_DECISION_ROWS: usize = 160;
+
 /// #936 B32: the share of its games the Easy AI team must win against the random-policy team. Only
 /// wins count; a draw is reported beside them.
 pub const DUOS_GATE_WIN_FLOOR: f64 = 0.8;
@@ -1726,5 +1733,28 @@ mod tests {
         for id in AI_DETERMINIZE.exclude_def_ids {
             listed("exclude_def_ids", id);
         }
+    }
+
+    /// The streak a simulation plans for a quiz sequence at accuracy `p`: the expected run of right
+    /// answers under the cap, p(1 − p^max)/(1 − p), rounded to the nearest whole.
+    fn expected_streak(p: f64) -> (f64, i32) {
+        let raw = p * (1.0 - p.powi(KY_COMPETITION_MAX)) / (1.0 - p);
+        (raw, raw.round() as i32)
+    }
+
+    /// Each hard-coded expected streak is the rounded formula of its accuracy and the engine's
+    /// `KY_COMPETITION_MAX` (R1563005), so retuning an accuracy fails here until its streak moves too.
+    #[test]
+    fn ky_competition_expected_streaks_are_the_rounded_formula_of_their_accuracies() {
+        let (raw, streak) = expected_streak(AI_KY_COMPETITION_ACCURACY);
+        assert_eq!(
+            AI_KY_COMPETITION_EXPECTED_STREAK, streak,
+            "AI_KY_COMPETITION_ACCURACY {AI_KY_COMPETITION_ACCURACY} gives {raw}"
+        );
+        let (raw, streak) = expected_streak(AI_KY_COMPETITION_RADIANT_ACCURACY);
+        assert_eq!(
+            AI_KY_COMPETITION_RADIANT_EXPECTED_STREAK, streak,
+            "AI_KY_COMPETITION_RADIANT_ACCURACY {AI_KY_COMPETITION_RADIANT_ACCURACY} gives {raw}"
+        );
     }
 }

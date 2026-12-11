@@ -7,6 +7,7 @@
 import { useCallback, useId, useState, type ReactElement } from "react";
 
 import { Chart } from "./Chart.tsx";
+import { count } from "./count.ts";
 import { useRead, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 import type { TrafficDays, TrafficHost, TrafficPanel, TrafficReport } from "./types.ts";
@@ -53,7 +54,7 @@ function HostSection({ host, missing }: { host: TrafficHost; missing: ReadonlySe
             {host.buckets.map((bucket) => (
               <tr key={bucket.start}>
                 <td>{bucket.start}</td>
-                <td>{String(bucket.bytes)}</td>
+                <td>{count(bucket.bytes)}</td>
               </tr>
             ))}
           </tbody>
@@ -72,7 +73,7 @@ function HostSection({ host, missing }: { host: TrafficHost; missing: ReadonlySe
               {host.statusByClass.map((row) => (
                 <tr key={row.class}>
                   <td>{row.class}</td>
-                  <td>{String(row.requests)}</td>
+                  <td>{count(row.requests)}</td>
                 </tr>
               ))}
             </tbody>
@@ -92,7 +93,7 @@ function HostSection({ host, missing }: { host: TrafficHost; missing: ReadonlySe
               {host.topPaths.map((row) => (
                 <tr key={row.path}>
                   <td>{row.path}</td>
-                  <td>{String(row.requests)}</td>
+                  <td>{count(row.requests)}</td>
                 </tr>
               ))}
             </tbody>
@@ -112,7 +113,7 @@ function HostSection({ host, missing }: { host: TrafficHost; missing: ReadonlySe
               {host.topCountries.map((row) => (
                 <tr key={row.country}>
                   <td>{row.country}</td>
-                  <td>{String(row.visits)}</td>
+                  <td>{count(row.visits)}</td>
                 </tr>
               ))}
             </tbody>
@@ -194,9 +195,9 @@ export function Traffic({ api, revision }: SectionProps): ReactElement {
                     {report.workers.map((row) => (
                       <tr key={row.worker}>
                         <td>{row.worker}</td>
-                        <td>{missing.has("workers") ? "Not given" : String(row.invocations)}</td>
-                        <td>{missing.has("workers") ? "Not given" : String(row.errors)}</td>
-                        <td>{row.api404s === null ? "Not given" : String(row.api404s)}</td>
+                        <td>{missing.has("workers") ? "Not given" : count(row.invocations)}</td>
+                        <td>{missing.has("workers") ? "Not given" : count(row.errors)}</td>
+                        <td>{row.api404s === null ? "Not given" : count(row.api404s)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -223,8 +224,8 @@ export function Traffic({ api, revision }: SectionProps): ReactElement {
                         <tr key={`${container.container}-${day.day}`}>
                           <td>{container.container}</td>
                           <td>{day.day}</td>
-                          <td>{String(day.hours)}</td>
-                          <td>{String(day.dollars)}</td>
+                          <td>{count(day.hours)}</td>
+                          <td>{count(day.dollars)}</td>
                         </tr>
                       )),
                     )}

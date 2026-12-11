@@ -7,7 +7,9 @@
 //!
 //! The gate (B32, `duos_gate_game`, `duos_gate_report`): the Easy AI team against a `DuosOpponent`
 //! (#1760); a refused action, a fallback (#1385) or a caught panic (#1429) fails it. Pure and seeded
-//! (CLAUDE.md rule 4): budgets count `reduce` calls, streams are seeded by game and seat.
+//! (CLAUDE.md rule 4): budgets count `reduce` calls, streams are seeded by game and seat. Each game keeps a
+//! row per AI-team decision, its reason, action and search stats (`DuosDecisionRow`, R6382000), which
+//! decide nothing.
 
 use std::cmp::Ordering;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -33,15 +35,16 @@ use serde::{Deserialize, Serialize};
 
 use crate::baselines::greedy_action;
 use crate::config::{
-    AI_EVAL, AI_GATE_BUDGET, AI_SEARCH, DUOS_GATE_GREEDY_WIN_FLOOR, DUOS_GATE_WIN_FLOOR,
-    DUOS_PASS_MARGIN_PER_COST, DUOS_PASS_MAX_FOLLOWUPS, DUOS_PASS_MIN_GAIN, DUOS_PASS_PROBE_SEED,
+    AI_EVAL, AI_GATE_BUDGET, AI_SEARCH, DUOS_GATE_GREEDY_WIN_FLOOR, DUOS_GATE_MAX_DECISION_ROWS,
+    DUOS_GATE_WIN_FLOOR, DUOS_PASS_MARGIN_PER_COST, DUOS_PASS_MAX_FOLLOWUPS, DUOS_PASS_MIN_GAIN,
+    DUOS_PASS_PROBE_SEED,
 };
 use crate::decide::decide_with_pool_loss;
 use crate::deck::{AiDeckOptions, build_ai_deck};
 use crate::determinize::{DeterminizeOptions, determinize};
 use crate::evaluate::{NextSwing, evaluate, face_threat, hand_card_value};
 use crate::observe::redact;
-use crate::types::{AiOptions, DecisionReason, SearchBudget};
+use crate::types::{AiOptions, Decision, DecisionReason, SearchBudget, SearchStats};
 
 /// B32: the gate's frozen seed series. Game n of a run is `${series}:${n}`; its decks are dealt from
 /// `${seed}:deck:${seat}` and each seat's controller draws from `${seed}:ctl:${seat}`.
@@ -69,6 +72,10 @@ pub struct DuosDecision {
     pub sim_panics: usize,
     /// The first one's message (`Decision::first_sim_panic`).
     pub first_sim_panic: Option<String>,
+    /// What `decide_with_pool_loss` answered (R6382000), kept when the wrapper sent something else (a `Pass`
+    /// before its `endTurn`, or its own fallback when decide's kind was not offered); None when it answered
+    /// nothing, or for a stand-in decider's own move.
+    pub decision: Option<Decision>,
 }
 
 /// What `seat` may send while the game is on: `None` once it is over, or when the concede is all it has.
@@ -89,13 +96,16 @@ pub fn duos_decision(state: &DuosState, seat: DuosSeat, options: &mut AiOptions)
     let first_sim_panic = decided
         .as_ref()
         .and_then(|decision| decision.first_sim_panic.clone());
-    let chosen = match decided.map(|decision| (decision.action, decision.reason)) {
+    let chosen = match decided
+        .as_ref()
+        .map(|decision| (&decision.action, decision.reason))
+    {
         Some((ActionBody::EndTurn, reason)) if offers(&legal, ActionType::EndTurn) => Some((
             pass_or_end(state, seat, &legal),
             reason == DecisionReason::Fallback,
         )),
         Some((action, reason)) if offers(&legal, action.action_type()) => Some((
-            DuosActionBody::Duel { body: action },
+            DuosActionBody::Duel { body: action.clone() },
             reason == DecisionReason::Fallback,
         )),
         _ => fallback(state, seat, &legal).map(|body| (body, true)),
@@ -105,6 +115,7 @@ pub fn duos_decision(state: &DuosState, seat: DuosSeat, options: &mut AiOptions)
         fallback: fell_back,
         sim_panics,
         first_sim_panic,
+        decision: decided,
     })
 }
 
@@ -737,6 +748,27 @@ pub struct DuosSimPanic {
     pub message: String,
 }
 
+/// R6382000: one AI-team decision of a gate game, for tuning; no count or verdict reads it.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct DuosDecisionRow {
+    /// The game's action number it was sent at (its nonce is `g{at}`).
+    pub at: usize,
+    pub seat: DuosSeat,
+    /// What the seat sent (`DuosDecision::body`), refused or not.
+    pub body: DuosActionBody,
+    /// The 1v1 decision's action (`Decision::action`); None when it answered nothing.
+    pub action: Option<ActionBody>,
+    /// Its reason (`Decision::reason`).
+    pub reason: Option<DecisionReason>,
+    /// Its search's stats (`Decision::stats`).
+    pub stats: Option<SearchStats>,
+    /// `DuosDecision::fallback`.
+    pub fallback: bool,
+    /// `DuosDecision::sim_panics`.
+    pub sim_panics: usize,
+}
+
 /// One gate game, as `duos_gate_game` played it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -762,6 +794,14 @@ pub struct DuosGateGame {
     pub sim_panics: usize,
     /// The first of them, by seat; None when there is none.
     pub first_sim_panic: Option<DuosSimPanic>,
+    /// R6382000: the AI team's decisions in order, the first `DUOS_GATE_MAX_DECISION_ROWS` and after them
+    /// only those with a fallback or a panic, so the rows' `fallback`s and `sim_panics` sum to `fallbacks`
+    /// and `sim_panics`; read by no count or verdict.
+    #[serde(default)]
+    pub decisions: Vec<DuosDecisionRow>,
+    /// The AI team's decisions past the cap that `decisions` left out.
+    #[serde(default)]
+    pub decisions_cut: usize,
 }
 
 /// Game n (1-based): the AI is team A when n is odd and team B when n is even, so a run measures it
@@ -814,6 +854,8 @@ pub fn duos_gate_game_with(
     let mut fallbacks = 0usize;
     let mut sim_panics = 0usize;
     let mut first_sim_panic: Option<DuosSimPanic> = None;
+    let mut decisions: Vec<DuosDecisionRow> = Vec::new();
+    let mut decisions_cut = 0usize;
     while state.result.is_none() && actions < DUOS_GATE_MAX_ACTIONS {
         // The first listed seat with something to send acts; an AI seat waiting on a prompt lets the next go.
         let mut picked: Option<(DuosSeat, usize, DuosActionBody)> = None;
@@ -823,7 +865,7 @@ pub fn duos_gate_game_with(
                 let mut options = AiOptions::with_budget(rngs[slot].clone(), budget);
                 let decided = ai(&state, seat, &mut options);
                 rngs[slot] = options.rng;
-                if let Some(decision) = &decided {
+                decided.map(|decision| {
                     if decision.fallback {
                         fallbacks += 1;
                     }
@@ -836,8 +878,16 @@ pub fn duos_gate_game_with(
                             message: message.clone(),
                         });
                     }
-                }
-                decided.map(|decision| decision.body)
+                    // The first seat with an action sends it, so this decision is sent as action `actions`.
+                    let row = decision_row(actions, seat, &decision);
+                    keep_row(
+                        &mut decisions,
+                        &mut decisions_cut,
+                        row,
+                        DUOS_GATE_MAX_DECISION_ROWS,
+                    );
+                    decision.body
+                })
             } else {
                 opponent.action(&state, seat, &mut rngs[slot])
             };
@@ -901,6 +951,33 @@ pub fn duos_gate_game_with(
         fallbacks,
         sim_panics,
         first_sim_panic,
+        decisions,
+        decisions_cut,
+    }
+}
+
+/// R6382000: the row of `decision`, sent by `seat` as action `at`.
+fn decision_row(at: usize, seat: DuosSeat, decision: &DuosDecision) -> DuosDecisionRow {
+    let decided = decision.decision.as_ref();
+    DuosDecisionRow {
+        at,
+        seat,
+        body: decision.body.clone(),
+        action: decided.map(|decided| decided.action.clone()),
+        reason: decided.map(|decided| decided.reason),
+        stats: decided.map(|decided| decided.stats),
+        fallback: decision.fallback,
+        sim_panics: decision.sim_panics,
+    }
+}
+
+/// R6382000: keeps `row` while fewer than `cap` are kept, and past them only a fallback's or a panic's; each
+/// other row past them is counted in `cut`.
+fn keep_row(rows: &mut Vec<DuosDecisionRow>, cut: &mut usize, row: DuosDecisionRow, cap: usize) {
+    if rows.len() < cap || row.fallback || row.sim_panics > 0 {
+        rows.push(row);
+    } else {
+        *cut += 1;
     }
 }
 
@@ -950,5 +1027,54 @@ fn duos_gate_options(seed: &str, subject: Team) -> DuosCreateOptions {
             b2: Some(handicap),
         }),
         dealt: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn row(at: usize, fallback: bool, sim_panics: usize) -> DuosDecisionRow {
+        DuosDecisionRow {
+            at,
+            seat: DuosSeat::A1,
+            body: DuosActionBody::Duel {
+                body: ActionBody::EndTurn,
+            },
+            action: Some(ActionBody::EndTurn),
+            reason: Some(if fallback {
+                DecisionReason::Fallback
+            } else {
+                DecisionReason::Search
+            }),
+            stats: Some(SearchStats::default()),
+            fallback,
+            sim_panics,
+        }
+    }
+
+    #[test]
+    fn r6382000_past_the_cap_only_fallback_and_panic_rows_are_kept_and_the_rest_counted() {
+        let played = [
+            row(0, false, 0),
+            row(1, true, 0),
+            row(2, false, 0),
+            row(3, true, 0),
+            row(4, false, 2),
+            row(5, false, 0),
+            row(6, true, 1),
+        ];
+        let (mut rows, mut cut) = (Vec::new(), 0);
+        for each in played.iter().cloned() {
+            keep_row(&mut rows, &mut cut, each, 2);
+        }
+        let kept: Vec<usize> = rows.iter().map(|row| row.at).collect();
+        assert_eq!(kept, [0, 1, 3, 4, 6]);
+        assert_eq!(cut, 2);
+        assert_eq!(rows.len() + cut, played.len());
+        let fallbacks = |rows: &[DuosDecisionRow]| rows.iter().filter(|row| row.fallback).count();
+        let panics = |rows: &[DuosDecisionRow]| rows.iter().map(|row| row.sim_panics).sum::<usize>();
+        assert_eq!(fallbacks(&rows), fallbacks(&played));
+        assert_eq!(panics(&rows), panics(&played));
     }
 }

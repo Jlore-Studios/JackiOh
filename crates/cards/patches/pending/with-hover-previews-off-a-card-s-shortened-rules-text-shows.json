@@ -1,0 +1,17 @@
+{
+  "title": "Patch: with Hover previews off, a card's shortened rules text shows its whole text on hover again",
+  "sources": "issue #6427",
+  "notes": "With Hover previews off in settings, a shortened card face's rules box again carries its whole text as its title tooltip: CardFace.tsx now reads the panel switch in settings/store.ts beside the card store's hoverPreviews. No card plays differently.",
+  "player": {
+    "title": "Full text on hover with previews off",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "With Hover previews off, a shortened card's rules box shows its whole text when you rest the mouse on it."
+    ]
+  },
+  "cards": [],
+  "visual": true
+}

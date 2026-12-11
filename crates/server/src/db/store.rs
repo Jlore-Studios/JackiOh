@@ -1375,6 +1375,15 @@ pub struct PublicPlayerSummary {
     pub updated_at: i64,
 }
 
+/// R6388000: a players page's edge, its last row's sort key; the next page starts after it.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayerStatsCursor {
+    pub games: i64,
+    pub updated_at: i64,
+    pub profile_id: String,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayerStatsListOptions {
@@ -1382,6 +1391,9 @@ pub struct PlayerStatsListOptions {
     pub search: Option<String>,
     pub limit: i64,
     pub offset: i64,
+    /// R6388000: start after this row; `offset` is 0 with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<PlayerStatsCursor>,
 }
 
 // The retention purge
@@ -2846,6 +2858,15 @@ impl Tx<'_> {
     /// Either way.
     pub async fn blocks_between(&mut self, x: &str, y: &str) -> StoreResult<bool> {
         dispatch!(self, blocks_between(x, y))
+    }
+
+    /// Either way, in one read: the `pairs` a block stands between, spelled as given. A pair naming
+    /// a non-uuid id is never blocked.
+    pub async fn blocks_between_many(
+        &mut self,
+        pairs: &[(String, String)],
+    ) -> StoreResult<BTreeSet<(String, String)>> {
+        dispatch!(self, blocks_between_many(pairs))
     }
 
     /// The `candidates` a block stands between and `blocker`, either way, in one read, spelled as given.

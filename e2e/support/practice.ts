@@ -37,11 +37,38 @@ function answerFirstOption(): void {
   cy.get(PROMPT).first().within(() => {
     cy.get(ANY_PROMPT_OPTION).first().click();
   });
-  cy.get("body").then(($body) => {
-    const submit = $body.find(ts(PROMPT_SUBMIT));
-    if (submit.length > 0 && !submit.is(":disabled")) cy.wrap(submit.first()).click();
-  });
+  cy.get(PROMPT)
+    .first()
+    .then(($prompt) => {
+      submitWhenEnabled($prompt.find(ANY_PROMPT_OPTION).length);
+    });
   settledThroughAiTurn();
+}
+
+/**
+ * Confirm stays disabled until the prompt's minimum picks land, and the client greys it out with
+ * `aria-disabled` alone (never native `disabled`). Keep picking the prompt's further unpicked
+ * options until Confirm enables, then click it once; never click while it reads `"true"`.
+ */
+function submitWhenEnabled(remaining: number): void {
+  cy.get(PROMPT)
+    .first()
+    .then(($prompt) => {
+      const submit = $prompt.find(ts(PROMPT_SUBMIT));
+      if (submit.length === 0 || submit.attr("aria-disabled") !== "true") {
+        if (submit.length > 0) cy.wrap(submit.first()).click();
+        return;
+      }
+      expect(remaining, "the prompt enables Confirm within its option count").to.be.greaterThan(0);
+      const next = $prompt
+        .find(ANY_PROMPT_OPTION)
+        .toArray()
+        .find((element) => !isPicked(Cypress.$(element)));
+      expect(next, "the prompt has an unpicked option while Confirm stays disabled").to.not.eq(undefined);
+      if (next === undefined) return;
+      cy.wrap(next).click();
+      submitWhenEnabled(remaining - 1);
+    });
 }
 
 type Waited = "turn" | "prompt" | "over";

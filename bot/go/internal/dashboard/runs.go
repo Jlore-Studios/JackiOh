@@ -2,6 +2,7 @@ package dashboard
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/clock"
@@ -57,44 +58,55 @@ func resultOf(run *pyjson.Object) string {
 	return conclusion
 }
 
-// runRow is a run as a row of the last runs: when it started, hovering how long it took, its
-// trigger, `result` and its link.
-func runRow(ctx *hctx.Context, run *pyjson.Object, result string) string {
+// runMark is a run as one mark of the last runs: its result, linked to the run, hovering when it
+// started and how long it took.
+func runMark(ctx *hctx.Context, run *pyjson.Object, result string) string {
 	at := clock.ParseISOValue(run.Get("created_at"))
-	when := "?"
+	title := ""
 	if !at.IsZero() {
-		when = hover(Local(ctx, at).Format("Mon 15:04"), took(ctx, run, at), "")
+		title = Local(ctx, at).Format("Mon 15:04") + ", " + took(ctx, run, at)
 	}
-	link := py.Str(run.GetOr("id", ""))
-	if run.Truthy("html_url") {
-		label := "run"
-		if run.Truthy("run_number") {
-			label = py.Str(run.Get("run_number"))
-		}
-		link = "[" + label + "](" + py.Str(run.Get("html_url")) + ")"
+	if number := py.Str(run.GetOr("run_number", "")); number != "" {
+		title = strings.TrimSuffix("run "+number+" · "+title, " · ")
 	}
-	return "| " + when + " | " + Cell(run.Get("event"), 20) + " | " + result + " | " + link + " |"
+	url := py.OrStr(run.Get("html_url"), "")
+	if title == "" && url == "" {
+		return result
+	}
+	return hover(result, title, url)
 }
 
-func RunsTable(ctx *hctx.Context) []string {
+// RunsLine is the workflow's last `RunRows` runs in a line, the newest first: a mark each, linked
+// and hovering when it started and how long it took; and, when any of them failed, how many, so a
+// run that could not work is seen at a glance. The runs going are the running table's.
+func RunsLine(ctx *hctx.Context) []string {
 	var runs []*pyjson.Object
 	if _, failed := herr.Catch[*herr.GitHubError](func() {
 		runs = ctx.GH.ListRuns(config.NightWorkflow, "", RunRows, false)
 	}); failed {
-		return []string{"The last runs could not be read."}
+		return []string{"🏃 The last runs could not be read."}
 	}
-	var rows []string
+	var marks []string
+	bad := 0
 	for _, run := range upTo(runs, RunRows) {
-		result := "🔄 running"
+		result := "🔄"
 		if run.Str("status") == "completed" {
 			result = resultOf(run)
+			if conclusion := run.Str("conclusion"); conclusion != "success" && conclusion != "skipped" {
+				bad++
+			}
 		}
-		rows = append(rows, runRow(ctx, run, result))
+		marks = append(marks, runMark(ctx, run, result))
 	}
-	if len(rows) == 0 {
-		return []string{"No runs yet."}
+	if len(marks) == 0 {
+		return []string{"🏃 No runs yet."}
 	}
-	return append([]string{"| Started (Central) | Trigger | Result | Run |", "|---|---|---|---|"}, rows...)
+	line := fmt.Sprintf("🏃 **Last %s**, newest first: %s", plural(len(marks), "run", "runs"),
+		strings.Join(marks, " "))
+	if bad > 0 {
+		line += fmt.Sprintf(" · ❌ **%d of them did not succeed**: open one to see why", bad)
+	}
+	return []string{line}
 }
 
 func took(ctx *hctx.Context, run *pyjson.Object, created time.Time) string {
