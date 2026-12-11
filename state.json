@@ -22313,6 +22313,8 @@
       "stop_requested": false
     },
     "6555": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T13:44:42Z",
@@ -22326,8 +22328,11 @@
         "trail": "c; cat daily/DailyClockPill.tsx | head -70; grep -n \\\"useNow\\\" -r . | grep -v \\\"^./daily/DailyClockPill.tsx\\\"\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516/apps/web/src; sed -n 25,75p shell/QueueBanner.tsx; echo ------; sed -n 1,70p together/WatchClock.tsx; echo -----; sed -n 105,175p emotes/ui.tsx;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516/apps/web/src; cat game/sequenceClock.ts; echo ----; cat dungeon/fight/RunTimer.tsx; echo ----; sed -n 1,60p together/FriendList.tsx; sed -n 1,60\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516/apps/web/src; sed -n 120,150p game/net.ts; cat test/sourceFiles.ts | head -40; sed -n 1,50p compositor-loops.test.ts; grep -rn \\\"setInterval(\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516/apps/web/src; cat > game/visibleNow.ts <<'EOF'\\n// R6516000: the one clock that only shows a time. A display-only redraw draws nothing while the\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516/apps/web/src; python3 - <<'EOF'\\ndef sub(path, old, new):\\n s=open(path).read()\\n assert old in s, (path, old[:50])\\n s=s.replace(old,new,1)\\n o\u2026\n- said: Merge duplicate config imports and add hook imports.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516/apps/web/src; python3 - <<'EOF'\\ndef sub(path, old, new):\\n s=open(path).read()\\n assert old in s, (path, old[:50])\\n s=s.replace(old,new,1)\\n o\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516/apps/web/src; python3 - <<'EOF'\\ndef sub(path, old, new):\\n s=open(path).read()\\n assert old in s, (path, old[:50])\\n s=s.replace(old,new,1)\\n o\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516/apps/web/src; python3 - <<'EOF'\\ndef sub(path, old, new):\\n s=open(path).read()\\n assert old in s, (path, old[:50])\\n s=s.replace(old,new,1)\\n o\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516/apps/web/src; python3 - <<'EOF'\\ndef sub(path, old, new):\\n s=open(path).read()\\n assert old in s, (path, old[:50])\\n s=s.replace(old,new,1)\\n o\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516/apps/web/src; python3 - <<'EOF'\\np='game/sequenceClock.test.ts'\\ns=open(p).read()\\ns=s.replace('''import { beforeEach, describe, expect, it } fr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516/apps/web/src; sed -n 770,800p together/FriendsButton.test.tsx; sed -n 60,140p together/FriendList.tsx; grep -n \\\"function friend\\\\b\\\\|const frie\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516/apps/web/src; sed -n 12,37p together/useFriendActions.ts; sed -n 44,60p together/FriendList.tsx; sed -n 140,175p together/FriendList.tsx; grep -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516/apps/web/src; cat > together/FriendList.test.tsx <<'EOF'\\n// R6516000: the friends list's \\\"Last seen\\\" counts on from a clock that only shows a\u2026\n- said: Now the ruling and scan. Look at an existing ruling note and pending file.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516; cat spec/rulings/R3205000.md; ls spec/pending | head -5; cat spec/pending/$(ls spec/pending | head -1) | head -20; sed -n 1,200p spec/README.md\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516; sed -n 52,74p spec/README.md; ls spec/rulings | tail -3; cat spec/rulings/R6026000.md | head -30; grep -n \\\"R3730002\\\\|R3207000\\\\|R506\\\\b\\\\|R43\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516; cat > spec/rulings/R6516000.md <<'EOF'\\n---\\nid: R6516000\\ntitle: \\\"A clock that only shows a time redraws through one hook that pauses in a hi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516; grep -rln \\\"R3205000\\\" spec --include=*.md | grep -v \\\"rulings/\\\\|history\\\" | head; grep -rn \\\"R3205000\\\" spec/09-architecture* spec/pending | \u2026\n- said: Add the sentence to \u00a79.4.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516; python3 - <<'EOF'\\np='spec/09-architecture/9.4-accounts-collection-loadouts.md'\\ns=open(p).read()\\nold='keep running ([[R3205000]]). A tab hidd\u2026\n- said: Need the wasm build.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516 && (sh scripts/build-wasm.sh 2>&1 | tail -5) && cd apps/web && (pnpm exec vitest run src/hidden-tab-ticks.test.ts src/game/sequenceClock.test.ts\u2026\n- Bash: {\"command\": \"(pnpm exec vitest run src/daily src/inbox src/shell src/together src/emotes src/stats src/dungeon src/game/sequenceClock 2>&1 | tail -25); (pnpm typecheck 2>&1 | tail -15); cd .. && cd .\u2026\n- Bash: {\"command\": \"cd apps/web/src; grep -rn \\\"const nowMs\\\\|function nowMs\\\\|function wallNow\\\\|react-hooks/purity\\\" --include=*.ts --include=*.tsx . | head; grep -n \\\"purity\\\" ../../../eslint.config.js .\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516/apps/web/src; python3 - <<'EOF'\\np='game/sequenceClock.ts'\\ns=open(p).read()\\na=s.index('export function useSequenceSecondsLeft')\\ns=s[:a]+'''ex\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516/apps/web/src; python3 - <<'EOF'\\np='game/sequenceClock.ts'\\ns=open(p).read()\\ns=s.replace(''' setStartedAt(choiceId === undefined || streak === \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516/apps/web/src; python3 - <<'EOF'\\np='game/sequenceClock.ts'\\ns=open(p).read()\\na=s.index('/**\\\\n * The whole seconds the open sequence has left')\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516; (cargo jackioh spec check 2>&1 | tail -15); git status --short\", \"timeout\": 900000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6516; python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\nopen('.bot-notes.md','w').write(\\\"## State\\\\n\\\\nBuilt: hook game/visibleNow.ts, all folds, s\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: every clock that only shows a time redraws through one hook that pauses in a hidden tab, and a scan makes each timer that keeps running say why\"} --> Every clock that only shows a time now redraws through one hook, `useVisibleNow(everyMs, on = true)` in\u2026"
       },
       "issue": 6516,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-11T14:51:58Z",
         "from_run": "48795078638",
         "gates": [
           {
@@ -22438,7 +22443,11 @@
         "source": "build",
         "until": "2026-12-11T15:16:58Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-11T14:46:58Z",
+      "run_id": "pending:a4546004-1797000661",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16529373151,
@@ -22456,6 +22465,9 @@
         "provider": "claude-6",
         "run": "48795078638"
       },
+      "started_at": "2026-12-11T14:51:58Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -22927,9 +22939,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-11T14:31:22Z",
+    "at": "2026-12-11T14:51:58Z",
     "url": "",
-    "what": "plan #6544 on muse-4"
+    "what": "review #6555 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-11T14:16:01Z",
