@@ -22114,27 +22114,27 @@
     "what": "revise #6458 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-11T12:30:01Z",
+    "at": "2026-12-11T13:01:22Z",
     "notes": [
-      "started review #6546 on claude-7 (run 48784942898)",
-      "started build #6534 on muse-4 (run 48785154010)",
-      "started build #6536 on muse-3 (run 48785375590)",
-      "started plan #6539 on muse-2 (run 48785571617)",
-      "started build #6496 on claude-4 (run 48785783611)",
-      "started plan #6540 on claude-4 (run 48785977092)",
-      "started plan #6541 on claude-3 (run 48786185791)",
-      "started plan #6542 on claude-8 (run 48786394465)",
-      "started plan #6543 on claude-8 (run 48786605164)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-11T13:00:00Z; it can start a build or a plan again in 5m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6524 held for `claude-1` until 07:00 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%)); #6527 held for `claude-1` until 07:00 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%)); not built yet, as work ahead of them edits the same files: #6516 behind #6492 (`apps/web/src/daily/DailyBoard.tsx`), until 07:06 at most; #6522 behind #6369 (being built now) (`crates/tools/src/fuzz.rs`), until 07:08 at most; #6526 behind #6369 (being built now), #6519 and #6530 (`crates/tools/README.md`), until 07:37 at most; #6533 behind #6521 (`docs/implicit-states.md`), until 08:18 at most",
-      "#6545: typed it Task",
-      "#6544: typed it Task",
-      "#6543: typed it Bug",
-      "#6542: typed it Task",
-      "#6541: typed it Bug",
-      "#6540: typed it Bug",
-      "#6539: typed it Bug",
-      "#6506: closed, so `bot:merging` is off",
-      "#6487: closed, so `bot:merging` is off",
+      "delivered plan #6539 on muse-2 (run 48785571617): planned",
+      "delivered review #6546 on claude-7 (run 48784942898): approved",
+      "delivered review #6464 on claude-6 (run 48784743916): approved",
+      "delivered revise #6501 on muse-1 (run 48781154203): built",
+      "delivered build #6495 on claude-6 (run 48775326731): built",
+      "delivered build #6369 on claude-7 (run 48761444451): built",
+      "started review #6548 on claude-7 (run 48789883853)",
+      "started review #6527 on claude-1 (run 48790089033)",
+      "started review #6547 on claude-6 (run 48790309721)",
+      "started review #6501 on muse-1 (run 48790514108)",
+      "started build #6539 on muse-2 (run 48790732962)",
+      "started revise #6464 on claude-6 (run 48790974779)",
+      "started build #6540 on claude-4 (run 48791208098)",
+      "started build #6541 on claude-3 (run 48791443649)",
+      "started build #6542 on claude-8 (run 48791683079)",
+      "started build #6543 on claude-8 (run 48791937117)",
+      "started revise #6458 on claude-7 (run 48792196817)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6526 behind #6519, #6530 and #6548 (`crates/tools/README.md`), until 07:37 at most; #6533 behind #6521 (`docs/implicit-states.md`), until 08:18 at most",
+      "#6492: closed, so `bot:merging` is off",
       "runner gate: started 0 of 13 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -22837,7 +22837,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T12:30:01Z",
+  "loop_tick": "2026-12-11T13:01:22Z",
   "machine_disk": {
     "issue": null,
     "reading": {
