@@ -28820,7 +28820,6 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6731,
           6714
         ],
         "building": [
@@ -28828,11 +28827,11 @@
         ],
         "ends": "2026-12-12T12:37:13Z",
         "paths": [
-          "spec/09-architecture/9.9-practice-ai.md",
           "crates/ai/src/evaluate.rs",
           "crates/ai/src/config.rs",
           "crates/ai/src/search.rs",
-          "crates/ai/README.md"
+          "crates/ai/README.md",
+          "spec/09-architecture/9.9-practice-ai.md"
         ],
         "since": "2026-12-12T10:37:13Z"
       },
