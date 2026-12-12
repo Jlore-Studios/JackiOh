@@ -60614,6 +60614,10 @@
       "6852": {
         "at": "2026-12-12T20:52:33Z",
         "why": "Confirmed crates/tools/src/sweep.rs:1178-1245 builds --due only from ban/watch/new sets and training/history/sweep-2026-12-08.md:874-886 lists 13 suspect lines with no rerun path."
+      },
+      "6853": {
+        "at": "2026-12-12T20:52:39Z",
+        "why": "Confirmed crates/ai/tests/ai/pinned.rs:177-190 hard-codes stinkyscapeplusplus- with no SHIPPED_SETS read while crates/engine/src/wire/catalog_types.rs:418 defines newest as last of SHIPPED_SETS."
       }
     },
     "auto_approved": [
