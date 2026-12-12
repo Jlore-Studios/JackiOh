@@ -33050,7 +33050,8 @@
     "6826": {
       "owner": "muse-2",
       "owner_since": "2026-12-12T18:42:41Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -59148,13 +59149,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T08:52:19Z",
-        "number": 6343,
-        "title": "Patch: a capped changed-card rotation deals every changed card at least once, so a set's last cards reach a Duos game",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T08:52:26Z",
         "number": 6344,
         "title": "Patch: the changed component specs' job fails when it cannot read the pull request's diff, as the new specs' job does",
@@ -60551,6 +60545,13 @@
         "at": "2026-12-12T18:42:59Z",
         "number": 6825,
         "title": "Patch: golden check pins a Duos game, so a Duos fold break fails the pull request",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T18:43:09Z",
+        "number": 6826,
+        "title": "Patch: a CLI test holds think's answer on a pinned run-start position",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
