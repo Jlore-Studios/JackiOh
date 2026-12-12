@@ -30632,10 +30632,13 @@
         ],
         "building": [],
         "ends": "2026-12-12T15:22:31Z",
+        "lifted": true,
+        "lifted_at": "2026-12-12T15:23:31Z",
         "paths": [
           "apps/admin/src/Dashboard.test.tsx"
         ],
-        "since": "2026-12-12T13:22:31Z"
+        "since": "2026-12-12T13:22:31Z",
+        "why": "it waited 120 minutes behind #6359, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
