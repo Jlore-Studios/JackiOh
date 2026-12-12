@@ -26357,9 +26357,11 @@
         "by": "`claude` (strong)",
         "sha": "db98685fd5b4679764e0c33acf733ef65a76b55f"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T04:12:10Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T04:59:18Z",
         "family": "claude",
@@ -26369,6 +26371,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -60; git diff 0a027ffde...HEAD -- apps/web/src/routes/landing.test.tsx\"}\n- Bash: {\"command\": \"ls apps/web/src/wasm/pkg 2>/dev/null | head -3; (timeout 580 pnpm exec vitest run --project web src/routes/landing.test.tsx -t \\\"R1017002\\\" 2>&1 | tail -25)\", \"timeout\": 600000}\n- Bash: {\"command\": \"(timeout 580 pnpm exec vitest run --project web src/routes/command-menu.test.tsx src/routes/landing.test.tsx src/stats/showcase.test.ts src/routes/stats.test.tsx src/routes/leaderboard.t\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint apps/web/src/stats apps/web/src/routes 2>&1 | tail -8; timeout 300 pnpm exec vitest run --project web src/i18n 2>&1 | grep \u2026\n- Bash: {\"command\": \"cd apps/web && grep -n \\\"formatNumber\\\" src/stats/showcase.ts | head -8; cp src/stats/showcase.ts /tmp/showcase.bak; sed -i '0,/formatNumber(shippedPool().length)/s//String(shippedPool()\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6684 && git status --short; git diff --stat | tail -1; cat >> .bot-notes.md <<'EOF'\\n## Log\\n- pass 3: red checks were load timeouts (landing R101700\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the player stats card, the card drill-down and the leaderboard group their counts, so Collector reads seen 312 of 1,040 cards\"} --> ## What changed Counts on the landing stats card, the /stats card drill-down and the leaderboard now go through `formatNu\u2026"
       },
+      "interruptions": 0,
       "issue": 6684,
       "kind": "review",
       "live": "reviewing",
