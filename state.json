@@ -60623,6 +60623,10 @@
       "6853": {
         "at": "2026-12-12T20:52:39Z",
         "why": "Confirmed crates/ai/tests/ai/pinned.rs:177-190 hard-codes stinkyscapeplusplus- with no SHIPPED_SETS read while crates/engine/src/wire/catalog_types.rs:418 defines newest as last of SHIPPED_SETS."
+      },
+      "6854": {
+        "at": "2026-12-12T20:52:44Z",
+        "why": "Confirmed all three notebooks mention Duos zero times while analysis/jackioh_records/__init__.py:947 load_duos_gate already parses [gate duos] lines with fixture duos-gate-small.jsonl."
       }
     },
     "auto_approved": [
