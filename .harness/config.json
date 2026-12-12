@@ -45,6 +45,7 @@
     "idle_minutes": 0,
     "survey_on": ["muse-1", "muse-2", "muse-3", "muse-4"],
     "work_reserve": 0.5,
+    "fallback_hours": 24,
     "auto_approve": {
       "enabled": true,
       "wait_hours": 0,

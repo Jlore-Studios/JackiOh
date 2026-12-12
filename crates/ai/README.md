@@ -779,11 +779,11 @@ and any human seat the server hands it after a disconnect (§13.8).
 
 ```rust
 pub fn duos_decide(state: &DuosState, seat: DuosSeat, options: &mut AiOptions) -> Option<DuosActionBody>;
-pub fn duos_decision(state: &DuosState, seat: DuosSeat, options: &mut AiOptions) -> Option<DuosDecision>;   // { body, fallback, sim_panics, first_sim_panic, decision }
+pub fn duos_decision(state: &DuosState, seat: DuosSeat, options: &mut AiOptions) -> Option<DuosDecision>;   // { body, fallback, sim_panics, first_sim_panic, pool_panic, decision }
 pub fn duos_passes(state: &DuosState, seat: DuosSeat) -> Vec<String>;
 pub fn duos_pool_loss(state: &DuosState, seat: DuosSeat) -> i32;   // R4188000
 pub fn duos_gate_game(n: usize, series: &str, opponent: DuosOpponent) -> DuosGateGame;
-pub fn duos_gate_report(opponent: DuosOpponent, played: &[DuosGateGame]) -> DuosGateReport;   // { opponent, games, wins, draws, rejected, fallbacks, sim_panics, replay_errors }
+pub fn duos_gate_report(opponent: DuosOpponent, played: &[DuosGateGame]) -> DuosGateReport;   // { opponent, games, wins, draws, rejected, fallbacks, sim_panics, pool_panics, replay_errors }
 pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> Option<DuosActionBody>;
 ```
 
@@ -794,7 +794,8 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
 - `duos_decision` is `duos_decide` with where its action came from: `fallback` is true when the
   wrapper's own fallback picked it (`decide` answered nothing the seat may send) or `decide` itself
   fell back (`DecisionReason::Fallback`); `sim_panics` and `first_sim_panic` are the panics `decide`'s
-  search caught and the first one's message (#1429); `decision` is the `Decision` `decide_with_pool_loss`
+  search caught and the first one's message (#1429); `pool_panic` is the message of a panic caught while
+  counting `duos_pool_loss`, which then counted 0 and the seat played on (B32, #1429); `decision` is the `Decision` `decide_with_pool_loss`
   answered, kept when the wrapper sent something else (a `Pass` before its `endTurn`, or its own fallback),
   `None` when it answered nothing (R6382000).
 - `duos_passes` names the hand cards to pass now, best first: a card its teammate can play this
@@ -829,7 +830,8 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
 - `duos_pool_loss` is what the enemy board in the teammate's duel is about to take off the pool next
   round (R4188000): `face_threat` on that duel redacted for the teammate, less the teammate's own HP
   while unspent, at least 0, at most the pool, and 0 unless that duel is on the teammate's turn with no
-  extra turn owed to it (R846). `decide_with_pool_loss` carries it in `Prices::pool_loss`, keyed to the
+  extra turn owed to it (R846). A panic in the count answers 0, and `duos_decision` keeps its message in
+  `pool_panic` (B32, #1429). `decide_with_pool_loss` carries it in `Prices::pool_loss`, keyed to the
   deciding seat (`Prices::pool_loss_of`), and only two places subtract it from the seat's life: the
   evaluation's threat term and `wall_switches_priced`'s gate. The lethal solver, the hero value, the
   race, `closing` and the reply read the whole life, and a 1v1 decision carries no loss.
@@ -843,7 +845,8 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
   (seeds `${series}:greedy:${n}`). A matchup passes at its opponent's floor, `DUOS_GATE_WIN_FLOOR`
   (0.8) against random and `DUOS_GATE_GREEDY_WIN_FLOOR` (0.7) against greedy, of
   `DUOS_GATE_GAMES_SMOKE` (20) games with no action of either team refused, no AI action off a
-  fallback path, no panic an AI seat's search caught and no game that fails to replay (`cargo jackioh gate --duos` plays both).
+  fallback path, no panic an AI seat's search or pool-loss count caught (`DuosGateGame::sim_panics`,
+  `pool_panics`, each with its first seat and message) and no game that fails to replay (`cargo jackioh gate --duos` plays both).
   Each game logs the actions `duos_reduce` accepted (a refused one's random replacement, not the refused one) and folds
   the log once with `duos_fold` after it ends: a refusal in the fold, or an end hash (`duos_hash`) that is not the live
   state's, counts in `replay_errors` (the fold's hash is `replay_hash`);
@@ -853,8 +856,9 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
   decision counted beside `fallbacks` and `sim_panics`: `at` (the game's action number), `seat`, the `body`
   sent and the 1v1 decision's `action`, `reason` and `stats` (`None` when it answered nothing), with the
   decision's `fallback` and `sim_panics`. A game keeps its first `DUOS_GATE_MAX_DECISION_ROWS` and past them
-  only the rows that fell back or caught a panic, counting the rest in `decisions_cut`, so the rows always
-  sum to the game's counts. No count, report or verdict reads them; `load_duos_gate` (`analysis/`) does.
+  only the rows that fell back or caught a search panic, counting the rest in `decisions_cut`, so the rows
+  always sum to the game's `fallbacks` and `sim_panics` (a row carries no pool-loss panic: `pool_panics` and
+  `first_pool_panic` hold them). No count, report or verdict reads them; `load_duos_gate` (`analysis/`) does.
 
 ## Commands
 

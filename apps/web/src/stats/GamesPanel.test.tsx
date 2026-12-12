@@ -231,3 +231,39 @@ describe("R1994000 the Games panel", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
   });
 });
+
+describe("GamesPanel states 6533", () => {
+  it("a failed read's patch and match type, asked for again while another's read waits, show the failure at once while their read goes again, then the figures", async () => {
+    let answerThird: (() => void) | undefined;
+    // No load under way, so the first read's failure says so; the second never answers; the third waits for the test.
+    const { calls, fetchMock } = routed(false, [
+      unanswered,
+      () => new Promise<Response>(() => undefined),
+      () =>
+        new Promise<Response>((resolve) => {
+          answerThird = () => resolve(answer(gamesResponse(FIGURES)));
+        }),
+    ]);
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { rerender } = render(<GamesPanel patch="" mode="" />);
+    await screen.findByText("Game figures unavailable", undefined, SLOW);
+
+    rerender(<GamesPanel patch="" mode="bo1" />);
+    await vi.waitFor(() => expect(calls.games).toBe(2), SLOW);
+    expectSkeleton(screen.getByText("Loading game figures…"), "rows");
+    expect(screen.queryByText("Game figures unavailable")).toBeNull();
+
+    rerender(<GamesPanel patch="" mode="" />);
+    await vi.waitFor(() => expect(calls.games).toBe(3), SLOW);
+    expect(screen.getByText("Game figures unavailable")).toBeInTheDocument();
+    expect(screen.queryByText("Loading game figures…")).toBeNull();
+
+    await act(async () => {
+      answerThird?.();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(await screen.findByText("First player wins 51% of decided games (±5)", undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByText("Game figures unavailable")).toBeNull();
+  });
+});

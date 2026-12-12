@@ -50,8 +50,8 @@
 //!  - Layout (R5289000): `cargo jackioh format-json --check` passes on the tree;
 //!  - Random fuses (R5560000): every card script whose code calls `fuse_random_into(` or
 //!    `fuse_generated(` names `simplest`, set or set off (CLAUDE.md rule 15);
-//!  - Unique draws (R3563000, #5876, #5879, #5880): no script of a set in `UNIQUE_DRAW_AUDITED_SETS` says
-//!    in its header that its random picks repeat while its code calls a draw R3563000 makes unique;
+//!  - Unique draws (R3563000, #5876, #5879, #5880): no card script says in its header
+//!    that its random picks repeat while its code calls a draw R3563000 makes unique;
 //!  - Core comments (#5880): a Core script cites the §8 note holding the card it names, and no card script
 //!    names a token's only maker (§7's row lists them).
 //!  - Row citations (#6149, #6589, #6651): every script of a set in `ROW_AUDITED_SETS` pairs with one row of
@@ -486,25 +486,6 @@ const UNIQUE_DRAW_VERBS: &[&str] = &[
 /// What a header said of one effect's random picks before R3563000 made them unique until the pool runs out.
 const REPEATING_PICKS: &[&str] = &["repeats allowed", "with replacement"];
 
-/// The script folders whose headers were audited against R3563000 (#5876, #5879, #5880); a set joins once
-/// its headers are fixed.
-const UNIQUE_DRAW_AUDITED_SETS: &[&str] = &[
-    "core",
-    "classic",
-    "classic_plus",
-    "meditative",
-    "meditative_plus",
-    "training_grounds",
-    "stinkyscape",
-    "stinkyscape_plus",
-    "felinors_vs_humans",
-    "stinkyscape_plus_plus",
-    "infinite_assault",
-];
-
-/// Fewer scripts than this in an audited folder means the scan lost them (Meditative+, the smallest, has 33).
-const UNIQUE_DRAW_MIN_SCRIPTS: usize = 30;
-
 /// Whether a script's `//!` header says its random picks repeat while its code calls a unique draw. The
 /// verb gate keeps a true "repeats allowed" (a prompt's answers, a draw no tally reads) out of it.
 fn says_repeats_but_draws_unique(text: &str) -> bool {
@@ -520,25 +501,19 @@ fn says_repeats_but_draws_unique(text: &str) -> bool {
 #[test]
 fn r3563000_no_audited_header_says_a_unique_draw_repeats() {
     let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    assert!(
+        files.len() > CARD_SCRIPT_FILES,
+        "only {} files found under {CARD_SCRIPTS}",
+        files.len()
+    );
+    files.sort();
     let mut stale = Vec::new();
-    for set in UNIQUE_DRAW_AUDITED_SETS {
-        let dir = root.join("crates/cards/src/scripts").join(set);
-        let mut files: Vec<PathBuf> = fs::read_dir(&dir)
-            .unwrap_or_else(|error| panic!("{}: {error}", dir.display()))
-            .flatten()
-            .map(|entry| entry.path())
-            .collect();
-        files.sort();
-        assert!(
-            files.len() > UNIQUE_DRAW_MIN_SCRIPTS,
-            "only {} scripts in {set}",
-            files.len()
-        );
-        for file in files {
-            let text = fs::read_to_string(&file).unwrap_or_default();
-            if says_repeats_but_draws_unique(&text) {
-                stale.push(file.strip_prefix(&root).unwrap_or(&file).display().to_string());
-            }
+    for file in &files {
+        let text = fs::read_to_string(file).unwrap_or_default();
+        if says_repeats_but_draws_unique(&text) {
+            stale.push(file.strip_prefix(&root).unwrap_or(file).display().to_string());
         }
     }
     assert!(
@@ -5253,7 +5228,7 @@ const GONE: &[Gone] = &[
         ..NOTHING
     },
     // R4159000: `crates/ai` has no build script, `learned` or `policy` module or weights file, and no source
-    // of the AI or the WebAssembly crates names what only they used.
+    // of the AI or WASM crates names what only they used.
     Gone {
         test: "r4159000_r1010000_r1010001_r1011000_r1171001_r3112001_the_ai_compiles_no_network_and_no_prior",
         what: "the retired network (R4159000)",
@@ -5271,7 +5246,6 @@ const GONE: &[Gone] = &[
         unnamed: &[
             ("crates/ai/src", 15, RETIRED_NETWORK_NAMES),
             ("crates/wasm/src", 0, RETIRED_NETWORK_NAMES),
-            ("crates/wasm/c/src", 0, RETIRED_NETWORK_NAMES),
             ("crates/wasm/core/src", 0, RETIRED_NETWORK_NAMES),
         ],
         ..NOTHING
@@ -5484,14 +5458,14 @@ fn dev_dependency_missing_duos(manifest: &str) -> bool {
     true
 }
 
-/// #4542: the C crate's dev-dependency turns `jackioh-wasm-core`'s `duos` feature on.
+/// #4542: crates/wasm's dev-dependency turns on `jackioh-wasm-core`'s `duos`.
 #[test]
-fn duos_the_c_test_build_compiles_the_duos_bodies() {
-    let path = repo().join("crates/wasm/c/Cargo.toml");
+fn duos_the_wasm_test_build_compiles_the_duos_bodies() {
+    let path = repo().join("crates/wasm/Cargo.toml");
     let manifest = fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
     assert!(
         !dev_dependency_missing_duos(&manifest),
-        "crates/wasm/c/Cargo.toml's [dev-dependencies] no longer turn on `duos` for \
+        "crates/wasm/Cargo.toml's [dev-dependencies] no longer turn on `duos` for \
          jackioh-wasm-core: no test build compiles the real Duos bodies (#4542); restore the \
          `features = [\"duos\"]` line"
     );

@@ -5,12 +5,12 @@
 //! a team on the 1v1 greedy baseline, `DUOS_GATE_GAMES_SMOKE` games each without `--games`. Games are pure
 //! in their opponent and number, so they run in parallel. A matchup passes when the AI team wins at least
 //! `DuosOpponent::win_floor` of them (a draw counts for nothing) with no refused action, AI fallback,
-//! caught search panic (#1429) or game that does not fold from its own action log to its live end state
+//! caught search panic (#1429), caught pool-loss panic (`DuosGateGame::pool_panics`, B32, #1429) or game
+//! that does not fold from its own action log to its live end state
 //! (`DuosGateGame::replay_errors`); else the gate exits 1, one message per failed matchup. Each game prints as
 //! one `[gate duos]` JSON line, its AI team's per-decision rows included (`DuosGateGame::decisions`,
-//! R6382000), and each matchup's report after its games. Each game line also carries its slowest AI-team
-//! decision in milliseconds, and each report its slowest and mean (R6654000); no count or verdict reads
-//! them.
+//! R6382000), and each matchup's report after its games, with each game line's slowest AI-team
+//! decision in milliseconds and each report's slowest and mean (R6654000), read by no count or verdict.
 
 use anyhow::{Result, anyhow};
 use rayon::prelude::*;
@@ -62,16 +62,12 @@ pub fn run(games: Option<usize>) -> Result<()> {
 }
 
 thread_local! {
-    /// This thread's AI-team decision durations of the game it is playing (`timed_decision` pushes one
-    /// per decision it times; `play_timed_game` clears it before the game and drains it after). A game
-    /// runs whole on one rayon worker, so one buffer a thread is sound. CLAUDE.md rule 4 scans only the
-    /// pure crates, and this file is tooling.
+    /// One game runs whole on one rayon worker, so this thread's buffer of its AI-team decision
+    /// durations is sound; cleared and drained per game (rule 4 bans statics in pure crates only).
     static TIMINGS: RefCell<Vec<Duration>> = const { RefCell::new(Vec::new()) };
 }
 
-/// `duos_gate_game_with`'s decider: `duos_decision` timed, one duration pushed per decision it answers
-/// (R6654000). A seat waiting on a prompt answers None, which sends nothing and has no action number, so
-/// only `Some` results are timed; the first `Some` is the row the game keeps.
+/// `duos_gate_game_with`'s decider timing `duos_decision` (R6654000): one duration per `Some`.
 fn timed_decision(state: &DuosState, seat: DuosSeat, options: &mut AiOptions<'_>) -> Option<DuosDecision> {
     let started = Instant::now();
     let decided = duos_decision(state, seat, options);
@@ -81,8 +77,7 @@ fn timed_decision(state: &DuosState, seat: DuosSeat, options: &mut AiOptions<'_>
     decided
 }
 
-/// One game through the timed path: the same game `duos_gate_game` plays, with its AI-team decision
-/// durations beside it (R6654000).
+/// One game through the timed path (R6654000).
 fn play_timed_game(n: usize, opponent: DuosOpponent) -> TimedGame {
     TIMINGS.with(|timings| timings.borrow_mut().clear());
     let game = duos_gate_game_with(n, DUOS_GATE_SERIES, opponent, DUOS_GATE_BUDGET, timed_decision);
@@ -90,13 +85,11 @@ fn play_timed_game(n: usize, opponent: DuosOpponent) -> TimedGame {
     TimedGame::from_game(game, &timings)
 }
 
-/// R6654000: a duration in milliseconds, as the gate prints them.
 fn ms_of(duration: Duration) -> f64 {
     duration.as_secs_f64() * MS_PER_SECOND
 }
 
-/// R6654000: the longest of `timings` and its 0-based ordinal, the first of equal maxima; None when no
-/// decision was timed.
+/// R6654000: the longest of `timings` with its ordinal (first of equal maxima); None when empty.
 fn slowest(timings: &[Duration]) -> Option<(usize, Duration)> {
     let mut longest: Option<(usize, Duration)> = None;
     for (ordinal, &timing) in timings.iter().enumerate() {
@@ -107,20 +100,18 @@ fn slowest(timings: &[Duration]) -> Option<(usize, Duration)> {
     longest
 }
 
-/// R6654000: one gate game with its AI-team decision timing. The game keeps its keys
-/// (`#[serde(flatten)]`), so `analysis/`'s `load_duos_gate` reads the line as before; no count or
-/// verdict reads the timing.
+/// R6654000: one gate game with its AI-team timing, the game flattened so `analysis/` reads the
+/// line as before; no count or verdict reads the timing.
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 struct TimedGame {
     #[serde(flatten)]
     game: DuosGateGame,
-    /// The longest timed decision in milliseconds; None (never 0) when no decision was timed.
+    /// Longest timed decision in milliseconds; None (never 0) when none was timed.
     slowest_decision_ms: Option<f64>,
-    /// The game's action number the slowest decision was sent at; None past
-    /// `DUOS_GATE_MAX_DECISION_ROWS`, where the kept rows no longer line up with the timed decisions.
+    /// Action number the slowest decision was sent at; None past `DUOS_GATE_MAX_DECISION_ROWS`.
     slowest_decision_at: Option<usize>,
-    /// The slowest decision's 0-based ordinal among the timed decisions.
+    /// The slowest decision's ordinal among the timed decisions.
     slowest_decision_ordinal: Option<usize>,
     timed_decisions: usize,
     decision_ms_total: f64,
@@ -149,9 +140,8 @@ impl TimedGame {
     }
 }
 
-/// R6654000: one matchup's report with its AI-team decision timing: the slowest timed decision over its
-/// games (with that game's seed) and the mean over every timed decision (a total over a count, not a mean
-/// of per-game means). Slowest, seed and mean are None when no game timed a decision.
+/// R6654000: one matchup's report with its AI-team timing: the slowest over its games (with
+/// seed) and the mean over every timed decision; None when none timed.
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 struct TimedReport {
@@ -234,6 +224,17 @@ fn verdict(report: &DuosGateReport, played: &[DuosGateGame]) -> Result<()> {
             None => format!("{} ({} search panics)", game.seed, game.sim_panics),
         })
         .collect();
+    let pool_panicked: Vec<String> = played
+        .iter()
+        .filter(|game| game.pool_panics > 0)
+        .map(|game| match &game.first_pool_panic {
+            Some(first) => format!(
+                "{} ({} pool-loss panics, the first in {}'s pool loss: {})",
+                game.seed, game.pool_panics, first.seat, first.message
+            ),
+            None => format!("{} ({} pool-loss panics)", game.seed, game.pool_panics),
+        })
+        .collect();
     let did_not_replay: Vec<String> = played
         .iter()
         .filter(|game| game.replay_errors > 0)
@@ -247,8 +248,8 @@ fn verdict(report: &DuosGateReport, played: &[DuosGateGame]) -> Result<()> {
     Err(anyhow!(
         "the Duos gate failed against the {} team: {} wins and {} draws in {} games ({:.3}), {} needed; \
          {} actions refused, none allowed; {} fallback actions, none allowed; {} search panics, none \
-         allowed; {} replay errors, none allowed; not won: {}; refused: {}; fell back: {}; panicked: {}; \
-         did not replay: {}",
+         allowed; {} pool-loss panics, none allowed; {} replay errors, none allowed; not won: {}; refused: \
+         {}; fell back: {}; panicked: {}; pool loss failed: {}; did not replay: {}",
         report.opponent,
         report.wins,
         report.draws,
@@ -258,11 +259,13 @@ fn verdict(report: &DuosGateReport, played: &[DuosGateGame]) -> Result<()> {
         report.rejected,
         report.fallbacks,
         report.sim_panics,
+        report.pool_panics,
         report.replay_errors,
         listed(&not_won),
         listed(&refused),
         listed(&fell_back),
         listed(&panicked),
+        listed(&pool_panicked),
         listed(&did_not_replay)
     ))
 }
@@ -297,6 +300,8 @@ mod tests {
             fallbacks: 0,
             sim_panics: 0,
             first_sim_panic: None,
+            pool_panics: 0,
+            first_pool_panic: None,
             decisions: Vec::new(),
             decisions_cut: 0,
             replay_hash: "00000000".to_string(),
@@ -438,6 +443,31 @@ mod tests {
     }
 
     #[test]
+    fn b32_a_pool_loss_panic_fails_the_duos_gate_with_every_game_won_and_names_its_seed_seat_and_message() {
+        let mut played: Vec<DuosGateGame> = (1..=DUOS_GATE_GAMES_SMOKE).map(|n| game(n, true)).collect();
+        assert!(verdict(&duos_gate_report(DuosOpponent::Random, &played), &played).is_ok());
+
+        played[3].pool_panics = 1;
+        played[3].first_pool_panic = Some(DuosSimPanic {
+            seat: DuosSeat::B1,
+            message: "a teammate's board broke".into(),
+        });
+        let error = verdict(&duos_gate_report(DuosOpponent::Random, &played), &played)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains(&format!(
+                "pool loss failed: {DUOS_GATE_SERIES}:4 (1 pool-loss panics, the first in b1's pool loss: a \
+                 teammate's board broke)"
+            )),
+            "{error}"
+        );
+        assert!(error.contains("1 pool-loss panics, none allowed"), "{error}");
+        assert!(error.contains("0 search panics, none allowed"), "{error}");
+        assert!(error.contains("; panicked: none"), "{error}");
+    }
+
+    #[test]
     fn b32_no_games_is_no_pass() {
         assert!(verdict(&duos_gate_report(DuosOpponent::Random, &[]), &[]).is_err());
     }
@@ -468,19 +498,17 @@ mod tests {
             ]),
             Some((1, Duration::from_millis(9)))
         );
-        // Ties go to the first.
         assert_eq!(
             slowest(&[Duration::from_millis(7), Duration::from_millis(7)]),
             Some((0, Duration::from_millis(7)))
         );
-        // The ordinal reads `at` off the decision rows in order.
         let mut lined = game(1, true);
         lined.decisions = vec![row(4), row(9)];
         let timed = TimedGame::from_game(lined, &[Duration::from_millis(2), Duration::from_millis(6)]);
         assert_eq!(timed.slowest_decision_ordinal, Some(1));
         assert_eq!(timed.slowest_decision_at, Some(9));
         assert_eq!(timed.timed_decisions, 2);
-        // An ordinal past the row cap names no `at`, even when a row sits there.
+        // Past the row cap, no `at`.
         let mut many = game(1, true);
         many.decisions = (0..=DUOS_GATE_MAX_DECISION_ROWS).map(row).collect();
         let mut timings = vec![Duration::ZERO; DUOS_GATE_MAX_DECISION_ROWS + 1];

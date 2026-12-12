@@ -2015,3 +2015,42 @@ mod r1989000_the_seed_coin_seats_the_bot {
         }
     }
 }
+
+/// R1452, R6370000: a ladder bot paired with a format ticket is dealt in the ticket's format, as its player
+/// is; a `random` ticket draws its format on the seed alone, and both seats play the format drawn.
+#[tokio::test(start_paused = true)]
+async fn r6370000_a_ladder_bot_paired_with_a_format_ticket_is_dealt_in_its_format() {
+    use jackioh_engine::{Format, FormatPick};
+    use jackioh_shared::formats::resolve_format;
+    for pick in ["meditative", "random"] {
+        let app = app_with_bots(true).await;
+        let (person, _) = new_person(&app, 1000.0).await;
+        let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
+        let mut row = ticket(&app, &person, 1000.0, past_any_fallback(), "random").await;
+        // The ticket as an enqueue with this pick writes it.
+        row.format = from(json!(pick));
+        fake_lock(&app).await.tables.tickets.iter_mut().for_each(|held| {
+            if held.id == row.id {
+                held.format = row.format;
+            }
+        });
+        assert_eq!(try_pair(&app).await.expect("a sweep").made, 1, "{pick}");
+        assert_eq!(seated(&app, &[&bot]).await, vec![bot.clone()], "{pick}");
+        let played = fake_lock(&app).await.tables.matches[0].clone();
+        let expected = match resolve_format(row.format, row.format, &played.seed) {
+            Some(FormatPick::Format(format)) => format,
+            other => panic!("{pick}: a format ticket plays a format, not {other:?}"),
+        };
+        if pick == "meditative" {
+            assert_eq!(expected, Format::Meditative);
+        }
+        assert_eq!(played.format, Some(expected), "{pick}: the match keeps the format it was dealt in");
+        for (seat, deck) in [(&played.players.0, &played.decks.0), (&played.players.1, &played.decks.1)] {
+            assert_eq!(deck.len(), jackioh_engine::DECK_SIZE as usize);
+            for id in deck {
+                let set = jackioh_cards::CATALOG.get(id).expect("a catalog card").set;
+                assert!(expected.holds(set), "{pick}: {seat}'s {id} is of {set}, outside {expected}");
+            }
+        }
+    }
+}

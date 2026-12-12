@@ -146,6 +146,7 @@ export const testids = {
   statsGroup: (group: string) => `admin-stats-group-${group}`,
   statsRow: "admin-stats-row",
   statsEmpty: "admin-stats-empty",
+  statsToday: "admin-stats-today",
   statsDay: "admin-stats-day",
   statsRebuild: "admin-stats-rebuild",
 

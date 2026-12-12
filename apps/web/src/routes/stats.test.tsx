@@ -16,7 +16,7 @@ import { faceModel } from "../cards/model.ts";
 import type { CardTrait } from "../wire/generated/CardTrait.ts";
 import type { FaceCall } from "../wire/generated/FaceCall.ts";
 import { readCardSettings, writeCardSettings } from "../cards/settings.ts";
-import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
+import { formatNumber, resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 import { press } from "../test/ui.ts";
 
 /** Every `face` call the page made since the calls were last cleared, in order. */
@@ -2322,6 +2322,23 @@ describe("R1973002 R3324000 the patch tabs", () => {
     await waitFor(() => expect(screen.getByTestId(statsTestid.summaryTotalGames)).toHaveTextContent("Games on patch 0.4.0"), SLOW);
   });
 
+  it("an older patch with one game reads 1 game on its tab, 1,200 games grouped, the newest collecting", async () => {
+    servePatches([
+      { versions: ["0.7.0", "0.7.0b"], games: 300, liveGames: 0 },
+      { versions: ["0.6.0"], games: 1200, liveGames: 0 },
+      { versions: ["0.5.0"], games: 1, liveGames: 0 },
+    ]);
+    at("/stats?patch=0.5.0");
+    render(<StatsRoute />);
+    await screen.findAllByTestId(statsTestid.patchTab, undefined, SLOW);
+    // The 1-game patch has no tab of its own until it is shown; shown, it reads 1 game.
+    expect(screen.getAllByTestId(statsTestid.patchTab).map((tab) => tab.textContent ?? "")).toEqual([
+      "0.7.0Collecting data",
+      "0.6.01,200 games",
+      "0.5.01 game",
+    ]);
+  });
+
   it("R4674000 the left arrow steps newer and the right arrow steps older, each disabled at its end with its label", async () => {
     servePatches();
     const user = userEvent.setup();
@@ -2524,6 +2541,33 @@ describe("R4677000 R4677001 the patch search, and older patches for dev accounts
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Find a patch" })).toBeNull(), SLOW);
     expect(window.location.search).toBe("");
+  });
+
+  it("an older patch with one game reads 1 game in the search, 1,200 games grouped, the newest collecting", async () => {
+    const patches = [
+      { versions: ["0.6.2", "0.6.2b"], games: 300, liveGames: 0 },
+      { versions: ["0.6.1"], games: 1200, liveGames: 0 },
+      { versions: ["0.6.0"], games: 1, liveGames: 0 },
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        if (url.pathname !== "/api/stats/cards") return Promise.resolve(new Response("{}", { status: 200 }));
+        const body = {
+          ...MOCK_CARD_STATS_PROVISIONAL,
+          patch: url.searchParams.get("patch") ?? "0.6.2b",
+          previousPatch: null,
+          patches,
+          olderPatchesForDevs: false,
+        };
+        return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+      }),
+    );
+    const user = userEvent.setup();
+    render(<StatsRoute />);
+    const dialog = await openSearch(user);
+    expect(lines(dialog).patches).toEqual(["0.6.2Collecting data", "0.6.11,200 games", "0.6.01 game"]);
   });
 
   it("R4677001 the box filters the patches by version, micros included, and says when none holds it", async () => {
@@ -6102,5 +6146,74 @@ describe("R5974000 /stats' top on a phone", () => {
     expect(css).not.toContain("margin-inline-end: 100%");
     expect(css).toContain(".stats-page .screen-nav__extra:has(.stats-fetch-live)");
     expect(css).toContain(".stats-page .screen-nav {");
+  });
+});
+
+describe("R711000 the stats page groups its counts", () => {
+  it("R711000 Games in the Cards table and grid, and the players' Games, Destroyed and Defeated, are grouped", async () => {
+    const cards = { ...MOCK_CARD_STATS_PROVISIONAL, cards: MOCK_CARD_STATS_PROVISIONAL.cards.map((c) => (c.id === "core-001" ? { ...c, games: 12_345 } : c)) };
+    const [alpha] = MOCK_PLAYERS.players;
+    const players = { ...MOCK_PLAYERS, players: [{ ...alpha!, games: 4_500, funStats: { ...alpha!.funStats, totalDestroyed: 1_234, totalDefeated: 5_678 } }] };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = String(input);
+        const body = url.includes("/api/stats/players") ? players : url.includes("/api/stats/cards") ? cards : {};
+        return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+      }),
+    );
+    const user = userEvent.setup();
+    render(<StatsRoute />);
+
+    const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    const pupRow = within(table).getByText("Spark Pup").closest("tr")!;
+    expect(within(pupRow).getByText(formatNumber(12_345))).toBeInTheDocument();
+    expect(table).not.toHaveTextContent("12345");
+
+    await user.click(screen.getByTestId(statsTestid.viewGrid));
+    const grid = await screen.findByTestId(statsTestid.cardsGrid);
+    expect(grid.querySelector('[data-card-id="core-001"]')).toHaveTextContent(formatNumber(12_345));
+
+    await user.click(screen.getByTestId(statsTestid.tabPlayers));
+    const playerTable = await screen.findByTestId(statsTestid.playersTable, undefined, SLOW);
+    for (const count of [4_500, 1_234, 5_678]) {
+      expect(within(playerTable).getByText(formatNumber(count))).toBeInTheDocument();
+      expect(playerTable).not.toHaveTextContent(String(count));
+    }
+  });
+});
+
+describe("stats states 6533", () => {
+  it("a failed Cards read's filters, chosen again while another filter's read waits, show the failure at once while their read goes again, then its table", async () => {
+    const held = holdFetch((url) => url.pathname === "/api/stats/cards");
+    render(<StatsRoute />);
+
+    await waitFor(() => expect(held).toHaveLength(1), SLOW);
+    await act(async () => {
+      held[0]!.answer({}, 500);
+    });
+    expect(await screen.findByText("The card statistics didn't load.", undefined, SLOW)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId(statsTestid.modeSelect), { target: { value: "bo1" } });
+    await waitFor(() => expect(held).toHaveLength(2), SLOW);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expectSkeleton(screen.getByText("Loading card statistics…"), "table");
+    expect(screen.queryByText("The card statistics didn't load.")).not.toBeInTheDocument();
+
+    // Back to the failed read's filters before the other filter's read answers: its settled failure is the
+    // request asked for again, so it shows at once, with no skeleton (and so no bar), while the read goes again.
+    fireEvent.change(screen.getByTestId(statsTestid.modeSelect), { target: { value: "all" } });
+    await waitFor(() => expect(held).toHaveLength(3), SLOW);
+    expect(held[1]!.signal?.aborted).toBe(true);
+    expect(held[2]!.url.search).toBe(held[0]!.url.search);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(screen.getByText("The card statistics didn't load.")).toBeInTheDocument();
+    expect(screen.queryByText("Loading card statistics…")).not.toBeInTheDocument();
+
+    await act(async () => {
+      held[2]!.answer(MOCK_KEYWORD_CARDS);
+    });
+    expect(await screen.findByText("Midrange Menace", undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByText("The card statistics didn't load.")).not.toBeInTheDocument();
   });
 });
