@@ -29184,6 +29184,13 @@
     "6752": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T10:59:22Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "One new test file in crates/tools/tests with no behaviour change; it touches none of the hard lines (engine, AI, cross-crate design, migration, 40+ files)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
