@@ -27,7 +27,7 @@ import { connectionWords } from "../game/connectionWords.ts";
 import { awaitsYou, installDevHandle, pollWhileVisible, remainingMs, viewDerivedState } from "../game/net.ts";
 import { readPlayLean } from "../game/playLean.ts";
 import { useRopeBuzz } from "../haptics/ropeBuzz.ts";
-import { formatSeconds, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, formatSeconds, t, useLocale } from "../i18n/i18n.ts";
 import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
 import { BackLayer } from "../net/backLayers.ts";
 import { getDuosAgain, offerDuosAgain, type DuosAgainStatus } from "../net/duos.ts";
@@ -497,7 +497,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
           <ConfirmLeaveMatch
             body={t(
               "Your teammate plays on without you. After {seconds} seconds the AI plays your seat until you come back.",
-              { seconds: DISCONNECT_GRACE_SECONDS },
+              { seconds: formatNumber(DISCONNECT_GRACE_SECONDS) },
             )}
             onStay={() => {
               setLeaving(null);

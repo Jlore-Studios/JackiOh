@@ -82,7 +82,7 @@ import { CardBack, CardFace, useInspectTrigger, type FaceModel } from "../cards/
 import { OwnCopy } from "../cards/fullArt.ts";
 import { chineseName, drawnInChinese } from "../cards/chinese.ts";
 import { setMarkOf } from "../cards/setMark.ts";
-import { isZhCn, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, isZhCn, t, useLocale } from "../i18n/i18n.ts";
 import {
   CatalogContext,
   MatchCardsProvider,
@@ -923,7 +923,7 @@ function SequenceCountdown(props: { choiceId: string; streak: number }) {
   if (left === null) return null;
   return (
     <p className="prompt-sequence-clock" data-testid="prompt-sequence-clock" data-seconds={left} aria-live="off">
-      {t("Time left: {seconds} s", { seconds: left })}
+      {t("Time left: {seconds} s", { seconds: formatNumber(left) })}
     </p>
   );
 }
