@@ -923,7 +923,7 @@ alone counted 51.
   `gate` job after it carries it in its name, `runner gate (N jobs)` (`cigate.GateJob`,
   `cigate.Sizes`). The count takes the sharded jobs' matrices from the same files the `matrix` step
   reads, whatever lines it is handed. A run whose `gate` job was skipped has only bot selftest to do
-  (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (50, a pull
+  (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (49, a pull
   request's full run, which `bot/tests/test_ci_matrix.py` holds to the count), a merge-queue
   build's `QueueJobs` (17), a super run's `SuperJobs` (20), a deploy's `DeployJobs` (2).
 - **What a CI or CD run going holds** (`cigate.Holds`): its jobs on a hosted runner or queued for
@@ -1365,7 +1365,9 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
    many suggestions await a verdict (open with `bot:suggestion`: an approved one loses the label, a
    rejected one closes), a judge that has stopped answering; 0 never pauses them. A survey goes first to a subscription
    `suggestions.survey_on` names (Muse, `muse-1` to `muse-4`, medium seat, no excess rule), which
-   owns what it opens (`plan.Own`). Anywhere else it runs on excess compute alone
+   owns what it opens (`plan.Own`). Anywhere else it runs only once no such subscription has surveyed
+   for `suggestions.fallback_hours` (24; `suggest.survey_on_at` is its last claim, and one running now
+   counts), the owners' choice on #6051, and then on excess compute alone
    (`plan.SurveyProvider`, `plan.SurveyExcess`, `plan.SurveyCount`, `providers.SurveyRoom`): on a
    strong seat, by the load balancer's order, in a 5-hour window that holds a survey of one
    suggestion (`run_costs.suggest`: `any`, 25%, the survey itself, plus `each`, 7%, a suggestion and
@@ -1850,10 +1852,9 @@ opens, each unless its last is still open, two issues that hand cleanup to a bot
 `person merges`): `Architecture: weekly hygiene, dead files and archives, <date>` (`bot:build`, #3676)
 and `…, agent instructions, <date>` (`squishy:build`). The second carries a digest of Anthropic's
 guidance the workflow's model reads (on `CLAUDE_CODE_OAUTH_TOKEN`), and leaves the skills to a third
-issue. Squishy alone may change `.claude/skills/` (`!.claude/skills/` in `.squishy/config.json`, read
-by `git.Matches`; #3676), but Claude Code's own guard on `.claude/` refused that write the one time a
-bot's run tried it (#5674, #5782), and whether the exception stays is the owner's call (#6044). The
-third, `…, skills, <date>`, labelled `human` and `difficulty:medium` so no bot plans it, carries a table a person judges by: each
+issue. Neither bot may change `.claude/`, the skills included: Claude Code's own guard on `.claude/`
+refused that write the one time a bot's run tried it (#5674, #5782), so the owner took Squishy's
+exception out (#6044, reversing #3676) and the harness says no first. The third, `…, skills, <date>`, labelled `human` and `difficulty:medium` so no bot plans it, carries a table a person judges by: each
 skill's files, bytes and lines, its lines no commit touched for 60 days (`SETTLED_DAYS`), the files
 that cite it and the description that loads it (`branches.py skills`, #6044). `go/tests/skills_test.go`
 holds every skill to Markdown and to frontmatter that grants no tool and adds no hook.

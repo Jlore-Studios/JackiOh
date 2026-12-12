@@ -44,6 +44,7 @@ not the client's to reword.
   Radiant). Mode, feature and page names follow sentence case ("All random", "Dungeon run", "Almanac").
   `src/wording.test.ts` and `src/writing.test.ts` hold the words.
 - A full stop ends a sentence; a button, a heading or a label has none.
+- A count that can be 1 reads in the singular: "1 game", not "1 games".
 - The straight apostrophe: can't, you're, as the cards, the engine and the server print it.
 - Curly double quotes around a name or a phrase the player typed or will see: Delete “Aggro”?
 - One character for the ellipsis, for something under way: "Loading your decks…".

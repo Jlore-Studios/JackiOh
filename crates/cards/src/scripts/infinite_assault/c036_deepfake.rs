@@ -1,6 +1,7 @@
 //! IA #36 Deepfake (SPEC §8.13 row 36) (R4577000).
 //! The chosen Unit is a declared target; the copy lands for its controller (R57), then the base face gives
 //! it Brittle once it stands, the Radiant face none (R4586009).
+//! R1748003: the base face's Brittle 2 is a `FIXED` row.
 
 use jackioh_engine::prelude::*;
 

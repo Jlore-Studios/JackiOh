@@ -328,9 +328,6 @@ exclude_re = [
   # crates/run (#4038): `tier_row`'s extra opening cards, `if opening > 0 { opening } else { 0 }`: at 0 both arms are
   # 0, so `>=` gives every row the same. Pinned to that `>` (column 41); `draw_every`'s `>` (35) is held by a test.
   'crates/run/src/config\.rs:\d+:41: replace > with >= in tier_row',
-  # crates/wasm/c (#4038): the C module has no clock. Every body it hands `no_clock` takes `NO_DEADLINE_MS`, 0, and
-  # `deadline_ms <= 0` means no clock (wasm_core's `SearchClock::begin`, `lethal_hint`), so none reads what it returns.
-  'crates/wasm/c/src/lib\.rs:.*replace no_clock -> f64 with ',
   # crates/cards (#5470): versions.rs's rename_versions_with tests `at < len` before it reads a version at `at`, and
   # version_at reads `bytes.get(at)`, which is None at `at == len`: the one more step `<=` takes reads no version and
   # renames nothing.

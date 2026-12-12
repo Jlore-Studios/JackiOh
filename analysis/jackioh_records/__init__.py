@@ -17,8 +17,8 @@ name, `load_generations` the AI's generations (`crates/ai/generation.json` and `
 and `load_duos_gate` the Duos gate's games and their AI team's decisions (`cargo jackioh gate --duos`,
 R6382000); none is a record file.
 
-Only the fields named below are read; a field a record grows later is ignored. A record id is unique among
-records (R376), so `load` refuses a second record with an id it has read: files that overlap are the caller's
+Only the fields named below are read, `build` among them; a field a record grows later is ignored. A record
+id is unique among records (R376), so `load` refuses a second record with an id it has read: files that overlap are the caller's
 to trim, where `stats report` would count the game twice.
 """
 
@@ -72,6 +72,9 @@ GAMES_COLUMNS = {
     "winner": "str",
     "reason": "str",
     "turns": "int64",
+    # R1367000: the build that played it, for splitting a patch's figures by AI build (notebook 01); NA without one.
+    "commit": "str",
+    "ai_generation": "Int64",
 }
 SEATS_COLUMNS = {
     "game": "str",
@@ -142,11 +145,29 @@ def _count(summary: dict, name: str) -> int | None:
     return value
 
 
+def _build(record: dict) -> tuple[str | None, int | None]:
+    """R1367000: a record's build as `record_build` reads it: absent or null is no build, a present one names a
+    non-empty commit, and its `aiGeneration`, absent on a game no AI played, is a non-negative whole number."""
+    build = record.get("build")
+    if build is None:
+        return None, None
+    if not isinstance(build, dict):
+        raise ValueError("build is not an object")
+    commit = build.get("commit")
+    if not isinstance(commit, str) or not commit:
+        raise ValueError(f"build.commit is not a non-empty string (got {commit!r})")
+    generation = build.get("aiGeneration")
+    if generation is not None and (isinstance(generation, bool) or not isinstance(generation, int) or generation < 0):
+        raise ValueError(f"build.aiGeneration is not a non-negative whole number (got {generation!r})")
+    return commit, generation
+
+
 def _read_record(record: dict, games: list[dict], seats: list[dict], seat_cards: list[dict]) -> None:
     game = record["game"]
     game_id = record["id"]
     winner = game["winner"]
     loser_draws = loser_draws_reasons()
+    commit, ai_generation = _build(record)
     games.append(
         {
             "id": game_id,
@@ -157,6 +178,8 @@ def _read_record(record: dict, games: list[dict], seats: list[dict], seat_cards:
             "winner": winner,
             "reason": game["reason"],
             "turns": game["turns"],
+            "commit": commit,
+            "ai_generation": ai_generation,
         }
     )
     for seat in SEATS:
@@ -271,10 +294,12 @@ SWEEP_COLUMNS = {
     "errors": "int64",
     "timeouts": "int64",
     "raw_timeouts": "int64",
+    "capped_games": "int64",
     "eval_delta_sum": "float64",
     "eval_delta_count": "int64",
     "eval_delta_mean": "float64",
     "losing_plays": "int64",
+    "winning_plays": "int64",
     "flags": "object",
     "unswept": "bool",
     "first_failure_seed": "str",
@@ -305,6 +330,8 @@ def _sweep_row(line: dict) -> dict:
         # R977000: the timeouts before the re-timer. A line that predates the field reads 0, as the Rust's
         # `#[serde(default)]` does.
         "raw_timeouts": line.get("rawTimeouts", 0),
+        # R5248000: the games still running at the move cap, also counted in both timeouts; 0 before it.
+        "capped_games": line.get("cappedGames", 0),
         "eval_delta_sum": line["evalDeltaSum"],
         "eval_delta_count": count,
         # The mean change of the AI's evaluation per play; no plays, no mean (not a mean of zero).
@@ -312,6 +339,8 @@ def _sweep_row(line: dict) -> dict:
         # R390: the plays on which the AI lost the game, out of the mean (`selfKill`'s count). A line
         # that predates the field reads 0, as the Rust's `#[serde(default)]` does.
         "losing_plays": line.get("losingPlays", 0),
+        # R390: the plays on which the AI won the game, beside the losing ones; 0 before the field.
+        "winning_plays": line.get("winningPlays", 0),
         "flags": list(line["flags"]),
         "unswept": line["unswept"],
         "first_failure_seed": seed,
@@ -325,14 +354,15 @@ def load_sweep(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
 
     Columns: card, tier, face (`base` or `radiant`, the face the card was dealt on, #4466; `base` for a line
     with none), games, drawn_games, affordable_turns, playable_turns (the turns the card could be played,
-    R2425000; 0 for a line that predates it), plays, errors, timeouts, raw_timeouts, eval_delta_sum,
-    eval_delta_count, eval_delta_mean (NaN with no plays), losing_plays (the plays on which the AI lost the
-    game, `selfKill`'s count; 0 for a line that predates it), flags (a list of `error`, `timeout`,
-    `neverPlayed`, `selfHarm` and `selfKill`, as the sweep wrote them), unswept (never once affordable in
-    hand: no evidence either way) and, for display only, first_failure_seed, first_failure_seat and
-    first_failure_message (the line's first game that erred, else its first that timed out, and its first
-    error's seat and message; "" where it has none, and in an older slice: no flag reads them).
-    `timeouts` is what flags a card (after the sweep re-timed each slow
+    R2425000; 0 for a line that predates it), plays, errors, timeouts, raw_timeouts, capped_games (the games
+    still running at the move cap, R5248000, counted inside both timeouts), eval_delta_sum, eval_delta_count,
+    eval_delta_mean (NaN with no plays), losing_plays (the plays on which the AI lost the game, `selfKill`'s
+    count), winning_plays (the plays on which it won; both 0 for a line that predates them, as is
+    capped_games, and read by no flag), flags (a list of `error`, `timeout`, `neverPlayed`, `selfHarm` and
+    `selfKill`, as the sweep wrote them), unswept (never once affordable in hand: no evidence either way) and,
+    for display only, first_failure_seed, first_failure_seat and first_failure_message (the line's first game
+    that erred, else its first that timed out, and its first error's seat and message; "" where it has none,
+    and in an older slice: no flag reads them). `timeouts` is what flags a card (after the sweep re-timed each slow
     decision, R977000); `raw_timeouts` is the slow decisions before that re-timing, shown beside it and read
     by no flag (0 for a line that predates the field). A pass-2 line (`--pass2`'s, which names a `forced`
     card) is skipped, so the files of a whole sweep may be named together. A blank line is skipped; a line
@@ -733,6 +763,7 @@ GENERATION_COLUMNS = {
     "lane": "str",
     "date": "str",
     "parent": "str",
+    "tree": "str",
     "vs_random_wins": "Int64",
     "vs_random_games": "Int64",
     "vs_parent_wins": "Int64",
@@ -762,6 +793,7 @@ def _generation_row(line: dict) -> dict:
         "lane": line["lane"],
         "date": line["date"],
         "parent": line["parent"],
+        "tree": line.get("tree"),
         "vs_random_wins": vs_random[0],
         "vs_random_games": vs_random[1],
         "vs_parent_wins": vs_parent[0],
@@ -775,7 +807,7 @@ def load_generations(repo_root: str | Path) -> pd.DataFrame:
     """The AI's generations, oldest first: `crates/ai/generation.json` and `training/history/*.jsonl` under `repo_root`.
 
     One row per generation: generation, lane, date, parent (the commit it was built from, None for the
-    first), vs_random_wins and vs_random_games, vs_parent_wins and vs_parent_games (NA for a generation with
+    first), tree (the source tree's hash as the line stores it, NA where it has none), vs_random_wins and vs_random_games, vs_parent_wins and vs_parent_games (NA for a generation with
     no parent) and shadow_ban and parent_shadow_ban (cards kept out of the AI's decks, R186; NA where the
     line does not say). Generations count across every lane, so a number is one line: the history's line
     for a generation wins over `generation.json`'s, which holds the newest line again (and generation 0,

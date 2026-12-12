@@ -17,7 +17,7 @@ use jackioh_engine::wire::{
     GameSource, PatchStep, PatchTier, Pilot, PilotFilter, PlayVersion, SourceFilter, StatsTotals, Tally,
     TotalsKey, card_stats, card_stats_of, game_figures_of, game_report, parse_game_record, sources_of,
 };
-use jackioh_engine::{Action, DECK_SIZE, GameRecord, LastBoardEntry, PlayerId};
+use jackioh_engine::{Action, DECK_SIZE, FormatPick, GameRecord, LastBoardEntry, PlayerId};
 use jackioh_server::api::stats::snapshot_filing;
 use jackioh_server::config::PersonaName;
 use jackioh_server::config::{
@@ -4330,7 +4330,60 @@ mod tickets {
         assert_eq!(j(&q!(harness, matches_mode_of(&match_id))), json!("random"));
     }
 
+    /// R6370000: a ticket's and a room's format pick, and the format a match was dealt in, read back as
+    /// written; a row written without one reads `all` (no format).
+    async fn r6370000_keeps_a_ticket_s_and_a_room_s_pick_and_a_match_s_format(harness: &StoreHarness) {
+        let [a, b, c] = active_profiles(harness).await;
+        let random = ticket(harness, &a.id, json!({ "mode": "random", "deck": [], "format": "random" }));
+        let core = ticket(harness, &b.id, json!({ "mode": "random", "deck": [], "format": "core" }));
+        let all = ticket(harness, &c.id, json!({ "mode": "random", "deck": [] }));
+        for row in [&random, &core, &all] {
+            q!(harness, tickets_insert(row));
+            assert_eq!(q!(harness, tickets_get(&row.id)), Some(row.clone()), "{}", harness.name);
+        }
+        assert_eq!(random.format, FormatPick::Random);
+        assert_eq!(core.format, FormatPick::Format(jackioh_engine::Format::Core));
+        assert_eq!(all.format, FormatPick::All);
+
+        let room = super::rooms::room(
+            harness,
+            "FGH789",
+            &a.id,
+            json!({ "mode": "random", "hostDeck": [], "hostFormat": "classic" }),
+        );
+        assert!(q!(harness, rooms_create(&room)));
+        let found = must(q!(harness, rooms_get("FGH789")), "the room");
+        assert_eq!(
+            found.host_format,
+            FormatPick::Format(jackioh_engine::Format::Classic),
+            "{}",
+            harness.name
+        );
+        let claimed = must(q!(harness, rooms_claim("FGH789", &b.id, &id(), harness.now())), "the claim");
+        assert_eq!(
+            claimed.host_format,
+            FormatPick::Format(jackioh_engine::Format::Classic),
+            "{}",
+            harness.name
+        );
+        let plain = super::rooms::room(harness, "GHJ892", &a.id, json!({ "mode": "random", "hostDeck": [] }));
+        assert!(q!(harness, rooms_create(&plain)));
+        assert_eq!(must(q!(harness, rooms_get("GHJ892")), "the room").host_format, FormatPick::All);
+
+        let dealt: MatchRow = from(spread(
+            j(&match_row(&id(), &a.id, &b.id, harness, harness.now())),
+            json!({ "format": "meditative" }),
+        ));
+        q!(harness, matches_create(&dealt));
+        assert_eq!(q!(harness, matches_get(&dealt.id)), Some(dealt.clone()), "{}", harness.name);
+        assert_eq!(dealt.format, Some(jackioh_engine::Format::Meditative));
+        let every = match_row(&id(), &a.id, &c.id, harness, harness.now());
+        q!(harness, matches_create(&every));
+        assert_eq!(must(q!(harness, matches_get(&every.id)), "the match").format, None, "{}", harness.name);
+    }
+
     both_stores!(
+        r6370000_keeps_a_ticket_s_and_a_room_s_pick_and_a_match_s_format,
         inserts_a_ticket_and_finds_the_profile_s_open_one,
         r257_keeps_a_ticket_s_mode_and_a_best_of_3_ticket_s_trio_and_counts_the_open_tickets,
         r642_keeps_a_best_of_3_ticket_s_per_deck_portraits_and_absence_stays_absent,
@@ -12706,8 +12759,8 @@ mod daily {
         match_id: &str,
         now: i64,
     ) -> Option<DailyInviteRow> {
-        let waiting = q!(harness, daily_seek_peek(mode, days, me, now))?;
-        q!(harness, daily_seek_claim(&waiting.id, mode, days, me, match_id, now))
+        let waiting = q!(harness, daily_seek_peek(mode, days, FormatPick::All, me, now))?;
+        q!(harness, daily_seek_claim(&waiting.id, (mode, days, FormatPick::All), me, match_id, now))
     }
 
     fn push_sub(profile_id: &str, endpoint: &str, at: i64) -> PushSubRow {
@@ -13198,15 +13251,20 @@ mod daily {
             assert!(q!(harness, daily_invites_create(row, now - 10_000)), "{}", harness.name);
         }
 
-        let peeked =
-            must(q!(harness, daily_seek_peek(QueueMode::Bo1, DAYS, &me.id, now)), "the oldest fitting seek");
+        let peeked = must(
+            q!(harness, daily_seek_peek(QueueMode::Bo1, DAYS, FormatPick::All, &me.id, now)),
+            "the oldest fitting seek",
+        );
         assert_eq!(peeked.id, first.id, "{}", harness.name);
         assert_eq!(peeked.state, DailyInviteState::Open);
         assert_eq!(state_of(q!(harness, daily_invites_get(&first.id))), DailyInviteState::Open);
 
         let match_one = id();
         let paired = must(
-            q!(harness, daily_seek_claim(&first.id, QueueMode::Bo1, DAYS, &me.id, &match_one, now)),
+            q!(
+                harness,
+                daily_seek_claim(&first.id, (QueueMode::Bo1, DAYS, FormatPick::All), &me.id, &match_one, now)
+            ),
             "the first claim",
         );
         assert_eq!(
@@ -13214,7 +13272,10 @@ mod daily {
             (first.id.clone(), DailyInviteState::Paired, Some(match_one.clone()))
         );
         assert_eq!(
-            q!(harness, daily_seek_claim(&first.id, QueueMode::Bo1, DAYS, &me.id, &id(), now)),
+            q!(
+                harness,
+                daily_seek_claim(&first.id, (QueueMode::Bo1, DAYS, FormatPick::All), &me.id, &id(), now)
+            ),
             None,
             "{}: the second claim of one seek",
             harness.name
@@ -13227,7 +13288,9 @@ mod daily {
         q!(harness, profiles_set_status(&seekers[6].id, status("banned")));
         let refused = |row: &DailyInviteRow, mode: QueueMode, days: i32, at: i64| {
             let (row_id, claimer) = (row.id.clone(), me.id.clone());
-            async move { q!(harness, daily_seek_claim(&row_id, mode, days, &claimer, &id(), at)) }
+            async move {
+                q!(harness, daily_seek_claim(&row_id, (mode, days, FormatPick::All), &claimer, &id(), at))
+            }
         };
         assert_eq!(refused(&canceled, QueueMode::Bo1, DAYS, now).await, None);
         assert_eq!(refused(&blocked_by_me, QueueMode::Bo1, DAYS, now).await, None);
@@ -13256,7 +13319,11 @@ mod daily {
             );
         }
         assert!(
-            q!(harness, daily_seek_claim(&later.id, QueueMode::Bo1, DAYS, &me.id, &id(), now)).is_some(),
+            q!(
+                harness,
+                daily_seek_claim(&later.id, (QueueMode::Bo1, DAYS, FormatPick::All), &me.id, &id(), now)
+            )
+            .is_some(),
             "{}",
             harness.name
         );
@@ -13615,7 +13682,86 @@ mod daily {
         assert_eq!(q!(harness, daily_invites_next_lapse()), None, "{}", harness.name);
     }
 
+    /// R6370000: a seek pairs only with a waiting seek whose format pick `formats_pair` admits; a stored
+    /// choice with no format is `all`, as every seek stored before it.
+    async fn r6370000_a_seek_pairs_only_with_a_seek_whose_format_pairs(harness: &StoreHarness) {
+        use jackioh_engine::Format;
+        let [me, core, classic, random, all] = active_profiles(harness).await;
+        let now = harness.now();
+        let picking = |from: &str, at: i64, format: Option<&str>| {
+            let mut row = seek(from, QueueMode::Random, DAYS, at, now + 60_000);
+            row.choice = json!({ "mode": "random" });
+            if let Some(format) = format {
+                row.choice["format"] = json!(format);
+            }
+            row
+        };
+        let core_seek = picking(&core.id, now - 5_000, Some("core"));
+        let classic_seek = picking(&classic.id, now - 4_000, Some("classic"));
+        let random_seek = picking(&random.id, now - 3_000, Some("random"));
+        let all_seek = picking(&all.id, now - 2_000, None);
+        for row in [&core_seek, &classic_seek, &random_seek, &all_seek] {
+            assert!(q!(harness, daily_invites_create(row, now - 10_000)), "{}", harness.name);
+        }
+        async fn peek(harness: &StoreHarness, format: FormatPick, me: &str, now: i64) -> Option<String> {
+            q!(harness, daily_seek_peek(QueueMode::Random, DAYS, format, me, now)).map(|row| row.id)
+        }
+        let peek = |format| peek(harness, format, &me.id, now);
+        let core_pick = FormatPick::Format(Format::Core);
+        assert_eq!(peek(FormatPick::All).await, Some(all_seek.id.clone()), "{}: all with all", harness.name);
+        assert_eq!(
+            peek(core_pick).await,
+            Some(core_seek.id.clone()),
+            "{}: a format with itself",
+            harness.name
+        );
+        assert_eq!(
+            peek(FormatPick::Format(Format::Stinkyscape)).await,
+            Some(random_seek.id.clone()),
+            "{}: a format with random",
+            harness.name
+        );
+        assert_eq!(
+            peek(FormatPick::Random).await,
+            Some(core_seek.id.clone()),
+            "{}: random with the oldest",
+            harness.name
+        );
+        // The claim holds to the same filter.
+        assert_eq!(
+            q!(
+                harness,
+                daily_seek_claim(&classic_seek.id, (QueueMode::Random, DAYS, core_pick), &me.id, &id(), now)
+            ),
+            None,
+            "{}: Classic is not Core",
+            harness.name
+        );
+        assert_eq!(
+            q!(
+                harness,
+                daily_seek_claim(
+                    &all_seek.id,
+                    (QueueMode::Random, DAYS, FormatPick::Random),
+                    &me.id,
+                    &id(),
+                    now
+                )
+            ),
+            None,
+            "{}: all never pairs with random",
+            harness.name
+        );
+        let classic_pick = FormatPick::Format(Format::Classic);
+        let claimed = q!(
+            harness,
+            daily_seek_claim(&classic_seek.id, (QueueMode::Random, DAYS, classic_pick), &me.id, &id(), now)
+        );
+        assert_eq!(claimed.map(|row| row.id), Some(classic_seek.id.clone()), "{}", harness.name);
+    }
+
     both_stores!(
+        r6370000_a_seek_pairs_only_with_a_seek_whose_format_pairs,
         s913_daily_games_round_trip_list_and_end,
         s913_daily_games_due_by_deadline_and_left_out_of_the_live_matches,
         s913_daily_active_count_counts_running_games_and_open_sends,

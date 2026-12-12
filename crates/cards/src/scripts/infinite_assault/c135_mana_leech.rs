@@ -1,6 +1,7 @@
 //! SPEC §8.13 IA #135 Mana Leech (R4577000).
 //! `stealSomeManaCrystals` (R4590002): N crystals counted from the capped maximum, the victim's own
 //! first, then crystals they had stolen, held past the cap by the thief.
+//! R4331001: the crystals stolen stand past the cap.
 
 use jackioh_engine::effects::steal_some_mana_crystals;
 use jackioh_engine::prelude::*;

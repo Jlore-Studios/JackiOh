@@ -32,7 +32,7 @@ import {
 } from "../net/api.ts";
 import { announceAccountChange } from "../net/gate.ts";
 import { PortraitArt } from "../emotes/PortraitArt.tsx";
-import { formatDateTime, t } from "../i18n/i18n.ts";
+import { formatDateTime, formatNumber, t } from "../i18n/i18n.ts";
 import { NotificationSettings } from "../daily/NotificationSettings.tsx";
 import { rankCaption } from "../rank/rank.ts";
 import RankCrest from "../rank/RankCrest.tsx";
@@ -549,7 +549,7 @@ function Overview({
         </div>
         <div className="stat">
           <span className="stat-value" data-testid={accountTestid.record}>
-            {profile.record.wins}–{profile.record.losses}–{profile.record.draws}
+            {formatNumber(profile.record.wins)}–{formatNumber(profile.record.losses)}–{formatNumber(profile.record.draws)}
           </span>
           <span className="stat-label">{t("W–L–D")}</span>
         </div>

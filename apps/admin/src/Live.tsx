@@ -35,6 +35,9 @@ export function nobodyElse(report: LiveReport): boolean {
 
 const seconds = (ms: number): string => `${count(Math.round(ms / MS_PER_SECOND))} s`;
 
+/** How long ago a match last acted: the first second reads `just now`, older ages keep `seconds()`. */
+const since = (ms: number): string => (ms < MS_PER_SECOND ? "just now" : `${seconds(ms)} ago`);
+
 function seatText(seat: LiveSeat): string {
   const name = seat.name === "" ? "Deleted account" : seat.name;
   return seat.kind === "person" ? name : `${name} (${seat.kind === "bot" ? "bot" : "AI"})`;
@@ -188,7 +191,7 @@ function LiveView({ report }: { report: LiveReport }): ReactElement {
                 <td>{entry.seats.map(seatText).join(", ")}</td>
                 <td>{count(entry.turn)}</td>
                 <td>{when(entry.startedAt)}</td>
-                <td>{`${seconds(entry.sinceLastActionMs)} ago`}</td>
+                <td>{since(entry.sinceLastActionMs)}</td>
                 <td>{count(entry.watchers)}</td>
                 <td>{entry.finished ? "Finished" : "In play"}</td>
               </tr>

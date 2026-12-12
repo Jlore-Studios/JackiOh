@@ -126,7 +126,7 @@ fn moved_price(rng: &mut Rng, base: i32) -> i32 {
 /// cards; never a rule-made card (R1857001's Dormant Starship).
 fn pool_ids(state: &GameState, pool: MarketPool) -> Vec<String> {
     let in_set = |def: &CardDef, set| def.set == set && !def.token && !made_by_a_rule(def);
-    match pool {
+    let ids: Vec<String> = match pool {
         MarketPool::Ids(ids) => ids
             .iter()
             .filter(|id| find_def(Some(state), id).is_some())
@@ -165,7 +165,26 @@ fn pool_ids(state: &GameState, pool: MarketPool) -> Vec<String> {
             })
             .map(|def| def.id.clone())
             .collect(),
+    };
+    shifted_pool_ids(pool, ids)
+}
+
+/// #6646 (R380): rotate catalog-order pools under the probe; no rng draw.
+#[cfg(feature = "pool-probe")]
+fn shifted_pool_ids(pool: MarketPool, mut ids: Vec<String>) -> Vec<String> {
+    if matches!(
+        pool,
+        MarketPool::Set(_) | MarketPool::SetKeyword(_, _) | MarketPool::Tagged { .. }
+    ) {
+        let by = crate::testkit::pool_probe::pool_shift() % ids.len().max(1);
+        ids.rotate_left(by);
     }
+    ids
+}
+
+#[cfg(not(feature = "pool-probe"))]
+fn shifted_pool_ids(_pool: MarketPool, ids: Vec<String>) -> Vec<String> {
+    ids
 }
 
 /// R2250002, R3047000, R3047002: `MARKETPLACE_OFFERS_PER_TURN` single-copy offers, each drawing in order: a
