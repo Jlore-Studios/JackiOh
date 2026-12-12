@@ -30263,13 +30263,6 @@
     "6766": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48973788469",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-12T12:35:11Z",
-        "until": "2026-12-12T13:05:11Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T12:35:00Z",
         "difficulty": "medium",
@@ -30278,6 +30271,18 @@
         "why": "None of the five hard lines holds: a two-call-site presentation change in apps/web/src/assault/day/DayScreen.tsx plus one locale test, with no engine, AI, cross-crate, migration or 40-file change."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6719
+        ],
+        "building": [],
+        "ends": "2026-12-12T14:36:38Z",
+        "paths": [
+          "apps/web/src/assault/day/DayScreen.tsx",
+          "apps/web/src/assault/day/DayScreen.test.tsx"
+        ],
+        "since": "2026-12-12T12:36:38Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T12:24:53Z",
