@@ -26045,15 +26045,6 @@
       "failures": 0,
       "feedback_since": "2026-12-12T06:02:30Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-12T06:43:30Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n- #6665 literal pins done (gate.rs x3 tests, shared practice.rs clock test).\n- CI failure: comment density of crates/shared over ceiling (151167 ppm) because the clock test's 2-line doc comment added ~50 ppm to a crate with ~67 ppm headroom; main had moved. Fix: removed the comment, spec cite moved into the assert message. Density now 151088.\n## Log\n- revise: ran density test + clock test locally, green.\n",
-        "provider": "claude-3",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"git status --short | head; sed -n 1,40p .bot-notes.md 2>/dev/null; git diff f48a9ea24...HEAD -- crates/shared; grep -n \\\"fn comments_density_stays_under_each_ceiling\\\" -B5 -A60 crates/to\u2026\n- Bash: {\"command\": \"ls target/release/jackioh 2>/dev/null; (cargo run --release -p jackioh-tools -- comments report --json 2>&1 | python3 -c \\\"\\nimport sys,json\\nt=sys.stdin.read(); i=t.index('{'); d=json.l\u2026\n- Bash: {\"command\": \"git stash list | head -2; git diff f48a9ea24...HEAD --stat; git log -3 --format='%h %s' origin/main 2>/dev/null; cp crates/shared/tests/practice.rs /tmp/practice.rs.bak; git show f48a9ea\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/shared/tests/practice.rs'\\ns=open(p).read()\\nold='''/// SPEC \\u00a79.9 states the browser adds the wall-clock cap `PRACTICE_AI_CLOCK_MS` (3 s) to every\\n/// pr\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md <<'E'\\n## State\\n- #6665 literal pins done (gate.rs x3 tests, shared practice.rs clock test).\\n- CI failure: comment density of crates/shared over ceiling (151167 ppm\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: pin the SPEC \u00a79.9 practice-AI literals with hard-coded asserts\"} --> **CI failure: `comments_density_stays_under_each_ceiling` (`crates/shared` over its 151167 ppm ceiling).** The earlier run found this check passing locally and changed nothing. It pass\u2026"
-      },
       "interruptions": 0,
       "issue": 6665,
       "kind": "review",
