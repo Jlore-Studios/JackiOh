@@ -205,7 +205,6 @@ mod tests {
             s.expect_in_zone(&second, "graveyard");
         }
 
-        /// R70 a free cast is countered only at a count of 0: a cast-on-draw Hinder at 1 resolves
         #[test]
         fn r70_a_free_cast_is_countered_only_at_a_count_of_0_a_cast_on_draw_hinder_at_1_resolves() {
             let mut s = scenario(json!({
@@ -393,7 +392,6 @@ mod tests {
             assert!(warned(&standing(5, false, P1), P1).is_empty());
         }
 
-        /// R667 R97 the mark rides only the viewer's own hand: the opponent's is a count
         #[test]
         fn r667_r97_the_mark_rides_only_the_viewer_s_own_hand_the_opponent_s_is_a_count() {
             let s = standing(2, false, P1);
@@ -426,7 +424,6 @@ mod tests {
             assert!(countered(t.last_events()).is_empty());
         }
 
-        /// R667 the mark moves with the count: a token removed takes it off the (2) and puts it on the (1)s
         #[test]
         fn r667_the_mark_moves_with_the_count_a_token_removed_takes_it_off_the_2_and_puts_it_on_the_1_s() {
             let mut s = standing(2, false, P1);

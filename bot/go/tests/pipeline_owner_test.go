@@ -63,7 +63,6 @@ var ownerOf = map[string]string{
 	"squishy-run.yml":      releaseLineOwner,
 	"squishy-commands.yml": releaseLineOwner,
 	"claude-wake.yml":      releaseLineOwner,
-	"claude-3-cap.yml":     releaseLineOwner,
 	"comments.yml":         releaseLineOwner, // each job calls a workflow, and carries that one's guard
 	"issues.yml":           releaseLineOwner, // likewise
 	"ci-finished.yml":      releaseLineOwner, // likewise

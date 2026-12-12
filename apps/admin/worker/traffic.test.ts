@@ -4,7 +4,7 @@
 
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { ACCESS_CERTS_URL, ACCESS_TEAM, ACCESS_TOKEN_HEADER } from "./access.ts";
+import { ACCESS_CERTS_URL, ACCESS_TEAM, ACCESS_TOKEN_HEADER, forgetAccessCerts } from "./access.ts";
 import worker, { type Env } from "./index.ts";
 import {
   ANALYTICS_URL,
@@ -43,6 +43,7 @@ beforeAll(async () => {
 });
 
 afterEach(() => {
+  forgetAccessCerts();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });

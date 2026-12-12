@@ -6,10 +6,11 @@ import type { ReactElement, ReactNode } from "react";
 
 import { DECK_SIZE } from "@jackioh/engine/config";
 import type { LoadoutResult } from "@jackioh/validator";
-import type { LeanPick } from "@jackioh/shared";
+import type { FormatPick, LeanPick } from "@jackioh/shared";
 
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { Dialog } from "../game/Dialog.tsx";
+import { FormatPicker } from "../game/FormatPicker.tsx";
 import { LeanSetPicker } from "../game/LeanNewest.tsx";
 import { t } from "../i18n/i18n.ts";
 import { ladderPath, type Ladder, type OwnRankResponse, type QueueMode, type SavedDeck, type SavedTrio } from "../net/api.ts";
@@ -107,6 +108,8 @@ export type QueuePanelProps = {
   rank: OwnRankResponse | null;
   picks: QueuePicks;
   lean: LeanPick | null;
+  /** R6371000: the Format pick, under All random. */
+  format: FormatPick;
   verdict: LoadoutResult | null;
   /** A wait or a pairing in hand: nothing here can change. */
   locked: boolean;
@@ -119,6 +122,7 @@ export type QueuePanelProps = {
   onDeck(id: string): void;
   onTrio(id: string): void;
   onLean(pick: LeanPick | null): void;
+  onFormat(pick: FormatPick): void;
   onFind(): void;
   onClose(): void;
 };
@@ -129,6 +133,7 @@ export function QueuePanel({
   rank,
   picks,
   lean,
+  format,
   verdict,
   locked,
   busy,
@@ -137,6 +142,7 @@ export function QueuePanel({
   onDeck,
   onTrio,
   onLean,
+  onFormat,
   onFind,
   onClose,
 }: QueuePanelProps): ReactElement {
@@ -243,7 +249,8 @@ export function QueuePanel({
       {mode === "random" ? (
         <>
           <p className="lobby-note">{t("No deck needed: the server deals both of you one when the game starts.")}</p>
-          <LeanSetPicker value={lean} disabled={locked} testid={playTestid.leanNewest} onChange={onLean} />
+          <FormatPicker value={format} disabled={locked} testid={playTestid.format} onChange={onFormat} />
+          <LeanSetPicker value={lean} format={format} disabled={locked} testid={playTestid.leanNewest} onChange={onLean} />
         </>
       ) : null}
 

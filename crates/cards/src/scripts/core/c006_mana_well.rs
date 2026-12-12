@@ -1,4 +1,4 @@
-//! #6 Mana Well (SPEC §8.1).
+//! #6 Mana Well (SPEC §8.1; R6216000, R386).
 //! One hook on both faces, the Radiant's number declared (§8). `gain_mana` raises `mana.current`, never
 //! `mana.max` (§2.3; `player` "self" by default, §6.3). `start_of_turn` fires for the controller only,
 //! before the draw (§2.2, §6.2, R68); off the field it answers no hook (R153).

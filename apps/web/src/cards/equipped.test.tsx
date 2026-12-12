@@ -41,7 +41,7 @@ describe("R5050000: a unit holding gear is drawn as a Starship is", () => {
     expect([...gear.querySelectorAll("[data-piece]")].map((node) => node.getAttribute("data-piece"))).toEqual([REPEATER, BEAM]);
     expect(within(gear).getByText(def(REPEATER).name)).toBeTruthy();
     // The Weapons' own texts are behind their references, not on the face.
-    expect(container.textContent).not.toContain("with Cleave and Pierce");
+    expect(container.textContent).not.toContain("with Cleave");
     expect(screen.queryByTestId(STARSHIP_PIECES_TESTID)).toBeNull();
   });
 

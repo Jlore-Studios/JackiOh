@@ -21,11 +21,13 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
 import { MATCH_FOUND_NAV_DELAY_MS } from "@jackioh/server-config";
-import type { LeanPick } from "@jackioh/shared";
+import { FORMAT_ALL, isFormatPick, leanInFormat, type FormatPick, type LeanPick } from "@jackioh/shared";
 
+import { FormatPicker } from "../game/FormatPicker.tsx";
 import { LeanSetPickerLazy } from "../game/LeanSetPickerLazy.tsx";
 import { readPlayLean, writePlayLean } from "../game/playLean.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
+import { getLobby } from "../lobby/api.ts";
 import { getDecks, getMe, joinRoom, type ModeChoice } from "../net/api.ts";
 import { withSession } from "../net/gate.ts";
 import { liveGameOf, type LiveGame } from "../net/liveGame.ts";
@@ -76,11 +78,39 @@ export function ChallengeToast(): ReactElement {
   const [picks, setPicks] = useState<Readonly<Record<string, string>>>({});
   /** R2031000: the "More cards from" pick made in a toast, by challenge; until then the device's online pick. */
   const [leans, setLeans] = useState<Readonly<Record<string, LeanPick | null>>>({});
+  /** R6371000: the challenger's Format pick, by challenge, read from its room; absent until read. */
+  const [formats, setFormats] = useState<Readonly<Record<string, FormatPick>>>({});
   /** The last read held an open challenge of the player's own. */
   const hadOutgoing = useRef(false);
 
   const shown = social.incoming.filter((challenge) => !answered.has(challenge.challengeId) && !hidden.has(challenge.challengeId));
   const needsDecks = shown.some((challenge) => challenge.mode !== "random");
+  // R6371000: the format of each All random challenge shown, read once from its room (`/api/social` names none).
+  const unread = shown
+    .filter((challenge) => challenge.mode === "random" && formats[challenge.challengeId] === undefined)
+    .map((challenge) => `${challenge.challengeId}:${challenge.roomCode}`)
+    .join(" ");
+  useEffect(() => {
+    let canceled = false;
+    for (const entry of unread === "" ? [] : unread.split(" ")) {
+      const [challengeId = "", roomCode = ""] = entry.split(":");
+      const keep = (format: FormatPick): void => {
+        if (!canceled) setFormats((before) => ({ ...before, [challengeId]: format }));
+      };
+      getLobby(roomCode).then(
+        (room) => {
+          keep(room.kind === "room" && isFormatPick(room.format) ? room.format : FORMAT_ALL);
+        },
+        // The server's read is its own; a room that cannot be read plays All sets as far as this toast knows.
+        () => {
+          keep(FORMAT_ALL);
+        },
+      );
+    }
+    return () => {
+      canceled = true;
+    };
+  }, [unread]);
 
   // A toast that needs a deck reads the player's decks as it appears, and again for the next one:
   // gone, it drops what it read.
@@ -215,8 +245,10 @@ export function ChallengeToast(): ReactElement {
         {shown.map((challenge) => {
           const id = challenge.challengeId;
           const pick = pickedFor(challenge);
+          const format = formats[id] ?? FORMAT_ALL;
+          // R6371000: a lean outside the challenger's format is left out; Accept sends no format of its own (the room's host's plays).
           const lean = challenge.mode === "random" ? leanFor(challenge) : null;
-          const choice = choiceOf(challenge.mode, pick, pick, lean);
+          const choice = choiceOf(challenge.mode, pick, pick, leanInFormat(lean, format));
           const list = saved === null || saved === "failed" ? [] : challenge.mode === "bo3" ? saved.trios : saved.decks;
           const busy = joining === id || declining === id;
           const lobby = refusedId === id || (challenge.mode !== "random" && saved !== null && choice === null);
@@ -260,9 +292,13 @@ export function ChallengeToast(): ReactElement {
                   </select>
                 </label>
               ) : null}
+              {challenge.mode === "random" && formats[id] !== undefined ? (
+                <FormatPicker value={format} disabled testid={challengeToastTestid.format} onChange={() => undefined} />
+              ) : null}
               {challenge.mode === "random" ? (
                 <LeanSetPickerLazy
                   value={lean}
+                  format={format}
                   disabled={busy}
                   testid={challengeToastTestid.lean}
                   onChange={(next) => {

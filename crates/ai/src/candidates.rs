@@ -1569,8 +1569,8 @@ mod tests {
     const LLM: &str = "stinkyscapeplus-t-ai-04";
     /// S #77 Yuma, a 1/3 Flying, so it stands in a backrow zone (R1081000).
     const YUMA: &str = "stinkyscape-077";
-    /// S #79 Orca, a 3/3 Flying.
-    const ORCA: &str = "stinkyscape-079";
+    /// S #68 Stratos, a 3/1 Flying (S #79 Orca was one until #6510 took its Flying).
+    const STRATOS: &str = "stinkyscape-068";
     /// #18 Bread and Butter, a Field Trap.
     const TRAP: &str = "core-018";
 
@@ -1628,7 +1628,7 @@ mod tests {
         let s = scenario(json!({
             "p1": { "field": [{ "def": CLEAVER, "statsOverride": { "attack": 3, "health": 6 } }] },
             "p2": { "backrow": [
-                { "def": ORCA, "row": "backrow", "lane": 1 },
+                { "def": STRATOS, "row": "backrow", "lane": 1 },
                 { "def": YUMA, "row": "backrow", "lane": 2 },
                 { "def": TRAP, "lane": 3 },
             ] },
@@ -1638,15 +1638,15 @@ mod tests {
             s.backrow(PlayerId::P2, lane)
                 .unwrap_or_else(|| panic!("nothing in p2's backrow lane {lane}"))
         };
-        let (orca, yuma, trap) = (backrow(1), backrow(2), backrow(3));
+        let (stratos, yuma, trap) = (backrow(1), backrow(2), backrow(3));
         assert_eq!(
             ids(&cleaved_neighbours(s.state(), cleaver, &yuma)),
-            vec![orca.id.as_str()],
+            vec![stratos.id.as_str()],
             "beside a Unit standing in the backrow, only a Unit standing there (R1081000)"
         );
         assert_eq!(
             ids(&cleaved_neighbours_with(s.state(), cleaver, &yuma, false)),
-            vec![orca.id.as_str(), trap.id.as_str()],
+            vec![stratos.id.as_str(), trap.id.as_str()],
             "the one-lane read, kept with the flag off"
         );
     }

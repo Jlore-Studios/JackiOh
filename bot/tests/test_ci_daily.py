@@ -295,6 +295,13 @@ class Budget(unittest.TestCase):
             self.assertIsInstance(took, int)
             self.assertGreaterEqual(took, 60, name)
 
+    def test_ci_runs_this_suite_when_a_source_with_a_daily_test_changes(self):
+        # #6676 dropped three daily marks with `bot selftest` skipped, and the times above went stale
+        # on main (#6725).
+        ci = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertIn("                crates/*.rs)\n", ci)
+        self.assertIn("""| grep -qF '""" + daily.MARK + """'; then bot=true; fi ;;\n""", ci)
+
     def test_the_script_names_what_it_leaves_and_runs_none_of_it(self):
         listing = "shadow_ban::slow: test\n"
         metadata = {"packages": [{"name": "jackioh-ai", "manifest_path": str(REPO_ROOT / "crates/ai/Cargo.toml"),

@@ -43,8 +43,8 @@ function rankOf(card: CardDef): FvhRank {
 
 describe("R5264000 the Felinors vs Humans set's placeholder art", () => {
   it("R5264000 the tables are the set's every entry, tokens and reprints included, each drawn from a recipe of its own", () => {
-    expect(SET.length).toBe(232);
-    expect(SET.filter((card) => card.token)).toHaveLength(35);
+    expect(SET.length).toBe(233);
+    expect(SET.filter((card) => card.token)).toHaveLength(36);
     expect(SET.filter((card) => card.tags.includes("Plagiarized"))).toHaveLength(82);
     const tabled = [...FELINORS_VS_HUMANS_SCENE_CARDS.map(([id]) => id), ...FELINORS_VS_HUMANS_PLAGIARIZED.map(([id]) => id)];
     expect(tabled.sort()).toEqual(SET.map((card) => card.id).sort());

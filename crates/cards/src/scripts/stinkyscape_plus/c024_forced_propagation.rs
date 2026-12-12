@@ -315,13 +315,14 @@ mod tests {
         }
     }
 
+    /// 25 since issue #6510 (40 before).
     #[test]
-    fn r3557001_embiggened_it_shuffles_forty() {
+    fn r3557001_embiggened_it_shuffles_twenty_five() {
         crate::register_all();
         let mut s = board(false);
         let body = s.unit_at(P1, 1).id;
         s.play(ID, pick_embiggened(&body));
-        assert_eq!(copies(&s, BODY).len(), 40);
+        assert_eq!(copies(&s, BODY).len(), 25);
     }
 
     #[test]

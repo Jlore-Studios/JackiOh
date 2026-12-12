@@ -55,6 +55,9 @@ pub(crate) fn beam_offered(s: &Scenario, id: &str) -> Vec<Value> {
         .collect()
 }
 
+/// The middle Menace's Armor on every Beam's Cleave wall.
+const WALL_ARMOR: i32 = 3;
+
 /// Three Menaces and a Vanilla, the middle one Armored: every Beam's Cleave wall.
 pub(crate) fn beam_wall(id: &str, seed: &str, radiant: bool) -> (Scenario, [String; 4]) {
     let mut s = beam_on(
@@ -67,23 +70,37 @@ pub(crate) fn beam_wall(id: &str, seed: &str, radiant: bool) -> (Scenario, [Stri
     let lanes = [1, 2, 3, 4].map(|lane| s.unit_at(PlayerId::P2, lane).id);
     s.card_mut(lanes[1].as_str())
         .granted_keywords
-        .push(Keyword::Armor { n: 3 });
+        .push(Keyword::Armor { n: WALL_ARMOR });
     (s, lanes)
 }
 
-/// R1862000: the chosen Unit's hit, then each neighbour's, read before the first; the Armored
-/// Menace's hit is whole (Pierce is `ignoreArmor`, R346).
+/// R1862000: the chosen Unit's hit, then each neighbour's, read before the first. R6510009: with no Pierce
+/// the Armored Menace's Armor takes `WALL_ARMOR` of its hit, and a hit it takes whole is no Damage (R63).
 pub(crate) fn beam_cleaves(id: &str, seed: &str, radiant: bool, amount: i32) {
     let (mut s, lanes) = beam_wall(id, seed, radiant);
     s.activate(id, beam_at(&lanes[1]));
-    let expected: Vec<(String, i32)> = [&lanes[1], &lanes[0], &lanes[2]]
-        .iter()
-        .map(|id| ((*id).clone(), amount))
-        .collect();
-    // The Armored Menace's hit is whole: Armor would have taken 3 of it.
+    let through = amount - WALL_ARMOR;
+    let mut expected: Vec<(String, i32)> = Vec::new();
+    if through > 0 {
+        expected.push((lanes[1].clone(), through));
+    }
+    expected.extend([&lanes[0], &lanes[2]].map(|id| (id.clone(), amount)));
     assert_eq!(hits(s.last_events()), expected, "radiant {radiant}");
     s.expect_stats(lanes[3].as_str(), json!({ "health": 4 }));
     s.expect_health(PlayerId::P2, HERO_HEALTH);
+}
+
+/// R767000, R6510009: the script kept before #6510 pierced: the Armored Menace's hit is whole (R346).
+pub(crate) fn beam_kept_pierces(id: &str, seed: &str, radiant: bool, amount: i32, kept: fn() -> CardScripts) {
+    under_kept(id, kept(), || {
+        let (mut s, lanes) = beam_wall(id, seed, radiant);
+        s.activate(id, beam_at(&lanes[1]));
+        let expected: Vec<(String, i32)> = [&lanes[1], &lanes[0], &lanes[2]]
+            .iter()
+            .map(|id| ((*id).clone(), amount))
+            .collect();
+        assert_eq!(hits(s.last_events()), expected, "radiant {radiant}");
+    });
 }
 
 /// "an enemy Unit": the hero is never offered, and aiming at it is refused, leaving it untouched.

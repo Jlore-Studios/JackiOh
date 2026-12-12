@@ -1,6 +1,6 @@
 //! C #33 Joro (SPEC §8.6 row 33, §6.2 Replacement, §6.3 Redirect; R64, R97, R121,
-//! R177, R275, R347, R394, R450, R651).
-//! One replacement declared as data (B5 E5, `Script.replacements`) at "a friendly unit is targeted":
+//! R177, R275, R347, R394, R450, R651, R1081000).
+//! One replacement declared as data (`Script.replacements`) at "a friendly unit is targeted":
 //! from its controller's hand only (`where: "hand"`, a Yu-Gi-Oh hand trap, R394), for an enemy Spell's
 //! declared target (§10.5 step 1) or prompt answer (`by: "spell"`, R651), the engine summons it into
 //! the leftmost open unit zone (R64; made GIGA, the leftmost anchor whose four zones are free,

@@ -19,6 +19,10 @@
 //!    comments, by a source file under `crates/*/src`, a `build.rs`, `tests/export_config.rs` or
 //!    another constant;
 //!  - README (#1720): `crates/tools/README.md`'s command table is the built `jackioh`'s clap surface;
+//!  - README wasm bindings (#6728): `crates/wasm/README.md`'s binding table is `src/lib.rs`'s
+//!    `#[wasm_bindgen]` exports;
+//!  - Wasm bindgen pin (#6750): `scripts/build-wasm.sh`'s `WASM_BINDGEN_VERSION` is the workspace
+//!    `Cargo.toml`'s `wasm-bindgen` pin;
 //!  - README e2e specs (#4287): any end-to-end spec numbers cited in crates/tools/README.md's command
 //!    table exist and exercise that command;
 //!  - Helpers (#1777, #1826): each family of shared test helpers is defined once, in its home, and no
@@ -54,9 +58,10 @@
 //!    that its random picks repeat while its code calls a draw R3563000 makes unique;
 //!  - Core comments (#5880): a Core script cites the §8 note holding the card it names, and no card script
 //!    names a token's only maker (§7's row lists them).
-//!  - Row citations (#6149, #6589, #6651): every script of a set in `ROW_AUDITED_SETS` pairs with one row of
-//!    its note (the longest prefix, so sub-row 19.1 is `c019_1_`), cites in its header each ruling the
-//!    row's Engine cell links, and names no test for its build issue's item (`fn b5_…`).
+//!  - Row citations (#6149, #6589, #6651, #6716): every script of a set in `ROW_AUDITED_SETS` pairs with one
+//!    row of its notes (the longest prefix, so sub-row 19.1 is `c019_1_`), cites in its header each ruling the
+//!    row's Engine cell links, and names no test for its build issue's item (`fn b5_…`); an unpaired `t_`
+//!    script passes when its first line names `SPEC §7` and a token's index from `catalog.json` (§7's keys).
 //!  - Shell (#6298): the shell scripts pass `shellcheck --severity=warning`, and the fuzz slice
 //!    refuses an empty Duos seed count.
 //!  - Ranges (#6524): no tracked file but `BUILD.md` and `spec/history/` names a stale invariant
@@ -325,7 +330,8 @@ const STRUCTURAL_READERS: &[&str] = &[
     "crates/cards/tests/cross/catalog.rs",
     // SPEC §8's card tables, each row's Stats cell and its Radiant `A/B` (#3804).
     "crates/cards/tests/cross/radiant_stats.rs",
-    // Names the patterns it looks for, and reads `crates/tools/README.md`'s command table (#1720),
+    // Names the patterns it looks for, and reads `crates/tools/README.md`'s command table (#1720)
+    // and `crates/wasm/README.md`'s binding table with `crates/wasm/src/lib.rs`'s exports (#6728),
     // the tables of `spec/15-dungeon-run.md` and `spec/16-infinite-assault.md` (B33), the first ten
     // lines of each set brief under `docs/` for the two phrases a shipped set's banner may not hold
     // (#6054), and the `[[R…]]` links in the last cell of each row of the notes `ROW_AUDITED_SETS`
@@ -542,17 +548,67 @@ fn r3563000_the_scan_finds_a_stale_header_and_passes_a_true_one() {
     ));
 }
 
-/// The script folders the row scan holds to their §8 note (#6149); a set joins once its pass lands.
-const ROW_AUDITED_SETS: &[(&str, &str)] = &[
+/// The script folders the row scan holds to their §8 notes (#6149); a set joins once its pass lands.
+const ROW_AUDITED_SETS: &[(&str, &[&str])] = &[
     (
         "stinkyscape_plus_plus",
-        "spec/08-catalog/8.15-stinkyscape-plus-plus.md",
+        &["spec/08-catalog/8.15-stinkyscape-plus-plus.md"],
     ),
-    ("felinors_vs_humans", "spec/08-catalog/8.14-felinors-vs-humans.md"),
-    ("training_grounds", "spec/08-catalog/8.11-training-grounds.md"),
-    ("meditative_plus", "spec/08-catalog/8.9-meditative-plus.md"),
-    ("infinite_assault", "spec/08-catalog/8.13-infinite-assault.md"),
+    (
+        "felinors_vs_humans",
+        &["spec/08-catalog/8.14-felinors-vs-humans.md"],
+    ),
+    ("training_grounds", &["spec/08-catalog/8.11-training-grounds.md"]),
+    ("meditative_plus", &["spec/08-catalog/8.9-meditative-plus.md"]),
+    ("infinite_assault", &["spec/08-catalog/8.13-infinite-assault.md"]),
+    ("classic", &["spec/08-catalog/8.6-classic.md"]),
+    (
+        "core",
+        &[
+            "spec/08-catalog/8.1-core-1-20.md",
+            "spec/08-catalog/8.2-core-21-50.md",
+            "spec/08-catalog/8.3-core-51-80.md",
+            "spec/08-catalog/8.4-core-81-95.md",
+            "spec/08-catalog/8.5-core-96-100.md",
+        ],
+    ),
 ];
+
+/// Every token's index in `catalog.json`, §7's keys: R1177001 pairs each with a §7 row. A test reading
+/// §7 itself would need a `ci-scope.sh` map change that `bot selftest` pins against.
+fn token_keys(catalog: &str) -> Vec<String> {
+    let cards: Value = serde_json::from_str(catalog).expect("catalog.json");
+    let mut keys: Vec<String> = cards
+        .as_object()
+        .expect("catalog.json maps ids to cards")
+        .values()
+        .filter(|card| card["token"] == Value::Bool(true))
+        .filter_map(|card| card["index"].as_str())
+        .filter(|index| index.starts_with("T-"))
+        .map(str::to_string)
+        .collect();
+    keys.sort();
+    keys
+}
+
+/// Whether a header's first line names `SPEC §7` and one of `keys` whole (`T-AI-1` is not in `T-AI-10`).
+fn names_a_token_row(header: &str, keys: &[String]) -> bool {
+    let first = header
+        .lines()
+        .next()
+        .filter(|line| line.starts_with("//!"))
+        .unwrap_or_default();
+    let names_section_7 = first
+        .match_indices("SPEC §7")
+        .any(|(at, found)| !first[at + found.len()..].starts_with(|next: char| next.is_ascii_digit()));
+    let whole = |key: &String| {
+        first.match_indices(key.as_str()).any(|(at, _)| {
+            let joins = |next: Option<char>| next.is_some_and(|c| c.is_alphanumeric() || c == '-');
+            !joins(first[..at].chars().next_back()) && !joins(first[at + key.len()..].chars().next())
+        })
+    };
+    names_section_7 && keys.iter().any(whole)
+}
 
 /// A §8 note's card rows: the script file prefix each names (`c001_`, sub-row 19.1's `c019_1_`,
 /// `t_water.`) and the R-ids its last cell, the Engine cell, links (`[[R64]]`).
@@ -590,8 +646,9 @@ fn cites(header: &str, id: &str) -> bool {
 }
 
 /// What a row-audited set's scripts lack against `note` (the `//!` bullet's list). A script pairs
-/// with the row of the longest prefix it starts with, so `c019_1_wall.rs` is row 19.1's, not 19's.
-fn row_audit_gaps(note: &str, scripts: &[(String, String)]) -> Vec<String> {
+/// with the row of the longest prefix it starts with, so `c019_1_wall.rs` is row 19.1's, not 19's;
+/// an unpaired `t_` script falls back to §7 through `token_keys`.
+fn row_audit_gaps(note: &str, token_keys: &[String], scripts: &[(String, String)]) -> Vec<String> {
     let rows = row_rulings(note);
     let row_of = |name: &str| {
         rows.iter()
@@ -622,7 +679,8 @@ fn row_audit_gaps(note: &str, scripts: &[(String, String)]) -> Vec<String> {
         }
     }
     for (name, text) in scripts {
-        if row_of(name).is_none() {
+        let token_row = name.starts_with("t_") && names_a_token_row(text, token_keys);
+        if row_of(name).is_none() && !token_row {
             gaps.push(format!("{name}: no row"));
         }
         for (index, line) in text.lines().enumerate() {
@@ -643,8 +701,13 @@ fn row_audit_gaps(note: &str, scripts: &[(String, String)]) -> Vec<String> {
 #[test]
 fn row_audited_scripts_cite_their_rows_rulings_and_name_no_test_for_a_build_item() {
     let root = repo();
-    for (set, note) in ROW_AUDITED_SETS {
-        let note_text = fs::read_to_string(root.join(note)).unwrap_or_else(|error| panic!("{note}: {error}"));
+    let keys = token_keys(&fs::read_to_string(root.join("crates/cards/catalog.json")).expect("catalog.json"));
+    for (set, notes) in ROW_AUDITED_SETS {
+        let note_text = notes
+            .iter()
+            .map(|note| fs::read_to_string(root.join(note)).unwrap_or_else(|error| panic!("{note}: {error}")))
+            .collect::<Vec<_>>()
+            .join("\n");
         let dir = root.join("crates/cards/src/scripts").join(set);
         let mut scripts: Vec<(String, String)> = fs::read_dir(&dir)
             .unwrap_or_else(|error| panic!("{}: {error}", dir.display()))
@@ -658,10 +721,11 @@ fn row_audited_scripts_cite_their_rows_rulings_and_name_no_test_for_a_build_item
             .collect();
         scripts.sort();
         assert!(!scripts.is_empty(), "no scripts in {set}");
-        let gaps = row_audit_gaps(&note_text, &scripts);
+        let gaps = row_audit_gaps(&note_text, &keys, &scripts);
         assert!(
             gaps.is_empty(),
-            "#6149: {set}'s scripts against {note}'s rows:\n{}",
+            "#6149: {set}'s scripts against the rows of {}:\n{}",
+            notes.join(", "),
             gaps.join("\n")
         );
     }
@@ -679,20 +743,21 @@ fn the_row_scan_finds_a_missing_ruling_a_build_item_name_and_an_unpaired_row() {
             (water_name.to_string(), water.clone()),
         ]
     };
-    assert!(row_audit_gaps(note, &scripts(&c001, "t_water.rs")).is_empty());
+    assert!(row_audit_gaps(note, &[], &scripts(&c001, "t_water.rs")).is_empty());
     assert_eq!(
-        row_audit_gaps(note, &scripts(&c001.replace("R64)", "R640)"), "t_water.rs")),
+        row_audit_gaps(note, &[], &scripts(&c001.replace("R64)", "R640)"), "t_water.rs")),
         vec!["c001_a.rs: its header cites no R64".to_string()]
     );
     assert_eq!(
         row_audit_gaps(
             note,
+            &[],
             &scripts(&format!("{c001}\n    fn b5_lands() {{}}\n"), "t_water.rs")
         ),
         vec!["c001_a.rs:5: a test named for a build item".to_string()]
     );
     assert_eq!(
-        row_audit_gaps(note, &scripts(&c001, "t_ice.rs")),
+        row_audit_gaps(note, &[], &scripts(&c001, "t_ice.rs")),
         vec![
             "row t_water.: no script".to_string(),
             "t_ice.rs: no row".to_string()
@@ -713,16 +778,79 @@ fn the_row_scan_pairs_a_sub_row_by_its_longest_prefix() {
         ]
         .map(|(name, text)| (name.to_string(), text.to_string()))
     };
-    assert!(row_audit_gaps(full, &scripts("//! #19 (R384, R64).")).is_empty());
+    assert!(row_audit_gaps(full, &[], &scripts("//! #19 (R384, R64).")).is_empty());
     assert_eq!(
-        row_audit_gaps(full, &scripts("//! #19 (R384).")),
+        row_audit_gaps(full, &[], &scripts("//! #19 (R384).")),
         vec!["c019_trowel.rs: its header cites no R64".to_string()]
     );
     let no_sub_row = full.replace("| 19.1 | W | [[R385]] |\n", "");
     assert_eq!(
-        row_audit_gaps(&no_sub_row, &scripts("//! #19 (R384, R64).")),
+        row_audit_gaps(&no_sub_row, &[], &scripts("//! #19 (R384, R64).")),
         vec!["row c019_: 2 scripts".to_string()]
     );
+}
+
+#[test]
+fn the_row_scan_pairs_an_unpaired_token_with_its_section_7_key() {
+    let note = "| 1 | A | [[R384]] |\n| T-water | W | [[R692]] |\n";
+    let keys = |list: &[&str]| list.iter().map(|key| key.to_string()).collect::<Vec<_>>();
+    let gaps = |keys: &[String], name: &str, header: &str| {
+        let scripts = [
+            ("c001_a.rs", "//! #1 A (R384)."),
+            ("t_water.rs", "//! T-water W (SPEC §7, R692)."),
+            (name, header),
+        ]
+        .map(|(name, text)| (name.to_string(), format!("{text}\nfn f() {{}}\n")));
+        row_audit_gaps(note, keys, &scripts)
+    };
+    let rush = "//! T-rush Rush Token (SPEC §7, R275).";
+    let no_row = vec!["t_rush.rs: no row".to_string()];
+    assert!(gaps(&keys(&["T-rush"]), "t_rush.rs", rush).is_empty());
+    assert_eq!(gaps(&keys(&["T-sheep"]), "t_rush.rs", rush), no_row);
+    assert_eq!(
+        gaps(&keys(&["T-rush"]), "t_rush.rs", "//! T-rush Rush (SPEC §8.1)."),
+        no_row
+    );
+    assert_eq!(
+        gaps(&keys(&["T-rush"]), "t_rush.rs", "//! T-rush Rush (SPEC §70)."),
+        no_row
+    );
+    assert_eq!(
+        gaps(
+            &keys(&["T-rush"]),
+            "t_rush.rs",
+            "//! Rush (SPEC §7).\n//! T-rush."
+        ),
+        no_row
+    );
+    assert_eq!(
+        gaps(&keys(&["T-AI-1"]), "t_rush.rs", "//! T-AI-10 (SPEC §7)."),
+        no_row
+    );
+    assert_eq!(
+        gaps(&keys(&["T-rush"]), "c002_x.rs", rush),
+        vec!["c002_x.rs: no row".to_string()]
+    );
+    let paired = [
+        ("c001_a.rs", "//! #1 A (R384)."),
+        ("t_water.rs", "//! T-water W (SPEC §7)."),
+    ]
+    .map(|(name, text)| (name.to_string(), text.to_string()));
+    assert_eq!(
+        row_audit_gaps(note, &keys(&["T-water"]), &paired),
+        vec!["t_water.rs: its header cites no R692".to_string()]
+    );
+}
+
+#[test]
+fn the_token_key_reader_takes_only_tokens() {
+    let catalog = r#"{
+        "core-t-rush": { "index": "T-rush", "token": true },
+        "stinkyscape-t-dormant-starship": { "index": "T-dormant-starship", "token": false },
+        "core-051-1": { "index": "51.1", "token": true },
+        "core-001": { "index": "1" }
+    }"#;
+    assert_eq!(token_keys(catalog), vec!["T-rush".to_string()]);
 }
 
 #[test]
@@ -4200,6 +4328,264 @@ fn readme_the_drift_check_finds_each_disagreement() {
     );
 }
 
+/// The binding names of `crates/wasm/README.md`'s binding table (#6728): each backticked span of
+/// the first cell, read as the identifier before `(` (`` `create_game(args)` `` is `create_game`,
+/// a bare `` `find_instance` `` is itself). Only the first cell is read, so the `Answers` cells'
+/// backticked JSON never becomes an expected binding.
+fn wasm_table_bindings(readme: &str) -> Vec<String> {
+    readme
+        .lines()
+        .skip_while(|line| !line.starts_with("| Binding |"))
+        .skip(2)
+        .take_while(|line| line.starts_with('|'))
+        .flat_map(|row| {
+            split_table_row(row)
+                .into_iter()
+                .next()
+                .unwrap_or("")
+                .split('`')
+                .skip(1)
+                .step_by(2)
+                .map(|span| span.split('(').next().unwrap_or("").trim().to_string())
+                .filter(|name| !name.is_empty())
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+/// Every `pub fn` whose item carries `#[wasm_bindgen]` in `crates/wasm/src/lib.rs` (#6728). The
+/// attribute arms the next `pub fn` line, which names the binding even when its signature spans
+/// lines (`ai_decide`, `choose_action`). The unannotated `fn js` helper never arms it, so it is
+/// never listed.
+fn wasm_exported_bindings(source: &str) -> Vec<String> {
+    let mut names = Vec::new();
+    let mut armed = false;
+    for line in source.lines() {
+        let trimmed = line.trim();
+        if trimmed == "#[wasm_bindgen]" || trimmed.starts_with("#[wasm_bindgen(") {
+            armed = true;
+        } else if armed && let Some(rest) = trimmed.strip_prefix("pub fn ") {
+            let name: String = rest
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                .collect();
+            if !name.is_empty() {
+                names.push(name);
+            }
+            armed = false;
+        } else if !(trimmed.starts_with("///")
+            || trimmed.starts_with("//!")
+            || trimmed.starts_with("//")
+            || trimmed.is_empty()
+            || trimmed.starts_with("#["))
+        {
+            armed = false;
+        }
+    }
+    names
+}
+
+/// Where the wasm README's binding table and `src/lib.rs`'s `#[wasm_bindgen]` exports disagree
+/// (#6728): every export in a row, every row naming an export.
+fn wasm_binding_drift(table: &[String], exports: &[String]) -> Vec<String> {
+    let mut problems = Vec::new();
+    for export in exports {
+        if !table.iter().any(|name| name == export) {
+            problems.push(format!("`{export}` is in no row of the table"));
+        }
+    }
+    for name in table {
+        if !exports.iter().any(|export| export == name) {
+            problems.push(format!(
+                "`{name}` is in no `#[wasm_bindgen]` export of `src/lib.rs`"
+            ));
+        }
+    }
+    problems
+}
+
+#[test]
+fn wasm_the_readme_binding_table_is_the_wasm_exports() {
+    let readme = fs::read_to_string(repo().join("crates/wasm/README.md")).expect("the wasm README");
+    let table = wasm_table_bindings(&readme);
+    assert!(
+        table.len() > 60,
+        "only {} bindings read off crates/wasm/README.md's binding table; its shape changed: {table:?}",
+        table.len()
+    );
+    let source = fs::read_to_string(repo().join("crates/wasm/src/lib.rs")).expect("lib.rs reads");
+    let exports = wasm_exported_bindings(&source);
+    assert!(
+        exports.len() > 60,
+        "only {} `#[wasm_bindgen]` exports read off crates/wasm/src/lib.rs; its shape changed: {exports:?}",
+        exports.len()
+    );
+    let problems = wasm_binding_drift(&table, &exports);
+    assert!(
+        problems.is_empty(),
+        "crates/wasm/README.md's binding table and `src/lib.rs`'s `#[wasm_bindgen]` exports disagree (#6728): fix the row, or the binding: {problems:#?}"
+    );
+}
+
+#[test]
+fn wasm_the_binding_drift_check_finds_each_disagreement() {
+    let readme = "\
+| Binding | Answers |
+| --- | --- |
+| `create_game(args)`, `begin_game(state)` | a `GameState`, then `{ state, events, error? }` |
+| `last_board_for`, `seat_played_by`, `find_instance` | as the engine's |
+";
+    assert_eq!(
+        wasm_table_bindings(readme),
+        [
+            "create_game",
+            "begin_game",
+            "last_board_for",
+            "seat_played_by",
+            "find_instance"
+        ]
+    );
+    // The Answers cells' backticked JSON never becomes a binding, and neither does a backtick in
+    // prose outside the table.
+    let prose = "Nothing here.\n\n`reduce(state, action)` is named in prose.\n";
+    assert!(wasm_table_bindings(prose).is_empty());
+
+    let source = "\
+fn js<T>(answer: Result<T, String>) -> Result<T, JsError> {
+    unimplemented!()
+}
+
+/// Once, before any other binding.
+#[wasm_bindgen]
+pub fn init() {
+}
+
+/// The AI's move, answered with its best so far.
+#[wasm_bindgen]
+pub fn ai_decide(
+    state_json: &str,
+    seat: &str,
+) -> Result<String, JsError> {
+    unimplemented!()
+}
+";
+    assert_eq!(wasm_exported_bindings(source), ["init", "ai_decide"]);
+
+    let table = ["create_game".to_string(), "stale_row".to_string()];
+    let exports = ["create_game".to_string(), "new_binding".to_string()];
+    assert_eq!(
+        wasm_binding_drift(&table, &exports),
+        [
+            "`new_binding` is in no row of the table",
+            "`stale_row` is in no `#[wasm_bindgen]` export of `src/lib.rs`",
+        ]
+    );
+    assert!(wasm_binding_drift(&table[..1], &exports[..1]).is_empty());
+}
+
+const BINDGEN_SCRIPT: &str = "scripts/build-wasm.sh";
+const WORKSPACE_MANIFEST: &str = "Cargo.toml";
+
+/// Where `scripts/build-wasm.sh`'s `WASM_BINDGEN_VERSION` and the workspace `Cargo.toml`'s
+/// `wasm-bindgen` pin disagree (#6750): the script's header says the downloaded CLI must be the
+/// very version of the crate, so the two literals move together. The manifest's `=` pin
+/// (`"=0.2.129"`) is stripped before comparing against the script's bare version.
+fn wasm_bindgen_version_drift(script: &str, manifest: &str) -> Vec<String> {
+    let Some(script_version) = script.lines().find_map(|line| {
+        line.strip_prefix("WASM_BINDGEN_VERSION=\"")
+            .and_then(|rest| rest.strip_suffix('"'))
+    }) else {
+        return vec![format!(
+            "{BINDGEN_SCRIPT} has no `WASM_BINDGEN_VERSION=\"…\"` line for {WORKSPACE_MANIFEST}'s `wasm-bindgen` pin to be held against"
+        )];
+    };
+    let Some(manifest_version) = manifest.lines().find_map(|line| {
+        let rest = line.trim().strip_prefix("wasm-bindgen")?.trim_start();
+        let rest = rest.strip_prefix('=')?.trim_start();
+        rest.split('"')
+            .nth(1)
+            .map(|pinned| pinned.trim_start_matches('='))
+    }) else {
+        return vec![format!(
+            "{WORKSPACE_MANIFEST} has no `wasm-bindgen = …` pin for {BINDGEN_SCRIPT}'s `WASM_BINDGEN_VERSION` to be held against"
+        )];
+    };
+    if script_version == manifest_version {
+        Vec::new()
+    } else {
+        vec![format!(
+            "{BINDGEN_SCRIPT} pins wasm-bindgen {script_version} but {WORKSPACE_MANIFEST} pins {manifest_version}: bump the two together"
+        )]
+    }
+}
+
+#[test]
+fn wasm_the_bindgen_version_is_the_workspace_pin() {
+    let script = fs::read_to_string(repo().join(BINDGEN_SCRIPT)).expect("the build script reads");
+    let manifest = fs::read_to_string(repo().join(WORKSPACE_MANIFEST)).expect("the workspace manifest reads");
+    let problems = wasm_bindgen_version_drift(&script, &manifest);
+    assert!(
+        problems.is_empty(),
+        "{BINDGEN_SCRIPT}'s `WASM_BINDGEN_VERSION` and {WORKSPACE_MANIFEST}'s `wasm-bindgen` pin disagree (#6750): bump the two together: {problems:#?}"
+    );
+}
+
+#[test]
+fn wasm_a_drifted_bindgen_version_names_both_files() {
+    let script = fs::read_to_string(repo().join(BINDGEN_SCRIPT)).expect("the build script reads");
+    let manifest = fs::read_to_string(repo().join(WORKSPACE_MANIFEST)).expect("the workspace manifest reads");
+    assert!(wasm_bindgen_version_drift(&script, &manifest).is_empty());
+    let drifted = [
+        (
+            script.replacen(
+                "WASM_BINDGEN_VERSION=\"0.2.129\"",
+                "WASM_BINDGEN_VERSION=\"0.2.130\"",
+                1,
+            ),
+            manifest.clone(),
+            "the script's version bumped alone",
+        ),
+        (
+            script.clone(),
+            manifest.replacen(
+                "wasm-bindgen = { version = \"=0.2.129\" }",
+                "wasm-bindgen = { version = \"=0.2.130\" }",
+                1,
+            ),
+            "the manifest's pin bumped alone",
+        ),
+        (
+            script.replacen("WASM_BINDGEN_VERSION=\"", "WASM_BINDGEN_VERSION_PINNED=\"", 1),
+            manifest.clone(),
+            "the script's version line missing",
+        ),
+        (
+            script.clone(),
+            manifest.replacen(
+                "wasm-bindgen = { version = \"=0.2.129\" }",
+                "wasm-bindgen-old = { version = \"=0.2.129\" }",
+                1,
+            ),
+            "the manifest's pin line missing",
+        ),
+    ];
+    for (mutated_script, mutated_manifest, what) in &drifted {
+        assert_ne!(
+            (&script, &manifest),
+            (mutated_script, mutated_manifest),
+            "{what} no longer applies"
+        );
+        let problems = wasm_bindgen_version_drift(mutated_script, mutated_manifest);
+        assert!(!problems.is_empty(), "{what} reports no drift");
+        for problem in &problems {
+            assert!(
+                problem.contains(BINDGEN_SCRIPT) && problem.contains(WORKSPACE_MANIFEST),
+                "{what} names neither file: {problem}"
+            );
+        }
+    }
+}
+
 /// The 1-based lines of `text` where a `preview_sets(&[…])` names only sets `SHIPPED_SETS` lists (R1420).
 fn previews_of_shipped_sets_only(text: &str) -> Vec<usize> {
     const CALL: &str = "preview_sets(&[";
@@ -5911,8 +6297,18 @@ fn r5715000_the_scan_finds_a_logged_password_and_passes_a_clean_tree() {
 
 /// The bots' and the workflows' own.
 const SHELLCHECK_SKIPPED_DIRS: &[&str] = &["bot/", ".github/", ".harness/", ".squishy/"];
-/// `scripts/ci-scope.sh`'s skip list, which nothing in `crates/` may read (#6157).
-const SHELLCHECK_SKIPPED: &[&str] = &["scripts/mutants.sh", "scripts/mutants-runner.sh"];
+/// `scripts/mutants.sh`, on `scripts/ci-scope.sh`'s skip list, which nothing in `crates/` may
+/// read (#6157). `scripts/mutants-runner.sh` used to be skipped too, but it passes shellcheck
+/// now, so its exemption is gone and the gate below covers it again (#6701).
+const SHELLCHECK_SKIPPED: &[&str] = &["scripts/mutants.sh"];
+
+/// The `shellcheck --severity=warning` invocation both shellcheck tests share (#6701).
+fn shellcheck_command() -> Command {
+    let mut command = Command::new("shellcheck");
+    command.args(["--severity=warning", "--format=gcc"]);
+    command.current_dir(repo());
+    command
+}
 
 #[test]
 fn shell_scripts_pass_shellcheck() {
@@ -5936,10 +6332,8 @@ fn shell_scripts_pass_shellcheck() {
         scripts.iter().any(|path| path == "scripts/fuzz-slice.sh"),
         "git ls-files listed no scripts/fuzz-slice.sh: {scripts:?}"
     );
-    let out = Command::new("shellcheck")
-        .args(["--severity=warning", "--format=gcc"])
+    let out = shellcheck_command()
         .args(&scripts)
-        .current_dir(repo())
         .output()
         .unwrap_or_else(|err| panic!("shellcheck did not run ({err}): see crates/tools/README.md"));
     assert!(
@@ -5947,6 +6341,55 @@ fn shell_scripts_pass_shellcheck() {
         "shellcheck --severity=warning:\n{}{}",
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+/// A `SHELLCHECK_SKIPPED` entry shellcheck no longer flags is a stale exemption (#6701):
+/// remove it from the list so `shell_scripts_pass_shellcheck` covers the script again.
+#[test]
+fn shellcheck_skip_list_has_no_clean_script() {
+    for script in SHELLCHECK_SKIPPED {
+        assert!(
+            repo().join(script).is_file(),
+            "{script} is on SHELLCHECK_SKIPPED but is no file: fix or remove the entry"
+        );
+    }
+    let clean = clean_skipped_scripts(SHELLCHECK_SKIPPED, |script| {
+        let out = shellcheck_command()
+            .arg(script)
+            .output()
+            .unwrap_or_else(|err| panic!("shellcheck did not run ({err}): see crates/tools/README.md"));
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    });
+    assert!(
+        clean.is_empty(),
+        "these skipped scripts pass shellcheck now: remove them from SHELLCHECK_SKIPPED: {}",
+        clean.join(", ")
+    );
+}
+
+/// The `SHELLCHECK_SKIPPED` entries whose shellcheck output is empty, i.e. whose exemption
+/// went stale (#6701).
+fn clean_skipped_scripts(skipped: &[&str], findings: impl Fn(&str) -> String) -> Vec<String> {
+    skipped
+        .iter()
+        .filter(|script| findings(script).trim().is_empty())
+        .map(|script| script.to_string())
+        .collect()
+}
+
+#[test]
+fn a_clean_skipped_script_is_named_and_a_flagged_one_is_not() {
+    let flagged = |script: &str| {
+        if script == "scripts/clean.sh" {
+            String::new()
+        } else {
+            "scripts/dirty.sh:1:1: warning: something [SC2086]\n".to_string()
+        }
+    };
+    assert_eq!(
+        clean_skipped_scripts(&["scripts/clean.sh", "scripts/dirty.sh"], flagged),
+        ["scripts/clean.sh"]
     );
 }
 

@@ -1,5 +1,5 @@
 //! SPEC §8.14 FvH #151 Plagiarized: Logic Bomb (R2195003, R4577000, R5475000, R4590007, R78, R1181000,
-//! R4593005, R767000, R5235001).
+//! R4593005, R767000, R5235001, R6510000).
 //! A copy of IA #141 as of the set's founding (FV4), not a re-export; no change. M+ #4 Supply Drop's shape: its
 //! arrival arms a `delay` for the start of the controller's Nth turn (played or summoned, R5475000), watching the
 //! bomb itself, so killing it defuses it (R4590007, R78). It destroys the Units of whoever does not control the

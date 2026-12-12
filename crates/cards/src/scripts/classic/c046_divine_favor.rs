@@ -1,4 +1,4 @@
-//! C #46 Divine Favor (SPEC §8.6 row 46; R749).
+//! C #46 Divine Favor (SPEC §8.6 row 46; R749, R97, R682).
 //! Read as it resolves, this Spell already out of your hand (§10.5 step 4): the engine's `drawWhile`
 //! compares your hand with the opponent's (Radiant: twice) before each draw and draws while yours is
 //! smaller; a draw that adds no card (a fatigue hit, a burn at the hand cap, a card cast on draw, R58,
@@ -180,7 +180,7 @@ mod tests {
             }
 
             #[test]
-            fn b5_e3_a_draw_a_limit_stops_adds_no_card_and_ends_it() {
+            fn a_draw_a_limit_stops_adds_no_card_and_ends_it() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [FAVOR], "field": [MACHINE], "library": many(4, MENACE) },
                     "p2": { "hand": many(4, STOCKPILE) },

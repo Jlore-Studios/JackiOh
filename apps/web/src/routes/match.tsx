@@ -21,6 +21,7 @@ import ConfirmLeaveMatch from "../game/ConfirmLeaveMatch.tsx";
 import { connectionWords } from "../game/connectionWords.ts";
 import Game from "../game/Game.tsx";
 import { ModifierList } from "../game/ModifierList.tsx";
+import { FormatBadge } from "../game/FormatPicker.tsx";
 import { OnceRevealed, resultSaysOpponentLeft } from "../game/Result.tsx";
 import { getAudioEngine } from "../audio/index.ts";
 import { announceGamePaid } from "../economy/wallet.ts";
@@ -82,6 +83,10 @@ export const matchTestid = {
   playHere: "match-play-here",
   /** Both seats' visible ranks and whether this game moves them (R604, R612). */
   ranks: "match-ranks",
+  /** R6371000: the format the game's random decks were dealt in, a badge on the board's rail (none for All sets). */
+  format: "match-format",
+  /** R6371000: the same badge in the result panel. */
+  resultFormat: "match-result-format",
   /** R2388000: one seat's rank before → after in a ranked match's result panel (`data-seat`). */
   rankMove: "match-rank-move",
   /** R768000: in a finished match's result panel, its replay from step 0. */
@@ -531,6 +536,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
               connection={match.connection}
               ranked={ranks?.ranked ?? false}
               pushed={match.rematch}
+              format={match.format}
               opponentLeftInResult={view.result !== null && resultSaysOpponentLeft(view.result, view.viewer)}
             />
           ) : null}
@@ -548,6 +554,12 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
           <button type="button" data-testid="result-back" data-route={paths.play} onClick={() => navigate(paths.play)}>
             {t("Back to the lobby")}
           </button>
+          {/* R6371000: the format the game was dealt in, on the result as on the board's rail. */}
+          {view.result !== null && match.format !== "all" ? (
+            <p className="result-overlay__note">
+              <FormatBadge format={match.format} testid={matchTestid.resultFormat} />
+            </p>
+          ) : null}
           {/* R1483000: the server said the day's Jlore cap held this account's Jlore for the match back. */}
           {view.result !== null && match.jloreCapped ? (
             <p className="result-overlay__note" data-testid="result-daily-jlore">
@@ -607,6 +619,11 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
             Same series gate as the buttons: series games offer no rematch.
           */}
           {view.result !== null && series === null ? <RematchWatcher token={token} matchId={matchId} pushed={match.rematch} over={over} /> : null}
+          {match.format === "all" ? null : (
+            <p className="match-format">
+              <FormatBadge format={match.format} testid={matchTestid.format} />
+            </p>
+          )}
           {ranks !== null ? (
             <p className="match-ranks" data-testid={matchTestid.ranks}>
               <span className="match-ranks__full">

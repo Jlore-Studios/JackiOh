@@ -9,6 +9,8 @@
 
 import { useEffect, useId, useState, type ReactElement } from "react";
 
+import type { FormatPick } from "@jackioh/shared";
+
 import { t, useLocale } from "../i18n/i18n.ts";
 import { createDailyChallenge, createDailySeek } from "../net/daily.ts";
 import { attempt, messageOf } from "../net/errors.ts";
@@ -27,7 +29,7 @@ import "./daily.css";
 export type NewDailyKind = "friend" | "queue";
 
 /** A finished game's rematch: its opponent, its mode and its time per move. */
-export type DailyRematch = { opponent: PlayerRef; mode: DailyMode; perMoveDays: number };
+export type DailyRematch = { opponent: PlayerRef; mode: DailyMode; perMoveDays: number; format?: FormatPick };
 
 export function NewDailyDialog({
   onClose,
@@ -45,7 +47,7 @@ export function NewDailyDialog({
   useLocale();
   const idPrefix = useId();
   const [kind, setKind] = useState<NewDailyKind>(rematch === undefined ? initialKind : "friend");
-  const pick = useDailyPick(rematch?.mode, true, rematch?.perMoveDays ?? null);
+  const pick = useDailyPick(rematch?.mode, true, rematch?.perMoveDays ?? null, rematch?.format ?? null);
   const [friends, setFriends] = useState<readonly PlayerRef[] | null>(null);
   const [friendsError, setFriendsError] = useState<string | null>(null);
   const [friendId, setFriendId] = useState<string | null>(rematch?.opponent.profileId ?? null);
@@ -157,7 +159,7 @@ export function NewDailyDialog({
         testid={dailyTestid.dialog}
         className="daily-dialog"
       >
-        <DailyFields pick={pick} fixedMode withTime={false} disabled={sending} />
+        <DailyFields pick={pick} fixedMode fixedFormat withTime={false} disabled={sending} />
         {error === null ? null : (
           <p className="notice" data-testid={dailyTestid.dialogError} role="alert">
             {t(error)}

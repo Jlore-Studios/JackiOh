@@ -1,4 +1,4 @@
-//! #30 Archivist (SPEC §8.2, §8).
+//! #30 Archivist (SPEC §8.2, §8; R65, R24).
 //! The mode is declared in the play action's `modes`, never a pause (R81, R90). An empty library fizzles.
 //! The draw is §6.3's `drawFromLibrary`: a `drawn` event, R55's counter, the hand cap (R4), cast-on-draw
 //! (§2.4, R58).

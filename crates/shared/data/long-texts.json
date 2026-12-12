@@ -142,10 +142,10 @@
     },
     "core-078": {
       "base": {
-        "en": "Replenish {refresh} mana: get back up to {refresh} of the mana you spent this turn, never past your maximum. For the rest of this turn, your cards cost ({discount}) less.\nAt the end of this turn, exile every card left in your hand."
+        "en": "Tradable.\nReplenish {refresh} mana: get back up to {refresh} of the mana you spent this turn, never past your maximum. For the rest of this turn, your cards cost ({discount}) less.\nAt the end of this turn, exile every card left in your hand."
       },
       "radiant": {
-        "en": "Replenish {refresh} mana: get back up to {refresh} of the mana you spent this turn, never past your maximum. For the rest of this turn, your cards cost ({discount}) less and have \"Combo: Draw {comboDraw}\".\nAt the end of this turn, exile every card left in your hand."
+        "en": "Tradable.\nReplenish {refresh} mana: get back up to {refresh} of the mana you spent this turn, never past your maximum. For the rest of this turn, your cards cost ({discount}) less and have \"Combo: Draw {comboDraw}\".\nAt the end of this turn, exile every card left in your hand."
       }
     },
     "core-091": {
@@ -888,17 +888,17 @@
     },
     "stinkyscape-050": {
       "base": {
-        "en": "Starship Piece.\nActivate: Deal {damage} damage to an enemy Unit and to each Unit beside it (Cleave), ignoring their Armor (Pierce). After you use it, it can't be used on your next turn."
+        "en": "Starship Piece.\nActivate: Deal {damage} damage to an enemy Unit and to each Unit beside it (Cleave). After you use it, it can't be used on your next turn."
       }
     },
     "stinkyscape-054": {
       "base": {
-        "en": "Starship Piece.\nActivate: Deal {damage} damage to an enemy Unit and to each Unit beside it (Cleave), ignoring their Armor (Pierce). After you use it, it can't be used on your next turn."
+        "en": "Starship Piece.\nActivate: Deal {damage} damage to an enemy Unit and to each Unit beside it (Cleave). After you use it, it can't be used on your next turn."
       }
     },
     "stinkyscape-058": {
       "base": {
-        "en": "Starship Piece.\nActivate: Deal {damage} damage to an enemy Unit and to each Unit beside it (Cleave), ignoring their Armor (Pierce). After you use it, it can't be used on your next turn."
+        "en": "Starship Piece.\nActivate: Deal {damage} damage to an enemy Unit and to each Unit beside it (Cleave). After you use it, it can't be used on your next turn."
       }
     },
     "stinkyscape-062": {
@@ -1128,10 +1128,10 @@
     },
     "stinkyscapeplus-005": {
       "base": {
-        "en": "Cry: Random Fruits are drawn one by one, at least two, until their printed costs add up to (4) or more, and fused together into one card. Add it to your hand. It costs (2). With a full hand, it burns."
+        "en": "Cry: Random Fruits are drawn one by one, at least two, until their printed costs add up to (5) or more, and fused together into one card. Add it to your hand. It costs (2). With a full hand, it burns.\nOverload ({mana}): at the start of your next turn you get {mana} less mana."
       },
       "radiant": {
-        "en": "Cry: Random Radiant Fruits are drawn one by one, at least two, until their printed costs add up to (4) or more, and fused together into one card. Add it to your hand. It costs (2). With a full hand, it burns."
+        "en": "Cry: Random Radiant Fruits are drawn one by one, at least two, until their printed costs add up to (5) or more, and fused together into one card. Add it to your hand. It costs (2). With a full hand, it burns.\nOverload ({mana}): at the start of your next turn you get {mana} less mana."
       }
     },
     "stinkyscapeplus-006": {
@@ -1526,10 +1526,10 @@
     },
     "stinkyscapeplus-157": {
       "base": {
-        "en": "At the start of each of your turns, fuse a random Starship Piece into this.\nIt is Dormant until it launches.\nActivate 3, only while it holds at least one piece: exile the shipyard and launch, at no cost, a Starship holding every piece it fused in."
+        "en": "At the start of each of your turns, fuse a random Starship Piece into this.\nIt is Dormant until it launches.\nActivate, once a turn, only while it holds at least one piece: exile the shipyard and launch, at no cost, a Starship holding every piece it fused in. The launched Starship fuses in no more pieces."
       },
       "radiant": {
-        "en": "At the start of each of your turns, fuse a random Radiant Starship Piece into this.\nIt is Dormant until it launches.\nActivate 3, only while it holds at least one piece: exile the shipyard and launch, at no cost, a Starship holding every piece it fused in."
+        "en": "At the start of each of your turns, fuse a random Radiant Starship Piece into this.\nIt is Dormant until it launches.\nActivate, once a turn, only while it holds at least one piece: exile the shipyard and launch, at no cost, a Starship holding every piece it fused in. The launched Starship fuses in no more pieces."
       }
     },
     "stinkyscapeplus-161": {
@@ -1760,7 +1760,7 @@
     },
     "felinorsvshumans-144": {
       "base": {
-        "en": "Can't attack.\nWhen this arrives on the field, played or summoned, a countdown of {turns|turn|turns} starts, counted in the turns you start. When it runs out, at the start of your turn, before you draw, deal {damage} damage to the enemy hero. If this leaves the field first, the countdown stops."
+        "en": "When this arrives on the field, played or summoned, a countdown of {turns|turn|turns} starts, counted in the turns you start. When it runs out, at the start of your turn, before you draw, deal {damage} damage to the enemy hero. If this leaves the field first, the countdown stops."
       }
     },
     "felinorsvshumans-149": {
@@ -1770,7 +1770,7 @@
     },
     "felinorsvshumans-151": {
       "base": {
-        "en": "Can't attack.\nWhen this arrives on the field, played or summoned, a countdown of {turns|turn|turns} starts, counted in the turns you start. When it runs out, at the start of your turn, before you draw, destroy every enemy Unit. If this leaves the field first, the countdown stops."
+        "en": "When this arrives on the field, played or summoned, a countdown of {turns|turn|turns} starts, counted in the turns you start. When it runs out, at the start of your turn, before you draw, destroy every enemy Unit. If this leaves the field first, the countdown stops."
       }
     },
     "felinorsvshumans-153": {

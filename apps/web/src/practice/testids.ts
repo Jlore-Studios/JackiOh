@@ -14,6 +14,8 @@ export const practiceTestid = {
   deckPreview: "practice-deck-preview",
   /** R1373: beside the Random deck only, "More cards from the newest set", a checkbox. */
   leanNewest: "practice-lean-newest",
+  /** R6372000: beside the Random deck only, above "More cards from": the Format picker, a `<select>`. */
+  format: "practice-format",
   /** In the preview: one bar per cost, `data-cost` and `data-count`. */
   deckCurve: "practice-deck-curve",
   deckCard: (defId: string): string => `practice-deck-card-${defId}`,

@@ -9,7 +9,7 @@
 // Infinite Assault fight answers the attempt's `fightOver` the same way (R4582000).
 
 import { LEAN_NEWEST } from "@jackioh/shared";
-import type { ActionBody, CardDefs, DistributiveOmit, LeanPick, PlayerId, PortraitId } from "@jackioh/shared";
+import type { ActionBody, CardDefs, DistributiveOmit, FormatPick, LeanPick, PlayerId, PortraitId } from "@jackioh/shared";
 import type { ReplayStep } from "@jackioh/engine";
 import type { Difficulty } from "@jackioh/engine/config";
 import type { AssaultAction, AssaultFightSetup, RunAction, RunFightSetup } from "@jackioh/run";
@@ -43,6 +43,11 @@ export type PracticeStartConfig = {
   difficulty: Difficulty;
   humanSeat: PlayerId;
   deck: PracticeDeckChoice;
+  /**
+   * R6372000: the Format pick a Random deck is dealt in (both decks and the game's random pools); absent is
+   * All sets, as a game kept before it. Only a free game's Random deck carries one.
+   */
+  format?: FormatPick;
   /**
    * SPEC §9.10, R291: a tutorial lesson (`tutorial/lessons.ts`), whose decks and handicaps (R290, R1705005)
    * replace `deck` and `difficulty`'s; the seed and the seat are still this config's.

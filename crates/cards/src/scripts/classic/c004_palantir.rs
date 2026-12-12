@@ -1,8 +1,8 @@
-//! C #4 Palantir (SPEC §8.6 row 4).
-//! The Aura is a draw limit (§2.4, B5 E3) on the opponent every turn: a draw past it does not happen (no
+//! C #4 Palantir (SPEC §8.6 row 4; R457, R466, R97, R386, R2476000).
+//! The Aura is a draw limit (§2.4) on the opponent every turn: a draw past it does not happen (no
 //! move, no fatigue, no cast on draw), and the lowest of several holds. The steal answers their announce
-//! (§10.5 step 3a) as a Counter (§6.3, B5 E1, R448): canceled before it moves, it goes to your hand as
-//! yours (B5 E2, §3.2, R12; a full hand burns it, R317), then you cast it (R831001, R70: a play, answered
+//! (§10.5 step 3a) as a Counter (§6.3, R448): canceled before it moves, it goes to your hand as
+//! yours (§3.2, R12; a full hand burns it, R317), then you cast it (R831001, R70: a play, answered
 //! too), every choice random and each target aimed your way (R452, R656). It answers the (2) Cost Spells
 //! (R3139000) by their own cost out of play (R65: an X Spell is 0, R396), Books or not. The base face
 //! Tributes itself unasked, then counters; not a Trap, it answers after the traps the announce woke

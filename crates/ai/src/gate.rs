@@ -355,7 +355,10 @@ pub fn gate_shard_games(total: i32, index: i32, count: i32) -> Vec<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::{DUOS_GATE_GAMES_SMOKE, DUOS_GATE_GREEDY_WIN_FLOOR, DUOS_GATE_WIN_FLOOR};
+    use crate::config::{
+        AI_MULLIGAN, AI_MULLIGAN_TRIBUTE_ALLOWANCE, AI_REPLY, AI_SEARCH, AI_WRAP_UP_SHARE,
+        DUOS_GATE_GAMES_SMOKE, DUOS_GATE_GREEDY_WIN_FLOOR, DUOS_GATE_WIN_FLOOR,
+    };
 
     /// #6534: the quality gates' sizes and pass bars are SPEC's literals, so a retune or a
     /// refactor that moves a count without updating the spec fails here. SPEC §9.9 states the
@@ -380,5 +383,38 @@ mod tests {
         assert_eq!(DUOS_GATE_GAMES_SMOKE, 20);
         assert_eq!(DUOS_GATE_WIN_FLOOR, 0.8);
         assert_eq!(DUOS_GATE_GREEDY_WIN_FLOOR, 0.7);
+    }
+
+    /// SPEC §9.9 states the opponent's reply takes at most `AI_REPLY.max_steps` (12) steps, of
+    /// which the cards and Activates below take at most `AI_REPLY.play_steps` (6), and a turn
+    /// whose steps run out ends in up to `AI_REPLY.close_steps` (3) more steps, trying at most
+    /// `AI_REPLY.visible_activations` (4) face-up Activate uses. Hard-coded: reading the
+    /// constants would still pass a retune.
+    #[test]
+    fn ai_reply_steps_match_spec_9_9() {
+        assert_eq!(AI_REPLY.max_steps, 12);
+        assert_eq!(AI_REPLY.play_steps, 6);
+        assert_eq!(AI_REPLY.close_steps, 3);
+        assert_eq!(AI_REPLY.visible_activations, 4);
+    }
+
+    /// SPEC §9.9 states the wrap-up at `AI_WRAP_UP_SHARE` (60%) of the host's limit, the mulligan
+    /// returning cards costing more than 3 (a Tribute card costing the larger of its cost and X
+    /// plus one), and the fat-state floors of 150 nodes with 60 of them the lethal solver's.
+    /// Hard-coded: deriving a floor from the constant under test would still pass when lowered.
+    #[test]
+    fn ai_wrap_up_mulligan_and_fat_floors_match_spec_9_9() {
+        assert_eq!(AI_WRAP_UP_SHARE, 0.6);
+        assert_eq!(AI_MULLIGAN.keep_max_cost, 3);
+        assert_eq!(AI_MULLIGAN_TRIBUTE_ALLOWANCE, 1);
+        assert_eq!(AI_SEARCH.fat_min_nodes, 150);
+        assert_eq!(AI_SEARCH.fat_min_lethal, 60);
+    }
+
+    /// SPEC §9.9 states one decision at the browser's budget takes under 1.5 s on the
+    /// development machine, held by `AI_GATE.max_decision_ms`. Hard-coded like the gate counts.
+    #[test]
+    fn ai_gate_max_decision_ms_matches_spec_9_9() {
+        assert_eq!(AI_GATE.max_decision_ms, 1500.0);
     }
 }

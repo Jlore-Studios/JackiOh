@@ -429,6 +429,8 @@ describe("scripts/ci-scope.sh", () => {
     ["wrangler.jsonc", [false, false, true]],
     ["crates/server/.env.example", [false, false, true]],
     ["crates/server/tests/deploy/rehearse.sh", [false, false, true]],
+    // Every db job pulls postgres through it (#6611).
+    ["scripts/pull-image.sh", [true, true, true]],
   ];
   for (const [file, [sql, store, deploy]] of DB) {
     it(`runs each db suite only on what that suite tests: ${file}`, () => {

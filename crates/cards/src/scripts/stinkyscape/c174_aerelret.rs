@@ -141,8 +141,9 @@ mod tests {
             assert_eq!(summoned_defs(&s), order);
             assert_eq!(disruptors(&s), vec![false]);
             assert_eq!(paragons(&s), vec![false; PARAGONS]);
-            // R1875002: the attack goes on to its declared target, with the Disruptor's +2.
-            s.expect_health(P2, HERO_HEALTH - (4 + DISRUPTOR_ATTACK));
+            // R1875002: the attack goes on to its declared target; the base Disruptor arrives Dormant, its +2 off
+            // (R6510002).
+            s.expect_health(P2, HERO_HEALTH - 4);
         }
 
         /// R5710000: Aerelret asks p2 nothing on p1's turn, either face.

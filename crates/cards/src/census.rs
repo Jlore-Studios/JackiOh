@@ -253,7 +253,8 @@ pub const CENSUS: &[SetCensus] = &[
         ],
     },
     // R1420, R5235000, R5222000: the Felinors vs Humans set (docs/felinors-vs-humans-set.md FV1, §8.14):
-    // 197 cards (#116 to #197 the 82 Plagiarized reprints) and 35 tokens, after Stinkyscape+.
+    // 197 cards (#116 to #197 the 82 Plagiarized reprints) and 36 tokens, after Stinkyscape+; #82.1 Weakened
+    // Shrinking Felinor since #6510.
     SetCensus {
         set: "Felinors vs Humans",
         segment: "felinorsvshumans",
@@ -261,9 +262,9 @@ pub const CENSUS: &[SetCensus] = &[
         shared_cards: &[],
         card_defined_tokens: &[
             "16.1", "16.2", "19.1", "20.1", "49.1", "57.1", "57.2", "57.3", "57.4", "57.5", "57.6", "60.1",
-            "60.2", "72.1", "72.2", "72.3", "74.1", "78.1", "98.1", "98.2", "100.1", "100.2", "112.1",
-            "112.2", "112.3", "112.4", "112.5", "112.6", "112.7", "112.8", "112.9", "112.10", "112.11",
-            "112.12", "112.13",
+            "60.2", "72.1", "72.2", "72.3", "74.1", "78.1", "82.1", "98.1", "98.2", "100.1", "100.2",
+            "112.1", "112.2", "112.3", "112.4", "112.5", "112.6", "112.7", "112.8", "112.9", "112.10",
+            "112.11", "112.12", "112.13",
         ],
         shared_tokens: &[],
         rarities: &[
@@ -275,13 +276,13 @@ pub const CENSUS: &[SetCensus] = &[
         ],
     },
     // R1420, R5680000, R5677000: the Stinkyscape++ set (§8.15), held while wave 1 built it, shipped by #5677:
-    // 43 cards and two shared tokens, after Felinors vs Humans.
+    // 43 cards and two shared tokens, after Felinors vs Humans; #6.1 Tiny Spacemine since #6510 (R6510004).
     SetCensus {
         set: "Stinkyscape++",
         segment: "stinkyscapeplusplus",
         cards: 43,
         shared_cards: &[],
-        card_defined_tokens: &[],
+        card_defined_tokens: &["6.1"],
         shared_tokens: &["T-water", "T-heavy-water"],
         rarities: &[
             ("Common", 11),
@@ -334,13 +335,14 @@ pub fn tag_count(tag: Tag) -> usize {
         }
         // Not Core #62 nor Classic #32 (R1837000). Stinkyscape #87; Training Grounds #17, #22, #23, #33,
         // Legacy #44 and #51; Stinkyscape+ #4 and #4.1; Felinors vs Humans #44, #57.4, #57.5, #57.6, #62,
-        // #65, #69, #70, #71, #81, #83, #84, #88, #89, #94, #96, #97, #98, #98.1, #100.1 and #105.
+        // #65, #69, #70, #71, #81, #82.1 (since #6510), #83, #84, #88, #89, #94, #96, #97, #98, #98.1,
+        // #100.1 and #105.
         Tag::Felinor => {
             9 + shipped_count(SetName::Meditative, 11)
                 + shipped_count(SetName::Stinkyscape, 1)
                 + shipped_count(SetName::TrainingGrounds, 6)
                 + shipped_count(SetName::StinkyscapePlus, 2)
-                + shipped_count(SetName::FelinorsVsHumans, 21)
+                + shipped_count(SetName::FelinorsVsHumans, 22)
         }
         // Meditative+ #20, #20.1, #25; Stinkyscape #4.2, #25; Felinors vs Humans #3, #4, #39, #91, #92, #107.
         Tag::Ky => {

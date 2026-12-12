@@ -4,7 +4,7 @@
 // The wrappers take no token: `sessionRequest` reads the tab's session at each call (R194).
 
 import type { Difficulty } from "@jackioh/engine/config";
-import type { LeanPick } from "@jackioh/shared";
+import { formatField, type FormatPick, type LeanPick } from "@jackioh/shared";
 
 import type { ModeChoice, QueueMode } from "../net/api.ts";
 import { sessionRequest } from "../net/gate.ts";
@@ -12,9 +12,12 @@ import type { PlayerRef } from "../net/social.ts";
 
 /**
  * R3730003: what the host sets, everyone sees: a 1v1 lobby's mode or a co-op lobby's difficulty. A 2v2
- * (R3731000) has nothing to set.
+ * (R3731000) has nothing to set. R6371000: an All random 1v1 lobby's `cardFormat` is the host's Format pick
+ * (`format` is the lobby's kind), left out for All sets.
  */
-export type LobbySettings = { format: "duel"; mode: QueueMode } | { format: "coop"; difficulty: Difficulty } | { format: "2v2" };
+export type LobbySettings =
+  | { format: "duel"; mode: QueueMode; cardFormat?: FormatPick }
+  | { format: "coop"; difficulty: Difficulty } | { format: "2v2" };
 
 /** A seat's role: a 1v1 or co-op lobby's two, and a 2v2's four (R3731000), in the server's seat order. */
 export type LobbyRole = "host" | "guest" | "guest2" | "guest3";
@@ -59,7 +62,8 @@ export type LobbyView = {
 };
 
 /** R3730006: with no lobby under the code, the classic 1v1 room still open there. */
-export type RoomView = { kind: "room"; code: string; mode: QueueMode; host: PlayerRef };
+/** R6371000: with the host's Format pick, left out for All sets. */
+export type RoomView = { kind: "room"; code: string; mode: QueueMode; host: PlayerRef; format?: FormatPick };
 
 /** R3730006: or the unjoined co-op room. */
 export type CoopRoomView = { kind: "coopRoom"; code: string; difficulty: Difficulty; host: PlayerRef };
@@ -68,6 +72,12 @@ export type LobbyRead = LobbyView | RoomView | CoopRoomView;
 
 /** `GET /api/lobbies`: the caller's lobbies not started, newest first (R3730004). */
 export type MyLobby = { code: string; settings: LobbySettings; you: LobbyRole; expiresAt: number };
+
+/** R6371000: a lobby's `cardFormat`, left out for All sets as every request leaves its absent value out. */
+export function cardFormatField(pick: FormatPick): { cardFormat?: FormatPick } {
+  const { format } = formatField(pick);
+  return format === undefined ? {} : { cardFormat: format };
+}
 
 function lobbyPath(code: string, verb?: string): string {
   const base = `/api/lobbies/${encodeURIComponent(code)}`;
@@ -104,8 +114,11 @@ export async function removeFromLobby(code: string, profileId: string): Promise<
   await post<unknown>(lobbyPath(code, "remove"), { profileId });
 }
 
+/** What the host changes (R6371000): the mode with its card format, which only All random takes, or the co-op difficulty. */
+export type LobbySettingsChange = { mode: QueueMode; cardFormat?: FormatPick } | { difficulty: Difficulty };
+
 /** The host's: `{mode}` for a 1v1 lobby, `{difficulty}` for a co-op one (R3730003). */
-export async function setLobbySettings(code: string, change: { mode: QueueMode } | { difficulty: Difficulty }): Promise<void> {
+export async function setLobbySettings(code: string, change: LobbySettingsChange): Promise<void> {
   await post<unknown>(lobbyPath(code, "settings"), change);
 }
 

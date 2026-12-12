@@ -5,7 +5,7 @@
 // Access's token for `AWAKE_PATH`, which never reaches the server (access.ts). #6028: it answers `PIPELINE_PATH` itself,
 // with the same check, from GitHub and the data branch (pipeline.ts), and never calls `SITE`, so no container wakes.
 
-import { ACCESS_TOKEN_HEADER, accessVerified, fetchAccessCerts } from "./access.ts";
+import { ACCESS_TOKEN_HEADER, accessVerified, cachedAccessCerts } from "./access.ts";
 import { SECURITY_HEADERS } from "./headers.ts";
 import { pipelineAnswer } from "./pipeline.ts";
 import { AWAKE_PATH, PIPELINE_PATH, forwards, TRAFFIC_PATH } from "./routes.ts";
@@ -44,7 +44,9 @@ export function refused(configured: boolean): Response {
 /** #6022 and #6025: these routes never reach the server, so this Worker checks Access's token itself. */
 async function accessRefused(request: Request, env: Env): Promise<Response | null> {
   const token = request.headers.get(ACCESS_TOKEN_HEADER);
-  if (await accessVerified(token, env.ACCESS_AUD, Date.now(), fetchAccessCerts)) return null;
+  const now = Date.now();
+  if (await accessVerified(token, env.ACCESS_AUD, now, (refresh = false) => cachedAccessCerts(now, refresh)))
+    return null;
   return refused(env.ACCESS_AUD !== undefined && env.ACCESS_AUD !== "");
 }
 

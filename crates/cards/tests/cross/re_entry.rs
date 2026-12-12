@@ -655,7 +655,8 @@ mod r174_a_later_part_of_one_effect_list_meets_the_stay_the_play_chose_across_a_
 }
 
 const GARY: &str = "core-004";
-const GLOWY_JELLY_BEAN: &str = "core-026";
+/// TG #50 Legacy: Glowy Jelly Bean: makes a hand card Radiant and, unlike #26 since #6510, Buffs nothing.
+const GLOWY_JELLY_BEAN: &str = "traininggrounds-050";
 
 /// §8 #99 Craft a Card's result (R77): the definitions go into `subsystems.fuse` as ingredients that were
 /// never cards; the result is a fresh, non-Radiant hand card costing 0.
@@ -687,7 +688,7 @@ mod r174_r78_a_later_part_of_a_cry_acting_on_the_card_itself_once_an_earlier_par
             "p2": { "hand": [STOCKPILE] },
         }));
         let card = craft(&mut g, PlayerId::P1, &[SILAS, GARY]).id;
-        // #26 Glowy Jelly Bean makes the crafted card Radiant, so its Silas part is radiant #52's text.
+        // TG #50 Legacy: Glowy Jelly Bean makes the crafted card Radiant: its Silas part is radiant #52's text.
         g.play(GLOWY_JELLY_BEAN, json!({ "targets": pick::id(&card) }));
         assert!(g.card(card.as_str()).radiant);
 

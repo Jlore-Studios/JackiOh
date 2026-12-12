@@ -2,7 +2,7 @@
 // read, so no socket and no engine in the browser. Rule 7: turn, clock, legality and refusals are the
 // server's. Every route is `AuthLevel::Active`: each reads the tab's session, renewing once on a 401 (R194).
 
-import type { ActionBody, CombatForecast, GameOverReason, LeanPick, PlayerId, PlayerView, PortraitId } from "@jackioh/shared";
+import type { ActionBody, CombatForecast, FormatPick, GameOverReason, LeanPick, PlayerId, PlayerView, PortraitId } from "@jackioh/shared";
 
 import type { DailyHold } from "../wire/generated/DailyHold.ts";
 import { apiRequest } from "./api.ts";
@@ -70,6 +70,8 @@ export type DailyGame = {
   hasMove: boolean;
   perMoveDays: number;
   mode: DailyMode;
+  /** R6371000: the format the game was dealt in, left out for All sets. */
+  format?: FormatPick;
   catalogVersion: string;
   /** R3727005: the game plays on the card version it started on, an older one than today's. */
   olderCatalog: boolean;
@@ -96,7 +98,7 @@ export type DailySettings = {
   emailAvailable?: boolean;
 };
 
-export type DailyChoice = { mode: "bo1"; deckId: string; perMoveDays: number } | { mode: "random"; leanSet?: LeanPick; perMoveDays: number };
+export type DailyChoice = { mode: "bo1"; deckId: string; perMoveDays: number } | { mode: "random"; leanSet?: LeanPick; format?: FormatPick; perMoveDays: number };
 
 const part = encodeURIComponent;
 

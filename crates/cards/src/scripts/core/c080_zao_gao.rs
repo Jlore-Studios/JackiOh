@@ -1,4 +1,4 @@
-//! #80 Zao Gao (SPEC §8.3, §5.2, §7, §8; R11, R16, R21, R64, R215, R275, R276, R354).
+//! #80 Zao Gao (SPEC §8.3, §5.2, §7, §8; R11, R16, R21, R64, R215, R275, R276, R354, R1748003, R386, R767000).
 //! Random discard from hand (R354, R682); tokens into the leftmost open zones (R64, R11, R275). Distinct
 //! random combat keywords from R21's pool (§5.2, R276, §9.3; Radiant's 3rd, R215; R636, R346).
 

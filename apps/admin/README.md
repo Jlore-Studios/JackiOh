@@ -27,9 +27,9 @@ Each is enough on its own to keep a player out; the last is the one that decides
 server whether it is awake must not wake it; the site Worker's `Server` object answers it
 (`apps/edge/README.md`). The third lock cannot run on it, so this dashboard's Worker checks the first
 itself before it forwards that route (`worker/access.ts`): the `Cf-Access-Jwt-Assertion` token's RS256
-signature against the team's keys (`https://jackioh.cloudflareaccess.com/cdn-cgi/access/certs`, read on
-each check), its issuer, its audience (the Access application's AUD tag, the `ACCESS_AUD` secret) and its
-expiry. Anything else, an unset `ACCESS_AUD` included, is a 403 before any forward. The site's Worker
+signature against the team's keys (`https://jackioh.cloudflareaccess.com/cdn-cgi/access/certs`, held a
+few minutes: `ACCESS_CERTS_TTL_SECONDS`), its issuer, its audience (the Access application's AUD tag,
+the `ACCESS_AUD` secret) and its expiry. Anything else, an unset `ACCESS_AUD` included, is a 403 before any forward. The site's Worker
 answers the route only on its `Admin` entrypoint, which only this Worker's binding reaches, and 404 on its
 public hostnames. What it exposes: whether the server runs, its last starts and stops, its last request,
 when it sleeps, how many requests are in flight and the deployed commit. No player data.
@@ -74,6 +74,18 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   `LIVE_POLL_MS` (ten seconds) through `usePoll`, and stops once an answer shows no game in play and no
   socket but the dev's own: it then reads "Nobody is on. Click to refresh", which asks awake again.
   `online` counts the dev too, so the stop reads the sockets.
+  **An opened game** (`src/Game.tsx`, #6024, R6024000): a 1v1 row's Open (a co-op row has none) shows that
+  game in place of the list, whose poll stops while it is open; Back returns to the list and asks awake
+  again. It is read from the seat picked (P1 or P2, the home seats, R677), which shows that seat's hand and
+  nothing of the other's: `GET /api/admin/matches/{id}?seat=` at once and every `GAME_POLL_MS` (two seconds)
+  through `usePoll`, each view `SPECTATE_DELAY_MS` late as a friend's watch is and how far behind the server
+  says, or "No view yet" until one is that old. The poll stops on a view with a result or on a 404 (a game no
+  longer held), and either offers "Open its replay". A match id field above the list, there while the server
+  sleeps too (opening is a deliberate wake), opens a finished match's replay:
+  `GET /api/admin/replays/{id}?seat=&from=`, a page of the server's `REPLAY_PAGE_STEPS` steps with Next and
+  Previous. Either shows each view as text (the seat, turn, active seat, phase and result, its events one
+  per line, and the whole view as `JSON.stringify` text), not the site's board. Each read is the server's
+  audit row of the dev having seen that seat (one an hour per seat and kind, Audit below).
 - **Statistics** (`src/tabs/stats.tsx`, order 20; `src/Stats.tsx`, R6026000): how the game is doing by UTC
   day over the last 7, 30 or 90 days (`ADMIN_DAILY_RANGES_DAYS`, `GET /api/admin/stats/daily?days=`): per
   group (games, peaks, players, times, practice, runs, the economy) a chart of two of its figures and a table
@@ -237,7 +249,10 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
   sent as typed and a refusal shown word for word (R6026000); each day's peaks, a day slept through as
   Asleep and the open day's so far (R6081000).
 - `src/Live.test.tsx`: asleep or refused, only the awake read; awake, the rows, counts and queues; the poll's
-  stop when nobody else is on, and its click; no live read after the idle wait (fake timers).
+  stop when nobody else is on, and its click; no live read after the idle wait (fake timers); R6024000's
+  Open (none on a co-op row) and the replay id field, and that the list's poll stops while a game is open.
+- `src/Game.test.tsx` (R6024000): a seat switch's read, the poll's stop on a result and on a 404 with the
+  replay offered, the waiting text, the replay's Next and Previous and a refusal's message.
 - `src/no-raw-html.test.ts`, `src/env.test.ts` (the two `.env` files hold only the web's same two values).
 - `worker/pipeline.test.ts`: the pipeline route from canned GitHub and data-branch answers (every part, the
   `main` and `_staging` runs apart, the ten-minute cache, a part that cannot be read, `SITE` never called).
@@ -273,7 +288,10 @@ per tab, the Overview `admin-overview` with one `admin-overview-tile-<id>` per t
 ("Paused. Click to refresh"), the chart's `admin-chart` with `admin-chart-value`, and per section `admin-account-*`, `admin-awake-*`
 (`state` with `data-running`, `last-request`, `sleeps-at`, `in-flight`, `commit`, `wake` with `data-kind`), `admin-live`
 with `admin-live-{asleep,nobody,again,online,queue}` (`queue` with `data-mode`), `admin-live-sockets-<kind>` and
-`admin-live-match` (with `data-match-id`, `data-finished`), `admin-xp-*`,
+`admin-live-match` (with `data-match-id`, `data-finished`) holding `admin-live-open`, `admin-replay-{id,open}`,
+the opened game `admin-game` (with `data-kind`, `data-match-id`) with `admin-game-seat-<seat>` (with
+`aria-pressed`), `admin-game-{back,waiting,behind,missing,open-replay,previous,next}`, `admin-game-view`
+(with `data-viewer`) holding `admin-game-event`, and `admin-game-step` (with `data-step`), `admin-xp-*`,
 `admin-jlore-*`, `admin-fill`, `admin-unlock-cosmetics`, `admin-bar-<bar>`, `admin-clear-<part>`, `admin-quest-*`,
 `admin-rating-{value,deviation,volatility,hand-set,earned,input,set,reset}-<ladder>`, `admin-ladder-<ladder>`,
 `admin-leaderboard-row` (with `data-profile-id`, `data-kind`, `data-hand-set`, `data-you`), `admin-news-*`

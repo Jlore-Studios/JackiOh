@@ -1,4 +1,4 @@
-//! C #37 Last Hurrah (SPEC §8.6 row 37).
+//! C #37 Last Hurrah (SPEC §8.6 row 37; R457, R458, R62, R97).
 //! "Draw your deck" is R58's: as many §2.4 draws as the library holds as the effect starts (a
 //! cast-on-draw card is cast, one past the hand cap burns, R4, R317, a draw limit stops the rest; an
 //! empty library takes no fatigue). No discard (R4154201). The base face then gives `flashback` (R386)

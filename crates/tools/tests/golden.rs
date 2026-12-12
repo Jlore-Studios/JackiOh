@@ -206,6 +206,36 @@ fn r4850000_golden_record_radiant_pins_the_forced_cards_and_replays_clean() {
 }
 
 #[test]
+fn golden_check_names_a_record_outside_the_golden_seed_range_and_exits_1() {
+    let dir = scratch("outside-range");
+    let file = dir.join("recorded.jsonl");
+    let path = file.to_str().unwrap();
+    record("1..2", &FORCED.join(","), &file);
+
+    let text = fs::read_to_string(&file).unwrap();
+    let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
+    assert_eq!(lines.len(), 2, "{text}");
+    let mut game: Value = serde_json::from_str(&lines[1]).unwrap();
+    // A record outside the golden seeds still replays, so doctor a hash for it to diverge.
+    game["seed"] = Value::from("jackioh-fuzz-9999");
+    game["steps"][0]["s"] = Value::from("00000000");
+    lines[1] = serde_json::to_string(&game).unwrap();
+    fs::write(&file, lines.join("\n") + "\n").unwrap();
+
+    let output = jackioh(&["golden", "check", "--file", path]);
+    let out = stdout(&output);
+
+    assert_eq!(output.status.code(), Some(1), "{out}{}", stderr(&output));
+    assert!(out.contains("seed jackioh-fuzz-9999 step "), "{out}");
+    assert!(
+        out.contains("golden check: 1 of 2 games replayed identically"),
+        "{out}"
+    );
+    assert!(out.contains("1 diverged"), "{out}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn golden_check_with_no_file_folds_the_hotseat_fixture_alone_and_exits_0() {
     let output = jackioh(&["golden", "check"]);
     let out = stdout(&output);

@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use jackioh_engine::config::Difficulty;
 use jackioh_engine::wire::PrintedRarity;
-use jackioh_engine::{Action, LastBoardEntry, LeanPick, PlayerId};
+use jackioh_engine::{Action, FormatPick, LastBoardEntry, LeanPick, PlayerId};
 
 use crate::config::{
     FLEET_TRACK_LEVELS, PLAYER_SETTINGS_TEXT_MAX_LENGTH, PROFICIENCY_LEVELS, SET_TRACK_FIRST_LEVEL,
@@ -121,8 +121,15 @@ pub use jackioh_shared::bots::cosmetics::CosmeticOwners;
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum PracticeDeck {
-    Cards { cards: Vec<String> },
-    Random { lean: Option<LeanPick> },
+    Cards {
+        cards: Vec<String>,
+    },
+    Random {
+        lean: Option<LeanPick>,
+        /// R6372000: absent, All sets.
+        #[serde(default, skip_serializing_if = "FormatPick::is_all")]
+        format: FormatPick,
+    },
 }
 
 /// A practice game's setup as its seed was issued: what a claim's log is folded from, with the seed.

@@ -1,4 +1,4 @@
-//! #55 Lava Golem (SPEC §8.3, §6.3 Tribute/Sacrifice, §3.2; R4, R11, R65, R81, R90, R101, R360, R171; §8, §10.4).
+//! #55 Lava Golem (SPEC §8.3, §6.3 Tribute/Sacrifice, §3.2; R4, R11, R65, R81, R90, R101, R360, R171; §8, §10.4, R4834000, R1081000).
 //! Tribute targets chosen at play time (§10.5, R81, R90); enemy tributes sacrifice enemy units (R360; control
 //! is field-only, R15). Any enemy tribute summons it for the opponent (R101; leftmost open zone, R64; §3.2, R4,
 //! R11, R65); made GIGA in hand, only where all four of its zones are open there, else where named (R4990000).

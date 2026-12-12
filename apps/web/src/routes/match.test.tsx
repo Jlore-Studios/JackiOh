@@ -213,6 +213,35 @@ describe("the networked board", () => {
   });
 });
 
+describe("R6371000 the game's format badge", () => {
+  const frame = (extra: Record<string, unknown> = {}): void => {
+    act(() => {
+      live().onmessage?.({ data: JSON.stringify({ type: "portraits", p1: "gary", p2: "shredder", ...extra }) });
+    });
+  };
+
+  it("R6371000 the board's rail names the format the server sent, a drawn Random format as the one drawn", () => {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach();
+    expect(screen.queryByTestId(matchTestid.format)).toBeNull();
+    frame({ format: "core" });
+    expect(screen.getByTestId(matchTestid.format)).toHaveTextContent("Core");
+    // The server drew it from a Random pick: the frame names what was drawn, and a reconnect names it again.
+    frame({ format: "stinkyscape" });
+    expect(screen.getByTestId(matchTestid.format)).toHaveTextContent("Stinkyscape");
+    expect(screen.getByTestId(matchTestid.format).getAttribute("data-format")).toBe("stinkyscape");
+  });
+
+  it("R6371000 a game that names none, or All sets, wears no badge", () => {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach();
+    frame();
+    expect(screen.queryByTestId(matchTestid.format)).toBeNull();
+    frame({ format: "all" });
+    expect(screen.queryByTestId(matchTestid.format)).toBeNull();
+  });
+});
+
 describe("the series banner on a series game (R259)", () => {
   /** A Conquest game's series, as `GET /api/matches/:id/series` answers it. */
   function seriesAnswer(over: boolean): Record<string, unknown> {

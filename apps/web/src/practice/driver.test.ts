@@ -24,7 +24,7 @@ import {
 import type { GameState, Rng } from "@jackioh/engine";
 import { AI_TUTORIAL, KY_COMPETITION_SECONDS, TUTORIAL_HUMAN, type Difficulty } from "@jackioh/engine/config";
 import { AI_DECK, AI_GATE_BUDGET, FIXTURE_BANNED_IDS, FIXTURE_GATED_SETS, SHADOW_BAN_IDS, aiToAct, buildAiDeck, lethalHint } from "@jackioh/ai";
-import { newestShippedSet, opponentOf } from "@jackioh/shared";
+import { formatSets, newestShippedSet, opponentOf } from "@jackioh/shared";
 import type { Action, ActionBody, PlayerId } from "@jackioh/shared";
 
 import { CATALOG_VERSION } from "@jackioh/cards";
@@ -737,6 +737,113 @@ describe("the AI deck is dealt with aiBanned when set, and the live shadow ban w
     expect(debugOf(d).decks[seatIndex(ai)]).toEqual(
       buildAiDeck(createRng(`${seed}:ai-deck`), handicap.deckSize, { manaCap: handicap.manaCap }),
     );
+  });
+});
+
+// R6372000: practice in a format
+
+describe("R6372000 practice in a format", () => {
+  /** Whether every card of `deck` is of a set `format` holds. */
+  function inFormat(deck: readonly string[], format: "core" | "classic" | "meditative" | "stinkyscape"): boolean {
+    const defs = registeredCatalog();
+    const sets = formatSets(format) ?? [];
+    return deck.every((id) => sets.some((set) => set === defs[id]?.set));
+  }
+
+  it("R6372000 a game in a format resumes to the same format and decks", { timeout: 120_000 }, () => {
+    const seed = "r6372000-resume";
+    const asked = config({ seed, humanSeat: "p1", format: "classic" });
+    const saves = memorySaveStore();
+    const d = driver({ ...ENV, saves });
+    let last = snapshotOf(d.send({ type: "start", config: asked }));
+    const rng = createRng(`${seed}:human`);
+    for (let n = 0; n < 12 && last.view.result === null; n += 1) {
+      const response = step(d, "p1", rng, last);
+      if (response === null) break;
+      last = snapshotOf(response);
+    }
+    expect(last.view.result, "the walk leaves the game in progress").toBeNull();
+    const before = debugOf(d);
+    expect(before.decks.every((deck) => inFormat(deck, "classic")), "both decks are dealt in the format").toBe(true);
+    expect(saves.read()?.config.format).toBe("classic");
+
+    const again = driver({ ...ENV, saves });
+    const resumed = again.send({ type: "resume", config: asked });
+    expect(resumed.type).toBe("started");
+    const after = debugOf(again);
+    expect(after.decks).toEqual(before.decks);
+    expect(after.hash).toBe(before.hash);
+    expect(after.log).toEqual(before.log);
+
+    // The page remembers another pick: it is not this game, and nothing runs.
+    for (const format of [undefined, "core", "random"] as const) {
+      const other = driver({ ...ENV, saves });
+      const refused = other.send({
+        type: "resume",
+        config: config({ seed, humanSeat: "p1", ...(format === undefined ? {} : { format }) }),
+      });
+      expect(refused.type, String(format)).toBe("failed");
+    }
+  });
+
+  it("R6372000 a Random format resumes to the format its seed drew", { timeout: 120_000 }, () => {
+    const seed = "r6372000-random";
+    const asked = config({ seed, humanSeat: "p2", format: "random" });
+    const saves = memorySaveStore();
+    const d = driver({ ...ENV, saves });
+    const first = snapshotOf(d.send({ type: "start", config: asked }));
+    const before = debugOf(d);
+    const drawn = (["core", "classic", "meditative", "stinkyscape"] as const).filter((format) =>
+      before.decks.every((deck) => inFormat(deck, format)),
+    );
+    expect(drawn.length, "both decks are one format's").toBeGreaterThan(0);
+    const again = driver({ ...ENV, saves });
+    expect(again.send({ type: "resume", config: asked }).type).toBe("started");
+    expect(debugOf(again).decks).toEqual(before.decks);
+    expect(first.view.result).toBeNull();
+  });
+
+  it("R6372000 a kept game replays its format's decks, and a game kept before it still replays", { timeout: 120_000 }, () => {
+    const saves = memorySaveStore();
+    const d = driver({ ...ENV, saves });
+    d.send({ type: "start", config: config({ seed: "r6372000-kept", humanSeat: "p2", format: "meditative" }) });
+    const decks = debugOf(d).decks;
+    expect(decks.every((deck) => inFormat(deck, "meditative"))).toBe(true);
+    expect(snapshotOf(d.send({ type: "act", action: { type: "concede" } })).view.result).not.toBeNull();
+    const kept = saves.readReplays();
+    expect(kept.length).toBe(1);
+    expect(kept[0]?.config.format).toBe("meditative");
+    expect(kept[0]?.setup?.format).toBe("meditative");
+
+    const reader = driver({ ...ENV, saves });
+    const listing = reader.send({ type: "replays" });
+    if (listing.type !== "replays") throw new Error(`expected replays, got ${listing.type}`);
+    expect(listing.replays.map((replay) => replay.unavailable ?? null)).toEqual([null]);
+    const page = reader.send({ type: "replay", game: 1, from: 0, count: 4 });
+    expect(page.type).toBe("replay");
+
+    // A game kept before formats carries neither field, reads All sets and still folds to its hash.
+    const oldSaves = memorySaveStore();
+    const olds = driver({ ...ENV, saves: oldSaves });
+    olds.send({ type: "start", config: config({ seed: "r6372000-old", humanSeat: "p2" }) });
+    olds.send({ type: "act", action: { type: "concede" } });
+    const [old] = oldSaves.readReplays();
+    expect(old?.config).not.toHaveProperty("format");
+    expect(old?.setup).not.toHaveProperty("format");
+    const oldReader = driver({ ...ENV, saves: memorySaveStore(null, JSON.parse(JSON.stringify(oldSaves.readReplays())) as typeof kept) });
+    const oldListing = oldReader.send({ type: "replays" });
+    if (oldListing.type !== "replays") throw new Error(`expected replays, got ${oldListing.type}`);
+    expect(oldListing.replays.map((replay) => replay.unavailable ?? null)).toEqual([null]);
+    expect(oldReader.send({ type: "replay", game: 1, from: 0, count: 4 }).type).toBe("replay");
+  });
+
+  it("R6372000 a free game without a format deals the decks it dealt", () => {
+    const plain = driver();
+    plain.send({ type: "start", config: config({ seed: "r6372000-plain", humanSeat: "p1" }) });
+    const all = driver();
+    all.send({ type: "start", config: config({ seed: "r6372000-plain", humanSeat: "p1", format: "all" }) });
+    expect(debugOf(all).decks).toEqual(debugOf(plain).decks);
+    expect(debugOf(all).hash).toBe(debugOf(plain).hash);
   });
 });
 

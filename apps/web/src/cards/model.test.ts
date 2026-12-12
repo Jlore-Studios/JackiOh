@@ -262,8 +262,10 @@ describe("R277: a Radiant face prints its whole text and marks what differs from
     // mark; its doubled stats are what R277 marks on it. Classic #60, Classic+ #5 and Classic+ #34
     // drop words too (Classic #28 did until issue #4440's "+2 mana per turn" gave it a mark), as do Meditative #89 Jlarna's (R1225), #22.1 Fortify Mind's (R862),
     // #47 饕餮's (less "then Freeze this.", issue #3996) (#48 Tranquility's did, R1021, until issue #4665's "Replenish 2
-    // mana" marked it), Training Grounds #50 Legacy: Glowy Jelly Bean's (issue #4665), Classic #29 Book of Vital Kill's, Meditative+ #11, #12 and #13's
-    // Living Potions, the Stinkyscape set's #9 Ticketed and Core #79 Twinspell, whose Radiant face drops
+    // mana" marked it; Training Grounds #50 Legacy: Glowy Jelly Bean's did, issue #4665, until issue #6510's "Make 2 cards"
+    // marked it), Classic #29 Book of Vital Kill's, Meditative+ #11, #12 and #13's
+    // Living Potions, the Stinkyscape set's #9 Ticketed, its #23 and #24 Warp Disruptors (less Brittle and Dormant,
+    // issue #6510) and Core #79 Twinspell, whose Radiant face drops
     // "Then this goes to the graveyard." (R3044000), Stinkyscape+ #31, #72, #73 and #85 (§8.12) and
     // Classic+ #73.1 Classic Golem, less "Radiant" since issue #4292, and the Infinite Assault's #36, #86, #94,
     // #166 and #189 (§8.13), and the held Felinors vs Humans' #37, #85, #86, #112.1, #115, #143, #161 and #186
@@ -283,8 +285,9 @@ describe("R277: a Radiant face prints its whole text and marks what differs from
       "meditativeplus-012",
       "meditativeplus-013",
       "stinkyscape-009",
+      "stinkyscape-023",
+      "stinkyscape-024",
       "traininggrounds-031",
-      "traininggrounds-050",
       "stinkyscapeplus-031",
       "stinkyscapeplus-072",
       "stinkyscapeplus-073",
@@ -495,9 +498,9 @@ describe("B9: faceModel stat tones", () => {
     const f = face("core-022", true);
     // R277: a printed radiant face also says which stats it raised over the base face's.
     expect(f.stats).toEqual({
-      attack: 4,
-      health: 8,
-      maxHealth: 8,
+      attack: 8,
+      health: 12,
+      maxHealth: 12,
       attackTone: "base",
       healthTone: "base",
       grew: { attack: true, health: true },

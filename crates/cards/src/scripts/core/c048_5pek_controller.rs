@@ -1,5 +1,5 @@
 //! #48 5pek Controller (SPEC §8.2; §8 Conventions: the radiant cell replaces the base, "all units" is
-//! one of its options). R81: the radiant choice is a DECLARED mode in the play action (`chosen_options`).
+//! one of its options; R5382015, R1838000, R767000, R20, R4453000). R81: the radiant choice is a DECLARED mode in the play action (`chosen_options`).
 //! Switches positions (§4.1, §4.6, R91; top of Stack only, R13).
 
 use jackioh_engine::effects::{chosen_options, switch_all_positions};

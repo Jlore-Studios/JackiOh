@@ -129,6 +129,7 @@ pub mod balance_5482;
 pub mod balance_5691;
 pub mod balance_5888;
 pub mod balance_6216;
+pub mod balance_6510;
 pub mod buff_priorities;
 pub mod card_metrics;
 pub mod card_text;

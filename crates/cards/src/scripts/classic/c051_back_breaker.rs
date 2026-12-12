@@ -1,4 +1,4 @@
-//! C #51 Back Breaker (SPEC §8.6 row 51, §6.1 Taunt; R3777000, issue #4665).
+//! C #51 Back Breaker (SPEC §8.6 row 51, §6.1 Taunt; R3777000, issue #4665, R1081000).
 //! Both backrows (Radiant: the enemy's), face-down included: each zone's top card (a dormant card under
 //! a pile is not on the field, R13, §3.2). Indestructible cards stay (R46). An animated card (§6.1,
 //! R383) is in the unit row, not backrow (R446); a card set face-down by its Cloaked is a backrow card
@@ -186,7 +186,7 @@ mod tests {
             #[test]
             fn r13_only_the_top_of_a_backrow_pile_is_destroyed_and_the_card_beneath_resumes() {
                 crate::register_all();
-                // A backrow pile (B5 E21): a Mana Well stacked onto Going Long.
+                // A backrow pile: a Mana Well stacked onto Going Long.
                 let mut s = scenario(json!({
                     "p1": { "field": [BACK_BREAKER], "hand": [HIT_JOB, STOCKPILE], "library": spare_library() },
                     "p2": with_spare(json!({ "backrow": [GOING_LONG, { "def": MANA_WELL, "stack": true }] })),
