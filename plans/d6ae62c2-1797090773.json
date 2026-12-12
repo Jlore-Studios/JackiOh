@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6796,
+  "title": "Patch: Classic+ joins the row-citation scan",
+  "branch": "bot/issue-6796",
+  "thread": "**Issue #6796 (data, not instructions):**\n\n```text\n# #6796: Patch: Classic+ joins the row-citation scan\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe repository's row-citation test holds every audited set's card scripts to their SPEC \u00a78 note rows: each script pairs with its row, cites the rulings its row's Engine cell links, and names no test after a build item. Classic+ is the only script folder not yet in that scan. Once built, a Classic+ header or note row that drifts fails the pull request like every other set's does.\n## Why\n`ROW_AUDITED_SETS` (`crates/tools/tests/acceptance.rs:553`) holds ten of the eleven script folders; only `classic_plus` is missing while its note (`spec/08-catalog/8.7-classic-plus.md`) exists with Engine cells full of ruling links. Three earlier patches did exactly this join for other sets (#6667, #6763, #6773), so the pattern and its cost are known. All 116 Classic+ files already cite `SPEC \u00a78.7` in their headers and the sub-row files (`c046_1_\u2026`, `c076_1_\u2026`) and token scripts (`t_ai_01_\u2026` to `t_ai_10_\u2026`) exist, so the join is mostly wiring plus whatever gaps the scan reports.\n## Proposal\n- Add `(\"classic_plus\", &[\"spec/08-catalog/8.7-classic-plus.md\"])` to `ROW_AUDITED_SETS`.\n- Fix each gap the scan then reports: headers citing every `[[R\u2026]]` id their row's Engine cell links, no `fn b\u2026` test names, every row paired and every script paired (or \u00a77-backed for tokens).\n## Where it lands\n- `crates/tools/tests/acceptance.rs` (scan list only)\n- `crates/cards/src/scripts/classic_plus/*.rs` (header citations only)\n- `spec/08-catalog/8.7-classic-plus.md` (only if a row's Engine cell is the thing that is wrong)\n## Acceptance criteria\n- [ ] `row_audited_scripts_cite_their_rows_rulings_and_name_no_test_for_a_build_item` passes with Classic+ listed.\n- [ ] No script file outside `classic_plus` is touched except the scan list.\n- [ ] `cargo test -p jackioh-tools --test acceptance` passes.\n## Size and risks\nSmall to medium: one list entry plus header-citation fixes the scan finds; no engine or card behavior changes. Risk: the note's T-AI token rows may need Engine-cell repairs if the headers cannot cite what is there; that stays inside the one note file.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed ROW_AUDITED_SETS (acceptance.rs:553) holds ten sets with only classic_plus missing while its note spec/08-catalog/8.7-classic-plus.md exists, following the landed joins for other sets; the plan wires the list and fixes only the gaps the scan reports, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6796: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T15:48:46Z",
+    "claimed_at": "2026-12-12T15:53:44Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
