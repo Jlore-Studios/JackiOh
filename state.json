@@ -26333,7 +26333,8 @@
     "6697": {
       "owner": "muse-2",
       "owner_since": "2026-12-12T04:59:49Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -51862,13 +51863,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T16:34:51Z",
-        "number": 6232,
-        "title": "Patch: e2e's shared constants read the engine's five remaining numbers instead of restating them",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T16:49:13Z",
         "number": 6237,
         "reason": "Its 200-300 new voice lines must be rendered, and the bot's own #5187 parts added no .m4a. A person had to render their 1,081 owed lines and raise the gzip cap after B35 failed the daily run (#5796, R5663000). This build would leave the daily super run red the same way, and no issue asks for it",
@@ -53273,6 +53267,13 @@
         "at": "2026-12-12T04:14:53Z",
         "number": 6693,
         "title": "Patch: the public players search refuses a term longer than any username it could match",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T04:59:55Z",
+        "number": 6697,
+        "title": "Patch: the frozen greedy baseline's weights are held by hard-coded asserts",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
