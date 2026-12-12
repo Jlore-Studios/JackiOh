@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6821,
+  "title": "Patch: the Worker's container env is held to the server's env contract",
+  "branch": "bot/issue-6821",
+  "thread": "**Issue #6821 (data, not instructions):**\n\n```text\n# #6821: Patch: the Worker's container env is held to the server's env contract\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe site Worker builds the game server's environment when it starts its container, from a short list of setting names kept in the Worker code. The server itself reads a few more names than that list has. Today two of them are quietly dropped on the way in: the override for where sign-in tokens are checked, and the repository that automatic bug reports are filed in. An operator who sets either one gets no error; the server just runs with its default. Once built, the change passes both through and adds a test that fails when the two lists drift apart again, so the next new setting cannot be silently dropped the same way. Nobody playing notices anything.\n\n## Why\n\n- `containerEnv` in `apps/edge/src/routing.ts:477-484` passes exactly `SERVER_VARS` (`routing.ts:444`), `SERVER_SECRETS` (`routing.ts:447-466`) and `DEPLOYED_COMMIT`, dropping every other Worker env value.\n- The server reads `SUPABASE_JWKS_URL` in `load_env` (`crates/server/src/env.rs:630-640`); the running auth layer uses it as the token-check address with a default fallback (`crates/server/src/auth.rs:636-640`, fetched at `auth.rs:748`). It is in neither edge list, so a custom value never reaches the container.\n- The server reads `GITHUB_ISSUES_REPO` in `load_env` (`env.rs:695`) and the running server files reports and alerts under it (`crates/server/src/bug_reports.rs:335`, `crates/server/src/alerts.rs:197`). It is in neither edge list either.\n- Both names are declared read by the server in `SERVER_ONLY_ENV_VARS` (`env.rs:226-250`), whose own comment says a lint or test can assert on the list, but no test holds the edge pass-through to it: nothing in `crates/tools/tests/acceptance.rs` mentions `containerEnv`, `SERVER_VARS` or `SERVER_SECRETS`, and `apps/edge/src/config.test.ts:161-164` only holds `wrangler.jsonc` vars equal to `SERVER_VARS`, which is the same list with the same hole.\n- No open issue or pull request covers this: the survey list was searched for JWKS, container env and env pass-through, and the nearest item (#5724, the JWT secret itself) is closed and unrelated.\n\n## Proposal\n\n1. Add `SUPABASE_JWKS_URL` and `GITHUB_ISSUES_REPO` to `SERVER_VARS` in `apps/edge/src/routing.ts` (both are non-secret: a URL and an owner/name), with the matching `wrangler.jsonc` vars entries both environments need; `config.test.ts` already fails without them.\n2. Add one test (next to `config.test.ts`) asserting every container-read name in the server's `SERVER_ONLY_ENV_VARS` is passed through: each name is either in `SERVER_VARS`/`SERVER_SECRETS`, or named in an explicit runtime-only exclusion (`PORT`, `NODE_ENV`, `E2E`, `DEPLOYED_COMMIT`, `CATALOG_VERSION`, which the Worker intentionally never sends per `env.rs:727-730`).\n3. Document the two in `apps/edge/README.md` beside the other Worker settings.\n\n## Where it lands\n\n- `apps/edge/src/routing.ts` (`SERVER_VARS`, `containerEnv`) and `wrangler.jsonc` (both environments' `vars`)\n- `apps/edge/src/config.test.ts` (or a new sibling test file) for the pass-through guard\n- `apps/edge/README.md` (settings list)\n- SPEC \u00a79.1 (server and sign-in configuration), as background only; no spec change needed\n\n## Acceptance criteria\n\n- [ ] Setting `SUPABASE_JWKS_URL` (and `GITHUB_ISSUES_REPO`) as a Worker var/secret reaches the container's environment (`containerEnv` unit test).\n- [ ] `wrangler.jsonc` vars still equal `SERVER_VARS` in both environments (`config.test.ts` green).\n- [ ] A test fails if a new container-read server env name is added without either passing it through or adding it to the documented exclusion with a reason.\n- [ ] Defaults are unchanged: with neither set, the server reports the same JWKS address and files reports in the same repository as before.\n\n## Size and risks\n\nSmall: two strings in one list, two `wrangler.jsonc` entries, one test, a few README lines. Risk is near zero: both settings are optional-with-default on the server, so behaviour changes only for operators who set them, for whom today means silently ignored. The guard costs each later change one list entry at most.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main that containerEnv in apps/edge/src/routing.ts:477-484 drops SUPABASE_JWKS_URL and GITHUB_ISSUES_REPO read in crates/server/src/env.rs:630,695, with no open issue or PR covering it and no ruling choosing the drop; keep the new drift guard to one list entry per setting, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6821: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T18:14:46Z",
+    "claimed_at": "2026-12-12T18:16:08Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6821 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
