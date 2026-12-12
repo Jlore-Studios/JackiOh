@@ -34793,26 +34793,15 @@
     "what": "build #6859 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-12T21:19:26Z",
+    "at": "2026-12-12T21:41:19Z",
     "notes": [
-      "#6854 is held for `claude-4` until 15:30 (5-hour usage is 72%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
-      "delivered plan #6857 on muse-1 (run 49027233502): planned",
-      "delivered review #6842 on claude-3 (run 49026684702): reviewed",
-      "delivered review #6855 on claude-8 (run 49026444836): approved",
-      "delivered review #6856 on claude-3 (run 49026331034): approved",
-      "delivered review #6669 on claude-6 (run 49014981969): interrupted",
-      "delivered review #6719 on claude-6 (run 49013984494): interrupted",
-      "started build #6857 on muse-1 (run 49028405931)",
-      "started review #6719 on claude-8 (run 49028513366)",
-      "started review #6669 on claude-3 (run 49028618448)",
-      "started plan #6854 on claude-4 (run 49028748719)",
-      "started plan #6860 on claude-3 (run 49028861913)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-13T00:30:00Z; it can start a build or a plan again in 1h 57m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6844 behind #6719 (`apps/web/src/inbox/InboxBell.tsx`, `apps/web/src/inbox/InboxBell.test.tsx`), until 16:31 at most; #6850 behind #6578 (`crates/tools/src/fuzz.rs`), until 16:55 at most; #6852 behind #6849 (being built now) and #6856 (`spec/09-architecture/9.9-practice-ai.md`, `crates/tools/src/sweep.rs`), until 17:15 at most",
-      "#6860: typed it Task",
-      "#6859: typed it Feature",
-      "#6858: typed it Task",
-      "#6857: typed it Task",
-      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (111 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #6843 on muse-4 (run 49029380115): approved",
+      "delivered review #6719 on claude-8 (run 49028513366): reviewed",
+      "delivered review #6578 on claude-7 (run 49016783730): approved",
+      "started revise #6719 on claude-8 (run 49031159107)",
+      "started build #6833 on muse-4 (run 49031259587)",
+      "started build #6859 on claude-7 (run 49031368537)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-13T00:30:00Z; it can start a build or a plan again in 1h 31m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6844 behind #6719 (`apps/web/src/inbox/InboxBell.tsx`, `apps/web/src/inbox/InboxBell.test.tsx`), until 16:31 at most; #6850 behind #6578 (`crates/tools/src/fuzz.rs`), until 16:55 at most; #6852 behind #6849 (being built now) (`crates/tools/src/sweep.rs`), until 17:15 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -35516,7 +35505,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T21:19:26Z",
+  "loop_tick": "2026-12-12T21:41:19Z",
   "machine_disk": {
     "issue": null,
     "reading": {
