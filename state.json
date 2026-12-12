@@ -27494,6 +27494,8 @@
       "taken_asks": []
     },
     "6717": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T06:41:59Z",
@@ -27507,8 +27509,11 @@
         "trail": "- Waiting on clippy and spec check results; notes are updated. Will confirm and finish once they land.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the public players search refuses a term longer than any username it could match\"} -->\n- # What changed and why\n- `GET /api/stats/players` accepted a `search` of any length and turned it char-for-char into a `LIKE` pattern on a publicly cached route, so each distinct absurdly long term was a fresh database query. Stored usernames hold at most 16 base characters plus a short `#tag`, so a term past a small bound\u2026\n- - [crates/server/src/config.rs](/home/runner/work/_temp/work/item-6693/crates/server/src/config.rs): new `PLAYER_SEARCH_MAX_CHARS = 64` beside the other `PLAYER_STATS_*` numbers, with a comment stating the derivation (16-char base names plus `#tag` suffix, wide margin) and that the cap must be revi\u2026\n- - [crates/server/src/api/stats.rs](/home/runner/work/_temp/work/item-6693/crates/server/src/api/stats.rs): `get_players` refuses a trimmed `search` past the cap with `bad_request` 400 before `app.db.begin`, mirroring the bad-`before` refusal. `crates/server/src/db/pg.rs` is untouched, so every sear\u2026\n- - [crates/server/tests/api/stats.rs](/home/runner/work/_temp/work/item-6693/crates/server/tests/api/stats.rs): new test `players_search_at_cap_behaves_as_before_and_past_cap_is_400`.\n- # How you tested it\n- - `cargo test -p jackioh-server --test server r654_public_card_and_player_stats::players_search_at_cap` \u2014 1 passed. The test seeds a public profile, checks a short search still finds it, a 64-char ASCII search is 200 with an empty list and the usual `Cache-Control`, a 64-char multibyte search (perc\u2026\n- - `cargo test -p jackioh-server --test server api::stats::` \u2014 116 passed, 0 failed.\n- - `cargo fmt --check` clean, `cargo clippy -p jackioh-server --all-targets -- -D warnings` clean, `cargo jackioh spec check` ok (3252 rulings, 7600 proofs).\n- # Decisions the issue did not settle\n- - Count the already-trimmed search in characters (`.chars().count()`), not bytes: a multibyte term gets the same room as its ASCII equivalent, matching how usernames are bounded in user-perceived characters. Grapheme-cluster counting was rejected as overkill for a guard with wide margin.\n- - No store, edge, or spec change: the 200 path is byte-identical to today, so edge caching by full URL is unaffected.\n- - Multibyte test cases use percent-encoding in the request line because the test helper builds an `http::Uri` that rejects raw UTF-8.\n- No reviewer follow-ups needed; nothing was left half-done.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6693 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6693/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6693,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T07:29:00Z",
         "from_run": "48942957149",
         "gates": [
           {
@@ -27621,7 +27626,14 @@
         "source": "build",
         "until": "2026-12-12T07:57:03Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-12T07:27:03Z",
+      "run_id": "pending:f6a0b1b4-1797060506",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T07:29:00Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -27635,9 +27647,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T07:25:29Z",
+    "at": "2026-12-12T07:29:00Z",
     "url": "",
-    "what": "build #6372 on claude-3"
+    "what": "review #6717 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-12T07:14:24Z",
