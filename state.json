@@ -23803,9 +23803,11 @@
         "by": "`claude` (strong)",
         "sha": "8a9b273219fdd250d7f027f9b6196e5d63f3f602"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T00:12:04Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T00:25:14Z",
         "family": "claude",
@@ -23815,6 +23817,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cat e2e/scripts/check-fixtures.mjs; sed -n 28,36p e2e/README.md\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='e2e/scripts/check-fixtures.mjs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"// pull request it runs for (#2049).\\n//\\n\\\"\\\"\\\",\\\"\\\"\\\"// pull request it runs for (#2049). Its `\u2026\n- Bash: {\"command\": \"sed -i '32s|every deck fixture obeys L2/L3/L6 before|every deck fixture obeys L2/L3/L6 and names a real spec file before|' e2e/README.md\\npnpm --dir e2e check:fixtures 2>&1 | tail -3\\nT=\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: check-fixtures holds each fixture's spec field to a real spec file\"} --> `check-fixtures.mjs` now fails a deck fixture whose `spec` names no file in `e2e/cypress/e2e/`. It reports `decks/<file>: unknown spec \"<name>\"`. I built it as the plan describes a\u2026"
       },
+      "interruptions": 0,
       "issue": 6649,
       "kind": "review",
       "live": "reviewing",
