@@ -27958,7 +27958,8 @@
     "6727": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T08:42:43Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6728": {
       "owner": "muse-1",
@@ -53648,13 +53649,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T19:22:01Z",
-        "number": 6252,
-        "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as effects only",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T19:22:11Z",
         "number": 6254,
         "title": "Patch: the full-lobby, unknown-username and server-takeover refusals read in Chinese for a Chinese reader",
@@ -55053,6 +55047,13 @@
         "at": "2026-12-12T08:42:09Z",
         "number": 6726,
         "title": "Patch: Meditative, Stinkyscape and Stinkyscape+ join the row-citation scan",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T08:42:58Z",
+        "number": 6727,
+        "title": "Patch: seedGame's deck check refuses the rule-made cards the other two deck gates already refuse",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
