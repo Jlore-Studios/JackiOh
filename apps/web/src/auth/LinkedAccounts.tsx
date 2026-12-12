@@ -36,12 +36,14 @@ export const linkedTestid = {
   avatar: "account-linked-avatar",
 } as const;
 
+/** R3507000: the side, in pixels, of the linked Roblox account's headshot. */
 const LINKED_ROBLOX_AVATAR_PX = 32;
 
 /**
  * R3507000: which Roblox account is linked: `@username`, with the display name before it when that differs, and its
  * headshot before that (dropped once it fails to load). Display only, from `identity_data`; a proper noun, built
- * here and not translated. The image's empty `alt` is right because the username beside it names it.
+ * here and not translated. The image's empty `alt` is right because the username beside it names it, so a row with
+ * no username shows neither.
  */
 function RobloxIdentity({ username, displayName, avatarUrl }: { username: string; displayName?: string; avatarUrl?: string }): ReactElement {
   const [failed, setFailed] = useState(false);

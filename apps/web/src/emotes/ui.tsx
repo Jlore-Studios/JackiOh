@@ -33,7 +33,8 @@ export function arcDrop(index: number, count: number): number {
 /**
  * Closes on an outside press, Escape or a drag beginning elsewhere. A press on the menu's own portrait is
  * not outside (R1449): its click toggles the menu, so closing on its pointerdown would reopen it. Back
- * closes it too (R2127000) through a `BackLayer`; `inline` mounts none, since the inspect view is the layer.
+ * closes it too (R2127000) through a `BackLayer`, which closes only on Back, so a tap never fires both closes;
+ * `inline` mounts none, since the inspect view is the layer.
  */
 function useMenuLifetime(open: boolean, onClose: () => void, menu: RefObject<HTMLDivElement | null>): void {
   useEffect(() => {
@@ -66,8 +67,9 @@ export function menuShift(rect: { left: number; right: number }, viewportWidth: 
 }
 
 /**
- * Keeps an open menu on the screen (#219) in a layout effect. The measure first puts the shift back to 0,
- * or a StrictMode replay would take the slid menu for centered and write 0 back.
+ * Keeps an open menu on the screen (#219) in a layout effect, so it never paints off. The measure first puts
+ * the shift back to 0, or a StrictMode replay would take the slid menu for centered and write 0 back (the rect
+ * carries the transform).
  */
 function useKeepOnScreen(ref: RefObject<HTMLDivElement | null>, enabled: boolean): void {
   useLayoutEffect(() => {
@@ -224,7 +226,10 @@ export function MuteMenu({
   );
 }
 
-/** The recorded English line, or its label in the reader's language (#711). */
+/**
+ * The voice line as it was recorded, for an English reader; for a reader of any other language the line's
+ * label in their words (#711), since the recording itself stays English.
+ */
 function bubbleText(show: EmoteShowState): string | null {
   if (show.text === null || getLocale() === DEFAULT_LOCALE || !isVoiceEmote(show.emote)) return show.text;
   return t(VOICE_LABEL[show.emote]);

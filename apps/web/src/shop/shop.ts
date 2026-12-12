@@ -1,8 +1,9 @@
 // The Jlore shop's model (#1309, §14.1, §14.5, §14.6): test ids and pure helpers for the shop, the token
-// picker and the cosmetic packs. EVERY NUMBER SHOWN COMES FROM THE SERVER (rule 7): the pickers' filters
-// only mirror the server's `choice_of`, which re-refuses every redemption. Cosmetic rarity is its own
-// scale (never a card's `PrintedRarity`, R1333000): a token buys at its tier or below, and none exceeds
-// Legendary, so none reaches a Mythic (R1305003, R2728000).
+// picker and the cosmetic packs. EVERY NUMBER SHOWN COMES FROM THE SERVER (rule 7): nothing here prices,
+// counts or decides. The pickers' filters only mirror the server's `choice_of`, which re-refuses every
+// redemption. Cosmetic rarity is its own scale (never a card's `PrintedRarity`, R1333000): a token buys at its
+// tier or below on the COSMETIC's rarity, and none exceeds Legendary, so none reaches a Mythic (R1305003,
+// R2728000).
 
 import { CATALOG } from "@jackioh/cards";
 import { MAX_COPIES } from "@jackioh/engine/config";
@@ -65,7 +66,7 @@ export const shopTestid = {
   loadError: "shop-load-error",
   retry: "shop-retry",
   wallet: "shop-wallet",
-  /** #5819 */
+  /** The grid of one tile per shipped pack kind (#5819). */
   grid: "shop-grid",
   tile: (pack: string) => `shop-tile-${pack}`,
   price: (pack: string) => `shop-price-${pack}`,
@@ -78,11 +79,11 @@ export const shopTestid = {
   inc: "shop-qty-inc",
   quick: (count: number) => `shop-quick-${String(count)}`,
   total: "shop-total",
-  /** #5819, R2683000's pattern. */
+  /** The question Buy asks before it spends (#5819, R2683000's pattern). */
   ask: "shop-ask",
   confirm: "shop-confirm",
   cancel: "shop-cancel",
-  /** #5819 */
+  /** The bought state the answer leaves the detail in (#5819). */
   bought: "shop-bought",
   openNow: "shop-open-now",
   keepShopping: "shop-keep-shopping",
@@ -112,7 +113,8 @@ export const shopTestid = {
   packsRetry: "cosmetic-packs-retry",
   packsError: "cosmetic-packs-error",
   unopened: "cosmetic-packs-unopened",
-  // R1665000 moved the odds to /purchases; the id stays so a test can assert nothing wears it.
+  // The panel draws no odds (R1665000 moved them to /purchases); the ids stay so the Shop route's
+  // test can assert nothing wears them.
   odds: "cosmetic-packs-odds",
   flooredOdds: "cosmetic-packs-floored-odds",
   open: "cosmetic-packs-open",
@@ -173,18 +175,18 @@ export function shortfallOf(price: number, jlore: number): number {
   return Math.max(0, price - jlore);
 }
 
-/** #5819: none below one pack's price. */
+/** How many packs `jlore` covers at `price` each (#5819): none below one pack's price. */
 export function affordableCount(jlore: number, price: number): number {
   if (price <= 0) return 0;
   return Math.max(0, Math.floor(jlore / price));
 }
 
-/** #5819: the server's cap, and no more than the wallet covers. */
+/** How many packs one buy may take (#5819): the server's cap, and no more than the wallet covers. */
 export function buyCap(jlore: number, price: number): number {
   return Math.min(PACKS_BUY_MAX, affordableCount(jlore, price));
 }
 
-/** Into `1..=max(cap, 1)` (#5819): the stepper never leaves a quantity. */
+/** Pins a wanted count into `1..=max(cap, 1)` (#5819): the stepper never leaves a quantity. */
 export function clampCount(wanted: number, cap: number): number {
   return Math.min(Math.max(Math.floor(wanted), 1), Math.max(cap, 1));
 }
@@ -213,26 +215,37 @@ export function fittingCards(cosmetic: RegistryCosmetic, quantities: Map<string,
   return fits;
 }
 
-/** On the card (R2725002: a retired full art's row owning what it implies), or on the account. */
+/**
+ * Whether the account already owns a cosmetic there: on the card (R2725002: a retired full art's row owning
+ * what it implies), or on the account.
+ */
 export function ownedThere(cosmeticId: string, cardId: string | null, owned: OwnedCosmeticsResponse): boolean {
   return cardId === null
     ? owned.account.includes(cosmeticId)
     : owned.cards.some((held) => held.cardId === cardId && (held.cosmeticId === cosmeticId || impliedBy(held.cosmeticId).includes(cosmeticId)));
 }
 
-/** R3015004: every level below it owned there (anything but a level always is; the server's `is_next`). */
+/**
+ * R3015004: whether `cosmeticId` is a next level on `cardId`, every level below it owned there (anything but a
+ * level always is; the server's `is_next`).
+ */
 export function nextThere(cosmeticId: string, cardId: string, owned: OwnedCosmeticsResponse): boolean {
   return isNextLevel(cosmeticId, cardId, (card, id) => ownedThere(id, card, owned));
 }
 
+/**
+ * R3015004: whether the Chase Shard may buy `cosmeticId` on `cardId`: the account does not own it there, and it
+ * is next there.
+ */
 export function buyableThere(cosmeticId: string, cardId: string, owned: OwnedCosmeticsResponse): boolean {
   return !ownedThere(cosmeticId, cardId, owned) && nextThere(cosmeticId, cardId, owned);
 }
 
 /**
- * A chase, Legendary or Mythic (R1333000), never earned-only (R3335002): not the Jlorious card back and
- * Starship (R2755000, R3335003), a Fleet track reward (R3335001), a retired full art (R2725000) or augment
- * (R3015000); unowned, a per-card one where it is a next level (R3015004; the server's `buy_chase_once`).
+ * The cosmetics a full Chase Shard bar buys: a chase, Legendary or Mythic (R1333000), never earned-only
+ * (R3335002): not the Jlorious card back and Starship (R2755000, R3335003), a Fleet track reward (R3335001), a
+ * retired full art (R2725000) or augment (R3015000); unowned, a per-card one where it is a next level
+ * (R3015004; the server's `buy_chase_once`).
  */
 export function chaseCandidates(
   owned: OwnedCosmeticsResponse,
@@ -261,7 +274,11 @@ export function nextStepWords(step: CosmeticTokenStep): string {
   }
 }
 
-/** A new cosmetic by name, else the duplicate sentence (R1306001), saying the `points` it added to each bar (R1953000). */
+/**
+ * What a cosmetic pack slot became, as the server decided it: a new cosmetic by name, else the card
+ * packs' duplicate sentence (R1306001 spends a slot into both token bars), saying `points`, the slot's
+ * `slotPoints`, which it added to each bar (R1953000).
+ */
 export function cosmeticSlotOutcome(slot: CosmeticSlot, points: number): string {
   switch (slot.grant.kind) {
     case "cosmetic":

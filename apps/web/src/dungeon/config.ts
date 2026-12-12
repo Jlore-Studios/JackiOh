@@ -10,7 +10,7 @@ export const DUNGEON_HISTORY_KEY = "jackioh.dungeon.history";
 /** R4733000: a finished fight's held `fightOver`, until it is applied. */
 export const DUNGEON_HELD_KEY = "jackioh.dungeon.held";
 
-/** Another version reads as nothing stored. */
+/** A record of another version reads as nothing stored. */
 export const DUNGEON_STORAGE_VERSION = 1;
 
 /** DR3: `RunUnlocks.level` counts from 1. */
@@ -29,7 +29,10 @@ export const DUNGEON_ROW_OFFSET = 1;
 /** Never negative, whatever the clock did. */
 export const DUNGEON_ELAPSED_MIN_MS = 0;
 
-/** R3502000: also where a run kept before the time played was kept starts. */
+/**
+ * R3502000: a run's time played before its first moment on screen; a run kept before the time played was kept
+ * starts here.
+ */
 export const DUNGEON_ELAPSED_START_MS = 0;
 
 /** B15: as `runDailySeed` reads it. */

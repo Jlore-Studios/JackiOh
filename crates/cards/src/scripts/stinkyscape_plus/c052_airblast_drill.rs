@@ -1,8 +1,8 @@
-//! SPEC §8.12 S+ #52 Airblast Drill (§2.4, §5.1, §6.1, §6.3; R62, R101, R1420, R1840002, R3535000, R3546000, R3549001).
-//! Tribute 1 is the play validator's (§6.3, R101, `staticFlags.tribute`); the zones it frees count for
-//! the GIGA anchor (R3546000). At its controller's end of turn (R62) it fills the room in their hand
-//! (`room_in`) with finds (R3549001), each a flip (`MINERAL_CHANCE`) between a Mineral (a random
-//! Stinkyscape+ Mineral, #44 to #50, the pool naming its set so it reaches them while held, R1420;
+//! SPEC §8.12 S+ #52 Airblast Drill (§2.4, §5.1, §6.1, §6.3; R62, R101, R1420, R1840002, R3535000, R3546000,
+//! R3549001, R1748003, R391). Tribute 1 is the play validator's (§6.3, R101, `staticFlags.tribute`); the
+//! zones it frees count for the GIGA anchor (R3546000). At its controller's end of turn (R62) it fills the
+//! room in their hand (`room_in`) with finds (R3549001), each a flip (`MINERAL_CHANCE`) between a Mineral (a
+//! random Stinkyscape+ Mineral, #44 to #50, the pool naming its set so it reaches them while held, R1420;
 //! `costOverride` 0) and a Resource (`gainResources`, R1840002). Radiant fills with Radiant cards. A
 //! full hand adds nothing and draws no rng.
 

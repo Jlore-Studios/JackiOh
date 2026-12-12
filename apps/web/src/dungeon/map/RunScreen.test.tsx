@@ -1,6 +1,6 @@
-// B27–B31 (#2707): the run's screens between fights, on a fake `Dungeon`. Only `runMaxHp`, `runScore` and
-// `runEmbers` are mocked: the cards, the shop's prices and the campfire's count are real, and the fake store's
-// `act` records every `RunAction` the screens send and answers the configured refusal.
+// B27–B31 (DR14 part F, #2707): the run's screens between fights, on a fake `Dungeon`. Only `runMaxHp`, `runScore` and
+// `runEmbers` are mocked: the cards, the shop's prices and the campfire's count are real, and the fake store's `act`
+// records every `RunAction` the screens send and answers the configured refusal.
 
 import { act as flush, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -529,7 +529,7 @@ describe("#3587 the climbing-path map", () => {
     expect(MAP_WALKED_W).toBe(3);
   });
 
-  // R3586000: the tier is read from the run, never worked out here.
+  // #3586, R3586000: the tier the run dealt each fight node, read and never worked out here.
   it("#3586 each fight node shows its tier and a tile none", () => {
     const { dungeon } = fakeDungeon(runWith({ phase: "map" }));
     render(<RunScreen dungeon={dungeon} />);
@@ -1137,6 +1137,7 @@ describe("B31 the run-over screen settles the run", () => {
     expect(screen.getByTestId(dungeonMapTestid.score)).toHaveTextContent(`分数：${formatNumber(1234)}`);
   });
 
+  // #4742
   it("R4742000 the run-over screen's Main menu sits with Start a new run and goes to Play, keeping the run", () => {
     at("/");
     const { dungeon, act, abandon } = fakeDungeon(runWith({ phase: "dead" }));

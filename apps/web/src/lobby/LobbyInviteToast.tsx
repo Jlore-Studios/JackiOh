@@ -1,7 +1,9 @@
 // A friend's lobby invite (R3730005) as a toast with Open and Dismiss. R3729002: `inbox/invites.ts` keeps
 // each invite, so Dismiss only sends the toast away and the bell's inbox lists it until `INBOX_INVITE_KEEP_MS`;
-// Open is a join, so it drops the invite. The server sends the frame once, so a tab with no socket misses
-// it. Rule 7: Open only goes to the lobby. R5476000: `lobbyInviteGone` drops the invite, toast and row alike.
+// Open is a join, so it drops the invite (and only hides the toast when a leave guard holds the move). The
+// server sends the frame once, so a tab with no socket misses it. Rule 7: Open only goes to the lobby; the
+// lobby's own screen enters it, and the server decides. R5476000: `lobbyInviteGone` drops the invite, toast
+// and row alike.
 
 import { useEffect, type ReactElement } from "react";
 

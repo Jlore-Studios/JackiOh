@@ -84,6 +84,7 @@ export default function HeldPacksTray({
   selected: string | null;
   onSelect: (pack: string) => void;
   onOpen: (pack: string, count: number) => void;
+  /** The store's open state, or true while nothing is held so the empty shelf shows. */
   open: boolean;
   onToggle: () => void;
 }): ReactElement {

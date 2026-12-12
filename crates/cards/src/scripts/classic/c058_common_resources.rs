@@ -1,5 +1,5 @@
-//! C #58 Common Resources (SPEC §8.6 row 58; §6.3 Steal, §3.2, §2.4, §2.2, §6.2, §10.1; R12, R58, R62, R97, R113, R153, R317, R386, R457).
-//! Each draw is B5 E16's `drawFromOpponent`, the other library's bottom card. The drawer's draw limit stops it before any card moves (R457); then the owner changes as it leaves (R12; a `stolen` event hidden per zone, R97) and §2.4's draw finishes it as the drawer's own: cast on draw (R58), hand-cap burn (R317), per-turn count (§10.1).
+//! C #58 Common Resources (SPEC §8.6 row 58; §6.3 Steal, §3.2, §2.4, §2.2, §6.2, §10.1; R12, R58, R62, R97, R113, R153, R317, R386, R457, R549).
+//! Each draw is `drawFromOpponent`, the other library's bottom card. The drawer's draw limit stops it before any card moves (R457); then the owner changes as it leaves (R12; a `stolen` event hidden per zone, R97) and §2.4's draw finishes it as the drawer's own: cast on draw (R58), hand-cap burn (R317), per-turn count (§10.1).
 //! An empty enemy deck gives nothing, and no fatigue. "Draw N" is N effects (R386); a cast on draw that asks pauses the list (R113). The hooks run on their controller's turn only (R153), the start one before the turn's own draw (R62).
 
 use jackioh_engine::prelude::*;

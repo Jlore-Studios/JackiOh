@@ -1,4 +1,4 @@
-// The `/dungeon/stats` screen's `data-testid`s (DR9, #2708), each prefixed `dungeon-`.
+// The `/dungeon/stats` screen's `data-testid`s (DR9, DR14 part G, #2708), each prefixed `dungeon-`.
 
 import type { RunStats } from "@jackioh/run";
 
@@ -13,7 +13,7 @@ export const dungeonStatsTestid = {
   /** Runs, but none match the filters; role="status". */
   noMatches: "dungeon-stats-no-matches",
   board: (board: DungeonLeaderboard): string => `dungeon-stats-board-${board}`,
-  /** Matching runs exist but none was won; role="status". */
+  /** The fastest board, when matching runs exist but none was won; role="status". */
   noWins: "dungeon-stats-no-wins",
   /** Keyed by the record's original history index, so duplicate seeds stay distinct. */
   entry: (board: DungeonLeaderboard, index: number): string => `dungeon-stats-entry-${board}-${index}`,

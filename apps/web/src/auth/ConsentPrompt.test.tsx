@@ -23,6 +23,7 @@ const BOTH: Owed = { ageCheckOwed: true, termsOwed: true };
 const TERMS_ONLY: Owed = { ageCheckOwed: false, termsOwed: true };
 const NOTHING: Owed = { ageCheckOwed: false, termsOwed: false };
 
+/** A lazily-imported route chunk plus a stubbed round trip can outrun the 1 s default. */
 const SLOW = { timeout: 5_000 } as const;
 
 function serveAs(initial: Me, consent: { status: number; body: unknown } = { status: 200, body: NOTHING }): {
@@ -72,6 +73,7 @@ function consentPosts(calls: readonly Call[]): Call[] {
   return calls.filter((call) => call.path === "/api/account/consent" && call.method === "POST");
 }
 
+/** A year whose January leaves the player one year over the minimum. */
 const OLD_ENOUGH = utcToday().year - MIN_ACCOUNT_AGE_YEARS - 1;
 
 beforeEach(() => {

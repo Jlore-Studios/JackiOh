@@ -1,4 +1,4 @@
-// Emailed auth links (docs/polish/5-sign-in.md, B29, B30, R193; PKCE codes, R323, R324).
+// Emailed auth links (https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md, B29, B30, R193; PKCE codes, R323, R324).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

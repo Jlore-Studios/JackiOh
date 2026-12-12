@@ -1,8 +1,8 @@
-//! Meditative #17 True Craft a Card (SPEC §8.8, §10.6, ME-CRAFT, R79, R97, R275, R420, R880–R883, R3043000).
-//! The chain: the Spell opens a `number` prompt (Classic #18's kind) for the crafted card's cost;
-//! `resume.cost` opens the `craft` prompt at that budget; `resume.craft` compiles the recipe and adds a
-//! fresh card of it to the caster's hand. Read the picks with `chosen_number` and `chosen_recipe`,
-//! never `ctx.targets`.
+//! Meditative #17 True Craft a Card (SPEC §8.8, §10.6, ME-CRAFT, R79, R97, R275, R420, R880–R883, R3043000,
+//! R1563007, R1563009, R81, R77, R179, R468, R386, R178, R90, R881, R243, R739, R767000, R121, R783005). The
+//! chain: the Spell opens a `number` prompt (Classic #18's kind) for the crafted card's cost; `resume.cost`
+//! opens the `craft` prompt at that budget; `resume.craft` compiles the recipe and adds a fresh card of it to
+//! the caster's hand. Read the picks with `chosen_number` and `chosen_recipe`, never `ctx.targets`.
 //! The `craft` prompt (R880, `subsystems/craft.rs`) offers four seeded presets; the reducer refuses an
 //! invalid recipe with the state unchanged, and a valid one becomes a transient definition whose id
 //! names the recipe (R882); a full hand burns it (§2.4). Its points are `true_craft_points_budget`,
@@ -66,7 +66,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: v0.3.7b and before, with no "Exile this."; `KEPT_SCRIPTS` folds those replays.
+/// R767000: v0.3.7b and before, with no "Exile this."
 pub fn script_v0_3_7b() -> CardScripts {
     CardScripts {
         base: true_craft_a_card(false, false),
@@ -232,7 +232,6 @@ mod tests {
             assert!(s.pile(P1, "graveyard").iter().all(|card| card.id != spell.id));
         }
 
-        /// R767000: a v0.3.7 game folds under the kept script.
         #[test]
         fn r767000_a_game_on_v0_3_7_folds_under_the_kept_script_the_spell_goes_to_the_graveyard() {
             crate::register_all();

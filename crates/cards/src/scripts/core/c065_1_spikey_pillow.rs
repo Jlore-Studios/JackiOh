@@ -1,4 +1,4 @@
-//! #65.1 Spikey Pillow (SPEC §8.3, §4.1, §10.4, §7, §5.2; the token #65 summons; §8 Conventions).
+//! #65.1 Spikey Pillow (SPEC §8.3, §4.1, §10.4, §7, §5.2; the token #65 summons; §8 Conventions; R2657000, R767000, R386, R1081000).
 //! Defense Position prohibited (§4.1, R91; R46 Indestructible; R13, #48, R20, §3). Aura computed on read (§10.4 layer 5, §7).
 
 use jackioh_engine::prelude::*;

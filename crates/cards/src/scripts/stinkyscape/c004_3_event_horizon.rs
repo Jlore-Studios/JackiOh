@@ -1,5 +1,5 @@
 //! S #4.3 Event Horizon (SPEC §8.10 row S 4.3, SPEC §7; §6.2 Echo, §6.3 Extra turn, R845–R847,
-//! R1857002, R1870003).
+//! R1857002, R1870003, R482).
 //! `take_extra_turn`, a whole turn as this one ends (R845, R846). No once-a-game flag: M #19.1's is that
 //! card's alone (R847), so every cast owes one. The Radiant Echo is the `echo` flag.
 

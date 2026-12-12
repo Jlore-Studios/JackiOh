@@ -2,7 +2,8 @@
 // (R4039000), newest first, each row in words, how long ago, and Open, which goes where it happened. A row the
 // player had not read when the panel opened carries a dot; opening it marks them read (`feed.ts`). A row the
 // socket pushes while the panel is open reads the newest page again. "Show older" reads the page before. A failed
-// read keeps the rows shown and says so here, apart from the panel's alert for a refused answer. Rule 7: the rows are the server's.
+// read keeps the rows shown and says so here, apart from the panel's alert for a refused answer. Rule 7: the rows
+// are the server's.
 
 import { useEffect, type ReactElement } from "react";
 

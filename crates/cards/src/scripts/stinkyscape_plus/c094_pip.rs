@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #94 PIP (R1420, R3535000, R3550006, R3557006).
+//! SPEC §8.12 S+ #94 PIP (R1420, R3535000, R3550006, R3557006, R4996000).
 //! A declared target: any Unit on either side (R81). `kill_deadline` (R3550006, E6) holds it to the end of
 //! its controller's `count`th turn from now (R3557006): a Unit that destroys a Unit by then keeps its life,
 //! one that does not is destroyed (an Indestructible one is not, R46). On a failure the Radiant face adds

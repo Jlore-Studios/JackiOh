@@ -1,4 +1,4 @@
-//! M #35 RCTA (CN) (SPEC §8.8 row 35; MD-B11, MD-B15).
+//! M #35 RCTA (CN) (SPEC §8.8 row 35; MD-B11, MD-B15, R1176000, R1300, R386, R78, R766, R923).
 //! - Play-time pick: a declared target (`of: [unit, backrow]` either side, `notTags: [CN]`, `aim: help`,
 //!   `required`, R81). A face-down card its chooser cannot read is always offered, whatever its tags
 //!   (MD-B16, R924).

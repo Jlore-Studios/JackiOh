@@ -41,5 +41,8 @@ export type ReplayGifPreset = keyof typeof REPLAY_GIF_SIZES;
 
 /** Refused unread: a full game's views are single-digit megabytes. */
 export const REPLAY_JSON_MAX_BYTES = 32 * 1024 * 1024;
-/** The turn cap (`TURN_CAP_PLAYER_TURNS`, 60) keeps a real game to the low thousands. */
+/**
+ * A replay file of more steps than this is refused; the turn cap (`TURN_CAP_PLAYER_TURNS`, 60) keeps a real
+ * game to the low thousands.
+ */
 export const REPLAY_JSON_MAX_STEPS = 5000;

@@ -292,6 +292,7 @@ describe("R4039001 the inbox's Recent section", () => {
         expect(screen.queryByTestId(inboxTestid.panel)).toBeNull();
       }, SOON);
 
+      // Four new rows arrive: more than the page of three the reopen reads.
       state.feed = [
         row(13, "lobbyInvite", { read: false }),
         row(12, "dailyChallenge", { read: false }),
@@ -364,6 +365,7 @@ describe("R4039001 the inbox's Recent section", () => {
         expect(screen.queryByTestId(inboxTestid.panel)).toBeNull();
       }, SOON);
 
+      // One new row arrives: the page overlaps the held rows.
       state.feed = [row(10, "lobbyInvite"), ...state.feed];
       panel = await openPanel();
       await waitFor(() => {

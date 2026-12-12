@@ -1,5 +1,5 @@
-// The run's end (DR9, #2707): score, time and turns (§15.10), Embers, seed (#3501), extracts and stats. Players
-// read "relic"; the code keeps the run's word, artifact. Presentation only (rule 7): the numbers come from part
+// The run's end (DR9, DR14 part F, #2707): score, time and turns (§15.10), Embers, seed (#3501), extracts and stats.
+// Players read "relic"; the code keeps the run's word, artifact. Presentation only (rule 7): the numbers come from part
 // C's bindings, and every word goes through `t()` at render.
 
 import type { ReactElement } from "react";

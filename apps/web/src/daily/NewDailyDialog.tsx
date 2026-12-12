@@ -38,7 +38,7 @@ export function NewDailyDialog({
   /** Null: a challenge or a seek now waits. */
   onDone: (matchId: string | null) => void;
   initialKind?: NewDailyKind;
-  /** The server says if they are no friend. */
+  /** A rematch: the challenge goes to its opponent at its mode and time; the server says if they are no friend. */
   rematch?: DailyRematch;
 }): ReactElement {
   useLocale();
@@ -52,6 +52,7 @@ export function NewDailyDialog({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // A rematch names its friend: no list to pick from.
     if (rematch !== undefined) return undefined;
     let canceled = false;
     attempt(() => getFriends()).then(

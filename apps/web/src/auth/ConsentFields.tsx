@@ -38,6 +38,7 @@ function monthName(month: number, locale: string): string {
 }
 
 export type BirthMonthYearProps = {
+  /** Prefixes the fields' ids, so two forms on one page never share one. */
   idPrefix: string;
   value: BirthAnswer;
   onChange: (next: BirthAnswer) => void;

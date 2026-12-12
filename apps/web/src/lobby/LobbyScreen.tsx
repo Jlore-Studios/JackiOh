@@ -1,7 +1,8 @@
 // The private lobby screen, `/lobby/:code` (§9.5, §13.9; R3730000 to R3730006, R3731000, R6209000), for a
 // 1v1, co-op or 2v2 lobby; with no lobby under the code, the classic room's join card. Rule 7: it sends
-// intent and draws the server's view, a refusal in its words; the view holds no card, no 1v1 opponent's
-// deck and no other team's. It reads again on every `lobby` push, every LOBBY_POLL_MS while the social
+// intent and draws the server's view. Who may enter, what a pick may be, who sits on which team, whether the
+// Start may go and every seat's state are the server's; a refusal is shown in its words. The view holds no
+// card, no 1v1 opponent's deck and no other team's. It reads again on every `lobby` push, every LOBBY_POLL_MS while the social
 // socket is down, and as the lobby's time runs out.
 
 import {

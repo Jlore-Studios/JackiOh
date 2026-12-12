@@ -95,7 +95,7 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
     if (fight === null) return;
     const next = createPracticeController({ host: factory.current(), pacing: pace.current });
     setController(next);
-    // B22: the AI plays the enemy at p2.
+    // B22: the AI plays the enemy at p2; `run` replaces the deck, the difficulty's handicap and the seed.
     const config: PracticeStartConfig = {
       seed: fight.seed,
       difficulty: FIGHT_DIFFICULTY,
@@ -208,7 +208,7 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
   // R2972000: while live, every in-app move off it asks first (R1754000), as online matches do (R2479000).
   // These hooks sit before the returns below so a live-to-failed re-render keeps the hook count. Try again
   // deals afresh (R3476000), so the stopped screen guards nothing; the cleanup releases the guard when the
-  // store moves screens on its own.
+  // store moves screens on its own, and `!over` releases it once the fight has its result.
   const atStake =
     setup !== null && controller !== null && snapshot !== null && !over && state.phase !== "failed";
   const [leaving, setLeaving] = useLeaveGuard(atStake);
@@ -257,14 +257,15 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
           type="button"
           className="button-primary"
           data-testid={fightTestid.continue}
-          // A refusal may be sent again.
+          // Once the run took the report it moves on (part F's screens); a refusal may be sent again.
           disabled={action === null || (answer !== null && answer.refusal === null)}
           onClick={onContinue}
         >
           {t("Continue")}
         </button>
       )}
-      {/* #4742, R4742000: the board's Menu, after Continue, once the fight is over. */}
+      {/* #4742, R4742000: after Continue, which keeps the focus and the primary look: the board's Menu, once the
+          fight is over. */}
       <MainMenuButton testid={fightTestid.resultMenu} onClick={onMenu} />
       {answer === null || answer.refusal === null ? null : (
         <p className="result-overlay__note" data-testid={fightTestid.actRefusal} role="alert">
@@ -296,7 +297,7 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
       controlExtras={menuButton}
       matchStatus={
         <>
-          {/* R3912000: every live modifier in full (R169). Beside the chip, not inside: the chip is 32px
+          {/* R3912000: every live modifier in full (R169). Beside the text, not inside it: the chip is 32px
               tall and the text wraps, so a phone's one-row control bar would grow a line taller. */}
           <ModifierList view={snapshot.view} opponentLabel={enemy} />
           <span className="dungeon-fight__status">
@@ -329,7 +330,7 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
     <FightShell variant="game" testids={fightTestid}>
       {/* Names the screen for a screen reader. */}
       <h1 className="tutorial-sr-only">{t("Fight against {enemy}", { enemy })}</h1>
-      {/* Hands the board the screen's height (practice.css); the root `useBoardBusy` watches. */}
+      {/* Hands the board the screen's height (practice.css) and is the root `useBoardBusy` watches. */}
       <div className="practice-board practice-table" ref={setBoardRoot} data-thinking={state.thinking ? "true" : "false"}>
         {lookup === null ? board : <CatalogContext.Provider value={lookup}>{board}</CatalogContext.Provider>}
       </div>

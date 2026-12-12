@@ -35,6 +35,7 @@ export const SOCIAL_SOCKET_PATH = "/ws/social";
 const HELLO = JSON.stringify({ type: "hello" });
 
 export type SocialPush =
+  /** The tab's own `GET /api/social` answer; `socialPoll.ts` checks each entry as it checks the read's. */
   | { kind: "social"; read: SocialRead }
   | { kind: "chat"; friendId: string }
   | { kind: "friends" }
@@ -77,8 +78,9 @@ export function parseSocialPush(data: unknown): SocialPush | null {
       const { incoming, outgoing, unread, dailyWaiting, notificationsUnread } = parsed;
       if (!Array.isArray(incoming) || !Array.isArray(outgoing) || !isRecord(unread)) return null;
       let read: SocialRead = { incoming: incoming as Challenge[], outgoing: outgoing as Challenge[], unread: unread as Record<string, number> };
-      // A frame without it (an older server) says none.
+      // #3727: the daily games waiting on the player; a frame without it (an older server) says none.
       if (typeof dailyWaiting === "number") read = { ...read, dailyWaiting };
+      // R4039000: the feed's unread rows; a frame without it says none.
       if (typeof notificationsUnread === "number") read = { ...read, notificationsUnread };
       return { kind: "social", read };
     }
@@ -110,8 +112,8 @@ export function parseSocialPush(data: unknown): SocialPush | null {
 
 /**
  * Null opens no socket. Off under vitest (`MODE` is `"test"` only there), since some tests stub `WebSocket`
- * and count sockets; a test that drives one installs its own. Not set in `test/setup.ts`: a module a setup
- * file imports is cached before a test file's `vi.mock` applies.
+ * and count sockets; a test that drives one installs its own and puts null back. Not set in `test/setup.ts`:
+ * a module a setup file imports is cached before a test file's `vi.mock` applies.
  */
 let factory: SocketFactory | null = import.meta.env.MODE === "test" ? null : browserSocket;
 
@@ -146,7 +148,7 @@ export type SocialSocket = {
   live: () => boolean;
   /** Opens a socket unless one is open, a backoff step waits or the token was refused (R1115000); replaces a stale one. */
   retry: () => void;
-  /** For good; `onLive` is not called. */
+  /** Lets go of the socket for good; `onLive` is not called. */
   close: () => void;
 };
 
@@ -169,9 +171,9 @@ export function openSocialSocket(options: SocialSocketOptions): SocialSocket {
   let openedWith: string | null = null;
   let disposed = false;
   let live = false;
-  /** Refused; nothing opens again until the session holds another. */
+  /** The token a refusal closed the socket for; nothing opens again until the session holds another. */
   let refusedToken: string | null = null;
-  /** Only that backoff step (or a wake probe) opens the next socket. */
+  /** A drop's backoff step waits: nothing but that step (or a page's wake probe) opens the next socket. */
   let waiting = false;
 
   const backoff = createBackoff(open, () => disposed, timers, random);
@@ -254,7 +256,8 @@ export function openSocialSocket(options: SocialSocketOptions): SocialSocket {
       if (socket !== created) return;
       socket = null;
       probe.cancel();
-      // Settled before `onLive(false)`, whose poll calls `retry`: the backoff must already wait (R1441).
+      // What comes next is settled before `onLive(false)`, whose poll asks this socket to `retry`: the
+      // drop's backoff must already wait then, or the retry would reopen at once (R1441).
       if (!disposed) afterClose(event.code, bearer);
       setLive(false);
     };

@@ -38,7 +38,10 @@ export type PackObjectProps = {
   glow?: PrintedRarity | null;
 };
 
-/** R5572000: the seam light's colour per best rarity, from the reveal bursts' rarity tokens (`cards.css`); Mythic pulses by opacity alone. */
+/**
+ * R5572000: the seam light's colour per best rarity, from the rarity tokens the reveal bursts use
+ * (`cards.css`); Mythic a static prismatic layering of them, pulsed by opacity alone in the sheet.
+ */
 const TEAR_GLOW: Readonly<Record<PrintedRarity, string>> = {
   Common: "var(--rarity-common)",
   Rare: "var(--rarity-rare)",

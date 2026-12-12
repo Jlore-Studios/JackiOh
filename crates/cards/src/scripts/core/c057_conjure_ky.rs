@@ -1,4 +1,4 @@
-//! #57 Conjure KY (SPEC §8.3, §5.1; R380, R382, R387, R60, R4, §2.4; #54, #59).
+//! #57 Conjure KY (SPEC §8.3, §5.1; R380, R382, R387, R60, R4, §2.4; #54, #59, R1420, R74, R386).
 //! The KY pool is every set's KY cards (R380), no tokens (§5.1), not #57 (R387). Match RNG draws from it (R60),
 //! no repeat until the pool runs out (R3563000); a full hand burns cards (R4, §2.4).
 

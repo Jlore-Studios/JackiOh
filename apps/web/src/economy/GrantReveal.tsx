@@ -1,10 +1,12 @@
 // R3349000 (part of #3330, blocked by #3345): a variant-level grant (§14.3, §14.5, §14.6) reveals the card in
-// its previous look, then wipes into the new level; several grants play in order, the rarest last.
+// its previous look, then wipes into the new level; several grants play in the order the caller sorted them
+// (`packs.ts::orderGrantsRarestLast`), the rarest last.
 //
 // Rule 7: `items` are the server's grants. The previous look is the highest level below (`below`, R3015003),
 // else in its ladder, else the normal face. By the level's own rarity (R1333000): Rare and Epic on the panel,
 // Legendary dims it with its sting (R3332002), Mythic and a Legendary or Mythic chase take the screen
-// (R3345000). Reduced motion shows stills; `bigMoments` short or off (R2785000). Tap or Escape moves on.
+// (R3345000). Reduced motion shows each reveal as a still before and after, and `bigMoments` short holds the
+// full-screen ones briefly, off shows a still frame (R2785000). A tap, Enter, Space or Escape always moves on.
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 
@@ -41,7 +43,7 @@ export type GrantItem = {
   cardId: string | null;
   /** The level's own rarity, never the card's (R1333000). */
   rarity: CosmeticRarity;
-  /** A Legendary or Mythic chase takes the screen. */
+  /** Whether a Chase Shard bar bought it: a Legendary or Mythic chase takes the screen. */
   chase?: boolean;
   /** R3015003: the levels an out-of-order pull granted with it, lowest first. */
   below?: string[];

@@ -30,6 +30,7 @@ const EMPTY: FeedReads = Object.freeze({ rows: Object.freeze([]), nextBefore: nu
 let reads: FeedReads = EMPTY;
 const listeners = new Set<() => void>();
 let owner: string | null = null;
+/** Counts the reads started and the clearings made, so an answer to an older one is dropped. */
 let generation = 0;
 let loadingOlder = false;
 
@@ -39,6 +40,7 @@ function publish(next: FeedReads): void {
   for (const listener of [...listeners]) listener();
 }
 
+/** The session's account, after dropping another account's rows; null with no session. */
 function account(): string | null {
   const token = readSession()?.accessToken ?? null;
   const who = token === null ? null : (tokenClaim(token, "sub") ?? token);
@@ -50,7 +52,11 @@ function account(): string | null {
   return who;
 }
 
-/** Reads the newest page; older rows a "Show older" read already holds stay under it. Unread rows mark every row up to the newest read and ask the social read again. */
+/**
+ * Reads the newest page. The rows older than it that a "Show older" read already holds stay under it. When a
+ * row on it, or any row of the account's, is unread, every row up to its newest is marked read, and the social
+ * read is asked again.
+ */
 export async function openFeed(): Promise<void> {
   if (account() === null) return;
   generation += 1;

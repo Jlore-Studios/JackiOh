@@ -37,6 +37,7 @@ export type Ctx2D = CanvasState &
 export type GifFace = { name: string; type: CardType; rarity: Rarity | null; art: ArtSpec | null };
 
 export type GifAssets = {
+  /** By `faceKey`. */
   faces: Record<string, GifFace>;
   portraits: Partial<Record<PortraitId, { art: ArtSpec; rim: string }>>;
 };

@@ -2,7 +2,7 @@
 // leave; malformed or inaccessible storage is no resume.
 
 import { DIFFICULTIES } from "@jackioh/engine/config";
-import { isLeanPick, isPortraitId } from "@jackioh/shared";
+import { isFormatPick, isLeanPick, isPortraitId } from "@jackioh/shared";
 
 import type { PracticeDeckChoice, PracticeStartConfig } from "./protocol.ts";
 import { getStored, removeStored, setStored } from "../net/storage.ts";
@@ -43,6 +43,8 @@ function isConfig(value: unknown): value is PracticeStartConfig {
     (DIFFICULTIES as readonly unknown[]).includes(config.difficulty) &&
     (config.humanSeat === "p1" || config.humanSeat === "p2") &&
     isDeck(config.deck) &&
+    // R6372000: a setup kept before formats carries none and reads as All sets.
+    (config.format === undefined || isFormatPick(config.format)) &&
     (config.sandbox === undefined || config.sandbox === true) &&
     (config.earning === undefined || config.earning === true) &&
     (config.dailyDeal === undefined || typeof config.dailyDeal === "string") &&
@@ -77,14 +79,16 @@ export function writePracticeResume(config: PracticeStartConfig, options: { save
     clearPracticeResume();
     return;
   }
-  const { seed, difficulty, humanSeat, deck, sandbox, earning, dailyDeal, portraits } = config;
+  const { seed, difficulty, humanSeat, deck, format, sandbox, earning, dailyDeal, portraits } = config;
   // Picked up as it was: a sandbox (R923000), on a server seed so its end is still claimed (R1303001), today's
-  // deal (R2882000), and in its dealt portraits (R3976000).
+  // deal (R2882000), in the format it was asked for (R6372000: a Random pick is drawn again on its seed), and in
+  // its dealt portraits (R3976000).
   const setup = {
     seed,
     difficulty,
     humanSeat,
     deck,
+    ...(format === undefined ? {} : { format }),
     ...(sandbox === true ? { sandbox } : {}),
     ...(earning === true ? { earning } : {}),
     ...(dailyDeal === undefined ? {} : { dailyDeal }),

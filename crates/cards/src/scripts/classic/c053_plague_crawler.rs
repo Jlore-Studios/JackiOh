@@ -1,4 +1,4 @@
-//! C #53 Plague Crawler (SPEC §8.6 row 53; R831016, R177, R99, R386).
+//! C #53 Plague Crawler (SPEC §8.6 row 53; R831016, R177, R99, R386, R81, R13, R78).
 //! The Cry places on a permanent on either side, itself included, picked in a prompt as it resolves
 //! (R831016), so placing on itself wakes its own draw; face-down cards are offered by id alone (R177).
 //! "Whenever Plague Counters are placed on this" triggers once per placement naming it, however many

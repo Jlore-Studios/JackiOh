@@ -10,6 +10,8 @@ export const practiceTestid = {
   deckPreview: "practice-deck-preview",
   /** R1373: a checkbox beside the Random deck. */
   leanNewest: "practice-lean-newest",
+  /** R6372000: beside the Random deck only: the Format picker, a `<select>`. */
+  format: "practice-format",
   /** One bar per cost, `data-cost` and `data-count`. */
   deckCurve: "practice-deck-curve",
   deckCard: (defId: string): string => `practice-deck-card-${defId}`,

@@ -1929,7 +1929,7 @@ mod tests {
     /// The most points, on average, an AI run at `TEST_BUDGET` scores.
     const SCORE_PER_RUN_MAX: i64 = 2066;
     /// The fewest Embers, on average, an AI run pays: `SCORE_PER_RUN_MIN`'s, less the up to one Ember each
-    /// run's whole-Ember floor drops (`run_embers`), so the two bands agree (#6510).
+    /// run's whole-Ember floor drops (`run_embers`), so the two bands agree (R6510013).
     const EMBERS_PER_RUN_MIN: i64 = SCORE_PER_RUN_MIN / RUN_SCORE_PER_EMBER - 1;
     /// The most Embers, on average, an AI run pays: `SCORE_PER_RUN_MAX`'s.
     const EMBERS_PER_RUN_MAX: i64 = SCORE_PER_RUN_MAX / RUN_SCORE_PER_EMBER;
@@ -2114,6 +2114,32 @@ mod tests {
             broken.join("\n"),
             render_economy(&sample)
         );
+    }
+
+    #[test]
+    fn r6510013_a_run_inside_the_score_band_pays_inside_the_ember_band() {
+        let scores = vec![599, 499, 499, 599, 499, 599];
+        let sample = EconomySample {
+            runs: 24,
+            coins: vec![700; 24],
+            tickets: vec![43; 24],
+            first_shops: vec![
+                ShopVisit {
+                    coins: 180,
+                    tickets: 10,
+                    cheapest_card: Some(23),
+                    remove: 50,
+                    radiant: 3,
+                    buff: 2,
+                };
+                22
+            ],
+            embers: scores.iter().map(|&score| run_embers(score)).collect(),
+            scores,
+        };
+        assert!(mean_of(&sample.scores) >= SCORE_PER_RUN_MIN);
+        assert_eq!(mean_of(&sample.embers), EMBERS_PER_RUN_MIN);
+        assert_eq!(broken_economy(&sample), Vec::<String>::new());
     }
 
     #[test]

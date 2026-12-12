@@ -514,6 +514,7 @@ describe("B55 the friends list", () => {
 
     refused = false;
     fireEvent.click(screen.getByTestId(TESTID.friendsRetry));
+    // Offline is collapsed: Bob, Dee and Ann are drawn, Cy waits behind its toggle.
     await waitFor(() => {
       expect(rows()).toHaveLength(3);
     }, SLOW);
@@ -944,6 +945,7 @@ describe("R2119000 removing a friend is undone, not asked", () => {
 });
 
 describe("B59 Shared with me", () => {
+  // Ann shares a replay but is no friend row here, so her name on the page is the shared entry's.
   const ONLY_CY: Partial<World> = { friends: [CY] };
   /** R3732002: the last tab. */
   const shared = (state: World, special?: (call: Call) => Reply | undefined): Promise<StubServer> =>
@@ -1019,7 +1021,7 @@ describe("B60 the page holds no lobby panel", () => {
   });
 });
 
-// a modal for the keyboard, as the card drill-down is (#1527)
+// the challenge dialog is a modal for the keyboard (#1569), as the card drill-down is (#1527)
 
 describe("the challenge dialog's focus (#1569)", () => {
   /** `fireEvent.click` leaves the focus where it was, as Safari does. */
@@ -1259,7 +1261,7 @@ describe("R3874000 a friend's Lobby makes one lobby and opens it", () => {
 describe("R3729002 ?replay= opens a shared replay", () => {
   const ONLY_CY: Partial<World> = { friends: [CY] };
 
-  /** The match's replay reads 404 here, so the player's view is its failure and Back. */
+  /** The replay steps the page asked for: the match's replay is read, 404 here, so the player's view is its failure and Back. */
   function replayReads(server: StubServer, matchId: string): number {
     return server.calls.filter((call) => call.method === "GET" && call.path === `/api/replays/${matchId}`).length;
   }

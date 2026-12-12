@@ -1,8 +1,8 @@
-//! M #80 Aluneth (SPEC §8.8 row 80, §10.4, §2.4, R23, R386, R1220, R21, R384, R204, R640).
-//! Indestructible, Untributable (R1220) and Immutable (R23) are catalog keywords; Untributable is not in
-//! R21's pool and a Nerf never removes it. The draws are three `drawPriced` draws, C+ #65.2's: each burns
-//! past the cap and takes fatigue past the deck (§2.4), and each prices only the card it put in the hand,
-//! `costMod` −`discount`; a card cast on draw, burned, or a fatigue draw gets nothing. The Radiant face
+//! M #80 Aluneth (SPEC §8.8 row 80, §10.4, §2.4, R23, R386, R1220, R21, R384, R204, R640, R101, R767000,
+//! R4353001). Indestructible, Untributable (R1220) and Immutable (R23) are catalog keywords; Untributable is
+//! not in R21's pool and a Nerf never removes it. The draws are three `drawPriced` draws, C+ #65.2's: each
+//! burns past the cap and takes fatigue past the deck (§2.4), and each prices only the card it put in the
+//! hand, `costMod` −`discount`; a card cast on draw, burned, or a fatigue draw gets nothing. The Radiant face
 //! drops Untributable and adds an Activate (R384) that exiles it with no Death. No `quickdraw` static
 //! flag, which `setup.rs` reads (R640), so setup deals it as any other card. Voice: R204.
 
@@ -57,8 +57,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: v0.3.7b and before drew 3 with no discount and were Quickdraw; `KEPT_SCRIPTS` folds those
-/// replays under them.
+/// R767000: v0.3.7b and before drew 3 with no discount and were Quickdraw.
 pub fn script_v0_3_7b() -> CardScripts {
     CardScripts {
         base: aluneth(false, true, draws_v0_3_7b),
@@ -66,8 +65,7 @@ pub fn script_v0_3_7b() -> CardScripts {
     }
 }
 
-/// R767000: v0.5.11 back to v0.3.7b's drew discounted and were Quickdraw (R640); `KEPT_SCRIPTS` folds
-/// those replays under them.
+/// R767000: v0.5.11 back to v0.3.7b's drew discounted and were Quickdraw (R640).
 pub fn script_v0_5_11() -> CardScripts {
     CardScripts {
         base: aluneth(false, true, draws_discounted),

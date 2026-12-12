@@ -1,7 +1,8 @@
-//! S #165 The Trade Union (SPEC §8.10 row 165; R1838000, R1864002, R1864004, R4154208, R767000, R824000).
-//! Tradable is catalog data (R1838000); the aura is `tradable_hand_aura` (R1864002), read through the
-//! layers as Cloaked is. `trades_per_turn` (R1864004) is a pure read of `param()`, the most of several,
-//! never a sum. Through v0.6.6h the base face gave none, kept as `script_v0_6_6h` (R767000, R4154208).
+//! S #165 The Trade Union (SPEC §8.10 row 165; R1838000, R1864002, R1864004, R4154208, R767000, R824000,
+//! R1040, R1194000, R386). Tradable is catalog data (R1838000); the aura is `tradable_hand_aura` (R1864002),
+//! read through the layers as Cloaked is. `trades_per_turn` (R1864004) is a pure read of `param()`, the most
+//! of several, never a sum. Through v0.6.6h the base face gave none, kept as `script_v0_6_6h` (R767000,
+//! R4154208).
 
 use jackioh_engine::prelude::*;
 
@@ -22,7 +23,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: scripts through v0.6.6h, whose base face gave no Trades; `KEPT_SCRIPTS` folds those replays.
+/// R767000: scripts through v0.6.6h, whose base face gave no Trades.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: union(false),

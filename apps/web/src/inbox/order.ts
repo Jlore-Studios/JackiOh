@@ -47,6 +47,7 @@ function sortTime(iso: string): number {
   return Number.isFinite(at) ? at : Number.NEGATIVE_INFINITY;
 }
 
+/** The identity of a shared replay: a match shared by two friends is two entries. */
 export function replayKey(replay: SharedReplay): string {
   return `replay:${replay.matchId}:${replay.sharer.profileId}`;
 }
@@ -84,7 +85,8 @@ export function inboxItems(input: InboxInput, now: number): InboxItem[] {
 
 /**
  * How many things need the player: every item but a shared replay already seen (`seen`, kept by `store.ts`). A
- * replay waits on nobody, so it counts until looked at; the rest count until answered or lapsed, as the Friends badge does.
+ * replay waits on nobody, so it counts until looked at; the rest count until answered or lapsed, as the Friends
+ * badge counts what the last read held.
  */
 export function inboxBadge(items: readonly InboxItem[], seen: ReadonlySet<string>): number {
   return items.filter((item) => item.kind !== "replay" || !seen.has(item.key)).length;

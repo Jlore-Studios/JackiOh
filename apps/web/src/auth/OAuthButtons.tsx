@@ -10,6 +10,7 @@ import { OAUTH_PROVIDER_LABELS, type OAuthProvider } from "../net/auth.ts";
 import GoogleButton from "./GoogleButton.tsx";
 import { loginTestid } from "./testids.ts";
 
+/** The brand mark's side, in pixels: the same for every provider's mark (R3217000). */
 const OAUTH_MARK_PX = 18;
 
 /** #1890: Google's four-colour "G", unaltered, as its branding guidelines ask. */
@@ -45,6 +46,7 @@ function mark(provider: OAuthProvider): ReactElement | null {
   }
 }
 
+/** The class names of one provider's button: Google's and Roblox's share `auth-oauth-branded`'s size (R3217000). */
 function buttonClass(provider: OAuthProvider): string {
   switch (provider) {
     case "google":
@@ -64,6 +66,7 @@ export default function OAuthButtons({
   onGoogleCredential,
 }: {
   providers: readonly OAuthProvider[];
+  /** The Google client ID the build names, or null: GIS draws Google's own button only with one (R2983000). */
   googleClient: string | null;
   busy: boolean;
   onContinue: (provider: OAuthProvider) => void;

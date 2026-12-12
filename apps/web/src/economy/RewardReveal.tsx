@@ -1,6 +1,7 @@
 // The reward reveal (#1658, part of #1651, §14.5): what was paid, flying out one by one with the pack's sting
 // (`packs.ts::playStinger`). Rule 7: the items are the server's answer. `items` may grow while it plays: a key
-// shown never flies again, and `onDone` is called again. Reduced motion shows all at once, the strongest sting.
+// shown never flies again, and `onDone` is called again after later items. Reduced motion shows all at once,
+// the strongest sting.
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 

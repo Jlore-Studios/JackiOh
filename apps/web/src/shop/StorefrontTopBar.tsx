@@ -45,7 +45,7 @@ export default function StorefrontTopBar({ token }: { token: string }): ReactEle
         className="storefront-held"
         href={shopPath("packs")}
         onClick={(event) => {
-          // The packs panel reads the store open, expanding the tray.
+          // The packs panel mounts on the navigation and reads the store open, expanding the tray.
           followInApp(shopPath("packs"))(event);
           if (event.defaultPrevented) openTray();
         }}

@@ -28,11 +28,13 @@ export function noteInvite(invite: LobbyInvite, now: number = Date.now()): void 
   publish([...kept, { code: invite.code, format: invite.format, from: invite.from, receivedAt: now, toastHidden: false }]);
 }
 
+/** The toast for `code` goes; the invite stays in the inbox. */
 export function hideInviteToast(code: string): void {
   if (!invites.some((each) => each.code === code && !each.toastHidden)) return;
   publish(invites.map((each) => (each.code === code ? { ...each, toastHidden: true } : each)));
 }
 
+/** The invite for `code` is answered or dismissed: gone from the toast and the inbox. */
 export function dropInvite(code: string): void {
   if (!invites.some((each) => each.code === code)) return;
   publish(invites.filter((each) => each.code !== code));

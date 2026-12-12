@@ -3,7 +3,10 @@
 
 import { PRESENCE_HEARTBEAT_MS, SOCIAL_POLL_MS } from "@jackioh/server-config";
 
-/** Once a heartbeat. The dearest social read: off Play together only while the friends panel is open (`FriendsButton.tsx`). */
+/**
+ * Once a heartbeat, the pace a friend's status changes at. The read is the social layer's dearest, so no
+ * screen asks faster, and off Play together only while the friends panel is open (`FriendsButton.tsx`).
+ */
 export const FRIENDS_POLL_MS = PRESENCE_HEARTBEAT_MS;
 
 /**

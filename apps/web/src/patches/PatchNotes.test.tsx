@@ -331,7 +331,7 @@ describe("R388 the Patch notes page over the real history", () => {
     renderPage();
     const shipped = await realPatchSource.patches();
     await screen.findAllByTestId(patchTestid.patch, undefined, SLOW);
-    // Only the newest release line opens on load (R724000).
+    // Only the newest release line opens on load (R724000): open the others to read the whole list.
     openEverySet();
     const entries = screen.getAllByTestId(patchTestid.patch);
     // Newest first is patches.json read backwards (R105, R388), and promotions only append (R646). A micro
@@ -440,7 +440,7 @@ describe("R724000 the Patch notes page by release line", () => {
   });
 
   it("R724000 R1369000 a patch before every major sits under Earlier patches", async () => {
-    // A recorded tier wins over the fallback.
+    // A recorded tier wins over the fallback: the fixtures' say micro, so none of them is a major.
     renderPage(fixtureSource());
     await screen.findAllByTestId(patchTestid.patch);
     const sets = screen.getAllByTestId(patchTestid.set);

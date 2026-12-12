@@ -46,7 +46,7 @@ pub fn script() -> CardScripts {
     scripts
 }
 
-/// R767000: no Tribute through v0.6.6h; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: no Tribute through v0.6.6h.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: instrumentality(false),

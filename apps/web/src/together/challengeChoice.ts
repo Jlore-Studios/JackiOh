@@ -81,5 +81,6 @@ export function rememberChallengeChoice(choice: ModeChoice, setsMode: boolean): 
     deckId: choice.mode === "bo1" ? choice.deckId : before.deckId,
     trioId: choice.mode === "bo3" ? choice.trioId : before.trioId,
   };
+  // Remembering the pick is a convenience; a refusal costs nothing.
   setStored(CHALLENGE_CHOICE_KEY, JSON.stringify(next));
 }

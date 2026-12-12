@@ -228,6 +228,7 @@ describe("R3729002 the bell", () => {
       expect(badge).toHaveTextContent("2");
       expect(await bell()).toHaveAccessibleName("Inbox, 2 waiting for you");
 
+      // The list in, the games on the player's move are items of their own and the count is theirs, not counted twice.
       cleanup();
       resetInboxForTests();
       serve(world({ dailyWaiting: 5, daily: { games: [game("g-1")], challenges: { incoming: [], outgoing: [] }, seeks: [], waiting: 5 } }));

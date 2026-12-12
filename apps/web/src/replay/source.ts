@@ -10,9 +10,11 @@ import { messageOf } from "../net/errors.ts";
 import { isRecord } from "../wire/json.ts";
 
 /**
- * One replay, a page at a time; `total` is step 0 plus one per accepted action. After a short page (a Glitch
- * swap) the next starts at `from + length`. R1834003: an online source answers the frozen loadouts (R1834002)
- * so far; R3976000: every source answers the seats' portraits, null where it holds none.
+ * One replay, a page at a time; `total` is step 0 plus one per accepted action. A page holds 1 to `count`
+ * steps from `from`; after a short page (a Glitch swap moved the viewer, or the engine's page ended early) the
+ * next starts at `from + length`. A failed page rejects with a `ReplayFailure`. R1834003: an online source
+ * answers the frozen loadouts (R1834002) so far, null before the first; others have none. R3976000: every
+ * source answers the seats' portraits, null where it holds none, and the board then draws the default.
  */
 export type ReplaySource = {
   readonly total: number;

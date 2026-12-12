@@ -9,9 +9,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use jackioh_engine::{
-    Action, ActionBody, CombatForecast, DeckMark, Difficulty, GameResult, GameState, Handicap,
-    LastBoardEntry, LeanPick, PerPlayer, PerPlayerOpt, PlayerId, PlayerView, PortraitId, ReplayRefusal,
-    SetName,
+    Action, ActionBody, CombatForecast, DeckMark, Difficulty, Format, FormatPick, GameResult, GameState,
+    Handicap, LastBoardEntry, LeanPick, PerPlayer, PerPlayerOpt, PlayerId, PlayerView, PortraitId,
+    ReplayRefusal, SetName,
 };
 use jackioh_run::{AssaultFightSetup, RunAction, RunFightSetup};
 
@@ -91,6 +91,10 @@ pub struct PracticeConfig {
     pub difficulty: Difficulty,
     pub human_seat: PlayerId,
     pub deck: PracticeDeckChoice,
+    /// R6372000: the format a Random deck is dealt in; `all` (absent) deals as before.
+    #[serde(default, skip_serializing_if = "FormatPick::is_all")]
+    #[cfg_attr(feature = "ts", ts(optional, as = "Option<FormatPick>"))]
+    pub format: FormatPick,
     /// SPEC §9.10, R291: a tutorial lesson, whose decks (`lesson_deal`) and handicaps replace `deck` and
     /// `difficulty`'s; the seed and seat stay this config's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -148,6 +152,7 @@ impl PracticeConfig {
             difficulty,
             human_seat,
             deck,
+            format: FormatPick::All,
             lesson: None,
             lesson_deal: None,
             last_board: None,
@@ -301,6 +306,10 @@ pub struct PracticeReplaySetup {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub deck_sets: Option<PerPlayerOpt<Vec<SetName>>>,
+    /// R6372000: the format the game was dealt in, resolved; absent, none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub format: Option<Format>,
 }
 
 /// R5125000: the Infinite Assault level a kept fight was.

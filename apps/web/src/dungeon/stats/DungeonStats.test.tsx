@@ -1,5 +1,5 @@
-// B32 (#2708): the device leaderboards and each entry's run stats. Only `readRunHistory` and `contentOf` of
-// `../store.ts` are stubbed; part D owns that module, so its types are imported, never copied.
+// B32 (DR14 part G, #2708): the device leaderboards and each entry's run stats. Only `readRunHistory` and `contentOf`
+// of `../store.ts` are stubbed; part D owns that module, so its types are imported, never copied.
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

@@ -1,5 +1,5 @@
 //! C #1 Curse of the Forgotten Classic (SPEC §8.6 row 1, §4.4 Damage; §6.3 Draw, Recruit, Forced attack;
-//! R12, R33, R53, R63, R280, R386, R2618000).
+//! R12, R33, R53, R63, R280, R386, R2618000, R275, R690).
 //! One `damage` of the per-card number times their exile size as it resolves: Armor applies once and 0
 //! is no hit (R63); the preview (R280) is that total. The Radiant Recruit (§6.3) takes the newest
 //! permanent of their exile (§3) a zone takes (R4238000), owner unchanged (§3.2), no Cry (R1); a Trap is

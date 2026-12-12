@@ -1,7 +1,7 @@
-//! S #115 Scornboi (SPEC §8.10 row 115; §6.3, §10.4, R101, R1839000, R1850002, R3038000, R3038001, R3038002, R767000).
-//! The aura is an exile aura: Units of both sides, `notTags` Human and Starship and `notKeywords`
-//! Starship Piece, read through the layers so a granted tag or keyword spares a Unit; exiled at each
-//! state check, never this card, a face-down or a Dormant one (ST9). Radiant reaches the enemy side
+//! S #115 Scornboi (SPEC §8.10 row 115; §6.3, §10.4, R101, R1839000, R1850002, R3038000, R3038001, R3038002,
+//! R767000, R275). The aura is an exile aura: Units of both sides, `notTags` Human and Starship and
+//! `notKeywords` Starship Piece, read through the layers so a granted tag or keyword spares a Unit; exiled at
+//! each state check, never this card, a face-down or a Dormant one (ST9). Radiant reaches the enemy side
 //! only. A Starship is the Unit carrying the Starship tag, so the Drone Battleships, which print the
 //! keyword only, are exiled too.
 
@@ -35,7 +35,7 @@ pub fn script() -> CardScripts {
 }
 
 /// R767000: through v0.5.11r "a Starship" was the Starship keyword (R3038001), which spared the Drone
-/// Battleships; `KEPT_SCRIPTS` folds those replays under it.
+/// Battleships.
 fn scornboi_v0_5_11o(side: &str) -> Script {
     Script {
         static_flags: Some(StaticFlags {

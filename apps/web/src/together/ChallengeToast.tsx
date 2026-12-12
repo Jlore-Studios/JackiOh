@@ -55,17 +55,19 @@ function including(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
 export function ChallengeToast(): ReactElement {
   useLocale();
   const social = useSocialPoll();
+  /** Challenges this tab has answered: gone from the toast before the server's next read says so. */
   const [answered, setAnswered] = useState<ReadonlySet<string>>(() => new Set());
   /** R3729002: sent away with Later; the inbox still lists them. */
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
   const [declining, setDeclining] = useState<string | null>(null);
   const [joining, setJoining] = useState<string | null>(null);
+  /** The challenge whose join the server refused, whose `error` it is. */
   const [refusedId, setRefusedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [found, setFound] = useState<LiveGame | null>(null);
   const [saved, setSaved] = useState<SavedPicks | "failed" | null>(null);
   const [picks, setPicks] = useState<Readonly<Record<string, string>>>({});
-  /** R2031000: by challenge; until picked, the device's online pick. */
+  /** R2031000: the "More cards from" pick made in a toast, by challenge; until then the device's online pick. */
   const [leans, setLeans] = useState<Readonly<Record<string, LeanPick | null>>>({});
   /** R6371000: the challenger's Format pick, by challenge, read from its room; absent until read. */
   const [formats, setFormats] = useState<Readonly<Record<string, FormatPick>>>({});
@@ -101,6 +103,8 @@ export function ChallengeToast(): ReactElement {
     };
   }, [unread]);
 
+  // A toast that needs a deck reads the player's decks as it appears, and again for the next one:
+  // gone, it drops what it read.
   if (!needsDecks && saved !== null) setSaved(null);
   useEffect(() => {
     if (!needsDecks) return;
@@ -165,7 +169,7 @@ export function ChallengeToast(): ReactElement {
     return pickDeck(saved.decks, chosen ?? remembered.deckId)?.id ?? null;
   };
 
-  /** R2031000: read afresh until one is made in its toast. */
+  /** R2031000: the pick an All random `challenge` joins with, read afresh until one is made in its toast. */
   const leanFor = (challenge: Challenge): LeanPick | null => {
     const chosen = leans[challenge.challengeId];
     return chosen === undefined ? readPlayLean() : chosen;
@@ -183,6 +187,7 @@ export function ChallengeToast(): ReactElement {
           rememberChallengeChoice(choice, false);
           setAnswered((ids) => including(ids, challenge.challengeId));
           reloadSocial();
+          // The player let any unsaved work go before the join (`leaveFirst`).
           navigate(gameAfterJoin(answer), { force: true });
         },
         (cause: unknown) => {

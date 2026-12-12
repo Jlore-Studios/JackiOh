@@ -90,7 +90,10 @@ export function clearInbox(): void {
     publish({ ...reads, daily: null, friends: null, shared: null, failed: new Set() });
 }
 
-/** Reads the daily list, the friends list and the shared replays, each on its own: one that fails keeps what it held. With no session it clears instead. */
+/**
+ * Reads the daily list, the friends list and the shared replays, each on its own: one that fails keeps what
+ * it held. Resolves once all three have answered or failed. With no session it clears instead.
+ */
 export async function refreshInbox(force = false): Promise<void> {
   const token = readSession()?.accessToken ?? null;
   if (token === null) {
@@ -127,6 +130,7 @@ export function markSeen(keys: readonly string[]): void {
   const fresh = keys.filter((key) => !reads.seen.has(key));
   if (fresh.length === 0) return;
   const kept = [...storedSeen().filter((key) => !fresh.includes(key)), ...fresh].slice(-INBOX_SEEN_MAX);
+  // Remembering what was seen is a convenience: a browser that refuses the write counts them again next time.
   setStored(INBOX_SEEN_KEY, JSON.stringify(kept));
   publish({ ...reads, seen: new Set(kept) });
 }
@@ -173,8 +177,9 @@ function stopPollingNow(): void {
 
 /**
  * Keeps the inbox's lists read while `active` (the bell shown): on start, every `INBOX_POLL_MS` while the tab is
- * visible, when the friends list changes, and whenever a social read lands (`socialReads`). Any number of bells
- * may call it: one interval, started by the first and stopped by the last. Turning inactive clears the inbox.
+ * visible, when the friends list changes, and whenever a social read lands (`socialReads`, its count), which is
+ * how a daily game passed to the player shows. Any number of bells may call it: one interval, started by the
+ * first and stopped by the last. Turning inactive clears the inbox.
  */
 export function useInboxPoll(active: boolean, socialReads: number): void {
   useEffect(() => {

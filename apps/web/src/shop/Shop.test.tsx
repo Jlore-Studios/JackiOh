@@ -353,7 +353,7 @@ describe("#1309 the Jlore shop", () => {
     expect(screen.getByRole("alertdialog")).toHaveTextContent("Buy 5 × Core pack for 500 Jlore?");
     fireEvent.click(screen.getByTestId(T.confirm));
 
-    // The count bought, not the one the lowered wallet now covers.
+    // The confirmation names the count bought, not the one the lowered wallet now covers.
     expect(await screen.findByTestId(T.bought)).toHaveTextContent("5 × Core pack added to your unopened packs.");
     expect(server.to("POST", "/api/packs/buy")).toHaveLength(1);
     expect(server.to("POST", "/api/packs/buy")[0]?.body).toEqual({ pack: "Core", count: 5 });
@@ -930,7 +930,8 @@ describe("#1309 the cosmetic packs", () => {
     // R2125000: the second visit is a first one, not a revisit that opens on the kept 19 / 20.
     clearReadCache();
 
-    // Full, every Legendary and Mythic owned (every chase a starter, R1833000): still no choice.
+    // Full, every Legendary and Mythic owned (every chase a starter, as before R1833000): the empty
+    // sentence, still no choice.
     cosmeticServer({ packs: { status: 200, body: cosmeticPacksFull() } });
     render(<CosmeticPacks token={TOKEN} registry={REGISTRY.filter((cosmetic) => !cosmetic.chase || cosmetic.starter)} />);
     expect(await screen.findByTestId(T.shardBar)).toHaveTextContent("20 / 20");
@@ -1335,7 +1336,7 @@ const FOIL: RegistryCosmetic = {
   chase: true,
 };
 
-/** Without moving a timer. */
+/** Lets the stubbed requests answer and React render them, without moving a timer. */
 async function flush(): Promise<void> {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0);

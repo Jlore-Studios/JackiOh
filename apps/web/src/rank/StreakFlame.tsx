@@ -24,7 +24,7 @@ export function streakWords(count: number): string {
   return t("{count} ranked wins in a row", { count });
 }
 
-/** Nothing (and no stray space) below the threshold. */
+/** The flame after a space, or nothing (and no stray space) below the threshold. */
 export default function StreakFlame({ streak, size }: { streak: number; size: RankCrestSize }): ReactElement | null {
   const count = flameStreak(streak);
   if (count === null) return null;

@@ -16,7 +16,7 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const BRIEF_VERSIONS = ["v0.1.0", "v0.1.0b", "v0.1.0c", "v0.1.0d", "v0.1.1", "v0.2.0"];
 /** Loaded per pull request through the real source (#3418). */
 const NEWEST_SNAPSHOTS = 3;
-/** As diff.test.ts's and placeholders.test.tsx's have. */
+/** The time a walk over every shipped snapshot gets, as diff.test.ts's and placeholders.test.tsx's have. */
 const EVERY_SNAPSHOT_MS = 180_000;
 
 function expectHoldsItsChanges(patch: Patch, snapshot: Snapshot | null): void {
@@ -125,6 +125,7 @@ describe("R388 the patch source", () => {
       expect.arrayContaining([...BRIEF_VERSIONS, "v0.2.0b", "v0.2.1", "v0.2.2"]),
     );
     const index = await realPatchSource.index();
+    // A promotion touching the card appends to its line, so the shipped part is the prefix.
     expect(index["core-065"]?.slice(0, 5)).toEqual(["v0.1.0", "v0.1.0d", "v0.1.1", "v0.2.0", "v0.2.2"]);
     // Bounded so the case does not slow as the history grows (#3418); the daily case below loads every one.
     const read = patches.filter((patch, at) => at < BRIEF_VERSIONS.length || patch.version === "v0.2.0b" || at >= patches.length - NEWEST_SNAPSHOTS);
@@ -133,8 +134,9 @@ describe("R388 the patch source", () => {
     expect(Object.keys((await realPatchSource.snapshot("v0.2.0b")) ?? {})).toHaveLength(317);
   }, 30_000);
 
-  // daily: it loads every shipped snapshot (R5268000) and slows with each `patches ship` (#3418). Per pull
-  // request the case above holds the seam, and crates/tools' patches.rs test
+  // daily: it loads every shipped snapshot (R5268000), so it slows with each `patches ship` and ran past its
+  // 30 s on #3443's `web (unit 4/8)` (#3418). Per pull request the case above holds the seam, and
+  // crates/tools' patches.rs test
   // `r388_derives_each_patchs_card_by_card_changes_and_the_per_card_index_from_the_snapshots_alone`
   // holds each patch's changes and the index to them.
   daily("R388 the real source reads every shipped snapshot, each holding the names its patch records", async () => {

@@ -1,6 +1,6 @@
 // The frame plan of a shared GIF (#513, R513000, decision D5): a pure function from steps to display lists,
-// reading only views (rule 7), so no hidden card or account name reaches a frame. Its text is plain English,
-// never `t()`'s.
+// reading only views (rule 7), so no hidden card or account name reaches a frame. Its clock is its options'
+// frame rate, never the device's settings or locale: the text is plain English, never `t()`'s.
 
 import type { ReplayStep } from "@jackioh/engine";
 import type { PlayerId, PlayerView, PortraitId, Row } from "@jackioh/shared";
@@ -192,8 +192,9 @@ function ring(spot: Rect, tick: number): GifItem {
   return rect({ x: spot.x - RING_PAD, y: spot.y - RING_PAD, w: spot.w + 2 * RING_PAD, h: spot.h + 2 * RING_PAD }, null, GOLD, line);
 }
 
-/** Before each later step, a few ticks ringing its entries; then the step's board held. Capped at
- * `REPLAY_GIF_MAX_STEPS` steps and `REPLAY_GIF_MAX_SECONDS`. */
+/** Before each later step, a few ticks ringing its entries (each ringing what it marks on the board as it
+ * stood before the step); then the step's board held. Capped at `REPLAY_GIF_MAX_STEPS` steps and
+ * `REPLAY_GIF_MAX_SECONDS`. */
 export function planFrames(clip: readonly ReplayStep[], opts: GifPlanOptions): GifPlan {
   const steps = clip.slice(0, REPLAY_GIF_MAX_STEPS);
   const tickCs = Math.round(CS_PER_SECOND / opts.fps);

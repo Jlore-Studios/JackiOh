@@ -1,4 +1,4 @@
-//! M #51 Devin Bot (SPEC §8.8 row 51, §6.3, R1080, R5347007).
+//! M #51 Devin Bot (SPEC §8.8 row 51, §6.3, R1080, R5347007, R64, R129).
 //! `fill_board_random` (R1080): every empty unit zone (R1136000), left to right, gets its own pick from the match
 //! rng, no repeat until the pool runs out (R3563000), from the Units whose printed base face is 1/1, tokens included, never itself (R387).
 //! Summons fire no Cry (R1). It has no Reborn.
@@ -38,7 +38,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: replays before issue #5347, when the Cry Overloaded nothing; `KEPT_SCRIPTS` folds them.
+/// R767000: replays before issue #5347, when the Cry Overloaded nothing.
 pub fn script_kept_5347() -> CardScripts {
     CardScripts {
         base: devin_bot(false, false),

@@ -256,6 +256,7 @@ export function abandonRecoverySession(): void {
 
 let scheduledAbandon: ReturnType<typeof setTimeout> | null = null;
 
+/** Defer abandonment so StrictMode's development remount can retain the session. */
 export function abandonRecoverySessionSoon(): void {
   cancelScheduledAbandon();
   scheduledAbandon = setTimeout(() => {

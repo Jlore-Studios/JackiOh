@@ -23,6 +23,7 @@ type LocaleSpec = {
   day?: Intl.DateTimeFormatOptions;
 };
 
+/** Every language the client reads, in the order the button cycles them. */
 export const LOCALES = {
   en: { name: "English", short: "EN", load: () => Promise.resolve({}) },
   "zh-CN": {
@@ -49,6 +50,7 @@ export const LOCALE_STORAGE_KEY = "jackioh.locale";
 
 export const LOCALE_VISITS_STORAGE_KEY = "jackioh.locale.settledVisits";
 
+/** Boots with no language change after which the device has settled and the language button leaves (R1916000). */
 export const LANGUAGE_SETTLED_VISITS = 3;
 
 const LOCALE_TAGS = Object.keys(LOCALES) as Locale[];
@@ -85,10 +87,12 @@ function stateFor(locale: Locale, dictionary: Dictionary): State {
 let state: State = stateFor(DEFAULT_LOCALE, {});
 let latest = 0;
 const listeners = new Set<() => void>();
+/** Whether this boot found the device settled (R1916000); a language change clears it. */
 let settled = false;
 
 const TOKEN = /\{(\w+)\}/g;
 
+/** The fewest words of its own a `{name}` key needs to match a finished sentence. */
 const MIN_PATTERN_WORDS = 2;
 
 function escapeRegex(text: string): string {
@@ -118,6 +122,7 @@ function patternsOf(dictionary: Dictionary): Pattern[] {
       patterns.push({ key, names, regex, literal: key.replace(TOKEN, "").length });
     }
   }
+  // The most specific key first, before a shorter key that would also match the same sentence.
   return patterns.sort((a, b) => b.literal - a.literal);
 }
 
@@ -292,6 +297,7 @@ export function nextLocale(locale: Locale): Locale {
   return LOCALE_TAGS[(LOCALE_TAGS.indexOf(locale) + 1) % LOCALE_TAGS.length] ?? DEFAULT_LOCALE;
 }
 
+/** The language tag numbers and moments are written in: the reader's, or for English the browser's own. */
 function formatTag(): string | undefined {
   return state.locale === DEFAULT_LOCALE ? undefined : state.locale;
 }

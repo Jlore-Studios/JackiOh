@@ -27,7 +27,10 @@ function touchDevice(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(COARSE_POINTER_QUERY).matches;
 }
 
-/** Once per turn; the memory is spent on a non-touch device too. */
+/**
+ * Buzz the `rope` moment once per turn. The memory is spent on a non-touch device too: the planner decides once,
+ * and the touch check and the shared player's gates (the Vibration switch, reduced motion, `vibrate`) only gate the buzz.
+ */
 export function useRopeBuzz(remainingMs: number | null, own: boolean): void {
   const memory = useRef<RopeMemory>(ROPE_IDLE);
   useEffect(() => {

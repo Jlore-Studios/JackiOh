@@ -1,4 +1,4 @@
-//! M #67 Sentient Cat Ears (SPEC §8.8 row 67, R1086, §7).
+//! M #67 Sentient Cat Ears (SPEC §8.8 row 67, R1086, §7, R23, R81, R13, R653, R77, R102, R70, R1081000).
 //! ME-EQUIP is the engine's printed Equip keyword; the script is the end-of-turn shuffle of
 //! `param("bombs")` fresh Love Bombs, R80's cap turning a full library away.
 

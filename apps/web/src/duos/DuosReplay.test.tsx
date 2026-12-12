@@ -598,7 +598,7 @@ describe("R1242000 Download JSON", () => {
     const button = within(toolbar).getByTestId(duosTestid.replayDownload);
     expect(button).toHaveTextContent("Download JSON");
     fireEvent.click(button);
-    // Real timers back before the file is made and read.
+    // This file uses fake timers, so the clock goes back to real ones before the file is made and read.
     vi.useRealTimers();
     await waitFor(() => expect(saved).toHaveLength(1));
     const file = saved[0];

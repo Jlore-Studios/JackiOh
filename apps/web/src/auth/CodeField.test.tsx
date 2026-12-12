@@ -1,4 +1,4 @@
-// The segmented invite-code field (docs/polish/5-sign-in.md, B15-B19) and R191: `CODE_INPUT_CASES` is the
+// The segmented invite-code field (https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md, B15-B19) and R191: `CODE_INPUT_CASES` is the
 // table the server's parity test redeems, so a row the server accepts is a row this field fills.
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -53,6 +53,7 @@ const LETTERS = CODE_ALPHABET.replace(/[0-9]/g, "");
 
 const FULL = LETTERS.slice(0, INVITE_CODE_LENGTH);
 
+/** ASCII [0-9A-Z] minus the alphabet: R104's 0, 1, I and O, computed here, not imported. */
 const EXCLUDED = [..."0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"].filter(
   (character) => !CODE_ALPHABET.includes(character),
 );
@@ -161,7 +162,9 @@ function codeFilledBy(row: CodeInputCase): string {
   return code ?? "";
 }
 
+/** B17: a valid row, or one whose text holds exactly one code, is taken by the paste handler. */
 const FILLED_BY_PASTE = CODE_INPUT_CASES.filter((row) => row.canonical !== null || row.foundInText);
+/** The rest go through to the field's own reading, exactly as a keystroke would. */
 const READ_CLEAN = CODE_INPUT_CASES.filter(
   (row) => row.canonical === null && !row.foundInText && row.problem === null,
 );
@@ -306,6 +309,7 @@ describe("B16 typing", () => {
     const input = field();
 
     await user.type(input, "abcd");
+    // No trailing separator: the group is full but nothing follows it yet.
     expect(input).toHaveValue(grouped("ABCD"));
 
     await user.type(input, "efgh");
@@ -438,6 +442,7 @@ describe("R191 B17 pasting", () => {
     expect(paste(input, pasted)).toBe(true);
     fireEvent.change(input, { target: { value: pasted } });
 
+    // Keeping its first 16 would hand the player a code they never had.
     expect(input).toHaveValue("");
     expect(hint()).toHaveAttribute("data-kind", "tooLong");
     expect(hint()?.textContent).toContain(pastedText(pasted));

@@ -1,9 +1,9 @@
-//! C #7 InfiniScepter (SPEC §8.6 row 7, R386).
+//! C #7 InfiniScepter (SPEC §8.6 row 7, R386, R453, R57, R102, R2476000).
 //! The Cry (a Field Spell's, as #73 Anti-oneshot Armor's) declares a hand pick (R81): a Spell whose cost
 //! now (R65; an X Spell 0) is within `costLimit`, a `targetChecks` rule (§10.6) since Degrade and Upgrade
 //! move it. It exiles the card and remembers its definition and Radiant flag (`memory.scepter`); with
 //! none the play is legal (R90) and it never activates. Activate (R384), once a turn, casts a free fresh
-//! copy (§6.3 Cast, B5 E12, `castNew`), a play where the activation is not (R70), Radiant flag kept,
+//! copy (§6.3 Cast, `castNew`), a play where the activation is not (R70), Radiant flag kept,
 //! targets prompted as the cast begins (R81), into your graveyard (R87). Leaving clears the memory
 //! (R78). R520: an X-cost copy takes the X its caster picks, 1 to their mana (R348), paying nothing.
 

@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #121.1 Toxopid Leg (R1420, R3535000, R5048000, R4154001).
+//! SPEC §8.12 S+ #121.1 Toxopid Leg (R1420, R3535000, R5048000, R4154001, R783010, R767000).
 //! Flexible lets S+ #121 Toxopid's Cry stand it in a backrow zone (R5048000). Both faces are "Immune to
 //! Toxic", a static flag (`immuneToToxic`, R4154001): the Toxopid's own end-of-turn Toxic spares a Leg on its
 //! controller's opponent's side.
@@ -19,7 +19,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.6.6h the Leg had no script; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.6h the Leg had no script.
 pub fn script_v0_6_6h() -> CardScripts {
     let base = Script::default();
     let radiant = base.clone();

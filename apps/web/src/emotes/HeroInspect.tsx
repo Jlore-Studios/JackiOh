@@ -39,10 +39,10 @@ export const HERO_INSPECT_CREDITS = "hero-inspect-credits";
 export type HeroInspectProps = {
   side: "you" | "opponent";
   portrait: PortraitId;
-  /** Drawn clamped to 0 like the badge. */
+  /** The hero's true health from the view; the view draws it clamped to 0 like the badge. */
   health: number;
   armor: number;
-  /** #4251: each drawn only above 0 (Credits whenever the view carries them, like the badge). */
+  /** #4251: each drawn only above 0 (Credits whenever the view carries them, 0 included, like the badge). */
   luck?: number;
   jade?: number;
   burn?: number;

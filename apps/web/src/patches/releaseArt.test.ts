@@ -197,7 +197,7 @@ describe("#2681 release artwork", () => {
     const headlines = releaseArtHeadlines(patch, after, null);
     expect(headlines).toHaveLength(RELEASE_ART_MAJOR_CARD_LIMIT);
     expect(RELEASE_ART_MAJOR_CARD_LIMIT).toBeGreaterThan(RELEASE_ART_CARD_LIMIT);
-    // The fan's middle card (drawn on top); Common is picked last.
+    // The fan's middle card (the one drawn on top) is the first Mythic of the record; Common is picked last.
     expect(headlines[Math.floor(headlines.length / 2)]?.name).toBe("Card 4");
     expect(headlines.filter((def) => def.rarity === "Mythic")).toHaveLength(3);
     expect(headlines.filter((def) => def.rarity === "Common")).toHaveLength(0);

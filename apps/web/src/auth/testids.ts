@@ -1,6 +1,6 @@
 // Every `data-testid` the auth, landing and shell screens render, shared with the Cypress specs. PLAIN
 // DATA ONLY, no import: `e2e/` compiles this file on its own. The literals are fixed by
-// docs/polish/5-sign-in.md ("Test ids"); a rename here is a rename in every spec that reads it.
+// https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md ("Test ids"); a rename here is a rename in every spec that reads it.
 
 export const landingTestid = {
   root: "landing",

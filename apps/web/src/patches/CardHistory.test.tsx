@@ -184,7 +184,8 @@ describe("R388 the History section over the real history", () => {
     if (def === undefined) throw new Error("expected classic-001");
     renderDetail(def);
     openHistory();
-    // A promoted patch touching classic-001 (R646) ends "Unchanged since".
+    // "Unchanged since" shows only while the card's whole history is the patch that added it;
+    // a promoted patch touching classic-001 (R646) ends that and the line goes away.
     const listed = (await realPatchSource.index())["classic-001"] ?? [];
     if (listed.length === 1) {
       expect(await screen.findByTestId(patchTestid.historyUnchanged, undefined, SLOW)).toHaveTextContent(`Unchanged since ${listed[0]}.`);

@@ -30,7 +30,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.5b, the cards added by a Cry; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.6.5b, the cards added by a Cry.
 pub fn script_v0_6_5b() -> CardScripts {
     let researcher = Script {
         cry: Some(hook(|ctx| research(ctx))),

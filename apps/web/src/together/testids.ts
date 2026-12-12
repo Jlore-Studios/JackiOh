@@ -1,4 +1,5 @@
-// Play together's chrome (#936, S8). `e2e/support/testids.ts` mirrors the strings.
+// Play together's chrome (#936, S8). The SPEC fixes the first ids of each group; the rest are this slice's.
+// `e2e/support/testids.ts` mirrors the strings.
 
 export const togetherTestid = {
   root: "together",
@@ -17,7 +18,7 @@ export const togetherTestid = {
   watch: "together-watch",
   /** R3732002: Join an online friend's open lobby: `data-route`. */
   join: "together-join",
-  /** R3732002: the ⋯ menu's Daily challenge, Watch and button, the unread count on it. */
+  /** R3732002: the ⋯ menu's Daily challenge, Watch and the menu's own button, with the unread count on it. */
   daily: "together-daily",
   watchItem: "together-watch-item",
   menu: "together-menu",
@@ -26,7 +27,7 @@ export const togetherTestid = {
   search: "together-search",
   group: "together-group",
   offlineToggle: "together-offline-toggle",
-  /** R2615000: friends may always watch, and how to stop one. */
+  /** R2615000: the Watching panel's note that friends may always watch, and how to stop one. */
   watchingNote: "together-watching-note",
   chatOpen: "together-chat-open",
   /** R3730005: a 1v1 lobby with the friend invited. */
@@ -64,7 +65,7 @@ export const togetherTestid = {
   sharedRow: "together-shared-row",
   sharedOpen: "together-shared-open",
   noShared: "together-no-shared",
-  /** #1568: beside the alert. */
+  /** #1568: a failed shared list offers Try again beside the alert. */
   sharedRetry: "together-shared-retry",
   friendsError: "together-friends-error",
   friendsRetry: "together-friends-retry",
@@ -78,6 +79,7 @@ export const togetherTestid = {
   noRequests: "together-no-requests",
 } as const;
 
+/** R3732002: one tab of the Friends page. */
 export function togetherTabTestid(section: string): string {
   return `together-tab-${section}`;
 }
@@ -113,6 +115,7 @@ export const chatTestid = {
   pendingDiscard: "chat-pending-discard",
 } as const;
 
+/** #1831: the Friends button and its panel. */
 export const friendsTestid = {
   button: "friends-button",
   badge: "friends-badge",
@@ -138,7 +141,7 @@ export const challengeToastTestid = {
   /** R767: `/play` with the room's code filled in, after a refused join. */
   lobby: "challenge-toast-lobby",
   error: "challenge-toast-error",
-  /** R3729002: the challenge stays in the inbox. */
+  /** R3729002: sends the toast away; the challenge stays in the inbox until it is answered or lapses. */
   later: "challenge-toast-later",
 } as const;
 
@@ -147,11 +150,11 @@ export const watchTestid = {
   screen: "watch-screen",
   waiting: "watch-waiting",
   refused: "watch-refused",
-  /** #1599: once the reopens ran out before any view. */
+  /** #1599: the sentence that stands in for the wait once the reopens ran out before any view. */
   gone: "watch-gone",
   status: "watch-status",
   back: "watch-back",
-  /** #1570: once the reopens ran out on a running game. */
+  /** #1570: "Reconnect now", once the reopens ran out on a game still running. */
   reconnect: "watch-reconnect",
   /** #2974: counted down from the newest frame's clockMs. */
   clock: "watch-clock",
@@ -164,7 +167,7 @@ export const shareTestid = {
   unshare: "share-friend-unshare",
   none: "share-friend-none",
   error: "share-friend-error",
-  /** #1691: after a failed read of the friends. */
+  /** #1691: after the first read of the friends failed, Try again reads them again. */
   retry: "share-friend-retry",
 } as const;
 

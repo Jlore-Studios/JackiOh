@@ -53,7 +53,9 @@ function including(keys: ReadonlySet<string>, key: string): ReadonlySet<string> 
 }
 
 type Answering = {
+  /** The key of the row whose answer is out, if any: every row waits on it. */
   busy: string | null;
+  /** The key of the row the server refused, whose Open in lobby shows. */
   refused: string | null;
   answer: (key: string, work: () => Promise<unknown>) => void;
   onClose: () => void;
@@ -82,6 +84,7 @@ function ChallengeRow({
   const { busy, refused, answer, onClose } = panel;
   const choice = rememberedChoice(challenge.mode, saved === "failed" ? null : saved);
   const waiting = busy !== null;
+  // Nothing to join with (no deck or trio saved, or the decks would not read), or the join was refused: the room's lobby.
   const lobby = refused === item.key || (challenge.mode !== "random" && saved !== null && choice === null);
   return (
     <Row item={item}>
@@ -111,6 +114,7 @@ function ChallengeRow({
                   const joined = await withSession((token) => joinRoom(token, challenge.roomCode, choice));
                   rememberChallengeChoice(choice, false);
                   onClose();
+                  // The player let any unsaved work go before the join (`leaveFirst`).
                   navigate(gameAfterJoin(joined), { force: true });
                 });
               });
@@ -375,6 +379,7 @@ export function InboxPanel({ id, items, now, status, onClose }: InboxPanelProps)
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
+  /** Rows answered here: gone before the next read says so. */
   const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
   /** The player's decks and trios, read once a Best of 1 or Conquest challenge is listed; null until read. */
   const [saved, setSaved] = useState<SavedPicks | "failed" | null>(null);
@@ -447,6 +452,7 @@ export function InboxPanel({ id, items, now, status, onClose }: InboxPanelProps)
         </p>
       ) : null}
       {shown.length === 0 ? (
+        // R5857000: nothing is waiting only once every list has answered.
         status.checking || status.unchecked.length > 0 ? null : <EmptyState text={t("Nothing is waiting for you.")} testId={inboxTestid.empty} />
       ) : (
         <ul className="together-list">

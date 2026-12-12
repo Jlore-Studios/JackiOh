@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #4.1 Profe Yates Prime (R4440003, R4440004).
+//! SPEC §8.12 S+ #4.1 Profe Yates Prime (R4440003, R4440004, R1).
 //! Yates's text through v0.6.9n (R4440004), built by #4's `exile_then` and `exile_traps`, which #4's
 //! kept script shares. The Cry exiles one declared permanent of either side (R81, TG #26's pick,
 //! R3996000): face-up, no CN tag, name and worn-face text holding M, O, U, S and E in either case

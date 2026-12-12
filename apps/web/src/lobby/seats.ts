@@ -6,7 +6,7 @@ import { t } from "../i18n/i18n.ts";
 import type { LobbyMoveSeat, LobbyRole, LobbySeat, LobbyView } from "./api.ts";
 
 export type SeatShown =
-  /** The host's crown on it. */
+  /** A player's seat: theirs, the host's crown on it. */
   | { kind: "player"; seat: LobbySeat; host: boolean; you: boolean }
   /** An empty seat a member may invite a friend into. */
   | { kind: "invite"; role: LobbyRole }
@@ -42,7 +42,8 @@ export function otherTeamHasRoom(view: LobbyView, role: LobbyRole): boolean {
 
 /**
  * R3731000: the seat the host's "Move to the other team" asks for `role`: the other team's first empty
- * seat but the host's, else its first seat but the host's, whose member it swaps across.
+ * seat but the host's, else its first seat but the host's, whose member it swaps across. The host's own seat
+ * moves nowhere.
  */
 export function moveTargetOf(view: LobbyView, role: LobbyRole): LobbyMoveSeat | null {
   if (role === "host") return null;

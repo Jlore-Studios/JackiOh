@@ -91,6 +91,7 @@ export default function ConsentPrompt({ token, me, onAnswered }: ConsentPromptPr
   };
 
   const postHeld = useEffectEvent(send);
+  // Once (`autoPosted`): the held answer is the sign-up form's, and nothing here changes it.
   useEffect(() => {
     if (!autoPost || held === null || autoPosted.current) return;
     autoPosted.current = true;

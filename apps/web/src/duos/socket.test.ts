@@ -511,7 +511,7 @@ describe("R3767000 a seat another tab or device took", () => {
     expect(h.sockets).toHaveLength(2);
 
     // The server closes the stale socket with SEAT_TAKEN_CLOSE_CODE as the successor attaches; this tab let
-    // it go itself, so that is not its seat taken.
+    // that socket go itself, so the close is not its seat taken.
     old.drop(SEAT_TAKEN_CLOSE_CODE, "this game is open somewhere else");
     expect(h.client.snapshot().connection).toBe("reconnecting");
 

@@ -160,6 +160,7 @@ export const TIERED_PATCHES: readonly Patch[] = [
   { ...(FIXTURE_PATCHES[2] as Patch), tier: "patch" },
 ];
 
+/** The micros carry V2's snapshot, as a patch that changed no card carries the one before it. */
 export const TIERED_SNAPSHOTS: Readonly<Record<string, Snapshot>> = { ...FIXTURE_SNAPSHOTS, [M1]: FIXTURE_SNAPSHOTS[V2] as Snapshot, [M2]: FIXTURE_SNAPSHOTS[V2] as Snapshot };
 
 /** R3944001: DM1 and DM2 rolled up by the daily patch DP, DM3 after it. */

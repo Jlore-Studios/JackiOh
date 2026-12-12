@@ -28,7 +28,7 @@ export const fightTestid = {
   /** R2972000 */
   leaveDialog: "dungeon-fight-leave",
   leaveStay: "dungeon-fight-leave-stay",
-  /** The held move goes. */
+  /** R2972000: leave the fight; the held move goes. */
   leaveConfirm: "dungeon-fight-leave-confirm",
   /** B25 */
   reportError: "dungeon-fight-report-error",

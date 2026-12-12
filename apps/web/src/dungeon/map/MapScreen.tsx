@@ -1,6 +1,6 @@
-// The run's map (#2707) as one climbing path read bottom to top (#3587). Only the nodes the one stood on leads
-// to can be chosen (`go`, R3583000); the rest stay focusable for their details. Presentation only (rule 7):
-// the run answers every rule, and every word goes through `t()` at render.
+// The run's map (DR14 part F, #2707) as one climbing path read bottom to top (#3587). Only the nodes the one stood on
+// leads to can be chosen (`go`, R3583000); the rest stay focusable for their details. Presentation only (rule 7): the
+// run answers every rule, and every word goes through `t()` at render.
 
 import { useEffect, useRef, type ReactElement } from "react";
 

@@ -1,6 +1,7 @@
 // The XP reveal (#1664, part of #1651, §14.7–§14.9) after every game that paid; quests complete only inside a
-// game's payout (§14.9), so they show here. Rule 7: tracks and quests are the answer's (`xp.ts`). A track plays
-// one bar per level it passes (`stagesOf`). Reduced motion draws every end state and reward at once, one sting.
+// game's payout (§14.9), so they show here. Rule 7: tracks and quests are the answer's (`xp.ts`). Levels span
+// different XP, so a track plays one bar per level it passes (`stagesOf`), each the size the answer gives.
+// Reduced motion draws every end state and reward at once, one sting.
 
 import { useState, type CSSProperties, type ReactElement } from "react";
 

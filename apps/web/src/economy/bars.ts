@@ -9,12 +9,12 @@ import { RARITY_ORDER } from "../packs/packs.ts";
 import { nextStepWords } from "../shop/shop.ts";
 import type { CosmeticRarity } from "../wire/generated/cosmetics.ts";
 
-/** A shorter stretch takes its share of it. */
+/** How long a sweep across a whole bar takes; a shorter stretch takes its share of it. */
 export const FILL_MS = 900;
 
 export const BURST_MS = 500;
 
-/** After the one before it (or after it was handed in). */
+/** The pause before each reward flies out, after the one before it (or after it was handed in). */
 export const REVEAL_STAGGER_MS = 350;
 
 export const REVEAL_FLY_MS = 450;
@@ -26,6 +26,7 @@ export const BAR_FLIGHT_STAGGER_MS = 180;
 export type Segment = {
   from: number;
   to: number;
+  /** The bar is full at the end of this sweep: it bursts and a fill is counted. */
   burst: boolean;
 };
 
@@ -134,10 +135,13 @@ export function mergeOpeningBars(openings: readonly OpeningBarsAnswer[]): Openin
   };
 }
 
-/** Each cycle step that pays a token (R1305001, R2728000). */
+/** The printed rarity of each cycle step that pays a token (R1305001, R2728000). */
 const STEP_RARITY = { rare: "Rare", epic: "Epic", legendary: "Legendary" } as const;
 
-/** A card token for the card bar, the cycle's paid step for the cosmetic bar (R1305001); none when unnamed. */
+/**
+ * The reward a bar's `fill`th fill (from 1) reveals: a card token for the card bar, the cycle's step
+ * the opening paid for the cosmetic bar (R1305001); none when the answer names no such fill.
+ */
 export function fillReward(bars: OpeningBarsAnswer, bar: "card" | "cosmetic", fill: number): RevealItem | null {
   if (bar === "card") {
     return fill >= 1 && fill <= bars.card.pays ? { key: `card-${String(fill)}`, kind: "cardToken", label: t("Card token") } : null;

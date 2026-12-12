@@ -146,7 +146,7 @@ function link(origin: string, path: string): string {
   return `[${host(origin)}](${origin}${path})`;
 }
 
-/** These open the line's major. */
+/** The release line's summary and technical changes, which open the line's major. */
 function lineSection(release: Release): string[] {
   if (release.summary === "" && release.technical.length === 0) return [];
   const out = [`## ${markdownText(release.name)}`];

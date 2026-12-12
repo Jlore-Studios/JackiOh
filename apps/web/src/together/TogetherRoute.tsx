@@ -66,6 +66,7 @@ export function TogetherRoute({ undoTimer }: { undoTimer?: UndoTimer } = {}): Re
   useLocale();
   const search = useSearch();
   const section = friendsSectionOf(search, window.location.hash);
+  /** R3729002: the match a link asks to watch. */
   const wanted = new URLSearchParams(search).get(REPLAY_PARAM);
   const [friends, reloadFriends] = usePolled(getFriends, FRIENDS_POLL_MS, cachedFriends);
   const list = friends.kind === "ready" ? friends.value : null;
@@ -77,6 +78,7 @@ export function TogetherRoute({ undoTimer }: { undoTimer?: UndoTimer } = {}): Re
   const [watching, setWatching] = useState<SharedReplay | null>(null);
   const challengeOpener = useRef<HTMLElement | null>(null);
 
+  // The Friends button's badge counts the requests this page last read.
   useEffect(() => {
     if (friends.kind === "ready") noteFriends(friends.value);
   }, [friends]);

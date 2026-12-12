@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #159 Raven (§6.3, R1420, R3535000, R1862002).
+//! SPEC §8.12 S+ #159 Raven (§6.3, R1420, R3535000, R1862002, R1).
 //! Tribute 2 is the play validator's (R101), read off `staticFlags.tribute` (R366): two Units are destroyed to
 //! pay it, then the Cry runs; `script_v0_6_9n` keeps Tribute 1 for replays (R767000). The Cry is `equip_picks`
 //! (R1841002), one Discover of three from the Weapon-tagged cards of the printed rarity, the pool naming its
@@ -38,7 +38,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.9n it was Tribute 1 (issue #4440); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.9n it was Tribute 1 (issue #4440).
 pub fn script_v0_6_9n() -> CardScripts {
     CardScripts {
         base: arm(Rarity::Rare, TRIBUTE_V0_6_9G),

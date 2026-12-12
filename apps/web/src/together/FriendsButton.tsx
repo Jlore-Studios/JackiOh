@@ -88,6 +88,7 @@ export function FriendsButton({ placement, fallback = null }: FriendsButtonProps
     refocus();
   }, [refocus]);
 
+  // Signed out, an account the server refuses, or no read of the challenges yet: no friends to show.
   if (readSession() === null || reads.challengeReads === 0 || reads.refused) return fallback;
 
   const count = friendsBadgeCount(reads);

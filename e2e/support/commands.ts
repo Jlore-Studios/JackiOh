@@ -3,6 +3,7 @@
 // account knowledge in support/config.ts.
 
 import { CARD_NAMES, allCardIds, cardId as catalogId } from "./cards.ts";
+import { isDeckableDef } from "./deckable.ts";
 import {
   SESSION_STORAGE_KEY,
   apiUrl,
@@ -203,12 +204,13 @@ const CATALOG_PATH = "../crates/cards/catalog.json";
 
 /**
  * A9: every deckable id of every set (one format, R380), read off the catalog at run time, so `e2e/` stays
- * self-contained and a fixture is checked against the catalog the build serves. Tokens are out: L3 bans them.
+ * self-contained and a fixture is checked against the catalog the build serves. `isDeckableDef` holds
+ * the gate (SPEC §2.6 L3: tokens and rule-made cards are out), shared with `deckableOf` and check-fixtures.
  */
 function deckableIds(): Cypress.Chainable<ReadonlySet<string>> {
-  return cy.readFile(CATALOG_PATH, { log: false }).then((raw: Record<string, { token?: boolean }>) => {
+  return cy.readFile(CATALOG_PATH, { log: false }).then((raw: Record<string, { token?: boolean; tags: string[] }>) => {
     const ids = Object.entries(raw)
-      .filter(([, def]) => def.token !== true)
+      .filter(([id, def]) => isDeckableDef({ id, ...def }))
       .map(([id]) => id);
     return new Set(ids) as ReadonlySet<string>;
   });

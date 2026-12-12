@@ -31,6 +31,7 @@ import { MUSIC_ROTATION_KEY } from "../audio/constants.ts";
 import { setMusicPlayerForTests, type MusicPlayer, type MusicRequest } from "../audio/music.ts";
 import { loadSoundTables } from "../audio/soundTablesLoader.ts";
 
+// The sound tables load lazily; the music assertions read the shipped ones.
 await loadSoundTables();
 
 // #6598: the shared-opening test makes the last turn's GIF without the real encoder.

@@ -5,7 +5,8 @@
 // echoes it, and others' relays (`spectatorEmote`) show by name. Whether the friend may be watched is the
 // server's (a `forbidden` frame). A woken tab probes a quiet socket with the hello and replaces one that
 // does not answer (R1441, R1103000).
-// R1834003, R1834004: both seats' frozen loadouts are kept merged as in game/net.ts, so each wears its own.
+// R1834003, R1834004: both seats' frozen loadouts are kept merged as the match socket keeps them
+// (game/net.ts); a watched board wears nobody's device picks, so both seats wear their own.
 // R2881000: a co-op game (the link's `&coop=1`) uses the same socket; its frames are `DuosView`s.
 // #2974: the turn clock counts down from each frame's `clockMs`, silently.
 
@@ -52,22 +53,26 @@ export type WatchConnection = "connecting" | "open" | "closed" | "refused";
 
 const NOTHING_LEGAL: readonly ActionBody[] = [];
 const IGNORE = (): void => undefined;
-/** R2881000: nor a co-op board, as `DuosReplay.tsx`'s. */
+/** R2881000: a watched co-op board is offered nothing and hears no ping, as `DuosReplay.tsx`'s. */
 const NO_COOP_ACTIONS: readonly DuosActionBody[] = [];
 const NO_PINGS: readonly ReceivedPing[] = [];
 /** R2990001: no hand dealt yet, or the socket is not open. */
 const NO_HAND: readonly EmojiEmoteId[] = [];
 
+/** What ends a query string: without these, `/\?.*$/` would cross lines (#4009). */
 const QUERY_LINE_END = /[\n\r\u2028\u2029]/;
 
-/** #4009: `/\?.*$/` scans super-linearly on a long `?` run; a query reaching another line is left alone. */
+/**
+ * `url` without its `?…` query (#4009: `/\?.*$/` scans super-linearly on a long `?` run).
+ * Like the pattern, a query reaching another line is left alone.
+ */
 function stripQuery(url: string): string {
   const at = url.indexOf("?");
   if (at === -1) return url;
   return QUERY_LINE_END.test(url.slice(at + 1)) ? url : url.slice(0, at);
 }
 
-/** R1379000 */
+/** The watch socket's address beside the match socket's, with no token: it is offered as a subprotocol (R1379000). */
 export function watchSocketUrl(matchId: string, friendId: string, base: string = matchSocketUrl()): string {
   const query = new URLSearchParams({ matchId, friendId }).toString();
   return `${stripQuery(serverSocketUrl(WATCH_PATH, base))}?${query}`;
@@ -82,9 +87,11 @@ function useWatch(
   view: PlayerView | null;
   coopView: DuosView | null;
   loadouts: SeatLoadouts | null;
+  /** #2974: the newest frame's `clockMs`, stamped as it arrived; a new frame is a new reading. */
   clock: WatchClockReading | null;
   connection: WatchConnection;
   reconnect: () => void;
+  /** R2990001: the watcher's own emote hand, from the last `spectatorHand` frame. */
   hand: readonly EmojiEmoteId[];
   /** R2990000: another watcher's last relayed emote; `seq` makes repeats notify. */
   relayed: { watcher: string; emote: EmojiEmoteId; seq: number } | null;
@@ -97,6 +104,7 @@ function useWatch(
   const [connection, setConnection] = useState<WatchConnection>("connecting");
   const [hand, setHand] = useState<readonly EmojiEmoteId[]>(NO_HAND);
   const [relayed, setRelayed] = useState<{ watcher: string; emote: EmojiEmoteId; seq: number } | null>(null);
+  /** The running effect's retry (#1570); a no-op until the effect sets it. */
   const reconnectRef = useRef<() => void>(IGNORE);
   const sendEmoteRef = useRef<(emote: EmojiEmoteId) => void>(IGNORE);
   const relaySeq = useRef(0);
@@ -297,6 +305,7 @@ export function WatchRoute({
 }: {
   matchId: string;
   friendId: string;
+  /** R2881000: the game is a co-op one, drawn on the co-op board. */
   coop?: boolean;
 }): ReactElement {
   useLocale();
@@ -319,12 +328,13 @@ export function WatchRoute({
   const name = friends.kind === "ready" ? friends.value.friends.find((friend) => friend.profileId === friendId)?.username : undefined;
   const seconds = String(Math.round(SPECTATE_DELAY_MS / MS_PER_SECOND));
   const shown = coop ? coopView : view;
-  // #2974: a game with a result is over, whatever its socket does after.
+  // #2974: a game with a result is over, whatever its socket does after (it closes as "closed" too).
   const finished = shown?.result != null;
   // #1570: the reopens ran out on a running game.
   const exhausted = connection === "closed" && !finished;
   // #1691: and while a reopen waits; a click opens the socket at once.
   const offerReconnect = exhausted || (connection === "connecting" && !finished);
+  // #2974: the friend's turn clock, counted down silently from the newest frame; a finished game has none.
   const turnClock = <WatchClock reading={finished ? null : clock} />;
   const status = (
     <>
@@ -367,6 +377,7 @@ export function WatchRoute({
       </ShellPanel>
     );
   } else if (coopView !== null) {
+    // R2881000: the friend's co-op seat, read-only, as the co-op replay draws a step.
     screen = (
       <div className="app-shell app-shell--wide watch-screen">
         <CatalogContext.Provider value={lookup}>

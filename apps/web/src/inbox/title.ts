@@ -11,7 +11,10 @@ export function titleWithCount(base: string, count: number): string {
   return count > 0 ? `(${String(count)}) ${base}` : base;
 }
 
-/** The screen's title and the one with the count, while the count is on. One for the document, so two bells mounted at once put the count on once. */
+/**
+ * The screen's title and the one with the count, while the count is on. One for the document, so two bells
+ * mounted at once (the top bar's and the landing's) put the count on once.
+ */
 let held: { base: string; counted: string } | null = null;
 
 function ownTitle(path: string): boolean {

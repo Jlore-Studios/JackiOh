@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GLOBAL_PACK_NAME, PACKS_OPEN_ALL_MAX, PACK_SLOTS } from "@jackioh/server-config";
 
+/** R5572000: the scene's fx director, recording every cue it is asked to play. */
 const { playSpy } = vi.hoisted(() => ({ playSpy: vi.fn() }));
 vi.mock("../fx/director.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../fx/director.ts")>();
@@ -466,6 +467,7 @@ function torn(over: Partial<PackSceneProps> = {}): PackSceneProps {
 const revealed = (index: number): boolean =>
   screen.queryByTestId(T.outcome(index)) !== null || screen.queryByTestId(T.stamp(index)) !== null;
 
+/** R5572000: one opening whose every slot rolled `rarity`, so it is also the pack's best. */
 function singleRarity(rarity: PrintedRarity): OpenedPackResponse {
   const fixture = openedPack();
   return {
@@ -474,6 +476,7 @@ function singleRarity(rarity: PrintedRarity): OpenedPackResponse {
   };
 }
 
+/** R5572000: every rays cue the scene's director has been asked to play so far. */
 function playedRays(): FxRaysCue[] {
   return playSpy.mock.calls
     .flatMap((call: unknown[]) => call[0] as FxCue[])
@@ -1646,7 +1649,10 @@ describe("#1308 the pack-opening scene", () => {
 
 type Answers = { info?: Reply; open?: (call: number) => Reply; collection?: Reply };
 
-/** The three routes, answered from the fixtures unless a test says otherwise. R3212000: an open-all is `open` once per pack, all or nothing. */
+/**
+ * The three routes, answered from the fixtures unless a test says otherwise. R3212000: an open-all is
+ * `open` once per pack, in order, all or nothing: one refused opening refuses the lot.
+ */
 function packsServer(answers: Answers = {}): ReturnType<typeof stubServer> {
   let opens = 0;
   const open = (): Reply => {

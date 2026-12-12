@@ -296,6 +296,7 @@ export function RequestRow({
   onBlock?: () => void;
 }): ReactElement {
   const other = direction === "incoming" ? request.from : request.to;
+  /** Block's inline question is open (an incoming request's only, #2684). */
   const [asking, setAsking] = useState(false);
   return (
     <li className="together-row" data-testid={togetherTestid.requestRow} data-direction={direction} data-request-id={request.requestId} data-profile-id={other.profileId}>

@@ -27,7 +27,7 @@ describe("R1383 the window of the New ribbon", () => {
     expect(NEW_RIBBON_PATCHES).toBe(2);
     const wears = ["a", "b", "c", "d", "e", "zzz"].map((version) => ribbonSet(LOG, version, CATALOG, "Meditative"));
     expect(wears).toEqual([null, null, "Meditative", "Meditative", null, null]);
-    // A change that is not an addition does not ship a set.
+    // A change that is not an addition does not ship a set, and the newest set is the one asked for.
     expect(ribbonSet([{ version: "c", changes: [{ id: "meditative-027", kind: "changed" }] }], "c", CATALOG, "Meditative")).toBeNull();
     expect(ribbonSet(LOG, "c", CATALOG, "Classic")).toBeNull();
   });

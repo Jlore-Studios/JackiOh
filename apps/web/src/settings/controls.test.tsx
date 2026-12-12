@@ -1,6 +1,6 @@
 // The panel's controls (`./controls.tsx`), each rendered alone: the speed slider (R435), the selects, the tilt
-// switch's ask (R3344001) and the card controls' words, read from cards/settings.ts. `wiring.test.tsx` proves the panel.
-// panel that mounts them on a board is proved by `wiring.test.tsx`.
+// switch's ask (R3344001) and the card controls' words, read from cards/settings.ts. The panel that mounts
+// them on a board is proved by `wiring.test.tsx`.
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

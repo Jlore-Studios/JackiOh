@@ -34,6 +34,7 @@ function stripPlaceholders(text: string): string {
   }
 }
 
+/** `word` without its edge non-alphanumerics (#4009). */
 function trimWord(word: string): string {
   let start = 0;
   while (start < word.length && !/[a-zA-Z0-9]/.test(word.charAt(start))) start++;
@@ -115,6 +116,8 @@ function marksIn(text: string): string[] {
 }
 
 describe("WRITING.md the client's words for players", () => {
+  // The one pass over every source is setup, not an assertion: it runs here, once, so a loaded runner
+  // does not spend the first test's own budget on it.
   beforeAll(() => {
     playerTexts();
   });
@@ -273,7 +276,7 @@ const PROPER_NAMES = [
   "Infinite Assault",
   // Stinkyscape's tribe, in "Discover an Automa Unit".
   "Automa Unit",
-  // The Infinite Assault's upgrades, by the names players see.
+  // The Infinite Assault's upgrades, by the names players see (docs/infinite-assault.md IA3).
   "Expanded Context",
   "Bigger Dataset",
   "Fine-Tuned",

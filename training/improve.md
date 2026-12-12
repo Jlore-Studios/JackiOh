@@ -47,6 +47,8 @@ invisible to the fork screen and wants the deal screen.
 
 When a change touches how one card plays and the dev-set screen reads few or no decided deals involving it, screen it with forced pairs instead of hundreds of random games the card may never appear in: `cargo jackioh stats --force <id>` on the branch and on the control over the same seeds, then `cargo jackioh stats compare`. Keep on the same edge rule as the deal screen, and never `stats-import` a forced run's file: it is not a sample of random deals. An inconclusive forced comparison neither keeps nor drops the change: play more games (`--games`) or let the card's scene tests settle it.
 
+A screen can also measure on one format's cards: `cargo jackioh arena … --format core --seed <base> --games N` deals each game's decks from that format's sets and files the format on each record, so a Core-only change is measured on Core games instead of on mixed games where it rarely appears. The dev set stays format-blind by design (`--format` is refused with `--set`), so a format screen uses `--games` seeds, costs its own compute, and its report names the seeds it played.
+
 ### A screen
 
 1. Before you change anything, build a control from the committed tip, the AI without your change:

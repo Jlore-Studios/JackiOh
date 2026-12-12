@@ -43,7 +43,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, whose embiggened cards had Tribute 1; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0, whose embiggened cards had Tribute 1.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: definition(false, EMBIGGENED_TRIBUTE_BEFORE_5382),

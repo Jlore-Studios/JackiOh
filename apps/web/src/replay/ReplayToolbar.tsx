@@ -1,6 +1,8 @@
-// The toolbar both replays share (#2025). It decides nothing: each replay hands it the step, its moves (a
-// co-op turn is a round, §13.9) and its readout. The arrow keys are the replays' own; the buttons name them
-// in their tooltips and aria-keyshortcuts, and listen for none (R2126000).
+// The toolbar both replays share (#2025). The 1v1 player mounts it afresh with each fresh board, so
+// giving focus back after one is the replay's job. It decides nothing: each replay hands it the step, its
+// moves (a co-op turn is a round, §13.9) and its readout, and clamps the moves itself. The scrubber moved
+// without a pointer (its arrow keys, a `change` with no hold) moves the board at once. The arrow keys are the
+// replays' own; the buttons name them in their tooltips and aria-keyshortcuts, and listen for none (R2126000).
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";

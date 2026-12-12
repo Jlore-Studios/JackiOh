@@ -32,7 +32,7 @@ import { tiers, type Release } from "./releases.ts";
 import type { Patch, TechnicalEntry } from "./source.ts";
 
 const SITES = { production: "https://prod.example", staging: "https://staging.example", patchNotes: "/patch-notes" };
-// #3601: the script's run over the whole history, in a process of its own.
+// #3601: the script's run over the whole history, in a process of its own, and what it may print.
 const SCRIPT_MS = 120_000;
 const SCRIPT_OUTPUT_BYTES = 256 * 1024 * 1024;
 const SHIPPED: readonly ShippedRecord[] = [
@@ -113,7 +113,7 @@ describe("GitHub releases", () => {
     expect(at("### 🩹 Fixes")).toBeGreaterThan(at("### ⚖️ Balance"));
     expect(at("### ⚙️ Technical changes")).toBeGreaterThan(at("### 🩹 Fixes"));
     expect(body).toContain("- Test Bolt costs (2), up from (1).");
-    // An Internal entry is the record's alone.
+    // A line a person wrote keeps its emphasis; an Internal entry is the record's alone.
     expect(body).toContain("- Menus open **faster**.");
     expect(body).not.toContain("Nothing a player sees.");
     expect(body).not.toContain("### 🔄 Changes");
@@ -164,7 +164,8 @@ describe("GitHub releases", () => {
       expect(release(releases, tag).body).toContain(image(tag, "https://prod.example"));
       expect(release(releases, tag).body).not.toContain("https://staging.example/release-art/");
     }
-    // Its alt names the patch, and it comes straight after the date line.
+    // One image per release, in the Markdown a release reads: its alt names the patch, and it comes straight
+    // after the date line.
     const body = release(releases, V3).body;
     expect(body.match(/!\[/gu)).toHaveLength(1);
     expect(body).toContain(`**2026-03-04** · Core · Patch\n\n![${V3}: Two fixture sets, release artwork]${image(V3, "https://staging.example")}\n\n`);
@@ -293,7 +294,8 @@ describe("GitHub releases of the real history", () => {
     for (const entry of releases) {
       expect(entry.body.length, entry.tag).toBeLessThanOrEqual(GITHUB_RELEASE_BODY_LIMIT);
       expect(entry.target, entry.tag).toMatch(/^[0-9a-f]{40}$/u);
-      // #2681, R3012001: the encoded version in its path; a micro patch has none.
+      // #2681, R3012001: a major or a patch names its own tag's artwork, the encoded version in its path; a
+      // micro patch has none.
       const art = `](${SITES.production}/release-art/${encodeURIComponent(entry.tag)}.svg)`;
       if (patches.find((patch) => patch.version === entry.tag)?.tier === "micro") expect(entry.body, entry.tag).not.toContain("release-art");
       else expect(entry.body, entry.tag).toContain(art);

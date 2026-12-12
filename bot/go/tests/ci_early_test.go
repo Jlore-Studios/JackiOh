@@ -324,6 +324,32 @@ func TestCIEarly_ALocalPassRerunsCIWithNoCommitAndCostsNoCIFix(t *testing.T) {
 	assertIn(t, "That costs none of its CI fixes", said)
 }
 
+// #6472: the CI run on record is an older head's (`ci_sha`), as when a merge of main was pushed after it
+// failed: a local pass re-runs nothing, since re-running the old run would cancel the head's own CI
+// (ci.yml's concurrency group), and says the head's own CI runs instead. The same record with `ci_sha` on
+// the head re-runs it (TestCIEarly_ALocalPassRerunsCIWithNoCommitAndCostsNoCIFix).
+func TestCIEarly_ALocalPassLeavesAnOlderHeadsRunAlone(t *testing.T) {
+	h, pr, head := ciEarlyCleared(t)
+	ciEarlyStop(t, h, pr, head, 900)
+	assertEqual(t, dig(t, h.ctx.Store.Load(), "items", strconv.Itoa(pr), "ci_sha"), head)
+	older := strings.Repeat("0", 40)
+	h.ctx.Store.Update(func(s *pyjson.Object) any {
+		s.Obj("items").Obj(strconv.Itoa(pr)).Set("ci_sha", older)
+		return nil
+	}, "state")
+	crossNextRun(h, "779")
+	_, result := h.night(workFake(map[string]runner.Handler{"revise": workBuilder(map[string]string{}, ciEarlyPass)}))
+	assertEqual(t, dig(t, result, "ci_local", "passed"), true)
+	assertEqual(t, []any{h.gh.FullReruns, h.gh.Reruns}, []any{[]any{}, []any{}})
+	record := crossObj(t, h.ctx.Store.Load(), "items", strconv.Itoa(pr))
+	assertFalse(t, record.Obj("ci_reruns").Has(head))
+	said := lastOf(t, h.gh.BotComments(pr))
+	assertIn(t, "The CI run on record (run 900) is of `"+older[:12]+"`, not this head, so I ran nothing again: `"+
+		head[:12]+"` runs its own CI, queued when it was pushed.", said)
+	assertNotIn(t, "I asked CI to run", said)
+	assertNotIn(t, config.LabelBlocked, h.gh.LabelNames(pr))
+}
+
 // The head ran again after a local pass and is red again: the next CI fix is told a local pass
 // is not enough now, and one that passes locally again and changes nothing is a CI fix like any
 // (it counts, and its own review run comes next); CI does not run again.

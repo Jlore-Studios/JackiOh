@@ -1,6 +1,6 @@
 // The Duos client's own numbers (rule 9): pacing and presentation, never a rule.
 
-/** The card bar (B62, B64) stays after the pointer leaves its card, so it can reach it. */
+/** How long the card bar (B62, B64) stays once the pointer has left its card, so the pointer can reach it. */
 export const DUOS_HOVER_GRACE_MS = 350;
 
 /** The pings a board keeps, newest last; anything older faded long ago (PING_SHOW_MS). */

@@ -18,16 +18,16 @@ export type FillBarProps = {
   value: number;
   /** Where the bar starts; without it the bar does not move. */
   from?: number;
-  /** Fills and restarts on its way to `value`; 0 when absent. */
+  /** How many times the bar fills and restarts on its way from `from` to `value`; 0 when absent. */
   fills?: number;
-  /** One per fill then the resting one (R2728000); `size` when absent. */
+  /** Each sweep's bar size, one per fill then the resting one (R2728000), the server's; `size` when absent. */
   sizes?: readonly number[];
   /** `{value} / {size}` when absent. */
   caption?: string;
-  /** From 1, as the bar bursts. */
+  /** Called with the fill's number (from 1) as the bar bursts. */
   onFill?: (fill: number) => void;
   onDone?: () => void;
-  /** As under reduced motion, whatever the motion settings say. */
+  /** Draw the end state at once, as under reduced motion, whatever the motion settings say. */
   still?: boolean;
   testid?: string;
 };
@@ -51,7 +51,10 @@ function sweepStyle(from: number, to: number, ms: number): CSSProperties {
   } as CSSProperties;
 }
 
-/** A new `size`, `value`, `from`, `fills` or `sizes` starts it afresh, not the rest of the last answer. */
+/**
+ * The bar. A new `size`, `value`, `from`, `fills` or `sizes` starts it afresh: a bar given a new
+ * answer plays that answer, not the rest of the last one.
+ */
 export default function FillBar(props: FillBarProps): ReactElement {
   const { size, value, from, fills = 0, sizes } = props;
   return <Bar key={`${String(size)}:${String(value)}:${String(from ?? "-")}:${String(fills)}:${sizes?.join(",") ?? ""}`} {...props} />;

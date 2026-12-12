@@ -1,6 +1,6 @@
-// The start page's fixtures (#2705): the run's numbers and content as `crates/run` states them and the run
-// bindings as scripted stand-ins, so the page's code runs on answers the test controls; the real rules are
-// proved in `crates/run`.
+// The Dungeon run page's tests' fixtures (DR14 part D, #2705): the run's numbers and content as `crates/run`
+// states them and the run bindings as scripted stand-ins, so the page's code runs on answers the test controls;
+// the real rules are proved in `crates/run`.
 
 import { vi } from "vitest";
 

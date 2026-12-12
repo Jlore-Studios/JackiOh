@@ -1,5 +1,6 @@
 // Practice setup (§9.9); AI tiers derive from `AI_DIFFICULTY` (rule 9). R1373, R924000: only the Random deck can
-// lean toward a set. R2882000: Play today's deal starts the UTC day's deal.
+// lean toward a set. R6372000: it also takes the Format picker, which holds both decks and the game's pools to one
+// format. R2882000: Play today's deal starts the UTC day's deal.
 
 import { useId, useState, type FormEvent, type ReactElement } from "react";
 
@@ -13,9 +14,10 @@ import {
   type Handicap,
 } from "@jackioh/engine/config";
 
-import type { CardDefs, LeanPick } from "@jackioh/shared";
+import { FORMAT_ALL, leanInFormat, type CardDefs, type FormatPick, type LeanPick } from "@jackioh/shared";
 
 import { TryAgainButton } from "../auth/AccountError.tsx";
+import { FormatPicker } from "../game/FormatPicker.tsx";
 import { LeanSetPicker } from "../game/LeanNewest.tsx";
 import { t } from "../i18n/i18n.ts";
 import { paths } from "../net/navigate.ts";
@@ -41,6 +43,8 @@ export type PracticeSetupChoice = {
   difficulty: Difficulty;
   deck: PracticeDeckChoice;
   leanSet?: LeanPick | null;
+  /** R6372000: the Format pick, remembered whichever deck was picked; sent only with a Random deck. */
+  format?: FormatPick;
   sandbox?: boolean;
   /** R2882000: today's deal on `difficulty` and `leanSet`; never a sandbox. */
   dailyDeal?: true;
@@ -60,7 +64,7 @@ export type SavedDecks =
 
 type PracticeSetupProps = {
   saved: SavedDecks;
-  initial: { difficulty: Difficulty; deck: string; leanSet?: LeanPick | null };
+  initial: { difficulty: Difficulty; deck: string; leanSet?: LeanPick | null; format?: FormatPick };
   /** Null while it loads or when it could not be read. */
   defs: CardDefs | null;
   defsFailed: boolean;
@@ -209,6 +213,7 @@ export function PracticeSetup({
   const [difficulty, setDifficulty] = useState<Difficulty>(initial.difficulty);
   const [deck, setDeck] = useState<string>(initial.deck);
   const [lean, setLean] = useState<LeanPick | null>(initial.leanSet ?? null);
+  const [format, setFormat] = useState<FormatPick>(initial.format ?? FORMAT_ALL);
   const [sandbox, setSandbox] = useState(false);
   const baseId = useId();
 
@@ -217,18 +222,21 @@ export function PracticeSetup({
   // A remembered saved deck that is gone, not complete or not loaded falls back to random.
   const selected = options.some((option) => option.value === deck && !option.disabled) ? deck : "random";
   const picked: PracticeDeckChoice = deckChoiceFromValue(selected, savedDecks) ?? { kind: "random" };
-  const choice: PracticeDeckChoice = picked.kind === "random" && lean !== null ? { kind: "random", leanSet: lean } : picked;
+  // R6372000: a remembered lean outside the format reads as none and is kept, so All sets restores it.
+  const dealtLean = leanInFormat(lean, format);
+  const choice: PracticeDeckChoice =
+    picked.kind === "random" && dealtLean !== null ? { kind: "random", leanSet: dealtLean } : picked;
   const preview = previewFor(choice, savedDecks);
   const hint = savedHint(saved);
 
   function submit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    onStart({ difficulty, deck: choice, leanSet: lean, ...(sandbox ? { sandbox: true } : {}) });
+    onStart({ difficulty, deck: choice, leanSet: lean, format, ...(sandbox ? { sandbox: true } : {}) });
   }
 
   /** R2882000: today's deal; the deck picked is only remembered. */
   function startDailyDeal(): void {
-    onStart({ difficulty, deck: choice, leanSet: lean, dailyDeal: true });
+    onStart({ difficulty, deck: choice, leanSet: lean, format, dailyDeal: true });
   }
 
   return (
@@ -309,7 +317,10 @@ export function PracticeSetup({
             </p>
           )}
           {choice.kind === "random" ? (
-            <LeanSetPicker value={lean} testid={practiceTestid.leanNewest} onChange={setLean} />
+            <>
+              <FormatPicker value={format} testid={practiceTestid.format} onChange={setFormat} />
+              <LeanSetPicker value={lean} testid={practiceTestid.leanNewest} onChange={setLean} format={format} />
+            </>
           ) : null}
           <DeckPreview
             title={preview.title}

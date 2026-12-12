@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #79 A Glimpse into the Endless Sea (R1420, R3535000, R3569005, R3569006).
+//! SPEC §8.12 S+ #79 A Glimpse into the Endless Sea (R1420, R3535000, R3569005, R3569006, R1).
 //! The whole library is exiled with no draw, so no fatigue (§2.4), as S+ #80 does. The countdown is `delay`
 //! "in N turns" (R1181000): a badge counts down the owner's turn starts, and at the start of their `count`th
 //! turn, before the draw (§2.2), the delayed step wins them the game (R850; a hero at 0 still loses first).

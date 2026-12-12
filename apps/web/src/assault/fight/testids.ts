@@ -25,9 +25,9 @@ export const assaultFightTestid = {
   watchReplay: "assault-fight-watch-replay",
   leaveDialog: "assault-fight-leave",
   leaveStay: "assault-fight-leave-stay",
-  /** The held move goes. */
+  /** R4582001: leave the fight; the held move goes. */
   leaveConfirm: "assault-fight-leave-confirm",
-  /** role="alert". */
+  /** R4582000: the worker could not report the fight; role="alert". */
   reportError: "assault-fight-report-error",
   reportRetry: "assault-fight-report-retry",
   /** R5474000: a voided fight's panel, in place of Continue; role="status". */

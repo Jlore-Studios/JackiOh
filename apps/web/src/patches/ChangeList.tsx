@@ -76,7 +76,7 @@ export function ValueFlow({ before, after }: { before: string; after: string }):
   );
 }
 
-/** The words the reader's language has entries for. */
+/** The plain words a value change can hold (diff.ts), which the reader's language has entries for. */
 const VALUE_WORDS: ReadonlySet<string> = new Set([NONE, NOT_RECORDED, "yes", "no", "printed", "the base face, doubled"]);
 
 function pick(table: Readonly<Record<string, string>> | undefined, word: string): string {

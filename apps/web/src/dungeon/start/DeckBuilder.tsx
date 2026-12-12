@@ -1,6 +1,6 @@
-// The start screen's deck builder: the workshop's browse pane (`game/deckbuilder/CardBrowser.tsx`) limited to
-// the run's unlocked cards, beside the 10-card deck and its slots meter. Presentation only (rule 7): the meter
-// is the run's own fill (`runSlotFill`, R5737000), and `runCheckSetup` judges the setup, its refusal shown word for word.
+// The start screen's deck builder: the workshop's browse pane (`game/deckbuilder/CardBrowser.tsx`) limited to the run's
+// unlocked cards, beside the 10-card deck and its slots meter. Presentation only (rule 7): the meter is the run's own
+// fill (`runSlotFill`, R5737000), and `runCheckSetup` judges the setup, its refusal shown word for word.
 
 import { useMemo, useState, type ReactElement } from "react";
 
@@ -78,8 +78,8 @@ export function DeckBuilder({ offered, picked, onToggle, slots, filled, starterS
     <section aria-label={t("Build your own")}>
       <h3>{t("Build your own")}</h3>
       <div className="dungeon-builder">
-        {/* Its button rules are scoped `.deckbuilder.app-shell`; the dungeon's own rules keep this
-            wrapper off the viewport's height. */}
+        {/* The workshop's scope: its button rules are scoped `.deckbuilder.app-shell`, and the
+            dungeon's own rules below keep this wrapper off the viewport's height. */}
         <div className="dungeon-browser deckbuilder app-shell">
           <CardDefsProvider defs={catalog.cards}>
             <CardBrowser

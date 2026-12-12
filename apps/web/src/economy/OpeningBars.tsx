@@ -41,6 +41,7 @@ function centerOf(element: Element): { x: number; y: number } {
   return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 }
 
+/** The bars of one opening; a new answer plays from its start, its rewards shown afresh. */
 export default function OpeningBars(props: OpeningBarsProps): ReactElement {
   return <Opening key={JSON.stringify(props.bars)} {...props} />;
 }
@@ -68,7 +69,7 @@ function Opening({ bars, flights = [], play = true, testid }: OpeningBarsProps):
     };
   }, [phase, moving, flights.length]);
 
-  // From its slot's center (the HUD's, when the slot is not on the page).
+  // Each flight takes off from its slot's center (the HUD's, when the slot is not on the page) for the HUD's.
   useLayoutEffect(() => {
     if (phase !== "flights" || hud.current === null) return;
     const to = centerOf(hud.current);

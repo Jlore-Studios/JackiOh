@@ -296,7 +296,7 @@ describe("reopening the Assault page", () => {
   });
 });
 
-// #5005: as docs/implicit-states.md §16 maps it.
+// #5005: the Assault's attempt as docs/implicit-states.md §16 maps it.
 
 it("R4581000 a start sent from a day screen left open past UTC midnight is refused and shows the new day", () => {
   vi.setSystemTime(new Date("2026-11-23T23:59:00Z"));
@@ -320,7 +320,8 @@ it("R4581000 a start sent from a day screen left open past UTC midnight is refus
 it("R4581001 a record no attempt could make, a best past the last level or a checkpoint that is none, reads as absent", () => {
   const recordsWith = (record: AssaultRecord): string => JSON.stringify({ v: 1, days: { [DAY.date]: record } });
 
-  // A best above the last level, a checkpoint past it, or an in-range non-checkpoint.
+  // A best above the last level, a checkpoint past it, or one in range that is no checkpoint, is no record an
+  // attempt could have made.
   const notACheckpoint = CONSTANTS.levels - 1;
   expect(CONSTANTS.checkpoints).not.toContain(notACheckpoint);
   for (const record of [

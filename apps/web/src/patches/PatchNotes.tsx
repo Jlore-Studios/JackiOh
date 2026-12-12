@@ -78,7 +78,7 @@ function NameButton({ def, onOpen }: { def: CardDef; onOpen: OpenCard }): ReactE
 function ChangedCard({ delta, onOpen }: { delta: Extract<CardDelta, { kind: "changed" }>; onOpen: OpenCard }): ReactElement {
   return (
     <li className="patch-card" data-testid={patchTestid.changedCard} data-card={delta.id}>
-      {/* For a mouse or a finger; the keyboard has the name. */}
+      {/* The face opens the card too, for a mouse or a finger; the keyboard has the name. */}
       <div
         className="patch-card__face"
         onClick={() => {
@@ -293,7 +293,10 @@ function usePage(): Page {
   return page;
 }
 
-/** #2681, R3012001: decorative, as the title above it names the patch. */
+/**
+ * #2681, R3012001: decorative, as the title above it names the patch. A still picture in both cases, so
+ * nothing here moves.
+ */
 function ReleaseArtwork({ patch, major }: { patch: Patch; major: boolean }): ReactElement {
   return (
     <div className="patch__art">
@@ -448,7 +451,8 @@ function PendingSnapshots({ micros }: { micros: readonly Patch[] }): ReactElemen
 
 /**
  * #2052: while a card opened from a patch loads, or after it failed. R3221000: Dialog.tsx's ✕, Escape, scrim
- * and Back close it; its wait stays text (R2108000), and the ✕ holds the focus, since Try again is no answer.
+ * and Back close it; its wait stays text (R2108000), and the ✕ holds the focus, since Try again is no answer
+ * of the row.
  */
 function OpeningCard({ read, onClose }: { read: Exclude<Loaded<CardDef | null>, { status: "ready" }>; onClose: () => void }): ReactElement {
   return createPortal(
@@ -555,6 +559,10 @@ function ReleaseBubble({
   );
 }
 
+/**
+ * What an address or a legend link can name: a release line or a version, the line it sits in, and whether it has cards
+ * to open.
+ */
 type Anchor = { readonly line: string; readonly version: boolean; readonly cards: boolean };
 
 /** R3012000: a hash that is no entry (or no valid escape) names none. */

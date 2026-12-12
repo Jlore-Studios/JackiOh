@@ -1,8 +1,8 @@
-// The menus' shell (#3728): one frame around every menu screen.
+// The menus' shell (#3728, https://github.com/Jlore-Studios/JackiOh/blob/420720e596f81407126e3df47373fcbf6bea4fa1/docs/polish/10-menus.md): one frame around every menu screen.
 //
 // - R3728000: every path but a board's, the series screen and the dev screens renders inside it. Its navigation is a
 //   rail over `tablet`, icons alone from 601 to 1024 px, and a tab bar on a phone: the width decides, never the
-//   device. A board on a menu path takes the navigation away, the screen still mounted with its column first, so
+//   device, since an iPad's window can be any width. A board on a menu path takes the navigation away, the screen still mounted with its column first, so
 //   Tab reaches the screen's Back before the navigation.
 // - R3728001: Friends opens the friends panel as a drawer.
 // - R3728002: the status row: the live game, else this tab's queue search (R3729001, on every menu screen).

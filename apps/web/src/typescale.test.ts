@@ -16,6 +16,7 @@ const TYPE_MAX = 9;
 const BODY_STEP = "lg";
 /** The step `.app-shell--wide` sets the board in; every other step's em form is a fraction of it. */
 const BOARD_STEP = "md";
+/** The smallest the page's body may be set in (#5013). */
 const BODY_MIN_PX = 15;
 /** The smallest step a sheet outside cards/ may name (#5013); card faces keep the steps under it. */
 const OFF_FACE_MIN_PX = 11;

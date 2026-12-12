@@ -1,7 +1,7 @@
-// The start screen (DR1–DR3, DR8, DR9; #2705): mode, seed, starting deck, relics, curses, Embers, and the run
-// under way (R2972000: giving it up asks first). Presentation only (rule 7): it never judges a starting deck;
-// `runCheckSetup` does, its refusal shown word for word, and every number is `runConstants()`'s and
-// `runLevelCost()`'s (rule 9).
+// The start screen (DR1–DR3, DR8, DR9; DR14 part D, #2705): mode, seed, starting deck, relics, curses, Embers, and the
+// run under way (R2972000: giving it up asks first). Presentation only (rule 7): it never judges a starting deck;
+// `runCheckSetup` does, its refusal shown word for word, and every number is `runConstants()`'s and `runLevelCost()`'s
+// (rule 9).
 
 import { useId, useMemo, useState, type KeyboardEvent, type ReactElement } from "react";
 
@@ -36,8 +36,15 @@ function toggled(held: readonly string[], id: string): string[] {
 
 function Progress({ dungeon }: { dungeon: Dungeon }): ReactElement {
   const { progress } = dungeon;
-  const [refusal, setRefusal] = useState<StatusLine | null>(null);
   const { level } = progress.unlocks;
+  // The refusal is kept with the Embers and level it was given at (R6707000): it was about those, so it goes
+  // when either changes (an abandoned run's payout, another tab's earnings), though this section stays mounted.
+  const [refusal, setRefusal] = useState<{ line: StatusLine; embers: number; level: number } | null>(null);
+  if (refusal !== null && (refusal.embers !== progress.embers || refusal.level !== level)) {
+    // State adjusted while rendering, React's way to reset it when an input changes.
+    setRefusal(null);
+  }
+  const shown = refusal !== null && refusal.embers === progress.embers && refusal.level === level ? refusal.line : null;
   const cost = runLevelCost(level);
   return (
     <section className="dungeon-block dungeon-progress">
@@ -52,15 +59,16 @@ function Progress({ dungeon }: { dungeon: Dungeon }): ReactElement {
           className="button-secondary"
           data-testid={dungeonTestid.buyLevel}
           onClick={() => {
-            setRefusal(dungeon.buyLevel());
+            const line = dungeon.buyLevel();
+            setRefusal(line === null ? null : { line, embers: progress.embers, level });
           }}
         >
           {t("Raise to level {level} for {cost} Embers", { level: String(level + DUNGEON_LEVEL_STEP), cost: formatNumber(cost) })}
         </button>
       )}
-      {refusal === null ? null : (
+      {shown === null ? null : (
         <p className="notice" role="alert" data-testid={dungeonTestid.buyRefusal}>
-          {refusal.say()}
+          {shown.say()}
         </p>
       )}
     </section>

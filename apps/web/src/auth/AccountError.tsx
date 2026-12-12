@@ -24,6 +24,7 @@ function RetryButton({
   );
 }
 
+/** Try again beside a failure said elsewhere; render it only while that failure shows, so each counts its own wait. */
 export function TryAgainButton({
   retryAfterMs,
   onRetry,

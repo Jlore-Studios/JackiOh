@@ -33,22 +33,31 @@ export const PACK_HOLD_MYTHIC_MS = 1200;
 export const PACK_CHARGE_TICK_MS = 60;
 /** R5573000: the scale of a canceled hold's settle, which the sheet runs on `--motion-fast`. */
 export const PACK_CHARGE_SETTLE_MS = 150;
-/** R5570000: the stagger between haul faces dealing in; the deal-in runs on `--motion-fast`, reduced motion has none. */
+/**
+ * R5570000: the stagger between one haul face dealing in and the next; the deal-in itself runs on
+ * `--motion-fast`, and reduced motion shows every face at once with no stagger.
+ */
 export const PACK_HAUL_STAGGER_MS = 60;
 /** R5573000: how far a fully charged back shakes side to side (`--pack-charge-shake-px`). */
 export const PACK_CHARGE_SHAKE_PX = 3;
 /** R5573000: how much a fully charged back grows (`--pack-charge-scale`). */
 export const PACK_CHARGE_SCALE = 0.08;
-/** R5573000: the bound of one charge riser grain; sfx.ts imports no scene modules, so it keeps a literal and the audio suite holds them equal. */
+/**
+ * R5573000: the upper bound of one charge riser grain. The SFX entry keeps the same bound as a
+ * literal (sfx.ts imports no scene modules), and the audio suite holds the two equal.
+ */
 export const PACK_CHARGE_GRAIN_MS = 150;
 export const PACK_FLIP_MS = 350;
+/** R5571000: how long a NEW stamp takes to slam onto a flipped card. */
 export const PACK_STAMP_MS = 300;
 /** R5571000: how large a NEW stamp starts before it slams down (`--pack-stamp-from`). */
 export const PACK_STAMP_FROM_SCALE = 2.2;
 export const PACK_RAYS_MS = 1200;
 /** R5572000: how long the torn seam's Mythic light takes to breathe in and out. */
 export const PACK_TEARGLOW_SWEEP_MS = 1600;
+/** R5569000: how far a sealed Epic-or-better back lifts under the pointer or focus. */
 export const PACK_SLOT_LIFT_PX = 4;
+/** R5569000: how long a sealed back's lift takes. */
 export const PACK_SLOT_LIFT_MS = 150;
 /** R5569000: how far a sealed back's rim glow reaches, by its rolled rarity. */
 export const PACK_SLOT_GLOW_RARE_PX = 8;
@@ -57,7 +66,9 @@ export const PACK_SLOT_GLOW_LEGENDARY_PX = 16;
 export const PACK_SLOT_GLOW_MYTHIC_PX = 20;
 /** R5569000: how long a sealed Mythic back's prismatic edge takes to sweep. */
 export const PACK_MYTHIC_SWEEP_MS = 2400;
+/** R5569000: the cue a sealed Legendary or Mythic back hums under the pointer. */
 export const PACK_HUM_SFX = "packHum" as const;
+/** R5571000: the cue a NEW stamp slams with. */
 export const PACK_STAMP_SFX = "packStamp" as const;
 export const PACK_TILT_DEG = 8;
 /** How many offset layers a held-packs tray stack may show; the count label says the rest (#5820). */
@@ -115,6 +126,7 @@ export const packTestid = {
   open: (pack: string) => `packs-open-${pack}`,
   openAll: (pack: string) => `packs-open-all-${pack}`,
   scene: "pack-scene",
+  /** R3349000: the Mythic pull's takeover, the pack torn open into the full-screen view with its own art. */
   takeover: "pack-takeover",
   error: "pack-error",
   slots: "pack-slots",
@@ -127,14 +139,18 @@ export const packTestid = {
   tear: "pack-object-tear",
   bars: "pack-bars",
   slot: (index: number) => `pack-slot-${String(index)}`,
+  /** R5570000: the haul screen an Open all ends on, its tally, its skip control and its faces. */
   haul: "pack-haul",
   haulTally: "pack-haul-tally",
   skipHaul: "pack-skip-haul",
   haulSlot: (index: number) => `pack-haul-slot-${String(index)}`,
   flip: (index: number) => `pack-slot-${String(index)}-flip`,
+  /** R5573000: the layer inside a sealed back that the hold shakes and settles. */
   charge: (index: number) => `pack-slot-${String(index)}-charge`,
   outcome: (index: number) => `pack-slot-${String(index)}-outcome`,
+  /** R5571000: a new card's NEW stamp on its flipped face. */
   stamp: (index: number) => `pack-slot-${String(index)}-stamp`,
+  /** R5571000: the set progress lines under the slots. */
   progress: "pack-progress",
   progressLine: (set: string) => `pack-progress-${set}`,
   equip: (index: number) => `pack-slot-${String(index)}-equip`,
@@ -157,6 +173,7 @@ export function holdsToFlip(rarity: PrintedRarity): boolean {
   return RARITY_ORDER.indexOf(rarity) >= RARITY_ORDER.indexOf("Epic");
 }
 
+/** R5573000: how long a hold lasts for a rarity, or null when the card turns at once. */
 export function holdMsFor(rarity: PrintedRarity): number | null {
   switch (rarity) {
     case "Epic":
@@ -238,6 +255,7 @@ export function packProgress(
   });
 }
 
+/** R5571000: a progress line's words, ticking up as each NEW card of its set flips. */
 export function progressWords(line: PackSetProgress): string {
   return t("{set}: {before} → {after} / {total}", {
     set: t(line.set),
@@ -287,10 +305,12 @@ export function playPackHum(rarity: PrintedRarity): void {
   getAudioEngine().playSfx(PACK_HUM_SFX);
 }
 
+/** R5571000: the slam of a NEW stamp onto a flipped card. */
 export function playStamp(): void {
   getAudioEngine().playSfx(PACK_STAMP_SFX);
 }
 
+/** R5568000: one procedural parchment grain at a normalized point along the tracked tear. */
 export function playTearGrain(progress: number, delayMs = 0): void {
   getAudioEngine().playSfx("tapParchment", { variation: progress }, delayMs);
 }
@@ -310,8 +330,10 @@ export const GRANT_WIPE_MS = 600;
 /** How long a full-screen grant moment holds under `bigMoments` "short": half the takeover's hold (R2785000). */
 export const GRANT_TAKEOVER_SHORT_MS = 500;
 
-/** How a variant-level grant is staged, by the level's own rarity (R3349000, R1333000): Rare and Epic play on the
- * panel, Legendary dims it and grows the card in, Mythic takes the screen. */
+/**
+ * How a variant-level grant is staged, by the level's own rarity (R3349000, R1333000): Rare and Epic
+ * play on the panel, Legendary dims it and grows the card in, Mythic takes the screen.
+ */
 export type GrantTreatment = "panel" | "grow" | "takeover";
 export const GRANT_TREATMENT: Readonly<Record<CosmeticRarity, GrantTreatment>> = {
   Common: "panel",
@@ -366,7 +388,10 @@ export function haulTally(openings: readonly OpenedPackResponse[]): HaulTally {
   return { rarities, newCards, newCosmetics };
 }
 
-/** Grants rarest last, ties keeping order, so several grants reveal in that order; a pack's own slots are never sorted (R3349000). */
+/**
+ * Grants rarest last, ties keeping their order, so several grants at once reveal in that order while a
+ * pack's own pulls keep the pack's (R3349000): only grant queues are sorted, never pack slots.
+ */
 export function orderGrantsRarestLast<T extends { rarity: CosmeticRarity }>(items: readonly T[]): T[] {
   return items
     .map((item, index) => ({ item, index }))
@@ -374,13 +399,19 @@ export function orderGrantsRarestLast<T extends { rarity: CosmeticRarity }>(item
     .map(({ item }) => item);
 }
 
-/** A Legendary pull's flare on its sealed tile: gold rays with a rising burst, played once the pack tears, before any flip (R3349000). */
+/**
+ * A Legendary pull's flare on its sealed tile: gold rays with a rising burst, played once the pack tears and
+ * before any flip (R3349000).
+ */
 export function legendaryFlareCues(testid: string, intensity: number): FxCue[] {
   const at = tid(testid);
   return [raysCue(PACK_RAYS_MS, "legendary", at, 0), tunedBurst(intensity, "gold", at, "area", 0, PACK_BURSTS.Legendary)];
 }
 
-/** R5572000: the slow light-ray fan behind a torn pack whose best pull is Legendary or Mythic; any other best plays no cue. */
+/**
+ * R5572000: the slow light-ray fan behind a torn pack whose best pull is Legendary or Mythic; any other best
+ * plays no cue.
+ */
 export function bestRaysCues(best: PrintedRarity, testid: string): FxCue[] {
   if (best !== "Legendary" && best !== "Mythic") return [];
   return [raysCue(PACK_RAYS_MS, best === "Legendary" ? "legendary" : "mythic", tid(testid), 0)];

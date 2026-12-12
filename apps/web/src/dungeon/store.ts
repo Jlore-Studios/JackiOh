@@ -265,11 +265,12 @@ function readJson(key: string): unknown {
   }
 }
 
-function writeJson(key: string, value: unknown): void {
+function writeJson(key: string, value: unknown): boolean {
   try {
-    setStored(key, JSON.stringify(value));
+    return setStored(key, JSON.stringify(value));
   } catch {
     // A value JSON cannot write must not stop the run being played.
+    return false;
   }
 }
 
@@ -283,7 +284,8 @@ export function contentOf(): RunContent {
 
 /**
  * R3496000: today's content for no kept version, else its version's, or null when this build no longer
- * carries it. A throw goes out: a transient failure must never mint a history record.
+ * carries it. A throw goes out: `foldKept` drops it silently, since a transient failure must never mint a
+ * history record.
  */
 function contentForVersion(version: string | null): RunContent | null {
   if (version === null || version === catalogVersion()) return contentOf();
@@ -415,8 +417,11 @@ function persistProgress(core: Core): void {
   });
 }
 
+/** Whether the last history write reached storage: while it did not, the cached copy is the newer one. */
+let lastHistoryPersistOk = true;
+
 function persistHistory(core: Core): void {
-  writeJson(DUNGEON_HISTORY_KEY, { v: DUNGEON_STORAGE_VERSION, runs: core.history });
+  lastHistoryPersistOk = writeJson(DUNGEON_HISTORY_KEY, { v: DUNGEON_STORAGE_VERSION, runs: core.history });
 }
 
 function persistRun(live: Live): void {
@@ -541,10 +546,22 @@ export function __resetDungeonForTests(): void {
   if (pageListening) stopListeningToPage();
   pageListening = false;
   pageWasOpen = false;
+  lastHistoryPersistOk = true;
 }
 
 /** B20: oldest first. */
 export function readRunHistory(): RunRecord[] {
+  // With no Dungeon page listening, another tab may have written while nothing heard it:
+  // read what the device holds. Unreadable storage reads as no value, and a device that
+  // reads but never writes holds an older history, so both keep the cached copy.
+  if (core !== null && listeners.size === 0 && lastHistoryPersistOk) {
+    try {
+      const raw = getStored(DUNGEON_HISTORY_KEY);
+      if (raw !== null) return parseHistory(JSON.parse(raw) as unknown);
+    } catch {
+      // Malformed storage is nothing stored: fall through to the cached copy.
+    }
+  }
   return [...(core?.history ?? parseHistory(readJson(DUNGEON_HISTORY_KEY)))];
 }
 
@@ -610,7 +627,7 @@ function startRun(setup: RunSetup): StatusLine | null {
     const created = runCreate(setup, unlocks, content);
     if ("error" in created) return { say: () => t(created.error) };
     const date = todayDate();
-  // B15: only the day's own seed moves the day's number on.
+    // B15: only the day's own seed moves the day's number on, so a random or typed run never skips one.
     const daily = setup.seed === runDailySeed(date, dailyRunNumber(date));
     const live: Live = {
       file: { setup, unlocks, log: [] },
@@ -637,7 +654,7 @@ function startRun(setup: RunSetup): StatusLine | null {
     if (daily) persistProgress(next);
     // R3476000: a new run finds no kept fight.
     clearStoredRunFight();
-    // R4733000: nor a hold.
+    // R4733000: a new run stands on no fight the hold names.
     clearHeldReport();
     commit(next);
     return null;
@@ -711,7 +728,7 @@ function abandonRun(): void {
   if (!("say" in settled)) commit({ ...settled, live: null, notice: null });
   // R3476000: no kept fight.
   clearStoredRunFight();
-  // R4733000: nor a hold.
+  // R4733000: an abandoned run stands on no fight the hold names.
   clearHeldReport();
 }
 

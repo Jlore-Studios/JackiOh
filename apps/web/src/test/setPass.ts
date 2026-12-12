@@ -1,4 +1,4 @@
-// #2793 #2799: what each set's card animation pass test (fx/cards/<set>.test.ts) shares: an entry as the
+// #2793 #2799: what each set's card animation pass test (fx/cards/<set>.test.ts) shares (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md, "A set's pass"): an entry as the
 // pass's per-card table (fx/cards/<set>.md) writes it, that table held to the catalog and the effects table,
 // and each play's motif drawn on its gallery fixture as the board plans it.
 

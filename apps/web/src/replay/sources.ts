@@ -57,7 +57,10 @@ export function onlineReplaySource(token: string, listing: Pick<OnlineReplayList
   return onlinePages(token, listing, createLoadoutsHolder(), { current: null });
 }
 
-/** `onlineReplaySource`, merging each page's loadouts into `held` (R1834003) and keeping the first portraits (R3976000). */
+/**
+ * `onlineReplaySource`, merging each page's loadouts into `held` (R1834003) and keeping the first portraits
+ * (R3976000): every page carries the same pair.
+ */
 function onlinePages(
   token: string,
   listing: Pick<OnlineReplayListing, "matchId" | "steps">,
@@ -82,7 +85,11 @@ function onlinePages(
   };
 }
 
-/** R768000: a just-played match's replay, its first page fetched for its length; a 409 is asked again, `REPLAY_OPEN_ATTEMPTS` in all. */
+/**
+ * R768000: a just-played match's replay, its first page fetched for its length and kept as step 0's page. A 409
+ * (its result is still being written) is asked again, `REPLAY_OPEN_ATTEMPTS` times in all; otherwise it rejects
+ * with the first page's failure.
+ */
 export async function openOnlineMatchReplay(
   token: string,
   matchId: string,

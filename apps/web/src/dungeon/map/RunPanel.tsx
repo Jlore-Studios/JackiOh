@@ -1,5 +1,5 @@
-// The run's Your run panel (#3501): its seed (copyable, since seeds are shared, §15.2), deck, relics, blessings
-// and curses. Presentation only (rule 7): it sends nothing. It reuses the classes of `run.css`, which `RunScreen` loads.
+// The run's Your run panel (#3501): its seed (copyable, since seeds are shared, §15.2), deck, relics, blessings and
+// curses. Presentation only (rule 7): it sends nothing. It reuses the classes of `run.css`, which `RunScreen` loads.
 
 import { useRef, useState, type ReactElement } from "react";
 

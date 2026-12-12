@@ -207,7 +207,7 @@ describe("R388 one card's history", () => {
     expect(versions.slice(0, 2)).toEqual(["v0.1.1", "v0.2.0"]);
     const snapshots = new Map<string, Snapshot | null>();
     for (const version of versions) snapshots.set(version, await realPatchSource.snapshot(version));
-    // Until a promoted patch adds it a second history entry (R646).
+    // Unchanged since v0.2.0 until a promoted patch adds it a second history entry (R646).
     expect(unchangedSince(cardHistory("classic-001", patches, index, snapshots))).toBe(
       (index["classic-001"] ?? []).length === 1 ? "v0.2.0" : null,
     );

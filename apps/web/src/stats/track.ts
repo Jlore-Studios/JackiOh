@@ -179,9 +179,9 @@ function seatOf(views: readonly (PlayerView | null)[], instanceId: string | null
 }
 
 /**
- * R2648000: a death counts only when the other seat caused it: its `killerId` is on that side, or that seat acted last
- * before it (a destroy Spell names no killer, R89). Never after a `crumbled` of the card (R638), nor when the owner
- * acted last (a Tribute).
+ * R2648000: a death counts only when the other seat caused it: its `killerId` is on that side, or that seat
+ * acted last before it (a destroy Spell names no killer, R89). Never after a `crumbled` of the card (R638), nor
+ * when the owner acted last with no killer on the other side (a Tribute).
  */
 export function countDeaths(log: GameLog, view: PlayerView, fresh: readonly GameEvent[], before: PlayerView | null): GameLog {
   const views = [before, view];

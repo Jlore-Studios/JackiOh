@@ -107,7 +107,7 @@ describe("R3728000 which screens the shell holds", () => {
       const entries = Object.entries(paths);
       expect(entries.length).toBeGreaterThan(30);
       for (const [name, value] of entries) {
-        // One argument every path accepts: an id, or a Collection section.
+        // One argument every path that takes one accepts: an id, or a Collection section.
         const path = typeof value === "function" ? value("cards") : value;
         at(path);
         render(<App />);

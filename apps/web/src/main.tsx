@@ -15,14 +15,19 @@
 // ONE SOCKET PER SESSION (R194): the match screen is keyed by the token's provider session, so the gate's renewal keeps its socket
 // (the new token waits for the next reconnect; `sessionKeyOf`).
 //
+// Before the route switch runs, an emailed link is scrubbed from the address bar, on `/login` too, and one that landed
+// anywhere else (Supabase's Site URL fallback) is handed to `/login` (R193); a room link on /play is kept for this tab
+// (net/roomLink.ts), so the gate's way to /login cannot lose it (R767).
+//
 // A CRASH REACHES THE OWNERS (#3619): the boundary below, an uncaught error and an unhandled rejection each send one report (`net/clientErrors.ts`).
 //
 // THE QUEUE FOLLOWS THE PLAYER (R765): `useQueueFollow` (`net/liveGame.ts`) watches the account on every screen but `/play`, and takes a paired player to the game (`QueueFound`).
 //
-// THE ENGINE LOADS ALONGSIDE (#778): the landing, sign-in, reset, code and legal screens never call its module, the largest file the site
-// serves, so EngineGate holds only the other screens. The boot starts its download on every route at a low Fetch Priority (#4714, `startWasmLoad`);
-// `<Gated engine>` and EngineGate ask for it and the screen's code as they mount (R2630001, R6058000), so a screen open to anyone never waits
-// behind the module; intent toward a control starts them before the click (`routes/chunks.tsx`, #2116, R2116000).
+// THE ENGINE LOADS ALONGSIDE (#778): the landing, sign-in, reset, code and legal screens never call its module, the
+// largest file the site serves, so EngineGate holds only the other screens. The boot starts its download on every route
+// at a low Fetch Priority (#4714, `startWasmLoad`), so the route's own chunks come first; `<Gated engine>` and
+// EngineGate ask for it and the screen's code as they mount (R2630001, R6058000), so a screen open to anyone never
+// waits behind the module; intent toward a control starts them before the click (`routes/chunks.tsx`, #2116, R2116000).
 //
 // The presence heartbeat and the challenge toast (#936, B47, B57) are this file's, so neither waits on a screen's gate nor restarts with it.
 // Ctrl+K opens the command menu (R2118000) on every menu screen, never over a board (`game/boardShown.ts`), keyed by the path so a move closes it.
@@ -289,7 +294,10 @@ function GateError({ account }: { account: Extract<Account, { kind: "error" }> }
   );
 }
 
-/** A screen whose code could not be loaded (a lazy chunk fails on a flaky network, and after a deploy for a tab left open): a reload fetches the current build. */
+/**
+ * A screen whose code could not be loaded (a lazy chunk fails on a flaky network, and after a deploy for a tab left
+ * open). Without this the root would unmount to a blank page. A reload fetches the current build.
+ */
 type LoadFailedState = { failed: boolean; updated: boolean };
 
 export class RouteErrorBoundary extends Component<{ children: ReactNode }, LoadFailedState> {
@@ -300,6 +308,7 @@ export class RouteErrorBoundary extends Component<{ children: ReactNode }, LoadF
   }
 
   override componentDidCatch(error: unknown, info: ErrorInfo): void {
+    // Kept for whoever opens the console; the player gets the panel below.
     console.error("A screen failed to load", error, info.componentStack);
     // #3619: and to the owners, unless it is a lazy chunk that failed (the panel below covers that).
     reportClientError("boundary", error);
@@ -366,8 +375,9 @@ function EngineGate({ children }: { children: ReactNode }): ReactElement {
   useEffect(() => {
     if (load !== "loading") return;
     let live = true;
-    // R6058000: the screen's own code is asked for beside the module: a screen open to anyone (`/practice`, the Almanac) has no account gate to
-    // start it (R2630001), and its chunk would wait behind the largest file the site serves. It is the import the screen makes anyway (`routeChunk`).
+    // R6058000: the screen's own code is asked for beside the module: a screen open to anyone (`/practice`, the
+    // Almanac) has no account gate to start it (R2630001), and its chunk would wait behind the largest file the site
+    // serves. It is the import the screen makes anyway (`routeChunk`), so nothing is fetched twice.
     startScreen(currentPath(), false);
     void Promise.all([loadWasm(), loadSceneData()]).then(
       () => {
@@ -446,7 +456,10 @@ export function redirectFor(account: Account, allowPending: boolean): string | n
  */
 const usernamePromptPassed = new Set<string>();
 
-/** R757000, R757001: the profiles that answered the consent screen on this page; the answer counts at once, as the username prompt's does. */
+/**
+ * R757000, R757001: the profiles that answered the consent screen on this page. The answer counts at once, as the
+ * username prompt's does, whatever the re-read after it finds.
+ */
 const consentAnswered = new Set<string>();
 
 export function resetUsernamePromptForTests(): void {
@@ -456,11 +469,14 @@ export function resetUsernamePromptForTests(): void {
 
 export function Gated({ allowPending = false, consentExempt = false, engine = false, children }: GatedProps): ReactElement {
   const account = useAccount();
-  // R2630001: the screen's code, and the engine when it calls it, start beside the account read, not once it answers; no session, nothing starts.
+  // R2630001: the screen's code, and the engine when it calls it, start beside the account read (whose effect
+  // `useAccount` has already queued), not once it answers; no session, nothing starts. Keyed by path, a gate mounts
+  // once per screen.
   useEffect(() => {
     if (readSession() !== null) startScreen(currentPath(), engine);
   }, [engine]);
-  // R757001: this gate has shown its screen to an active account that owed nothing: a later read finding the terms owed leaves it up, and the next screen asks.
+  // R757001: this gate has shown its screen to an active account that owed nothing: a later read finding the terms owed
+  // leaves it up, and the next screen asks. Per gate, since each screen mounts its own (ONE GATE PER SCREEN).
   const [screenShown] = useState(() => new Set<string>());
   // R634: an active account's game settings are kept level with this device's, on every gated screen.
   useSettingsAccountSync(account);
@@ -474,7 +490,8 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
   // R1435: renders the gate again once the prompt is answered here, since the page-wide set renders nothing by changing.
   const [, setAnswered] = useState(0);
 
-  // In an effect, never during render: `navigate` re-renders every `usePathname` subscriber, an update during this render.
+  // In an effect, never during render: `navigate` dispatches an event that re-renders every `usePathname` subscriber,
+  // which would be an update during this render.
   useEffect(() => {
     if (target === null) return;
     navigate(target, { replace: true });
@@ -543,6 +560,7 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
       />
     );
   }
+  // Added during render so the first render counts; adding a member twice is harmless however often React renders.
   if (status === "active") {
     usernamePromptPassed.add(profileId);
     screenShown.add(profileId);
@@ -559,7 +577,7 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
 }
 
 
-/** Every route is served from one index.html, so a static canonical link would point every route at `/`: the one `<link rel="canonical">` follows the path, and goes on a missing page. */
+/** Every route is served from one index.html, so a static canonical link would point every route at `/`: the one `<link rel="canonical">` follows the path, and is removed on a missing page. */
 function useDocumentHead(path: string): void {
   const locale = useLocale();
   useEffect(() => {
@@ -583,7 +601,8 @@ function useDocumentHead(path: string): void {
 export function App(): ReactElement {
   // The tree redraws in the new language on a switch (#711) without remounting, so a match keeps its socket.
   useLocale();
-  // Before the first read of the path, on any path: an emailed link is scrubbed, and one that landed elsewhere moved to `/login` (R193).
+  // Before the first read of the path, on any path (`/login`'s screen is a lazy chunk that may fail to load): an
+  // emailed link is scrubbed, and one that landed elsewhere (Supabase's Site URL fallback) moved to `/login` (R193).
   useState(() => adoptAuthRedirect(paths.login));
   // R767: a room link leaves the address bar and waits in this tab before the gate can send a signed-out visitor to sign in.
   useState(adoptRoomLink);
@@ -605,6 +624,7 @@ export function App(): ReactElement {
     if (path === paths.landing) return <LandingRoute />;
     if (path === paths.login) return <LoginRoute />;
     if (path === paths.resetPassword) return <ResetPasswordRoute />;
+    // `key={path}` on every gate: see ONE GATE PER SCREEN above.
     if (path === paths.invite) {
       return <Gated key={path} allowPending>{(account) => <InviteRoute account={account} />}</Gated>;
     }
@@ -875,6 +895,7 @@ export function App(): ReactElement {
     return <NotFound path={path} />;
   })();
 
+  // Keyed by the path, so moving to another screen clears a failed load's panel.
   const boundary = (
     <RouteErrorBoundary key={path}>
       <Suspense fallback={<Loading what="Loading…" slow skeleton="panel" />}>{route}</Suspense>

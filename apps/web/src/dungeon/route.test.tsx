@@ -33,7 +33,7 @@ beforeEach(() => {
   __resetDungeonForTests();
   resetBindings();
   resetRoutePrefetchForTests();
-    // The Sandbox needs no session.
+  // The Sandbox needs no session.
   vi.stubGlobal(
     "fetch",
     vi.fn(() => Promise.resolve(jsonResponse(401, { error: { code: "unauthorized", message: "Sign in first." } }))),

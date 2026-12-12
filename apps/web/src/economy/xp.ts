@@ -6,7 +6,7 @@ import { SHIPPED_SETS, type SetName } from "@jackioh/shared";
 import type { TrackRewards } from "../net/api.ts";
 import { isRecord } from "../wire/json.ts";
 
-/** When its bar fills (`xp.css`, through `--pop-ms`). */
+/** How long a level's number takes to pop when its bar fills (`xp.css`, through `--pop-ms`). */
 export const LEVEL_POP_MS = 450;
 
 /** `levelXp` and `xpToNext` are null on the last level (R1302005). */

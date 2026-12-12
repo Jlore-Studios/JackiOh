@@ -15,6 +15,7 @@ import { togetherTestid } from "./testids.ts";
 import type { FriendActions } from "./useFriendActions.ts";
 
 export type FriendListProps = {
+  /** The friends to list (`FriendActions.shown`); null while the list is unread, when the requests alone show. */
   friends: readonly Friend[] | null;
   requests: readonly FriendRequest[];
   unread: Readonly<Record<string, number>>;

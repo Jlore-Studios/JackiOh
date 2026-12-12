@@ -119,9 +119,10 @@ type PackTearPhase = "sealed" | "tracking" | "finishing" | "waiting";
 type TearDrag = { pointerId: number; lastX: number; travel: number; width: number };
 
 /**
- * R3349000: a slot's cosmetic roll as a reveal item: the card wearing it where the cosmetic goes on a card
- * (a level, foil, finish or border), no card where it is the account's (a playmat, a portrait, a card back),
- * so the reveal and the Collection's "new" mark must not name the slot's card. An unknown cosmetic has no look.
+ * R3349000: a slot's cosmetic roll as a reveal item, the card wearing it where the cosmetic goes on a card
+ * (a level, foil, finish or border) and no card where it is the account's (a playmat, a portrait, a card
+ * back): the slot's card is then only the one pulled, and the reveal and the Collection's "new" mark must
+ * not name it. A cosmetic the registry does not know has no look to reveal.
  */
 function revealOf(slot: OpenedPackResponse["slots"][number]): GrantItem | null {
   const grant = slot.grant;
@@ -136,7 +137,10 @@ function revealOf(slot: OpenedPackResponse["slots"][number]): GrantItem | null {
   };
 }
 
-/** R5570000: the face a slot's look draws in: a per-card cosmetic's look, else the card; shared by the grid and the haul. */
+/**
+ * R5570000: the face a slot's look draws in: a per-card cosmetic's look in the card's place, else the
+ * card itself. Shared by the slots grid and the haul, so both show the same face.
+ */
 function lookOf(slot: OpenedPackResponse["slots"][number]): string | null {
   const cosmetic = slot.grant.kind === "cosmetic" ? slot.grant : null;
   return cosmetic !== null && hasLook(cosmetic.cosmeticId, slot.cardId) ? cosmetic.cosmeticId : null;
@@ -223,7 +227,8 @@ export function PackScene({
   const [charge, setCharge] = useState<number | null>(null);
   // R5573000: an early release's settle, its slot and the charge it eases back from; null when none runs.
   const [settling, setSettling] = useState<{ index: number; charge: number } | null>(null);
-  // R5570000: the pack Skip to haul was pressed on; compared by identity, so a newly shown pack has no haul.
+  // R5570000: the pack Skip to haul was pressed on; comparing by identity leaves haul mode on a
+  // newly shown pack with no effect.
   const [haulFor, setHaulFor] = useState<OpenedPackResponse | null>(null);
   // R5627000: Skip to haul pressed on a sealed pack: the shown opening lands straight in the haul.
   const [sealedHaul, setSealedHaul] = useState(false);
@@ -258,6 +263,7 @@ export function PackScene({
 
   useModalOverlay(onClose, sceneRef, !busy);
 
+  // The director lives exactly as long as the canvas and the DOM root it draws into (FxLayer's).
   useLayoutEffect(() => {
     if (!fxOn) return undefined;
     const surface = createSurface(canvasRef.current!);
@@ -294,7 +300,8 @@ export function PackScene({
     setTearPhase("sealed");
   }, []);
 
-  // A move after the scene spent elsewhere (Reveal all) or answered drops only the stale drag: `skipped` outlives it.
+  // A move that arrives after the scene spent elsewhere (Reveal all) or answered only drops the
+  // stale drag: the request state it did not set (`skipped`) outlives it, so the answer still shows.
   const abandonDrag = useCallback((): void => {
     drag.current = null;
     feedbackStep.current = 0;
@@ -362,7 +369,8 @@ export function PackScene({
     stung.current = true;
     playStinger(bestRarity(opened.slots));
     // R5571000: Reveal all and reduced motion deal every slot face-up, so one stamp sound covers every NEW card.
-    // R5626000: only when a card slot is still face down; hand-flipped cards played their own stamp in `reveal`.
+    // R5626000: only when a card slot is still face down; hand-flipped cards played their own stamp in `reveal`,
+    // and reduced motion flips nothing so its one stamp stays.
     if (opened.slots.some((slot, index) => slot.grant.kind === "card" && !flipped.has(index))) playStamp();
   }, [opened, reduced, skipped, flipped]);
 
@@ -380,7 +388,8 @@ export function PackScene({
   const all = opened !== null && slots.every((_, index) => shows(index));
   // R5570000: the haul an Open all ends on. A single-pack open (`batch` of at most one) never shows one.
   const isBatch = batch.length > 1;
-  // R5627000: Skip to haul is offered on any pack of the batch, sealed included, once the batch is in hand.
+  // R5627000: Skip to haul is offered on any pack of the batch, sealed included, once the batch is
+  // in hand; before the first tear the batch is empty, so it stays hidden.
   const haulable = isBatch;
   const haul =
     (haulFor !== null && haulFor === opened) || (sealedHaul && opened !== null) || (isBatch && left === 0 && all);
@@ -436,11 +445,13 @@ export function PackScene({
     );
   }, [showSlots, tearComplete, reduced, skipped, opened, intensity]);
 
+  // R5572000: the pack's best rarity, told honestly by the server's answer and by nothing before it.
   const best = opened === null ? null : bestRarity(opened.slots);
   // R5571000: the sets' progress from the collection snapshot, ticking up as each NEW card flips; Reveal all
   // and reduced motion deal every slot face-up, so every NEW card counts.
   const counted = skipped || reduced ? new Set(opened?.slots.keys() ?? []) : flipped;
-  // R5626000: earlier packs of the batch left their `card` grants, so each pack's `before` counts them as owned.
+  // R5626000: the earlier packs of the batch left their `card` grants behind, so each pack's `before`
+  // counts them as owned. A reference miss (or no opening shown) passes none.
   const shownIndex = opened === null ? -1 : batch.indexOf(opened);
   const earlierCards =
     shownIndex < 0
@@ -485,7 +496,8 @@ export function PackScene({
   };
 
   // R5573000: letting go early leaves the card face down and settles it silently for PACK_CHARGE_SETTLE_MS from
-  // its last charge. Only a running hold settles; the riser grain decays on its own.
+  // its last charge. Only a running hold settles, so a later pointerleave leaves a settle alone; the riser
+  // grain decays on its own.
   const cancelHold = (): void => {
     const timer = chargeTimer.current;
     if (timer !== null) window.clearInterval(timer);
@@ -516,7 +528,8 @@ export function PackScene({
     setCharge(0);
     const moment = chargeMomentFor(slot.rarity);
     if (moment !== null) sharedHaptics().moment(moment);
-    // The completion lives in the interval that reports the charge, so the ramp and the flip cannot drift apart.
+    // The completion lives in the same interval that reports the charge, so the 0-to-1 ramp and the
+    // flip can never drift apart; each tick is one bounded riser grain, past the retrigger window.
     // R5573000: one short charge projectile per tick, so letting go early stops emission with it (no
     // `director.clear()`: that would also kill the ambient rays).
     let elapsed = 0;
@@ -607,6 +620,7 @@ export function PackScene({
     feedbackStep.current = step;
     playTearGrain(progress);
     if (progress >= PACK_TEAR_COMMIT_FRACTION) {
+      // No click guard: `committed` already answers the drag's synthetic click with nothing.
       drag.current = null;
       releasePackPointer(event);
       finishTear(progress, true);
@@ -658,14 +672,18 @@ export function PackScene({
   const style = {
     "--pack-tear-ms": `${String(PACK_TEAR_MS)}ms`,
     "--pack-flip-ms": PACK_FLIP_MS,
+    // R5571000: the NEW stamp's slam length and start size.
     "--pack-stamp-ms": `${String(PACK_STAMP_MS)}ms`,
     "--pack-stamp-from": PACK_STAMP_FROM_SCALE,
+    // R5573000: the held card's shake size and growth at full charge.
     "--pack-charge-shake-px": PACK_CHARGE_SHAKE_PX,
     "--pack-charge-scale": PACK_CHARGE_SCALE,
+    // R5569000: the sealed backs' answer-gated rarity glow, lift and Mythic sweep.
     "--slot-glow-strength": intensity,
     "--pack-slot-lift-px": PACK_SLOT_LIFT_PX,
     "--pack-slot-lift-ms": `${String(PACK_SLOT_LIFT_MS)}ms`,
     "--pack-mythic-sweep-ms": `${String(PACK_MYTHIC_SWEEP_MS)}ms`,
+    // R5570000: the haul faces' deal-in stagger.
     "--pack-haul-stagger-ms": `${String(PACK_HAUL_STAGGER_MS)}ms`,
   } as CSSProperties;
 
@@ -745,6 +763,7 @@ export function PackScene({
             // R1827000, R1833000: a dropped cosmetic shows its look in the card's place.
             const cosmetic = slot.grant.kind === "cosmetic" ? slot.grant : null;
             const look = lookOf(slot);
+            // R5573000: the slot's charge while it holds, and its last one while an early release settles.
             const settleCharge = settling !== null && settling.index === index && !shown ? settling.charge : null;
             const slotCharge = holding === index && charge !== null ? charge : (settleCharge ?? 0);
             return (
@@ -757,6 +776,7 @@ export function PackScene({
                 data-cosmetic-rarity={cosmetic?.cosmeticRarity}
                 data-revealed={shown ? "true" : "false"}
                 data-holding={holding === index ? "true" : undefined}
+                // R5573000: the hold's charge, 0 to 1, which the sheet's shake and glow read.
                 data-charge={holding === index && charge !== null ? charge.toFixed(2) : undefined}
                 data-settling={settleCharge === null ? undefined : "true"}
                 style={{ "--charge": slotCharge } as CSSProperties}
@@ -803,7 +823,8 @@ export function PackScene({
                     type="button"
                     className="pack-slot__back"
                     data-testid={packTestid.flip(index)}
-                    // R5569000: the sealed back glows its rolled rarity, Common none; nothing renders before the answer.
+                    // R5569000: the sealed back glows its rolled rarity, Common none; every tell reads
+                    // the server's answer and nothing renders before it arrives.
                     data-glow={slot.rarity === "Common" ? undefined : slot.rarity}
                     aria-label={
                       hold
@@ -1016,18 +1037,24 @@ export default function PackOpening({
   const readKey = JSON.stringify([token, revision, attempt]);
   const [readDone, setReadDone] = useState<string | null>(null);
   const reading = readDone !== readKey;
+  // A swipe's pointerup is followed by a click, and both ask to open: the ref answers the second at once.
   const inFlight = useRef(false);
+  // Whether the scene has opened a pack since it began, so closing it tells the page once (R3211000).
   const spent = useRef(false);
   // R3212000: the openings an Open all answered that the scene has not shown yet, in order.
   const queued = useRef<OpenedPackResponse[]>([]);
-  // R5570000: every opening of the batch the server answered, in pack order; lives here so Next pack's remount keeps it.
+  // R5570000: every opening of the batch the server answered, in pack order; the haul counts and
+  // orders these. It lives here so Next pack's remount of the scene keeps it.
   const [batch, setBatch] = useState<OpenedPackResponse[]>([]);
-  // R5571000: the collection as it stood when the cards were dealt, passed with the answer; the opening never waits on it.
+  // R5571000: the collection as it stood when the cards were dealt, dealt to the scene with the
+  // answer; the opening never waits on its read.
   const [dealtCollection, setDealtCollection] = useState<CollectionResponse | null>(null);
   const collectionRef = useRef<CollectionResponse | null>(null);
   const spendOut = useSpendOut();
-  // The tray's choice (Open, Open all, shelf or Open now, whichever came last). It keeps the scene's opener
-  // mounted while the scene is open and after it closes, so #1757's focus return lands on it.
+  // The tray's state, its choice included: the stack brought forward with Open and Open all, by its
+  // shelf or by Open now, whichever came last. It keeps the scene's opener mounted while the scene is
+  // open and after it closes, so #1757's focus return lands on it; when the answer leaves the kind
+  // with none, the tray hides the forward pair itself.
   const tray = useTray();
 
   useEffect(() => {

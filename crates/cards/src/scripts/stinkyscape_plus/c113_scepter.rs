@@ -1,6 +1,6 @@
-//! SPEC §8.12 S+ #113 Scepter (R1420, R3535000, R5382004, R101, R366, R3540002, R386, R767000).
-//! Tribute 1 is the script's `tribute` (R101, R366) and the Burns the rider (R3540002, `burns` per R386), both
-//! through `crate::automa`. `script_before_5382` replays Tribute 2 with no Burns (R767000).
+//! SPEC §8.12 S+ #113 Scepter (R1420, R3535000, R5382004, R101, R366, R3540002, R386, R767000, R783000, R636,
+//! R5888009). Tribute 1 is the script's `tribute` (R101, R366) and the Burns the rider (R3540002, `burns` per
+//! R386), both through `crate::automa`. `script_before_5382` replays Tribute 2 with no Burns (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -20,7 +20,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0 (Tribute 2, no Burns); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 2, no Burns).
 pub fn script_before_5382() -> CardScripts {
     before_5382(Some(TRIBUTE_BEFORE_5382), None)
 }
@@ -95,7 +95,6 @@ mod tests {
         assert_eq!(on_field(true, json!([])).stats(ID).armor, ARMOR[1]);
     }
 
-    /// Armor takes its hit, and its damage Burns.
     #[test]
     fn r5382004_armor_takes_its_hit_and_it_burns() {
         for radiant in [false, true] {

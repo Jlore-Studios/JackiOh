@@ -1,8 +1,10 @@
 // The Duos co-op board (#936 S8, B61–B64; R2095000): Game.tsx for the own duel, moves wrapped in
-// `{kind: "duel"}`; the portal flips to the teammate's as read-only `replay` (B23, B63). Rule 7: pass and
-// concede are live when `legal` lists them (B19, B11); the board's Concede is the team's (B10); Game's R345 is
-// pinned off (B9); draw offers are refused (B10). Only the own hand card's pass control passes (B62; R2095000,
-// #2619), the Trade control (R1838000) beside it. Pings (B64) mark the board showing their duel, else flash
+// `{kind: "duel"}`; the portal flips to the teammate's as read-only `replay` (B23, B63). Each board has its own
+// key, so neither animates the other duel's events; the wide `duos-both` toggle shows both, `silent` so two
+// mounted boards play one duel's cues. Rule 7: pass and concede are live when `legal` lists them (B19, B11);
+// the board's Concede is the team's (B10); Game's R345 is pinned off (B9); draw offers are refused (B10). Only
+// the own hand card's pass control passes (B62; R2095000, #2619), not a drop on the portal or the teammate's
+// board; the Trade control (R1838000) rides beside it. Pings (B64) mark the board showing their duel, else flash
 // the portal. #965: replay mode. #1755: the result folds to the rail. R2092000: the panel decides nothing.
 // R3731002: every part reads the seat off `view.seat`, so team B sees its own duel as its Player 2.
 
@@ -166,7 +168,11 @@ function duelReason(view: DuosView): string {
   return said === null ? t("One of the duels decided the game.") : t("On your teammate's board: {reason}", { reason: lowerFirst(said) });
 }
 
-/** R6234000: a folded result's `GameOverReason`: the deciding duel's own for a `duelResult`. */
+/**
+ * R6234000: the team reason behind a folded duel result, as a real `GameOverReason`, so the
+ * board's `data-reason` stays meaningful. `duelResult` is decided by a duel, so a fold there reads
+ * the deciding duel's own reason; every other team reason has its own stand-in.
+ */
 function foldedReason(teamResult: DuosResult, view: DuosView): GameOverReason {
   switch (teamResult.reason) {
     case "concede":
@@ -184,7 +190,12 @@ function foldedReason(teamResult: DuosResult, view: DuosView): GameOverReason {
   }
 }
 
-/** R6234000: the shown duel once the team game is over: the team result folded in unless this duel decided it. */
+/**
+ * R6234000: the duel view the board shows once the team game is over. A duel that decided the
+ * game keeps its own result; any other shown duel reads the team result folded in, won or lost
+ * from the seat's side, a draw staying a draw. The fed music, crowd and chip then end the game as
+ * in 1v1, while the words stay the team panel's (`resultWords`), never the folded reason's.
+ */
 function foldedDuel(view: DuosView, duel: PlayerView): PlayerView {
   const teamResult = view.result;
   if (teamResult === null || duel.result !== null) return duel;
@@ -193,6 +204,7 @@ function foldedDuel(view: DuosView, duel: PlayerView): PlayerView {
   return { ...duel, result: { winner, reason: foldedReason(teamResult, view) } };
 }
 
+/** R6234000: the match keys whose team-result sting has played, so portal flips and remounts play it once. */
 const playedStingKeys = new WeakSet<object>();
 
 function resultWords(result: DuosResult, view: DuosView): { outcome: "win" | "loss" | "draw"; heading: string; reason: string } {
@@ -349,7 +361,7 @@ function ResultPanel({
             {t("Back to Play together")}
           </button>
         )}
-        {/* #4742, R4742000: out to the Play menu. */}
+        {/* #4742, R4742000: after the way back to the hub, out to the Play menu; /dev/duos has no route to leave for. */}
         {onMenu === undefined ? null : <MainMenuButton testid={duosTestid.resultMenu} onClick={onMenu} />}
       </div>
       {line === null ? null : (
@@ -378,6 +390,7 @@ export function DuosBoard({
   drainWhenHidden,
 }: DuosBoardProps): ReactElement {
   useLocale();
+  // #1664: the result paid this seat's person, so the pill reads the wallet again, once however many views say so.
   const paid = economy !== null;
   useEffect(() => {
     if (paid) announceWallet();
@@ -398,7 +411,8 @@ export function DuosBoard({
     if (boardAfterResult) reopen.current?.focus({ preventScroll: true });
   }, [boardAfterResult]);
 
-  // R4606000: one music key per mounted match; a replay passes its own.
+  // R4606000: one music key per mounted co-op match, so portal flips keep the match's music. A
+  // co-op replay passes its own key down, outliving this board's remounts on every backward step.
   const ownMusicKey = useMemo(() => ({}), []);
   const musicKey = musicKeyProp ?? ownMusicKey;
   const stingKey = stingKeyProp ?? musicKey;
@@ -411,7 +425,7 @@ export function DuosBoard({
   // R6234000: each shown duel reads the team result folded in where its own duel ended nothing.
   const foldedOwn = foldedDuel(view, view.own);
   const foldedMate = foldedDuel(view, view.teammate);
-  // R6234000: in the team panel's words.
+  // R6234000: the chip names the team's ending in the team panel's words, never the folded reason's.
   const teamReason = view.result === null ? undefined : resultWords(view.result, view).reason;
   // R6234000: a replay has no panel to reopen.
   const openTeamResult = replay
@@ -435,6 +449,7 @@ export function DuosBoard({
     [legal],
   );
   const concedeLegal = legal.some((body) => body.kind === "concede");
+  // R3477000: the own duel's forecast; a replay's board, which is offered nothing, shows none.
   const ownForecast = replay || forecast === null ? undefined : forecast;
 
   const sendDuel = useCallback(

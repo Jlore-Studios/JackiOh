@@ -1,5 +1,6 @@
-// The run's shared card faces, relic and blessing details and deck-index lists (#2707). Players read "relic";
-// the code keeps the run's word, artifact. Presentation only (rule 7): every word goes through `t()` at render.
+// The run's shared card faces, relic and blessing details and deck-index lists (DR14 part F, #2707). Players read
+// "relic"; the code keeps the run's word, artifact. Presentation only (rule 7): every word goes through `t()` at
+// render.
 
 import type { ReactElement, ReactNode } from "react";
 

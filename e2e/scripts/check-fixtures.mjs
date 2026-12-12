@@ -194,6 +194,8 @@ for (const file of files) {
       problems.push(`${where}: "${card}" is not in the catalog (L6)`);
       continue;
     }
+    // Agrees with e2e/support/deckable.ts's `isDeckableDef` by construction: this script is
+    // plain Node and cannot import it, so the two branches below stay outcome-identical to it.
     if (def.token === true || (def.tags ?? []).includes("Token")) {
       problems.push(`${where}: "${card}" (${def.name}) is a Token card (L3)`);
     } else if (RULE_MADE_DEF_IDS.includes(card)) {

@@ -1,5 +1,5 @@
 // R2097000: a deck saved before the newest shipped patch wears a badge when it holds a card that patch
-// changed, opening exactly those cards, each with its change (rule 7).
+// changed, opening exactly those cards, each with its change. Presentation only (rule 7).
 
 import { patchCards, versionBefore } from "./history.ts";
 import type { CardDelta } from "./diff.ts";

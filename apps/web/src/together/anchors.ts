@@ -13,7 +13,10 @@ export const REPLAY_PARAM = "replay";
 export const FRIENDS_SECTIONS = ["friends", "requests", "recent", "blocked", "shared"] as const;
 export type FriendsSection = (typeof FRIENDS_SECTIONS)[number];
 
-/** The tab a URL names: `?section=`, else `#shared` (the old link to the shared replays), else the friends. */
+/**
+ * The tab a URL names: `?section=`, else `#shared` (the old link to the shared replays), else the friends.
+ * `search` and `hash` are `window.location`'s, with their `?` and `#`.
+ */
 export function friendsSectionOf(search: string, hash = ""): FriendsSection {
   const named = new URLSearchParams(search).get("section");
   const found = FRIENDS_SECTIONS.find((section) => section === named);

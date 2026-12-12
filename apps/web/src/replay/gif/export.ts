@@ -146,7 +146,10 @@ async function viaThread(plan: GifPlan, assets: GifAssets, options: RenderOption
   });
 }
 
-/** The GIF's bytes, null past `options.maxBytes`; a canceled signal rejects with an `AbortError`. */
+/**
+ * The GIF's bytes, null past `options.maxBytes`. In a worker that can draw (`via` "worker" insists on it), else
+ * on the main thread. A canceled signal rejects with an `AbortError`.
+ */
 export async function renderGif(
   plan: GifPlan,
   assets: GifAssets,

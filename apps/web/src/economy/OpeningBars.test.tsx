@@ -73,7 +73,7 @@ function still(): OpeningBarsAnswer {
   };
 }
 
-/** The spent ones a Legendary and a Mythic. */
+/** The slots' rarities, the spent ones a Legendary and a Mythic. */
 const RARITIES = ["Common", "Legendary", "Rare", "Mythic"] as const;
 
 function flightsFor(bars: OpeningBarsAnswer): BarFlight[] {

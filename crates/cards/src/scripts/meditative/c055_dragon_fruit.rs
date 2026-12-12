@@ -1,4 +1,4 @@
-//! M #55 Dragon Fruit (SPEC §8.8 row 55, R1421).
+//! M #55 Dragon Fruit (SPEC §8.8 row 55, R1421, R387, R1420, R386).
 //! `add_random_from_catalog` over the Prime pool (`query::prime_cards`), no repeat until the pool runs out (R3563000), a full
 //! hand burns, hidden (R97); a Fruit, it joins Fruit pools (R382).
 

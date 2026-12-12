@@ -1,5 +1,5 @@
-// The run's tiles (DR7, #2707). Each shop service names the price `runShopPrices` answers; one the purse cannot
-// pay is disabled while the run still decides. Players read "relic"; the code keeps the run's word, artifact.
+// The run's tiles (DR7, DR14 part F, #2707). Each shop service names the price `runShopPrices` answers; one the purse
+// cannot pay is disabled while the run still decides. Players read "relic"; the code keeps the run's word, artifact.
 // Presentation only (rule 7): the run answers every rule, and every word goes through `t()` at render.
 
 import { useMemo, useState, type ReactElement } from "react";

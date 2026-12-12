@@ -1,8 +1,8 @@
 // The storefront's Featured hero (#5818, #5819, part of #5816): the newest set that ships, with its server price
 // and a Buy that opens its `PackDetail` as a Shop tile does (R2378000: disabled while any spend of the tab is
-// out). THE SERVER DECIDES (rule 7). Its answer folds into the route (`onBought`), the wallet
-// (`announceWallet`) and the kept packs the top bar's badge redraws from; any buy's answer (`bought`) gives
-// the hero its wallet with no read (R3211000).
+// out). THE SERVER DECIDES (rule 7): the price comes from `GET /api/packs` and a refused buy shows the server's
+// words. Its answer folds into the route (`onBought`), the wallet (`announceWallet`) and the kept packs the top
+// bar's badge redraws from; any buy's answer (`bought`) gives the hero its wallet with no read (R3211000).
 
 import { useEffect, useState, type ReactElement } from "react";
 
@@ -103,7 +103,7 @@ export default function FeaturedHero({
     }
   }
 
-  // R3211000: nothing reads again.
+  // R3211000: the detail's answer folds into the wallet and the held packs; nothing reads again.
   const handleBought = (bought: BoughtPackResponse): void => {
     setWallet({ jlore: bought.jlore });
     setInfo((before) => (before === null ? before : { ...before, unopened: withBought(before.unopened, bought) }));

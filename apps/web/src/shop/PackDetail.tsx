@@ -1,6 +1,7 @@
 // The Card Packs product detail (#5819, part of #5816, §14.3): a link to "Odds & pity" on `/purchases`, a
 // quantity capped by `PACKS_BUY_MAX` and the wallet, and a Buy that asks first (R2683000's pattern). THE
-// SERVER DECIDES (rule 7): a refusal shows the server's words through `t()` (R711000) with nothing moved.
+// SERVER DECIDES (rule 7): the price and the wallet are the caller's reads, and a refusal shows the server's
+// words through `t()` (R711000) with nothing moved.
 // ONE SPEND AT A TIME (R2378000): while any spend of the tab is out, a press sends nothing. `onBought` hands
 // the answer to the caller (R3211000), which moves the wallet and the held counts.
 
@@ -50,7 +51,7 @@ export default function PackDetail({
   pack: string;
   price: number;
   walletJlore: number;
-  /** Folds into the wallet and the held packs (R3211000). */
+  /** The buy's answer, to fold into the wallet and the held packs (R3211000). */
   onBought: (bought: BoughtPackResponse) => void;
   onClose: () => void;
 }): ReactElement {
@@ -60,7 +61,8 @@ export default function PackDetail({
   const qty = clampCount(wanted, cap);
   const [phase, setPhase] = useState<"detail" | "ask" | "bought">("detail");
   const [busy, setBusy] = useState(false);
-  // The answer lowers the wallet, and `qty`, before the confirmation draws, so this names what was bought.
+  // The count the last Confirm sent: the answer lowers the wallet, and with it `qty`, before the
+  // confirmation draws, so the confirmation names what was bought, not what the wallet now covers.
   const [boughtCount, setBoughtCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [flights, setFlights] = useState(0);
@@ -97,7 +99,7 @@ export default function PackDetail({
     buyRef.current?.focus();
   };
 
-  // Checked before the question closes, so a Confirm met by a spend out keeps the question.
+  // The spend is checked before the question closes, so a Confirm met by a spend out keeps the question.
   const confirm = (): void => {
     if (busy || spendOutNow()) return;
     setBusy(true);
@@ -120,7 +122,10 @@ export default function PackDetail({
 
   const openNow = (): void => {
     onClose();
-    // The held-packs tray (#5820) lives in Card Packs; the focus follows to the bought pack's Open, else the tile.
+    // The held-packs tray (#5820) lives in the Card Packs category, so a buy from the Featured hero
+    // goes there first (a no-op already there); the tray brings the bought pack forward with its
+    // Open button, and the focus follows to that Open, else the tray's entry, falling back to the
+    // tile when no tray is mounted.
     navigate(shopPath("packs"), { replace: true });
     openTray(pack);
     window.setTimeout(() => {

@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #91 Tsunami (R1420, R3550002, R3543000, R783000).
+//! SPEC §8.12 S+ #91 Tsunami (R1420, R3550002, R3543000, R783000, R5382015, R767000).
 //! Keywords are catalog data (Flexible, R3543000). "Freeze any Unit damaged by this" is the static flag
 //! `freezesDamaged` (R3550002): a Unit dealt 1 or more by one of its hits is Frozen at §4.4 step 7, never a
 //! hero; a hit Armor or a Divine Shield took whole freezes nothing. Cleave's side Units are each Frozen as

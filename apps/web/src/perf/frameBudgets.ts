@@ -3,6 +3,10 @@
 
 export const FRAME_EXPECTED_FPS = 60;
 
+/**
+ * A frame counts as dropped when it lasts longer than one expected frame times this factor
+ * (issue #3605: the probe's dropped-frame share).
+ */
 export const FRAME_DROPPED_FACTOR = 1.5;
 
 /** Issue #3605: seconds of requestAnimationFrame deltas the idle phase samples. */

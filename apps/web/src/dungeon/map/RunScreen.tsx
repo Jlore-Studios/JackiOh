@@ -1,6 +1,6 @@
-// The run's screens between fights (#2707), in every phase but `fight`. Players read "relic"; the code keeps
-// the run's word, artifact. Presentation only (rule 7): every control sends a `RunAction` through
-// `Dungeon.act` and shows its refusal, and every word goes through `t()` at render.
+// The run's screens between fights (DR14 part F, #2707), in every phase but `fight`. Players read "relic"; the code
+// keeps the run's word, artifact. Presentation only (rule 7): every control sends a `RunAction` through `Dungeon.act`
+// and shows its refusal, and every word goes through `t()` at render.
 
 import { useState, type ReactElement } from "react";
 
@@ -141,7 +141,7 @@ function PhaseBody({ dungeon, run, content, send, opened }: PhaseBodyProps): Rea
     case "map":
       return <MapScreen run={run} content={content} trail={dungeon.trail} send={send} />;
     case "fight":
-      // Part E's screen owns fights.
+      // Part E's screen owns fights; the page never renders this screen for one.
       return <></>;
     case "reward":
       return <RewardScreen run={run} content={content} phase={phase} send={send} />;

@@ -12,16 +12,16 @@ import { attempt } from "../net/errors.ts";
 import { readSession } from "../net/session.ts";
 import { isRecord } from "../wire/json.ts";
 
-/** Its `detail` is the balance a server answer gave, or absent. */
+/** Fired by `announceWallet`; its `detail` is the balance a server answer gave, or absent. */
 const WALLET_CHANGED = "jackioh:wallet-changed";
 
 /** `net/navigate.ts` fires it after every `navigate`; the store reads again unless still fresh (R3206000). */
 const NAVIGATED = "jackioh:navigated";
 
-/** Another token never sees it. */
+/** The last answer, and the session token it was the answer for: another token never sees it. */
 let known: { token: string; jlore: number } | null = null;
 
-/** Only the latest read, or a newer answer, wins. */
+/** The token a read is out for, and which read it is: only the latest read, or a newer answer, wins. */
 let inflight: string | null = null;
 let latest = 0;
 
@@ -51,7 +51,7 @@ function read(token: string, again: boolean): void {
   const failed = (): void => {
     if (mine === latest) inflight = null;
   };
-  // Not a balance is a failed read.
+  // An answer that is not a balance is a failed read, as a refusal is.
   attempt(() => getWallet(token)).then((answer: unknown) => {
     if (!isRecord(answer) || typeof answer.jlore !== "number" || !Number.isFinite(answer.jlore)) return failed();
     if (mine === latest) remember(token, answer.jlore);
@@ -60,26 +60,32 @@ function read(token: string, again: boolean): void {
 
 /**
  * With `jlore`, a server answer's balance, shown at once; with none (a level or quest paid), each pill reads
- * again. R3206000: the kept reads the payout changed are dropped first (`forgetPaidReads`), and the owned
- * cosmetics are read again (`forgetOwnedCosmetics`, R4780000).
+ * again. R3206000: the kept reads the payout changed are dropped first (`forgetPaidReads`), or that read would
+ * be answered from the balance kept before it, and the owned cosmetics are read again (`forgetOwnedCosmetics`,
+ * R4780000).
  */
 export function announceWallet(jlore?: number): void {
   if (typeof window === "undefined") return;
   if (typeof jlore !== "number" || !Number.isFinite(jlore)) {
     const token = readSession()?.accessToken;
     if (token !== undefined) forgetPaidReads(token);
-    // R4780000: a Fleet level may have paid a cosmetic (R3335001), read again after the kept read above is dropped.
+    // R4780000: a Fleet level the game reached paid a cosmetic (R3335001): the mounted providers read what the
+    // account owns again, after the kept read above is dropped.
     forgetOwnedCosmetics();
   }
   window.dispatchEvent(new CustomEvent<number | undefined>(WALLET_CHANGED, { detail: jlore }));
 }
 
-/** So two banners (or a board and a menu) announce a game once per page (R5489000). */
+/**
+ * The games whose pay the menus already announced, by id, so two banners (or a board and a menu) announce once
+ * per page (R5489000).
+ */
 const announcedGameIds = new Set<string>();
 
 /**
- * R5489000: a game that paid and is gone from the account read (`net/liveGame.ts` never announces a forfeited
- * series): the wallet (R4977000) and card proficiency (`reloadOwnProficiency`, R5231000) read again, once per game.
+ * R5489000: a game that paid and is gone from the account read (a series forfeited between games pays nothing,
+ * so `net/liveGame.ts` never announces one): the wallet (R4977000) and card proficiency (`reloadOwnProficiency`,
+ * R5231000) read again, once per game.
  */
 export function announceGamePaid(gameId: string): void {
   if (announcedGameIds.has(gameId)) return;
@@ -88,7 +94,11 @@ export function announceGamePaid(gameId: string): void {
   reloadOwnProficiency();
 }
 
-/** R5489000: so the Play screen reads both ladders' ranks again once a game has paid. Answers its stop. */
+/**
+ * R5489000: hears every wallet announcement (`announceWallet`'s `WALLET_CHANGED`, with a balance or
+ * without), so the Play screen reads both ladders' ranks again once a game has paid. Answers the function
+ * that stops hearing it.
+ */
 export function onWalletAnnounced(listener: () => void): () => void {
   window.addEventListener(WALLET_CHANGED, listener);
   return () => {

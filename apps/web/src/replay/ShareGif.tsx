@@ -1,5 +1,6 @@
 // "Share as GIF" (#513, R513000): the shown turn, or the marked clip, drawn from views alone. The state
-// lives above the board so a fresh board keeps it. R3976000: seats drawn as the source's portraits.
+// lives above the board so a fresh board keeps it. The export, the raster and the encoder load on demand, with
+// `import()`, out of the main bundle. R3976000: seats drawn as the source's portraits, the default for none.
 
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
@@ -140,7 +141,8 @@ export function useGifExport(cache: StepCache, current: number, portraits: SeatP
         setPhase(result.kind === "ready" ? { kind: "ready", file: result.file, share: gif.canShareFile(result.file) } : { kind: "tooBig" });
       } catch (cause) {
         if (controller.signal.aborted || isAbort(cause)) return;
-        // A failure before the extent was known clears once the viewer leaves their step.
+        // A failure before the extent was known is about the step the viewer was on: recording it as the drawn
+        // range lets the move check above clear the message once they leave it.
         if (!extentKnown && markedClip(from, to) === null) setDrawn([current, current]);
         setPhase({ kind: "failed", message: messageOf(cause), ready: null });
       }
@@ -187,6 +189,7 @@ export function useGifExport(cache: StepCache, current: number, portraits: SeatP
       if (ready === null || loaded.current === null) return;
       setPhase(ready);
       loaded.current.shareGif(ready.file).catch((cause: unknown) => {
+        // A dismissed share sheet is the viewer's answer, not a failure.
         if (!isAbort(cause)) setPhase({ kind: "failed", message: messageOf(cause), ready });
       });
     },

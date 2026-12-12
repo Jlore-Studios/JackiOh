@@ -1,6 +1,6 @@
-// The device leaderboards at `/dungeon/stats` (DR9, #2708): every finished run the device holds, on four boards
-// behind a mode and daily-only filter. Rule 7: it reads completed `RunRecord`s only, never a live run, the engine
-// or hidden game information, plus the public compiled-in run content to name a record's curses (#3501).
+// The device leaderboards at `/dungeon/stats` (DR9, DR14 part G, #2708): every finished run the device holds, on four
+// boards behind a mode and daily-only filter. Rule 7: it reads completed `RunRecord`s only, never a live run, the
+// engine or hidden game information, plus the public compiled-in run content to name a record's curses (#3501).
 
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
@@ -58,7 +58,11 @@ function metricOf(board: DungeonLeaderboard, record: RunRecord): number {
   }
 }
 
-/** B32: descending, but only won runs by `timeMs` ascending; the history index breaks ties so equal records never jump. */
+/**
+ * B32: every matching run is ranked — `rowReached`, `cursePoints` and `score` descending, and
+ * only won runs by `timeMs` ascending — with the original history index breaking numeric ties so
+ * equal records never jump.
+ */
 function boardRuns(board: DungeonLeaderboard, matching: readonly RankedRun[]): RankedRun[] {
   const pool = board === "fastest" ? matching.filter(({ record }) => record.won) : [...matching];
   const direction = board === "fastest" ? 1 : -1;

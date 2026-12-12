@@ -1,4 +1,4 @@
-//! Meditative #9 Joint Filing (SPEC §8.8 row 9, R820, R821, R3134001, R4440055).
+//! Meditative #9 Joint Filing (SPEC §8.8 row 9, R820, R821, R3134001, R4440055, R62, R68, R59, R155, R386).
 //! The Activate (R4440055), once a turn (R384) and free, is a Discover (§6.3) of the `turnHook` pool
 //! (R3134001): the non-token cards of every shipped set (R380, R1420) whose base-face script sets
 //! `start_of_turn`, `end_of_turn` or either, never this card (R387), three drawn through the match rng
@@ -78,8 +78,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: after v0.5.11r through v0.6.9n the faces had a Cry that added the random cards, and no
-/// Activate; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: after v0.5.11r through v0.6.9n the faces had a Cry that added the random cards, and no Activate.
 pub fn script_v0_6_9n() -> CardScripts {
     CardScripts {
         base: Script {

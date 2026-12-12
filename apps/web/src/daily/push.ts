@@ -95,7 +95,8 @@ export async function disablePush(): Promise<void> {
 
 /**
  * At sign-out: the browser drops the subscription, and the returned sender has the server forget it with the
- * token about to be revoked (renewed first when expired, R194), outliving the page. A failure changes nothing.
+ * token about to be revoked (renewed first when expired, R194), outliving the page. A failure changes nothing:
+ * the server also drops one its push service says is gone.
  */
 export function forgetPushOnSignOut(): (token: string) => void {
   const endpoint = getStored(DAILY_PUSH_ENDPOINT_KEY);

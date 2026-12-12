@@ -9,6 +9,7 @@
 // A free game is saved after every answer (R668) and folded again after a reload; the newest
 // PRACTICE_REPLAYS_KEPT that ended (not a lesson, nor one Glitch voided, R679) are kept for replay (R768), each
 // step the human's seat's `viewFor` (R677). None crosses to the page: their logs name the AI's hidden cards.
+// `replays` folds none of them, which would stall the worker.
 //
 // Claims (R1303000) and run fights (DR14, R2706000) are relayed as they are; an Assault fight's report
 // (R4582000) is asked here, over the machine's setup and log.
@@ -43,8 +44,12 @@ import type {
 import { messageOf } from "../net/errors.ts";
 
 export type PracticeDriverEnv = {
-  /** The AI's and the lethal hint's (R2102000) wall clock in `Date.now()` terms, 0 for no clock; also a finished game's time (R768). */
+  /**
+   * The AI's and the lethal hint's (R2102000) wall clock, in `Date.now()` terms: the clock the WebAssembly
+   * side reads against the deadline; 0 is no clock. Also the time a finished game is kept at (R768).
+   */
   now: () => number;
+  /** answer `debug` only when true */
   dev: boolean;
   /** default AI_BUDGET */
   budget?: SearchBudget;
@@ -268,11 +273,12 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
     });
     if (answer.reply !== "replayed") throw new Error(`the practice engine answered "${answer.reply}" unexpectedly`);
     const { open, page } = answer.answer;
-    // The newest end is the last to be dropped.
+    // Opened again, it moves to the newest end, so it is the last to be dropped.
     opened.delete(game);
     opened.set(game, open);
     verdicts.set(game, open.kind === "ready" ? null : open.reason);
     if (opened.size > PRACTICE_REPLAYS_CACHED) {
+      // A Map keeps insertion order, so its first key is the game opened longest ago.
       const oldest = opened.keys().next().value;
       if (oldest !== undefined) opened.delete(oldest);
     }
@@ -280,7 +286,7 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
     return { id, type: "replay", game, from: page.from, steps: page.steps, total: page.total };
   }
 
-  /** R768: replays wait for the game to be over. */
+  /** R768: replays wait for the game to be over: the machine says whether it is. */
   function refuseWhilePlaying(): void {
     if (machine !== null) step({ event: "replays" });
   }
@@ -293,7 +299,11 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
     return { id, type: "replays", replays: answer.replays };
   }
 
-  /** R4582000: for the seat the human ended in (R677); only the action crosses (rule 7). */
+  /**
+   * R4582000: the finished Assault fight as the attempt reads it: `assaultFightReport` over the
+   * machine's setup and log, for the seat the human ended in (R677). Only the action crosses
+   * (rule 7).
+   */
   function assaultReport(id: number): PracticeResponse {
     const host = current();
     if (!assault) throw new Error("this practice game is not an Infinite Assault fight");

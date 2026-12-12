@@ -1877,7 +1877,7 @@ mod tests {
                 ),
                 pair(
                     "meditative-022",
-                    "at risk: easy: pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change -4.8",
+                    "at risk: easy: pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change -4.8; pass 2 cleared: 12 plays over 24 games",
                 ),
             ],
             cleared: Vec::new(),
@@ -2021,7 +2021,7 @@ mod tests {
         let record = fixture_record();
         let good = fixture_written();
         let core_001 = "    (\n        \"core-001\",\n        \"at risk: easy: pass 1 affordable on 23 turns and playable on 23 over 8 games, never played\",\n    ),\n";
-        let meditative_022 = "    (\n        \"meditative-022\",\n        \"at risk: easy: pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change -4.8\",\n    ),\n";
+        let meditative_022 = "    (\n        \"meditative-022\",\n        \"at risk: easy: pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change -4.8; pass 2 cleared: 12 plays over 24 games\",\n    ),\n";
         assert!(good.contains(core_001) && good.contains(meditative_022));
         let diff = |file: &str| check_file(file, &record).unwrap_err().to_string();
 

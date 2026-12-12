@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #70 Spaceberry (R1420, R3535000).
+//! SPEC §8.12 S+ #70 Spaceberry (R1420, R3535000, R635).
 //! Cast on draw (§6.2, `StaticFlags.cast_on_draw`). R3566007: `shuffle_random_from_catalog` draws {draw}
 //! cards from the `castOnDraw` pool (non-token shipped cards that cast on draw, R380, R382, R1420), never
 //! this card (R387), so it cannot chain forever.

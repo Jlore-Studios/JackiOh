@@ -46,6 +46,7 @@ type Phase =
   | { kind: "enrolling"; enrolment: TotpEnrolment }
   | { kind: "on"; factorId: string }
   | { kind: "removing"; factorId: string }
+  /** The factors could not be read: nothing is offered rather than the wrong thing. */
   | { kind: "unknown" };
 
 function sessionFor(token: string): Session {
@@ -133,6 +134,7 @@ function TwoStepPanel({ token }: { token: string }): ReactElement {
 
   const cancelEnrolment = (): void => {
     if (phase.kind !== "enrolling") return;
+    // Best effort: an unverified factor counts for nothing, and the next enrolment clears it anyway.
     void removeFactor(sessionFor(token), phase.enrolment.factorId).catch(() => undefined);
     setPhase({ kind: "off" });
     setError(null);

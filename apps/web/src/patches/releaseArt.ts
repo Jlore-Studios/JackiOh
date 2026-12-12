@@ -1,13 +1,15 @@
 // #2681, R3012001: a release's artwork, one 1920×1080 picture per major and per patch, drawn by code from
 // the definitions the patch added, changed or removed (card backs when it changed none). A major (R1369000)
 // is a poster: its line's name large, more headline cards (`RELEASE_ART_MAJOR_CARD_LIMIT`) and a frame.
-// Nothing moves, so a major's `.svg` and its `-still.svg` are the same bytes (the second is kept for links
-// published while the art drifted). A micro has no art: only one shipped before
-// `RELEASE_ART_LEGACY_MICRO_LAST` keeps the file its published links name (rule 13). A daily patch
-// (R3944002) is drawn from the cards its micros changed (`cardsBasis`).
+// Nothing moves: no animation, no style sheet, so the page needs no motion setting for it, and a major's
+// `.svg` and its `-still.svg` are the same bytes (the second is kept for links published while the art
+// drifted). A micro has no art: only one shipped before `RELEASE_ART_LEGACY_MICRO_LAST` keeps the file its
+// published links name (rule 13). A daily patch (R3944002) is drawn from the cards its micros changed
+// (`cardsBasis`).
 //
-// A pure function of the record and its snapshots, so every build draws the same bytes (rule 7). Node
-// loads it (static-pages.ts, the releases script), so it takes relative imports only, nothing browser-bound.
+// A pure function of the record and its snapshots, so every build draws the same bytes: no clock, no
+// random source, no engine or match state (rule 7). Node loads it (static-pages.ts, the releases script),
+// so it takes relative imports only, nothing browser-bound.
 
 import type { CardDef } from "@jackioh/shared";
 
@@ -274,7 +276,8 @@ function defsMarkup(): string {
 
 /**
  * R388, R1369000: every definition a record claims, once each: added or changed as `after` holds it,
- * removed as `before` held it. Glitch is never shown (R674). A card its snapshot lacks fails the build.
+ * removed as `before` held it. Glitch is never shown (R674). A card the record claims and its snapshot
+ * lacks fails the build rather than drawing another card in its place.
  */
 function releaseArtChanged(patch: Patch, after: Snapshot, before: Snapshot | null): CardDef[] {
   const seen = new Set<string>();

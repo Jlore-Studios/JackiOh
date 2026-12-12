@@ -53,7 +53,6 @@ function serve(): void {
   });
 }
 
-
 let sockets: FakeWatchSocket[] = [];
 
 type Listener = (event: { data?: unknown }) => void;
@@ -354,6 +353,7 @@ describe("B50 the watch screen", () => {
     wakeTab();
     expect(socket.sent).toHaveLength(2);
 
+    // The server answers a watcher's hello with the view it last sent.
     socket.frame({ type: "view", view: baseView({ viewer: "p1" }), legal: [] });
     await advance(WAKE_PROBE_MS * 2);
 

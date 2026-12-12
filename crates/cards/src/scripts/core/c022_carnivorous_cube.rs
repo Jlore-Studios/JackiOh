@@ -1,4 +1,4 @@
-//! #22 Carnivorous Cube (SPEC §8.2, R41, R57, R64, R81, R428).
+//! #22 Carnivorous Cube (SPEC §8.2, R41, R57, R64, R81, R428, R1431, R6510000, R383, R386, R1081000, R2476000).
 //! The Radiant cell restates the Death clause only (§8). The Cry sacrifices the chosen unit (§6.3, past
 //! Indestructible) and remembers it under `EATEN`; Death summons copies of it.
 

@@ -1,4 +1,4 @@
-// The settings barrel (`./index.ts`, docs/polish/7-mobile-ux.md S8). The wiring is proved by `wiring.test.tsx`.
+// The settings barrel (`./index.ts`, https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md S8). The wiring is proved by `wiring.test.tsx`.
 
 import { describe, expect, it } from "vitest";
 

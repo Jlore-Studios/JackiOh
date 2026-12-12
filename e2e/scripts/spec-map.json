@@ -53,6 +53,7 @@
       "e2e/support/cards.ts",
       "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
@@ -83,6 +84,7 @@
       "e2e/support/cards.ts",
       "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
@@ -95,6 +97,7 @@
       "e2e/support/cards.ts",
       "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
@@ -115,6 +118,7 @@
       "e2e/support/cards.ts",
       "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
       "e2e/support/hotseat.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts",
@@ -181,6 +185,7 @@
       "e2e/support/cards.ts",
       "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
@@ -192,6 +197,7 @@
       "e2e/support/cards.ts",
       "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
       "e2e/support/play.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts",
@@ -205,6 +211,7 @@
       "e2e/support/cards.ts",
       "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
@@ -270,6 +277,7 @@
       "e2e/support/cards.ts",
       "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
@@ -361,6 +369,7 @@
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
       "e2e/support/playthrough.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
@@ -372,6 +381,7 @@
       "e2e/support/cards.ts",
       "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
       "e2e/support/play.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts",
@@ -404,6 +414,7 @@
       "e2e/support/cards.ts",
       "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
       "e2e/support/replays.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts",
@@ -794,6 +805,10 @@
       "apps/web/src/game/",
       "apps/web/src/settings/",
       "apps/web/src/test/"
+    ],
+    "deckable.cy.tsx": [
+      "apps/web/src/wire/",
+      "e2e/support/deckable.ts"
     ],
     "deckbuilder-layout.cy.tsx": [
       "apps/web/src/cards/",

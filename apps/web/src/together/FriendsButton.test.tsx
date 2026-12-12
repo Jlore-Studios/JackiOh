@@ -40,7 +40,8 @@ await friendsDrawerChunk.load();
 
 const SLOW = { timeout: 8_000 } as const;
 const TEST_MS = 15_000;
-/** R3728001's three opens and closes take about ten seconds on CI, stretched past `TEST_MS` on a loaded runner (PR #5377, 15.4 s). */
+/** R3728001's three opens and closes take about ten seconds on CI's runners, which a loaded runner has
+ * stretched past `TEST_MS` (twice on PR #5377, 15.4 s): twice its budget. */
 const DRAWER_ROUNDS_MS = 2 * TEST_MS;
 
 const ME: PlayerRef = { profileId: "profile-1", username: "Me#1" };
@@ -355,6 +356,7 @@ describe("#1831 the badge", () => {
       );
       shell();
       const badge = await screen.findByTestId(friendsTestid.badge, undefined, SLOW);
+      // Two challenges and three unread messages: the one request is not read until a list is.
       await waitFor(() => {
         expect(screen.getByTestId(friendsTestid.badge)).toHaveTextContent("5");
       }, SLOW);
@@ -471,6 +473,7 @@ describe("#1831 the panel", () => {
       expectSkeleton(within(panel).getByText("Loading your friends…"), "rows");
 
       await within(panel).findByText(wholeText("Ann#2"), undefined, SLOW);
+      // Offline is collapsed: Bob and Ann are drawn, Cy waits behind the toggle.
       expect(within(panel).getAllByTestId(togetherTestid.friendRow)).toHaveLength(2);
       expect(within(panel).queryByText("Loading your friends…")).toBeNull();
       expect(within(panel).queryByTestId(skeletonTestid.root)).toBeNull();
@@ -733,6 +736,7 @@ describe("R3732002 the panel's rows, search and ⋯ menus", () => {
       shell();
       const panel = await openPanel();
       await within(panel).findByText(wholeText("Ann#2"), undefined, SLOW);
+      // Collapsed: only the online friend is drawn, and the heading counts the offline one.
       expect(within(panel).getAllByTestId(togetherTestid.friendRow)).toHaveLength(1);
       fireEvent.click(within(panel).getByTestId(togetherTestid.offlineToggle));
       const fay = rowOf(panel, "f-fay");

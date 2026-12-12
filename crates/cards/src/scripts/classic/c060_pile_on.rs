@@ -1,4 +1,4 @@
-//! C #60 Pile On (SPEC §8.6 row 60; §6.2 Replacement, §6.3 Recruit, §2.3; R1, R11, R33, R80, R275).
+//! C #60 Pile On (SPEC §8.6 row 60; §6.2 Replacement, §6.3 Recruit, §2.3; R1, R11, R33, R80, R275, R6510000).
 //! `recruitAll`: the deck top down, each permanent into its row while it has an open zone, Traps face-down (R33), no Cry (R1); Spells and unit-token cards stay (R11). The base clause replaces this card's own move to its graveyard; a full deck turns it away (R80). Radiant drops it on purpose (R275).
 
 use jackioh_engine::effects::recruit_all;

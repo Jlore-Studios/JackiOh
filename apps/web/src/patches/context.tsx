@@ -35,6 +35,7 @@ export function useLoaded<T>(key: string, load: () => Promise<T>): Loaded<T> {
         if (live) setSettled({ key, attempt, ok: true, value });
       },
       (error: unknown) => {
+        // Kept for whoever opens the console; the screen says it didn't load and offers a retry.
         console.error("The patch history did not load", error);
         if (live) setSettled({ key, attempt, ok: false });
       },

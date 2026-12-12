@@ -65,7 +65,8 @@ function literals(node: ts.Expression): (ts.StringLiteral | ts.NoSubstitutionTem
 }
 
 function sentencesIn(path: string, text: string): { at: string; key: string }[] {
-  // No doc comments or parent pointers: the same calls, parsed faster.
+  // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
+  // handed the file): the same calls, parsed in less time.
   const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
   const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const out: { at: string; key: string }[] = [];
@@ -197,6 +198,7 @@ describe("R711000 internationalisation and reader language", () => {
     expect(conquestText("winsNeeded")).toBe(
       `用你的 ${String(SERIES_WINS_NEEDED)} 套卡组各赢一局即可拿下系列赛（先拿到 ${String(SERIES_WINS_NEEDED)} 场胜利者获胜）。`,
     );
+    // A finished sentence from the engine or the server matches the key its values were filled into
     expect(t("Your decks could not be loaded: offline")).toBe("无法加载卡组：offline");
     // ...and a token in parentheses matches only what stands inside them ("({cost}) Cost")
     expect(t("(3) Cost")).toBe("(3)费");
@@ -484,7 +486,8 @@ function groupedAmount(value: ts.Expression | undefined): boolean {
  * not valued by `formatNumber(…)` (shorthand `{ price }` included). Other params, like a card's `{cost}`, are left alone.
  */
 function ungroupedAmounts(path: string, text: string): string[] {
-  // No doc comments or parent pointers: the same calls, parsed faster.
+  // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
+  // handed the file): the same calls, parsed in less time.
   const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
   const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const out: string[] = [];
@@ -703,7 +706,8 @@ function helpersDeclared(file: ts.SourceFile): string[] {
 }
 
 function translatingHelpers(path: string, text: string): string[] {
-  // No doc comments or parent pointers: the same calls, parsed faster.
+  // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
+  // handed the file): the same calls, parsed in less time.
   const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
   const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   return helpersDeclared(file);
@@ -795,7 +799,8 @@ function relativeImports(file: ts.SourceFile, from: string): Map<string, { file:
 
 /** Each `set[A-Z]…(…)` or `useState(…)` argument that stores a sentence translated through a helper the file declares or imports by name, as `file:line`. */
 function storedTranslations(path: string, text: string, helpersIn: (file: string) => Set<string>): string[] {
-  // No doc comments or parent pointers: the same calls, parsed faster.
+  // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
+  // handed the file): the same calls, parsed in less time.
   const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
   const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const local = new Set(helpersDeclared(file));

@@ -1,4 +1,4 @@
-//! C #85 King Wagtoggle (SPEC §8.6 row 85; §6.3, R12, R33, R64, R73, R311, R386).
+//! C #85 King Wagtoggle (SPEC §8.6 row 85; §6.3, R12, R33, R64, R73, R311, R386, R4238000).
 //! Libraries swap whole, empty ones too; each card's owner becomes the player whose library holds it
 //! (R12, R73); fatigue counters stay. The new list shows only what its owner was shown going in (R311).
 //! Radiant Recruits (§6.3) the top permanent per R64 (R33 for a Trap); `recruits` is read via `param` (R386).

@@ -1,6 +1,6 @@
-// Test-only full-lesson runner on the real practice core; its coach reads browser-equivalent snapshots
-// (R293, R2205002). A frozen clock and fixed node budget keep replays deterministic. Policies: coached,
-// coached-passive (spec 22), autonomous, random, reckless (R2205001, R2205000: discovery bubbles) and idle (R2201000).
+// Test-only full-lesson runner on the real practice core; its coach reads browser-equivalent snapshots (R293).
+// A frozen clock and fixed node budget keep replays deterministic. Policies: coached, coached-passive (spec 22),
+// autonomous, random, reckless (R2205001) and idle (R2201000).
 
 import { AI_GATE_BUDGET, type SearchBudget } from "@jackioh/ai";
 import { createRng } from "@jackioh/engine";
@@ -54,6 +54,7 @@ export type LessonRun = {
   outcomes: Readonly<Record<string, StepOutcome>>;
   shown: { id: string; turn: number }[];
   tips: string[];
+  /** R2205000: the discovery bubbles shown, in order. */
   discoveries: string[];
   coach: CoachState;
   debug: PracticeDebug;
@@ -67,6 +68,7 @@ type Options = {
   policySeed?: string;
   budget?: SearchBudget;
   script?: LessonScript;
+  /** What the player's Field guide holds as the lesson starts (R2205002). */
   known?: readonly string[];
 };
 

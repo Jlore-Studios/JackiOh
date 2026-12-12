@@ -1,4 +1,4 @@
-//! S #12.2 Shadow Word Pain (SPEC §8.10 row S 12.2; §10.4, R703, R1867005).
+//! S #12.2 Shadow Word Pain (SPEC §8.10 row S 12.2; §10.4, R703, R1867005, R1837000, R1868000, R46, R386).
 //! S #12.1's shape with a ceiling: a `target_checks` predicate read through the layers (§10.4) as the
 //! target is chosen (R81), the pick needed (R703); the Radiant face also `destroy_adjacent_to`, whatever
 //! their Attack (R59).

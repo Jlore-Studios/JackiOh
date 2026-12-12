@@ -51,6 +51,7 @@ describe("R388 no raw placeholder reaches the screen", () => {
     expect(base?.before).toBe("Draw 1 card.");
     expect(base?.after).toBe("Draw 2 cards.");
     expect(base === undefined ? null : changedWords(base)).toEqual({ added: ["2 cards"], removed: ["1 card"] });
+    // The Radiant face prints "Draw 2 cards." both times: nothing to mark there.
     expect(delta.changes.some((change) => change.field === "radiant.text")).toBe(false);
   });
 

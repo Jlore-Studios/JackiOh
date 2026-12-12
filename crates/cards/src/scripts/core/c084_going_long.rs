@@ -1,4 +1,4 @@
-//! #84 Going Long (SPEC §8.4 row 84, §8, §6.2).
+//! #84 Going Long (SPEC §8.4 row 84, §8, §6.2; R1175000, R640, R63, R386, R5183000).
 //! Four numbers (`config.HERO_ARMOR`): the embiggen choice lands on the instance (R81) and Radiant is its
 //! flag, so the engine reads both off the backrow card. The Armor is the `heroArmor` static flag, #73's
 //! shape: the pipeline sums every backrow grant (R124: sources add, unlike step 3's cap); §4.4 step 2,

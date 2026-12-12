@@ -7,7 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 /** Undo is offered until the request goes. */
 export const UNDO_WINDOW_MS = 8000;
 
-/** R3059000 */
+/** A deletion this soon after the last one taken is a double click, and is refused (R3059000). */
 export const UNDO_REPEAT_MS = 500;
 
 /** A test hands a manual one (`game/deckbuilder/testkit.ts`). */
@@ -35,9 +35,10 @@ export type HeldDeletion = {
 export type UndoHold = {
   held: HeldDeletion | null;
   /**
-   * Sends any held deletion at once and holds this one. `false`, holding nothing, within `UNDO_REPEAT_MS`
-   * of the last one taken: the caller leaves its item. The guard ends with the hold (R3059000), so a
-   * deletion right after Undo, `sendNow`, hiding, the window's end or leaving the screen is taken.
+   * Holds a deletion, sending any held before it at once, and returns `true`. Returns `false`, sending and
+   * holding nothing, when it comes within `UNDO_REPEAT_MS` of the last one taken: the caller then leaves
+   * its item where it is. The guard ends with the hold (R3059000), so a deletion right after Undo,
+   * `sendNow`, the page hiding, the window's end or leaving the screen is taken.
    */
   hold: (deletion: HeldDeletion) => boolean;
   undo: () => void;

@@ -94,7 +94,9 @@ function parseSetup(raw: unknown): AssaultSetup | null {
   return { date, deck, source, startLevel, attempt };
 }
 
-/** R4581001: a record whose best is past the module's last level, or whose checkpoint is none, is malformed. */
+/** R4581001: a record no attempt could make, its best past the module's last level or a checkpoint
+ *  that is none of the module's, is malformed: the module refuses a level past its own range, and a
+ *  start from a checkpoint that is none. */
 function parseRecord(raw: unknown, constants: AssaultConstants): AssaultRecord | null {
   if (!isRecord(raw)) return null;
   const { date, best, checkpoints, attempts, repelledOn } = raw;
@@ -395,6 +397,7 @@ function startAttempt(start: AssaultStart): StatusLine | null {
     const nextRecord = assaultRecord(record, created.state);
     const records = trimRecords({ ...from.records, [start.date]: nextRecord }, from.constants);
     persistAttempt(file);
+    // R4733000: a new attempt stands on no fight the hold names.
     clearHeld();
     persistRecords(records);
     commit({ ...from, content, day, state: created.state, file, records, record: nextRecord });
@@ -469,6 +472,7 @@ function holdAttemptReport(action: AssaultAction): void {
 function dismissResult(): void {
   const from = current();
   if (from.state !== null && !terminal(from.state)) return;
+  // R4733000: leaving a finished attempt's result keeps no hold for its fight.
   clearHeld();
   const content = assaultContent();
   const date = assaultToday();

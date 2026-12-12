@@ -47,6 +47,7 @@ function byTime(a: ChatMessage, b: ChatMessage): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
+/** The messages held so far with a page merged in; a message read twice is kept once, as last read. */
 export function mergeMessages(held: readonly ChatMessage[], page: readonly ChatMessage[]): ChatMessage[] {
   const all = new Map<string, ChatMessage>();
   for (const message of held) all.set(message.id, message);
@@ -69,13 +70,15 @@ export function ChatPanel({
 }): ReactElement {
   useLocale();
   const [messages, setMessages] = useState<readonly ChatMessage[]>([]);
+  /** A read of the newest page has answered: before one has, no messages is no empty conversation (#1898). */
   const [loaded, setLoaded] = useState(false);
+  /** The cursor of the page before the oldest held (R1384000); null when nothing older is left. */
   const [earlier, setEarlier] = useState<string | null>(null);
   const [loadingEarlier, setLoadingEarlier] = useState(false);
   const [draft, setDraft] = useState("");
   const [outgoing, setOutgoing] = useState<readonly Outgoing[]>([]);
   const [error, setError] = useState<string | null>(null);
-  /** #1898: until a read answers; a refused send or report is `error`'s. */
+  /** The newest page's read failed and none has answered since (#1898); a refused send or report is `error`'s. */
   const [readFailure, setReadFailure] = useState<ReadFailure | null>(null);
   const [reporting, setReporting] = useState<string | null>(null);
   const [reason, setReason] = useState<ReportReason>("harassment");
@@ -84,6 +87,7 @@ export function ChatPanel({
   const input = useRef<HTMLInputElement>(null);
   /** #4444: the gap above the oldest message when an earlier page was asked for. */
   const anchor = useRef<number | null>(null);
+  /** The poll's read, for Try again to make at once (#1898). */
   const readNow = useRef<() => void>(() => undefined);
   const sendCount = useRef(0);
   /** Each send waits for the one before, so the server stores them in order (R2120000). */
@@ -93,6 +97,7 @@ export function ChatPanel({
   const friendId = friend.profileId;
   const { live } = useSocialReads();
   const lastLive = useRef<boolean | null>(null);
+  /** R3205000: a read the socket asked for while the tab was hidden, made once when it shows. */
   const held = useRef(false);
   /** A hidden tab holds the read until it shows, since a read marks the page read. */
   const readWhenShown = useRef<() => void>(() => undefined);
@@ -105,7 +110,8 @@ export function ChatPanel({
       attempt(() => getChat(friendId)).then(
         (page) => {
           if (canceled) return;
-          // R2120000: while a send is open, the player's own messages wait for its answer, so none is drawn beside its pending copy.
+          // R2120000: while a send is open the player's own messages wait for the sends' answers, so a message a
+          // read brings back before its send has answered is not drawn beside its pending copy.
           const fresh = sendsOpen.current === 0 ? page.messages : page.messages.filter((message) => message.from === friendId);
           setMessages((held) => mergeMessages(held, fresh));
           if (first) setEarlier(page.nextCursor);
@@ -126,6 +132,7 @@ export function ChatPanel({
       else read();
     };
     read();
+    // R3214000: a message to or from this friend, pushed over the live social socket.
     const stopPushes = onChatPush((from) => {
       if (from === friendId) readWhenShown.current();
     });

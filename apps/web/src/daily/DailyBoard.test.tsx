@@ -36,7 +36,7 @@ import DailyBoard from "./DailyBoard.tsx";
 import { dailyTestid } from "./testids.ts";
 import { flush } from "../test/flush.ts";
 
-/** Longer than the 1 s default under a full suite. */
+/** The board's first read and a move's answer can take longer than the 1 s default under a full suite. */
 const SLOW = { timeout: 5_000 } as const;
 
 const END_TURN: ActionBody = { type: "endTurn" };

@@ -1,4 +1,4 @@
-//! S #110 iKwzki (SPEC §8.10 row 110; R1, R62, R76, R81, R82, R174, R437, R767000, R1850001, R5347001).
+//! S #110 iKwzki (SPEC §8.10 row 110; R1, R62, R76, R81, R82, R174, R437, R767000, R1850001, R5347001, R275).
 //! Cry: `duo_radiant` on a declared permanent of its own side, face-down or not, carrying the public
 //! gold `duo` mark (R437), made Radiant at its marker's next turn unless it left the field (R174), even
 //! after this card left (R76). Radiant: `squad_radiant` over every permanent, unit tops in lane order
@@ -27,7 +27,7 @@ pub fn script() -> CardScripts {
     ikwzki("ally")
 }
 
-/// R767000: the base face's Duo named either side's permanent; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the base face's Duo named either side's permanent.
 pub fn script_kept_5347() -> CardScripts {
     ikwzki("any")
 }
@@ -94,7 +94,6 @@ mod tests {
         assert!(!picks.contains(&theirs), "the enemy's Unit is not");
     }
 
-    /// R767000: the kept script still Duos an enemy permanent.
     #[test]
     fn r767000_the_kept_script_still_duos_an_enemy_permanent() {
         crate::under_kept(ID, super::script_kept_5347(), || {

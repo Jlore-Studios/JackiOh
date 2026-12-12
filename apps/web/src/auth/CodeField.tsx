@@ -107,6 +107,7 @@ export default function CodeField(props: CodeFieldProps): ReactElement {
 
   const inputRef = useRef<HTMLInputElement>(null);
   const segmentsRef = useRef<HTMLDivElement>(null);
+  /** The caret to restore once React has written the value, or null for "leave it alone". */
   const pendingCaret = useRef<number | null>(null);
   const [problem, setProblem] = useState<CodeInputProblem | null>(null);
   const [refusedText, setRefusedText] = useState<string | null>(null);
@@ -280,6 +281,7 @@ export default function CodeField(props: CodeFieldProps): ReactElement {
       commit(next.formatted, next.complete);
       return;
     }
+    // Both sides of a separator draw in one place: an arrow that only crossed it would seem to do nothing.
     if (event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return;
     if (event.key === "ArrowRight" && beforeSeparator) {
       event.preventDefault();
@@ -306,17 +308,18 @@ export default function CodeField(props: CodeFieldProps): ReactElement {
     setSelectedTo(charactersBefore(input.value, end));
   }
 
+  // The input's text is not laid out over the segments, so a click is mapped to the nearest cell.
   function handleMouseUp(event: MouseEvent<HTMLInputElement>): void {
     const root = segmentsRef.current;
     const input = inputRef.current;
     if (root === null || input === null) return;
-    if (input.selectionStart !== input.selectionEnd) return;
+    if (input.selectionStart !== input.selectionEnd) return; // a drag-selection is left alone
     const cells = Array.from(root.querySelectorAll<HTMLElement>("[data-cell]"));
     let nearest = -1;
     let distance = Number.POSITIVE_INFINITY;
     cells.forEach((cell, index) => {
       const rect = cell.getBoundingClientRect();
-      if (rect.width <= 0) return;
+      if (rect.width <= 0) return; // no layout (jsdom): keep the native caret
       const gap = Math.abs(event.clientX - (rect.left + rect.width / 2));
       if (gap < distance) {
         distance = gap;

@@ -95,7 +95,7 @@ export type TierArt = {
   dash: string | undefined;
   grape: string;
   berry: number;
-  /** How many of `BERRY_ROWS`, from the point up. */
+  /** How many of `BERRY_ROWS`, from the point up, the cluster fills. */
   rows: number;
   opacity: number;
   leaves: boolean;

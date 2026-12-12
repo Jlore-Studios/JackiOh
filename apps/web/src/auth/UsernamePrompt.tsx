@@ -41,6 +41,7 @@ export default function UsernamePrompt({ token, name, onAnswered }: UsernameProm
   const [suggested] = useState(() => providerUsername(token));
   const [skipping, setSkipping] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // "You're Player#7 for now. …": split around the name, so English keeps the text nodes it had.
   const [heldBefore = "", heldAfter = ""] = t(
     "You're {name} for now. Pick the name other players will see; you can change it later on your account page.",
   ).split("{name}");

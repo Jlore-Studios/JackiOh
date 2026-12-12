@@ -1,5 +1,5 @@
 //! C #28 Second Wind (SPEC §8.6 row 28, §6.1 Indestructible and Flashback, §6.2 Aura; R1, R16, R1869003,
-//! R3951001, R4440052).
+//! R3951001, R4440052, R454).
 //! The Cry (R1) discards the whole hand (R16: no choice), then the base face exiles the deck, each card
 //! its own exile (R135), and the Radiant face discards it (`discard_library`, R3951001). The Aura is S #152
 //! Sanctum's (R1869003): every card in its controller's deck and graveyard has Flashback (R783012); a
@@ -83,7 +83,7 @@ fn cry_v0_6_4c() -> Hook {
     })
 }
 
-/// Both faces' Aura (`Script.graveyardPlay`, B5 E11): own graveyard cards play as from a hand (§10.5)
+/// Both faces' Aura (`Script.graveyardPlay`): own graveyard cards play as from a hand (§10.5)
 /// at a price of at least `minCost`.
 fn graveyard_play() -> GraveyardPlayHook {
     Arc::new(|args| {
@@ -99,7 +99,7 @@ pub fn script_v0_6_4c() -> CardScripts {
     let base = Script {
         cry: Some(cry_v0_6_4c()),
         graveyard_play: Some(graveyard_play()),
-        // B5 E5: your cards that would go to a graveyard are exiled, except while the Cry's mark is on
+        // Your cards that would go to a graveyard are exiled, except while the Cry's mark is on
         // (R393); a Second Wind arriving without its Cry has no mark.
         replacements: vec![ReplacementDef {
             id: "second-wind-exile".into(),

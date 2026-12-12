@@ -71,6 +71,7 @@ function TeamLife({
 }: {
   label: string;
   team: DuosTeamView;
+  /** The team's two seats, the one in the viewer's duel first. */
   seats: readonly [DuosSeat, DuosSeat];
   you: DuosSeat;
   own: boolean;
@@ -170,8 +171,8 @@ export function TeammateStrip({ view, link }: { view: DuosView; link: TeammateLi
           {link.aiPlaying ? (
             t("Disconnected: the AI is playing for them")
           ) : link.graceMs !== undefined && link.graceMs !== null && link.graceMs > 0 ? (
-            // R6428000: one sentence in one key, so a language orders the time as it likes; the timer role keeps
-            // the ticking digits from being read every second.
+            // R6428000: one sentence in one key, so a language orders the time as it likes; the timer role
+            // keeps the ticking digits from being read out every second (the status line announces the change).
             <span
               role="timer"
               data-testid={duosTestid.teammateGrace}

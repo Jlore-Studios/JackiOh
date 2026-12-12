@@ -1,4 +1,4 @@
-//! Meditative #19.1 Temporal Rift (SPEC §8.8 row 19.1, §7, R845–R847).
+//! Meditative #19.1 Temporal Rift (SPEC §8.8 row 19.1, §7, R845–R847, R2, R846, R749, R386).
 //! `take_extra_turn` owes the caster an extra turn unless their once-a-game Rift flag is set, and sets
 //! it; a later Rift resolves its other effects and grants no turn. Both faces gain temporary mana, the
 //! declared `mana`; the Radiant face adds #24's next-turn rider (landing on the extra turn) and a draw.
@@ -32,7 +32,7 @@ pub fn script() -> CardScripts {
     rift(true)
 }
 
-/// R767000: through v0.6.4c the base face gained no mana; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.4c the base face gained no mana.
 pub fn script_v0_6_4c() -> CardScripts {
     rift(false)
 }
@@ -76,7 +76,6 @@ mod tests {
             s.expect_mana(P1, 10);
         }
 
-        /// R767000: through v0.6.4c no base mana.
         #[test]
         fn r767000_the_script_kept_for_v0_6_4c_gains_no_mana_on_the_base_face() {
             crate::under_kept(RIFT, super::super::script_v0_6_4c(), || {

@@ -19,12 +19,15 @@ export type FriendActions = {
   shown: readonly Friend[] | null;
   busy: boolean;
   error: string | null;
+  /** One change of the screen's own, then `after` (the friends list read again unless the screen says another). */
   act: (work: () => Promise<unknown>, after?: () => void) => void;
   remove: (friend: PlayerRef) => void;
   block: (friend: PlayerRef) => void;
+  /** `opened` runs once the lobby is made and opened (the friends drawer closes then). */
   inviteToLobby: (friend: PlayerRef, opened?: () => void) => void;
   held: HeldDeletion | null;
   undo: () => void;
+  /** Sends the held Remove now, before the screen leaves. */
   sendNow: () => void;
 };
 
@@ -35,6 +38,7 @@ export function useFriendActions({
 }: {
   friends: FriendsList | null;
   reloadFriends: () => void;
+  /** The undo window's timers (R2119000); a test hands a manual one. */
   undoTimer?: UndoTimer;
 }): FriendActions {
   const { held, hold, undo, sendNow } = useUndoHold(undoTimer);

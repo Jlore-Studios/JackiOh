@@ -1,4 +1,4 @@
-//! C #65 Ace in the Hole (SPEC §8.6 row 65; §2.2, §6.3 Recruit; R33, R62, R78, R99, R386, R1438, R1440, R2652000, R2652001).
+//! C #65 Ace in the Hole (SPEC §8.6 row 65; §2.2, §6.3 Recruit; R33, R62, R78, R99, R386, R1438, R1440, R2652000, R2652001, R4238000, R686, R177, R987, R767000).
 //! One seeded coin in the `endOfTurn` hook, at its controller's end of turn only (R62, before the trap window). The hook flips once, remembers a heads on the instance under the turn's number, and on the Radiant's tails recruits there and then (no `trapFired`, the trap stays face-down). The window's check (R99) only reads that memory, so no predicate draws from the rng; a memory from another turn or stay (R78) arms nothing.
 //! Heads is better on both faces (R1440): the trap's own Lucky (`lucky_on`, R1438) flips that many more coins, heads kept.
 //! Coins are reported as they land (`report_rolls`, R2652001). The base face flips face-down, so the opponent sees the flip only on heads, when the trap fires in the same action; Radiant is Revealed first, so both see every flip (R2652000).

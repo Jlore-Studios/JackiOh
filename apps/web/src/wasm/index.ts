@@ -208,9 +208,10 @@ function json(value: unknown): string {
 const STATE_MARK = "\u00A0";
 
 /**
- * A state as it crosses: `["\u00A0",<the state's JSON>]`, which `crates/wasm`'s `state_of` unwraps. The
- * non-ASCII mark, third, sends the rest through `TextEncoder.encodeInto` instead of wasm-bindgen's copy of one
- * character at a time (0.18 ms of a 0.24 ms crossing).
+ * A state as it crosses: `["\u00A0",<the state's JSON>]`, which `crates/wasm`'s `state_of` unwraps.
+ * wasm-bindgen's glue copies a string in one character at a time up to its first non-ASCII one, which
+ * cost an all-ASCII state 0.18 ms of a 0.24 ms crossing (Node); the mark, third, sends the rest through
+ * `TextEncoder.encodeInto`. A mark outside Latin-1, or one added with `+`, cost more than it saved.
  */
 function stateJson(state: GameState): string {
   return JSON.stringify([STATE_MARK, state]);

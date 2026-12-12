@@ -1,7 +1,8 @@
 // R3147002: "Already have a JackiOh account?" A sign-in with a provider that matched no account made a new one (Roblox
 // names no address, so it never matches one; R3147000). This removes it, as "Delete my account" does, so the provider
-// can be linked to the account the player already had (R3025000). Only a pending account is offered it, and only
-// when it signed up with a provider this build names; `app_metadata` only says which, the server decides.
+// can be linked to the account the player already had (R3025000). Only a pending account is offered it (it holds
+// nothing yet), and only when it signed up with a provider this build names; `app_metadata` only says which, the
+// server decides.
 
 import { useState, type ReactElement } from "react";
 
@@ -40,6 +41,7 @@ export default function MoveToExisting({ token }: { token: string }): ReactEleme
     setError(null);
     deleteAccount(token)
       .then(() => {
+        // As after "Delete my account": nothing to revoke, the account is gone.
         clearSession();
         forgetPendingAddresses();
         rememberLinkAfterSignIn(provider);

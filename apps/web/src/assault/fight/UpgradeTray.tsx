@@ -37,7 +37,7 @@ export function upgradeName(kind: AssaultUpgradeKind): string {
   }
 }
 
-/** No amount is stated (rule 9). */
+/** R4582002: no amount is stated (rule 9). */
 function upgradeLine(kind: AssaultUpgradeKind): string {
   switch (kind) {
     case "openingCards":

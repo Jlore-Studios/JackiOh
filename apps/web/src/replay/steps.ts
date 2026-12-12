@@ -1,4 +1,5 @@
-// The replay player's steps so far (#511), by step number, so a page is fetched once.
+// The replay player's steps so far (#511), by step number. The player reads every step through this and no
+// source directly, so a page is fetched once however it is reached.
 
 import type { ReplayStep } from "@jackioh/engine";
 import { REPLAY_PAGE_STEPS } from "@jackioh/engine/config";

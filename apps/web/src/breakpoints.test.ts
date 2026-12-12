@@ -134,7 +134,8 @@ const SCRIPT_QUERIES: Record<string, string> = {
   TOUCH_ONLY_QUERY,
 };
 
-/** None: R3734001's split is `upTo("phone")`. */
+/** The scripts that spell a size query of their own: none. The workshop's split (R3734001) needs no exception: its
+ *  turn-taking is the named phone breakpoint, `upTo("phone")`. */
 const SCRIPT_KEEP: Record<string, number> = {};
 
 describe("#3227 the named breakpoints", () => {

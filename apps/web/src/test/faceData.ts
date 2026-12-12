@@ -27,7 +27,7 @@ export const GLOSSARY_ROWS = glossaryJson.entries as readonly GlossaryEntry[];
 
 export const GLOSSARY = Object.fromEntries(GLOSSARY_ROWS.map((row) => [row.id, row])) as Readonly<Record<GlossaryTermId, GlossaryEntry>>;
 
-/** R910000: they print plain. */
+/** Spellings that hold a term's word but name something else, so they print plain (R910000). */
 export const PLAIN_SPELLINGS: readonly string[] = glossaryJson.plain;
 
 export const RULED_TERMS = glossaryJson.ruled as readonly GlossaryTermId[];

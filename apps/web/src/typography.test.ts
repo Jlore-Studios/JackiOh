@@ -1,5 +1,5 @@
-// #2123 (part of #2036): tabular numbers and balanced headlines in the menus. Sheets are read as text with
-// `fx/css.test.ts`'s parser, copied below.
+// #2123 (part of #2036): tabular numbers and balanced headlines in the menus. Sheets are read as text (Vitest stubs
+// CSS imports) with `fx/css.test.ts`'s parser, copied below. Card faces get neither: `cards/fit.ts` fits their text.
 
 import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -116,6 +116,7 @@ function collapseSpaces(value: string): string {
   return out;
 }
 
+/** Whitespace touching any of `chars` dropped (#4009). */
 function tightenAround(value: string, chars: string): string {
   let out = "";
   let i = 0;
@@ -136,6 +137,7 @@ function tightenAround(value: string, chars: string): string {
   return out;
 }
 
+/** Whitespace directly before any of `chars` dropped (#4009). */
 function dropWsBefore(value: string, chars: string): string {
   let out = "";
   let i = 0;
@@ -213,6 +215,7 @@ const FACE_NUMERIC = [
 
 /** #5013: the selectors each sheet sets in capitals; none gains one. */
 const UPPERCASE: Readonly<Record<string, number>> = { "cards/cards.css": 6, "index.css": 11 };
+/** #5013: the most selectors set in capitals, in all. */
 const UPPERCASE_MAX = 20;
 /** #5013: the one letter-spacing of index.css's small-caps labels. */
 const CAPS_TRACKING = "0.08em";
@@ -319,7 +322,11 @@ describe("#5013 the game's words in the display face", () => {
   }
 });
 
-/** #5748, #5759: iOS Safari zooms into a focused field under 16 px and stays zoomed, so phone fields are --type-lg. */
+/**
+ * #5748, #5759: iOS Safari zooms into a focused field under 16 px and stays zoomed, so the fields a phone or a finger
+ * meets are --type-lg there: the searches (#5748), then the chat's box, the challenge and daily dialogs' menus, Join by
+ * code, the sandbox's fields, the dungeon's seed and the other filter, picker and report menus (#5759).
+ */
 const NO_ZOOM_FIELDS: Readonly<Record<string, readonly string[]>> = {
   "game/deckbuilder/deckbuilder.css": [".db-search", ".db-sort-select"],
   "routes/stats.css": [".stats-search-input"],
@@ -341,7 +348,7 @@ const NO_ZOOM_FIELDS: Readonly<Record<string, readonly string[]>> = {
   "audio/audio.css": [".audio-controls__row select"],
   "replay/replay.css": [".replay-gif-panel select"],
   "shop/cosmetics-tokens.css": [".chase-tile__cards select"],
-  // #6541: the fields #5759 left out.
+  // #6541: the card view's Voice menu, True Craft a Card's menus and code box, and the fields #5759 left out.
   "cards/inspect/inspect.css": [".voice-preview select"],
   "game/craft/craft.css": [".craft-editor select", ".craft-editor .craft-code-text"],
   "game/deckbuilder/workshop.css": [".ws-select", ".ws-import-input", ".ws-code-input"],

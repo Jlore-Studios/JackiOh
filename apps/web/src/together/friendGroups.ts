@@ -78,7 +78,7 @@ export const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
-/** The coarsest whole unit: "just now", "5 min ago", "3 h ago", "2 d ago". */
+/** How long ago `ms` milliseconds is, in the coarsest whole unit: "just now", "5 min ago", "3 h ago", "2 d ago". */
 export function agoWords(ms: number): string {
   if (ms < MINUTE_MS) return t("just now");
   if (ms < HOUR_MS) return t("{count} min ago", { count: Math.floor(ms / MINUTE_MS) });

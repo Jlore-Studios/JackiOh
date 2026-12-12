@@ -1,9 +1,11 @@
 // The cosmetic packs (#1309, #1667, §14.6): a reveal of an opening's slots with both token bars pinned on top,
 // each slot's points flying into them (R1953000, R1999000), and the Chase Shard bar, which bursts when full.
 //
-// THE SERVER DECIDES (rule 7). The shard bar plays from the points read before the opening to the answer's,
-// with no `fills`: a full bar holds (R1306002). The odds are on `/purchases` (R1665000). A refusal shows the
-// server's words through `t()` (R711000). A slot's new cosmetic is equipped from the reveal (R1955000).
+// THE SERVER DECIDES (rule 7). The packs held, every slot, both bars and the shard bar come from the answers;
+// the reveal only reads them out, slot by slot in order. The shard bar plays from the points read before the
+// opening to the answer's, with no `fills`: a full bar holds (R1306002). The odds are on `/purchases`
+// (R1665000). A refusal shows the server's words through `t()` (R711000) with nothing changed on screen. A
+// slot's new cosmetic is equipped from the reveal (R1955000).
 //
 // A chase spends the whole bar and nothing takes it back, so its Buy asks first; only Confirm sends `buyChase`
 // (R2683000, as R2480000; R3221000: Cancel first and its close, Confirm last). Open and the chase Buy wait
@@ -65,8 +67,10 @@ export const cosmeticPacksTestid = { chaseGrid: "cosmetic-chase-grid" } as const
 
 /**
  * `revision` counts the page's asks to read again; `settled` counts settled openings: the packs are read again,
- * and the chase choice's inputs only when the bar is full (R3211000). `onChanged` passes an opening's answer,
- * whose bars the page folds into the token picker. `registry` defaults to the shipped one.
+ * and the chase choice's inputs only when the bar is full (R3211000). `onChanged` tells the page an opening or a
+ * chase changed the account, with an opening's answer, whose bars the page folds into the token picker.
+ * `registry` is the cosmetics the chase choice reads, the shipped one unless a test passes its own (no shipped
+ * Legendary or Mythic is buyable yet).
  */
 export default function CosmeticPacks({
   token,
@@ -106,6 +110,7 @@ export default function CosmeticPacks({
   const readKey = JSON.stringify([token, revision, attempt]);
   const [readDone, setReadDone] = useState<string | null>(null);
   const reading = readDone !== readKey;
+  // R2378000: Open and the chase Buy wait while one of the tab's spends is out.
   const spendOut = useSpendOut();
 
   useEffect(() => {
@@ -183,7 +188,7 @@ export default function CosmeticPacks({
         setOpened(next);
         setShardFrom(next.shardBefore);
         setInfo((before) => (before === null ? before : { ...before, unopened: next.unopened, shardBar: next.shardBar }));
-        // R3349000
+        // R3349000: each new cosmetic reveals the card wearing it, the rarest last.
         setGrants(grantsOf(next, registry));
         markNewLevels(
           token,
@@ -223,7 +228,7 @@ export default function CosmeticPacks({
       (next) => {
         setInfo(next);
         setShardFrom(undefined);
-        // R3349000: revealed before the choice closes.
+        // R3349000: the bought chase reveals the card wearing it before the choice closes.
         setChaseGrant({ cosmeticId: cosmetic.id, cardId: cardId ?? null, rarity: cosmetic.rarity, chase: true, name: t(cosmetic.name) });
         markNewLevels(token, [{ id: cosmetic.id, cardId: cardId ?? null }]);
         onChanged?.();
@@ -301,7 +306,7 @@ export default function CosmeticPacks({
           {opened === null ? null : (
             <div className="pack-slots" data-testid={shopTestid.reveal}>
               {opened.slots.map((slot, index) => {
-                // R1827000, R1833000: a per-card cosmetic shows its look on its card.
+                // R1827000, R1833000: a cosmetic shows its look, a per-card one on its card.
                 const look =
                   slot.grant.kind === "cosmetic" && hasLook(slot.grant.cosmeticId, slot.grant.cardId)
                     ? { id: slot.grant.cosmeticId, cardId: slot.grant.cardId }
@@ -419,7 +424,10 @@ function chaseReveal(): RevealItem[] {
   ];
 }
 
-/** The choice shows only when full: an opening that filled it sweeps, bursts and reveals; read full, at once. */
+/**
+ * The Chase Shard bar, and its choice only when full. An opening that filled it plays the sweep, then the
+ * bar bursts and reveals the choice; a bar read full, or held full by a further opening, shows it at once.
+ */
 function ShardBar({
   info,
   from,
@@ -438,7 +446,7 @@ function ShardBar({
   collection: CollectionResponse;
   owned: OwnedCosmeticsResponse;
   busy: string | null;
-  /** R2378000 */
+  /** Whether one of the tab's spends is out (R2378000). */
   spendOut: boolean;
   cardFor: Record<string, string>;
   onCardFor: (next: Record<string, string>) => void;
@@ -463,7 +471,7 @@ function ShardBar({
   const cancel = (): void => {
     setAsking(null);
   };
-  // Checked before the question closes, so a Confirm met by a spend out keeps the question.
+  // The spend is checked before the question closes, so a Confirm met by a spend out keeps the question.
   const confirm = (cosmetic: RegistryCosmetic, cardId: string | undefined): void => {
     if (busy !== null || spendOutNow()) return;
     setAsking(null);

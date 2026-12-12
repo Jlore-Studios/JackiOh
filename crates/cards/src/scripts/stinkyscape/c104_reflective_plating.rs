@@ -1,4 +1,4 @@
-//! S #104 Reflective Plating (SPEC §8.10 row 104; R77, R1086, R1849003, R1852000, R1852001).
+//! S #104 Reflective Plating (SPEC §8.10 row 104; R77, R1086, R1849003, R1852000, R1852001, R767000).
 //! `StaticFlags.reflects_damage` (R1849003): what a hit dealt it is dealt again at §4.4 step 8a to the
 //! enemy hero; it still takes the hit, and a hit that dealt nothing (Divine Shield, Armor) reflects
 //! nothing. It prints no Equip (R4285001): an Equip pick, a lent Equip (S #16) or a granted one fuses

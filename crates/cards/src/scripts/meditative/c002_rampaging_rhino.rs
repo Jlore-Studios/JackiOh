@@ -1,4 +1,4 @@
-//! M #2 Rampaging Rhino (SPEC §8.8 row 2, R59, R63, R174, R212, R386, R682, R780, R800).
+//! M #2 Rampaging Rhino (SPEC §8.8 row 2, R59, R63, R174, R212, R386, R682, R780, R800, R275).
 //! A trigger on `damage` aimed at this card, as Core #91 Fed Fauci's: each damage instance is one
 //! discard (R59). A hit Armor, a cap or a Divine Shield took whole emits no `damage` event (R63). The
 //! discard comes from the hand of whoever controls the Rhino as the hit lands (R212); an empty hand

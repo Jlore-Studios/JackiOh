@@ -38,12 +38,12 @@ function text(changes: readonly FieldChange[], name: "base.text" | "radiant.text
   return found;
 }
 
-/** The diff reads a face's attack, health and X stats as its stats. */
+/** patches.json names the raw fields; the diff reads a face's attack, health and X stats as its stats. */
 function asDiffField(name: string): string {
   return name.replace(/^(base|radiant)\.(attack|health|xStats)$/, "$1.stats");
 }
 
-/** R388: its kind, and for a changed card exactly the fields it names. */
+/** R388: a record and a card's diff agree: its kind, and for a changed card exactly the fields it names. */
 function expectRecorded(record: PatchChange, delta: CardDelta | null, at: string): void {
   expect(delta?.kind, at).toBe(record.kind);
   if (delta?.kind === "changed") {
@@ -306,7 +306,7 @@ describe("R388 the real history's changes", () => {
   it("R388 v0.2.0: Call to Chaos's Radiant face becomes three different effects, the recursion moved to the list", async () => {
     const [before, after] = await Promise.all([real("v0.1.1"), real("v0.2.0")]);
     const words = changedWords(text(changed(diffCard(defIn(before, "core-095"), defIn(after, "core-095"))), "radiant.text"));
-    // The (N) Cost style's moved words (R432).
+    // Also marked: the (N) Cost style's moved words (R432).
     expect(words.added).toEqual(expect.arrayContaining(["Three different", "resolved in the order listed", "Cost", "cast a random Call to Chaos"]));
     expect(words.added[0]).toBe("Three different");
     expect(words.added.at(-1)).toBe("cast a random Call to Chaos");

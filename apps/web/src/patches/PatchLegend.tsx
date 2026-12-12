@@ -1,7 +1,8 @@
 // R3012000: the Patch notes page's legend: release lines, their majors and patches, each patch's micros
 // (its snapshots, R3944001); micros no daily patch has rolled up yet are left out. A link jumps to its
-// entry (PatchNotes.tsx does the opening); the entry in view is marked `aria-current`. On a phone it
-// collapses into a drawer (`usePatchLegendCollapsed`). It decides nothing (rule 7).
+// entry and opens it (PatchNotes.tsx does the opening); the entry in view is marked `aria-current`. On a
+// phone it collapses into a drawer (`usePatchLegendCollapsed`). It reads only what the page hands it and
+// decides nothing (rule 7).
 
 import { useId, useState, type MouseEvent, type ReactElement } from "react";
 
@@ -22,7 +23,9 @@ type Props = {
   readonly onJump: (anchor: string) => void;
 };
 
-/** So a copied or middle-clicked link opens the same entry (PatchNotes.tsx reads it back). */
+/**
+ * The address a link carries, so a copied or middle-clicked link opens the same entry (PatchNotes.tsx reads it back).
+ */
 export const legendHref = (anchor: string): string => `#${encodeURIComponent(anchor)}`;
 
 /** R3944001 */

@@ -462,7 +462,7 @@ describe("B20 a finished run", () => {
 
     expect(press(() => dungeon.current.act({ type: "fightOver", won: true, hp: 12, damageDealt: 90, healingDone: 4, cardsDrawn: 30, turns: 6 }))).toBeNull();
 
-    // Once; the level is kept.
+    // What it extracted joins the unlocks, once; its Embers join the balance; the level is kept.
     expect(dungeon.current.progress).toEqual({
       unlocks: unlocks({ level: 2, cards: ["traininggrounds-009", EXTRACTABLE], artifacts: ["lucky-coin", "locked-sigil"] }),
       embers: 30,
@@ -557,6 +557,18 @@ describe("B20 a finished run", () => {
     history.pop();
     expect(readRunHistory()).toHaveLength(2);
   });
+
+  it("B20 run history survives unreadable storage", () => {
+    const dungeon = mount();
+    press(() => dungeon.current.start(setupOf({ seed: "QWERTY" })));
+    press(() => dungeon.current.abandon());
+    expect(readRunHistory()).toHaveLength(1);
+
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    expect(readRunHistory()).toEqual([expect.objectContaining({ seed: "QWERTY" })]);
+  });
 });
 
 describe("B18 the starting deck's level", () => {
@@ -572,7 +584,7 @@ describe("B18 the starting deck's level", () => {
     expect(press(() => dungeon.current.buyLevel())?.say()).toBe("You need 25 Embers to raise your starting deck.");
     expect(dungeon.current.progress).toEqual({ unlocks: unlocks({ level: 2 }), embers: 20 });
 
-    // The top of the ladder, however many Embers.
+    // The top of the ladder has no next level, however many Embers.
     window.localStorage.setItem(DUNGEON_PROGRESS_KEY, JSON.stringify({ v: 1, unlocks: unlocks({ level: 6 }), embers: 999, daily: null }));
     const top = reload();
     expect(press(() => top.current.buyLevel())?.say()).toBe("Your starting deck is at its top level.");
@@ -947,10 +959,36 @@ describe("reopening the Dungeon page", () => {
     expect(back.current.progress).toEqual({ unlocks: unlocks({ level: 2 }), embers: 42 });
     expect(readRunHistory()).toEqual([record]);
 
-    // Keeps the other tab's values.
+    // Abandoning with no run records nothing and keeps the other tab's values.
     press(() => back.current.abandon());
     expect(stored(DUNGEON_PROGRESS_KEY)).toEqual({ v: 1, unlocks: unlocks({ level: 2 }), embers: 42, daily: null });
     expect(stored(DUNGEON_HISTORY_KEY)).toEqual({ v: 1, runs: [record] });
+  });
+
+  it("B20 run history written by another tab is read while the page is closed", () => {
+    mount();
+    // The page unmounts (Back to Play): the store stays in memory and stops listening.
+    cleanup();
+
+    // Another tab finishes a run while no page listens: only the device holds its record.
+    const record = {
+      seed: "TAB_B",
+      daily: false,
+      mode: "sandbox",
+      curses: [],
+      cursePoints: 0,
+      rowReached: 3,
+      won: true,
+      score: 250,
+      embers: 42,
+      timeMs: 120_000,
+      endedAt: `${DAY}T12:05:00.000Z`,
+      stats: ZERO_STATS,
+    };
+    window.localStorage.setItem(DUNGEON_HISTORY_KEY, JSON.stringify({ v: 1, runs: [record] }));
+
+    // The Dungeon stats page reads it with the page still closed.
+    expect(readRunHistory()).toEqual([record]);
   });
 
   it("keeps a finished run this tab still shows when the page opens again", () => {

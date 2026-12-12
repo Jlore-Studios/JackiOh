@@ -14,6 +14,7 @@ export default function DungeonPage(): ReactElement {
   const { run } = dungeon;
   // A finished run is on its run-over screen already; one folded from the device waits for Continue.
   const [entered, setEntered] = useState(() => run !== null && runFinished(run));
+  // A run given up leaves nothing to enter: the next one is entered when it starts.
   if (run === null && entered) setEntered(false);
   const kind = run === null || !entered ? "start" : run.phase.phase === "fight" ? "fight" : "run";
   // Each screen opens at its top (#1756): the start screen is long.

@@ -205,14 +205,17 @@ export type GameLog = {
   /** R2649000: the player's Temporary cards discarded unplayed at the end of their turn. */
   readonly tempExpired: Readonly<Record<string, number>>;
   readonly tempPlayed: Readonly<Record<string, number>>;
-  /** the player's cards that crumbled (Brittle, R638); the opponent's. */
+  /** the player's cards that crumbled (Brittle, R638). */
   readonly crumbled: Readonly<Record<string, number>>;
+  /** the opponent's cards that crumbled. */
   readonly crumbledAgainst: Readonly<Record<string, number>>;
-  /** the player's plays a Feng Shui judged positive (R983), and negative. */
+  /** the player's plays a Feng Shui judged positive (R983). */
   readonly fengShuiGood: Readonly<Record<string, number>>;
+  /** the player's plays a Feng Shui judged negative. */
   readonly fengShuiBad: Readonly<Record<string, number>>;
-  /** the player's Tradable cards traded away (R1838001), and drawn by a trade. */
+  /** the player's Tradable cards traded away (R1838001). */
   readonly traded: Readonly<Record<string, number>>;
+  /** the player's cards drawn by a trade. */
   readonly tradeDrawn: Readonly<Record<string, number>>;
   /** the player's Created cards (R943), each instance once. */
   readonly created: Readonly<Record<string, number>>;

@@ -1,5 +1,6 @@
 // R6516000: every repeating timer is the one clock hook (`game/visibleNow.ts`), `pollWhileVisible` (`game/net.ts`),
-// or a KEEPS_RUNNING row saying why a hidden tab still runs it (the six clocks #6392, #6449, #6450 and #6451 fixed).
+// or a KEEPS_RUNNING row saying why a hidden tab still runs it. A display-only redraw that is none of these would draw
+// with nobody looking (the six clocks #6392, #6449, #6450 and #6451 fixed one at a time).
 //
 // What it cannot see: a `setTimeout` that re-arms itself, and `requestAnimationFrame` loops (browsers already pause
 // those in a hidden tab).

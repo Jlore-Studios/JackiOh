@@ -100,6 +100,7 @@ const ESCAPE_HANDLERS: Record<string, number> = {
   "dungeon/start/StartScreen.tsx": 1,
 };
 
+/** The board's own scrims, under the prompt and the result (R3220000 left them to the board). */
 const BOARD_SCRIMS = ["prompt-scrim", "result-scrim"];
 
 function rules(css: string): [string, string][] {
@@ -158,6 +159,7 @@ function countsOf(count: (file: string) => number): Record<string, number> {
   return counts;
 }
 
+/** The dialogs #3221 moved onto Dialog, each drawn through it. */
 const MOVED = [
   "settings/SettingsPanel.tsx",
   "together/FriendsDrawer.tsx",

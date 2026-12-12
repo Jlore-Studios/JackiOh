@@ -26,6 +26,10 @@ const BOARD_SHEETS = SHEETS.filter(
     (sheet.startsWith("game/") && !sheet.startsWith("game/deckbuilder/") && sheet !== "game/table.css"),
 );
 
+/**
+ * Every other sheet's own shadows, layers and gradients (#5015 keeps every radius out, so none is counted here): none
+ * gains one.
+ */
 const UNTOKENED_SURFACES: Record<string, number> = {
   "audio/audio.css": 1,
   "auth/code-field.css": 12,
@@ -99,6 +103,7 @@ const GRADIENT_KEEP = [
 
 const TABLE_RULE = /^\.(field|sand-mark(--\w+)?|tap-mark--\w+)$/;
 
+/** `css` without the table's own rules (#4009). */
 function withoutTable(css: string): string {
   const kept: string[] = [];
   const chunks = css.split("}");
@@ -164,6 +169,7 @@ function offShadow(css: string): string[] {
 const RADIUS_DECLARATION =
   /(?<![\w-])(?:border(?:-top|-bottom)?-(?:left|right)-radius|border-(?:start|end)-(?:start|end)-radius|border-radius)\s*:\s*([^;}]+)/g;
 
+/** Every border-radius in `css` that is not 0, inherit or the surface scale's tokens (#5015). */
 function rawRadii(css: string): string[] {
   const found: string[] = [];
   for (const match of css.matchAll(RADIUS_DECLARATION)) {

@@ -17,7 +17,7 @@ function Face({ children }: { children: ReactElement }): ReactElement {
 
 const INK = "#3a2a12";
 const EYE = { fill: INK } as const;
-/** As every mouth and brow is drawn. */
+/** A stroke in the faces' ink, round-capped, as every mouth and brow is drawn. */
 const LINE = { fill: "none", stroke: INK, strokeWidth: 2.5, strokeLinecap: "round" } as const;
 /** A hand or an arm. */
 const HAND = { fill: "#f7d77e", stroke: "#5a3d1a", strokeWidth: 1.3 } as const;

@@ -7,7 +7,7 @@ export function setAssaultOpenForTests(open: boolean): void {
   ASSAULT_OPEN = open;
 }
 
-/** Also holds part D's kept fight. */
+/** The open attempt's `AssaultFile` and part D's kept fight. */
 export const ASSAULT_ATTEMPT_KEY = "jackioh.assault.attempt";
 /** R4733000: kept beside the attempt until applied. */
 export const ASSAULT_HELD_KEY = "jackioh.assault.held";

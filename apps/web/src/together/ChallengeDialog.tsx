@@ -61,7 +61,7 @@ export function ChallengeDialog({
   onSent: () => void;
   /** #3727: why a live game can't be played now, in a player's words (untranslated); null, it can. */
   liveRefusal?: string | null;
-  /** R3732002: the kind a row's Daily opens on. */
+  /** R3732002: the kind a row's Daily opens on; Live when it can be played and none is asked for. */
   initialKind?: ChallengeKind;
 }): ReactElement {
   useLocale();

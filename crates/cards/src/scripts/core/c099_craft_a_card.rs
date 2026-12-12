@@ -1,4 +1,4 @@
-//! #99 Craft a Card (SPEC §8.5, §6.3 Fuse and Discover, §10.6, §8, R77, R275).
+//! #99 Craft a Card (SPEC §8.5, §6.3 Fuse and Discover, §10.6, §8, R77, R275, R380, R4, R23, R60, R86, R102, R113).
 //! THE CHAIN (§10.6): each Discover is a `PendingChoice` whose `resume` names the next step in the
 //! card's own `resume` table (`prompts::hook_for`): no callback or closure in state (§9.3). The picks
 //! ride in `data`; `resume_self` merges it onward. FUSE (R77, `subsystems/fuse.rs`): cost 0 is on the

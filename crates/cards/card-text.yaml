@@ -1524,9 +1524,7 @@ classic-032: # Felinor Feelings
 classic-033: # Joro
   flavour: He drops in front of the hit and smiles about it.
   voice:
-    play:
-      - Come closer, little one. Into my web.
-      - The web is ready.
+    play: Come closer, little one. Into my web.
     attack: Caught you.
     death:
       - My web... unravels...
@@ -1652,9 +1650,7 @@ classic-044: # Back from the GY
 classic-045: # Nature Titan
   flavour: A titan of moss and patience. Every step grows something.
   voice:
-    play:
-      - The forest walks with me.
-      - Moss follows my steps.
+    play: The forest walks with me.
     attack: The forest strikes!
     death:
       - Return me to the earth.
@@ -1770,9 +1766,7 @@ classic-055: # Book of Wildfire
 classic-056: # Spell Tyrant
   flavour: Old spells, new orders, one last show.
   voice:
-    play:
-      - All magic bows to me.
-      - Old spells, new orders.
+    play: All magic bows to me.
     attack: Kneel!
     death:
       - My spells... betray me...
@@ -2010,9 +2004,7 @@ classic-079: # Risky Die
 classic-080: # BOOM! Big Max
   flavour: BOOM! It doesn't do subtle.
   voice:
-    play:
-      - Big Max goes BOOM!
-      - Big Max is here!
+    play: Big Max goes BOOM!
     attack: Boom time!
     death:
       - Kaboom!
@@ -2063,9 +2055,7 @@ classic-084: # Lockdown
 classic-085: # King Wagtoggle
   flavour: He trades cards with a handshake and a grin.
   voice:
-    play:
-      - You no take candle! Bow to king!
-      - Swap swap, king wins!
+    play: You no take candle! Bow to king!
     attack: King says attack!
     death:
       - King... no more candle...
@@ -2250,9 +2240,7 @@ classicplus-011: # Anime Armor
 classicplus-012: # The Mother Pancake
   flavour: Stacked high, served hot, and nobody leaves hungry.
   voice:
-    play:
-      - Mama's pancakes are served, sugar!
-      - Breakfast is served!
+    play: Mama's pancakes are served, sugar!
     attack: Hot off the griddle!
     death:
       - Flip me gently, darling.
@@ -2333,9 +2321,7 @@ classicplus-012-8: # Frostspatula
 classicplus-013: # Mommy Barker
   flavour: Bark, bake, repeat.
   voice:
-    play:
-      - Come and get it, sweeties!
-      - Who's hungry, sweeties?
+    play: Come and get it, sweeties!
     attack: Eat your greens!
     death:
       - Kitchen's closed, hon.
@@ -2671,10 +2657,7 @@ classicplus-036-1: # Bone Storm
 classicplus-037: # Wardrum
   flavour: The more you cast, the louder the drums.
   voice:
-    play:
-      - Boom. Boom. War is coming.
-      - Hear the drums!
-      - Louder! Louder!
+    play: Boom. Boom. War is coming.
     attack: War! War! War!
     death:
       - The drum falls silent.
@@ -2796,9 +2779,7 @@ classicplus-045: # Complexity Audit
 classicplus-046: # Felinor Flagbearer
   flavour: He carries the flag, and every cat follows it.
   voice:
-    play:
-      - Raise the flag, kitties!
-      - Follow the flag!
+    play: Raise the flag, kitties!
     attack: Kitties, forward!
     death:
       - The flag... falls...
@@ -2833,9 +2814,7 @@ classicplus-047: # Jogg's Box
 classicplus-048: # Jlockeed's Lobbyist
   flavour: He works for the contract, and the contract always pays.
   voice:
-    play:
-      - Defense spending is patriotic.
-      - Let's talk budgets.
+    play: Defense spending is patriotic.
     attack: Funding the offensive.
     death:
       - Contract, terminated.
@@ -3157,9 +3136,7 @@ classicplus-074: # Twice Forward One Step Backwards
 classicplus-075: # J-lease J-Jungle EX-plorer
   flavour: It's dangerous to go alone. Take a pack.
   voice:
-    play:
-      - Into the jungle, explorers!
-      - Packs, packs, packs!
+    play: Into the jungle, explorers!
     attack: Onward, explorers!
     death:
       - Lost in the jungle.

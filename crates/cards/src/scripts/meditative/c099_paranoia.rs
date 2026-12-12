@@ -1,8 +1,8 @@
-//! M #99 Paranoia (SPEC §8.8 row 99; R767000, R1044, R1045, R3806000).
-//! Cloaked for the Spells in its controller's hand while it acts (`cloak_hand_aura`, R1044); a Spell
-//! set face-down resolves as set, its choices prompted, and stays set to resolve again on reveal
-//! (`resolves_set_spells`, R3806000); the Radiant face's Echo applies as the Spell reveals, never as it
-//! is set (`reveal_echo`, R1045).
+//! M #99 Paranoia (SPEC §8.8 row 99; R767000, R1044, R1045, R3806000, R783007, R783004, R448, R227, R351,
+//! R783005, R467, R783006, R703, R766, R4353002, R408, R384, R90, R4353001). Cloaked for the Spells in its
+//! controller's hand while it acts (`cloak_hand_aura`, R1044); a Spell set face-down resolves as set, its
+//! choices prompted, and stays set to resolve again on reveal (`resolves_set_spells`, R3806000); the Radiant
+//! face's Echo applies as the Spell reveals, never as it is set (`reveal_echo`, R1045).
 
 use jackioh_engine::alt_play::cloak_hand_aura;
 use jackioh_engine::prelude::*;

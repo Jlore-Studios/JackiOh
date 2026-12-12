@@ -1,6 +1,6 @@
-// The run's rewards (DR6, #2707): the dropped relic, then the four packs, one opened pack, and both extractions.
-// Players read "relic"; the code keeps the run's word, artifact. Presentation only (rule 7): the run answers
-// every rule, and every word goes through `t()` at render.
+// The run's rewards (DR6, DR14 part F, #2707): the dropped relic, then the four packs, one opened pack, and both
+// extractions. Players read "relic"; the code keeps the run's word, artifact. Presentation only (rule 7): the run
+// answers every rule, and every word goes through `t()` at render.
 
 import { useEffect, useState, type ReactElement } from "react";
 

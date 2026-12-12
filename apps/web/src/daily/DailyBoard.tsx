@@ -7,8 +7,9 @@
 // until the move is the player's, and through the mulligan (R3727002), where a row under the other seat's keep
 // would answer `stale`: it goes out just before the player's own keep or mulligan instead (#3841).
 //
-// The board reads again when the waiting count drops (R6544000), every `DAILY_REREAD_MS` while the tab shows and
-// when it shows again (R3840000). Rematch: same mode and time per move (§9.13); none against a deleted account
+// The board reads again when the games waiting on the player change (the opponent moved, or the count dropped on
+// the player's move, which ends the game: R6544000), every `DAILY_REREAD_MS` while the tab shows and when it shows
+// again (R3840000). Rematch: same mode and time per move (§9.13); none against a deleted account
 // (R4621000). A KY's Competition question shows no 60-second countdown here (R3727003).
 //
 // As every table (R3855000): the opponent's name, the modifiers (R169), the forecast (R3477000), Watch the replay.
@@ -152,8 +153,9 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
     };
   }, [matchId, reads]);
 
-  // #6480: so a game left open in a background tab can be found (#1792). The bell's hidden-tab count leaves
-  // this title alone (R4039001).
+  // #6480: the tab says when the move is the player's, as the match and co-op boards say Your turn (#1792), so a
+  // game left open in a background tab can be found. The bell's hidden-tab count leaves this title alone for that
+  // reason (R4039001).
   const yourMove = game !== null && !game.over && game.hasMove;
   useEffect(() => {
     const title = (): string => `${t("Your move")} · ${SITE_NAME}`;
@@ -162,7 +164,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
       return undefined;
     }
     document.title = title();
-    // The shell rewrites the title on a language switch after this effect ran.
+    // The shell rewrites the title on a language switch after this effect ran; it reads this one then.
     return registerTitleOverride(title);
   }, [yourMove, matchId, locale]);
 
@@ -222,7 +224,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
             setGame(answer);
           },
           (cause: unknown) => {
-            // The mulligan was never sent, so the next answer's board sends the setting again.
+            // The setting did not land, so the next answer's board sends it again; the mulligan was never sent.
             if (!settingSent) heldAutoEndTurn.current = setting;
             // Behind: the board reads again and says nothing.
             if (!(cause instanceof ApiRequestError && cause.status === 409 && cause.code === "stale")) setError(messageOf(cause));

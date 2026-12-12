@@ -36,7 +36,7 @@ import { isQueueMode } from "../net/api.ts";
 export type SocialReads = {
   readonly incoming: readonly Challenge[];
   readonly outgoing: readonly Challenge[];
-  /** The shell's follow acts once per read. */
+  /** How many reads of the challenges have been answered: the shell's follow acts once per read. */
   readonly challengeReads: number;
   readonly unread: Readonly<Record<string, number>>;
   readonly requests: number;
@@ -91,6 +91,7 @@ function publish(next: SocialReads): void {
   for (const listener of listeners) listener();
 }
 
+/** A challenge as S7 shapes one, as far as the client reads it. */
 function isChallenge(value: unknown): value is Challenge {
   if (typeof value !== "object" || value === null) return false;
   const { challengeId, roomCode, mode, from } = value as { challengeId?: unknown; roomCode?: unknown; mode?: unknown; from?: unknown };
@@ -121,7 +122,7 @@ function applySocial(answer: SocialRead): void {
 function tick(): void {
   const token = readSession()?.accessToken ?? null;
   if (token === null) {
-  // R3214000: the signed-out session's socket goes.
+    // R3214000: the signed-out session's socket goes; with no token none opens.
     socket?.retry();
     refusedToken = null;
     publish(EMPTY);
@@ -134,7 +135,7 @@ function tick(): void {
   // R3214000: a down socket opens again with this token; one for an older token is replaced.
   socket?.retry();
   // R4984001: a live socket pushes this read, but the poll goes on while the player's own challenge is
-  // open or just sent: the follow asks for the game once a read.
+  // open or just sent: the friend's join is one pushed read, and the follow asks for the game once a read.
   if (reads.live && !keepPolling()) return;
   const started = generation;
   getSocial().then(
@@ -157,7 +158,8 @@ function keepPolling(): boolean {
 
 /**
  * R3214000: the socket turned live or down; down, the poll reads at once. R3205000: a hidden tab's drop
- * reads nothing, since the poll reads when it shows; R4691001: nor does an idle tab's, until its input.
+ * reads nothing (unless the poll would run hidden), since the poll reads when it shows; R4691001: nor does
+ * an idle tab's, since the poll reads at its next input.
  */
 function onLive(live: boolean): void {
   publish({ ...reads, live });
@@ -168,7 +170,8 @@ function onPush(push: SocialPush): void {
   if (readSession() === null) return;
   // R6015000: every frame but `social` says the server changed something, so its listeners read. A read
   // already out may predate the change, and a new one must not wait on it (R3206000), so move the write
-  // count first. A `social` frame is the whole answer.
+  // count first. A `social` frame is the whole answer it stands for, and one comes as every socket opens,
+  // beside the page's first reads, which it would keep from being kept.
   if (push.kind !== "social") noteWrite();
   switch (push.kind) {
     case "social":
@@ -251,6 +254,7 @@ export function socialSocketLive(): boolean {
   return reads.live;
 }
 
+/** What the tab last read, with no reading of its own. */
 export function useSocialReads(): SocialReads {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }

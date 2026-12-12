@@ -1,8 +1,11 @@
 // The replay player (#511, §9.3, §10.8, R768): a step at a time from a `ReplaySource` alone (rule 7), drawn
 // with `Game` as a board to look at (R2211000: the seat's own prompt read-only). A step forward keeps `Game`'s
-// key, so it animates as live play does (R201); any other move remounts it. R434: the last step shows both
-// hands. R768000: a result screen opens it at step 0 or the last. #1568: Try again only for `error`.
-// R1834004: frozen loadouts. R3976000: each seat's portrait from the source, opening no emote menu.
+// key, so it animates as live play does (R201); any other move remounts it, and the log, which reads a window
+// that does not overlap the last as a gap, starts over. R434: the last step shows both hands. R768000: a result
+// screen opens it at step 0 or the last. #1568: Try again only for `error`, since a refusal or an expiry cannot
+// change; failed pages are not cached (`steps.ts`). R1834004: an online match's board wears both seats' frozen
+// loadouts. R3976000: each seat's portrait from the source (the default where it holds none), opening no emote
+// menu, and a GIF made from the replay draws the same pair.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
@@ -28,6 +31,7 @@ import "./replay.css";
 export { replayTestid };
 
 export type ReplayPlayerProps = {
+  /** One replay. A different replay is a different player: the route keys this by what it opens. */
   source: ReplaySource;
   onLeave: () => void;
   start?: "first" | "last";

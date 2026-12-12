@@ -1,6 +1,7 @@
-// R3012000: patches.css folds the same width (`PATCH_LEGEND_PHONE_QUERY`); the hook decides nothing (rule 7).
-// A host without `matchMedia` reads false. It caches no `MediaQueryList`: a test swaps `window.matchMedia`
-// between renders (game/mediaQuery.ts).
+// R3012000: whether the Patch notes legend is on the phone layout, where it collapses into a drawer,
+// followed live. patches.css folds the same width (`PATCH_LEGEND_PHONE_QUERY`); the hook only says which
+// layout is showing and decides nothing (rule 7). A host without `matchMedia` reads false. It caches no
+// `MediaQueryList`: a test swaps `window.matchMedia` between renders (game/mediaQuery.ts).
 
 import { useSyncExternalStore } from "react";
 

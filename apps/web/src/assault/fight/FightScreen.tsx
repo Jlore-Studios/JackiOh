@@ -285,6 +285,7 @@ export function AssaultFightScreen({ state, day, onAction, onHold, onLeave, host
           type="button"
           className="button-primary"
           data-testid={assaultFightTestid.continue}
+          // Once the attempt took the report this screen is gone; until then Continue sends it once.
           disabled={action === null || sent === controller}
           onClick={sendOnce}
         >
@@ -353,7 +354,7 @@ export function AssaultFightScreen({ state, day, onAction, onHold, onLeave, host
     <FightShell variant="game" testids={assaultFightTestid}>
       {/* Names the screen for a screen reader, and draws nothing. */}
       <h1 className="tutorial-sr-only">{t("Fight against {enemy}", { enemy })}</h1>
-      {/* Hands the board the screen's height (practice.css); the root `useBoardBusy` watches. */}
+      {/* The wrapper hands the board the screen's height (practice.css) and is the root `useBoardBusy` watches. */}
       <div className="practice-board practice-table" ref={setBoardRoot} data-thinking={controllerState.thinking ? "true" : "false"}>
         {lookup === null ? board : <CatalogContext.Provider value={lookup}>{board}</CatalogContext.Provider>}
       </div>

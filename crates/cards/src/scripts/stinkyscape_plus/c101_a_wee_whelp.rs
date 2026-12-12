@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #101 A Wee Whelp (R1420, R3535000).
+//! SPEC §8.12 S+ #101 A Wee Whelp (R1420, R3535000, R2198000).
 //! Its own `destroyed` trigger whose killer is this card (R42), evolving itself (R3536001): an attack's or a
 //! defending kill, Cleave and Poisonous kills included. "After" is R2396000's timing: it answers only for a
 //! card still on the field, so a Whelp that trades itself away in the same combat evolves nothing (a

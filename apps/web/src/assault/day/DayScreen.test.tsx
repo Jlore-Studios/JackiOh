@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState, type ReactElement } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { resetLocaleForTests, setLocale, t } from "../../i18n/i18n.ts";
+import { formatDay, resetLocaleForTests, setLocale, t } from "../../i18n/i18n.ts";
 import { PRACTICE_PRESETS } from "../../practice/decks.ts";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
 import type { Assault } from "../store.ts";
@@ -149,6 +150,95 @@ it("R711000 a language switch re-words a refused Assault start", async () => {
   expect(screen.getByTestId(assaultTestid.startRefusal)).toHaveTextContent("A new day's Assault has begun.");
 });
 
+const BEGUN = () => ({ say: () => t("A new day's Assault has begun. Look it over and start again.") });
+
+it("a refused start's alert goes when the deck choice changes, with no new start attempted", () => {
+  const start = vi.fn(BEGUN);
+  render(<DayScreen assault={assault({ start })} saved={NO_SAVED} />);
+
+  fireEvent.click(screen.getByTestId(assaultTestid.start));
+  expect(screen.getByTestId(assaultTestid.startRefusal)).toBeInTheDocument();
+
+  fireEvent.click(screen.getByTestId(assaultTestid.option("preset", 0)));
+  expect(screen.queryByTestId(assaultTestid.startRefusal)).toBeNull();
+  expect(start).toHaveBeenCalledTimes(1);
+});
+
+it("a refused start's alert goes when the start level changes, with no new start attempted", () => {
+  const start = vi.fn(BEGUN);
+  render(<DayScreen assault={assault({ start })} saved={NO_SAVED} />);
+
+  fireEvent.click(screen.getByTestId(assaultTestid.start));
+  expect(screen.getByTestId(assaultTestid.startRefusal)).toBeInTheDocument();
+
+  fireEvent.click(screen.getByTestId(assaultTestid.startLevel(1)));
+  expect(screen.queryByTestId(assaultTestid.startRefusal)).toBeNull();
+  expect(start).toHaveBeenCalledTimes(1);
+});
+
+it("a refused start's alert stays while nothing it was about changes", () => {
+  const start = vi.fn(BEGUN);
+  const { rerender } = render(<DayScreen assault={assault({ start })} saved={NO_SAVED} />);
+
+  fireEvent.click(screen.getByTestId(assaultTestid.start));
+  rerender(<DayScreen assault={assault({ start })} saved={NO_SAVED} />);
+  expect(screen.getByTestId(assaultTestid.startRefusal)).toBeInTheDocument();
+});
+
+it("R4581000 a refusal given when the store moves the screen on to the new day still shows", () => {
+  bindingFixtures.assaultDayDeck.mockImplementation((date: string) => [`deck-of-${date}`]);
+  const next = "2026-11-24";
+  const nextRecord = { date: next, best: 0, checkpoints: [], attempts: 0, repelledOn: null };
+  // The store answers a stale Start with the refusal and moves its day on in the same click.
+  function Store(): ReactElement {
+    const [moved, setMoved] = useState(false);
+    const start = () => {
+      setMoved(true);
+      return BEGUN();
+    };
+    const over = moved
+      ? {
+        day: { ...DAY, date: next, seed: `assault-${next}` },
+        record: nextRecord,
+        records: { [DAY.date]: RECORD, [next]: nextRecord },
+      }
+      : {};
+    return <DayScreen assault={assault({ start, ...over })} saved={NO_SAVED} />;
+  }
+  render(<Store />);
+  fireEvent.click(screen.getByTestId(assaultTestid.start));
+
+  expect(screen.getByText("Today's Assault · 2026-11-24")).toBeInTheDocument();
+  expect(screen.getByTestId(assaultTestid.startRefusal)).toBeInTheDocument();
+  bindingFixtures.assaultDayDeck.mockReset().mockReturnValue(["core-001", "core-002"]);
+});
+
+it("R4581000 a refusal from the previous day is gone after the screen rolls over to the new day", () => {
+  bindingFixtures.assaultDayDeck.mockImplementation((date: string) => [`deck-of-${date}`]);
+  const start = vi.fn(BEGUN);
+  const { rerender } = render(<DayScreen assault={assault({ start })} saved={NO_SAVED} />);
+  fireEvent.click(screen.getByTestId(assaultTestid.start));
+  expect(screen.getByTestId(assaultTestid.startRefusal)).toBeInTheDocument();
+
+  const next = "2026-11-24";
+  const nextRecord = { date: next, best: 0, checkpoints: [], attempts: 0, repelledOn: null };
+  rerender(
+    <DayScreen
+      assault={assault({
+        start,
+        day: { ...DAY, date: next, seed: `assault-${next}` },
+        record: nextRecord,
+        records: { [DAY.date]: RECORD, [next]: nextRecord },
+      })}
+      saved={NO_SAVED}
+    />,
+  );
+  expect(screen.queryByTestId(assaultTestid.startRefusal)).toBeNull();
+  expect(screen.getByTestId(assaultTestid.start)).toHaveTextContent("Start at level 1");
+  expect(start).toHaveBeenCalledTimes(1);
+  bindingFixtures.assaultDayDeck.mockReset().mockReturnValue(["core-001", "core-002"]);
+});
+
 // #5005 (docs/implicit-states.md §16, H2): the screen's picks follow the store to the new day.
 it("R4581000 a day screen moved on to a new day offers that day's deck and a start level its record holds", () => {
   bindingFixtures.assaultDayDeck.mockImplementation((date: string) => [`deck-of-${date}`]);
@@ -191,4 +281,23 @@ it("the history reads '1 attempt' for a single try and 'N attempts' for any othe
   expect(row("2026-11-20")).toMatch(/· 1 attempt$/);
   expect(row("2026-11-21")).toMatch(/· 2 attempts$/);
   expect(row("2026-11-22")).toMatch(/· 0 attempts$/);
+});
+
+it("the heading and the History rows read their dates in Chinese and in ISO in English", async () => {
+  render(<DayScreen assault={assault()} saved={NO_SAVED} />);
+
+  await act(async () => {
+    await setLocale("zh-CN");
+  });
+  const localized = formatDay(DAY.date);
+  expect(localized).not.toBe(DAY.date);
+  expect(screen.getByText(`今日突袭 · ${localized}`)).toBeInTheDocument();
+  expect(within(screen.getByTestId(assaultTestid.history)).getByText(localized, { exact: false })).toBeInTheDocument();
+  expect(within(screen.getByTestId(assaultTestid.history)).queryByText(DAY.date, { exact: false })).toBeNull();
+
+  await act(async () => {
+    await setLocale("en");
+  });
+  expect(screen.getByText(`Today's Assault · ${DAY.date}`)).toBeInTheDocument();
+  expect(within(screen.getByTestId(assaultTestid.history)).getByText(DAY.date, { exact: false })).toBeInTheDocument();
 });

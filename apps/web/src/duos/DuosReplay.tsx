@@ -76,6 +76,7 @@ export function previousRound(steps: DuosReplaySteps, at: number): number {
   return first;
 }
 
+/** The control inside the co-op player that has focus, by test id: a fresh board takes its element away. */
 function focusedDuosControl(): string | null {
   const active = document.activeElement;
   if (!(active instanceof HTMLElement) || active.closest(`[data-testid="${duosTestid.replay}"]`) === null) return null;

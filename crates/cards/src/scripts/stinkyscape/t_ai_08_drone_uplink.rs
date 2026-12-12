@@ -1,8 +1,8 @@
-//! S T-AI-8 Drone Uplink (SPEC §7, §8.10 row T-AI-8; R62, R64, R78, R482, R1852000, R1881005, R2248000).
-//! End of turn (R62), its controller's: summon the Drone Interceptor into their leftmost open unit zone
-//! (R64), its `keywords` rider granting Starship Piece (kept until it leaves the field, R78), a full unit row
-//! the leftmost open backrow zone (R2248000). Its death fuses a plain Interceptor copy into the Dormant
-//! Starship, the granted keyword not carried (R1852000, R1881005). Declares no numbers (R482).
+//! S T-AI-8 Drone Uplink (SPEC §7, §8.10 row T-AI-8; R62, R64, R78, R482, R1852000, R1881005, R2248000,
+//! R1881006, R1421). End of turn (R62), its controller's: summon the Drone Interceptor into their leftmost
+//! open unit zone (R64), its `keywords` rider granting Starship Piece (kept until it leaves the field, R78),
+//! a full unit row the leftmost open backrow zone (R2248000). Its death fuses a plain Interceptor copy into
+//! the Dormant Starship, the granted keyword not carried (R1852000, R1881005). Declares no numbers (R482).
 
 use jackioh_engine::prelude::*;
 

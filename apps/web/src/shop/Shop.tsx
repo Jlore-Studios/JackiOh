@@ -111,7 +111,7 @@ export default function Shop({
     }
   }
 
-  // R3211000: nothing reads again.
+  // R3211000: the detail's answer folds into the wallet and the held counts; nothing reads again.
   const handleBought = (bought: BoughtPackResponse): void => {
     setWallet({ jlore: bought.jlore });
     setInfo((before) => (before === null ? before : { ...before, unopened: withBought(before.unopened, bought) }));

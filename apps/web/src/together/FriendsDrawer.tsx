@@ -70,6 +70,7 @@ function FriendsPanel({
   const [me] = usePolled(readAccount, null);
   const [copied, setCopied] = useState(false);
 
+  // The badge counts the requests this read held.
   useEffect(() => {
     if (friends.kind === "ready") noteFriends(friends.value);
   }, [friends]);

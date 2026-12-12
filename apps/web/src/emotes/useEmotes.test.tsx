@@ -86,7 +86,7 @@ describe("R643 a local send", () => {
       emote: "greetings",
       text: "Hey there, friend! Feeling lucky?",
     });
-      // The portrait's own defId played before the wire could have relayed.
+    // The portrait's own defId played before the wire could have relayed.
     expect(engine.playVoice).toHaveBeenCalledWith("emote-gary", "greetings", 0, VOICE_PRIORITY.react);
     expect(engine.playSfx).not.toHaveBeenCalled();
     expect(emit).toHaveBeenCalledTimes(1);
@@ -271,7 +271,7 @@ describe("R643 an opponent's emote", () => {
       expect(result.current.send("p1", "greetings")).toBe(true);
     });
     expect(result.current.visible("p1")?.emote).toBe("greetings");
-    expect(engine.playVoice).toHaveBeenCalledTimes(2); // p2's own line, then yours
+    expect(engine.playVoice).toHaveBeenCalledTimes(2); // p2's own line, then yours — the muted one never played
   });
 
   it("R643 in a hotseat the seat on move is the one the setting spares", () => {

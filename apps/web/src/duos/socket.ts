@@ -1,7 +1,8 @@
 // The `/ws/duos` client (#936 SPEC S6), one socket per co-op match. Rule 7: it sends intent and keeps the
-// server's `DuosView` and `legal`, never computed here. Handshake as `/ws/match`'s (R1379000); a 4401 is final only for the token
-// it refused (R1115000). Drops and wakes as in `game/net.ts` (R1441); a refusal, a voided match or one past
-// its window (R3694000) never reconnects. Pings past the server's limit are not sent (B39); the own is kept.
+// server's `DuosView` and `legal`, never computed here. Handshake as `/ws/match`'s (R1379000); a 4401 is final
+// only for the token it refused (R1115000). Drops and wakes as in `game/net.ts` (R1441); a refusal, a voided
+// match or one past its window (R3694000) never reconnects. Pings past the server's limit are not sent (B39),
+// and the seat's own is kept so the board marks it for the sender.
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
@@ -51,6 +52,7 @@ export function duosSocketUrl(base: string = matchSocketUrl()): string {
   return serverSocketUrl(DUOS_PATH, base);
 }
 
+// Frames (S6), parsed shallowly: the server shapes the view, the client only checks it is there.
 
 /** Round clock and human seats' graces (epoch ms); team B's only while one runs (R3731002). */
 export type DuosClockFrame = {
@@ -67,8 +69,7 @@ export type DuosServerFrame =
   | {
       type: "view";
       view: DuosView;
-      /** As the server last listed them; never computed here (rule 7). */
-  legal: readonly DuosActionBody[];
+      legal: readonly DuosActionBody[];
       jloreCapped: boolean;
       economy?: GameEconomy;
       forecast?: CombatForecast;
@@ -168,6 +169,7 @@ export type DuosConnection = "connecting" | "open" | "reconnecting" | "refused" 
 export type DuosSnapshot = {
   connection: DuosConnection;
   view: DuosView | null;
+  /** The seat's legal actions as the server last listed them; never computed here (rule 7). */
   legal: readonly DuosActionBody[];
   /** R1483000: the daily Jlore cap held back this seat's Jlore. */
   jloreCapped: boolean;
@@ -269,10 +271,13 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
   });
   /** Set on a new socket; its first `view` proves the server answered (§9.5, §13), so an earlier error is stale. */
   let awaitingFirstView = false;
+  /** When this seat's last pings went out, for the server's own limit (B39). */
   let pingTimes: number[] = [];
   /** R1115000: the token `setToken` last gave; every open carries it. */
   let given: string | null = null;
+  /** R1115000: the token a 4401 refused while the client stays refused for it; null otherwise. */
   let refusedToken: string | null = null;
+  /** R2990000: repeated watcher emotes still notify. */
   let spectatorSeq = 0;
 
   function patch(next: Partial<DuosSnapshot>): void {
@@ -470,6 +475,7 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
       try {
         current.send(JSON.stringify({ type: "ping", ping, target }));
       } catch {
+        // Cosmetic: a ping lost with its socket is simply not seen.
         return;
       }
       patch({ pings: withPing({ from: seat, ping, target, at }) });
@@ -496,6 +502,7 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
 }
 
 export type UseDuosMatchOptions = Omit<DuosClientOptions, "token" | "monotonic" | "now" | "timers" | "wake" | "random"> & {
+  /** The bearer the gate resolved (R194), handed to the client as `useMatch` hands its own. */
   token: string;
 };
 
@@ -517,7 +524,7 @@ export function useDuosMatch(options: UseDuosMatchOptions): UseDuosMatchResult {
       }),
     [matchId, baseUrl, socketFactory],
   );
-  // Before connect, so the first socket carries the gate's token; later ones reach it here (R1115000, R194).
+  // Before connect, so the first socket carries the gate's token; later ones reach it here (R1115000).
   useEffect(() => {
     client.setToken(token);
   }, [client, token]);

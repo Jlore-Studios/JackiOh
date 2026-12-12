@@ -25,7 +25,7 @@ const MAJOR: Patch = {
   changes: [{ id: "classic-001", name: "Fresh Face", kind: "added" }],
 };
 
-/** Its nests as [entry, its micros oldest first]. */
+/** Each line's id, its versions newest first, and its nests as [entry, its micros oldest first]. */
 function laidOut(patches: readonly Patch[]) {
   const tierList = tiers(patches);
   const tierOf = new Map(patches.map((patch, at) => [patch.version, tierList[at] ?? "patch"] as const));
@@ -116,6 +116,7 @@ describe("R3944002 a daily patch's cards", () => {
       { id: "core-003", name: "Old Relic", kind: "removed" },
       { id: "core-002", name: "Test Bolt", kind: "changed" },
     ]);
+    // A card added and removed the same day is no change; one removed and added again changed.
     const micro = (version: string, changes: Patch["changes"]): Patch => ({ ...(DAILY_PATCHES[1] as Patch), version, changes });
     const day: readonly Patch[] = [
       DAILY_PATCHES[0] as Patch,
@@ -144,7 +145,7 @@ describe("R3944002 a daily patch's cards", () => {
     expect(daily.patch.changes.map((change) => change.id)).toEqual(["core-001", "core-003", "core-002"]);
     expect(cardsBasis(DAILY_PATCHES, DAILY_PATCHES[4] as Patch)).toEqual({ patch: DAILY_PATCHES[4], before: DP });
     expect(cardsBasis(DAILY_PATCHES, DAILY_PATCHES[0] as Patch)).toEqual({ patch: DAILY_PATCHES[0], before: null });
-    // Its record is the set it ships.
+    // A major that rolls micros up keeps its own cards: its record is the set it ships.
     const major = cardsBasis([...DAILY_PATCHES, MAJOR], MAJOR);
     expect(major).toEqual({ patch: MAJOR, before: DM3 });
   });
