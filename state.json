@@ -29556,19 +29556,12 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -60; git status --short; cat crates/tools/tests/think.rs\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/tools/tests/think.rs'\\ns=open(p).read()\\ns=s.replace(\\\"full-budget refusal fails, and one `--json` pass parses.\\\",\\\"full-budget refusal fails, and one 1v1 and \u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6729/49ec684e-ab1a-4c3b-b16f-89ee2ad455ee/tasks/bev7y59h7.output; do sleep 5; done; tail -15 /tmp\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmtok; timeout 110 cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -5\", \"timeout\": 130000}\n- Bash: {\"command\": \"cargo jackioh patches check 2>&1 | tail -5\", \"timeout\": 590000}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'E'\\n\\n## State (updated)\\nDone: added `think_duos_json_parses` + header tweak in crates/tools/tests/think.rs. think tests 5/5 green, fmt, clippy -p jackioh-tools,\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: think's CLI test covers --duos --json\"} --> I added `think_duos_json_parses` to `crates/tools/tests/think.rs`. It runs `think --duos --file <DUOS_GAME> --at 16 --json` and checks that the command prints one JSON object naming the AI-team seats. There is\u2026"
       },
-      "hold": {
-        "ends": "2026-12-12T13:23:11Z",
-        "lifted": "2026-12-12T11:31:30Z",
-        "owner": "claude-4",
-        "since": "2026-12-12T11:23:11Z",
-        "until": "2026-12-12T11:30:00Z",
-        "why": "5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%)"
-      },
       "issue": 6729,
       "kind": "review",
       "live": "reviewing",
       "own_review": {
-        "claimed_at": "2026-12-12T11:14:51Z",
+        "claimed": true,
+        "claimed_at": "2026-12-12T11:32:48Z",
         "from_run": "48964148500",
         "gates": [
           {
@@ -29680,7 +29673,7 @@
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-12T11:13:23Z",
-      "run_id": "48967531714",
+      "run_id": "pending:3b32ca1b-1797075125",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -29699,7 +29692,7 @@
         "provider": "claude-4",
         "run": "48964148500"
       },
-      "started_at": "2026-12-12T11:14:51Z",
+      "started_at": "2026-12-12T11:32:48Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -29956,9 +29949,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T11:31:50Z",
+    "at": "2026-12-12T11:32:48Z",
     "url": "",
-    "what": "review #6731 on claude-3"
+    "what": "review #6754 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-12T11:15:22Z",
