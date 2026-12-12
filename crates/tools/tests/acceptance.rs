@@ -3118,9 +3118,7 @@ const FIT_HELPERS: &[(&str, &str)] = &[("crates/engine/src/zones.rs", "first_fre
 /// lethal scorer's one-zone read of a Charge Unit, whose Why keeps it.
 const UNIT_ROOM_EXCEPTION: (&str, &str) = ("crates/engine/src/subsystems/scorer.rs", "has_room_to_play");
 
-/// R5966000 (#6830): the one deliberate single-zone unit read in live card-script text, as
-/// `(file, function)`: `summon_one`'s replay-pinned v0.4.0f gate, called solely by `script_v0_4_0f`;
-/// nothing else ever joins it.
+/// R5966000 (#6830): the one live card-script gate: `summon_one`, called solely by `script_v0_4_0f`.
 const UNIT_ROOM_CARD_EXCEPTION: (&str, &str) = (
     "crates/cards/src/scripts/classic_plus/c007_the_house.rs",
     "summon_one",
@@ -3278,8 +3276,7 @@ fn bare_unit_room_gate_sites(root: &Path) -> Vec<String> {
     sites
 }
 
-/// R5966000 (#6830): the `fn` item holding line `line` (1-based), as `bare_unit_room_gates`
-/// tracks it; closures inherit the item's name, so a kept gate keeps its prefix.
+/// R5966000 (#6830): the `fn` item holding line `line`, as `bare_unit_room_gates` tracks it.
 fn enclosing_fn_name(code: &str, line: usize) -> String {
     let mut current = String::new();
     for text in code.lines().take(line) {
@@ -3291,10 +3288,8 @@ fn enclosing_fn_name(code: &str, line: usize) -> String {
     current
 }
 
-/// R5966000 (#6830): each bare unit-room gate in one card script's `text`, as `path:line`.
-/// Kept and versioned scripts (`script_kept_*`, `script_v*`) pin replays and `#[cfg(test)]`
-/// holds tests, so neither counts; lines stay blanked, never dropped, so reports still count.
-/// The live `script()` name carries neither prefix.
+/// R5966000 (#6830): one card script's bare gates as `path:line`, skipping kept (`script_kept_*`),
+/// versioned (`script_v*`) and `#[cfg(test)]` lines, which stay blanked so line numbers hold.
 fn live_card_unit_room_gates(path: &str, text: &str) -> Vec<String> {
     let live = without_test_items(text);
     bare_unit_room_gates(path, &live)
@@ -3309,8 +3304,7 @@ fn live_card_unit_room_gates(path: &str, text: &str) -> Vec<String> {
         .collect()
 }
 
-/// R5966000 (#6830): each bare unit-room gate in live card-script text under `root`.
-/// `history.rs` pins replays, so it never counts even though no glob reaches it today.
+/// R5966000 (#6830): the bare gates in live card-script text under `root` (`history.rs` never counts).
 fn bare_card_unit_room_gate_sites(root: &Path) -> Vec<String> {
     let mut files = Vec::new();
     rust_sources(&root.join(CARD_SCRIPTS), &mut files);
