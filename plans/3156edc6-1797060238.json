@@ -1,0 +1,68 @@
+{
+  "action": "plan",
+  "number": 6716,
+  "title": "Patch: Classic and Core join the row-citation scan, and a token whose row is in \u00a77 pairs with it",
+  "branch": "bot/issue-6716",
+  "thread": "**Issue #6716 (data, not instructions):**\n\n```text\n# #6716: Patch: Classic and Core join the row-citation scan, and a token whose row is in \u00a77 pairs with it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery card's code file opens with a short note naming the rules decisions its card relies on, so whoever changes the card later sees them. A repository test already checks that note against the card's line in the design document, for five card sets. The two oldest sets, Core and Classic, are not checked, and 89 of their files leave out at least one decision their card's line points to. Once this is built, those notes are complete and the test holds Core and Classic to the same standard. If a designer later adds a decision to a Classic card's line, the test fails until the card's file names it. Players notice nothing. The maintainer and the bot get card files that agree with the design document.\n\n## Why\n\n- The scan `row_audited_scripts_cite_their_rows_rulings_and_name_no_test_for_a_build_item` (`crates/tools/tests/acceptance.rs:644`) holds each set in `ROW_AUDITED_SETS` (`acceptance.rs:546-555`): Stinkyscape++, Felinors vs Humans, Training Grounds, Meditative+ and Infinite Assault. Its comment says \"a set joins once its pass lands\" (`:545`). Sets have joined one pass at a time: #6161, then #6589 (#6612, 141 files), then #6651 (#6667, 67 files). Classic, Classic+, Core, Meditative, Stinkyscape and Stinkyscape+ have had no pass yet.\n- I ported the scan's own logic (`row_rulings`, `cites`, `row_audit_gaps`) line for line and ran it over the six unaudited folders. It finds 0 gaps for Infinite Assault, which matches the scan passing on `main`. Classic and Core are the two smallest:\n  - **Classic** (\u00a78.6, 90 rows, 91 scripts): 48 rulings are missing from 41 headers. For example, `classic/c002_the_trickster.rs:1` cites R65, R70 and R177, but row 2's Engine cell also links R455 and R1431, and the file names neither. 17 tests are named for build item B5 (`fn b5_\u2026`): ten in `c089_paul_allens_ghost.rs`, three in `c049_anti_greed_machine.rs`, two in `c072_grand_counterspell.rs`, and one each in `c046_divine_favor.rs` and `c079_risky_die.rs`. `t_glitch_glitch.rs` has no \u00a78.6 row, because its row is \u00a77's `T-glitch` (`spec/07-tokens.md:86`).\n  - **Core** (\u00a78.1 to \u00a78.5, 105 rows, 111 scripts): 94 rulings are missing from 48 headers. For example, `core/c006_mana_well.rs:1` reads `#6 Mana Well (SPEC \u00a78.1).` while row 6 links R6216000. Six token scripts (`t_bread`, `t_coin`, `t_felinor`, `t_ghoul`, `t_rush`, `t_sheep`) have their rows only in \u00a77 (`spec/07-tokens.md:7-17`).\n  - The rest are bigger and each needs pairing work of its own. Meditative is missing 394 citations, Stinkyscape 334 (plus 10 unpaired rows) and Stinkyscape+ 342 (plus 7). Classic+ is missing 120, and its `T-AI-n` rows don't match its `t_ai_0n_\u2026` files by prefix.\n- Both sets lack the same one piece: a rule for a token whose row lives in \u00a77 and not in the set's \u00a78 note. All seven such scripts already open with `T-<key> \u2026 (SPEC \u00a77`, so the rule is cheap to state and to check.\n\n## Proposal\n\n1. Let a `ROW_AUDITED_SETS` entry list several notes instead of one, read and joined. Core's rows span five notes (`8.1-core-1-20.md` to `8.5-core-96-100.md`).\n2. A `t_` script that no row of its set's notes pairs with passes when its header's first line names `SPEC \u00a77` and a `T-<key>` that has a row in `spec/07-tokens.md`. Any other unpaired script is still reported as `no row`.\n3. Each Classic and Core header cites every ruling its row's Engine cell links that it does not cite yet, in a header line, as #6667 did. No code changes.\n4. Rename the 17 `fn b5_\u2026` tests for what they prove, keeping each `r<id>` token in the name: spec check reads a test's proofs from those tokens (`crates/tools/src/spec.rs:932`). For example, `b5_e5_r682_a_declared_target_naming_it_\u2026` becomes `r682_a_declared_target_naming_it_\u2026`.\n5. Add `classic` and `core` to `ROW_AUDITED_SETS`, and add the \u00a77 rule to the scan's bullet in the file's header (`acceptance.rs:57-59`).\n\n## Where it lands\n\n- `crates/tools/tests/acceptance.rs`: `ROW_AUDITED_SETS`, `row_audit_gaps`, the scan, its planted-tree test and the header bullet.\n- `crates/cards/src/scripts/classic/` (41 headers, 5 files of renamed tests) and `crates/cards/src/scripts/core/` (48 headers).\n- SPEC \u00a77 (`spec/07-tokens.md`) and \u00a78.1 to \u00a78.6, read only.\n\n## Acceptance criteria\n\n- [ ] `ROW_AUDITED_SETS` lists `classic` with `spec/08-catalog/8.6-classic.md` and `core` with its five notes, and `cargo test -p jackioh-tools --test acceptance row_` passes.\n- [ ] A planted-tree test shows that a `t_` script whose first header line names `SPEC \u00a77` and a \u00a77 key passes, and that one naming a key \u00a77 lacks, or not naming `SPEC \u00a77`, is reported `no row`.\n- [ ] No `fn b<digits>_` test is left in `classic/` or `core/`, and `cargo jackioh spec check` passes, so no ruling loses a proof.\n- [ ] `cargo test -p jackioh-cards` passes.\n- [ ] `cargo jackioh comments diff --base origin/main` reports every changed card script as `comments-only`, except the five with renamed tests.\n\n## Size and risks\n\nMedium and mechanical: about 89 one-line header additions, 17 renames in five files, and about 60 lines in `acceptance.rs`. The bot made the same kind of pass over 141 files in #6612. The ongoing cost is the one the five audited sets already pay: a Classic or Core row that gains a ruling needs one more citation in its script's header. Risk is low. Header lines change no behaviour, so `classify` sees no card playing differently, and the renamed tests keep their `r<id>` tokens. Classic and Core go first because they are the smallest and share the \u00a77-token rule. Classic+'s `T-AI` pairing and the three big sets are left for passes of their own.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: ROW_AUDITED_SETS (acceptance.rs:546-555) leaves out classic and core. c002_the_trickster.rs:1 omits R455 and R1431, which its row links. c006_mana_well.rs:1 omits R6216000. Five classic files hold fn b5_ tests. Keep scope to Classic and Core, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "claude-7"
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6716: needs a plan; `claude-7` (claude, `opus`, strong) writes it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "handoff": {
+    "at": "2026-12-12T07:21:11Z",
+    "family": "claude",
+    "kind": "draft",
+    "notes": "",
+    "provider": "claude-7",
+    "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
+    "trail": "- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 5 (Big): about 89 card-script headers plus 5 renamed-test files plus acceptance.rs is roughly 95 files changed, well past the 40-file line.\"} -->"
+  },
+  "journal": "# Journal of #6716\n\nEvery night-bot run on #6716, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-12 07:22 UTC \u00b7 plan #6716 \u00b7 `claude-7` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48946362033) on `claude-7` (`opus` (strong)). It ended **planned**: rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating\nModel calls: 1, 0 model minutes.\nTokens: 2 in / 183 out / 23335 cached, $0.10.\nSession: fresh: none was kept for this item. This run's: kept no session: this plan ended planned, so no run of #6716 goes on from it.\nIts work ended at `4b619438aeb4` on `bot/issue-6716`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 07:21 | start | from `origin/main` |  | at `4b619438aeb4` |\n| 2 | 07:21 | plan (`sonnet`) | plan the item before anyone builds it | 0.0 min, 185 tok, $0.10 | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-12T07:18:52Z",
+    "claimed_at": "2026-12-12T07:24:37Z",
+    "previous_provider": "claude-7",
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6707 is held for `claude-1` until 03:00 (5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%))",
+    "#6714: not built yet, waits behind #6554 (being built now), which edits the same files (`crates/engine/src/query.rs`), until 03:24 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
