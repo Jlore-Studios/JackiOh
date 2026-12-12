@@ -35158,6 +35158,8 @@
       }
     },
     "6866": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T21:47:31Z",
@@ -35171,8 +35173,11 @@
         "trail": "- Bash: {\"command\": \"head -40 .bot-notes.md; grep -n \\\"fn check_go_step\\\" -n crates/run/src/invariants.rs; grep -n \\\"step_a_go\\\" crates/run/src/invariants.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6860/crates/run/src/invariants.rs\", \"offset\": 680, \"limit\": 290}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6860/crates/run/src/invariants.rs\", \"offset\": 1480, \"limit\": 150}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6860/crates/run/src/invariants.rs\", \"offset\": 968, \"limit\": 40}\n- Bash: {\"command\": \"cd crates/run/src; grep -n \\\"mod tests\\\" -A40 invariants.rs | head -90; grep -n \\\"fn shopping\\\" -A25 invariants.rs; grep -n \\\"RunNodeKind::Shrine\\\\|RunNodeKind::Chest\\\\|RunNodeKind::Even\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6860/crates/run/src; ls; grep -n \\\"struct RunShopItem\\\" -A8 *.rs; grep -n \\\"fn in_deck\\\\|fn held_ids\\\" -A8 invariants.rs; grep -n \\\"RUN_CHEST\\\\|RUN_S\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6860/crates/run/src; sed -n 1,20p invariants.rs; grep -n \\\"fn in_deck\\\\|fn held_ids\\\" -A8 *.rs | head -30; grep -n \\\"RunNodeKind::Shrine\\\" -B2 -A25 l\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6860/crates/run/src; python3 -I - <<'E'\\nimport json\\nd=json.load(open('placeholder.json'))\\nprint(d.keys())\\nprint([ (p['id'],p['kind']) for p in d[\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6860/crates/run/src; sed -n 1790,1900p lib.rs; grep -n \\\"pub struct RunNode \\\" -A10 lib.rs; grep -n \\\"pub struct RunEvent \\\" -A6 lib.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6860/crates/run/src; grep -n \\\"pub events\\\" lib.rs; grep -n \\\"pub struct RunEventDef\\\\|pub struct RunEvent\\\" -A5 lib.rs | head -20; grep -n \\\"pub ble\u2026\n- said: Now write the tests.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6860/crates/run/src/invariants.rs\", \"old_string\": \" #[test]\\n fn step_a_leave_for_the_map_passes() {\", \"new_string\": \" /// A sta\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6860 && cargo test -p jackioh-run step_a_go 2>&1 | tail -60\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head -40; cargo clippy -p jackioh-run --all-targets -- -D warnings 2>&1 | tail -15; cargo test -p jackioh-run 2>&1 | grep \\\"test result\\\"; cargo jackioh spec che\u2026\n- Bash: {\"command\": \"printf '\\\\n## State\\\\n\\\\nDone: 38 Go-arm tests added in crates/run/src/invariants.rs mod tests; fmt, clippy -p jackioh-run, cargo test -p jackioh-run, spec check all green. Nothing left.\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #6842 from the after-merge spot-check\"} --> I added unit tests for the `Go` check's fight, shop, chest, shrine and event arms in `crates/run/src/invariants.rs`. All the new tests pass first time, with no change to `check_go_step`. Each new \u2026"
       },
       "issue": 6860,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T22:24:59Z",
         "from_run": "49030422230",
         "gates": [
           {
@@ -35286,7 +35291,11 @@
         "source": "build",
         "until": "2026-12-12T22:53:23Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-12T22:23:23Z",
+      "run_id": "pending:83206b2d-1797114252",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16642066384,
@@ -35304,6 +35313,9 @@
         "provider": "claude-3",
         "run": "49030422230"
       },
+      "started_at": "2026-12-12T22:24:59Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -35317,9 +35329,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T22:20:27Z",
+    "at": "2026-12-12T22:24:59Z",
     "url": "",
-    "what": "spot-check #6862 on claude-1"
+    "what": "review #6866 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-12T22:04:28Z",
