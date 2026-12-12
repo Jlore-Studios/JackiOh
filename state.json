@@ -30300,11 +30300,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-12T12:57:29Z",
+        "at": "2026-12-12T13:11:38Z",
         "difficulty": "hard",
-        "provider": "muse-1",
-        "tier": "medium",
-        "why": "Rule 2 (The AI: its decisions or its search, crates/ai/src/) decides it because the change audits and extends activation_line_def_ids in crates/ai/src/config.rs, which governs AI activation search."
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule 2 (the AI's decisions or search, crates/ai/src/): it decides list-or-waive for 117 Activate cards against activation_line_def_ids, which steers the beam search (R5679001)."
       },
       "failures": 0,
       "forced": false,
