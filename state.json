@@ -30120,7 +30120,8 @@
     "6764": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T12:18:36Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6765": {
       "owner": "muse-1",
@@ -55957,13 +55958,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T01:24:15Z",
-        "number": 6285,
-        "title": "Patch: the pool probe rotates the shared suite on the daily run",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T01:24:22Z",
         "number": 6286,
         "title": "Patch: spec check holds a touched card script's header, test names and \u00a78 row together",
@@ -57360,6 +57354,13 @@
         "at": "2026-12-12T11:22:07Z",
         "number": 6757,
         "title": "Patch: the sweep notebook shows the counts its verdicts rest on",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T12:18:54Z",
+        "number": 6764,
+        "title": "Patch: the Assault day screen drops its refused-start alert once the deck, level, or day changes",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
