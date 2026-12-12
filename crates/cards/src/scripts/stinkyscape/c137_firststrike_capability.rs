@@ -1,5 +1,5 @@
 //! S #137 Starfleet Commander (SPEC §8.10 row 137; R1, R70, R113, R1839002, R1852003, R1852005,
-//! R1852006, R1857002, R1859006, R3869001, R5106000). File keeps its pre-#2521 name.
+//! R1852006, R1857002, R1859006, R3869001, R5106000, R4189000). File keeps its pre-#2521 name.
 //! Cry (R1): with a Dormant Starship (`building_a_ship`, R1852005), `awaken` launches it for nothing
 //! (R1839002, R1852003, R1852006); then a Discover (§6.3) of all four War Doctrines (R1857002, R5382011;
 //! `script_before_5382` offers three) from `query::war_doctrines` (R3869001), and a free `cast_new` of the

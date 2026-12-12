@@ -1,9 +1,9 @@
-//! SPEC §8.12 S+ #15 Hull Repairer mk2 (R1420, R3535000).
-//! Starship Piece is a catalog keyword; Equip was one through v0.6.7k (R4285001): Equipped onto a Unit
-//! it fuses into it (R1086), which then takes the End-of-turn trigger, the host a Starship Piece only if it
-//! was one (R1852001). The heal is `heal` with `toFull` (as C #19 Midrange Menace's); the Radiant face then
-//! `buff`s its health alone, which raises current and maximum health together (as S+ #47 Plastanium's), in
-//! the text's order.
+//! SPEC §8.12 S+ #15 Hull Repairer mk2 (R1420, R3535000, R1852000, R62, R2261001, R767000, R5691005,
+//! R4334000). Starship Piece is a catalog keyword; Equip was one through v0.6.7k (R4285001): Equipped onto a
+//! Unit it fuses into it (R1086), which then takes the End-of-turn trigger, the host a Starship Piece only if
+//! it was one (R1852001). The heal is `heal` with `toFull` (as C #19 Midrange Menace's); the Radiant face
+//! then `buff`s its health alone, which raises current and maximum health together (as S+ #47 Plastanium's),
+//! in the text's order.
 
 use jackioh_engine::prelude::*;
 

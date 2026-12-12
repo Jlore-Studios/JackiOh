@@ -1,7 +1,7 @@
-//! S T-AI-9 Honeypot (SPEC §7, §8.10 row T-AI-9; §10.5 step 4, R61, R64, R482, R1881005, R783005, R82).
-//! Face-down Trap on the opponent's Unit play (`cardPlayed`, §10.5 step 4); a Spell, backrow card or its
-//! controller's own play leaves it set (R61). Summons the Interceptor into the leftmost open unit zone (R64),
-//! the `keywords` rider giving Taunt on arrival. Declares no numbers (R482).
+//! S T-AI-9 Honeypot (SPEC §7, §8.10 row T-AI-9; §10.5 step 4, R61, R64, R482, R1881005, R783005, R82,
+//! R1881006, R1421, R2248000). Face-down Trap on the opponent's Unit play (`cardPlayed`, §10.5 step 4); a
+//! Spell, backrow card or its controller's own play leaves it set (R61). Summons the Interceptor into the
+//! leftmost open unit zone (R64), the `keywords` rider giving Taunt on arrival. Declares no numbers (R482).
 
 use jackioh_engine::prelude::*;
 

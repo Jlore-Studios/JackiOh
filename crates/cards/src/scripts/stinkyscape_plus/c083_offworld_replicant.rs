@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #83 Offworld Replicant (R1420, R3535000).
+//! SPEC §8.12 S+ #83 Offworld Replicant (R1420, R3535000, R57).
 //! Stack is the catalog's keyword (§3.2): played onto an occupied unit zone it tops the pile (R13). "Stacked
 //! on something" is a standing condition read at the settled state check (`evolves_when`, R3536001): the zone
 //! it tops holds a card beneath it (`zones::beneath_at`). The Evolve text runs once (R3536000): `add_to_hand`

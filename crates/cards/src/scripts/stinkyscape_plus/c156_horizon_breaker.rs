@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #156 Horizon Breaker (R1420, R3535000, R3552001).
+//! SPEC §8.12 S+ #156 Horizon Breaker (R1420, R3535000, R3552001, R767000, R5691005, R1352).
 //! Its death fuses a copy into the Dormant Starship (R1852000); `when_launched` (R1852003) runs only as part
 //! of that Starship, after its fused Cries. R3552001: casts one card from every shipped Terminus card, tokens
 //! included (R380, R382, R1420), never this card (R387), via `castRandom` (every choice random, nothing

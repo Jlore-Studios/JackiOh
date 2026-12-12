@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #92 Crystalline Chiton (R1420, R3535000).
+//! SPEC §8.12 S+ #92 Crystalline Chiton (R1420, R3535000, R961, R962).
 //! Its own `damage` trigger on itself evolving itself (R3536001): the hit landed and left it standing, so a
 //! lethal or Poisonous hit evolves nothing. The Evolve text runs once (R3536000): `add_jade` of the declared
 //! `jade` onto its controller's Jade Counter (ME-JADE, MD-C2), whose crossings of 5 and 10 run inside the

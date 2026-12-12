@@ -1,5 +1,5 @@
-//! SPEC §8.12 S+ #59 Mass Driver (R3556007; R62, R1181000, R1420, R1840002, R3549001, R3828000, R4992000).
-//! No Flexible, no stats (R3828000). The Activate queues an unwatched `delay` (R1181000): at its
+//! SPEC §8.12 S+ #59 Mass Driver (R3556007; R62, R1181000, R1420, R1840002, R3549001, R3828000, R4992000,
+//! R767000). No Flexible, no stats (R3828000). The Activate queues an unwatched `delay` (R1181000): at its
 //! controller's Nth own turn start it delivers two random S+ Minerals at (0) (`add_random_from_catalog`,
 //! as S+ #53's) and a Resource (`gain_resources`, R1840002), Radiant on the Radiant face (R3549001).
 //! It lands if the Driver is gone (R3556007); a full hand burns the rest (§2.4). Its badge leaves the
@@ -80,7 +80,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before #4992 the badge held the count the view adds; `KEPT_SCRIPTS` folds those replays (the label is hashed state).
+/// R767000: before #4992 the badge held the count the view adds (the label is hashed state).
 pub fn script_v0_6_14i() -> CardScripts {
     CardScripts {
         base: mass_driver(false, true),

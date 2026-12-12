@@ -1,4 +1,4 @@
-//! M #30 Fickle E-Kitten (SPEC §8.8 row 30, §2.2; R62, R15, R171, R1423).
+//! M #30 Fickle E-Kitten (SPEC §8.8 row 30, §2.2; R62, R15, R171, R1423, R396, R33, R351, R901, R767000).
 //! Runs at the end of its controller's turn (§2.2, R62's queue).
 //! - The condition is `opponent_outbids`, this card counting for its controller.
 //! - When it holds, `give_control({ instanceId: self })` (R1423): R15's placement, R171's entry. With no
@@ -71,8 +71,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.4.0f and every version before it ran, asking at the start of the turn;
-/// `KEPT_SCRIPTS` folds those versions' replays under them.
+/// R767000: the scripts v0.4.0f and every version before it ran, asking at the start of the turn.
 pub fn script_v0_4_0f() -> CardScripts {
     CardScripts {
         base: kitten(false, false),

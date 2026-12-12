@@ -1,4 +1,4 @@
-//! S #156 Catalyst Comet (SPEC §8.10 row S 156; §6.3, R80, R316, R1867010).
+//! S #156 Catalyst Comet (SPEC §8.10 row S 156; §6.3, R80, R316, R1867010, R311).
 //! One pick from the match rng (R60) among the shipped non-token Catalyst cards (`add_random_from_catalog`
 //! with the tag, R380), a full hand burning it (§2.4). Then the Comet, once resolved, into its owner's
 //! deck at a random position instead of the graveyard (`shuffle_card_into` on the hook's own card, as C #30

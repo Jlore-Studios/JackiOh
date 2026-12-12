@@ -1,5 +1,5 @@
 //! SPEC §8.12 S+ #131 Tetrative Reconstructor (§2.4, §5.1, §6.3; R62, R65, R78, R101, R215, R382, R1420,
-//! R3535000, R3563000, R3565000, R3565001, R5382005).
+//! R3535000, R3563000, R3565000, R3565001, R5382005, R386).
 //! It asks no Tribute of its own, and its Cry costs its controller the declared `mana` at their next refresh
 //! (`next_turn_mana`, R4353021's shape). `script_before_5382` replays Tribute 3 off `staticFlags.tribute` (§6.3,
 //! R101) with no Overload, `script_v0_6_11c` Tribute 4 (R767000). At its controller's turn start (R62), before
@@ -56,7 +56,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.7.0 it was Tribute 3 with no Overload; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.7.0 it was Tribute 3 with no Overload.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: reconstructor(false, Some(TRIBUTE_BEFORE_5382), false),
@@ -64,7 +64,7 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.11c it was Tribute 4; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.11c it was Tribute 4.
 pub fn script_v0_6_11c() -> CardScripts {
     CardScripts {
         base: reconstructor(false, Some(TRIBUTE_V0_6_11C), false),
@@ -147,7 +147,6 @@ mod tests {
         s.expect_in_zone(card.id.as_str(), "field");
     }
 
-    /// R5382005: it asks no Tribute, and its Cry Overloads its controller 2.
     #[test]
     fn r5382005_it_asks_no_tribute_and_its_cry_overloads_2() {
         for radiant in [false, true] {

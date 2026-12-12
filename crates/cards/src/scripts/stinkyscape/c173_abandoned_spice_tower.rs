@@ -1,7 +1,7 @@
-//! S #173 Abandoned Spice Tower (SPEC §8.10 row 173; §2.4, §4.1, §4.4, §6.2, §6.3; R1840006, R2657000, R384, R386).
-//! R1840006's mining node paying Spice: Can't Defend (R2657000) keeps it out of Defense Position. Activate
-//! (once a turn): its controller's hero takes `selfDamage`, then a Sacrifice of it, so its Death adds
-//! `spices` fresh S #89 Spices to the hand (never Resources), a full hand burning the rest (§2.4).
+//! S #173 Abandoned Spice Tower (SPEC §8.10 row 173; §2.4, §4.1, §4.4, §6.2, §6.3; R1840006, R2657000, R384,
+//! R386, R767000). R1840006's mining node paying Spice: Can't Defend (R2657000) keeps it out of Defense
+//! Position. Activate (once a turn): its controller's hero takes `selfDamage`, then a Sacrifice of it, so its
+//! Death adds `spices` fresh S #89 Spices to the hand (never Resources), a full hand burning the rest (§2.4).
 
 use jackioh_engine::effects::{add_to_hand, damage, sacrifice};
 use jackioh_engine::prelude::*;
@@ -51,8 +51,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.9f "Can't be in Defense Position" was the flag `never_defense`, before R2657000;
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.9f "Can't be in Defense Position" was the flag `never_defense`, before R2657000.
 pub fn script_v0_5_9f() -> CardScripts {
     crate::never_defense_kept(script(), true, true)
 }

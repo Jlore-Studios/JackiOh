@@ -1,11 +1,12 @@
-//! Stinkyscape #111 Shockwave447 (SPEC §8.10 row 111; §10.4, R1, R60, R78, R129, R386, R387, R781004, R1846000, R1846001, R3778000, R4991000, R5558000, R5559000).
-//! The Aura is M #65 Keymaster Keenus's (R781004): keywords are drawn as it arrives (R4991000), none it
-//! has, into a list kept until it leaves the field (R78); the Aura gives the first `keywords` of it, and
-//! a changed number adds or removes (R3778000). Cry (R1): C+ #65.5's `replace_hand_with_random` for each
-//! player, its controller's first: hands go to the graveyard (no discard), refilled from `{ complexity:
-//! ["Complicated", "Busted"] }` (the alias `complicated: true` draws as R1846000 did), unique until the pool
-//! runs out (R3563000), never this card, an empty hand getting none (R129). The pool is the shipped sets (R1846001).
-//! Radiant makes its controller's new cards Radiant.
+//! Stinkyscape #111 Shockwave447 (SPEC §8.10 row 111; §10.4, R1, R60, R78, R129, R386, R387, R781004,
+//! R1846000, R1846001, R3778000, R4991000, R5558000, R5559000, R767000). The Aura is M #65 Keymaster Keenus's
+//! (R781004): keywords are drawn as it arrives (R4991000), none it has, into a list kept until it leaves the
+//! field (R78); the Aura gives the first `keywords` of it, and a changed number adds or removes (R3778000).
+//! Cry (R1): C+ #65.5's `replace_hand_with_random` for each player, its controller's first: hands go to the
+//! graveyard (no discard), refilled from `{ complexity: ["Complicated", "Busted"] }` (the alias `complicated:
+//! true` draws as R1846000 did), unique until the pool runs out (R3563000), never this card, an empty hand
+//! getting none (R129). The pool is the shipped sets (R1846001). Radiant makes its controller's new cards
+//! Radiant.
 
 use jackioh_engine::effects::{
     DrawCombatKeywordsArgs, aura_combat_keywords, draw_combat_keywords, drawn_combat_keywords,
@@ -72,7 +73,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R4991000: before it a Transform-made Shockwave447 drew nothing; `KEPT_SCRIPTS` folds those replays under it (R767000, R4779000).
+/// R4991000: before it a Transform-made Shockwave447 drew nothing (R767000, R4779000).
 pub fn script_before_transform_draw() -> CardScripts {
     CardScripts {
         base: shockwave(false, true, &[GameEventType::Summoned]),
@@ -80,8 +81,8 @@ pub fn script_before_transform_draw() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.0c the Aura drew once as it arrived and kept its keywords whatever its
-/// number did (R781004); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.0c the Aura drew once as it arrived and kept its keywords whatever its number did
+/// (R781004).
 pub fn script_v0_6_0c() -> CardScripts {
     CardScripts {
         base: shockwave(false, false, &[GameEventType::Summoned]),

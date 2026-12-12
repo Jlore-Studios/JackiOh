@@ -1,4 +1,4 @@
-//! M #38 H1B Printer (SPEC §8.8 row 38; MD-B20, R824000, R1748003).
+//! M #38 H1B Printer (SPEC §8.8 row 38; MD-B20, R824000, R1748003, R927, R767000).
 //! `anyTags` asks for any one tag (R1422); the Printer is excluded (R387), and R673 applies. Its cards are not
 //! Chinese (⚠ designer).
 
@@ -29,7 +29,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: replays through v0.4.4b, when the Radiant (0) was printed; `KEPT_SCRIPTS` folds them.
+/// R767000: replays through v0.4.4b, when the Radiant (0) was printed.
 pub fn script_v0_4_4b() -> CardScripts {
     CardScripts {
         base: printer(false, false),

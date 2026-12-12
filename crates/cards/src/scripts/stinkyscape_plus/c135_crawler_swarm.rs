@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #135 Crawler Swarm (§7, R64, R1136000, R1420, R3535000, R4154301).
+//! SPEC §8.12 S+ #135 Crawler Swarm (§7, R64, R1136000, R1420, R3535000, R4154301, R767000).
 //! Its Cry is one `fillBoard` of the Crawler (S+ #120): one in every empty unit zone of its caster's side, left
 //! to right (R64, R1136000), Radiant on the Radiant face. Their arrival adds nothing: each Crawler's Death adds
 //! or cheapens a Toxopid (R4154301; through v0.6.6h the first to arrive added one, R3560000).

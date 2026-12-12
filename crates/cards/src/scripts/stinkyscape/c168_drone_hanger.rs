@@ -53,7 +53,7 @@ fn start_of_turn_face(radiant: bool) -> Script {
     }
 }
 
-/// R767000: through v0.5.11r it summoned at start of turn; `KEPT_SCRIPTS` folds those replays.
+/// R767000: through v0.5.11r it summoned at start of turn.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: start_of_turn_face(false),

@@ -1,4 +1,4 @@
-//! M #73 Plate Packer (SPEC §8.8 row 73).
+//! M #73 Plate Packer (SPEC §8.8 row 73, R204, R1, R386).
 //! Reads `armor_on_field` (R1064, MD-D32) as the Cry resolves, then a permanent +X/+X buff on itself.
 
 use jackioh_engine::prelude::*;

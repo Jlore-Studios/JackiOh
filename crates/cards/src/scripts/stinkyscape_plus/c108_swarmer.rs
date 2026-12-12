@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #108 Swarmer (R1420, R3543000, R346, R783000).
+//! SPEC §8.12 S+ #108 Swarmer (R1420, R3543000, R346, R783000, R5382015, R767000).
 //! Every word is a catalog keyword (§6.1), so there is no script. Flexible lets it attack from the backrow
 //! (R3543000); Cleave's splash never strikes back (R783000); Radiant's Pierce ignores Armor on every hit (R346).
 

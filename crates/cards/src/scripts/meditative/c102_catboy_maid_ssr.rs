@@ -1,4 +1,5 @@
-//! M #102 Catboy Maid SSR+ (SPEC §8.8 row 102, §2.4; R386, R767000, R962, R987, R1438, R1439).
+//! M #102 Catboy Maid SSR+ (SPEC §8.8 row 102, §2.4; R386, R767000, R962, R987, R1438, R1439, R381, R275,
+//! R3140000).
 //! - Two rolls: the Cry rolls how many cards to draw, 1 or 2, as C+ #53 Book of Tokens rolls its
 //!   count, then how much to add, uniform over 1-2 (1-4 Radiant). Each is its own `rng.lucky` roll,
 //!   with the card's Lucky as it stands (printed, as moved by Nerf or Buff, plus given, R386, R1438:

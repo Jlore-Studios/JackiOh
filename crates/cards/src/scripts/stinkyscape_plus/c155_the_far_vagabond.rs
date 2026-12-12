@@ -1,6 +1,6 @@
-//! S+ #155 The Far Vagabond (SPEC §8.12 row S+ #155; §6.3 Summon Starships; R3539000, R3539001, R5382013).
-//! One Terminus Starship summoned holding its fixed loadout (`summon_starships`, R3539001), priced for its
-//! launch by hand (R3539000); the Radiant face's Starship is Radiant, hull and Pieces (R5382013).
+//! S+ #155 The Far Vagabond (SPEC §8.12 row S+ #155; §6.3 Summon Starships; R3539000, R3539001, R5382013, R1,
+//! R1748003). One Terminus Starship summoned holding its fixed loadout (`summon_starships`, R3539001), priced
+//! for its launch by hand (R3539000); the Radiant face's Starship is Radiant, hull and Pieces (R5382013).
 //! It draws from the twenty since #6216 (R6216004). `script_before_6216` keeps the ten of before it,
 //! `script_before_5382` the (3) price and plain Radiant Starship, `script_v0_6_4c` the older loadouts
 //! (R767000). The prices are those `tests/cross/params.rs` r1748003 lists.
@@ -43,7 +43,7 @@ pub fn script_before_6216() -> CardScripts {
     }
 }
 
-/// R767000: replays through v0.7.0 (a (3) launch, no Radiant Starship); `KEPT_SCRIPTS` folds them under it.
+/// R767000: replays through v0.7.0 (a (3) launch, no Radiant Starship).
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: vagabond(LAUNCH_PRICE_BEFORE_5382, voyage::blueprints_before_6216, false),
@@ -51,7 +51,7 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-/// R767000: replays through v0.6.4c (older loadouts); `KEPT_SCRIPTS` folds them under it.
+/// R767000: replays through v0.6.4c (older loadouts).
 pub fn script_v0_6_4c() -> CardScripts {
     CardScripts {
         base: vagabond(LAUNCH_PRICE_BEFORE_5382, voyage::blueprints_v0_6_4c, false),

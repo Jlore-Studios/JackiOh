@@ -1,11 +1,12 @@
-//! Meditative #42 CN Flea Market (SPEC §8.8 row 42, §7; ME-MARKET, R97, R113, R386, R387, R1000–R1002, R1001, R831002).
-//! The whole card is the engine's night market (`subsystems/night_market.rs`): stall, prices, prompt and the
-//! Radiant barter (it reads the face that cast it). This file hands it the shelves: three different random
-//! CN cards (never this one, R387), two Auspicious Rocks (M #39.1) and one random AI generated card (the
-//! fourteen C+ #78 names, read off their AI tag). Each lot is sold on its base face or, at its Radiant
-//! price, its Radiant face (R831002). The yuan is the declared `yuan`, so a Nerf or Buff moves it (R386).
-//! Voice audio is owed: the `card-audio.json5` entry and its `card-text.yaml` lines are written, and a
-//! person with macOS renders it (`docs/ADDING_CARDS.md` §7).
+//! Meditative #42 CN Flea Market (SPEC §8.8 row 42, §7; ME-MARKET, R97, R113, R386, R387, R1000–R1002, R1001,
+//! R831002, R380, R382, R60, R65, R185, R79). The whole card is the engine's night market
+//! (`subsystems/night_market.rs`): stall, prices, prompt and the Radiant barter (it reads the face that cast
+//! it). This file hands it the shelves: three different random CN cards (never this one, R387), two
+//! Auspicious Rocks (M #39.1) and one random AI generated card (the fourteen C+ #78 names, read off their AI
+//! tag). Each lot is sold on its base face or, at its Radiant price, its Radiant face (R831002). The yuan is
+//! the declared `yuan`, so a Nerf or Buff moves it (R386). Voice audio is owed: the `card-audio.json5` entry
+//! and its `card-text.yaml` lines are written, and a person with macOS renders it (`docs/ADDING_CARDS.md`
+//! §7).
 
 use jackioh_engine::prelude::*;
 

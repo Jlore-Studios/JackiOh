@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #141 Stinky 1x Engineer (R1420, R3535000, R3553003).
+//! SPEC §8.12 S+ #141 Stinky 1x Engineer (R1420, R3535000, R3553003, R1).
 //! "Other random permanents" is both fields minus itself, drawn with `ctx.rng` per pick, different cards (R60,
 //! R129); Radiant `destroy`s one per pick in one state check (R59). Hand and library are never in scope.
 

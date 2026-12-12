@@ -1,4 +1,4 @@
-//! Stinkyscape #141 Fruit Launcher (SPEC §8.10 row 141, R70, R2521006).
+//! Stinkyscape #141 Fruit Launcher (SPEC §8.10 row 141, R70, R2521006, R77, R102, R767000).
 //! Equip (R4285001) fuses it into a Unit (R1086), which takes the Activate (R1751000) and is a piece only
 //! if it was one (R1852001); played alone, its death fuses a copy into its owner's Dormant Starship
 //! (R1852000). The target is a declared permanent, either side (R81), once a turn (R384). R1862004:

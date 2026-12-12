@@ -1,12 +1,13 @@
-//! Stinkyscape #129 Jlockeed's Missile Pod (SPEC §8.10 row 129; §4.4, §10.4, R59, R60, R62, R63, R102, R767000, R831013, R1086, R1852001, R1869000, R1878001, R1878002, R4285001, R4285002).
+//! Stinkyscape #129 Jlockeed's Missile Pod (SPEC §8.10 row 129; §4.4, §10.4, R59, R60, R62, R63, R102,
+//! R767000, R831013, R1086, R1852001, R1869000, R1878001, R1878002, R4285001, R4285002, R1175000, R5700001).
 //! End of turn: its layered Attack then (§10.4), times `ATTACK_MULTIPLE` (Radiant `RADIANT_ATTACK_MULTIPLE`),
 //! dealt by `damage_split` (R59, R60): one point at a time, each to a random enemy still standing, hero or
-//! Unit, by the match rng; 0 or less deals nothing. The Embiggened Starship Piece, with no Equip, is lent
-//! by its text to the card stamped embiggened. Equipped by a lent Equip (S #16, R1869000), its text runs
-//! on its host and reads the host's Attack.
-//! Kept for replays: through v0.6.7k (`script_v0_6_7k`) one hit of Attack / `divisor` rounded up
-//! (`damage_all`) to the hero and every enemy Unit, and Embiggened (2) a piece with Equip, as Core #56's,
-//! leaving no piece when equipped; through v0.5.11r (`script_v0_5_11o`) the quotient rounded down.
+//! Unit, by the match rng; 0 or less deals nothing. The Embiggened Starship Piece, with no Equip, is lent by
+//! its text to the card stamped embiggened. Equipped by a lent Equip (S #16, R1869000), its text runs on its
+//! host and reads the host's Attack. Kept for replays: through v0.6.7k (`script_v0_6_7k`) one hit of Attack /
+//! `divisor` rounded up (`damage_all`) to the hero and every enemy Unit, and Embiggened (2) a piece with
+//! Equip, as Core #56's, leaving no piece when equipped; through v0.5.11r (`script_v0_5_11o`) the quotient
+//! rounded down.
 
 use jackioh_engine::effects::damage_all;
 use jackioh_engine::prelude::*;
@@ -88,13 +89,13 @@ fn missile_pod(round_up: bool) -> CardScripts {
     }
 }
 
-/// R767000, R4285002: v0.5.11r-v0.6.7k: Attack / `divisor` rounded up to every enemy, Embiggened with
-/// Equip too; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000, R4285002: v0.5.11r-v0.6.7k: Attack / `divisor` rounded up to every enemy, Embiggened with Equip
+/// too.
 pub fn script_v0_6_7k() -> CardScripts {
     missile_pod(true)
 }
 
-/// R767000: through v0.5.11r the quotient rounded down (R1878002); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.11r the quotient rounded down (R1878002).
 pub fn script_v0_5_11o() -> CardScripts {
     missile_pod(false)
 }

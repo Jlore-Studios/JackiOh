@@ -1,4 +1,4 @@
-//! SPEC §8.10 Stinkyscape 72 Paragon mk1 (§6.1, R1852000).
+//! SPEC §8.10 Stinkyscape 72 Paragon mk1 (§6.1, R1852000, R1878000).
 //! Keywords only: its script is empty. No Starship Piece, so its death fuses nothing; S #115 Scornboi's
 //! aura exiles it.
 

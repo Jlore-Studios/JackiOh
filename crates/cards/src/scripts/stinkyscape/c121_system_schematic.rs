@@ -98,7 +98,6 @@ mod tests {
         *s.state_mut() = result.state;
     }
 
-    /// Both faces print Tradable and Flashback.
     #[test]
     fn it_prints_tradable_and_flashback_on_both_faces() {
         for radiant in [false, true] {

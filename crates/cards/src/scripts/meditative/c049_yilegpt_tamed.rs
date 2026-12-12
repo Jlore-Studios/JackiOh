@@ -1,4 +1,4 @@
-//! M #49 YileGPT (SPEC §8.8 row 49, §3.2, §6.3; R12, R47, R80, R310).
+//! M #49 YileGPT (SPEC §8.8 row 49, §3.2, §6.3; R12, R47, R80, R310, R739, R279).
 //! The Cry is an aimed summon of M #49.2 for the opponent into the unit zone across from this (§3.2, R47): they own
 //! and control it (R12); it fails if that zone is occupied. The Death shuffles a fresh M #49.1 into the deck of the
 //! player who controlled this as it died, at a uniformly random position (§6.3 Shuffle into): R80's cap applies and

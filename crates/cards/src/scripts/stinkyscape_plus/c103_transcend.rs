@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #103 Transcend (R1420, R3535000).
+//! SPEC §8.12 S+ #103 Transcend (R1420, R3535000, R4453000).
 //! Each permanent of the caster's is a card on the field, a Unit or a backrow card (§5.1).
 //! `transform_cost_step` replaces each in place by a card of its own type costing `STEP` more, face kept
 //! (R3557004): drawn with the match rng from the shipped sets' non-token cards of that type and price, the

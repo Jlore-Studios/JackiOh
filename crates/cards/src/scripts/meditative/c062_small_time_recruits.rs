@@ -1,4 +1,4 @@
-//! M #62 Small Time Recruits (SPEC §8.8 row 62, R65, R66, R1061, R113).
+//! M #62 Small Time Recruits (SPEC §8.8 row 62, R65, R66, R1061, R113, R60, R767000, R97, R386).
 //! `cards` (2 since #5482, R5482008) different random Units costing (1) in the deck (X excluded, MD-D17), each a named §2.4 draw
 //! (R113's set read once); radiant makes each still in hand Radiant.
 

@@ -1,9 +1,10 @@
-//! S #94 Tmack Trav (SPEC §8.10 row 94; R346, R2521002, R3551004, R767000). Not Tnack Trav, S #20 (ST9).
-//! Rush, Pierce (hits ignore Armor, R346) and Frenzy (R3551004, B5 E35) are catalog keywords: a kill grants
-//! a fresh exertion (no cap, forced attacks count), §4.2's restrictions still applying; a hero hit, a
-//! surviving target and a kill while defending give nothing. It keeps summoning sickness (`keepSick`,
-//! R2521002): on its summon turn the extra attack may hit a Unit only (§6.1). `script_v0_5_13g`
-//! (`after_attack`) and `script_v0_5_11` (the kill lifted sickness) are kept for replays (R767000).
+//! S #94 Tmack Trav (SPEC §8.10 row 94; R346, R2521002, R3551004, R767000, R3543003, R1869002). Not Tnack
+//! Trav, S #20 (ST9). Rush, Pierce (hits ignore Armor, R346) and Frenzy (R3551004, B5 E35) are catalog
+//! keywords: a kill grants a fresh exertion (no cap, forced attacks count), §4.2's restrictions still
+//! applying; a hero hit, a surviving target and a kill while defending give nothing. It keeps summoning
+//! sickness (`keepSick`, R2521002): on its summon turn the extra attack may hit a Unit only (§6.1).
+//! `script_v0_5_13g` (`after_attack`) and `script_v0_5_11` (the kill lifted sickness) are kept for replays
+//! (R767000).
 
 use jackioh_engine::prelude::*;
 

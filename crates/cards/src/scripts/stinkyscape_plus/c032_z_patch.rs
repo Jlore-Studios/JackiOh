@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #32 Z-Patch (R1420, R3535000; R386, R1748003, §5.1).
+//! SPEC §8.12 S+ #32 Z-Patch (R1420, R3535000; R386, R1748003, §5.1, R4453000).
 //! Every permanent is a field Unit or backrow card of either side (§5.1); Buffs first, then Nerfs,
 //! each an Upgrade or Degrade of `times` separate changes (R386). Unchangeable cards are skipped. The
 //! Radiant Nerfs reach the caster's opponent's permanents alone.

@@ -1,6 +1,6 @@
-//! SPEC §8.12 S+ #114 Reign (R1420, R3535000, R5382004, R101, R366, R3540002, R386, R767000).
-//! Tribute 2 is the script's `tribute` (R101, R366) and the Burns the rider (R3540002, `burns` per R386), both
-//! through `crate::automa`. `script_before_5382` replays Tribute 3 (R767000).
+//! SPEC §8.12 S+ #114 Reign (R1420, R3535000, R5382004, R101, R366, R3540002, R386, R767000, R783000, R636,
+//! R63). Tribute 2 is the script's `tribute` (R101, R366) and the Burns the rider (R3540002, `burns` per
+//! R386), both through `crate::automa`. `script_before_5382` replays Tribute 3 (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -20,7 +20,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0 (Tribute 3); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 3).
 pub fn script_before_5382() -> CardScripts {
     before_5382(Some(TRIBUTE_BEFORE_5382), Some([BASE_BURNS, RADIANT_BURNS]))
 }
@@ -101,7 +101,6 @@ mod tests {
         assert_eq!(on_field(true, json!([])).stats(ID).armor, 10);
     }
 
-    /// Armor takes its hit, and its damage still Burns.
     #[test]
     fn r5382004_armor_takes_its_hit_and_it_burns() {
         for radiant in [false, true] {
@@ -173,7 +172,6 @@ mod tests {
         crate::automa::checks::r5382004_a_spell_reaches_it(ID);
     }
 
-    /// R767000: the kept scripts ask Tribute 3.
     #[test]
     fn r767000_the_kept_script_asks_tribute_3() {
         let kept = script_before_5382();

@@ -110,7 +110,6 @@ mod tests {
             s.expect_mana(P1, 11);
         }
 
-        /// R5347005: both faces print Tradable.
         #[test]
         fn r5347005_both_faces_are_tradable() {
             for face in [crate::card_def(LIKELY).base, crate::card_def(LIKELY).radiant] {

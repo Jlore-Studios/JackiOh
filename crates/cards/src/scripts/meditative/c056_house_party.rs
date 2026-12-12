@@ -1,4 +1,4 @@
-//! M #56 House Party (SPEC §8.8 row 56, R3996100).
+//! M #56 House Party (SPEC §8.8 row 56, R3996100, R279, R2657000).
 //! §7's fill with core-003 (R64), a Locked zone included (R1136000); `brittle` gives each defender
 //! Brittle as it resolves (R385, R638) and its Reborn body the same again, a crumble's spent count
 //! included (R441). A Radiant defender's Death summons a base one: a new card, no Reborn, no Brittle.
@@ -32,7 +32,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: v0.6.5b and before, the defenders with no Brittle; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.6.5b and before, the defenders with no Brittle.
 pub fn script_v0_6_5b() -> CardScripts {
     CardScripts {
         base: party(false, false),

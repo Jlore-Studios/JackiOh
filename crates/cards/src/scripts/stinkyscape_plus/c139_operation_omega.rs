@@ -1,5 +1,5 @@
 //! SPEC §8.12 S+ #139 Operation Omega (§2.4, §5.1, §6.3; R60, R65, R78, R215, R382, R1181003, R1420, R3535000,
-//! R3563000, R3565000, R3565001, R5382005, R5700010).
+//! R3563000, R3565000, R3565001, R5382005, R5700010, R1175000).
 //! Its Cry is one `addRandomFromCatalog` of `automa` cards (R386) from the Stinkyscape+ cards tagged Automa-Ω
 //! (R3565001), tokens out (§5.1, R382), the pool naming its set so it reaches them while the set is held (R1420),
 //! each a draw from the match rng (R60), unique while `UNIQUE_RANDOM_DRAWS` holds (R3563000). They keep their
@@ -48,7 +48,7 @@ pub fn script() -> CardScripts {
     scripts(EMBIGGENED_TRIBUTE)
 }
 
-/// R767000: the scripts through v0.7.0, whose embiggened cards had Tribute 2; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0, whose embiggened cards had Tribute 2.
 pub fn script_before_5382() -> CardScripts {
     scripts(EMBIGGENED_TRIBUTE_BEFORE_5382)
 }

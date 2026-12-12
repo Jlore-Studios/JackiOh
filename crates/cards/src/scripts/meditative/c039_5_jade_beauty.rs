@@ -1,11 +1,11 @@
-//! Meditative #39.5 Jade Beauty (SPEC §8.8 row 39.5, §5.2, §6.1; R23, R46, R62, R382, R767000, R4353002; MD-C4).
-//! A Unit token that ME-JADE summons (no Cry). Evasive (§6.1, catalog data): no attack may target it, no
-//! Spell or Field Spell may target it in play (R4353002), and it is never in Defense Position. Through
-//! v0.6.7k it was Indestructible (R46) and Immutable (R23) instead, which the shipped catalogs keep for
-//! those replays (R767000). Each end of its controller's turn (R62) it runs ME-ALLURE over every enemy Unit
-//! then on the field (MD-C4). The counter's 10 turns it Radiant on the field (§5.2), its damage kept, and
-//! nothing fires again. Handed out by C+ #23's every-token pool (R382), it is played at its printed (10),
-//! with no Cry to fire.
+//! Meditative #39.5 Jade Beauty (SPEC §8.8 row 39.5, §5.2, §6.1; R23, R46, R62, R382, R767000, R4353002;
+//! MD-C4, R64, R437, R76, R15, R171, R4205000, R174, R963). A Unit token that ME-JADE summons (no Cry).
+//! Evasive (§6.1, catalog data): no attack may target it, no Spell or Field Spell may target it in play
+//! (R4353002), and it is never in Defense Position. Through v0.6.7k it was Indestructible (R46) and Immutable
+//! (R23) instead, which the shipped catalogs keep for those replays (R767000). Each end of its controller's
+//! turn (R62) it runs ME-ALLURE over every enemy Unit then on the field (MD-C4). The counter's 10 turns it
+//! Radiant on the field (§5.2), its damage kept, and nothing fires again. Handed out by C+ #23's every-token
+//! pool (R382), it is played at its printed (10), with no Cry to fire.
 
 use jackioh_engine::prelude::*;
 

@@ -1,8 +1,9 @@
-//! Meditative #20 Aestheticize the Game (SPEC §8.8 row 20, §6.1, R81, R275, R458, R848–R850, R1838000, R1838002).
-//! Tradable is catalog data: the engine Trades it from the hand, which is no play, so no condition is
-//! installed. Quickdraw puts it in the opening hand. The three modes are declared, and the chosen one
-//! installs a rest-of-game player effect on the caster, `altWin { condition, threshold }` (never
-//! expiring), public on the view with its progress. The Radiant face's draw is R275's Spell rider.
+//! Meditative #20 Aestheticize the Game (SPEC §8.8 row 20, §6.1, R81, R275, R458, R848–R850, R1838000,
+//! R1838002, R640, R11, R13, R849, R59, R386). Tradable is catalog data: the engine Trades it from the hand,
+//! which is no play, so no condition is installed. Quickdraw puts it in the opening hand. The three modes are
+//! declared, and the chosen one installs a rest-of-game player effect on the caster, `altWin { condition,
+//! threshold }` (never expiring), public on the view with its progress. The Radiant face's draw is R275's
+//! Spell rider.
 
 use jackioh_engine::prelude::*;
 

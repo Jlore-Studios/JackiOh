@@ -1,6 +1,6 @@
-//! SPEC §7, §8.10 Stinkyscape 150.1 Stinkyscape Golem (R11, R275, R783000, R1852000).
-//! No script: the keywords and stats are catalog data, read by §10.4 layer 1 off the radiant face. Rush
-//! §4.1 (unit targets only), Flying and Ranged (R783000). It is no Starship Piece, so its death fuses
+//! SPEC §7, §8.10 Stinkyscape 150.1 Stinkyscape Golem (R11, R275, R783000, R1852000, R5382000, R767000,
+//! R3142002). No script: the keywords and stats are catalog data, read by §10.4 layer 1 off the radiant face.
+//! Rush §4.1 (unit targets only), Flying and Ranged (R783000). It is no Starship Piece, so its death fuses
 //! nothing (R1852000).
 
 use jackioh_engine::prelude::*;

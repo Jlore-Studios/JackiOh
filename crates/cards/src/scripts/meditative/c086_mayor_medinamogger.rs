@@ -1,7 +1,7 @@
-//! M #86 Mayor Medinamogger (SPEC §8.8 row 86, §10.5, R703, R1200, R1201, R5414000).
-//! Hearthstone's Mayor Noggenfogger for both players, while a Mayor acts on the field: `random_targets`
-//! (ME-RANDOMTARGETS). Lucky 1 rolls its controller's random targets again (R1201); a Nerf's Unlucky
-//! counts against it, a net below 0 rolling again keeping the worse (R5414000). Nothing to run.
+//! M #86 Mayor Medinamogger (SPEC §8.8 row 86, §10.5, R703, R1200, R1201, R5414000, R452, R450, R60, R656,
+//! R4353001). Hearthstone's Mayor Noggenfogger for both players, while a Mayor acts on the field:
+//! `random_targets` (ME-RANDOMTARGETS). Lucky 1 rolls its controller's random targets again (R1201); a Nerf's
+//! Unlucky counts against it, a net below 0 rolling again keeping the worse (R5414000). Nothing to run.
 
 use jackioh_engine::prelude::*;
 

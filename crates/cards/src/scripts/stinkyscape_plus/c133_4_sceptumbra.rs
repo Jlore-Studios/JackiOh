@@ -1,7 +1,7 @@
-//! SPEC §8.12 S+ #133.4 Sceptumbra (R101, R386, R1420, R3535000, R3540002, R3565003, R5382004, R4292000, R767000).
-//! The fusion of Scepter and Antumbra (S+ #113, #118), with art and a name of its own (R3565003). Tribute 1 is
-//! the one the two share (R101), through `crate::automa`; the Burns are the rider (R3540002), `burns` per face
-//! (R386). `script_before_5382` replays Tribute 2 (R767000).
+//! SPEC §8.12 S+ #133.4 Sceptumbra (R101, R386, R1420, R3535000, R3540002, R3565003, R5382004, R4292000,
+//! R767000, R636, R5888009). The fusion of Scepter and Antumbra (S+ #113, #118), with art and a name of its
+//! own (R3565003). Tribute 1 is the one the two share (R101), through `crate::automa`; the Burns are the
+//! rider (R3540002), `burns` per face (R386). `script_before_5382` replays Tribute 2 (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -23,7 +23,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0 (Tribute 2); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 2).
 pub fn script_before_5382() -> CardScripts {
     before_5382(Some(TRIBUTE_BEFORE_5382), Some([BASE_BURNS, RADIANT_BURNS]))
 }
@@ -228,7 +228,6 @@ mod tests {
         }
     }
 
-    /// R767000: the kept scripts ask the old Tribute.
     #[test]
     fn r767000_the_kept_script_asks_the_old_tribute() {
         let kept = script_before_5382();

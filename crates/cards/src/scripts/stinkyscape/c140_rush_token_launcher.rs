@@ -1,4 +1,4 @@
-//! Stinkyscape #140 Rush Token Launcher (SPEC §8.10 row 140, R53).
+//! Stinkyscape #140 Rush Token Launcher (SPEC §8.10 row 140, R53, R77, R102, R430, R4285001, R767000).
 //! Fuses into a Unit (R1086) which takes the Activate (R1751000) and is a piece only if it was one
 //! (R1852001); played alone, its death fuses a copy into its owner's Dormant Starship (R1852000).
 //! R1862003: the Activate's target is a declared enemy Unit, never a hero (R81), once a turn (R384). With

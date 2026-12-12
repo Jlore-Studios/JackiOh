@@ -1,4 +1,4 @@
-//! M #88 The True Sheep (SPEC §8.8 row 88, §6.3, R101, R380, R386, R1221, R1222, R1420).
+//! M #88 The True Sheep (SPEC §8.8 row 88, §6.3, R101, R380, R386, R1221, R1222, R1420, R5382004, R5382005).
 //! The worth is the static flag `playChoices.tributeValueOf` reads through the declared `worth` (R386),
 //! toward a play's Tribute X only (R101). The Discover names the pool by query, never by ids, so no
 //! `defId` pool skips the R1420 gate or lets tokens in.

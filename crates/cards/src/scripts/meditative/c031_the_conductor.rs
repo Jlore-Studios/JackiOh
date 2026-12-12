@@ -1,4 +1,5 @@
-//! M #31 The Conductor (SPEC §8.8 row 31, §6.1, §2.4; MD-B6, R55, R4, R58, R457, R1421).
+//! M #31 The Conductor (SPEC §8.8 row 31, §6.1, §2.4; MD-B6, R55, R4, R58, R457, R1421, R676, R78, R766, R77,
+//! R470, R2647000, R310, R382, R97, R944, R943).
 //! - Deft is the §6.1 keyword (catalog data).
 //! - The Cry reads, as it begins, the ids of the Created cards in its controller's library
 //!   (`query::created_in_library`, MD-B6). Each is a real §2.4 draw: R55's counter, R4's hand cap, a

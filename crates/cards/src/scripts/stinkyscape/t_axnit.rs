@@ -1,7 +1,8 @@
-//! S T-axnit Axnit (SPEC §7; §5, §6.3; R1840000, R2250000, R2250001, R81, R85, R386).
-//! A Resource (R1840000) played from hand at (0) for its Credits (R2250000, R2250001). "An enemy" is a
-//! declared target picked with the play (R81). Lifesteal is the effect's (R85, Core #93.1's shape). The
-//! Radiant face prints Echo 1 (`StaticFlags.echo`, §6.3): a second resolution, its target asked afresh.
+//! S T-axnit Axnit (SPEC §7; §5, §6.3; R1840000, R2250000, R2250001, R81, R85, R386, R1840002, R4440000,
+//! R1840001, R2521009). A Resource (R1840000) played from hand at (0) for its Credits (R2250000, R2250001).
+//! "An enemy" is a declared target picked with the play (R81). Lifesteal is the effect's (R85, Core #93.1's
+//! shape). The Radiant face prints Echo 1 (`StaticFlags.echo`, §6.3): a second resolution, its target asked
+//! afresh.
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::prelude::*;

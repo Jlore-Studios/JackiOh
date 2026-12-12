@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #6.2 Stinky Cheese (R1420, R3535000).
+//! SPEC §8.12 S+ #6.2 Stinky Cheese (R1420, R3535000, R637, R2179001, R783012).
 //! R3566004: Temporary discards it (the base face at the end of its controller's second turn holding
 //! it, the Radiant's plain Temporary at the first) and says so on the `Discarded` event (R3536001),
 //! which the card answers in its graveyard with an `evolve` of itself. The Evolve hook gives Flashback
