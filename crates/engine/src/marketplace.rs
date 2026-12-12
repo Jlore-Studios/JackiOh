@@ -169,10 +169,7 @@ fn pool_ids(state: &GameState, pool: MarketPool) -> Vec<String> {
     shifted_pool_ids(pool, ids)
 }
 
-/// #6646 (#3117, R380): the probe rotates the catalog-order pools as if one more card had joined
-/// them, so a test pinning where a roll lands fails before that card does. `Ids`/`OpenIds` are
-/// hand-written lists no card join moves; `roll_weighted`'s tables are fixed. No rng draw, so no
-/// game, replay or hash changes.
+/// #6646 (R380): rotate catalog-order pools under the probe; no rng draw.
 #[cfg(feature = "pool-probe")]
 fn shifted_pool_ids(pool: MarketPool, mut ids: Vec<String>) -> Vec<String> {
     if matches!(
@@ -185,7 +182,6 @@ fn shifted_pool_ids(pool: MarketPool, mut ids: Vec<String>) -> Vec<String> {
     ids
 }
 
-/// No probe: a lot's ids stay in fixed order.
 #[cfg(not(feature = "pool-probe"))]
 fn shifted_pool_ids(_pool: MarketPool, ids: Vec<String>) -> Vec<String> {
     ids
