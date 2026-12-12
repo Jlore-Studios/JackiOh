@@ -31200,7 +31200,8 @@
     "6785": {
       "owner": "muse-3",
       "owner_since": "2026-12-12T14:26:40Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -57108,13 +57109,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T04:53:48Z",
-        "number": 6313,
-        "title": "Patch: the queue sweep's stale-ticket cancel runs under the seat epoch's fence, as its catalog cancel already does",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T04:54:30Z",
         "number": 6314,
         "title": "Patch: the analysis loader counts every seat of a live game by default, and the loser of a fled game as a draw, as the Rust report does",
@@ -58512,6 +58506,13 @@
         "at": "2026-12-12T14:26:51Z",
         "number": 6784,
         "title": "Patch: a CLI test holds gate merge's matchup line to the failure triage's parser",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T14:26:59Z",
+        "number": 6785,
+        "title": "Patch: planted bad decks hold check-fixtures' refusal branches",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
