@@ -32536,7 +32536,8 @@
     "6810": {
       "owner": "muse-4",
       "owner_since": "2026-12-12T17:14:04Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -58555,13 +58556,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T08:24:33Z",
-        "number": 6335,
-        "title": "Patch: the Worker's alert constants are generated from the server's config",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T08:24:41Z",
         "number": 6336,
         "title": "Patch: the end-of-match ticket cancel is pinned unfenced past a seat-epoch bump",
@@ -59958,6 +59952,13 @@
         "at": "2026-12-12T17:14:11Z",
         "number": 6809,
         "title": "Patch: the changed fused-pairs and carried-eras rotations run under the seed watch",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T17:14:20Z",
+        "number": 6810,
+        "title": "Patch: a CLI test holds replay-check's answer to what the browser specs parse",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
