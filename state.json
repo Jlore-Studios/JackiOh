@@ -30148,7 +30148,8 @@
     "6766": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T12:18:46Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -55975,13 +55976,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T01:25:17Z",
-        "number": 6288,
-        "title": "Patch: a daily e2e spec plays a dungeon run the way 59 plays an assault day",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T01:38:17Z",
         "number": 6287,
         "title": "Patch: the pool probe also rotates the shared suite on the daily run",
@@ -57378,6 +57372,13 @@
         "at": "2026-12-12T12:19:03Z",
         "number": 6765,
         "title": "Patch: the match and Duos boards keep their Your-turn tab title across a language switch",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T12:19:12Z",
+        "number": 6766,
+        "title": "Patch: the Assault day screen reads its dates in the reader's language",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
