@@ -982,9 +982,17 @@ function Countdown({ view }: { view: LobbyView }): ReactElement {
   useEffect(() => {
     if (left === 0 && board !== null) navigate(board, { replace: true, force: true });
   }, [left, board]);
+  let countdownText: string;
+  if (board === null || left <= 0) {
+    countdownText = t("Starting…");
+  } else if (left === 1) {
+    countdownText = t("The game starts in {seconds} second…", { seconds: String(left) });
+  } else {
+    countdownText = t("The game starts in {seconds} seconds…", { seconds: String(left) });
+  }
   return (
     <p className="lobby__countdown" role="status" data-testid={lobbyTestid.countdown}>
-      {board === null ? t("Starting…") : t("The game starts in {seconds}…", { seconds: String(left) })}
+      {countdownText}
     </p>
   );
 }
