@@ -32841,7 +32841,8 @@
     "6816": {
       "owner": "muse-3",
       "owner_since": "2026-12-12T18:00:04Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -58892,13 +58893,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T08:25:40Z",
-        "number": 6338,
-        "title": "Patch: the shadow watch's ids are held to the catalog, as the ban's are",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T08:25:47Z",
         "number": 6339,
         "title": "Patch: the analysis pass-2 frame reads capped games and winning plays",
@@ -60295,6 +60289,13 @@
         "at": "2026-12-12T17:15:24Z",
         "number": 6812,
         "title": "Patch: a unit test holds player-visible clocks and counts to the locale-aware formatters",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T18:00:11Z",
+        "number": 6816,
+        "title": "Patch: the AI forgets a hidden card's set X, granted stats and hand marks",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
