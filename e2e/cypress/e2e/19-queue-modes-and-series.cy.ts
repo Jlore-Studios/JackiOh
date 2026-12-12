@@ -449,7 +449,7 @@ describe("19 queue modes and series — Best of 1, All random, Conquest and room
         });
         seatTwoConcedes();
       });
-      cy.get(ts(gameTestid.result), { timeout: timeouts.view }).should("have.attr", "data-outcome", "win");
+      cy.get(ts(gameTestid.result), { timeout: timeouts.view }).should("contain.text", "Win");
     };
 
     const continueToPick = (wins: number): void => {
