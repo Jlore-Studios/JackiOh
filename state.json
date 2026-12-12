@@ -32841,6 +32841,13 @@
     "6816": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T18:05:42Z",
+        "difficulty": "hard",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Rule 2 decides it: the fix is in crates/ai/src/ (observe.rs scrub plus determinize.rs), the AI's decisions/search, so hard."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
