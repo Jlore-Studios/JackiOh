@@ -25609,9 +25609,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T03:30:52Z",
+    "at": "2026-12-12T03:36:28Z",
     "url": "",
-    "what": "build #6371 on claude-4"
+    "what": "suggestions (server) on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-12T03:20:26Z",
@@ -53721,13 +53721,23 @@
         "why": "the bot could not build it: Close issue #6592 on GitHub without merging any code change, as @jgoetzmann decided (option 1). The bot can't close issues, and the branch has no diff to deliver. Suggested closing comment: \"No longer reproducing on main. A re-run of the sweep for Splicing Matrix (stinkys"
       }
     ],
-    "idle_since": "2026-12-12T03:31:56Z",
-    "last_area": "ai",
-    "last_run": "2026-12-12T00:55:10Z",
+    "idle_since": "2026-12-12T03:36:28Z",
+    "last_area": "server",
+    "last_run": "2026-12-12T03:36:28Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
+    "running": {
+      "1": {
+        "area": "server",
+        "count": 4,
+        "last_run": "2026-12-12T03:36:28Z",
+        "provider": "muse-2",
+        "rejudge": [],
+        "run_id": "pending:70ccfe5d-1797046538",
+        "taken_asks": []
+      }
+    },
     "taken_asks": []
   },
   "usage": null,
