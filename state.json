@@ -26842,10 +26842,16 @@
       },
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-12T06:09:58Z",
       "owner_why": "it plans it",
+      "paused": {
+        "at": "2026-12-12T06:26:33Z",
+        "interrupt": "usage",
+        "provider": "claude-1"
+      },
       "pending_request": false,
       "planned_at": "2026-12-12T06:18:09Z",
       "planned_by": "`claude-1` (claude, `sonnet`, medium)",
@@ -26855,12 +26861,14 @@
       "provider": "claude-1",
       "queued_at": "2026-12-12T06:05:13Z",
       "requested_by": "jgoetzmann-bot",
+      "round_tier": "",
       "run_id": "48941316921",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-12T06:23:49Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "6708": {
       "action": "plan",
