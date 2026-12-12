@@ -452,7 +452,10 @@ async fn r1452_bot_match_replays_from_seed_and_log() {
     assert!(log.iter().any(|action| bot_nonce(&action.nonce)), "PREMISE: the bot moved");
     let folded = fold(
         Pinned::default(),
-        &fold_args(&m.seed, &row.decks, log, None, None, None, row.win_rates.clone()),
+        &fold_args(
+            create_game_args(&m.seed, &row.decks, None, None, None, row.win_rates.clone(), row.format),
+            log,
+        ),
     );
     assert!(folded.errors.is_empty(), "{:?}", folded.errors);
     assert_eq!(hash_state(&folded.state), hash_state(&m.actor.engine_state()));
@@ -518,7 +521,10 @@ async fn r1452_a_restart_mid_game_resumes_the_bot_on_its_next_turn() {
         q!(m.app, matches_actions(MATCH_ID)).into_iter().map(|entry| entry.action).collect();
     let folded = fold(
         Pinned::default(),
-        &fold_args(&m.seed, &row.decks, actions, None, None, None, row.win_rates.clone()),
+        &fold_args(
+            create_game_args(&m.seed, &row.decks, None, None, None, row.win_rates.clone(), row.format),
+            actions,
+        ),
     );
     assert!(folded.errors.is_empty(), "{:?}", folded.errors);
     assert_eq!(hash_state(&folded.state), hash_state(&revived.engine_state()));
@@ -1027,7 +1033,8 @@ async fn r1834005_a_bot_seats_frames_look_like_a_persons() {
 
     // Every card's picks followed a view showing that card of that seat's deck, exactly as frozen,
     // once; the bot's frames are shaped as the person's.
-    let opening = create_game(Pinned::default(), &create_game_args(&m.seed, &both, None, None, None, None));
+    let opening =
+        create_game(Pinned::default(), &create_game_args(&m.seed, &both, None, None, None, None, None));
     let dealt = dealt_cards(&begin_game(Pinned::default(), &opening).state);
     let mut view: Option<Value> = None;
     let mut sent: Vec<(String, String)> = Vec::new();

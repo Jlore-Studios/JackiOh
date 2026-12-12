@@ -565,6 +565,7 @@ mod tests {
                 seats: PerPlayer::new(seat(deck), seat(&[OTHER])),
             },
             build: None,
+            format: None,
         }
     }
 

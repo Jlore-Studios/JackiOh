@@ -47,7 +47,6 @@
     ".squishy/",
     "bot/",
     ".claude/",
-    "!.claude/skills/",
     ".mcp.json",
     ".vscode/",
     ".devcontainer/",

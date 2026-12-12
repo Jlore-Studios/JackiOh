@@ -11,15 +11,13 @@
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use time::OffsetDateTime;
 
 use jackioh_engine::config::Difficulty;
 use jackioh_engine::wire::PrintedRarity;
 use jackioh_engine::{Action, LastBoardEntry, LeanPick, PlayerId};
 
 use crate::config::{
-    FLEET_TRACK_LEVELS, NANOS_PER_MS, PLAYER_SETTINGS_TEXT_MAX_LENGTH, PROFICIENCY_LEVELS,
-    SET_TRACK_FIRST_LEVEL,
+    FLEET_TRACK_LEVELS, PLAYER_SETTINGS_TEXT_MAX_LENGTH, PROFICIENCY_LEVELS, SET_TRACK_FIRST_LEVEL,
 };
 use crate::cosmetics::CosmeticRarity;
 use crate::db::store::{StoreError, StoreResult, Tx};
@@ -194,14 +192,6 @@ pub struct PracticeClaimCount {
     pub day: String,
     pub outcome: String,
     pub count: i64,
-}
-
-/// The UTC day (`YYYY-MM-DD`) a claim counted at `at` (epoch milliseconds) goes on, in both stores.
-fn claim_count_day(at: i64) -> String {
-    OffsetDateTime::from_unix_timestamp_nanos(i128::from(at) * NANOS_PER_MS)
-        .unwrap_or(OffsetDateTime::UNIX_EPOCH)
-        .date()
-        .to_string()
 }
 
 /// One row of `public.idempotency_keys` (R2124000): a spend's key under its account, the route, the
@@ -1149,9 +1139,10 @@ mod pg {
         EconomyLedger, EconomyReason, FleetGrant, FleetRow, FleetTrack, FullArtPick, GameJloreTotals,
         HeldQuest, IdempotencyRow, InventoryEntry, InventoryGrant, JloreGrant, JloreReason, OwnedCosmetics,
         PracticeClaim, PracticeClaimCount, PracticeOutcome, PracticeSeed, PracticeSettled, QuestBook,
-        QuestChange, QuestGrant, SetTrack, TrackGrant, claim_count_day, count_after, fleet_after,
-        from_literal, literal, track_after,
+        QuestChange, QuestGrant, SetTrack, TrackGrant, count_after, fleet_after, from_literal, literal,
+        track_after,
     };
+    use crate::admin::daily::day_of;
     use crate::auth::is_uuid;
     use crate::config::SET_TRACK_FIRST_LEVEL;
     // `db::pg`'s session and row helpers: every method re-stamps its subject first (`run_as`), so it
@@ -2635,7 +2626,7 @@ mod pg {
              values ($1::date, $2::text, 1)
              on conflict (day, outcome) do update set count = counts.count + 1",
         )
-        .bind(claim_count_day(at))
+        .bind(day_of(at))
         .bind(bucket.name())
         .execute(&mut **t)
         .await?;
@@ -2876,9 +2867,9 @@ mod fake {
         EconomyLedger, EconomyReason, EconomyTables, FleetGrant, FleetTrack, GameJloreTotals, HeldQuest,
         IdempotencyRow, InventoryEntry, InventoryGrant, JloreGrant, JloreReason, NewsClaim, OwnedCosmetics,
         PracticeClaim, PracticeClaimCount, PracticeOutcome, PracticeSeed, PracticeSettled, QuestBook,
-        QuestChange, QuestGrant, SetTrack, TrackGrant, claim_count_day, count_after, fleet_after, literal,
-        track_after,
+        QuestChange, QuestGrant, SetTrack, TrackGrant, count_after, fleet_after, literal, track_after,
     };
+    use crate::admin::daily::day_of;
     use crate::db::fake::FakeTx;
     use crate::db::store::ProfileKind;
     use crate::db::store::StoreError;
@@ -3610,7 +3601,7 @@ mod fake {
 
     pub fn practice_claim_count(f: &mut FakeTx<'_>, bucket: ClaimBucket, at: i64) -> Result<(), StoreError> {
         let tables = call(f, "economy.practiceClaimCounts.count")?;
-        let (day, outcome) = (claim_count_day(at), bucket.name());
+        let (day, outcome) = (day_of(at), bucket.name());
         match tables
             .practice_claim_counts
             .iter_mut()

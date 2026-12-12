@@ -396,3 +396,112 @@ describe("R3729001 the reveal names the opponent and their rank", () => {
     expect(await screen.findByTestId(gameBannerTestid.queueFoundOpponent)).toBeInTheDocument();
   });
 });
+
+describe("abandon states 6533", () => {
+  const MATCH = { kind: "match", id: "m-1", path: paths.match("m-1") } as const;
+  const NEXT = { kind: "match", id: "m-2", path: paths.match("m-2") } as const;
+
+  /** An Abandon the test settles by hand, once per press. */
+  function heldAbandon() {
+    const outcomes: { resolve: () => void; reject: () => void }[] = [];
+    const abandon = vi.fn(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          outcomes.push({ resolve, reject: () => reject(new Error("The server did not end the match in time.")) });
+        }),
+    );
+    return { abandon, outcomes };
+  }
+
+  function confirmAbandon(): void {
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandon));
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandonConfirm));
+  }
+
+  it("R5381000 Escape closes the question and sends nothing", () => {
+    const abandon = vi.fn(() => Promise.resolve());
+    render(<LiveGameBanner game={MATCH} abandon={abandon} />);
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandon));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId(gameBannerTestid.abandonDialog)).toBeNull();
+    expect(screen.getByTestId(gameBannerTestid.abandon)).toHaveTextContent("Abandon");
+    expect(abandon).not.toHaveBeenCalled();
+  });
+
+  it("R5381000 R765 a poll naming the same game while sending keeps Abandoning…, and once gone the same game re-polled stays hidden", async () => {
+    const { abandon, outcomes } = heldAbandon();
+    const { rerender } = render(<LiveGameBanner game={MATCH} abandon={abandon} />);
+    confirmAbandon();
+    // The poll answers a fresh object for the same game: the banner is keyed by its path.
+    rerender(<LiveGameBanner game={{ ...MATCH }} abandon={abandon} />);
+    expect(screen.getByTestId(gameBannerTestid.abandon)).toHaveTextContent("Abandoning…");
+    expect(screen.getByTestId(gameBannerTestid.abandon)).toBeDisabled();
+    outcomes[0]!.resolve();
+    await waitFor(() => {
+      expect(screen.queryByTestId(gameBannerTestid.live)).toBeNull();
+    });
+    // A poll that left before the server ended the game still names it: the banner stays gone.
+    rerender(<LiveGameBanner game={{ ...MATCH }} abandon={abandon} />);
+    await settle();
+    expect(screen.queryByTestId(gameBannerTestid.live)).toBeNull();
+    expect(abandon).toHaveBeenCalledTimes(1);
+  });
+
+  it("R5381000 R765 a poll naming another game while sending starts its banner unpressed, and the first game's outcome leaves it on screen", async () => {
+    for (const outcome of ["resolve", "reject"] as const) {
+      const { abandon, outcomes } = heldAbandon();
+      const { rerender, unmount } = render(<LiveGameBanner game={MATCH} abandon={abandon} />);
+      confirmAbandon();
+      rerender(<LiveGameBanner game={NEXT} abandon={abandon} />);
+      const fresh = screen.getByTestId(gameBannerTestid.abandon);
+      expect(fresh).toHaveTextContent("Abandon");
+      expect(fresh).toBeEnabled();
+      expect(screen.getByTestId(gameBannerTestid.rejoin)).toHaveAttribute("href", "/match/m-2");
+      outcomes[0]![outcome]();
+      await settle();
+      expect(screen.getByTestId(gameBannerTestid.live)).toBeInTheDocument();
+      expect(screen.queryByTestId(gameBannerTestid.abandonFailed)).toBeNull();
+      expect(screen.getByTestId(gameBannerTestid.abandon)).toBeEnabled();
+      expect(abandon).toHaveBeenCalledTimes(1);
+      unmount();
+    }
+  });
+
+  it("R5381000 R765 a poll naming no game takes the banner and its question away", () => {
+    const abandon = vi.fn(() => Promise.resolve());
+    const { rerender } = render(<LiveGameBanner game={MATCH} abandon={abandon} />);
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandon));
+    expect(screen.getByTestId(gameBannerTestid.abandonDialog)).toBeInTheDocument();
+    rerender(<LiveGameBanner game={null} abandon={abandon} />);
+    expect(screen.queryByTestId(gameBannerTestid.abandonDialog)).toBeNull();
+    expect(screen.queryByTestId(gameBannerTestid.live)).toBeNull();
+    expect(abandon).not.toHaveBeenCalled();
+  });
+
+  it("R5381000 a failed Abandon can be pressed again: it asks again, and the line goes while it asks", async () => {
+    const { abandon, outcomes } = heldAbandon();
+    render(<LiveGameBanner game={MATCH} abandon={abandon} />);
+    confirmAbandon();
+    outcomes[0]!.reject();
+    expect(await screen.findByTestId(gameBannerTestid.abandonFailed)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandon));
+    expect(screen.getByTestId(gameBannerTestid.abandonDialog)).toBeInTheDocument();
+    expect(screen.queryByTestId(gameBannerTestid.abandonFailed)).toBeNull();
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandonConfirm));
+    expect(abandon).toHaveBeenCalledTimes(2);
+    outcomes[1]!.resolve();
+    await waitFor(() => {
+      expect(screen.queryByTestId(gameBannerTestid.live)).toBeNull();
+    });
+  });
+
+  it("R5381000 Rejoin stays a link to the board while Abandon is out", () => {
+    const { abandon } = heldAbandon();
+    render(<LiveGameBanner game={MATCH} abandon={abandon} />);
+    confirmAbandon();
+    expect(screen.getByTestId(gameBannerTestid.abandon)).toBeDisabled();
+    const rejoin = screen.getByTestId(gameBannerTestid.rejoin);
+    expect(rejoin.tagName).toBe("A");
+    expect(rejoin).toHaveAttribute("href", "/match/m-1");
+  });
+});

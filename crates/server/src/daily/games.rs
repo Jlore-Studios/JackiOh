@@ -487,7 +487,7 @@ pub(crate) async fn prepare_daily(
     match_id: String,
     seed: String,
     seats: (crate::db::store::MatchSeat, crate::db::store::MatchSeat),
-    mode: QueueMode,
+    (mode, format): (QueueMode, Option<jackioh_engine::Format>),
     per_move_days: i32,
     now: i64,
 ) -> Result<NewDaily, ApiError> {
@@ -501,6 +501,8 @@ pub(crate) async fn prepare_daily(
         mode: Some(mode),
         stake: None,
         win_rates: None,
+        // R6370000: the format both seats were dealt in.
+        format,
     };
     let Prepared { match_row, state, .. } = prepare_match(app, &input, now).await?;
     let clock = daily_sync(&DailyClock::new(per_move_days), &state, now);
@@ -657,6 +659,8 @@ async fn game_json(app: &Arc<App>, loaded: &Loaded, me: &str, seat: PlayerId) ->
         "hasMove": loaded.daily.clock.has_move(seat),
         "perMoveDays": loaded.daily.per_move_days,
         "mode": loaded.daily.mode,
+        // R6370000: the format the game was dealt in, "all" or a format's id; public, never in the view.
+        "format": loaded.match_row.format.map_or(jackioh_engine::FormatPick::All, jackioh_engine::FormatPick::Format),
         "catalogVersion": loaded.match_row.catalog_version,
         "olderCatalog": loaded.match_row.catalog_version != app.catalog.version,
         "opponent": opponent_ref(opponent_id, opponent.as_ref()),
