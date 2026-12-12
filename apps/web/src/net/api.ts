@@ -7,7 +7,7 @@
 // is `{ error: { code, message, details? } }` from `crates/server/src/api/http.rs`.
 
 import type { ReplayRefusal, ReplayStep } from "@jackioh/engine";
-import type { CardDefs, GameOverReason, LeanPick, PlayerId, PortraitId, PrintedRarity, SetName } from "@jackioh/shared";
+import type { CardDefs, FormatPick, GameOverReason, LeanPick, PlayerId, PortraitId, PrintedRarity, SetName } from "@jackioh/shared";
 
 import { API_REQUEST_TIMEOUT_SECONDS } from "@jackioh/server-config";
 
@@ -1320,11 +1320,13 @@ export function isQueueMode(value: unknown): value is QueueMode {
 /**
  * What a queue ticket or a room is made with. `leanSet` is the "More cards from" pick for the dealt
  * deck (R1372, R924000), sent only when there is one: the server resolves "newest" and deals.
+ * `format` (R6371000) is the Format pick (R6368000), sent only when it is not "all" and only on an All
+ * random choice: a format on Best of 1 or Conquest is a 400.
  */
 export type ModeChoice =
   | { mode: "bo1"; deckId: string }
   | { mode: "bo3"; trioId: string }
-  | { mode: "random"; leanSet?: LeanPick };
+  | { mode: "random"; leanSet?: LeanPick; format?: FormatPick };
 
 /** `POST /api/queue`. `matchId` for a paired Best-of-1 or All random game, `seriesId` for Conquest. */
 export type EnqueueResponse = {
@@ -1537,6 +1539,8 @@ export type OnlineReplayListing = {
   matchId: string;
   /** Null for a match nothing records the mode of. */
   mode: QueueMode | null;
+  /** R6371000: the format the game was dealt in, left out for All sets (and by an older server). */
+  format?: FormatPick;
   endedAt: number;
   /** The seat the caller began in, whose view is step 0. */
   seat: PlayerId;

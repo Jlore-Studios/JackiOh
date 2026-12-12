@@ -21,6 +21,8 @@
 import { useEffect, useState, type ReactElement } from "react";
 
 import { Dialog } from "../game/Dialog.tsx";
+import { FormatPicker } from "../game/FormatPicker.tsx";
+import { readPlayFormat, writePlayFormat } from "../game/playFormat.ts";
 import { LeanSetPickerLazy } from "../game/LeanSetPickerLazy.tsx";
 import { readPlayLean, writePlayLean } from "../game/playLean.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
@@ -75,6 +77,7 @@ export function ChallengeDialog({
   const [deckId, setDeckId] = useState<string | null>(null);
   const [trioId, setTrioId] = useState<string | null>(null);
   const [lean, setLean] = useState(readPlayLean);
+  const [format, setFormat] = useState(readPlayFormat);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -96,7 +99,7 @@ export function ChallengeDialog({
     };
   }, [deckReads, initial]);
 
-  const choice = choiceOf(mode, deckId, trioId, lean);
+  const choice = choiceOf(mode, deckId, trioId, lean, format);
   const dailyChoice = dailyChoiceOf(daily);
   const ready = kind === "live" ? choice !== null && liveRefusal === null : dailyChoice !== null;
 
@@ -203,8 +206,18 @@ export function ChallengeDialog({
       {kind === "live" && mode === "random" ? (
         <>
           <p className="lobby-note">{t("No deck needed: the server deals both of you one when the game starts.")}</p>
+          <FormatPicker
+            value={format}
+            disabled={sending}
+            testid={togetherTestid.challengeFormat}
+            onChange={(pick) => {
+              setFormat(pick);
+              writePlayFormat(pick);
+            }}
+          />
           <LeanSetPickerLazy
             value={lean}
+            format={format}
             disabled={sending}
             testid={togetherTestid.challengeLean}
             onChange={(pick) => {

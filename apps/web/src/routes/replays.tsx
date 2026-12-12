@@ -17,6 +17,7 @@ import type { DuosReplaySteps } from "../duos/DuosReplay.tsx";
 import { DUOS_REPLAY_JSON_FORMAT, parseDuosReplayJson } from "../duos/download.ts";
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
+import { FormatBadge } from "../game/FormatPicker.tsx";
 import type { CardLookup } from "../game/catalog.ts";
 import { formatDateTime, t, useLocale } from "../i18n/i18n.ts";
 import { getReplays } from "../net/api.ts";
@@ -48,6 +49,8 @@ export const replaysTestid = {
   root: "replays",
   practice: (game: number): string => `replays-practice-${String(game)}`,
   online: (matchId: string): string => `replays-online-${matchId}`,
+  /** R6371000: a row's format badge, for a game dealt in a format. */
+  format: (matchId: string): string => `replays-format-${matchId}`,
   /** #1568: a failed device list offers Try again beside the alert. */
   practiceRetry: "replays-retry-practice",
   /** #1568: a failed online list offers Try again beside the alert. */
@@ -462,7 +465,14 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
                     <li key={row.matchId} className="replays__row" data-testid={replaysTestid.online(row.matchId)}>
                       <span className="replays__what">
                         <strong>{t(RESULT_WORDS[row.result])}</strong> · {t("vs {opponent}", { opponent })}
-                        {row.mode === null ? null : <> · {t(MODE_WORDS[row.mode])}</>} · {turnsText(row.turns)} ·{" "}
+                        {row.mode === null ? null : <> · {t(MODE_WORDS[row.mode])}</>}
+                        {row.format === undefined ? null : (
+                          <>
+                            {" "}
+                            <FormatBadge format={row.format} testid={replaysTestid.format(row.matchId)} />
+                          </>
+                        )}{" "}
+                        · {turnsText(row.turns)} ·{" "}
                         {formatDateTime(row.endedAt, { dateStyle: "medium", timeStyle: "short" })}
                         {why === null ? null : <span className="replays__why"> · {why}</span>}
                       </span>
