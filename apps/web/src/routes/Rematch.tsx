@@ -298,6 +298,7 @@ export default function RematchButtons({
           onChange={(pick) => {
             setLean(pick);
             writePlayLean(pick);
+            setError(null);
           }}
         />
       ) : null}
