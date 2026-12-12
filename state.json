@@ -34248,7 +34248,8 @@
     "6849": {
       "owner": "muse-2",
       "owner_since": "2026-12-12T20:40:47Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6850": {
       "owner": "muse-2",
@@ -60441,13 +60442,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T15:10:41Z",
-        "number": 6384,
-        "title": "Patch: the fuzz monitor fails a settled board holding a live card in the open Black Hole's lane",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T15:36:27Z",
         "number": 6385,
         "title": "Patch: a pull request's capped fused-pair and carried-era samples play every changed card at least once",
@@ -61845,6 +61839,13 @@
         "at": "2026-12-12T20:12:52Z",
         "number": 6845,
         "title": "Patch: a refused rematch offer's alert clears once the lean changes",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T20:41:00Z",
+        "number": 6849,
+        "title": "Patch: sweep's --due and --write answers are held to what the sweep workflow reads",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
