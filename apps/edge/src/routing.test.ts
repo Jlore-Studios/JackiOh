@@ -207,6 +207,15 @@ describe("containerEnv", () => {
     expect(vars.ENGINE_SECRET_KEYS_OLD).toBe("old-1,old-2");
   });
 
+  it("#6821 hands the container a custom JWKS address and issues repo", () => {
+    const vars = containerEnv({
+      SUPABASE_JWKS_URL: "https://example.supabase.co/auth/v1/.well-known/jwks.json",
+      GITHUB_ISSUES_REPO: "Example/Reports",
+    });
+    expect(vars.SUPABASE_JWKS_URL).toBe("https://example.supabase.co/auth/v1/.well-known/jwks.json");
+    expect(vars.GITHUB_ISSUES_REPO).toBe("Example/Reports");
+  });
+
   it("leaves out an optional secret that is unset or empty, and anything that is not a server setting", () => {
     const settings = { CREATE_ISSUES_TOKEN: "", SERVER: "a binding" } as Parameters<typeof containerEnv>[0];
     expect(Object.keys(containerEnv(settings)).sort()).toEqual(["NODE_ENV", "PORT"]);

@@ -54,6 +54,8 @@
     "PUBLIC_ORIGINS": "https://jackioh.com",
     // JackiOh-Production; staging's below is JackiOh-Staging (docs/deploy-cloudflare.md section 8).
     "SUPABASE_URL": "https://fuzpvmjdejvbjcarypyi.supabase.co",
+    "SUPABASE_JWKS_URL": "https://fuzpvmjdejvbjcarypyi.supabase.co/auth/v1/.well-known/jwks.json",
+    "GITHUB_ISSUES_REPO": "Jlore-Studios/JackiOh",
     "TRUSTED_PROXY_HOPS": "1",
     "LADDER_BOTS": "on",
     // R3074000: the dev dashboard is strict here: every /api/admin route needs the two-step code,
@@ -90,6 +92,8 @@
       "vars": {
         "PUBLIC_ORIGINS": "https://staging.jackioh.com",
         "SUPABASE_URL": "https://exmjdaswedxhnzmpzqrq.supabase.co",
+        "SUPABASE_JWKS_URL": "https://exmjdaswedxhnzmpzqrq.supabase.co/auth/v1/.well-known/jwks.json",
+        "GITHUB_ISSUES_REPO": "Jlore-Studios/JackiOh",
         "TRUSTED_PROXY_HOPS": "1",
         "LADDER_BOTS": "on",
         // R3074000: staging may skip the dashboard's two-step code, and a hand-set rating stays on

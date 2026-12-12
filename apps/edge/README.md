@@ -189,6 +189,10 @@ secret since the repository is public. The Worker reads `CREATE_ISSUES_TOKEN`, `
 `ALERT_EMAILS` itself too, for its own alert when the server cannot be reached (#3618, above). `SUPABASE_JWT_SECRET` is optional, and preferred: the project's HS256 JWT secret, the sign-in key that holds if every elliptic curve is broken (#5724, `crates/server/README.md`). `ENGINE_SECRET_KEY` is required: the key every game's seed and checkpoint is sealed under (#5717; `docs/deploy-cloudflare.md` section 4 says how to make, keep and rotate it, with `ENGINE_SECRET_KEYS_OLD`). `PLAYER_RESEND_API_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_PUBLIC_KEY`
 are optional too: the daily games' "your move" email and Web Push (#3727, `docs/deploy-cloudflare.md` section 3
 says how to make the VAPID pair); with one unset its channel is off.
+`SUPABASE_JWKS_URL` and `GITHUB_ISSUES_REPO` are optional `vars` too (#6821): the address sign-in
+tokens are checked against, defaulting to `${SUPABASE_URL}/auth/v1/.well-known/jwks.json`, and the
+`owner/name` automatic bug reports are filed in, default `Jlore-Studios/JackiOh`
+(`crates/server/README.md`, Environment, says what each is).
 `DATABASE_URL` is Supabase's pooler URI (Connect -> Session pooler), which works over IPv4; the
 direct database host is IPv6 only. A container reads its settings when it starts, so after changing
 one, deploy again: the first request after the deploy restarts a running server whose settings
