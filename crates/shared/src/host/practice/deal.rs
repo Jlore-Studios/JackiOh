@@ -4,9 +4,11 @@
 
 use jackioh_ai::{AiDeckOptions, build_ai_deck, fixture_gated_sets};
 use jackioh_engine::{
-    AI_DIFFICULTY, AI_TUTORIAL, CreateGameOptions, DECK_SIZE, DeckMark, Handicap, LastBoardEntry, LeanPick,
-    PerPlayerOpt, PlayerId, Rng, SetName, SetupKind, TUTORIAL_HUMAN,
+    AI_DIFFICULTY, AI_TUTORIAL, CreateGameOptions, DECK_SIZE, DeckMark, Format, FormatPick, Handicap,
+    LastBoardEntry, LeanPick, PerPlayerOpt, PlayerId, Rng, SetName, SetupKind, TUTORIAL_HUMAN,
 };
+
+use crate::formats::resolve_format;
 
 use super::types::{PracticeConfig, PracticeDeckChoice};
 
@@ -34,30 +36,54 @@ fn lean_of(lean_set: Option<LeanPick>, lean_newest: Option<bool>) -> Option<Lean
     lean_set.or((lean_newest == Some(true)).then_some(LeanPick::Newest))
 }
 
+/// R6372000: the format a free game's Random deck is dealt in, the pick resolved with itself (R6368000);
+/// none for All sets and for any other deck.
+fn format_of(config: &PracticeConfig) -> Option<Format> {
+    if config.is_mode_fight()
+        || config.is_lesson()
+        || !matches!(config.deck, PracticeDeckChoice::Random { .. })
+    {
+        return None;
+    }
+    match resolve_format(config.format, config.format, &config.seed) {
+        Some(FormatPick::Format(format)) => Some(format),
+        Some(FormatPick::All | FormatPick::Random) | None => None,
+    }
+}
+
 /// `create_game` checks a preset or saved deck like any other (§2.6). R1373, R924000: a random deck leans
 /// as asked, "newest" (R1371) resolved here; the AI's never leans. A player's random deck is dealt from
-/// every set: neither the AI's shadow ban nor its soft gate (R1390) applies.
-fn human_deck(seed: &str, choice: &PracticeDeckChoice) -> Result<Vec<String>, String> {
+/// every set: neither the AI's shadow ban nor its soft gate (R1390) applies. R6372000: in `format`, "newest"
+/// is the format's newest set and a lean outside it is none (R6368000).
+fn human_deck(
+    seed: &str,
+    choice: &PracticeDeckChoice,
+    format: Option<Format>,
+) -> Result<Vec<String>, String> {
     match choice {
         PracticeDeckChoice::Random {
             lean_set,
             lean_newest,
-        } => Ok(build_ai_deck(
-            &mut Rng::new(&format!("{seed}:human-deck"), 0),
-            DECK_SIZE,
-            &AiDeckOptions {
-                banned: Some(Vec::new()),
-                include: None,
-                theme: None,
-                mana_cap: None,
-                boost: None,
-                lean_set: lean_of(*lean_set, *lean_newest).map(LeanPick::resolve),
-                gated_sets: Some(Vec::new()),
-                strength: None,
-                win_rates: None,
-                format: None,
-            },
-        )),
+        } => {
+            // R6370000: a lean outside the format deals none.
+            let lean = lean_of(*lean_set, *lean_newest).and_then(|pick| pick.resolve_in(format));
+            Ok(build_ai_deck(
+                &mut Rng::new(&format!("{seed}:human-deck"), 0),
+                DECK_SIZE,
+                &AiDeckOptions {
+                    banned: Some(Vec::new()),
+                    include: None,
+                    theme: None,
+                    mana_cap: None,
+                    boost: None,
+                    lean_set: lean,
+                    gated_sets: Some(Vec::new()),
+                    strength: None,
+                    win_rates: None,
+                    format,
+                },
+            ))
+        }
         PracticeDeckChoice::Preset {
             cards: Some(cards), ..
         }
@@ -78,7 +104,7 @@ struct Deal {
 /// human, whose deck is smaller than `DECK_SIZE` (R1705005); or a free game's (§9.9), none on the human.
 /// R2706000: a run fight plays its setup's decks and handicaps whatever `deck` and `difficulty` say, as
 /// R4582000's Assault fight does.
-fn deal_decks(config: &PracticeConfig) -> Result<Deal, String> {
+fn deal_decks(config: &PracticeConfig, format: Option<Format>) -> Result<Deal, String> {
     if let Some(run) = &config.run {
         return Ok(Deal {
             human_deck: run.human_deck.clone(),
@@ -116,7 +142,7 @@ fn deal_decks(config: &PracticeConfig) -> Result<Deal, String> {
     }
     let handicap = AI_DIFFICULTY[config.difficulty];
     Ok(Deal {
-        human_deck: human_deck(&config.seed, &config.deck)?,
+        human_deck: human_deck(&config.seed, &config.deck, format)?,
         ai_deck: build_ai_deck(
             &mut Rng::new(&format!("{}:ai-deck", config.seed), 0),
             handicap.deck_size,
@@ -125,6 +151,8 @@ fn deal_decks(config: &PracticeConfig) -> Result<Deal, String> {
                 banned: config.ai_banned.clone(),
                 // R5678004: the frozen pool's sets only.
                 gated_sets: config.ai_banned.as_ref().map(|_| fixture_gated_sets()),
+                // R6372000: dealt in the format, keeping its own ban and gate (R1390).
+                format,
                 ..AiDeckOptions::default()
             },
         ),
@@ -165,12 +193,13 @@ pub fn deal(asked: &PracticeConfig) -> Result<Opening, String> {
         config.seed = assault.seed.clone();
     }
     let human = config.human_seat;
+    let format = format_of(&config);
     let Deal {
         human_deck,
         ai_deck,
         handicap,
         human_handicap,
-    } = deal_decks(&config)?;
+    } = deal_decks(&config, format)?;
     let mut handicaps = only_at(human.opponent(), handicap);
     if let Some(own) = human_handicap {
         match human {
@@ -217,6 +246,8 @@ pub fn deal(asked: &PracticeConfig) -> Result<Opening, String> {
         deck_sets,
         // R923000: the one game whose dev tools the engine takes.
         sandbox: config.is_sandbox().then_some(true),
+        // R6372000: the game's random pools are held to the format (R6369000).
+        format,
         ..CreateGameOptions::default()
     };
     // `create_game` panics on an illegal deck, and a WebAssembly panic is a trap the page cannot catch, so

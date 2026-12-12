@@ -71,6 +71,24 @@ describe("R668 the practice game to resume, on the device", () => {
     }
   });
 
+  it("R6372000 the format is kept with the setup, and a setup kept before it reads as All sets", () => {
+    const picked: PracticeStartConfig = { ...CONFIG, deck: { kind: "random", leanSet: "Classic+" }, format: "classic" };
+    writePracticeResume(picked);
+    expect(readPracticeResumeState()?.config ?? null).toEqual(picked);
+    writePracticeResume({ ...picked, format: "random" });
+    expect(readPracticeResumeState()?.config.format).toBe("random");
+
+    // Kept before formats: no field, which is All sets, and a game with none writes none.
+    writePracticeResume(CONFIG);
+    expect(JSON.parse(window.localStorage.getItem(PRACTICE_RESUME_STORAGE_KEY) ?? "null")).not.toHaveProperty("format");
+    expect(readPracticeResumeState()?.config.format).toBeUndefined();
+
+    for (const format of ["epic", 3, null, true]) {
+      window.localStorage.setItem(PRACTICE_RESUME_STORAGE_KEY, JSON.stringify({ ...picked, format }));
+      expect(readPracticeResumeState()?.config ?? null, JSON.stringify(format)).toBeNull();
+    }
+  });
+
   it("R923000 a sandbox game is kept as one, and a sandbox flag that is not true is malformed", () => {
     writePracticeResume({ ...CONFIG, sandbox: true });
     expect(readPracticeResumeState()?.config ?? null).toEqual({ ...CONFIG, sandbox: true });

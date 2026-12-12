@@ -2,17 +2,17 @@
 // (R2560000). The page decides nothing (rule 7).
 
 import type { Difficulty } from "@jackioh/engine/config";
-import type { LeanPick, PlayerId } from "@jackioh/shared";
+import type { FormatPick, LeanPick, PlayerId } from "@jackioh/shared";
 
 import type { QuestPaid, TrackGain } from "../economy/xp.ts";
 import type { LastBoardCard, PracticeClaim } from "../practice/protocol.ts";
 import { apiRequest, type SendOptions } from "./api.ts";
 
-/** A random deck travels as its lean; the server deals it again. */
+/** A random deck travels as its lean and Format pick (R6372000); the server deals it again. */
 export type PracticeSeedRequest = {
   difficulty: Difficulty;
   humanSeat: PlayerId;
-  deck: { kind: "cards"; cards: string[] } | { kind: "random"; lean: LeanPick | null };
+  deck: { kind: "cards"; cards: string[] } | { kind: "random"; lean: LeanPick | null; /** R6372000: absent is All sets. */ format?: FormatPick };
   /** `CATALOG_VERSION`. */
   catalog: string;
 };

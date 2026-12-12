@@ -1,14 +1,15 @@
 //! The practice session's machine (#3099; SPEC §9.9, §9.10, B22, B25, B34, B35, B38, B39, R187, R188, R433,
 //! R508, R668, R677, R679, R768, R923000, R1303000, R1373, R1705005, R2102000, R2560000, R2706000, R3100000,
-//! R3477000, R4582000, R5125000) on the real catalog, a `Session` standing in for a host.
+//! R3477000, R4582000, R5125000, R6372000) on the real catalog, a `Session` standing in for a host.
 
 use jackioh_ai::{AI_BUDGET, AiDeckOptions, build_ai_deck, random_action};
 use jackioh_engine::PlayerId::{self, P1, P2};
 use jackioh_engine::{
-    Action, ActionBody, DECK_SIZE, Difficulty, GameOverReason, GameState, LastBoardEntry, LeanPick,
-    PendingView, Rng, SandboxOp, SetName, SpawnZone, TUTORIAL_HUMAN, Winner,
+    Action, ActionBody, DECK_SIZE, Difficulty, Format, FormatPick, GameOverReason, GameState, LastBoardEntry,
+    LeanPick, PendingView, Rng, SandboxOp, SetName, SpawnZone, TUTORIAL_HUMAN, Winner,
 };
 use jackioh_shared::config::{PRACTICE_AI_CLOCK_MS, PRACTICE_LETHAL_HINT_CLOCK_MS, PRACTICE_REPLAYS_KEPT};
+use jackioh_shared::formats::resolve_format;
 use jackioh_shared::host::practice::replays::{ReplayPageResult, ReplayVerdict, list_replays, page_replay};
 use jackioh_shared::host::practice::{
     ClaimRefusal, KeptAs, KeptAssault, LessonDeal, PracticeConfig, PracticeDeckChoice, PracticeEvent,
@@ -457,6 +458,193 @@ fn r1373_r924000_the_humans_random_deck_leans_as_asked_and_the_ais_never() {
     let cards = deck_of("practice-r1373-preset", DECK_SIZE);
     preset.deck = PracticeDeckChoice::Preset { id: "mine".to_string(), cards: Some(cards.clone()) };
     assert_eq!(Session::start(&preset).expect("starts").host.fold_args().decks.1, cards);
+}
+
+// R6372000: practice in a format
+
+fn in_format(deck: &[String], format: Format) -> bool {
+    let catalog = jackioh_engine::registered_catalog();
+    deck.iter().all(|id| catalog.get(id.as_str()).is_some_and(|def| format.holds(def.set)))
+}
+
+fn formatted(seed: &str, difficulty: Difficulty, pick: FormatPick) -> PracticeConfig {
+    let mut asked = config(seed, P2);
+    asked.difficulty = difficulty;
+    asked.format = pick;
+    asked
+}
+
+#[test]
+fn r6372000_each_format_deals_both_decks_from_its_sets() {
+    let seed = "practice-r6372000-each";
+    for difficulty in [Difficulty::Easy, Difficulty::Medium, Difficulty::Hard] {
+        for format in Format::ALL.iter().copied() {
+            let args = Session::start(&formatted(seed, difficulty, FormatPick::Format(format)))
+                .unwrap_or_else(|error| panic!("{format} {difficulty:?}: {error}"))
+                .host
+                .fold_args();
+            assert_eq!(args.format, Some(format));
+            assert!(in_format(&args.decks.0, format), "the AI's deck is dealt in {format}");
+            assert!(in_format(&args.decks.1, format), "the human's deck is dealt in {format}");
+            assert_eq!(args.decks.0.len() as i32, jackioh_engine::AI_DIFFICULTY[difficulty].deck_size);
+            assert_eq!(args.decks.1.len() as i32, DECK_SIZE);
+        }
+        let plain =
+            Session::start(&formatted(seed, difficulty, FormatPick::All)).expect("starts").host.fold_args();
+        assert_eq!(plain.format, None);
+    }
+    let bare = Session::start(&config(seed, P2)).expect("starts").host.fold_args();
+    let all =
+        Session::start(&formatted(seed, Difficulty::Easy, FormatPick::All)).expect("starts").host.fold_args();
+    assert_eq!((all.decks, all.format), (bare.decks, None));
+    let mut preset = formatted(seed, Difficulty::Easy, FormatPick::Format(Format::Core));
+    let cards = deck_of("practice-r6372000-preset", DECK_SIZE);
+    preset.deck = PracticeDeckChoice::Preset { id: "mine".to_string(), cards: Some(cards.clone()) };
+    let args = Session::start(&preset).expect("starts").host.fold_args();
+    assert_eq!((args.decks.1, args.format), (cards, None));
+    let mut lesson = lesson_config("practice-r6372000-lesson");
+    lesson.format = FormatPick::Format(Format::Core);
+    assert_eq!(Session::start(&lesson).expect("starts").host.fold_args().format, None);
+}
+
+#[test]
+fn r6372000_the_ai_keeps_its_shadow_ban_inside_the_format() {
+    let seed = "practice-r6372000-ban";
+    let banned: Vec<String> = jackioh_ai::SHADOW_BAN_IDS.iter().map(|id| id.to_string()).collect();
+    for format in Format::ALL.iter().copied() {
+        let args = Session::start(&formatted(seed, Difficulty::Hard, FormatPick::Format(format)))
+            .expect("starts")
+            .host
+            .fold_args();
+        assert!(
+            args.decks.0.iter().all(|id| !banned.contains(id)),
+            "{format}: the AI's deck is minus its ban"
+        );
+    }
+}
+
+#[test]
+fn r6372000_random_format_draws_from_the_seed() {
+    for n in 0..8 {
+        let seed = format!("practice-r6372000-random-{n}");
+        let asked = formatted(&seed, Difficulty::Easy, FormatPick::Random);
+        let one = Session::start(&asked).expect("starts").host.fold_args();
+        let two = Session::start(&asked).expect("starts").host.fold_args();
+        assert_eq!((&one.decks, one.format), (&two.decks, two.format), "the same seed plays the same game");
+        let drawn = resolve_format(FormatPick::Random, FormatPick::Random, &seed);
+        let Some(FormatPick::Format(format)) = drawn else { panic!("{drawn:?}") };
+        assert_eq!(one.format, Some(format));
+        assert!(in_format(&one.decks.0, format) && in_format(&one.decks.1, format));
+        let named = formatted(&seed, Difficulty::Easy, FormatPick::Format(format));
+        assert_eq!(Session::start(&named).expect("starts").host.fold_args().decks, one.decks);
+    }
+    let drawn: std::collections::BTreeSet<_> = (0..40)
+        .filter_map(|n| {
+            resolve_format(FormatPick::Random, FormatPick::Random, &format!("practice-r6372000-random-{n}"))
+        })
+        .map(|pick| format!("{pick:?}"))
+        .collect();
+    assert!(drawn.len() > 1, "a Random format is not always the same one");
+}
+
+#[test]
+fn r6372000_a_lean_outside_the_format_deals_none_and_newest_is_the_formats_newest() {
+    let seed = "practice-r6372000-lean";
+    let mut asked = formatted(seed, Difficulty::Easy, FormatPick::Format(Format::Core));
+    let unleaned = Session::start(&asked).expect("starts").host.fold_args();
+    asked.deck =
+        PracticeDeckChoice::Random { lean_set: Some(LeanPick::Set(SetName::Classic)), lean_newest: None };
+    let outside = Session::start(&asked)
+        .expect("a lean outside the format is no refusal, and no panic")
+        .host
+        .fold_args();
+    assert_eq!(outside.decks, unleaned.decks, "it deals the deck no lean deals");
+    asked.deck =
+        PracticeDeckChoice::Random { lean_set: Some(LeanPick::Set(SetName::Core)), lean_newest: None };
+    assert!(Session::start(&asked).is_ok());
+    // "Newest" is the newest set the format holds: Classic+ in Classic, never the newest set that ships.
+    asked.format = FormatPick::Format(Format::Classic);
+    asked.deck = PracticeDeckChoice::Random { lean_set: Some(LeanPick::Newest), lean_newest: None };
+    let args = Session::start(&asked).expect("starts").host.fold_args();
+    assert!(in_format(&args.decks.1, Format::Classic));
+    assert!(newest_cards(&args.decks.1, SetName::ClassicPlus) >= DECK_SIZE as usize / 2);
+    asked.deck = PracticeDeckChoice::Random { lean_set: None, lean_newest: Some(true) };
+    assert_eq!(Session::start(&asked).expect("starts").host.fold_args().decks, args.decks);
+}
+
+#[test]
+fn r6372000_resume_and_replay_keep_the_format() {
+    let seed = "practice-r6372000-keep";
+    let asked = formatted(seed, Difficulty::Easy, FormatPick::Format(Format::Meditative));
+    let mut session = Session::start(&asked).expect("starts");
+    session.answer_mulligans();
+    let save = session.save.clone().flatten().expect("a save");
+    assert_eq!(save.config.format, asked.format);
+    let (host, outputs) =
+        PracticeHost::resume(&asked, Some(&save), &session.catalog, Some(Vec::new()), EPOCH)
+            .expect("the save resumes");
+    let resumed = Session::of(host, session.catalog.clone(), outputs);
+    assert_eq!(resumed.host.fold_args().format, Some(Format::Meditative));
+    assert_eq!(resumed.host.fold_args().decks, session.host.fold_args().decks);
+    for other in [FormatPick::All, FormatPick::Random, FormatPick::Format(Format::Core)] {
+        let mut changed = asked.clone();
+        changed.format = other;
+        assert!(
+            PracticeHost::resume(&changed, Some(&save), &session.catalog, None, EPOCH).is_err(),
+            "{other:?}"
+        );
+    }
+    // A kept game replays in its format, and to its hash.
+    let replay = kept_game(&mut session);
+    let setup = replay.setup.as_ref().expect("a setup");
+    assert_eq!(setup.format, Some(Format::Meditative));
+    let build = session.catalog.clone();
+    let page = page_replay(&replay, None, 0, 4, &build);
+    assert!(matches!(page.page, ReplayPageResult::Page { .. }), "{:?}", page.page);
+    let mut random =
+        Session::start(&formatted("practice-r6372000-keep-random", Difficulty::Easy, FormatPick::Random))
+            .expect("starts");
+    let drawn = random.host.fold_args().format.expect("a format was drawn");
+    let kept = kept_game(&mut random);
+    assert_eq!(kept.setup.as_ref().and_then(|setup| setup.format), Some(drawn));
+    assert!(matches!(page_replay(&kept, None, 0, 4, &build).page, ReplayPageResult::Page { .. }));
+    // A save and a kept game from before formats carry no field, read All sets and deal what they dealt.
+    let mut old = serde_json::to_value(&save).expect("a save is JSON");
+    assert!(old["config"].get("format").is_some());
+    let mut plain = Session::start(&config("practice-r6372000-old", P2)).expect("starts");
+    plain.answer_mulligans();
+    let plain_save = plain.save.clone().flatten().expect("a save");
+    old = serde_json::to_value(&plain_save).expect("JSON");
+    assert!(old["config"].get("format").is_none(), "All sets is left off the file");
+    let read: PracticeSave = serde_json::from_value(old).expect("a save without the field reads");
+    assert_eq!(read.config.format, FormatPick::All);
+    let (host, _) =
+        PracticeHost::resume(&read.config, Some(&read), &plain.catalog, None, EPOCH).expect("resumes");
+    assert_eq!(host.fold_args().format, None);
+    assert_eq!(host.fold_args().decks, plain.host.fold_args().decks);
+    let old_kept = kept_game(&mut plain);
+    let mut json = serde_json::to_value(&old_kept).expect("JSON");
+    assert!(json["setup"].get("format").is_none());
+    json["setup"].as_object_mut().expect("a setup").remove("format");
+    let read: PracticeReplay = serde_json::from_value(json).expect("a kept game without the field reads");
+    assert!(matches!(page_replay(&read, None, 0, 4, &build).page, ReplayPageResult::Page { .. }));
+    let mut bare = replay.clone();
+    bare.setup = None;
+    assert!(matches!(page_replay(&bare, None, 0, 4, &build).page, ReplayPageResult::Page { .. }));
+}
+
+#[test]
+fn r6372000_a_claim_on_a_format_game_folds_from_the_same_config() {
+    let mut session =
+        Session::start(&formatted("practice-r6372000-claim", Difficulty::Easy, FormatPick::Random))
+            .expect("starts");
+    session.concede();
+    let asked = session.host.config().clone();
+    let checked = check_claim(&asked, &session.catalog, PracticeResult::Loss, session.log()).expect("folds");
+    assert_eq!(checked.record.result, PracticeResult::Loss);
+    let mut without = asked.clone();
+    without.format = FormatPick::All;
+    assert!(check_claim(&without, &session.catalog, PracticeResult::Loss, session.log()).is_err());
 }
 
 // R508: the human's last board

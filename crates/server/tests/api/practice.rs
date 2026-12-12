@@ -19,7 +19,9 @@ use serde_json::{Value, json};
 use jackioh_ai::AI_BUDGET;
 use jackioh_engine::config::DECK_SIZE;
 use jackioh_engine::wire::newest_shipped_set;
-use jackioh_engine::{Action, ActionBody, Difficulty, GameState, LastBoardEntry, PlayerId, SandboxOp};
+use jackioh_engine::{
+    Action, ActionBody, Difficulty, Format, FormatPick, GameState, LastBoardEntry, PlayerId, SandboxOp,
+};
 use jackioh_server::actor::engine::{self, Pinned};
 use jackioh_server::api::practice::{Swept, sweep_unsettled};
 use jackioh_server::api::retention::run_purge;
@@ -84,7 +86,7 @@ fn setup(difficulty: Difficulty, last_board: Vec<LastBoardEntry>) -> PracticeSet
     PracticeSetup {
         difficulty,
         human_seat: PlayerId::P2,
-        deck: PracticeDeck::Random { lean: None },
+        deck: PracticeDeck::Random { lean: None, format: FormatPick::All },
         last_board,
         catalog_version: catalog_version().to_string(),
     }
@@ -504,6 +506,30 @@ async fn r4317000_the_issue_refuses_what_its_claim_would_refuse_and_nothing_else
         assert_eq!(practice::deal_refusal(pinned(), "practice-good-deck", &good), None);
     }
     assert_unpaid(&app).await;
+}
+
+/// R6372000: a Random deck's Format pick rides on the seed's setup, so its claim deals the game the page played.
+#[test]
+fn r6372000_the_seed_setup_carries_the_format_pick_and_one_issued_before_reads_all_sets() {
+    let format = FormatPick::Format(Format::Classic);
+    let asked = PracticeSetup {
+        deck: PracticeDeck::Random { lean: None, format },
+        ..setup(Difficulty::Easy, Vec::new())
+    };
+    let config = practice::config_of("r6372000-seed", &asked);
+    assert_eq!(config.format, format);
+    assert_eq!(practice::deal_refusal(pinned(), "r6372000-seed", &asked), None);
+    let wire = serde_json::to_value(&asked.deck).expect("a deck is JSON");
+    assert_eq!(wire, json!({ "kind": "random", "lean": null, "format": "classic" }));
+    // All sets is left off, and a setup stored before formats carries no field and reads as it.
+    let plain = serde_json::to_value(&setup(Difficulty::Easy, Vec::new()).deck).expect("a deck is JSON");
+    assert_eq!(plain, json!({ "kind": "random", "lean": null }));
+    let old: PracticeDeck = serde_json::from_value(plain).expect("an older setup reads");
+    assert_eq!(old, PracticeDeck::Random { lean: None, format: FormatPick::All });
+    assert_eq!(
+        practice::config_of("r6372000-seed", &setup(Difficulty::Easy, Vec::new())).format,
+        FormatPick::All
+    );
 }
 
 /// A store carrying R111's activation grant over the real catalog, as `app::build` builds it.
