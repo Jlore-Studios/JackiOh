@@ -28701,6 +28701,8 @@
       }
     },
     "6736": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T08:12:57Z",
@@ -28714,8 +28716,11 @@
         "trail": "d.rs; grep -n \\\"Information\\\" spec/09-architecture/9.9-practice-ai.md | cut -c1-200\u2026\n- Bash: {\"command\": \"ls spec/rulings | grep -E \\\"R672[0-9]\\\"; sed -n 18p spec/09-architecture/9.9-practice-ai.md; sed -n 1,25p spec/pending/6371.md | cut -c1-400; sed -n 1,25p spec/rulings/R6369000.md | cut \u2026\n- bash: {\"command\": \"echo\"}\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/src/determinize.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" // R4595000: a side whose deck is dealt from named sets holds only their non-token cards, in han\u2026\n- Bash: {\"command\": \"git diff | head -60; sed -n 1,12p crates/ai/tests/ai/lethal_hint.rs >/dev/null; grep -n \\\"^use\\\\|SetName\\\" crates/ai/tests/ai/lethal_hint.rs | head; grep -n \\\"rustfmt\\\\|max_width\\\" rustf\u2026\n- said: Fix the header comment wrapping, then write the tests.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/src/determinize.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"//! sets its side's deck is dealt from when the game names them, or its format's sets (R4595000, \u2026\n- Bash: {\"command\": \"grep -n \\\"pub use.*Format\\\\b\\\\|Format,\\\" crates/engine/src/lib.rs crates/engine/src/wire/mod.rs crates/engine/src/testkit/mod.rs | head; python3 - <<'EOF'\\nimport json\\nd=json.load(open(\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport json\\nd=json.load(open('crates/cards/catalog.json'))\\nfor c in d.values():\\n if c.get('type') in('Trap','Field Trap') and 'editative' in c['set']+'' or (c.get('\u2026\n- Bash: {\"command\": \"grep -rn \\\"Format\\\\b\\\" crates/engine/src/lib.rs crates/engine/src/testkit/mod.rs crates/engine/src/wire/mod.rs | head -5; grep -n \\\"Format\\\" crates/ai/tests/ai/*.rs | head -3; sed -n 66,\u2026\n- Bash: {\"command\": \"cat > crates/ai/tests/ai/determinize_format.rs <<'EOF'\\n//! R6721000: a game set up in a format deals both decks from the format's sets, which the game states\\n//! openly, so determiniza\u2026\n- Bash: {\"command\": \"grep -n \\\"pub const AI\\\\|pub const HUMAN\\\" crates/ai/tests/ai/support.rs; pgrep -fa \\\"jackioh\\\" | head -3\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/tests/ai/determinize_format.rs'\\ns=open(p).read()\\ns=s.replace('\\\"p1\\\": {\\\\n \\\"hand\\\"','\\\"p2\\\": {\\\\n \\\"hand\\\"').replace('\\\"p2\\\": { \\\"field\\\": [\\\"core-008\\\u2026\n- said: Now the ruling, pending note, and spec bullet.\n- Bash: {\"command\": \"cat spec/pending/6371.md | cut -c1-1800; echo ----; sed -n 1,12p spec/rulings/R6371000.md | cut -c1-500; grep -n \\\"9.9\\\\|Rulings\\\\|R4595000\\\" spec/rulings/R6370000.md | head -3\"}\n- Bash: {\"command\": \"cat > spec/rulings/R6721000.md <<'EOF'\\n---\\nid: R6721000\\ntitle: \\\"Determinization resamples a format game's hidden cards from the format's sets, as it does a named deck's (issue #6721)\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\nPlan: det_ground names format sets for sides without deck_sets (R6721000). DONE: determinize.rs edit, tests crates/ai/tests/ai/determinize_format.r\u2026\n- Bash: {\"command\": \"sleep 90; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6721/*/tasks/bpj4vmxnz.output | tail -30\"}\n- tool error: <tool_use_error>Blocked: sleep 90 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6721/*/tasks/bpj4vmxnz.output tail -30. To wait for a condition, use Monitor with an until-loop (\u2026\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6721/85a016c2-e8f4-476f-a834-723fe823d46f/tasks/bpj4vmxnz.output ]; do sleep 5; done; tail -30 /tmp/claude-1001/-home-runner\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='crates/ai/tests/ai/determinize_format.rs'\\ns=open(p).read()\\ni=s.index(\\\" let trap = def_of(Some(&meditative), &hidden[5]);\\\")\\nj=s.index(\\\"\\\\n }\\\\n}\\\",i\u2026\n- Bash: {\"command\": \"cd . && (cargo test -p jackioh-ai 2>&1 | grep -E \\\"^test result|FAILED|failed|panicked\\\" | head -20; cargo fmt --check && echo FMT_OK; cargo clippy -p jackioh-ai --all-targets -- -D warn\u2026\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6721/85a016c2-e8f4-476f-a834-723fe823d46f/tasks/bq5se1bwg.output ] || ! pgrep -f \\\"cargo (test|clippy|jackioh)\\\" >/dev/null;\u2026\n- Bash: {\"command\": \"cat /tmp/final.out\"}\n- Bash: {\"command\": \"(cargo test -p jackioh-ai 2>&1 | grep -E \\\"^test result|FAILED|failed|panicked|error\\\" | head -20; cargo fmt --check && echo FMT_OK; cargo clippy -p jackioh-ai --all-targets -- -D warnin\u2026\n- Bash: {\"command\": \"until ! pgrep -f \\\"cargo (test|clippy|jackioh|fmt)\\\" >/dev/null; do sleep 10; done; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6721/85a016c2-e8f4-476f-a834-723fe823d46f/tasks\u2026\n- Bash: {\"command\": \"cat /tmp/final.out | tail -5; pgrep -fa \\\"cargo\\\" | cut -c1-80\"}\n- Bash: {\"command\": \"until ! pgrep -f \\\"cargo jackioh\\\" >/dev/null; do sleep 10; done; tail -5 /tmp/final.out; tail -8 /tmp/claude-1001/-home-runner-work--temp-work-item-6721/85a016c2-e8f4-476f-a834-723fe823\u2026\n- Bash: {\"command\": \"tail -8 /tmp/claude-1001/-home-runner-work--temp-work-item-6721/85a016c2-e8f4-476f-a834-723fe823d46f/tasks/bcf7wy4vp.output; git status --short\"}\n- said: Reorder to Decision, Why, Covers/Leaves alone; fold Rejected into Why.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/rulings/R6721000.md'\\ns=open(p).read()\\nhead,body=s.split(\\\"---\\\\n\\\",2)[1:],None\\nimport re\\nparts=s.split(\\\"\\\\n\\\\n\\\")\\n# rebuild\\nfm=s[:s.index(\\\"**Why.**\\\")]\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI guesses an opponent's hidden cards from the game's format, so a ladder bot in a Core game reads a face-down card as one of Core's traps\"} --> In a game set up in a format, the AI now guesses a seat's hidden cards from the format's sets instead of\u2026\n- said: That notification is only a stopped wait loop. The loop was a `pgrep` poll I had started, and it hit its time limit. It was not one of the checks, and no step of the work depends on it. All the checks finished before that loop ran out, and the report above stands: - `cargo test -p jackioh-ai` passe\u2026"
       },
       "issue": 6721,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T09:16:12Z",
         "from_run": "48951035657",
         "gates": [
           {
@@ -28830,7 +28835,11 @@
         "source": "build",
         "until": "2026-12-12T09:44:40Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-12T09:14:40Z",
+      "run_id": "pending:f0b528e4-1797066923",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16609067409,
@@ -28848,6 +28857,9 @@
         "provider": "claude-7",
         "run": "48951035657"
       },
+      "started_at": "2026-12-12T09:16:12Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -28861,9 +28873,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T09:09:46Z",
+    "at": "2026-12-12T09:16:12Z",
     "url": "",
-    "what": "review #6733 on muse-3"
+    "what": "review #6736 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-12T08:52:34Z",
