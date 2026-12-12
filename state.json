@@ -30775,13 +30775,6 @@
     "6870": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49039139968",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-12T23:21:02Z",
-        "until": "2026-12-12T23:51:02Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T23:20:50Z",
         "difficulty": "medium",
@@ -30790,6 +30783,17 @@
         "why": "None of the five hard lines holds: the change is one handler line and tests in a single web file, with no engine, AI, cross-crate or migration work and well under 40 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6719
+        ],
+        "building": [],
+        "ends": "2026-12-13T01:24:18Z",
+        "paths": [
+          "apps/web/src/lobby/LobbyPanel.tsx"
+        ],
+        "since": "2026-12-12T23:24:18Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T23:18:07Z",
