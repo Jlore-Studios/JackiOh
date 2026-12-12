@@ -55852,6 +55852,10 @@
       "6765": {
         "at": "2026-12-12T12:18:44Z",
         "why": "Confirmed match.tsx:360-362 and DuosRoute.tsx:319-321 lose Your turn to the shell rewrite (head.ts:91-93, main.tsx:642-646); DailyBoard.tsx:184-193 already fixed this via registerTitleOverride."
+      },
+      "6766": {
+        "at": "2026-12-12T12:18:48Z",
+        "why": "Confirmed DayScreen.tsx:70,176-185 fills raw ISO dates while formatDay (i18n.ts:359-365) localizes them as patch and legal pages already do, English unchanged."
       }
     },
     "auto_approved": [
