@@ -34303,14 +34303,6 @@
       "asks": [],
       "failures": 0,
       "forced": false,
-      "hold": {
-        "ends": "2026-12-12T23:06:20Z",
-        "lifted": "2026-12-12T21:30:24Z",
-        "owner": "claude-4",
-        "since": "2026-12-12T21:06:20Z",
-        "until": "2026-12-12T21:30:00Z",
-        "why": "5-hour usage is 72%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)"
-      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
@@ -34322,9 +34314,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-12T20:53:08Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49025513356",
+      "run_id": "pending:1d1ebae5-1797110990",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T20:58:58Z",
+      "started_at": "2026-12-12T21:30:46Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -34581,9 +34573,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T21:29:35Z",
+    "at": "2026-12-12T21:30:46Z",
     "url": "",
-    "what": "review #6669 on claude-3"
+    "what": "plan #6854 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-12T20:56:37Z",
