@@ -1631,9 +1631,7 @@ fn config_constants(config: &str) -> Vec<String> {
     names
 }
 
-/// #6603: the names `code` (a config's comment-stripped, pre-test text) borrows through `pub use`:
-/// a single path under its last segment, each brace-list member, an `as` alias under its alias.
-/// Case-sensitive and exact, as the `pub const` names are.
+/// #6603: names `code` borrows through `pub use` (last segment; `as` alias counts).
 fn config_reexports(code: &str) -> Vec<String> {
     let is_ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
     let mut names = Vec::new();
@@ -1667,15 +1665,11 @@ fn config_reexports(code: &str) -> Vec<String> {
                 names.push(name);
             }
         }
-        // A single path has no comma, so the loop above reads its last segment (or alias) once.
     }
     names
 }
 
-/// #6603: `line` with its double-quoted strings' contents blanked (escapes honoured) and char
-/// literals (`'a'`, `'"'`) kept whole, so generated text such as `bot_calibrate.rs`'s
-/// `format!("pub const ...")` templates never reads as a declaration. A `const` inside a string
-/// is never one.
+/// #6603: `line` with `"..."` contents blanked (char literals kept), so generated text is no declaration.
 fn without_inline_strings(line: &str) -> String {
     let chars: Vec<char> = line.chars().collect();
     let mut out = String::with_capacity(line.len());
@@ -1847,9 +1841,8 @@ mod tests {
 /// #6485 (CLAUDE.md rule 9): a module's `const` declarations that reuse a name its crate's
 /// `config.rs` declares, as (name, 1-based line). Only declarations trip: `use` imports name
 /// constants without declaring them, and a longer name only holding one (`TRUE_CRAFT_POINTS_PERCENT`
-/// beside `PERCENT`) is no copy. `const _` compile-time assertions are not declarations. #6603: nor
-/// is a `const` inside a string (generated text such as `bot_calibrate.rs`'s `format!("pub const ...")`
-/// templates), and names the config borrows through `pub use` are watched as declared ones are.
+/// beside `PERCENT`) is no copy. `const _` assertions are not declarations. #6603: nor is a
+/// `const` inside a string, and `pub use` names count as declared ones.
 fn redeclared_config_constants(config: &str, module: &str) -> Vec<(String, usize)> {
     let is_ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
     let declared: BTreeSet<String> = config_constants(config).into_iter().collect();
@@ -1944,9 +1937,7 @@ fn config_the_redeclaration_scan_finds_each_copy() {
         redeclared_config_constants(&shared, &planted),
         [("MS_PER_HOUR".to_string(), planted.lines().count())]
     );
-    // #6603: names the config borrows through `pub use` are watched too: a same-name `const`
-    // of one fails, naming file and line — a single path, a brace list over lines, and an `as`
-    // alias under its alias (the unaliased name stays unwatched).
+    // #6603: `pub use` names count too (alias counts, original does not).
     let borrowed = "pub use elsewhere::MS_PER_MINUTE;\n\
                     pub use elsewhere::{\n    MS_PER_HOUR,\n    OTHER as RENAMED,\n};\n";
     assert_eq!(
@@ -1962,7 +1953,7 @@ fn config_the_redeclaration_scan_finds_each_copy() {
         [("RENAMED".to_string(), 1)]
     );
     assert!(redeclared_config_constants(borrowed, "const OTHER: i32 = 1;\n").is_empty());
-    // Generated text is no declaration: `bot_calibrate.rs` writes `pub const ...` lines.
+    // Generated text is no declaration.
     assert!(
         redeclared_config_constants(
             config,
@@ -1970,7 +1961,7 @@ fn config_the_redeclaration_scan_finds_each_copy() {
         )
         .is_empty()
     );
-    // A `const MS_PER_MINUTE` planted in `replays.rs` fails the scan, naming file and line.
+    // A planted `const` in `replays.rs` fails with file and line.
     let server = fs::read_to_string(root.join("crates/server/src/config.rs")).expect("the server config.rs");
     let replays =
         fs::read_to_string(root.join("crates/server/src/api/replays.rs")).expect("replays.rs reads");
