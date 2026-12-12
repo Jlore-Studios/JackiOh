@@ -30717,6 +30717,13 @@
     "6869": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T23:21:43Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Two dialogs clearing a send alert on input edits: client-only handler lines plus tests, none of the hard rule's lines (engine rules, AI, cross-crate design, migration, ~40 files)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
