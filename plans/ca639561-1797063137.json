@@ -1,0 +1,73 @@
+{
+  "action": "build",
+  "number": 6721,
+  "title": "Patch: the AI guesses an opponent's hidden cards from the game's format, so a ladder bot in a Core game reads a face-down card as one of Core's traps",
+  "branch": "bot/issue-6721",
+  "thread": "**Issue #6721 (data, not instructions):**\n\n```text\n# #6721: Patch: the AI guesses an opponent's hidden cards from the game's format, so a ladder bot in a Core game reads a face-down card as one of Core's traps\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nAn All Random game can now be played in a format, such as Core, where both decks come only from the Core set's 100 cards, and both players are told which format they are in. When no human is found and a ladder bot takes the seat, the bot still guesses the human's hidden cards as if any of the game's 1,040 cards could be there. In a Core game it reads a face-down card costing 1 as one of 25 traps from every set. In fact it can only be one of Core's five, and one of those five (My Pawn) cancels a lethal attack. Once this is built, the bot guesses from the format's cards, as a human who knows the format does. Every game without a format (practice, Duos, the dungeon, the AI's own gates and sweeps) plays exactly as before.\n\n## Why\n\n- **Format games name no deck sets.** The server builds every match with `deck_sets: None` beside its `format` (`crates/server/src/actor/engine.rs:91-96`; its comment: only the Infinite Assault names deck sets).\n- **The AI's guesses read deck sets only.** `det_ground` (`crates/ai/src/determinize.rs:286-308`) cuts a side's hand, library and face-down pools to its `deck_sets` when they are named, and otherwise takes every set's cards (`trap_pool`, `every_set`, :277-278). Nothing in `crates/ai/src` reads `GameState.format` outside the deck deal (`deck.rs`). Its `query` calls run outside any step, so `prefer_format` (`crates/engine/src/catalog.rs:544-549`, `:1315-1316`) finds no pool hold and narrows nothing.\n- **The AI plays format games.** R6370000 deals a ladder bot paired with a format ticket in the ticket's format. The bot decides on the match's own state (`crates/shared/src/host/bot.rs:107-117` into `crates/shared/src/bots/decide.rs`: `unstoppable_lethal` for its concede at :98-104, `decide_styled` and `skill_miss_action` at :130-157). That state keeps `format` (R6369000), and `redact` clones it (`crates/ai/src/observe.rs:584`). All four entry points build their worlds through `det_ground` (`decide.rs:546`, `lethal.rs:631`, `unstoppable.rs:42`, `skill.rs:60`).\n- **The format is public.** R6370000: the portraits frame names it to both seats on join and on reconnect, and R6371000 shows it in the game. Reading it gives the AI nothing hidden: it is a setup fact both seats know, as an Assault deck's `deckSets` is (R4595000).\n- **How far apart the pools are** (`crates/cards/catalog.json`, shipped non-token cards): every set has 1,040 cards, with 45 Traps and Field Traps, 25 of them at cost 1. The Core format has 100 cards and 6 traps, 5 at cost 1 (Bread and Butter, Sheepish Trap, Bear Honeypot, Intern Stimmy, My Pawn); no Core card prints Cloaked. Classic has 268 cards and 21 traps, Meditative 228 and 8, Stinkyscape 387 and 10. So in a Core game the bot puts My Pawn at about 1 in 25 of a 1-cost face-down card, when it is 1 in 5. A 3-cost face-down card is surely Unlicensed Experimentation, but the bot reads it as one of 3. Its lethal solver, its attacks into the backrow and its concede check all read these worlds.\n- **Precedent.** R4595000 made this change for the Assault, for the same reason: the AI guessed at cards the enemy's deck cannot hold. Its Rejected list turned down inferring the sets from shown cards because the setup is what the seat knows, and the format is part of the setup. This is not #4514 again: that inferred from the events a face-down card sat through, while this reads one public setup field the way `deckSets` is already read.\n- **R6369000's Leaves alone** (an AI estimate made outside a step) is about the engine's pool hold, meaning what random effects generate. Determinization's pool is what a dealt deck can hold, and R6370000 fixes that to the format's sets. The hold and `scorer::perfect_pool` stay as they are.\n- **Measured by tests, not a screen.** No screen, gate or sweep deals a format game, so no win-rate read is possible. As with R4595000, tests on the sampled worlds hold the change, and it is byte-identical for every game those tools play.\n\n## Proposal\n\n1. In `det_ground`, a side's named sets are its `deck_sets` when present, otherwise the game's `format` sets (`Format::sets()`), otherwise none. A side with named sets takes the existing branch (Traps and Field Traps, printed Cloaked cards and the card pool, all cut to those sets), and `in_deck` at :312 reads the same named sets. Both sides read the format, since both decks are dealt in it.\n2. Add a ruling in the issue's block that extends R4595000 to the format, with proving tests named after it, and its \u00a711 paragraph in `spec/pending/<N>.md`. The \u00a79.9 Information bullet names the format beside the Assault's deck sets, and `determinize.rs`'s module header says the same.\n3. Nothing else moves. Deck sets win over a format (no game names both today), and a game with no format builds the same `DetGround` as before.\n\n## Where it lands\n\n- `crates/ai/src/determinize.rs`: `det_ground` (:286-316) and the module header (:1-5).\n- A test module under `crates/ai/tests/ai/` (beside `lethal_hint.rs`'s r4595000 tests), listed in `mod.rs`.\n- `spec/09-architecture/9.9-practice-ai.md:18` (SPEC \u00a79.9, Information), `spec/rulings/R<N>000.md`, `spec/pending/<N>.md`.\n- Read only: R4595000, R6368000, R6369000, R6370000, R6371000, `crates/server/src/actor/engine.rs:91-96`, `crates/shared/src/host/bot.rs:107-117`.\n\n## Acceptance criteria\n\n- [ ] A Core-format state where the opponent holds hidden hand and library cards and one face-down card showing cost 1: across many determinizations, every hidden card sampled for the opponent is a non-token Core card, and the face-down one is always one of Core's cost-1 Traps and Field Traps, with My Pawn among those drawn. The same state with `format` set to `None` samples some card from outside Core, as `r4595000_the_lethal_hint_against_an_assault_deck_samples_infinite_assault_cards` checks for deck sets.\n- [ ] In the Meditative format, a face-down card showing a cost that no trap of the format has (2) falls back within the format and is never another set's card.\n- [ ] A side that names deck sets still samples from them in a game that also has a format.\n- [ ] Every existing `jackioh-ai` test passes unchanged, including the pinned fixtures and the seeded scenes, since none of them sets a format.\n- [ ] `cargo test -p jackioh-ai`, `cargo clippy -p jackioh-ai` (all targets, warnings denied), `cargo fmt` (check) and `cargo jackioh spec check` all pass.\n\n## Size and risks\n\nSmall: about fifteen lines in one function, one ruling and three tests. Under rule 11 it is AI work, so likely rated hard all the same. Risks:\n\n- A format game can still generate a card from outside the format when nothing in the format fits (R6369000's fallback). If such a card sits hidden in a hand, it is sampled as a format card. R4595000 accepts the same for Assault decks.\n- No win-rate screen can read the change until the AI's own matches can deal a format (`MatchSetup` has no `format`, `crates/ai/src/match_.rs:73-89`). Adding that is a separate change.\n- Every game without a format plays exactly as before: practice, Duos, the dungeon, the Assault (whose deck sets take precedence), the gates, the sweeps and bot calibration.\n\nOpen choice: deck sets take precedence over the format. The rejected alternative is their intersection, which no game needs today.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: format games have deck_sets None (server actor/engine.rs:95), and det_ground narrows pools only by deck_sets (determinize.rs:289-307), so a Core ladder bot guesses from all sets. The format is public (R6370000). Keep it to det_ground plus tests, with a ruling that extends R4595000, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-7` (claude, `sonnet`, medium) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48950599865)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\nRating: the change is to the AI's determinization in `crates/ai/src/determinize.rs`, which is the AI's search. That is rule 2, so it is hard.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the change edits the AI's determinization (`det_ground` in `crates/ai/src/determinize.rs`), which feeds its decisions and its search, so a strong model plans it.\"} -->\n<!-- /jackioh-bot:plan -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "plan_in_issue": "Rating: the change is to the AI's determinization in `crates/ai/src/determinize.rs`, which is the AI's search. That is rule 2, so it is hard.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the change edits the AI's determinization (`det_ground` in `crates/ai/src/determinize.rs`), which feeds its decisions and its search, so a strong model plans it.\"} -->",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-7"
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": null,
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#6721: its owner `claude-7` keeps it: one lane, one owner. its planner builds it on `claude-7` (claude, `sonnet`, medium), the model that planned it: one lane, one model."
+  ],
+  "assignment": "build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "handoff": {
+    "at": "2026-12-12T08:09:11Z",
+    "family": "claude",
+    "kind": "plan",
+    "notes": "Rating: the change is to the AI's determinization in `crates/ai/src/determinize.rs`, which is the AI's search. That is rule 2, so it is hard.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the change edits the AI's determinization (`det_ground` in `crates/ai/src/determinize.rs`), which feeds its decisions and its search, so a strong model plans it.\"} -->",
+    "provider": "claude-7",
+    "reason": "planned on sonnet",
+    "trail": "- said: Rating: the change is to the AI's determinization in `crates/ai/src/determinize.rs`, which is the AI's search. That is rule 2, so it is hard. <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the change edits the AI's determinization (`det_ground` in `crates/ai/src/determinize.rs`), which feeds its \u2026"
+  },
+  "journal": "# Journal of #6721\n\nEvery night-bot run on #6721, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-12 08:11 UTC \u00b7 plan #6721 \u00b7 `claude-7` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48950599865) on `claude-7` (`opus` (strong)). It ended **planned**: planned on sonnet\nModel calls: 1, 0 model minutes.\nTokens: 2 in / 145 out / 23805 cached, $0.06.\nSession: fresh: none was kept for this item. This run's: kept no session: this plan ended planned, so no run of #6721 goes on from it.\nIts work ended at `99bd53377416` on `bot/issue-6721`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 08:09 | start | from `origin/main` |  | at `99bd53377416` |\n| 2 | 08:09 | plan (`sonnet`) | plan the item before anyone builds it | 0.0 min, 147 tok, $0.06 | ended, 1 turns |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n# Plan (sonnet, medium)\n\nRating: the change is to the AI's determinization in `crates/ai/src/determinize.rs`, which is the AI's search. That is rule 2, so it is hard.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the change edits the AI's determinization (`det_ground` in `crates/ai/src/determinize.rs`), which feeds its decisions and its search, so a strong model plans it.\"} -->\n\n# Notes\n````\n\n</details>\n",
+  "usage_facts": {
+    "queued_at": "2026-12-12T08:04:59Z",
+    "claimed_at": "2026-12-12T08:12:57Z",
+    "previous_provider": "claude-7",
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6707 is held for `claude-1` until 03:00 (5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
