@@ -117,8 +117,7 @@ fn wrapped(origins: &[&str]) -> Wrapped {
     Wrapped { calls, service }
 }
 
-/// The methods a preflight answer advertises but the routes do not use (first set), and the routes'
-/// methods plus `OPTIONS` the answer leaves out (second set). Both empty: the two agree.
+/// (advertised but unused, used but not advertised); both empty when they agree.
 fn method_drift<'a>(
     advertised: &str,
     route_methods: impl IntoIterator<Item = &'a str>,

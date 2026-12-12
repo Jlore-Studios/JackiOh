@@ -14,9 +14,7 @@ use axum::extract::Request;
 use axum::http::{HeaderValue, Method};
 use axum::response::Response;
 
-/// The methods `app::ROUTES` uses, plus the preflight itself. No route answers `PATCH`, so it is not
-/// advertised. `preflight_methods_are_the_routers_methods_plus_options` (`tests/api/cors.rs`) fails
-/// when this list and the routes' methods differ, in either direction.
+/// `app::ROUTES`' methods plus the preflight itself; held by `preflight_methods_are_the_routers_methods_plus_options`.
 const ALLOWED_METHODS: &str = "GET, POST, PUT, DELETE, OPTIONS";
 
 /// Exactly what `apps/web/src/net/api.ts` sets on a request, a spend's `Idempotency-Key` among them
