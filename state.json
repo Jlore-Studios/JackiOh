@@ -26851,17 +26851,17 @@
     "what": "review #6676 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-12T05:32:45Z",
+    "at": "2026-12-12T05:42:46Z",
     "notes": [
       "#6417 is held for `claude-8` until Sat 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%))",
       "#6554 is held for `claude-8` until Sat 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%))",
       "#5318 is held for `claude-8` until Sat 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%))",
-      "delivered revise #6689 on muse-3 (run 48935093275): built",
-      "started plan #6702 on muse-3 (run 48937023879)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%); it resets at 2026-12-12T06:20:00Z; it can start a build or a plan again in 43m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5318 held for `claude-8` until Sat 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%)); #6417 held for `claude-8` until Sat 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%)); #6554 held for `claude-8` until Sat 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%)); not built yet, as work ahead of them edits the same files: #6691 behind #6359 and #6417 (`apps/admin/worker/index.test.ts`, `apps/admin/README.md`), until Sat 00:30 at most; #6693 behind #6359, #6417 and #6688 (`crates/server/src/config.rs`), until Sat 00:36 at most",
-      "#6695: closed, so `bot:merging` is off",
-      "#6687: closed, so `bot:merging` is off",
-      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (71 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered revise #6676 on muse-2 (run 48933910058): built",
+      "started review #6676 on muse-2 (run 48938059633)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%); it resets at 2026-12-12T06:20:00Z; it can start a build or a plan again in 32m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5318 held for `claude-8` until Sat 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%)); #6417 held for `claude-8` until Sat 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%)); #6554 held for `claude-8` until Sat 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%)); not built yet, as work ahead of them edits the same files: #6691 behind #6359 and #6417 (`apps/admin/worker/index.test.ts`, `apps/admin/README.md`), until Sat 00:30 at most; #6693 behind #6359, #6417 and #6688 (`crates/server/src/config.rs`), until Sat 00:36 at most; #6701 behind #6686 (`crates/tools/README.md`), until Sat 01:39 at most",
+      "#6703: typed it Bug",
+      "#6682: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (93 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -27567,7 +27567,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T05:32:45Z",
+  "loop_tick": "2026-12-12T05:42:46Z",
   "machine_disk": {
     "issue": null,
     "reading": {
