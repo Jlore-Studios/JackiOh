@@ -25002,6 +25002,8 @@
       }
     },
     "6672": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T01:27:14Z",
@@ -25015,8 +25017,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; wc -l crates/tools/tests/pool_probe.rs\"}\n- Bash: {\"command\": \"cat crates/tools/tests/pool_probe.rs; sed -n 455,500p .github/workflows/super.yml; grep -n \\\"yaml_serde\\\" crates/tools/Cargo.toml\"}\n- Bash: {\"command\": \"grep -n \\\"yaml_serde\\\" -r crates/tools/src crates/tools/tests | head; grep -n \\\"^ daily-tests:\\\" .github/workflows/super.yml\"}\n- Bash: {\"command\": \"cat >> crates/tools/tests/pool_probe.rs <<'EOF'\\n\\nconst WORKFLOW: &str = \\\".github/workflows/super.yml\\\";\\nconst PROBE_TEST_PREFIX: &str = \\\"every_\\\";\\nconst PROBE_TEST_SUFFIX: &str = \\\u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6648/7042c417-0f9f-41b8-937d-88d18c14bc3a/tasks/bnlt3lpye.output 2>/dev/null; do sleep 10; done; \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/tests/pool_probe.rs'\\ns=open(p).read()\\na=\\\"//! `sh scripts/pool-probe.sh` runs the same suites by hand, and ci.yml its cards leg in shards (#6114).\\\\n\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md.new <<'EOF'\\n## State\\nBuilt per plan: crates/tools/tests/pool_probe.rs gained probe_tests/probe_legs/probe_legs_drift plus two tests (real files, mutations). Tests, \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a per-PR test holds super.yml's pool-probe legs to the probe's tests\"} --> I added a per-PR test to `crates/tools/tests/pool_probe.rs` that pairs the pool-probe tests with their legs in `super.yml`, in both directions. It passes on `main` with all five \u2026"
       },
       "issue": 6648,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T02:04:42Z",
         "from_run": "48912897076",
         "gates": [
           {
@@ -25124,7 +25129,11 @@
         "source": "build",
         "until": "2026-12-12T02:32:09Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-12T02:02:09Z",
+      "run_id": "pending:1fd446c4-1797041038",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16591007662,
@@ -25142,6 +25151,9 @@
         "provider": "claude-8",
         "run": "48912897076"
       },
+      "started_at": "2026-12-12T02:04:42Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -25155,9 +25167,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T02:03:44Z",
+    "at": "2026-12-12T02:04:42Z",
     "url": "",
-    "what": "review #6578 on claude-7"
+    "what": "review #6672 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-12T01:57:22Z",
