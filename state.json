@@ -34065,9 +34065,11 @@
         "by": "`muse` (medium)",
         "sha": "e72ef3ddc62611d1c2c505def6e5382648f7a472"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T19:17:32Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T20:06:43Z",
         "family": "muse",
@@ -34077,6 +34079,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the GIGA-fit scan holds card scripts' live unit-room gates too\"} -->\n- The GIGA-fit bare-gate scan now watches live card-script code. All in [crates/tools/tests/acceptance.rs](/home/runner/work/_temp/work/item-6830/crates/tools/tests/acceptance.rs) (145 added lines, no other files touched):\n- - `UNIT_ROOM_CARD_EXCEPTION`: one pinned-history entry for `summon_one` (`c007_the_house.rs`), a live-named helper called solely by `script_v0_4_0f` (verified by grep \u2014 no other caller).\n- - `live_card_unit_room_gates` reuses `bare_unit_room_gates` unchanged on test-stripped text (line numbers hold), then drops sites whose enclosing fn starts with `script_kept_` / `script_v` or matches the exception. Closures inherit the enclosing fn name, so kept scripts' gates stay covered.\n- - `bare_card_unit_room_gate_sites` globs `CARD_SCRIPTS` and skips `history.rs` by path.\n- - Three tests: `giga_fit_no_bare_gates_in_live_card_scripts` (empty on main), `giga_fit_the_scan_skips_kept_and_test_gates` (live gate named; kept, versioned, exception, and `#[cfg(test)]` reads pass), `giga_fit_the_check_refuses_a_planted_card_gate` (scratch tree reports only the live plant).\n- How I tested it: `cargo test -p jackioh-tools --test acceptance giga_fit` (6/6 pass), full `cargo test -p jackioh-tools --test acceptance` (119/119 pass), `cargo fmt --check` clean, `cargo clippy -p jackioh-tools --all-targets -- -D warnings` clean, `cargo jackioh spec check` ok (3275 rulings, 7653\u2026\n- Decisions the issue did not settle: filtering happens outside the scanner so `bare_unit_room_gates` stays byte-identical (rejected: threading exclusions through the scanner); the `first_free_zone`-only matching is kept, so live `first_entry_zone` helpers like c140's `has_entry_zone` stay unflagged;\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6830 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6830/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6830,
       "kind": "review",
       "live": "reviewing",
