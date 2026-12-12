@@ -31348,6 +31348,13 @@
         "sha": "413539ad8b23bfcb058a0bd68c969d915cc14370",
         "tiers": {}
       }
+    },
+    "6787": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-12T14:02:00Z",
+      "issue": 6742,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
