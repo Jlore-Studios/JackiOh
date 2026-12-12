@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6854,
+  "title": "Patch: the analysis notebook triages Duos gate verdicts, not only 1v1 sweeps",
+  "branch": "bot/issue-6854",
+  "thread": "**Issue #6854 (data, not instructions):**\n\n```text\n# #6854: Patch: the analysis notebook triages Duos gate verdicts, not only 1v1 sweeps\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the daily Duos gate goes red, the maintainer gets the same notebook triage the 1v1 sweep already has: per-game wins, floors, fallbacks, panics and the slowest decisions, instead of raw gate lines. Nobody new reads it; the person already triaging the daily gate does, faster.\n\n## Why\n\nNone of the three committed notebooks mentions Duos in any cell (checked cell sources of `01-card-win-rates.ipynb`, `02-decks-and-play.ipynb`, `03-ai-sweep-and-generations.ipynb`), while the Duos gate runs daily and writes `[gate duos]` game and decision lines that the records loader already parses (`load_duos_gate`, held by `analysis/tests/test_duos_gate.py` under R6382000, with the `duos-gate-small.jsonl` fixture). The open runaway-slowest-decision work on the Duos gate is exactly the kind of failure that today has no triage view: twenty games of JSONL and no cells.\n\n## Proposal\n\nAdd Duos gate triage cells to notebook 03 (wins vs the two floors, fallback/panic counts, slowest decisions by seed), reading the same record inputs the other cells read, with small-case coverage from the existing Duos fixture. `analysis/tests/test_notebooks.py` executes the notebook, so the cells stay runnable as the format changes.\n\n## Where it lands\n\n- `analysis/notebooks/03-ai-sweep-and-generations.ipynb` (new cells; outputs stay uncommitted)\n- `analysis/tests/test_notebooks.py` only if a new fixture or env input is needed\n- No SPEC change\n\n## Acceptance criteria\n\n- [ ] The notebook renders Duos gate verdicts (wins/floors, fallbacks, panics, slowest decisions) from gate lines\n- [ ] It runs green on the committed fixtures via the existing notebook test\n- [ ] A second pass with a failing gate fixture (a fallback and a panic row) shows both rows\n- [ ] No cell alters the 1v1 sweep or generation verdicts\n\n## Size and risks\n\nSmall: notebook cells plus at most a fixture row. Cost to later changes is the existing notebook-run test. Risk is notebook drift if the gate line shape changes; the loader test pins that shape first.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed all three notebooks mention Duos zero times while analysis/jackioh_records/__init__.py:947 load_duos_gate already parses [gate duos] lines with fixture duos-gate-small.jsonl, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6854: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "journal": "# Journal of #6854\n\nEvery night-bot run on #6854, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-12 21:00 UTC \u00b7 plan #6854 \u00b7 `claude-4` \u00b7 interrupted\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49025513356) on `claude-4` (`opus` (strong)). It ended **interrupted**: `claude-4` stops before it starts: 5-hour usage is 72%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-12T21:30:00Z\nModel calls: 0, 0 model minutes.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 21:00 | stop | `claude-4` stops before it starts: 5-hour usage is 72%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-12T21:30:00Z |  |  |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-12T20:53:08Z",
+    "claimed_at": "2026-12-12T21:30:46Z",
+    "previous_provider": "claude-4",
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6854: `claude-4` can start again, so its hold is lifted"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
