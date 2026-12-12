@@ -34932,7 +34932,8 @@
     "6859": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T21:13:14Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -61190,13 +61191,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T19:21:25Z",
-        "number": 6402,
-        "title": "Patch: the beam keeps a resource Miner's line for its Activate's use, as it does a Precision Miner's",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T19:21:34Z",
         "number": 6403,
         "title": "Patch: the analysis pass-1 frame reads capped games and winning plays, as the pass-2 frame does",
@@ -62594,6 +62588,13 @@
         "at": "2026-12-12T21:13:33Z",
         "number": 6858,
         "title": "Patch: the CORS preflight's allowed headers are held to what the web client sends",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T21:13:45Z",
+        "number": 6859,
+        "title": "Patch: a push subscription's keys are refused at add time when they can never encrypt",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
