@@ -31799,11 +31799,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-12T15:56:29Z",
+        "at": "2026-12-12T16:13:51Z",
         "difficulty": "hard",
-        "provider": "muse-4",
-        "tier": "medium",
-        "why": "Big (40+ files): 116 classic_plus scripts and prior joins touched 67-426 files, so header fixes will exceed 40"
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "Big: a dry run of the scan finds gaps in 50 classic_plus script files (123 header citations, 4 build-item test names), plus acceptance.rs, so 51 files"
       },
       "failures": 0,
       "forced": false,
