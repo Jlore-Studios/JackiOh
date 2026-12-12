@@ -27150,6 +27150,15 @@
       "failures": 0,
       "feedback_since": "2026-12-12T08:40:32Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-12T09:15:26Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "- Resumed (2nd ci revision, run 48952283042): web unit 1/6 failed `match.test.tsx` \"takes a series game's seat to no rematch\u2026\" (navigate called twice with /match/match-2). Running it locally.\n- Failing test passed locally 3/3 alone and the whole match.test.tsx 89/89 three times; branch vs main is only technical.json, which match.test.tsx doesn't import. Timing race in main's test under CI load; changed nothing, ci_local passed.\n",
+        "provider": "claude-8",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- said: A different check failed this time: one web unit test in `match.test.tsx`. This branch changes only `technical.json`, so first I'll run that test alone, several times.\n- Bash: {\"command\": \"git log --oneline -4; git diff --stat 03057c69b4da80b5fe02d2b8cfa1c1afaa691f0b...HEAD; git log --oneline -3 origin/main -- apps/web/src/routes/match.test.tsx apps/web/src/routes/match.ts\u2026\n- Bash: {\"command\": \"git diff --stat 01995c41d HEAD; (sh scripts/build-wasm.sh >/tmp/wasm.log 2>&1 || tail -5 /tmp/wasm.log) && for i in 1 2 3; do pnpm --dir apps/web exec vitest run --project web src/routes\u2026\n- said: It passes alone, 3 out of 3. Now I'm running the whole file and reading the assertion that failed.\n- Bash: {\"command\": \"for i in 1 2 3; do pnpm --dir apps/web exec vitest run --project web src/routes/match.test.tsx 2>&1 | grep -E \\\"Tests |FAIL\\\" | tail -3; done; sed -n '1420,1480p' apps/web/src/routes/mat\u2026\n- said: The whole file passes too, 3 out of 3. Next I'm checking whether anything in the web client reads `technical.json`.\n- Bash: {\"command\": \"grep -rln \\\"technical\\\" apps/web/src --include=*.ts --include=*.tsx | head; grep -n \\\"technical\\\" scripts/ci-scope.sh | head\", \"description\": \"Check whether the web or ci-scope reads tec\u2026\n- Bash: {\"command\": \"grep -n \\\"import\\\" apps/web/src/routes/match.test.tsx | grep -i patch; git status --porcelain; cat >> .bot-notes.md <<'EOF'\\n- Failing test passed locally 3/3 alone and the whole match.t\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a patches promotion or log is stuck\", \"ci_local\": \"passed\"} --> I didn't change anything. The test that failed in CI passes locally every time I run it, and nothing in this branch touches the code it tests. **What failed (run 48952283042):** `web (unit \u2026"
+      },
       "interruptions": 0,
       "issue": 6703,
       "kind": "revise",
