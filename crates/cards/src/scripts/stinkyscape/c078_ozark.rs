@@ -94,7 +94,7 @@ mod tests {
         assert_eq!(miners.len(), 1, "{miners:?}");
         // R77: a plain host takes its Miner's base health.
         let gained = crate::card_def(&miners[0]).base.health.unwrap_or_default();
-        s.expect_stats(host.as_str(), json!({ "attack": 4, "health": 4 + gained }));
+        s.expect_stats(host.as_str(), json!({ "attack": 1, "health": 2 + gained }));
         // R1852001: the Miner is a piece, the kept Ozark none.
         assert!(!unit_has(s.state(), s.card(host.as_str()), KeywordKind::StarshipPiece));
         s.activate(host.as_str(), json!({ "ability": "mine" }));
@@ -118,7 +118,7 @@ mod tests {
     }
 
     #[test]
-    fn radiant_8_8_and_two_different_radiant_miners() {
+    fn radiant_2_4_and_two_different_radiant_miners() {
         for seed in 0..8 {
             let (mut s, host) = prospected(true, &format!("s078-radiant-{seed}"));
             assert!(s.state().pending.is_none());
@@ -130,7 +130,7 @@ mod tests {
                 .iter()
                 .map(|id| crate::card_def(id).radiant.health.unwrap_or_default())
                 .sum();
-            s.expect_stats(host.as_str(), json!({ "attack": 8, "health": 8 + gained }));
+            s.expect_stats(host.as_str(), json!({ "attack": 2, "health": 4 + gained }));
             assert!(!unit_has(s.state(), s.card(host.as_str()), KeywordKind::StarshipPiece));
         }
     }

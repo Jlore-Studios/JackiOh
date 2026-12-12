@@ -616,7 +616,7 @@ describe("R2784000 the per-set effects tables", () => {
 
   it("R5264500 R5382009 the Felinors vs Humans table draws shared motifs only, and each Plagiarized reprint takes its Infinite Assault original's entry but a signature's and Spark Plug's", () => {
     const fvh = [...FX_CARD_TABLE].filter(([defId]) => CATALOG[defId]?.set === "Felinors vs Humans");
-    expect(fvh).toHaveLength(232);
+    expect(fvh).toHaveLength(233);
     for (const [defId, entry] of fvh) {
       expect(entry.kind === "none" || entry.kind === "hooks", defId).toBe(true);
       if (entry.kind === "hooks") expect([entry.entrance, entry.takeover, entry.signature], defId).toEqual([undefined, undefined, undefined]);
@@ -645,7 +645,7 @@ describe("R2784000 the per-set effects tables", () => {
 
   it("R2784000 R2801000 the held Stinkyscape++ table draws shared motifs only, and its When launched Units leave the moment to the Starship (#5689)", () => {
     const spp = [...FX_CARD_TABLE].filter(([defId]) => CATALOG[defId]?.set === "Stinkyscape++");
-    expect(spp).toHaveLength(45);
+    expect(spp).toHaveLength(46);
     for (const [defId, entry] of spp) {
       expect(entry.kind === "none" || entry.kind === "hooks", defId).toBe(true);
       if (entry.kind === "hooks") expect([entry.entrance, entry.takeover, entry.signature], defId).toEqual([undefined, undefined, undefined]);

@@ -89,6 +89,10 @@ mod tests {
             "p2": { "hand": [ANCHOR], "library": filler(4) },
         }));
         s.play(WARP, json!({ "zone": 1 }));
+        // R6510002: its base face enters Dormant, the aura off; woken here, as its own tests do.
+        let warp = s.card_mut(WARP);
+        warp.slumber = None;
+        warp.awakened = Some(true);
         let me = s.card(CHAMBER).clone();
         (s, me)
     }
