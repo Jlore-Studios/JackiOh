@@ -24697,6 +24697,8 @@
       }
     },
     "6670": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T01:26:15Z",
@@ -24710,8 +24712,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: reopening the inbox after more than a page of new notifications shows the ones in between instead of skipping them\"} -->\n- ## What changed\n- - [`apps/web/src/inbox/feed.ts`](/home/runner/work/_temp/work/item-6663/apps/web/src/inbox/feed.ts): `openFeed` now keeps the held rows under a new page only when the page reaches them \u2014 the newest held row's id is at least the page's oldest id. Otherwise it drops the held rows and takes the page's\u2026\n- - [`apps/web/src/inbox/RecentSection.test.tsx`](/home/runner/work/_temp/work/item-6663/apps/web/src/inbox/RecentSection.test.tsx): two new `R4039001` tests \u2014 a gap reopen (feed 9\u20135, add 10\u201313, reopen shows 13/12/11, Show older asks `before=11` then `before=8`, full 13\u20135 list exactly once) and an ov\u2026\n- ## How it was tested\n- - `pnpm --dir apps/web test src/inbox/RecentSection.test.tsx`: 11/11 pass, existing tests unchanged.\n- - Fix briefly reverted to confirm the gap test fails on old code (6 rows shown instead of 3), then re-applied: 11/11 pass.\n- - `pnpm --dir apps/web typecheck`: clean. `pnpm exec eslint` on both files: clean. `cargo jackioh spec check`: ok (3248 rulings, 7582 proofs). `cargo fmt --check`: clean. Working tree holds only the two intended files.\n- ## Decisions\n- - Overlap check, not adjacency, exactly as planned: a merely adjacent page still drops held rows and refetches via Show older, since notification ids are not guaranteed gap-free.\n- - No spec change: R4039001's text is untouched and both new tests carry `R4039001` in their titles.\n- - Gap rows recovered this way arrive without their unread dot, because the opening already marked them read under R4039001's marking rule; changing that was out of scope.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6663 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6663/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6663,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T01:56:40Z",
         "from_run": "48912789361",
         "gates": [
           {
@@ -24822,7 +24827,14 @@
         "source": "build",
         "until": "2026-12-12T02:25:13Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-12T01:55:13Z",
+      "run_id": "pending:d05751c7-1797040551",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T01:56:40Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -24836,9 +24848,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T01:50:12Z",
+    "at": "2026-12-12T01:56:40Z",
     "url": "",
-    "what": "build #6661 on claude-1"
+    "what": "review #6670 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-12T01:47:29Z",
