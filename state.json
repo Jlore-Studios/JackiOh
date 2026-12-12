@@ -34524,6 +34524,13 @@
       "asks": [],
       "failures": 0,
       "forced": false,
+      "hold": {
+        "ends": "2026-12-12T23:06:20Z",
+        "owner": "claude-4",
+        "since": "2026-12-12T21:06:20Z",
+        "until": "2026-12-12T21:30:00Z",
+        "why": "5-hour usage is 72%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
