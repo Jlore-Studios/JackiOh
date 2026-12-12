@@ -250,11 +250,19 @@ def test_the_sweep_notebook_runs_on_a_sweep_with_flags(monkeypatch, flagged_swee
     assert "6 flagged, 2 unswept" in text
     # Raw timeouts stand beside the counted ones in each table (R977000): the flagged table's and pass 2's headers
     # read `timeouts raw_timeouts`, and the pass-1 table, the cell's value, holds the column. Pass 1's capped games
-    # follow them and its winning plays follow the losing ones (R5248000, R390), in both pass-1 tables.
+    # follow them and its winning plays follow the losing ones (R5248000, R390), in both pass-1 tables. The flagged
+    # table names the play count beside the mean, so a mean over 1 play reads differently from a mean over 30.
     assert re.search(
-        r"errors\s+timeouts\s+raw_timeouts\s+capped_games\s+eval_delta_mean\s+losing_plays\s+winning_plays", text
+        r"errors\s+timeouts\s+raw_timeouts\s+capped_games\s+eval_delta_mean\s+eval_delta_count\s+losing_plays\s+winning_plays",
+        text,
     )
-    assert re.search(r"plays\s+timeouts\s+raw_timeouts\s+eval_delta_mean", text)
+    # Pass 2's verdict table shows the counts its verdicts rest on, in the loader's frame order: draw-cast games
+    # beside affordable turns (R6622000), errors before the timeouts, capped games beside the raw timeouts
+    # (R5248000) and winning plays beside the losing ones.
+    assert re.search(
+        r"draw_cast_games\s+playable_turns\s+plays\s+errors\s+timeouts\s+raw_timeouts\s+capped_games\s+eval_delta_mean\s+eval_delta_count\s+losing_plays\s+winning_plays",
+        text,
+    )
     assert any(
         "raw_timeouts" in output.data["text/plain"] for output in outputs if output.output_type == "execute_result"
     )
@@ -263,7 +271,10 @@ def test_the_sweep_notebook_runs_on_a_sweep_with_flags(monkeypatch, flagged_swee
         for output in outputs
         if output.output_type == "execute_result"
     )
-    assert "Never affordable at any swept tier (no evidence either way): Guy Att" in text
+    assert (
+        "Never affordable and never drawn-and-cast as a cast-on-draw card at any swept tier "
+        "(R6622000; no evidence either way): Guy Att" in text
+    )
     assert "faces: base 9, radiant 2" in text
     assert "Tempo Timmy (hard): flagged on the Radiant face only" in text
     assert "Speciesist (easy): flagged on the base face only" in text
@@ -282,7 +293,7 @@ def test_the_sweep_notebook_runs_on_a_sweep_with_flags(monkeypatch, flagged_swee
         "Banned (pass 2's own numbers raise a ban flag): 3",
         "Cleared of a ban but still watched (pass 2 raises only half-strength flags): 1",
         "Cleared (nothing raised at any strength): 1",
-        "Unswept (never affordable in pass 2's games: no evidence either way): 1",
+        "Unswept (never affordable and never drawn-and-cast as a cast-on-draw card in pass 2's games, R6622000: no evidence either way): 1",
     ]
     places = [text.index(heading) for heading in headings]
     assert places == sorted(places)
@@ -292,7 +303,7 @@ def test_the_sweep_notebook_runs_on_a_sweep_with_flags(monkeypatch, flagged_swee
     assert "  Speciesist (easy): neverPlayed;" in watched and "  Speciesist (easy)" not in banned
     assert "  Speciesist (hard):" in cleared
     # Five slow decisions the re-timer cleared: shown beside the 0 counted, and the card stays cleared.
-    assert "0 timeouts (5 raw)" in cleared
+    assert "0 timeouts (5 raw, 0 capped)" in cleared
 
     # The suspects: one printed line per suspect game, naming the seed the report's suspect line names.
     assert "1 suspect game(s)" in text
@@ -385,15 +396,32 @@ def test_the_generations_table_reads_a_dash_for_both_gates_of_a_generation_with_
     assert not [cell for pair in cells.values() for cell in pair if "NA" in cell]
 
 
+# Run after notebook 03's last cell: the pass-2 frame's verdict counts on the committed fixture.
+PASS2_ZERO_COLUMNS = """
+import json
+print("PASS2_ZERO " + json.dumps({
+    column: [int(value) for value in pass2[column]]
+    for column in ("draw_cast_games", "errors", "capped_games", "winning_plays")
+}))
+"""
+
+
 def test_the_sweep_notebook_shows_the_pass_2_table_on_the_committed_fixture(monkeypatch):
-    executed = run(NOTEBOOKS[2], monkeypatch)
+    executed = run(NOTEBOOKS[2], monkeypatch, then=PASS2_ZERO_COLUMNS)
     assert not [output for output in outputs_of(executed) if output.output_type == "error"]
     # Two tiers, each on both faces, for the one at-risk card the fixture replays.
     assert "4 pass-2 rows: 1 at-risk cards at 2 tiers" in streams(executed)
     # The fixture's Radiant core-001 at hard was slow eight times and cleared by the re-timer every time.
-    assert "0 timeouts (8 raw)" in streams(executed)
+    assert "0 timeouts (8 raw, 0 capped)" in streams(executed)
     # The fixture's pass-2 lines carry no suspects, so the notebook says so.
     assert "No suspect game in these sweep files" in streams(executed)
+    # The verdict table shows the counts its verdicts rest on, and on the committed fixtures, which predate the
+    # draw-cast field (R6622000), they read 0, as the loader specifies.
+    assert "draw_cast_games" in streams(executed)
+    line = next(line for line in streams(executed).splitlines() if line.startswith("PASS2_ZERO "))
+    frame = json.loads(line.removeprefix("PASS2_ZERO "))
+    assert set(frame) == {"draw_cast_games", "errors", "capped_games", "winning_plays"}
+    assert frame and all(value == 0 for values in frame.values() for value in values)
 
 
 PLAYS_PER_TURN = """
