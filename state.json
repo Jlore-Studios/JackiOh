@@ -27599,36 +27599,25 @@
     "6719": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-12T06:24:45Z",
+      "feedback_since": "2026-12-12T17:49:04Z",
       "forced": false,
       "interruptions": 0,
       "issue": 5318,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The new \"apps/web\" ceiling of 146909 ppm is below the branch's actual density at HEAD (148132 ppm), so `comments_density_stays_under_each_ceiling` fails and the `rust` check goes red.",
-          "evidence": "I ported `measure`/`ts_comment_ranges`/`density_ppm` from crates/tools/src/comments.rs to Python and checked it against known figures: it gives exactly 4,277,076 / 26,875,354 at 09af4ab88 (the PR's base figure), 3,895,094 / 26,529,449 = 146822 at 7f3452753 and 3,906,235 / 26,589,648 = 146909 at 33b9a67d7. Both match the ceiling the builder wrote at those commits. At HEAD (924812be7, the WIP commit that merged main 6232b87a9) it gives 3,951,725 / 26,677,109 = 148132 ppm. The merge brought in about 45 KB of main's comment-heavy web code, and the ceiling was never re-measured. A merge with the newer fa51c3fef is clean (git merge-tree) and measures 148134. Fix: merge main, run `cargo jackioh comments report --json`, and set only \"apps/web\" to the ppm it prints.",
-          "severity": "blocking",
-          "where": "crates/tools/comment-density.json:4"
-        },
-        {
-          "claim": "The cut deleted the only security caveat on the exported `tokenEmail`, `/** Reads the unverified `email` claim, for display only. */`. The function base64-decodes a JWT payload with no signature check, and nothing left in the file says the result is unverified.",
-          "evidence": "`git diff 6232b87a9 HEAD -- apps/web/src/settings/ChangeEmail.tsx` shows the line removed above `export function tokenEmail`, and the matching 'only reads them for display' note above `tokenWith` in ChangeEmail.test.tsx went too. The plan's keep rules include hazards. Restore a short form, e.g. `/** The unverified `email` claim, for display only. */`.",
-          "severity": "blocking",
-          "where": "apps/web/src/settings/ChangeEmail.tsx:27"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-6",
+      "question": "",
       "queued_at": "2026-12-12T17:47:32Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "49006086059",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -27648,10 +27637,11 @@
         "provider": "claude-4",
         "run": "48998228818"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-12T17:49:04Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "",
