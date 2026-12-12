@@ -26219,6 +26219,13 @@
     "6691": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T04:29:06Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Not engine rules, AI, cross-crate design, migration, or big: one Worker file plus its tests."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
