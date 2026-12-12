@@ -33302,7 +33302,11 @@
       "issue": 6821,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "muse-1",
+      "merge_owner_gave_up": {
+        "at": "2026-12-12T19:12:14Z",
+        "provider": "muse-1",
+        "sha": "32646261aaa34ea57477e88bafc543be64d5a8da"
+      },
       "pending_request": false,
       "provider": "muse-1",
       "queued_at": "2026-12-12T18:44:07Z",
