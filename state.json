@@ -59298,7 +59298,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6829": {
+        "at": "2026-12-12T18:52:00Z",
+        "why": "Confirmed check_run_step at crates/run/src/invariants.rs:80 leaves every non-fight step unchecked while map_fuzz_tests.rs:120 and walk_tests.rs:303 call it after each accepted step, so extend it keeping rng-drawn contents shape-only."
+      }
+    },
     "auto_approved": [
       "2026-12-11T19:23:17Z",
       "2026-12-11T19:23:17Z",
