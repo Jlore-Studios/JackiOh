@@ -27986,6 +27986,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-12T08:09:11Z",
+        "family": "claude",
+        "kind": "plan",
+        "notes": "# Plan (sonnet, medium)\n\nRating: the change is to the AI's determinization in `crates/ai/src/determinize.rs`, which is the AI's search. That is rule 2, so it is hard.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the change edits the AI's determinization (`det_ground` in `crates/ai/src/determinize.rs`), which feeds its decisions and its search, so a strong model plans it.\"} -->\n\n# Notes\n\n",
+        "provider": "claude-7",
+        "reason": "planned on sonnet",
+        "trail": "- said: Rating: the change is to the AI's determinization in `crates/ai/src/determinize.rs`, which is the AI's search. That is rule 2, so it is hard. <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the change edits the AI's determinization (`det_ground` in `crates/ai/src/determinize.rs`), which feeds its \u2026"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
