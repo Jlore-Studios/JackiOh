@@ -23116,7 +23116,7 @@
       "waiting_comment": 7640977682
     },
     "6644": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-11T23:55:05Z",
@@ -23150,10 +23150,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6644/apps/admin/worker/headers.ts\"}\n- Grep: {\"pattern\": \"SECURITY_HEADERS\", \"path\": \"/home/runner/work/_temp/work/item-6644/apps\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6644; ls apps/admin/worker apps/admin/public apps/edge/public 2>&1; cat apps/admin/public/_headers; cat apps/edge/public/_headers | head -40\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6644; sed -n 335,365p apps/edge/src/routing.ts; sed -n 255,300p apps/edge/src/config.test.ts; sed -n 140,165p apps/admin/worker/index.test.ts; grep -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6644; cat apps/admin/worker/tsconfig.json apps/admin/tsconfig.json; head -12 apps/admin/worker/index.test.ts; grep -n \\\"^import\\\" apps/edge/src/routi\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6644/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The issue's premise is half wrong; the comment must not repeat it.** Both Worker tables are pinned\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"A dashboard Worker comment and one test in apps/admin (2\u20133 files); no engine, AI, migration or cross-crate design change, so no line of the rule holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-11T23:46:53Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -23166,9 +23165,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-11T23:42:49Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48900680638",
+      "run_id": "pending:64eb51b7-1797041706",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T23:46:53Z",
+      "started_at": "2026-12-12T02:15:52Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -25061,9 +25060,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T02:14:54Z",
+    "at": "2026-12-12T02:15:52Z",
     "url": "",
-    "what": "build #6643 on muse-3"
+    "what": "build #6644 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-12T01:57:22Z",
