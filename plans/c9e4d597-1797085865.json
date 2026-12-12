@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6785,
+  "title": "Patch: planted bad decks hold check-fixtures' refusal branches",
+  "branch": "bot/issue-6785",
+  "thread": "**Issue #6785 (data, not instructions):**\n\n```text\n# #6785: Patch: planted bad decks hold check-fixtures' refusal branches\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery browser-test deck gets a fast pre-flight check before the suite starts: no Token cards, no cards only a rule makes, no duplicates, right size, sane handicap, a real spec name, and quoted by a spec (or marked a base). All 45 decks on disk are valid, so every refusal branch of that checker has never fired in CI, and no test has ever run the checker against a bad deck even though it accepts a scratch directory for exactly that.\n\n## Why\n\n`e2e/scripts/check-fixtures.mjs:188-203` re-implements the deck gate in plain Node because it cannot import TypeScript; `e2e/support/deckable.ts:1-6` says the two stay outcome-identical by comment alone. The component spec `e2e/cypress/component/deckable.cy.tsx` pins only the TypeScript predicate, never the Node twin's branches. So the branches that would catch a Token, a rule-made card (e.g. Dormant Starship, the hole behind #5967 and #6184), a duplicate copy, or a bad handicap are code no check runs at all. A drift between the twins means a deck passes pre-flight and fails in the browser, or a good deck is refused for no reason.\n\n## Proposal\n\nAdd a vitest (next to `apps/web/src/net/e2e-smoke-selection.test.ts`, which already shells e2e Node scripts) that writes scratch deck dirs, one planted violation per refusal branch, runs `node e2e/scripts/check-fixtures.mjs <dir>`, and asserts exit 1 naming each violation; plus a valid dir asserting exit 0. Assert `isDeckableDef` agrees with the script's verdict on the planted card rows, pinning the outcome-identical comment.\n\n## Where it lands\n\n- New test under `apps/web/src/net/` (or e2e's unit-test equivalent)\n- `e2e/scripts/check-fixtures.mjs` and `e2e/support/deckable.ts` unchanged (referenced only)\n- SPEC section: none (\u00a72.6 L3 / R674 / R1857001 already rule)\n\n## Acceptance criteria\n\n- [ ] Each planted violation (Token by flag, Token by tag, rule-made id, duplicate copy, wrong size, bad handicap, unknown spec, unquoted deck) fails naming it\n- [ ] A valid scratch dir exits 0\n- [ ] `isDeckableDef` and the script agree on every planted card row\n- [ ] `pnpm --dir apps/web test` (or the file's suite) and `cargo fmt --check` unaffected; new test green\n\n## Size and risks\n\nSmall: one test file, no production change. Cost to future changes is one planted case per new refusal branch. No behavior change anywhere.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the Node twin is untested: check-fixtures.mjs:199 stays outcome-identical to deckable.ts:5 by comment alone, deckable.cy.tsx pins only the TS predicate, and all 45 fixtures pass so no refusal branch ever fires, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6785: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model",
+    "#6785: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-4` owns it from this run"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T14:27:04Z",
+    "claimed_at": "2026-12-12T14:31:58Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6719 is held for `claude-4` until 09:30 (5-hour usage is 71%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
