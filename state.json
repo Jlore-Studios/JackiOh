@@ -26723,6 +26723,13 @@
     "6701": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T05:36:59Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Rules 1-5 all fail: the change is about 15 lines in one test file in crates/tools plus a README line, with no engine, AI, cross-crate or migration work."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
