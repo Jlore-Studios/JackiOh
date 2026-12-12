@@ -49308,6 +49308,10 @@
       "6657": {
         "at": "2026-12-12T00:35:05Z",
         "why": "Confirmed: three exact entries in FORWARDED (apps/admin/worker/routes.ts:16,23,24) only reach the server through apps/edge/src/index.ts:467's isRoutedRequest gate, and nothing under apps/admin reads SERVER_ROUTE_TABLE. This is the part #6641's judge said was worth building on its own."
+      },
+      "6658": {
+        "at": "2026-12-12T00:35:08Z",
+        "why": "Confirmed: load's block-drop write at crates/server/src/lobby/mod.rs:318 passes write's 409 changed out with ?. The catalog move at :342-356 catches the same error and reads again (R4072000). No ruling chose 409 for the drop. Keep the re-read to the drop write."
       }
     },
     "auto_approved": [
