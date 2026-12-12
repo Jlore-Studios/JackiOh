@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6775,
+  "title": "Patch: the Traffic tab container math is held to the spend workflow",
+  "branch": "bot/issue-6775",
+  "thread": "**Issue #6775 (data, not instructions):**\n\n```text\n# #6775: Patch: the Traffic tab container math is held to the spend workflow\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe dashboard Traffic tab turns container samples into awake hours and dollars, while a scheduled spend workflow watches the same numbers to open an alert. Each side keeps its own copy of the sample length and the monthly price. After this change one automated test compares the copies, so editing one and forgetting the other fails loudly instead of showing two different dollar figures.\n## Why\ntraffic.ts says CONTAINER_SAMPLE_SECONDS is the same constant as the workflow SAMPLE_SECONDS (apps/admin/worker/traffic.ts:38, .github/workflows/cf-spend.yml:65, both 10 today) and CONTAINER_DOLLARS_A_MONTH is the same constant as the workflow entry of the same name (apps/admin/worker/traffic.ts:46, .github/workflows/cf-spend.yml:68, both 27 today). The worker test pins the dollars figure to 27 (apps/admin/worker/traffic.test.ts:239) but reads neither file, so a one-sided edit passes every check while the tab and the alert quietly disagree. This is the same upkeep family as the route-table and header holdings the repo already keeps green.\n## Proposal\nIn traffic.test.ts (node environment, following the edge config test readFileSync precedent) read the workflow file, pull the two env values with a narrow match on the SAMPLE_SECONDS and CONTAINER_DOLLARS_A_MONTH lines, and assert equality with the imported worker constants. The workflow file is only read, never edited.\n## Where it lands\napps/admin/worker/traffic.ts, apps/admin/worker/traffic.test.ts, .github/workflows/cf-spend.yml (read only); see also docs/deploy-cloudflare.md section 6.\n## Acceptance criteria\n- [ ] The new test fails when either pair differs.\n- [ ] No file under .github/ is changed.\n- [ ] The Traffic worker tests pass.\n## Size and risks\nSmall, about thirty lines in one test file. The read stays narrow (two env lines) so unrelated workflow edits cannot break it. Later cost: changing either number means changing both, which the code comments already require.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed traffic.ts:38,46 duplicate cf-spend.yml:65,68 on 10s and 27 dollars with only a literal 27 pinned at traffic.test.ts:239, so keep the new match to those two env lines and the ci-scope map entry, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6775: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T13:12:57Z",
+    "claimed_at": "2026-12-12T13:15:32Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6773 is held for `claude-1` until 08:00 (5-hour usage is 51%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
+    "#6742 is held for `claude-1` until 08:00 (5-hour usage is 51%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
+    "#6770: not built yet, waits behind #6714 (being built now), which edits the same files (`crates/ai/src/config.rs`), until 09:15 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
