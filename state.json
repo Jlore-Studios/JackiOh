@@ -28189,14 +28189,6 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6729/crates/tools/tests/think.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6729/crates/tools/src/think.rs\", \"offset\": 440, \"limit\": 140}\n- Grep: {\"pattern\": \"struct DuosInspection|struct DuosSeatInspection|rename_all|pub seats|pub seat:|pub at:|seats_to_act\", \"path\": \"/home/runner/work/_temp/work/item-6729/crates/tools/src/think.rs\", \"output_\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6729/crates/tools/src/think.rs\", \"offset\": 250, \"limit\": 50}\n- Grep: {\"pattern\": \"enum DuosSeat|rename\", \"path\": \"/home/runner/work/_temp/work/item-6729/crates/engine/src\", \"glob\": \"**/duos*.rs\", \"output_mode\": \"content\", \"-n\": true, \"-B\": 3, \"head_limit\": 20}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6729/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Output shape.** `run` (`crates/tools/src/think.rs:547-549`) prints `serde_json::to_string(&DuosIns\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"One test added in crates/tools/tests/think.rs with no src change; none of the hard rule's lines (engine, AI, cross-crate design, migration, 40+ files) holds.\"} -->"
       },
-      "hold": {
-        "ends": "2026-12-12T11:23:43Z",
-        "lifted": "2026-12-12T10:32:54Z",
-        "owner": "claude-4",
-        "since": "2026-12-12T09:23:43Z",
-        "until": "2026-12-12T10:30:00Z",
-        "why": "5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -28219,9 +28211,9 @@
       "queued_at": "2026-12-12T08:43:16Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "",
-      "run_id": "48956846453",
+      "run_id": "pending:608ab5cf-1797071793",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T09:17:19Z",
+      "started_at": "2026-12-12T10:37:27Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -29148,9 +29140,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T10:36:19Z",
+    "at": "2026-12-12T10:37:27Z",
     "url": "",
-    "what": "revise #6739 on claude-6"
+    "what": "build #6729 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-12T10:15:20Z",
