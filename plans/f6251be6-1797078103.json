@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6765,
+  "title": "Patch: the match and Duos boards keep their Your-turn tab title across a language switch",
+  "branch": "bot/issue-6765",
+  "thread": "**Issue #6765 (data, not instructions):**\n\n```text\n# #6765: Patch: the match and Duos boards keep their Your-turn tab title across a language switch\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhile it is your turn in a match or co-op game, the browser tab reads \"Your turn \u00b7 JackiOh\" so a game left open in a background tab can be found. Switch the reader language at that moment and the tab falls back to the plain page title (\"Match\" / \"Duos\"), losing the Your-turn flag until the next turn change. After this change the Your-turn title survives the switch, in the new language, as the daily-game board's already does.\n\n## Why\n`apps/web/src/routes/match.tsx:359-362` and `apps/web/src/duos/DuosRoute.tsx:318-320` write `document.title` directly in effects keyed on `[yourMove, matchId, locale]` / the Duos equivalents. The shell's `useDocumentHead` (`apps/web/src/main.tsx:642-646`, deps `[path, locale]`) writes `document.title = currentTitleFor(path)` in the same commit, and `apps/web/src/net/head.ts:91-93` states the shell's write runs after the board's effects on a language switch. Neither board registers an override, so the shell's page title wins and \"Your turn\" is lost. `apps/web/src/daily/DailyBoard.tsx:180-193` fixed exactly this for \"Your move\" in #6480 by returning `registerTitleOverride(title)` (`head.ts:96-101`), with Chinese-title tests at `DailyBoard.test.tsx:1234-1245`. The match tests (`match.test.tsx:589-655`) and Duos tests (`DuosRoute.test.tsx:231-259`) cover the titles in English only, so no test pins the broken switch today.\n\n## Proposal\nRegister title overrides in the match and Duos boards exactly as `DailyBoard.tsx:185-193` does: build the title as a closure over the live `yourMove` state, set it in the effect, and return `registerTitleOverride(title)` while it applies. No change to when the title says Your turn, only to it surviving the shell's rewrite.\n\n## Where it lands\n`apps/web/src/routes/match.tsx` (`:359-362`), `apps/web/src/duos/DuosRoute.tsx` (`:318-320`); tests beside the existing title cases in `apps/web/src/routes/match.test.tsx` and `apps/web/src/duos/DuosRoute.test.tsx`, mirroring the DailyBoard Chinese-title cases. SPEC unchanged (presentation; #1792 already decides the titles).\n\n## Acceptance criteria\n- [ ] With a live match awaiting the viewer, switching language keeps the tab on the translated \"Your turn\" title instead of falling back to the page title.\n- [ ] The same holds for a live Duos game awaiting the viewer.\n- [ ] A board not awaiting the viewer still shows the plain page title in the new language after a switch.\n- [ ] Existing English title tests stay green, plus new locale-switch cases for both boards.\n\n## Size and risks\nSmall: two effects plus tests, copying the reviewed #6480 pattern line for line. Risk is low; the override helper already handles mount ordering and cleanup. Alternative rejected: moving the shell's write before the boards', which would reorder shared shell behaviour for every screen instead of fixing the two boards that need it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed match.tsx:360-362 and DuosRoute.tsx:319-321 lose Your turn to the shell rewrite (head.ts:91-93, main.tsx:642-646); DailyBoard.tsx:184-193 already fixed this via registerTitleOverride, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6765: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#6765: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T12:19:06Z",
+    "claimed_at": "2026-12-12T12:22:29Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
