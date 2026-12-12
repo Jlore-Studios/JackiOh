@@ -31104,9 +31104,11 @@
         "by": "`muse` (medium)",
         "sha": "413539ad8b23bfcb058a0bd68c969d915cc14370"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T14:13:03Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T14:32:36Z",
         "family": "muse",
@@ -31116,6 +31118,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a test holds the client-error route buckets to the route table\"} -->\n- ## What changed\n- - [clientErrors.ts](/home/runner/work/_temp/work/item-6783/apps/web/src/net/clientErrors.ts:22): `ID_ROUTES` is now exported as `readonly string[]`. No behavior change to `routeOf`.\n- - [clientErrors.test.ts](/home/runner/work/_temp/work/item-6783/apps/web/src/net/clientErrors.test.ts): new test `route buckets match the route table` calls every function value in `paths` with a route-safe alphanumeric sentinel, keeps only results whose pathname is exactly `/<first>/<sentinel>` (q\u2026\n- ## How tested\n- - `pnpm --dir apps/web test src/net/clientErrors.test.ts`: 8/8 pass (7 existing + 1 new).\n- - `pnpm --dir apps/web typecheck`: clean. `eslint` on both touched files: clean.\n- - A temporary probe test (removed afterwards) confirmed the derivation yields exactly `daily, duos, lobby, match, series, watch` and excludes `almanac`, `stats`, `collection`, `dungeon`.\n- - Temporarily adding `\"bogus\"` to `ID_ROUTES` failed only the new test with the extra segment named, then reverted; final diff is 2 files, +27/\u22121.\n- ## Decisions\n- None beyond the plan \u2014 built exactly as planned, including no spec ruling since this is client crash-reporting hygiene with no game rule involved.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6783 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6783/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6783,
       "kind": "review",
       "live": "reviewing",
