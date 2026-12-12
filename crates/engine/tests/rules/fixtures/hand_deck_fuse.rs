@@ -43,7 +43,7 @@ pub const BOTTOM_B: &str = "e8-bottom-b";
 pub const ANIMOSITY_FX: &str = "e8-animosity";
 /// Deck-cast loop: (2) Spell, cast from the deck at 5 exiled, reshuffling a copy of itself.
 pub const DECK_LOOP: &str = "e8-loop";
-/// (2) 2/2 Unit; its Cry hits the enemy hero for 2, and it is cast from the deck like `ANIMOSITY_FX` (R6630000).
+/// (2) 2/2 Unit, deck-cast and Cry as `ANIMOSITY_FX` (R6630000).
 pub const DECK_UNIT: &str = "e8-deck-unit";
 /// The owner's exile size at which Animosity casts itself.
 pub const EXILE_TO_CAST: i32 = 5;
@@ -208,7 +208,7 @@ fn animosity() -> Script {
     }
 }
 
-/// A Unit gated like Animosity: its Cry is Animosity's, so a Cry that fired shows in the enemy hero's health.
+/// Animosity's gate and Cry on a Unit.
 fn deck_unit() -> Script {
     Script {
         cast_from_deck_when: animosity().cast_from_deck_when,

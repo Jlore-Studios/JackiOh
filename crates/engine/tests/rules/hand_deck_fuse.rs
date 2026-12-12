@@ -1077,8 +1077,7 @@ mod r5560000_random_fuses_draw_the_simplest_cards {
     }
 }
 
-/// P1's turn: four exiled cards waiting, one more exile to come, `DECK_UNIT` the library's only card, and
-/// `field_lanes` held by 1/1 Units. `giga` holds the lasting GIGA (R5966000) over P1's Units.
+/// Four exiled, one exile to come, `DECK_UNIT` in the library, `field_lanes` held; `giga`: R5966000.
 fn deck_unit_board(field_lanes: &[i32], giga: bool) -> Scenario {
     let field: Vec<Value> = field_lanes
         .iter()
@@ -1116,7 +1115,7 @@ fn deck_unit_cast_events(s: &Scenario) -> usize {
         .count()
 }
 
-/// R6630000: a deck-cast GIGA Unit with one zone free but no fit stays in the library uncast, its Cry unfired.
+/// R6630000: a GIGA with no fit stays in the library, uncast.
 #[test]
 fn r6630000_a_deck_cast_giga_unit_with_no_fit_stays_in_the_library() {
     let mut s = deck_unit_board(&[1, 2, 3, 4], true);
@@ -1132,7 +1131,7 @@ fn r6630000_a_deck_cast_giga_unit_with_no_fit_stays_in_the_library() {
     assert_eq!(hero_health(s.state(), P2), before, "no Cry");
 }
 
-/// R6630000: with four zones free the GIGA Unit is cast from the deck, its Cry firing.
+/// R6630000: with a fit it is cast.
 #[test]
 fn r6630000_a_deck_cast_giga_unit_with_a_fit_is_cast() {
     let mut s = deck_unit_board(&[], true);
@@ -1144,7 +1143,7 @@ fn r6630000_a_deck_cast_giga_unit_with_a_fit_is_cast() {
     assert_eq!(hero_health(s.state(), P2), before - 2, "its Cry fired");
 }
 
-/// R6630000: a Unit that is no GIGA needs one open zone only, and is cast into it.
+/// R6630000: a non-GIGA needs one zone.
 #[test]
 fn r6630000_a_deck_cast_unit_takes_its_one_free_zone() {
     let mut s = deck_unit_board(&[1, 2, 3, 4], false);
@@ -1157,7 +1156,7 @@ fn r6630000_a_deck_cast_unit_takes_its_one_free_zone() {
     );
 }
 
-/// R6630000: with every unit zone held a Unit stays in the library.
+/// R6630000: every zone held, it waits.
 #[test]
 fn r6630000_a_deck_cast_unit_with_every_zone_held_waits_in_the_library() {
     let mut s = deck_unit_board(&[1, 2, 3, 4, 5], false);

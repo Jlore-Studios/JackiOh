@@ -9,8 +9,7 @@ use crate::state::{CardInstance, active_first, find_instance, find_instance_mut}
 use crate::triggers::{DECK_CAST, queue_deck_cast};
 use crate::wire::ZoneName;
 
-/// R3558007: whether `card` may be deck-cast now (R452's random-cast chain included). R6630000: a Unit with no
-/// fit stays in the library, as R459's cast on draw and R5865010's cast on discard keep theirs.
+/// R3558007: whether `card` may be deck-cast now (R452's random-cast chain included). R6630000: and room.
 fn deck_cast_ready(state: &crate::state::GameState, card: &CardInstance) -> bool {
     let script = crate::scripts::script_of(state, card);
     let Some(when) = script.cast_from_deck_when.as_ref() else {
