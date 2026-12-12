@@ -20882,6 +20882,7 @@
         "tier": "strong",
         "why": "Rule 2 (The AI: its decisions or its search) holds: the fix changes how crates/ai/src/evaluate.rs prices or probes Splicing Matrix, or how search.rs keeps its line"
       },
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T20:19:40Z",
         "family": "claude",
@@ -20895,6 +20896,7 @@
       "last_findings": [],
       "live": "building",
       "owner": "",
+      "pending_request": false,
       "planned_at": "2026-12-11T19:12:21Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
       "planned_by_id": "claude-1",
