@@ -23802,6 +23802,13 @@
     "6654": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T00:41:47Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "No rule line holds: the change is confined to crates/tools/src/duos_gate.rs (timing and report lines) plus a spec note and README. It uses the existing fn-pointer decider hook in duos_gate_game_with, so crates/ai and the engine stay untouched, and it is far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
