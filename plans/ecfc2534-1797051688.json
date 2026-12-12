@@ -1,0 +1,61 @@
+{
+  "action": "plan",
+  "number": 6697,
+  "title": "Patch: the frozen greedy baseline's weights are held by hard-coded asserts",
+  "branch": "bot/issue-6697",
+  "thread": "**Issue #6697 (data, not instructions):**\n\n```text\n# #6697: Patch: the frozen greedy baseline's weights are held by hard-coded asserts\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice AI is measured against a simple sparring opponent that looks one move ahead using a frozen set of scoring weights. The design says tuning the real AI must never move those sparring weights, because every quoted strength number was measured against them. Today nothing fails if a change nudges one of those frozen numbers by accident. This adds one test that writes every frozen number down and fails when any of them moves, so the sparring partner can only change on purpose, with its own ruling and re-measured gates.\n\n## Why\n\n- `spec/09-architecture/09-practice-ai.md:23` says the greedy baseline plays at equal resources with evaluation weights that tuning never moves.\n- The weights live at `crates/ai/src/config.rs:1288` (`GREEDY_EVAL`) and `:1505` (`GREEDY_MULLIGAN`, commented as frozen for the same reason); the frozen sampler lives at `crates/ai/src/baselines.rs:38-47` (comment: the gates were fixed on this sampler).\n- Coverage today is piecemeal: `crates/ai/tests/ai/evaluate_v020.rs:431` pins only the v0.2.0 terms to nothing, and `ranged_flying.rs:192`, `deaths.rs:216`, `activations.rs:291` pin single terms. No test compares the whole struct, so a tuning change to an untested weight, or to the mulligan bound of 3, compiles and passes. The sampler alone is already pinned (`determinize_shown_cost.rs:104`).\n- The consequence is one-directional and silent: the gate asks for 35 of 50 (full) and 14 of 20 (smoke) against greedy. A stronger sparring partner fails the gate loudly; a weaker one lets the AI clear it more easily and hides a real AI regression behind a bigger margin. The miss path the ladder bots play on scores with the same weights (`crates/ai/src/skill.rs:76`), so it drifts too.\n- Precedent: #6549 pinned the gates wins and counts, #6689 pins the SPEC 9.9 literals with hard-coded asserts, and the `ai_card_lists` test at `crates/ai/src/config.rs:1714` (from #6258) pins AI lists for the same fail-here-instead-of-quietly-dropping reason.\n\n## Proposal\n\nAdd one test beside `ai_card_lists_name_catalog_cards_of_their_shape` that hard-codes every `GREEDY_EVAL` weight and `GREEDY_MULLIGAN.keep_max_cost` as asserts, in #6689s style. An intentional retune updates the asserts under its own ruling with the gates re-based. Alternative rejected: a committed JSON snapshot of the weights, which is harder to review line by line than hard-coded asserts.\n\n## Where it lands\n\n`crates/ai/src/config.rs` (tests module only); no spec text change, since `spec/09-architecture/09-practice-ai.md` already states the invariant.\n\n## Acceptance criteria\n\n- [ ] The new test fails when any single `GREEDY_EVAL` weight is changed and passes when reverted.\n- [ ] The new test fails when `GREEDY_MULLIGAN.keep_max_cost` moves from 3.\n- [ ] `cargo test -p jackioh-ai --features testkit`, `cargo fmt --check` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` are clean.\n- [ ] No existing test needs to change, proving nothing today violates the freeze.\n\n## Size and risks\n\nSmall: one test function with pure asserts, no games played, seconds to run. Risk is update cost on the rare intentional greedy retune, which by design already needs a ruling and a gate re-baseline, so the asserts move in that same change. No behaviour change and no gate, sweep or notebook impact.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Spec 9.9 line 23 says greedy weights tuning never moves and config.rs:1288 and :1505 mark GREEDY_EVAL/GREEDY_MULLIGAN frozen, but only single-term asserts exist and none pins the whole struct or the bound of 3, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6697: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#6697: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T04:59:58Z",
+    "claimed_at": "2026-12-12T05:02:10Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6417 is held for `claude-8` until 23:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%))",
+    "#6554 is held for `claude-8` until 23:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%))",
+    "#5318 is held for `claude-8` until 23:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first",
+    "#6372 skipped: it waits for #6371 to close first"
+  ]
+}
