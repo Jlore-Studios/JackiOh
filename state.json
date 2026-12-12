@@ -26074,24 +26074,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-3",
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-3",
-            "run": "48929048137",
-            "tier": "medium"
-          }
-        ],
-        "sha": "9830b625ae7b75cc2eb622f4054e7d1135201f72",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "004147a10c6d39ee5ba03429ed5c5bfaadb6e962",
+        "tiers": {}
       }
     },
     "6691": {
