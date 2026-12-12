@@ -45,7 +45,6 @@ export function refused(configured: boolean): Response {
 async function accessRefused(request: Request, env: Env): Promise<Response | null> {
   const token = request.headers.get(ACCESS_TOKEN_HEADER);
   const now = Date.now();
-  // #6691: one download serves every check inside the TTL, and an unknown key id downloads once more.
   if (await accessVerified(token, env.ACCESS_AUD, now, (refresh = false) => cachedAccessCerts(now, refresh)))
     return null;
   return refused(env.ACCESS_AUD !== undefined && env.ACCESS_AUD !== "");

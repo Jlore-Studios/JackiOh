@@ -1,6 +1,5 @@
 // #6022: this Worker's check of Access's RS256 token for `AWAKE_PATH`, which the server never sees:
-// signature, issuer, audience (`ACCESS_AUD`) and times. #6691: the team's keys are held a few
-// minutes, so every visit does not download them again.
+// signature, issuer, audience (`ACCESS_AUD`) and times. #6691: the keys are held a few minutes.
 
 /** The Zero Trust team (docs/deploy-cloudflare.md). */
 export const ACCESS_TEAM = "https://jackioh.cloudflareaccess.com";
@@ -11,7 +10,7 @@ export const ACCESS_CERTS_URL = `${ACCESS_TEAM}/cdn-cgi/access/certs`;
 /** Access's token header. */
 export const ACCESS_TOKEN_HEADER = "Cf-Access-Jwt-Assertion";
 
-/** #6691: one download of the team's keys serves this many seconds of checks. */
+/** #6691: seconds one download of the keys serves. */
 export const ACCESS_CERTS_TTL_SECONDS = 300;
 
 const MS_PER_SECOND = 1000;
@@ -29,11 +28,7 @@ function claims(part: string): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-/**
- * #6691: `token`'s check against one download of the team's keys. `null` when no key names the
- * token's `kid`: the held set may predate a rotation, so the caller downloads once more and
- * retries this lookup alone. Any other outcome is final: a new key set cannot fix it.
- */
+/** #6691: check against one key set; `null` on a `kid` miss so the caller refetches once. */
 async function verifiedAgainst(
   set: unknown,
   kid: string,
@@ -88,21 +83,14 @@ export async function accessVerified(
   }
 }
 
-/** #6691: the last download and when it started, so checks inside the TTL share one fetch. */
+/** #6691: the last download and its start. */
 let held: { at: number; certs: Promise<unknown> } | null = null;
 
-/** For the tests: forget the held keys. */
 export function forgetAccessCerts(): void {
   held = null;
 }
 
-/**
- * #6691: the team's keys, downloaded at most once per `ACCESS_CERTS_TTL_SECONDS`; checks that
- * arrive together share the one in-flight fetch. Past the TTL the next check downloads again: when
- * that download fails with an entry still held, the check verifies against the held entry instead
- * (a short outage of the key service does not lock admins out mid-visit), and when nothing was
- * ever downloaded the failure stands and the check refuses.
- */
+/** #6691: the keys, fresh for `ACCESS_CERTS_TTL_SECONDS`; a failed refetch falls back to the held set. */
 export async function cachedAccessCerts(nowMs: number = Date.now(), refresh = false): Promise<unknown> {
   if (!refresh && held !== null && nowMs - held.at < ACCESS_CERTS_TTL_SECONDS * MS_PER_SECOND) return held.certs;
   const warm = held;
@@ -117,7 +105,7 @@ export async function cachedAccessCerts(nowMs: number = Date.now(), refresh = fa
         held = warm;
         return value;
       } catch {
-        // The held entry failed too, so there is nothing to verify against.
+        // Nothing held either.
       }
     }
     held = null;
@@ -125,7 +113,7 @@ export async function cachedAccessCerts(nowMs: number = Date.now(), refresh = fa
   }
 }
 
-/** The team's keys, one download; most checks share `cachedAccessCerts` instead. */
+/** The keys, one download. */
 export async function fetchAccessCerts(): Promise<unknown> {
   const answer = await fetch(ACCESS_CERTS_URL);
   if (!answer.ok) throw new Error(`Access's keys answered ${String(answer.status)}`);
