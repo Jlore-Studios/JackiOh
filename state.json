@@ -29726,24 +29726,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-6",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-6",
-            "run": "48969757675",
-            "tier": "strong"
-          }
-        ],
-        "sha": "156cb9cb94baa63190fa8526c312e98264b45147",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "2c59c6620e82ef85eb552bf936746c69a3436deb",
+        "tiers": {}
       }
     },
     "6761": {
