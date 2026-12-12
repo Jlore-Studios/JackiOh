@@ -975,8 +975,6 @@ mod r654_public_card_and_player_stats {
         }
     }
 
-    /// R6745000: a page whose offset no longer fits the `::int` the store binds is a 400 without
-    /// a store read; the highest page still answers, and a `before` still wins over a giant page.
     #[tokio::test]
     async fn r6745000_giant_page_past_the_offset_ceiling_is_a_400_without_a_store_read() {
         let app = test_app().await;
@@ -984,7 +982,6 @@ mod r654_public_card_and_player_stats {
         put_player_stats(&app, &alice_id, json!({ "games": 5, "wins": 3 }), false, 1000).await;
 
         let calls = record_calls(&app).await;
-        // The issue's page: far more digits than a `u64` holds, so the parse falls back.
         for giant in ["99999999999999999999999".to_string(), format!("{}", PLAYER_STATS_PAGE_MAX + 1)] {
             let (status, _, _) = get_public(&app, &format!("/api/stats/players?page={giant}")).await;
             assert_eq!(status, 400, "page={giant}");
@@ -994,13 +991,11 @@ mod r654_public_card_and_player_stats {
             "the refusal reads no players"
         );
 
-        // The highest page still answers, as an ordinary page does.
         let (status, _, bound) =
             get_public(&app, &format!("/api/stats/players?page={PLAYER_STATS_PAGE_MAX}")).await;
         assert_eq!(status, 200);
         assert_eq!(bound["page"], json!(PLAYER_STATS_PAGE_MAX));
 
-        // A `before` wins over `page` (R6388000), so a giant page beside a cursor still answers.
         let edge = "5_1000_00000000-0000-4000-8000-000000000000";
         let (status, _, _) =
             get_public(&app, &format!("/api/stats/players?page=99999999999999999999999&before={edge}")).await;

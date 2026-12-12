@@ -3673,9 +3673,7 @@ pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
         _ => 1,
     };
     let limit = PLAYER_STATS_PAGE_LIMIT as u64;
-    // R6745000: a page whose offset no longer fits the `::int` the players list binds is refused
-    // before the store is read, in the words of the bad-`before` refusal above; a present `before`
-    // wins over `page` (R6388000), so the cursor path never reaches this.
+    // R6745000
     if before.is_none() && page > PLAYER_STATS_PAGE_MAX {
         return Err(bad_request(format!(
             "\"page\" must be at most {PLAYER_STATS_PAGE_MAX}"
@@ -3752,8 +3750,6 @@ mod tests {
         }
     }
 
-    /// R6745000: the highest page fits the `::int` the players list binds its offset in, and one
-    /// past it does not, so the refusal lands exactly where the store would saturate.
     #[test]
     fn r6745000_the_highest_page_fits_the_int_offset_and_one_past_it_does_not() {
         let limit = PLAYER_STATS_PAGE_LIMIT as u64;
