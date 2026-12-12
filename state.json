@@ -26202,7 +26202,16 @@
       "failures": 0,
       "feedback_since": "2026-12-12T03:19:16Z",
       "issue": 6665,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "9830b625ae7b75cc2eb622f4054e7d1135201f72",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
