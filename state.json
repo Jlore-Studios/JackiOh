@@ -24035,6 +24035,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "6659": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -49431,13 +49434,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T09:15:32Z",
-        "number": 6192,
-        "title": "Patch: the fuzz monitor fails a game that grants an Immutable card another card's ability or keyword",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T10:36:37Z",
         "number": 6197,
         "reason": "No pending work needs it: no open issue changes a Radiant face's play, and R5419003's 'unscreened' (config.rs:334) is not this gap, since R5419001's base-face change went unscreened too with --force available. One of 344 patches ever quoted a forced compare (patches.json:63)",
@@ -50843,6 +50839,13 @@
         "at": "2026-12-12T00:35:28Z",
         "number": 6658,
         "title": "Patch: a private-lobby read that loses the block-drop race reads again instead of answering that the lobby changed",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T01:03:20Z",
+        "number": 6659,
+        "title": "Patch: the three daily fork-screen tests play the random policy instead of the AI, so they stop costing 48 minutes a day",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
