@@ -24520,28 +24520,19 @@
     "what": "plan #6660 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-12T01:04:46Z",
+    "at": "2026-12-12T01:23:31Z",
     "notes": [
-      "#6664 needs a plan",
-      "delivered plan #6660 on claude-4 (run 48910656425): interrupted",
-      "delivered plan #6659 on claude-4 (run 48910539952): interrupted",
-      "delivered suggest on muse-4 (run 48909235723): suggested",
-      "delivered suggest on muse-1 (run 48909126939): suggested",
-      "delivered build #6651 on claude-3 (run 48905261311): built",
-      "started review #6667 on claude-3 (run 48911471740)",
-      "started plan #6662 on muse-1 (run 48911581944)",
-      "started plan #6663 on muse-4 (run 48911685579)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` 5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-12T01:30:00Z; it can start a build or a plan again in 12m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6643 held for `claude-4` until 19:30 (5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)); #6653 held for `claude-4` until 19:30 (5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)); #6654 held for `claude-4` until 19:30 (5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)); #6659 held for `claude-4` until 19:30 (5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)); #6660 held for `claude-4` until 19:30 (5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)); not built yet, as work ahead of them edits the same files: #6642 behind #6359 (`crates/server/README.md`), until 19:53 at most; #6643 behind #6359 (`apps/admin/src/Live.tsx`, `apps/admin/src/Live.test.tsx`), until 19:53 at most; #6644 behind #6359 (`apps/admin/README.md`), until 19:57 at most; #6647 behind #6578 (`crates/tools/src/fuzz.rs`), until 20:11 at most; #6648 behind #6646 (being built now) (`crates/tools/tests/pool_probe.rs`), until 20:07 at most; #6653 behind #6652 (being built now) (`crates/tools/README.md`), until 20:49 at most; #6654 behind #6652 (being built now) (`crates/tools/README.md`), until 20:45 at most; #6657 behind #6359 (`apps/admin/README.md`), until 20:46 at most; #6658 behind #6359 and #6640 (`crates/server/src/config.rs`), until 20:54 at most",
-      "#6666: typed it Task",
-      "#6665: typed it Task",
-      "#6664: typed it Bug",
-      "#6663: typed it Feature",
-      "#6662: typed it Bug",
-      "#6661: typed it Feature",
-      "#6660: typed it Bug",
-      "#6659: typed it Feature",
-      "#6656: closed, so `bot:merging` is off",
-      "#6655: closed, so `bot:merging` is off"
+      "#6662 left the Needs plan stage",
+      "#6643 is held for `claude-4` until 19:30 (5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
+      "#6653 is held for `claude-4` until 19:30 (5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
+      "#6654 is held for `claude-4` until 19:30 (5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
+      "#6659 is held for `claude-4` until 19:30 (5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
+      "#6660 is held for `claude-4` until 19:30 (5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
+      "delivered review #6667 on claude-3 (run 48911471740): approved",
+      "started plan #6659 on claude-4 (run 48913231360)",
+      "started plan #6660 on claude-3 (run 48913383756)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6642 behind #6359 (`crates/server/README.md`), until 19:53 at most; #6643 behind #6359 (`apps/admin/src/Live.tsx`, `apps/admin/src/Live.test.tsx`), until 19:53 at most; #6644 behind #6359 (`apps/admin/README.md`), until 19:57 at most; #6647 behind #6578 (`crates/tools/src/fuzz.rs`), until 20:11 at most; #6653 behind #6652 (being built now) (`crates/tools/README.md`), until 20:49 at most; #6654 behind #6652 (being built now) (`crates/tools/README.md`), until 20:45 at most; #6657 behind #6359 (`apps/admin/README.md`), until 20:46 at most; #6658 behind #6359 (`crates/server/src/config.rs`), until 20:54 at most; #6661 behind #6667 (`crates/tools/tests/acceptance.rs`), until 21:20 at most",
+      "#6640: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -25245,7 +25236,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T01:04:46Z",
+  "loop_tick": "2026-12-12T01:23:31Z",
   "machine_disk": {
     "issue": null,
     "reading": {
