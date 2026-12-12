@@ -32863,7 +32863,7 @@
       }
     },
     "6816": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-12T18:22:02Z",
@@ -32897,25 +32897,24 @@
         "reason": "planned on opus",
         "trail": "erve.rs history\"}\n- Grep: {\"pattern\": \"pub fn reset_instance\", \"path\": \"/home/runner/work/_temp/work/item-6816/crates/engine/src\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6816/crates/engine/src/zones.rs\", \"offset\": 1195, \"limit\": 110}\n- Grep: {\"pattern\": \"fixed_x|stats_override|armor_override|temporary|times_played|vanilla|grants|granted_keywords|turn_buff|timed_buffs|enters_evolved|shown_to_opponent|frozen|berserk|half\", \"path\": \"/home/r\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6816/crates/engine/src/effects/add_to_hand.rs\", \"offset\": 195, \"limit\": 45}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6816/crates/ai/src/determinize.rs\", \"offset\": 340, \"limit\": 120}\n- Grep: {\"pattern\": \"known_as|R310\\\\b|R2691000\", \"path\": \"/home/runner/work/_temp/work/item-6816/crates/engine/src/view_for.rs\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6816/crates/engine/src/view_for.rs\", \"offset\": 1520, \"limit\": 40}\n- Grep: {\"pattern\": \"fn own_library_view|pub struct KnownAs\", \"path\": \"/home/runner/work/_temp/work/item-6816/crates/engine/src\", \"output_mode\": \"content\", \"-n\": true, \"-A\": 30}\n- Grep: {\"pattern\": \"fn r2691000|fn r185_|fn r471|redact_is_idempotent|idempoten\", \"path\": \"/home/runner/work/_temp/work/item-6816/crates/ai\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6816/crates/ai/tests/ai/observe_instance_data.rs\"}\n- Bash: {\"command\": \"grep -n \\\"r185_b9_property_any_mutation\\\" -A 60 crates/ai/tests/ai/observe.rs | head -80; ls crates/ai/tests/ crates/ai/tests/ai | head -80; grep -n \\\"observe_instance_data\\\" -r crates/a\u2026\n- Bash: {\"command\": \"grep -rn \\\"fixed_x\\\\|fixedX\\\\|times_played\\\\|timesPlayed\\\\|\\\\.temporary\\\\b\\\\|\\\\\\\"temporary\\\\\\\"\\\\|stats_override\\\\|statsOverride\\\\|armor_override\\\\|armorOverride\\\\|\\\\.vanilla\\\\b\\\\|\\\\\\\"van\u2026\n- Bash: {\"command\": \"grep -n \\\"fn mutate_hidden\\\" -A 50 crates/ai/tests/ai/observe.rs | head -70\", \"description\": \"Read mutate_hidden helper\"}\n- Bash: {\"command\": \"grep -rn \\\"impl Default for CardInstance\\\\|fn new_instance\\\\|pub fn blank_instance\\\\|fn make_instance\\\" crates/engine/src | head; grep -n \\\"non_exhaustive\\\" crates/engine/src/state.rs | \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6816/crates/engine/src/state.rs\", \"offset\": 2905, \"limit\": 90}\n- Bash: {\"command\": \"grep -rn \\\"flashback_spent = Some\\\\|awakened = Some\\\\|times_played = \\\" crates/engine/src | head; grep -rn \\\"R783013\\\" spec/rulings/R0783013.md 2>/dev/null | head -3; sed -n '1,12p' spec\u2026\n- tool error: Exit code 2 crates/engine/src/effects/counters.rs:184: live.times_played = Some(count); crates/engine/src/effects/starships.rs:249: live.awakened = Some(true); crates/engine/src/times_played.rs:25: l\u2026\n- Bash: {\"command\": \"sed -n '1790,1815p' crates/engine/src/play_steps.rs; sed -n '170,190p' crates/engine/src/effects/counters.rs; ls spec/rulings | grep -E \\\"R078301|R303900\\\" | head\", \"description\": \"Read \u2026\n- Bash: {\"command\": \"grep -rn \\\"\\\\.grants = \\\\|\\\\.turn_buff = Some\\\\|\\\\.timed_buffs = Some\\\\|\\\\.frozen = Some\\\\|\\\\.berserk = Some\\\\|\\\\.durability_spent = Some\\\\|\\\\.half = Some\\\\|\\\\.contained = Some\\\\|\\\\.giga\u2026\n- Bash: {\"command\": \"sed -n '85,105p' crates/engine/src/play_steps.rs; grep -n \\\"half\\\" crates/engine/src/view_for.rs | head -10\", \"description\": \"Check half stamping and its view\"}\n- Bash: {\"command\": \"sed -n '1,40p' spec/rulings/R0185.md; grep -rn \\\"to_placeholder\\\\|placeholder keeps\\\\|SCRUBBED_KEYS\\\" crates/ai/README.md docs/architecture.md spec/*.md 2>/dev/null | head\", \"description\u2026\n- Bash: {\"command\": \"for r in R1848003 R2179001 R0429 R3039000 R0783013 R1845000 R5238001 R0471 R0351 R0078 R3554004 R2198001 R0057 R1046; do test -f spec/rulings/$r.md && echo \\\"ok $r\\\" || echo \\\"MISSING $r\u2026\n- Bash: {\"command\": \"ls spec/rulings/R783013.md spec/rulings/R2691000.md 2>&1; grep -n \\\"proven_in\\\" -A6 spec/rulings/R0185.md | head; grep -rn \\\"how a proving test\\\\|proven_in\\\" spec/README.md | head -5\", \"\u2026\n- Bash: {\"command\": \"grep -n \\\"placeholder\\\" docs/v0.3.0/SURFACE.md crates/ai/README.md | head -10; grep -rn \\\"ai:hidden\\\" spec/*.md | head -5\", \"description\": \"Check docs describing placeholder fields\"}\n- Bash: {\"command\": \"grep -n \\\"fragment\\\" docs/issues-and-patches.md | head -15; ls patches 2>/dev/null | head; ls spec/pending | head\", \"description\": \"Check whether a patch fragment is needed\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6816/docs/issues-and-patches.md\", \"offset\": 118, \"limit\": 20}\n- Bash: {\"command\": \"sed -n '1,60p' crates/ai/Cargo.toml; grep -n \\\"^\\\\[\\\\[test\\\\]\\\\]\\\" -A4 crates/ai/Cargo.toml | head\", \"description\": \"Read the AI crate manifest\"}\n- Bash: {\"command\": \"grep -rn \\\"let CardInstance {\\\\|let GameState {\\\\|CardInstance {$\\\" crates --include=*.rs | grep -v \\\"^crates/engine/src/state.rs:272\\\" | head -10\", \"description\": \"Find exhaustive CardI\u2026\n- Bash: {\"command\": \"sed -n '5355,5372p' crates/tools/src/fuzz.rs\", \"description\": \"Look at fuzz.rs CardInstance literal\"}\n- Bash: {\"command\": \"sed -n '1,45p' crates/ai/clippy.toml\", \"description\": \"Read the AI crate's purity lint bans\"}\n- Bash: {\"command\": \"grep -n '\\\"numberChanged\\\"\\\\|NumberChanged\\\\|\\\"value\\\"' crates/ai/src/observe.rs | head; grep -n \\\"numberChanged\\\\|NumberChanged\\\" crates/engine/src/view_for.rs | head -5\", \"description\"\u2026\n- Bash: {\"command\": \"sed -n '2645,2675p' crates/engine/src/view_for.rs; sed -n '380,470p' crates/ai/src/observe.rs | grep -n \\\"\\\\\\\"\\\" | head -40\", \"description\": \"Compare view and AI event scrubs for numberC\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6816/.bot-plan.md\", \"content\": \"## Goal\\n\\nTwo corrections to the issue's proposal; the rest of the issue stands.\\n\\n- **The coverage test cannot work\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): the change is in crates/ai/src/observe.rs, the redaction that decides what the AI's search knows about hidden cards\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-12T18:12:05Z",
-      "owner_why": "handed off from `muse-3`: its owner `muse-3` has no strong seat, which it needs",
+      "live": "building",
+      "owner": "claude-8",
+      "owner_since": "2026-12-12T20:25:03Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-12T18:22:07Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-8",
       "queued_at": "2026-12-12T18:00:15Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49008447218",
+      "run_id": "pending:8e80b525-1797107052",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T18:12:05Z",
+      "started_at": "2026-12-12T20:25:03Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -34322,9 +34321,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T20:23:57Z",
+    "at": "2026-12-12T20:25:03Z",
     "url": "",
-    "what": "suggestions (tests) on muse-2"
+    "what": "build #6816 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-12T20:06:55Z",
