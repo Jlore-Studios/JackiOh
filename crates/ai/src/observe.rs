@@ -248,8 +248,9 @@ pub fn hidden_instance_ids(state: &GameState, seat: PlayerId) -> IndexSet<String
     hidden
 }
 
-/// Step 3: the card keeps its id, owner, controller, zone and backrow lane only (R351's shown cost is
-/// restored by `redact`).
+/// Step 3: the card keeps only the fields the tests' `KEPT_KEYS` lists, each with its reason (identity,
+/// zone and lane, public marks, its stay on the field); every other field is cleared, and `SCRUBBED_KEYS`
+/// lists those. R351's shown cost and R471's Plague count are restored by `redact`.
 fn to_placeholder(card: &mut CardInstance) {
     card.def_id = HIDDEN_DEF_ID.to_string();
     card.radiant = false;
@@ -285,6 +286,15 @@ fn to_placeholder(card: &mut CardInstance) {
     card.brittle = None;
     card.enchantments = None;
     card.started_in = None;
+    // R1848003: the X it is set at; R2179001: its Temporary count; R429: its play count. Each rides hidden
+    // zones, and none is anything a person across the table saw (R97).
+    card.fixed_x = None;
+    card.temporary = None;
+    card.times_played = None;
+    // §7: stats and Armor granted to it, and its Vanilla mark, ride a hand card too.
+    card.stats_override = None;
+    card.armor_override = None;
+    card.vanilla = false;
 }
 
 fn to_placeholder_json(card: &mut Value) {
@@ -293,6 +303,8 @@ fn to_placeholder_json(card: &mut Value) {
     };
     object.insert("defId".to_string(), Value::from(HIDDEN_DEF_ID));
     object.insert("radiant".to_string(), Value::Bool(false));
+    // A plain `bool` the wire always writes, so it is set, not removed.
+    object.insert("vanilla".to_string(), Value::Bool(false));
     object.insert("costMod".to_string(), Value::from(0));
     object.insert("memory".to_string(), Value::Object(serde_json::Map::new()));
     object.insert("counters".to_string(), Value::Object(serde_json::Map::new()));
@@ -321,6 +333,12 @@ fn to_placeholder_json(card: &mut Value) {
         "entersEvolved",
         // R4592002: deck of origin is hidden.
         "startedIn",
+        // R1848003, R2179001, R429, §7: as `to_placeholder`.
+        "fixedX",
+        "temporary",
+        "timesPlayed",
+        "statsOverride",
+        "armorOverride",
     ] {
         object.remove(key);
     }
@@ -981,16 +999,21 @@ pub fn ai_to_act(state: &GameState, seat: PlayerId) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use jackioh_engine::testkit::scenario;
     use serde_json::json;
 
     use super::*;
 
-    /// Every key `to_placeholder` and `to_placeholder_json` clear (R185, SPEC §9.9), as the wire writes it.
-    /// The two functions are one promise kept twice: a `CardInstance` field added to one arm needs the other
-    /// arm, an entry here and a non-default value in `fully_populated_card` below.
-    const SCRUBBED_KEYS: [&str; 24] = [
+    /// Every key `to_placeholder` and `to_placeholder_json` clear or replace (R185, SPEC §9.9), as the wire
+    /// writes it. The two functions are one promise kept twice: a `CardInstance` field added to one arm needs
+    /// the other arm, an entry here and a non-default value in `fully_populated_card` below. Every other key
+    /// is in `KEPT_KEYS`, with its reason.
+    const SCRUBBED_KEYS: [&str; 31] = [
+        "defId",
         "radiant",
+        "vanilla",
         "costMod",
         "memory",
         "counters",
@@ -1014,9 +1037,82 @@ mod tests {
         "evolved",
         "entersEvolved",
         "startedIn",
+        "fixedX",
+        "temporary",
+        "timesPlayed",
+        "statsOverride",
+        "armorOverride",
     ];
 
-    /// A hand card with every scrubbed field set to a value that is not its default.
+    const IDENTITY: &str = "identity and place: the seat sees that a card is there, whose it is and where";
+    const PUBLIC: &str = "public by definition (R33, R638): a hidden card is never face-up or revealed";
+    const FIELD_STAY: &str = "the card's stay on the field, which R78's reset clears as it leaves (`zones::reset_instance`): \
+         no hand or library card holds it";
+    const PUBLIC_HISTORY: &str = "public history, set only in open zones (R3039000 on the field, R783013 at a Flashback \
+         cast from a graveyard): whoever watched it knows more than the mark tells";
+
+    /// Every key the scrub leaves as it was, with the reason it may stay (R185, SPEC §9.9). The two lists
+    /// together are every key a `CardInstance` writes, so a new field fails
+    /// `r185_every_card_instance_key_is_scrubbed_or_kept_for_a_reason` until it joins one of them.
+    const KEPT_KEYS: [(&str, &str); 36] = [
+        ("id", IDENTITY),
+        ("owner", IDENTITY),
+        ("controller", IDENTITY),
+        ("zone", IDENTITY),
+        ("faceUp", PUBLIC),
+        ("revealed", PUBLIC),
+        (
+            "summonedTurn",
+            "the Cloaked set-turn stamp: the seat saw the card set, and determinize step 3 reads it",
+        ),
+        ("position", FIELD_STAY),
+        ("exertion", FIELD_STAY),
+        ("tauntSuppressedTurn", FIELD_STAY),
+        ("turnBuff", FIELD_STAY),
+        ("timedBuffs", FIELD_STAY),
+        ("lastDamagedBy", FIELD_STAY),
+        ("divineShieldSpent", FIELD_STAY),
+        ("markedDestroyed", FIELD_STAY),
+        ("markedExiled", FIELD_STAY),
+        ("unpreventableDestroy", FIELD_STAY),
+        ("rebornSpent", FIELD_STAY),
+        ("durabilitySpent", FIELD_STAY),
+        ("critSpent", FIELD_STAY),
+        ("berserk", FIELD_STAY),
+        ("frozen", FIELD_STAY),
+        ("slumber", FIELD_STAY),
+        ("starship", FIELD_STAY),
+        ("grants", FIELD_STAY),
+        ("giga", FIELD_STAY),
+        ("tipsy", FIELD_STAY),
+        ("half", FIELD_STAY),
+        ("sharedChain", FIELD_STAY),
+        ("splitChain", FIELD_STAY),
+        ("attackThisTurn", FIELD_STAY),
+        ("contained", FIELD_STAY),
+        (
+            "shownToOpponent",
+            "R5238001's disguise, which the other seat sees on the target and each decoy alike; \
+             `believe_secret_grants` reads it after the scrub",
+        ),
+        (
+            "hiddenNerfs",
+            "R1845000: `forget_hidden_nerfs` clears it on every card right after the scrub, the owner's included",
+        ),
+        ("awakened", PUBLIC_HISTORY),
+        ("flashbackSpent", PUBLIC_HISTORY),
+    ];
+
+    /// Names every `CardInstance` field with no rest pattern, so a field the engine adds stops this module
+    /// building until a test classifies it; yields how many fields there are.
+    macro_rules! every_field_of {
+        ($card:expr => $($field:ident),+ $(,)?) => {{
+            let CardInstance { $($field: _),+ } = $card;
+            [$(stringify!($field)),+].len()
+        }};
+    }
+
+    /// A hand card with every field set to a value that is not its default, so that every key serializes.
     fn fully_populated_card() -> CardInstance {
         jackioh_cards::register_all();
         let state = scenario(json!({ "p1": { "hand": ["core-008"] }, "p2": {} }))
@@ -1052,10 +1148,125 @@ mod tests {
             ("evolved", json!(true)),
             ("entersEvolved", json!(true)),
             ("startedIn", json!("p2")),
+            // R1848003, R2179001, R429, §7: the marks a hidden hand card carries.
+            ("vanilla", json!(true)),
+            ("fixedX", json!(3)),
+            ("temporary", json!(2)),
+            ("timesPlayed", json!(4)),
+            ("statsOverride", json!({ "attack": 5, "health": 6 })),
+            ("armorOverride", json!(5)),
+            // The kept keys, so that each serializes and the coverage test sees it stay.
+            ("faceUp", json!(true)),
+            ("revealed", json!(true)),
+            ("summonedTurn", json!(3)),
+            ("position", json!("DEF")),
+            (
+                "exertion",
+                json!({ "attacked": true, "switched": true, "attacks": 2 }),
+            ),
+            ("tauntSuppressedTurn", json!(2)),
+            (
+                "turnBuff",
+                json!({ "turn": 2, "attack": 1, "keywords": [{ "kind": "Taunt" }] }),
+            ),
+            (
+                "timedBuffs",
+                json!([{ "player": "p1", "untilTurnsStarted": 2, "attack": 1 }]),
+            ),
+            ("lastDamagedBy", json!("i9")),
+            ("divineShieldSpent", json!(true)),
+            ("markedDestroyed", json!(true)),
+            ("markedExiled", json!(true)),
+            ("unpreventableDestroy", json!(true)),
+            ("rebornSpent", json!(true)),
+            ("durabilitySpent", json!(1)),
+            ("critSpent", json!(1)),
+            ("berserk", json!(true)),
+            ("frozen", json!(3)),
+            ("slumber", json!({ "turns": 2 })),
+            ("starship", json!({ "pieces": [] })),
+            ("grants", json!([{ "grant": "core-001#death", "radiant": false }])),
+            ("giga", json!(true)),
+            ("tipsy", json!({ "player": "p1", "level": 1, "turn": 2 })),
+            ("half", json!("left")),
+            ("sharedChain", json!(1)),
+            ("splitChain", json!(2)),
+            ("attackThisTurn", json!({ "turn": 2, "attack": 3 })),
+            ("contained", json!({ "untilTurn": 4 })),
+            ("shownToOpponent", json!([{ "kind": "Taunt" }])),
+            ("hiddenNerfs", json!(1)),
+            ("awakened", json!(true)),
+            ("flashbackSpent", json!(true)),
         ] {
             object.insert(key.to_string(), field);
         }
         serde_json::from_value(value).expect("the populated card is a CardInstance")
+    }
+
+    /// R185: every key a card writes is scrubbed or kept for a stated reason, and the scrub does what each
+    /// list says, through both arms. The field list below has no rest pattern: a new `CardInstance` field
+    /// breaks this test's build until it is named here, given a value in `fully_populated_card` and put in one
+    /// of the two lists.
+    #[test]
+    fn r185_every_card_instance_key_is_scrubbed_or_kept_for_a_reason() {
+        let card = fully_populated_card();
+        let fields = every_field_of!(&card =>
+            id, def_id, owner, controller, radiant, zone, position, summoned_turn, damage, buffs,
+            granted_keywords, vanilla, cost_mod, cost_override, x, embiggened, embiggen_cost_override,
+            no_embiggen_premium, counters, memory, exertion, stats_override, armor_override,
+            return_to_hand_at_end_of_turn, taunt_suppressed_turn, turn_buff, timed_buffs, face_up, revealed,
+            last_damaged_by, divine_shield_spent, marked_destroyed, marked_exiled, unpreventable_destroy,
+            reborn_spent, known_as, tuning, brittle, durability_spent, crit_spent, temporary, enchantments,
+            berserk, frozen, slumber, awakened, starship, times_played, flashback_spent, chinese, created,
+            set_as, granted_tags, grants, fixed_x, hidden_nerfs, shown_to_opponent, evolved, enters_evolved,
+            giga, woozy, half, shared_chain, split_chain, started_in, attack_this_turn, contained,
+        );
+        let populated = serde_json::to_value(&card).expect("a card serializes");
+        let written: BTreeSet<&str> = populated
+            .as_object()
+            .expect("a card is an object")
+            .keys()
+            .map(String::as_str)
+            .collect();
+        // Only a `None` is left unwritten, so a field left unset in `fully_populated_card` shows here.
+        assert_eq!(written.len(), fields, "the populated card leaves a field unset");
+
+        let scrubbed: BTreeSet<&str> = SCRUBBED_KEYS.into_iter().collect();
+        let kept: BTreeSet<&str> = KEPT_KEYS.iter().map(|(key, _)| *key).collect();
+        assert_eq!(scrubbed.len(), SCRUBBED_KEYS.len(), "SCRUBBED_KEYS repeats a key");
+        assert_eq!(kept.len(), KEPT_KEYS.len(), "KEPT_KEYS repeats a key");
+        let both: Vec<&&str> = scrubbed.intersection(&kept).collect();
+        assert!(both.is_empty(), "scrubbed and kept at once: {both:?}");
+        let listed: BTreeSet<&str> = scrubbed.union(&kept).copied().collect();
+        let unlisted: Vec<&&str> = written.difference(&listed).collect();
+        assert!(unlisted.is_empty(), "neither scrubbed nor kept: {unlisted:?}");
+        let stale: Vec<&&str> = listed.difference(&written).collect();
+        assert!(stale.is_empty(), "listed but no card writes it: {stale:?}");
+        for (key, reason) in KEPT_KEYS {
+            assert!(!reason.is_empty(), "`{key}` is kept with no reason");
+        }
+
+        let mut by_struct = card.clone();
+        to_placeholder(&mut by_struct);
+        let by_struct = serde_json::to_value(&by_struct).expect("a card serializes");
+        let mut by_json = populated.clone();
+        to_placeholder_json(&mut by_json);
+        for (arm, scrubbed_card) in [("to_placeholder", &by_struct), ("to_placeholder_json", &by_json)] {
+            for key in SCRUBBED_KEYS {
+                assert_ne!(
+                    scrubbed_card.get(key),
+                    populated.get(key),
+                    "`{key}` survives {arm}"
+                );
+            }
+            for (key, _) in KEPT_KEYS {
+                assert_eq!(
+                    scrubbed_card.get(key),
+                    populated.get(key),
+                    "{arm} changes kept `{key}`"
+                );
+            }
+        }
     }
 
     #[test]
@@ -1072,6 +1283,7 @@ mod tests {
         }
         for (key, default) in [
             ("radiant", json!(false)),
+            ("vanilla", json!(false)),
             ("costMod", json!(0)),
             ("memory", json!({})),
             ("buffs", json!({ "attack": 0, "health": 0 })),

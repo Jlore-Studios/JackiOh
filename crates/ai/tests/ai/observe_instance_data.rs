@@ -1,4 +1,6 @@
-//! SPEC §9.9, R185, R385, R386, B5 E39: hidden card's Brittle count, tuning, enchantments redacted.
+//! SPEC §9.9, R185, R385, R386, B5 E39: hidden card's Brittle count, tuning, enchantments redacted; and its
+//! set X, granted stats, Temporary count, play count and Vanilla mark, as on a known own library card
+//! (R2691000).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -11,6 +13,26 @@ fn p1_side() -> Value {
 
 fn p2_side() -> Value {
     json!({ "hand": ["core-002", "core-011"], "field": ["core-019"], "library": ["core-005", "core-016"] })
+}
+
+/// Stamps the marks a card carries into a hidden zone: a set X (R1848003), granted stats and Armor (§7), a
+/// Temporary count (R2179001), a play count (R429) and the Vanilla mark.
+fn mark(card: &mut CardInstance) {
+    card.fixed_x = Some(3);
+    card.stats_override = Some(AttackHealth { attack: 5, health: 6 });
+    card.armor_override = Some(5);
+    card.temporary = Some(2);
+    card.times_played = Some(4);
+    card.vanilla = true;
+}
+
+fn assert_unmarked(card: &CardInstance, id: &str) {
+    assert_eq!(card.fixed_x, None, "{id}");
+    assert_eq!(card.stats_override, None, "{id}");
+    assert_eq!(card.armor_override, None, "{id}");
+    assert_eq!(card.temporary, None, "{id}");
+    assert_eq!(card.times_played, None, "{id}");
+    assert!(!card.vanilla, "{id}");
 }
 
 mod r185_the_ai_never_reads_a_hidden_cards_instance_data {
@@ -45,6 +67,36 @@ mod r185_the_ai_never_reads_a_hidden_cards_instance_data {
                 "{id}"
             );
         }
+        assert_eq!(hash_state(&redact(&changed, AI)), hash_state(&redact(&base, AI)));
+    }
+
+    /// R185 a hidden card's set X (R1848003), granted stats and Armor, Temporary count (R2179001), play count
+    /// (R429) and Vanilla mark go with its face
+    #[test]
+    fn r185_a_hidden_cards_set_x_granted_stats_temporary_count_play_count_and_vanilla_go_with_its_face() {
+        jackioh_cards::register_all();
+        let base = scenario(json!({ "seed": "observe-instance-marks", "p1": p1_side(), "p2": p2_side() }))
+            .state()
+            .clone();
+        let mut changed = clone(&base);
+        let side = &mut changed.players[PlayerId::P2];
+        for card in side.hand.iter_mut().chain(side.library.iter_mut()) {
+            mark(card);
+        }
+        let hidden = hidden_instance_ids(&changed, AI);
+        let public = redact(&changed, AI);
+        let mut checked = 0;
+        for id in &hidden {
+            let Some(card) = card_by_id(&public, id) else {
+                continue;
+            };
+            assert_unmarked(card, id);
+            checked += 1;
+        }
+        assert!(
+            checked >= 4,
+            "the opponent's hand and library are hidden and redacted"
+        );
         assert_eq!(hash_state(&redact(&changed, AI)), hash_state(&redact(&base, AI)));
     }
 
@@ -83,6 +135,40 @@ mod r185_the_ai_never_reads_a_hidden_cards_instance_data {
             js(card_by_id(&public, &unit_id).and_then(|card| card.brittle)),
             json!({ "count": 1, "since": 1 })
         );
+    }
+}
+
+mod r2691000_own_library_marks {
+    use super::*;
+
+    /// R2691000: a seat's own library card it was shown reads as its owner's list shows it, its known face
+    /// and nothing a change inside the library wrote: no set X, play count, Temporary count, granted stats
+    /// or Vanilla mark.
+    #[test]
+    fn r2691000_a_known_own_library_card_drops_its_set_x_play_count_and_temporary_count() {
+        jackioh_cards::register_all();
+        let mut base =
+            scenario(json!({ "seed": "observe-own-library-marks", "p1": p1_side(), "p2": p2_side() }))
+                .state()
+                .clone();
+        let card = &mut base.players[AI].library[0];
+        let id = card.id.clone();
+        let known = KnownAs {
+            def_id: card.def_id.clone(),
+            radiant: false,
+        };
+        card.known_as = Some(known.clone());
+        let mut changed = clone(&base);
+        mark(find_instance_mut(&mut changed, &id).expect("the library card"));
+
+        assert!(!hidden_instance_ids(&changed, AI).contains(&id));
+        assert_ne!(hash_state(&changed), hash_state(&base));
+        let public = redact(&changed, AI);
+        let shown = card_by_id(&public, &id).expect("the library card");
+        assert_eq!(shown.def_id, known.def_id);
+        assert_eq!(shown.known_as.as_ref(), Some(&known));
+        assert_unmarked(shown, &id);
+        assert_eq!(hash_state(&public), hash_state(&redact(&base, AI)));
     }
 }
 
