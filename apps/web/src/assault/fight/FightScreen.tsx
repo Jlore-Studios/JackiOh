@@ -56,7 +56,10 @@ export type AssaultFightScreenProps = {
   onAction: (action: AssaultAction) => void;
   /** R4733000: held the moment the report arrives. */
   onHold: (action: AssaultAction) => void;
-  /** R4582001: back to the day screen, the attempt still on its fight; a read report goes to Play (R4742000). */
+  /**
+   * R4582001: back to the day screen, the attempt still on its fight. Used only by the mid-fight Leave and an
+   * unread report; a read report goes to the Play menu (R4742000). Absent, Menu goes to the Play menu.
+   */
   onLeave?: () => void;
   hostFactory?: () => PracticeHost;
   pacing?: PracticePacing;

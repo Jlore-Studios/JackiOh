@@ -84,8 +84,8 @@ export function countEvent(log: GameLog, event: GameEvent, viewer: PlayerView["v
     }
     return next;
   }
-  // R1582000: only a Trap the viewer controlled counts, though the view names another's (R2734000). A
-  // face-up Field Trap firing again reveals nothing (R2657001) but counts each time.
+  // R1582000: only a Trap the viewer controlled counts, though the view names another's where it lies
+  // public (R2734000). A face-up Field Trap firing again reveals nothing (R2657001) but counts each time.
   if (event.type === "trapFired") {
     const id = readable(event.defId);
     if (id === null || event.controller !== viewer) return log;
