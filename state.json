@@ -28034,7 +28034,8 @@
     "6723": {
       "owner": "muse-2",
       "owner_since": "2026-12-12T08:16:14Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6724": {
       "owner": "muse-2",
@@ -53698,14 +53699,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T19:20:56Z",
-        "number": 6251,
-        "reason": "It undoes #5562's tested decision: e2e-smoke-selection.test.ts:359-377 pins an overweight edited spec staying SMOKE-only with exit 0, so the no-runner claim is wrong and the one-file scope breaks that test",
-        "title": "Patch: an edited e2e spec too heavy for one smoke shard fails the smoke list instead of sitting it out",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-09T19:21:01Z",
         "number": 6250,
         "title": "Patch: the fuzz slice fails a seed its change breaks differently than its base does",
@@ -55105,6 +55098,13 @@
         "at": "2026-12-12T08:05:41Z",
         "number": 6722,
         "title": "Patch: the run step check holds a won fight to its report",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T08:16:28Z",
+        "number": 6723,
+        "title": "Patch: the admin Live tab groups long idle times into minutes and hours",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
