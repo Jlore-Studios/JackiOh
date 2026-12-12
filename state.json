@@ -25420,6 +25420,8 @@
       }
     },
     "6680": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T02:11:04Z",
@@ -25433,8 +25435,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: malformed client-error reports no longer spend the reporting budget\"} -->\n- Changed `post_client_error` in [client_errors.rs](crates/server/src/api/client_errors.rs) so the body-size check still runs first, then all five shape checks (`trigger` against `CLIENT_ERROR_TRIGGERS`, `message`, `stack`, `route`, `catalogVersion` via `str`/`optional_str`), and only well-formed rep\u2026\n- How tested: `cargo test -p jackioh-server --test server api::client_errors` \u2014 12 passed, 0 failed (8 existing plus 4 new: junk burst leaves the address budget unspent and the allowance still 429s with a positive `retryAfterMs`; same for the account budget across addresses; an oversized body is 400 \u2026\n- Decisions: followed the plan exactly, including its optional junk-at-exhausted-address test and validating all five fields (not just the three the issue names) before any allowance, since a non-string `route`/`catalogVersion` is also a 400 and would otherwise still spend budget. Rejected alternativ\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6642 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6642/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6642,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T02:52:30Z",
         "from_run": "48917595768",
         "gates": [
           {
@@ -25545,7 +25550,14 @@
         "source": "build",
         "until": "2026-12-12T03:21:08Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-12T02:51:08Z",
+      "run_id": "pending:11d5847f-1797043906",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T02:52:30Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -25559,9 +25571,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T02:48:03Z",
+    "at": "2026-12-12T02:52:30Z",
     "url": "",
-    "what": "plan #6510 on muse-2"
+    "what": "review #6680 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-12T02:37:27Z",
