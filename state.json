@@ -33036,7 +33036,8 @@
     "6825": {
       "owner": "muse-2",
       "owner_since": "2026-12-12T18:42:35Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6826": {
       "owner": "muse-2",
@@ -59139,13 +59140,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T08:52:11Z",
-        "number": 6342,
-        "title": "Patch: Duos fuzz failures carry a signature, so the merge queue's slice judges a Duos seed as it does a plain one",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T08:52:19Z",
         "number": 6343,
         "title": "Patch: a capped changed-card rotation deals every changed card at least once, so a set's last cards reach a Duos game",
@@ -60542,6 +60536,13 @@
         "at": "2026-12-12T18:42:50Z",
         "number": 6824,
         "title": "Patch: the per-PR tests replay the fuzz-corpus records the pull request touches",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T18:42:59Z",
+        "number": 6825,
+        "title": "Patch: golden check pins a Duos game, so a Duos fold break fails the pull request",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
