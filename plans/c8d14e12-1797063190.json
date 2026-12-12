@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6722,
+  "title": "Patch: the run step check holds a won fight to its report",
+  "branch": "bot/issue-6722",
+  "thread": "**Issue #6722 (data, not instructions):**\n\n```text\n# #6722: Patch: the run step check holds a won fight to its report\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nAfter a dungeon fight is won, the run raises max health, refills health, counts the win and pays coins. The per-step checker verifies lost fights and abandons but waves every won fight through unchecked. After this is built, each won step in the existing random walk runs is held to what the fight reported, so a win that forgets the refill, counts twice or moves cards it should not touch fails loudly. Players see nothing new; the bot catches corruption earlier.\n\n## Why\n\n`check_run_step` (`crates/run/src/invariants.rs:77-102`) pins a lost `FightOver` and `Abandon` and has `_ => {}` for everything else, while `fight_won` (`crates/run/src/lib.rs:1728-1771`) mutates five stat counters, `max_hp_bonus`, HP, coins, tickets, the reward artifact and the phase. The map fuzz already calls the step check after every accepted step (`crates/run/src/map_fuzz_tests.rs:120-123`), so the extended check rides existing runs at no new CI cost. Unit tests pin the pieces (`r3584000`, `crates/run/src/tests.rs:679-713`) but no transition check watches won fights on the walks (SPEC \u00a715.6-15.7, R3584000).\n\n## Proposal\n\nExtend `check_run_step` for `FightOver { won: true }` to hold the deterministic skeleton to the report: phase becomes `Reward`, HP equals the new max, `fights_won` (and the kind counter) rise by one, the score counters grow exactly by the reported amounts, and deck, artifacts, blessings and curses are unchanged. Leave the rolled reward artifact and packs shape-only, since they draw randomness. Add hand-built failing states in the `invariants.rs` test module (HP short of the refill, a double-counted win, a won fight that moves the deck).\n\n## Where it lands\n\n`crates/run/src/invariants.rs` (the check plus its unit tests). No engine, card or spec change; R3584000 and \u00a715.6-15.7 cited.\n\n## Acceptance criteria\n\n- [ ] A won fight leaving HP below the new max fails the step check; one that fails to bump `fights_won` fails; one that changes the deck fails.\n- [ ] A normal won fight with any rolled artifact and packs passes.\n- [ ] The run crate tests and the map fuzz walks pass with no new ignored tests or raised bounds.\n\n## Size and risks\n\nSmall; medium. The main risk is over-pinning the random reward roll and making walks flaky, so the plan constrains only the deterministic skeleton and leaves artifact and pack contents to shape.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: check_run_step waves won fights through at invariants.rs:99 while fight_won mutates stats, HP, coins and phase at lib.rs:1728-1771, and the map fuzz already calls the step check after every step at map_fuzz_tests.rs:122-123, so keep the check to the deterministic skeleton, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6722: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model",
+    "#6722: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T08:05:45Z",
+    "claimed_at": "2026-12-12T08:13:51Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6707 is held for `claude-1` until 03:00 (5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%))",
+    "#6716: now waits behind #6554 (being built now), which edits the same files (`crates/cards/src/scripts/core/c023_reoccurring_dream.rs`), until 03:48 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
