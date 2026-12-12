@@ -1013,7 +1013,7 @@ fn trunk_setups(b: &Entrant, base: &str, first: i32, batch: i32) -> anyhow::Resu
     (0..batch)
         .map(|i| {
             let n = first + i;
-            game_setup(format!("{base}:{n}"), n, false, b, b)
+            game_setup(format!("{base}:{n}"), n, false, b, b, None)
         })
         .collect()
 }
@@ -1147,7 +1147,7 @@ mod tests {
     fn trunk_game(seed: &str, n: i32) -> ArenaGame {
         jackioh_cards::register_all();
         let control = entrant(&AgentSpec::SelfAi).unwrap();
-        let mut game = game_setup(seed.to_string(), n, false, &control, &control).unwrap();
+        let mut game = game_setup(seed.to_string(), n, false, &control, &control, None).unwrap();
         game.self_budget = TEST_BUDGET;
         game
     }
@@ -1156,7 +1156,7 @@ mod tests {
     fn random_trunk_game(seed: &str, n: i32) -> ArenaGame {
         jackioh_cards::register_all();
         let control = entrant(&AgentSpec::Random).unwrap();
-        let mut game = game_setup(seed.to_string(), n, false, &control, &control).unwrap();
+        let mut game = game_setup(seed.to_string(), n, false, &control, &control, None).unwrap();
         game.self_budget = TEST_BUDGET;
         game
     }
@@ -2022,6 +2022,7 @@ mod tests {
             games: None,
             seed: None,
             set,
+            format: None,
             paired,
             extend: false,
             forks: true,
