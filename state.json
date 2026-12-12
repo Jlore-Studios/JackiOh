@@ -56160,7 +56160,7 @@
         "why": "rejected by the judge"
       }
     ],
-    "idle_since": "2026-12-12T07:50:57Z",
+    "idle_since": null,
     "last_area": "ai",
     "last_run": "2026-12-12T07:50:57Z",
     "provider": null,
