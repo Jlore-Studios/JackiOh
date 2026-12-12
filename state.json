@@ -24046,6 +24046,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6660": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -49442,14 +49445,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T10:36:37Z",
-        "number": 6197,
-        "reason": "No pending work needs it: no open issue changes a Radiant face's play, and R5419003's 'unscreened' (config.rs:334) is not this gap, since R5419001's base-face change went unscreened too with --force available. One of 344 patches ever quoted a forced compare (patches.json:63)",
-        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-09T10:37:10Z",
         "number": 6198,
         "title": "Patch: e2e's shared constants read the engine's and the server's numbers instead of restating them",
@@ -50854,6 +50849,13 @@
         "at": "2026-12-12T01:03:20Z",
         "number": 6659,
         "title": "Patch: the three daily fork-screen tests play the random policy instead of the AI, so they stop costing 48 minutes a day",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T01:03:30Z",
+        "number": 6660,
+        "title": "Patch: the tools README's fuzz row names every monitor check, I29 included, and a test fails a check it leaves out",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
