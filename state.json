@@ -53036,6 +53036,9 @@
     "readings": [
       "2026-12-12T02:11:14Z,claude-3,ping,before,48917492753,3,2026-12-12T06:10:00Z,,,allowed,50,,",
       "2026-12-12T02:11:49Z,claude-3,stream,call,48917492753,4,2026-12-12T06:10:00Z,,,allowed,50,,"
+    ],
+    "runs": [
+      "2026-12-12T02:18:11Z,48917492753,claude-3,sonnet+opus,review,6673,medium,approved,,6.8,16,4798,327087,0.4677,3,4,,,1.4,,none,,1,,,"
     ]
   },
   "version": 1
