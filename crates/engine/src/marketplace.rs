@@ -126,7 +126,7 @@ fn moved_price(rng: &mut Rng, base: i32) -> i32 {
 /// cards; never a rule-made card (R1857001's Dormant Starship).
 fn pool_ids(state: &GameState, pool: MarketPool) -> Vec<String> {
     let in_set = |def: &CardDef, set| def.set == set && !def.token && !made_by_a_rule(def);
-    match pool {
+    let ids: Vec<String> = match pool {
         MarketPool::Ids(ids) => ids
             .iter()
             .filter(|id| find_def(Some(state), id).is_some())
@@ -165,7 +165,30 @@ fn pool_ids(state: &GameState, pool: MarketPool) -> Vec<String> {
             })
             .map(|def| def.id.clone())
             .collect(),
+    };
+    shifted_pool_ids(pool, ids)
+}
+
+/// #6646 (#3117, R380): the probe rotates the catalog-order pools as if one more card had joined
+/// them, so a test pinning where a roll lands fails before that card does. `Ids`/`OpenIds` are
+/// hand-written lists no card join moves; `roll_weighted`'s tables are fixed. No rng draw, so no
+/// game, replay or hash changes.
+#[cfg(feature = "pool-probe")]
+fn shifted_pool_ids(pool: MarketPool, mut ids: Vec<String>) -> Vec<String> {
+    if matches!(
+        pool,
+        MarketPool::Set(_) | MarketPool::SetKeyword(_, _) | MarketPool::Tagged { .. }
+    ) {
+        let by = crate::testkit::pool_probe::pool_shift() % ids.len().max(1);
+        ids.rotate_left(by);
     }
+    ids
+}
+
+/// No probe: a lot's ids stay in fixed order.
+#[cfg(not(feature = "pool-probe"))]
+fn shifted_pool_ids(_pool: MarketPool, ids: Vec<String>) -> Vec<String> {
+    ids
 }
 
 /// R2250002, R3047000, R3047002: `MARKETPLACE_OFFERS_PER_TURN` single-copy offers, each drawing in order: a

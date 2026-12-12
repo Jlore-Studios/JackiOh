@@ -5,8 +5,9 @@
 //! unlike an extra card, changes no definition, script or deck.
 //!
 //! A failed test either reads a pool's content or order under `with_pool_shift(0, …)`, or finds its roll with
-//! `seed_where` or `cursor_where`. Out of reach: one-card pools, `roll_weighted`'s tables, the Marketplace's
-//! `pool_ids`.
+//! `seed_where` or `cursor_where`. Out of reach: one-card pools, which no rotation moves, and
+//! `roll_weighted`'s tables, whose fixed entries (`GRAPE_ODDS`'s five Grapes per R382, `ICE_MINER_ODDS`'s
+//! resource table) simulate nothing by rotating.
 
 use std::cell::Cell;
 
