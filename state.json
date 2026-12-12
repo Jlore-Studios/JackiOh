@@ -33425,6 +33425,13 @@
     "6833": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T19:19:03Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard-rule line holds: the change judges recorded Duos timings in crates/tools (verdict plus shared yardstick normalization), with only a doc comment in crates/ai and no engine, AI-decision, cross-crate, migration or large change"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
