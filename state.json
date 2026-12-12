@@ -30829,6 +30829,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "6778": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-12T12:52:53Z",
+      "issue": 6767,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
