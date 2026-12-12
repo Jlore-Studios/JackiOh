@@ -26976,6 +26976,13 @@
           "muse": "medium"
         }
       }
+    },
+    "6710": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-12T06:22:48Z",
+      "issue": 6706,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
