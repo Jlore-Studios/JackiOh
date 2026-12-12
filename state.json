@@ -33362,6 +33362,13 @@
     "6830": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T19:12:41Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Touches only the acceptance scan in crates/tools/tests, so no hard line holds: no crates/engine rules, no AI, no cross-crate design, no migration, one file."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
