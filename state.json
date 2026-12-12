@@ -33157,10 +33157,13 @@
         ],
         "building": [],
         "ends": "2026-12-12T20:53:46Z",
+        "lifted": true,
+        "lifted_at": "2026-12-12T19:47:41Z",
         "paths": [
           "crates/tools/src/fuzz.rs"
         ],
-        "since": "2026-12-12T18:53:46Z"
+        "since": "2026-12-12T18:53:46Z",
+        "why": "it is not queued to build any more, so it waits behind nothing"
       },
       "forced": false,
       "handoff": {
