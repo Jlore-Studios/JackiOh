@@ -345,6 +345,17 @@ fn json_files(dir: &Path) -> Result<Vec<PathBuf>> {
     Ok(found)
 }
 
+/// One line of `merge()`'s per-matchup report: `[gate {name}] {wins} wins and {draws}
+/// turn-cap draws of {total}; {needed} wins needed`.
+///
+/// `scripts/failures.py`'s `GATE_WINS` parses exactly this shape
+/// (`^\[gate ([^\]]+)\] (\d+) wins and \d+ turn-cap draws of (\d+); (\d+) wins needed`),
+/// and `scripts/findings.py` keys the finding by matchup and needed wins, so any change to
+/// the fixed words here must update that reader with it.
+fn merge_report_line(name: &str, wins: usize, draws: usize, total: i32, needed: i32) -> String {
+    format!("[gate {name}] {wins} wins and {draws} turn-cap draws of {total}; {needed} wins needed")
+}
+
 fn merge(dir: &Path) -> Result<()> {
     let files = json_files(dir)?
         .iter()
@@ -395,7 +406,7 @@ fn merge(dir: &Path) -> Result<()> {
 
         let wins = games.iter().filter(|game| game.won).count();
         let draws = games.iter().filter(|game| game.turn_cap_draw).count();
-        println!("[gate {name}] {wins} wins and {draws} turn-cap draws of {total}; {needed} wins needed");
+        println!("{}", merge_report_line(&name, wins, draws, total, needed));
 
         let list = |numbers: &[i32]| numbers.iter().map(i32::to_string).collect::<Vec<_>>().join(", ");
         if !missing.is_empty() || !doubled.is_empty() || !strays.is_empty() {
@@ -1729,6 +1740,17 @@ mod tests {
         all.sort_unstable();
         assert_eq!(all, (1..=10).collect::<Vec<_>>());
         assert!(games_to_play(1, Some(GateShard { index: 2, count: 2 })).is_empty());
+    }
+
+    /// The merge report line must keep parsing under `scripts/failures.py`'s `GATE_WINS`
+    /// (`^\[gate ([^\]]+)\] (\d+) wins and \d+ turn-cap draws of (\d+); (\d+) wins needed`):
+    /// any fixed-word change here breaks that reader, so the literal below pins every word.
+    #[test]
+    fn merge_report_line_matches_gate_wins_reader() {
+        assert_eq!(
+            merge_report_line("ai-vs-random", 7, 1, 10, 6),
+            "[gate ai-vs-random] 7 wins and 1 turn-cap draws of 10; 6 wins needed"
+        );
     }
 
     #[test]
