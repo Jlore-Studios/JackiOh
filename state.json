@@ -27106,6 +27106,8 @@
       }
     },
     "6710": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T06:22:48Z",
@@ -27119,8 +27121,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an X-cost card's cost badge reads X on the Experimental tab's Running and Versions views\"} -->\n- ## What changed\n- - [RunningPanel.tsx](apps/web/src/stats/RunningPanel.tsx): `runningRows` and `versionRows` now take `traits` in their card `Pick`s, and each live row's `cost` goes through the Cards tab's own `costBadge` rule instead of the raw `card.cost`. Old-version rows still read `badgeCost(def.cost)`, per R46\u2026\n- - [traits.ts](apps/web/src/stats/traits.ts): narrowed `costBadge`'s return type from `string | number` to `number | \"X\"` so it assigns into `RunningRow.cost`. The two other call sites render it in JSX and are unaffected.\n- - [RunningPanel.test.ts](apps/web/src/stats/RunningPanel.test.ts) (new): `runningRows` maps an X-cost card to `'X'` while a plain 0-cost card stays `0` and a traits-less card keeps its number; `versionRows` maps the live version to `'X'` and a closed version to its definition's cost.\n- - [stats.test.tsx](apps/web/src/routes/stats.test.tsx): new `it('R5694000 the Running table badges an X-cost card X')` render test showing `X` for Plague Chalice and `1` for Spark Pup in the Running table.\n- ## How I tested it\n- - `pnpm --dir apps/web test src/stats/RunningPanel.test.ts`: 2 passed.\n- - `pnpm --dir apps/web test src/routes/stats.test.tsx -t \"R5694000\"`: 5 passed.\n- - `pnpm --dir apps/web test src/stats`: 22 files, 349 tests passed.\n- - `pnpm --dir apps/web test src/routes/stats.test.tsx`: 187 passed.\n- - `pnpm --dir apps/web typecheck`: clean; `eslint` on all four touched files: clean.\n- - `cargo jackioh spec check`: ok (3252 rulings, 7600 proofs). No new ruling, per the plan.\n- ## Decisions the issue did not settle\n- - Narrowed `costBadge`'s return type rather than casting at the two call sites. The plan expected no type change, but `RunningRow.cost` is `number | \"X\" | undefined`, so the wider `string | number` would not assign. Rejected alternative: `as number | \"X\"` casts, which would hide future drift.\n- - The unit test's old-version `defOf` returns a minimal `{ cost: 5 } as CardDef` instead of a catalog definition, so the \"reads from its definition\" assertion cannot pass by coincidence. Rejected alternative: a real catalog def, whose cost could match the row's by accident.\n- - Left the Extended stats Outputs table alone, as the issue allows: `PublicOutputRow` carries no traits.\n- A reviewer should look twice at the `costBadge` return-type narrowing in `traits.ts` \u2014 it is the one change outside the plan's file list, and `spec check` confirms the R5694000 citations still resolve.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6706 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6706/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6706,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T06:47:00Z",
         "from_run": "48941228336",
         "gates": [
           {
@@ -27231,7 +27236,14 @@
         "source": "build",
         "until": "2026-12-12T07:14:54Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-12T06:44:54Z",
+      "run_id": "pending:9e5edeb5-1797057980",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T06:47:00Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -27245,9 +27257,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T06:41:59Z",
+    "at": "2026-12-12T06:47:00Z",
     "url": "",
-    "what": "build #6693 on muse-1"
+    "what": "review #6710 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-12T06:39:38Z",
