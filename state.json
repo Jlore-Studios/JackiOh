@@ -32328,15 +32328,8 @@
       "taken_asks": []
     },
     "6802": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48997297125",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-12T16:30:32Z",
-        "until": "2026-12-12T17:00:32Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T16:30:18Z",
         "difficulty": "medium",
@@ -32355,10 +32348,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6802/apps/admin/worker/routes.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6802/apps/admin/worker/routes.test.ts\"}\n- Grep: {\"pattern\": \"/api/|api\\\\(|request\\\\(|fetch\\\\(\", \"path\": \"/home/runner/work/_temp/work/item-6802/apps/admin/src/api.ts\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6802/apps/admin/src/api.ts\", \"offset\": 60, \"limit\": 130}\n- Grep: {\"pattern\": \"/api/auth|PIPELINE_PATH|TRAFFIC_PATH\", \"path\": \"/home/runner/work/_temp/work/item-6802/apps/admin\", \"output_mode\": \"content\", \"glob\": \"!**/node_modules/**\"}\n- Grep: {\"pattern\": \"[\\\"'`]/api/\", \"path\": \"/home/runner/work/_temp/work/item-6802/apps/admin/src\", \"output_mode\": \"count\", \"glob\": \"!**/*.test.*\"}\n- Grep: {\"pattern\": \"readFileSync|import\\\\.meta|\\\\?raw\", \"path\": \"/home/runner/work/_temp/work/item-6802/apps/admin/worker\", \"output_mode\": \"content\", \"head_limit\": 10}\n- Grep: {\"pattern\": \"[\\\"'`]/api/\", \"path\": \"/home/runner/work/_temp/work/item-6802/apps/admin/src\", \"output_mode\": \"content\", \"glob\": \"{test/canned.ts,types.ts}\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6802; grep -rn \\\"readFileSync\\\" apps/admin --include=*.ts -l --exclude-dir=node_modules | head; sed -n 1,40p apps/admin/vitest.config.ts 2>/dev/null;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6802; grep -n \\\"readFileSync\\\\|import \\\" apps/admin/src/env.test.ts | head; grep -n \\\"admin\\\" scripts/ci-scope.sh | head -20\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6802/.bot-plan.md\", \"content\": \"## Goal\\n\\nOne correction to the issue: `/api/auth/me` is in `FORWARDED` but **not** in `apps/admin/src/api.ts` (its `\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"A single dashboard-side test in apps/admin/worker with no engine, AI, migration or cross-crate change, so none of rules 1-5 holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-12T16:24:07Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -32371,9 +32363,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-12T16:21:36Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48997297125",
+      "run_id": "pending:2160d710-1797093263",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T16:24:07Z",
+      "started_at": "2026-12-12T16:35:16Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -32381,9 +32373,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T16:34:08Z",
+    "at": "2026-12-12T16:35:16Z",
     "url": "",
-    "what": "build #6801 on muse-1"
+    "what": "build #6802 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-12T16:25:08Z",
