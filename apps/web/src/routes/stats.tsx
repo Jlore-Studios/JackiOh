@@ -138,7 +138,7 @@ function catalog(): CardDefs {
 
 /** A drill-down row's game count, singular at 1. */
 function gamesParen(games: number): string {
-  return games === 1 ? t("({games} game)", { games }) : t("({games} games)", { games });
+  return games === 1 ? t("({games} game)", { games }) : t("({games} games)", { games: formatNumber(games) });
 }
 
 /** A card's name as the reader reads it: the catalog's Chinese for a reader of Chinese, else the server's own. */

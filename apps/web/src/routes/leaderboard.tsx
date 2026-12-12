@@ -8,7 +8,7 @@
 import { useEffect, useState, type ReactElement } from "react";
 
 import Username from "../auth/Username.tsx";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { getLeaderboard, keptPaths, ladderPath, type Ladder, type LeaderboardResponse } from "../net/api.ts";
 import { cachedRead } from "../net/readCache.ts";
 import { divisionNumeral, rankCaption, tierName } from "../rank/rank.ts";
@@ -186,7 +186,7 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
                   ? t("Nobody is playing placements right now.")
                   : board.raisins === 1
                     ? t("{n} player is still playing placements.", { n: board.raisins })
-                    : t("{n} players are still playing placements.", { n: board.raisins })}
+                    : t("{n} players are still playing placements.", { n: formatNumber(board.raisins) })}
               </p>
             </>
           ) : null}

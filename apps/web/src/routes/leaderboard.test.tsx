@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { getLeaderboard, keptPaths, type LeaderboardResponse } from "../net/api.ts";
+import { formatNumber } from "../i18n/i18n.ts";
 import { rememberRead } from "../net/readCache.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
@@ -114,6 +115,12 @@ describe("the leaderboard screen", () => {
     expect(tiers[1]).toHaveTextContent("Lena#7 · Division I · 2 pips");
     expect(screen.getByTestId("leaderboard-raisins")).toHaveTextContent("3 players are still playing placements.");
     expect(screen.getByTestId("leaderboard-you")).toHaveTextContent("You are Jlorious");
+  });
+
+  it("groups the placements count of a thousand or more", async () => {
+    vi.mocked(getLeaderboard).mockResolvedValue(board({ raisins: 1200 }));
+    render(<LeaderboardRoute token={TOKEN} />);
+    expect(await screen.findByTestId("leaderboard-raisins")).toHaveTextContent(`${formatNumber(1200)} players are still playing placements.`);
   });
 
   it("R1436 shows every player by username, isolated, and no profile id nor any slice of one", async () => {
