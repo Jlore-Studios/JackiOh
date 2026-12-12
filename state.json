@@ -30100,7 +30100,7 @@
       "verdict_rounds": 0
     },
     "6766": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-12T12:35:00Z",
@@ -30138,25 +30138,24 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"date|^import\", \"path\": \"/home/runner/work/_temp/work/item-6766/apps/web/src/assault/day/DayScreen.tsx\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6766/apps/web/src/i18n/i18n.ts\", \"offset\": 350, \"limit\": 25}\n- Grep: {\"pattern\": \"zh-CN|setLocale|import |function render|describe\\\\(\", \"path\": \"/home/runner/work/_temp/work/item-6766/apps/web/src/assault/day/DayScreen.test.tsx\", \"output_mode\": \"content\", \"head_limit\"\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6766/apps/web/src/assault/day/DayScreen.test.tsx\", \"offset\": 80, \"limit\": 80}\n- Grep: {\"pattern\": \"Today's Assault|\\\\{date\\\\} \\u00b7 Best level\", \"path\": \"/home/runner/work/_temp/work/item-6766/apps/web/src/i18n/zh-CN.json\", \"output_mode\": \"content\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6766/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- Wrap only the two display sites in `formatDay`: the heading `{date}` (`DayScreen.tsx:70`) and the tw\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines holds: a two-call-site presentation change in apps/web/src/assault/day/DayScreen.tsx plus one locale test, with no engine, AI, cross-crate, migration or 40-file change.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-8",
-      "owner_since": "2026-12-12T12:23:29Z",
-      "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-1",
+      "owner_since": "2026-12-12T15:04:27Z",
+      "owner_why": "handed off from `claude-8`: `claude-8` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-12T12:35:04Z",
       "planned_by": "`claude-8` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-8",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-8",
+      "provider": "muse-1",
       "queued_at": "2026-12-12T12:19:15Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48973788469",
+      "run_id": "pending:a27f5fd8-1797087810",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T12:23:29Z",
+      "started_at": "2026-12-12T15:04:27Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -31874,9 +31873,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T15:03:16Z",
+    "at": "2026-12-12T15:04:27Z",
     "url": "",
-    "what": "review #6791 on claude-6"
+    "what": "build #6766 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-12T14:48:51Z",
