@@ -28783,7 +28783,16 @@
       "failures": 0,
       "feedback_since": "2026-12-12T08:54:23Z",
       "issue": 6727,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "eab4ac2eddd83f836efed8ce5da0b9b5ba3ad7e4",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
