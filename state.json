@@ -49326,6 +49326,10 @@
       "6659": {
         "at": "2026-12-12T01:03:10Z",
         "why": "Confirmed: all three tests seat entrant(&AgentSpec::SelfAi) (fork_screen.rs:1149, :1548, :1649) and take 2,903 s (daily-times.toml:16-18), while the candidate is scripted; drop a daily mark only if the measured cost fits the per-PR tools job, given the cargo-tests timeouts in #6634."
+      },
+      "6660": {
+        "at": "2026-12-12T01:03:13Z",
+        "why": "Confirmed: invariants.rs:85 lists I29, but the README fuzz row (README.md:15) names only I5 to I28. The range scan at acceptance.rs:5895 cannot catch a missing id. If PR #6578 adds an I30 first, the README update must include it."
       }
     },
     "auto_approved": [
