@@ -1225,13 +1225,13 @@
       "question": "",
       "queued_at": "2026-12-12T02:41:04Z",
       "requested_by": "jgoetzmann",
-      "round_tier": "strong",
+      "round_tier": "",
       "run_id": "48941400265",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-12T06:24:45Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 0,
       "waiting_comment": 7643552545
     },
     "5320": {
