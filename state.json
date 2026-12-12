@@ -56947,7 +56947,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6869": {
+        "at": "2026-12-12T23:11:49Z",
+        "why": "Confirmed on main: NewDailyDialog.tsx:55 keeps the send error, cleared only at :83 and set at :94, while the friend/kind/pick handlers (:126-128, :197, DailyFields.tsx) never clear it, and AcceptDialog (DailyRoute.tsx:167-180) is the same shape; no open issue or PR covers these dialogs."
+      }
+    },
     "auto_approved": [
       "2026-12-11T21:21:21Z",
       "2026-12-11T21:21:21Z",
