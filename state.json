@@ -29969,9 +29969,11 @@
         "by": "`claude` (strong)",
         "sha": "f5c9ca5779a24f031186fa830c5bdb40319d3f85"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T11:02:24Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T11:32:59Z",
         "family": "claude",
@@ -29981,6 +29983,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; sed -n 100,175p crates/tools/src/changed.rs; ls crates/tools/tests; sed -n 1,60p crates/tools/tests/think.rs\"}\n- Bash: {\"command\": \"grep -n \\\"TempRepo\\\" crates/tools/src/changed.rs | head -5; sed -n 330,470p crates/tools/src/changed.rs; sed -n 1,99p crates/tools/src/changed.rs; sed -n 275,300p e2e/scripts/shard-specs\u2026\n- Bash: {\"command\": \"cat > crates/tools/tests/changed_cards.rs <<'EOF'\\n//! `cargo jackioh changed-cards --json --root <repo>` on the built `jackioh` (#6752): the object\\n//! `e2e/scripts/shard-specs.mjs`'s \u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6752/27541516-0bd4-42a1-b616-6d3271e41c9a/tasks/b6y2fws3q.output; do sleep 5; done; tail -30 /tmp\u2026\n- said: Both pass. Now the mutation checks, then fmt and clippy.\n- Bash: {\"command\": \"cp crates/tools/src/changed.rs /tmp/changed.rs.bak\\n# mutation 1: rename key\\nsed -i '0,/pub fixtures: Vec<String>,/s//#[serde(rename = \\\"fixturez\\\")]\\\\n pub fixtures: Vec<String>,/' cra\u2026\n- said: Both mutations failed the tests and were reverted. `changed.rs` is clean again.\n- Bash: {\"command\": \"cargo fmt --check && echo FMT_OK; cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -15; cargo test -p jackioh-tools --test changed_cards 2>&1 | grep \\\"test result\\\"\u2026\n- Bash: {\"command\": \"cargo fmt -p jackioh-tools && cargo fmt --check && echo FMT_OK; git status --short; cat >> .bot-notes.md <<'EOF'\\n\\n## State\\n\\nDone: `crates/tools/tests/changed_cards.rs` (2 tests: plai\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a CLI test holds changed-cards --json to what the smoke selection reads\"} --> I added `crates/tools/tests/changed_cards.rs`, which runs the built `jackioh changed-cards --json --root <scratch repo>` and checks that its output has the shape `e2e/scripts/\u2026"
       },
+      "interruptions": 0,
       "issue": 6752,
       "kind": "review",
       "live": "reviewing",
