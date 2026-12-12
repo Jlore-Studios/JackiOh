@@ -113,8 +113,6 @@ describe.each([
 });
 
 describe("#4297 the dashboard Worker's static headers against the site Worker's", () => {
-  // The two Workers are separate deploy units and the Worker's project has no Node types, so both
-  // tables are read as text: the `"Name": "value"` literals inside the `SECURITY_HEADERS` declaration.
   const EDGE_ONLY = ["Cross-Origin-Opener-Policy", "Cross-Origin-Resource-Policy"];
   const UPDATE_TOGETHER =
     "update the comment in apps/admin/worker/headers.ts, this test and the _headers files together";
