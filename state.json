@@ -24057,6 +24057,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6661": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -49453,13 +49456,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T10:37:10Z",
-        "number": 6198,
-        "title": "Patch: e2e's shared constants read the engine's and the server's numbers instead of restating them",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T10:48:44Z",
         "number": 6200,
         "title": "Patch: spec lines that later rulings left behind say what the engine does: an awakened card's summoning sickness, a trade offer's give and the catalog's size",
@@ -50864,6 +50860,13 @@
         "at": "2026-12-12T01:03:30Z",
         "number": 6660,
         "title": "Patch: the tools README's fuzz row names every monitor check, I29 included, and a test fails a check it leaves out",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T01:03:40Z",
+        "number": 6661,
+        "title": "Patch: the unique-draw header scan reads every card script folder, so a new set is scanned from its first card",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
