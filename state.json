@@ -30134,7 +30134,8 @@
     "6765": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T12:18:41Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6766": {
       "owner": "muse-1",
@@ -55966,13 +55967,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T01:24:22Z",
-        "number": 6286,
-        "title": "Patch: spec check holds a touched card script's header, test names and \u00a78 row together",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T01:25:17Z",
         "number": 6288,
         "title": "Patch: a daily e2e spec plays a dungeon run the way 59 plays an assault day",
@@ -57369,6 +57363,13 @@
         "at": "2026-12-12T12:18:54Z",
         "number": 6764,
         "title": "Patch: the Assault day screen drops its refused-start alert once the deck, level, or day changes",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T12:19:03Z",
+        "number": 6765,
+        "title": "Patch: the match and Duos boards keep their Your-turn tab title across a language switch",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
