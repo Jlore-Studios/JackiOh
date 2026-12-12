@@ -2,14 +2,16 @@
 //! `surcharge_nodes`), autopilot owed turns, determinism, node budgets while blind to hidden cards (R185).
 
 use jackioh_ai::{
-    AI_BUDGET, AI_EVAL, AI_SEARCH, AI_WON_SCORE_SHARE, AiOptions, Decision, DecisionReason, Prices,
-    SearchBudget, StoppedBy, create_node_counter, decide, hidden_instance_ids, redact, simulate,
-    surcharge_nodes,
+    AI_BUDGET, AI_EVAL, AI_SEARCH, AI_WON_SCORE_SHARE, AiOptions, DUOS_GATE_BUDGET, Decision, DecisionReason,
+    Prices, SearchBudget, StoppedBy, create_node_counter, decide, duos_decision, hidden_instance_ids, redact,
+    simulate, surcharge_nodes,
 };
+use jackioh_engine::duos::{DuosState, duos_legal_actions};
 use jackioh_engine::testkit::{
     ActionBody, GameState, PLAYER_IDS, PlayerId, Value, create_rng, cursor_where, find_instance, hash_state,
     legal_actions, seat_to_act, subsystems,
 };
+use jackioh_engine::wire::DuosSeat;
 
 use super::support::{TEST_BUDGET, register_cards};
 
@@ -261,6 +263,58 @@ fn r2575000_a_fat_state_decides_at_ai_budget_as_it_did_at_600_nodes() {
         new.stats.nodes, old.stats.nodes,
         "{:?} against {:?}",
         new.stats, old.stats
+    );
+}
+
+/// R6833000: the Duos gate's slowest seat, pinned from a measured `gate --duos` run in the
+/// pinned fixtures' shape: the pre-decision state, the seat and its stream. It stays out of `all()`:
+/// that array is decided with the 1v1 `decide` at `AI_BUDGET`, while a Duos seat decides through the
+/// wrapper at `DUOS_GATE_BUDGET`.
+const PINNED_DUOS_GATE_SLOWEST: &str = include_str!("../fixtures/pinned-duos-gate-slowest.json");
+
+fn duos_pinned() -> (DuosState, DuosSeat, String, u32) {
+    register_cards();
+    let fixture: Value = serde_json::from_str(PINNED_DUOS_GATE_SLOWEST).expect("the Duos fixture is JSON");
+    (
+        serde_json::from_value(fixture["state"].clone()).expect("the fixture's Duos state"),
+        serde_json::from_value(fixture["seat"].clone()).expect("the fixture's seat"),
+        fixture["rngSeed"]
+            .as_str()
+            .expect("the fixture's rngSeed")
+            .to_string(),
+        fixture["rngCursor"]
+            .as_u64()
+            .and_then(|cursor| u32::try_from(cursor).ok())
+            .expect("the fixture's rngCursor"),
+    )
+}
+
+/// R6833000: the pinned Duos seat decides on the run's stream at `DUOS_GATE_BUDGET`: a decision, never
+/// a fallback, deterministic and legal on the true state.
+#[test]
+fn r6833000_duos_pinned_position_decides() {
+    let (state, seat, rng_seed, rng_cursor) = duos_pinned();
+    let decide_at = |cursor: u32| {
+        duos_decision(
+            &state,
+            seat,
+            &mut AiOptions::with_budget(create_rng(&rng_seed, cursor), DUOS_GATE_BUDGET),
+        )
+    };
+    let first = decide_at(rng_cursor).expect("the pinned seat has a decision to make");
+    assert!(
+        !first.fallback,
+        "the pinned seat decides, never falls back: {:?}",
+        first.body
+    );
+    assert!(
+        decide_at(rng_cursor).is_some_and(|decision| decision.body == first.body),
+        "the same stream decides alike"
+    );
+    assert!(
+        duos_legal_actions(&state, seat).contains(&first.body),
+        "{:?} is legal on the true state",
+        first.body
     );
 }
 
