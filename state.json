@@ -28258,6 +28258,8 @@
       }
     },
     "6731": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T07:25:29Z",
@@ -28271,8 +28273,11 @@
         "trail": "sks/bl4r9g9l9.output cut -c1-300 ps aux grep \"[r\u2026\n- said: Meanwhile, update notes.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6372; python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\nstate='''## State (build pass, sonnet)\\n- Done: Rust (types.rs `format` fields, deal.rs `for\u2026\n- Monitor: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6372/b90e311d-5f10-4508-85bd-a6e9614ad69a/tasks/bl4r9g9l9.output ]; do sleep 5; done; tail -60 /tmp/claude-1001/-home-runner\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"timeout 500 bash -c 'until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6372/b90e311d-5f10-4508-85bd-a6e9614ad69a/tasks/bl4r9g9l9.output ]; do sleep 5; done'; tail -60 /tmp/cl\u2026\n- Bash: {\"command\": \"grep -n \\\"\\\\[features\\\\]\\\" -A8 crates/shared/Cargo.toml; git status --short | head -30\"}\n- Bash: {\"command\": \"timeout 590 cargo test -p jackioh-shared --features ts,jackioh-engine/testkit --lib 2>&1 | grep -E \\\"error|warning: unused|test result|panicked\\\" | head -20; git status --short apps/web/\u2026\n- Bash: {\"command\": \"sed -i 's| #\\\\[cfg_attr(feature = \\\"ts\\\", ts(optional))\\\\]\\\\n pub format: FormatPick|X|' crates/shared/src/host/practice/types.rs; python3 - <<'EOF'\\np='crates/shared/src/host/practice/t\u2026\n- Bash: {\"command\": \"git diff apps/web/src/wire | grep \\\"^[+-]\\\" | cut -c1-200 | head; cargo fmt --check 2>&1 | head -40\"}\n- Bash: {\"command\": \"cargo fmt && git status --short | grep -v \\\"^??\\\" | awk '{print $2}' | tr '\\\\n' ' '; cargo fmt --check && echo fmt-ok\"}\n- said: Now spec check and clippy in background, plus web wasm build.\n- Bash: {\"command\": \"(cargo clippy -p jackioh-shared -p jackioh-server -p jackioh-engine --all-targets --features jackioh-engine/testkit -- -D warnings > /tmp/clippy.out 2>&1; echo done >> /tmp/clippy.out) &\u2026\n- Bash: {\"command\": \"ls apps/web/src/wasm/pkg 2>/dev/null | head -3; timeout 280 pnpm --dir apps/web typecheck 2>&1 | tail -20\", \"timeout\": 300000}\n- Bash: {\"command\": \"timeout 550 bash -c 'until grep -q \\\"^done\\\" /tmp/spec.out && grep -q \\\"^done\\\" /tmp/clippy.out; do sleep 5; done'; tail -15 /tmp/spec.out | cut -c1-300; tail -30 /tmp/clippy.out | cut -\u2026\n- Bash: {\"command\": \"sh scripts/build-wasm.sh > /tmp/wasm.out 2>&1; tail -5 /tmp/wasm.out\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 280 pnpm --dir apps/web typecheck 2>&1 | tail -20; git status --short | grep -v \\\"^ M\\\\|??\\\" | head\", \"timeout\": 300000}\n- Bash: {\"command\": \"timeout 590 pnpm exec vitest run --project web apps/web/src/practice/resume.test.ts apps/web/src/practice/driver.test.ts apps/web/src/routes/practice.test.tsx apps/web/src/practice/repla\u2026\n- Bash: {\"command\": \"cd apps/web/src; python3 - <<'EOF'\\np='routes/practice.test.tsx'\\ns=open(p).read()\\nold='''\\n cleanup();\\n window.localStorage.setItem(PRACTICE_SETUP_KEY, JSON.stringify({ difficulty: \\\"\u2026\n- Bash: {\"command\": \"timeout 580 pnpm exec eslint apps/web/src/practice apps/web/src/routes/practice.tsx apps/web/src/routes/practice.test.tsx apps/web/src/net/practice.ts 2>&1 | tail -20\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 590 pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' 2>&1 | grep -E \\\u2026\n- Bash: {\"command\": \"grep -n \\\"config_of\\\\|deal_refusal\\\" crates/server/tests/api/practice.rs | head; grep -n \\\"^fn r\\\\|^async fn r\\\" crates/server/tests/api/practice.rs | head -5; sed -n 80,95p crates/serve\u2026\n- Bash: {\"command\": \"sed -n 484,512p crates/server/tests/api/practice.rs; sed -n 1,10p crates/server/tests/api/practice.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/tests/api/practice.rs'\\ns=open(p).read()\\nmarker=\\\"/// A store carrying R111's activation grant\\\"\\nnew='''/// R6372000: a Random deck's Format pick ri\u2026\n- Bash: {\"command\": \"timeout 595 cargo test -p jackioh-server --test server r6372000 2>&1 | tail -12 | cut -c1-250\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd apps/web/src; ls practice | grep earning; grep -n \\\"seedRequestOf\\\" practice/earning.test.ts | head -5; sed -n 1,30p practice/earning.test.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6372; python3 - <<'EOF'\\np='apps/web/src/practice/earning.test.ts'\\ns=open(p).read()\\nmarker=' it(\\\"R2882000 today\\\\'s deal asks for no seed'\\nnew=''\u2026\n- Bash: {\"command\": \"cargo jackioh patches check 2>&1 | tail -2; cargo jackioh catalog check 2>&1 | tail -2; timeout 520 cargo test -p jackioh-shared --features jackioh-engine/testkit 2>&1 | grep -E \\\"test r\u2026\n- Bash: {\"command\": \"timeout 300 cargo jackioh classify --base origin/main --claims 2>&1 | tail -8 | cut -c1-300\", \"timeout\": 320000}\n- Bash: {\"command\": \"timeout 590 cargo test -p jackioh-tools --test acceptance 2>&1 | grep -E \\\"test result|FAILED|failed|panicked\\\" | head\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 590 cargo test -p jackioh-tools --test acceptance comments_density 2>&1 | grep -B2 -A12 \\\"panicked\\\" | cut -c1-400\", \"timeout\": 600000}\n- Bash: {\"command\": \"git diff -U0 crates/shared | grep \\\"^+\\\" | grep \\\"//\\\" | wc -c; git diff -U0 crates/shared | grep \\\"^+\\\" | grep \\\"//\\\" | cut -c1-200\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\ndef sub(p, pairs):\\n s=open(p).read()\\n for a,b in pairs:\\n assert a in s,(p,a[:50])\\n s=s.replace(a,b,1)\\n open(p,'w').write(s)\\nsub('crates/shared/src/hos\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo ok; python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\ni=s.index('- Left:')\\nj=s.index('\\\\n',i)\\ns=s[:i]+'- Verified: fmt, clippy (shared/server/engine), spec c\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch (part 5 of 5): practice against the AI in a format\"} --> ## What changed Practice's Random deck now takes the Format picker from parts 1\u20134. Both decks are dealt in the format, the AI's deck keeps its own shadow ban and gate (R1390), and the game's random\u2026"
       },
       "issue": 6372,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T09:00:31Z",
         "from_run": "48946856439",
         "gates": [
           {
@@ -28390,7 +28395,11 @@
         "source": "build",
         "until": "2026-12-12T09:28:00Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-12T08:58:00Z",
+      "run_id": "pending:983d2386-1797065984",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16608860990,
@@ -28408,6 +28417,9 @@
         "provider": "claude-3",
         "run": "48946856439"
       },
+      "started_at": "2026-12-12T09:00:31Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -28421,9 +28433,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T08:59:30Z",
+    "at": "2026-12-12T09:00:31Z",
     "url": "",
-    "what": "review #6730 on muse-4"
+    "what": "review #6731 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-12T08:39:17Z",
