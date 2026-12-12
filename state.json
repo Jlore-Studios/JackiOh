@@ -21936,7 +21936,7 @@
       "stop_requested": false
     },
     "6620": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-11T22:13:36Z",
@@ -21974,25 +21974,24 @@
         "reason": "planned on opus",
         "trail": "rep -rn \\\"buffs\\\\.attack *[+-]\\\\?=\\\\|buffs\\\\.health *[+-]\\\\?=\\\\|\\\\.buffs *= \\\\|buffs = \\\\|buffs\\\\.attack +=\\\\|buffs\\\\.health +=\\\" crates/engine/src crates/cards/src --include=*.rs | gre\u2026\n- Bash: {\"command\": \"sed -n '1,130p' crates/engine/src/effects/buff.rs\", \"description\": \"Read the buff effect and its Immutable guard\"}\n- Bash: {\"command\": \"sed -n '560,660p' crates/engine/src/effects/buff.rs\", \"description\": \"Read the silent scoped buff_cards path\"}\n- Bash: {\"command\": \"sed -n '1,145p' crates/engine/src/effects/turn_buff.rs; sed -n '20,60p' crates/engine/src/effects/firewall.rs\", \"description\": \"Read turn and timed buff effects and set Attack this turn\"}\n- Bash: {\"command\": \"grep -n \\\"pub fn immutable_keeps_off\\\" -B 12 -A 40 crates/engine/src/restrictions.rs\", \"description\": \"Read the engine's Immutable guard to see what counts as own\"}\n- Bash: {\"command\": \"grep -n \\\"pub fn live_self\\\" -B 6 -A 25 crates/engine/src/script.rs\", \"description\": \"Read live_self to compare it with self_\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6620/crates/engine/src/testkit/invariants.rs\", \"offset\": 4905, \"limit\": 50}\n- Bash: {\"command\": \"sed -n '5595,5720p' crates/engine/src/testkit/invariants.rs\", \"description\": \"Read the Duos monitor's feed and how each duel gets its log\"}\n- Bash: {\"command\": \"grep -n \\\"start_run_record\\\\|take_run_record\\\" crates/engine/src/testkit/*.rs crates/engine/tests/rules/*.rs crates/tools/src/*.rs crates/tools/src/**/*.rs 2>/dev/null | head -40\", \"desc\u2026\n- Bash: {\"command\": \"grep -n \\\"fn i23_\\\\|fn r[0-9]*_.*i23\\\\|fn r[0-9]*_.*immutable\\\\|push_stream\\\\|from_markers\\\\|KeywordGranted\\\\|Buffed {\\\" crates/engine/tests/rules/invariants.rs | head -120\", \"descriptio\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6620/crates/engine/tests/rules/invariants.rs\", \"offset\": 6560, \"limit\": 260}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6620/crates/engine/tests/rules/invariants.rs\", \"offset\": 7001, \"limit\": 480}\n- Bash: {\"command\": \"sed -n '2618,2660p;5665,5705p' crates/engine/tests/rules/invariants.rs\", \"description\": \"Read how I21 tests plant spans and record a real run\"}\n- Bash: {\"command\": \"grep -rln \\\"set_attack_this_turn\\\\|SetAttackThisTurnArgs\\\\|setAttackThisTurn\\\" crates/cards/src crates/engine/src | head; echo ---; grep -rn \\\"set_attack_this_turn\\\\|setAttackThisTurn\\\" \u2026\n- Bash: {\"command\": \"sed -n '1,60p' crates/cards/src/scripts/infinite_assault/c148_quarantine.rs\", \"description\": \"Read the one card that sets Attack this turn\"}\n- Bash: {\"command\": \"grep -n \\\"KeywordGranted {\\\" -B 8 -A 10 crates/engine/src/wire/events.rs | head -40; grep -n \\\" Buffed {\\\" -B 4 -A 6 crates/engine/src/wire/events.rs\", \"description\": \"Read the keywordGr\u2026\n- Bash: {\"command\": \"for r in R4609000 R4609003 R5226000 R5113000; do echo \\\"=== $r\\\"; cat spec/rulings/$r.md; done\", \"description\": \"Read the four rulings the change amends or cites\"}\n- Bash: {\"command\": \"grep -n \\\"^#\\\" spec/README.md | head -40\", \"description\": \"List the spec README's sections\"}\n- Bash: {\"command\": \"sed -n '48,140p' spec/README.md\", \"description\": \"Read the note format and adding-a-ruling sections\"}\n- Bash: {\"command\": \"grep -n \\\"R4609000\\\\|R4609003\\\\|R5113000\\\\|R5226000\\\\|^#\\\\|UNREWRITTEN\\\" crates/tools/ruling-notes-unrewritten.txt | head -20; for r in R4609000 R4609003 R5113000 R5226000; do printf \\\"%\u2026\n- Bash: {\"command\": \"cat spec/pending/6402.md | head -5; echo; sed -n '66,80p' crates/engine/src/testkit/invariants.rs; grep -rn \\\"I23\\\\|R4609000\\\\|R5113000\\\" spec/*.md spec/*/*.md 2>/dev/null | grep -v \\\"^s\u2026\n- Bash: {\"command\": \"sed -n '20p' spec/06-keywords/6.1-unit-keywords.md; sed -n '8p' spec/10-engine-guide/10.4-stat-keyword-layers.md; grep -n \\\"fuzz\\\\|I23\\\\|monitor\\\" spec/06-keywords/6.1-unit-keywords.md s\u2026\n- Bash: {\"command\": \"grep -rln \\\"\\\\\\\"I23\\\\\\\"\\\\|I23 Immutable\\\\|immutable_text\\\" crates --include=*.rs | grep -v \\\"src/testkit/invariants.rs\\\"; grep -n \\\"fn \\\\|I23\\\\|start_run_record\\\\|push_stream\\\\|monitor\\\"\u2026\n- Bash: {\"command\": \"grep -n \\\"I23\\\\|r4609000\\\\|immutable\\\\|Immutable\\\" crates/cards/tests/cross/invariants.rs | head -30; grep -n \\\"I23\\\\|immutable_text\\\" crates/tools/tests/acceptance.rs | head\", \"descript\u2026\n- Bash: {\"command\": \"grep -n \\\"former_id\\\" crates/engine/src/wire/events.rs | head -5; grep -n \\\"CardPlayed {\\\" -A 14 crates/engine/src/wire/events.rs | grep -n \\\"///\\\" | head -8; grep -n \\\"Bounced {\\\" -B 3 \u2026\n- Bash: {\"command\": \"sed -n '1200,1290p' crates/engine/src/zones.rs\", \"description\": \"Read R78's reset to see which fields it clears\"}\n- Bash: {\"command\": \"grep -rn \\\"GameEvent::Summoned {\\\" crates/engine/src --include=*.rs | grep -v testkit | head; grep -rn \\\"GameEvent::UnitPlayed\\\\|GameEvent::Played {\\\" crates/engine/src --include=*.rs | \u2026\n- Bash: {\"command\": \"sed -n '793,800p' crates/engine/src/testkit/seams.rs; sed -n '6030,6100p' crates/engine/src/testkit/invariants.rs\", \"description\": \"Read push_stream and the Duos I23 unit test\"}\n- Bash: {\"command\": \"grep -rln \\\"I23\\\" --include=*.md . 2>/dev/null | grep -v \\\"node_modules\\\\|spec/history\\\\|spec/rulings\\\\|\\\\.bot-\\\" | head\", \"description\": \"Find docs outside the spec that describe I23\"}\n- Bash: {\"command\": \"grep -n \\\"I23\\\" crates/tools/README.md docs/implicit-states.md | cut -c1-400\", \"description\": \"Read the I23 mentions in the tools README and implicit-states doc\"}\n- Bash: {\"command\": \"ls target/release/jackioh 2>/dev/null && timeout 60 target/release/jackioh spec next 6620 2>&1 | tail -2; ls spec/rulings/ | grep -c \\\"^R6620\\\"\", \"description\": \"Check the lowest free ru\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6620/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue's goal stands, with three corrections:\\n\\n- **One more test has to change.** \\\"The other I23 test\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1 (engine rules): the change is in crates/engine/src/testkit/invariants.rs, and a fuzz wave that finds a guard miss is fixed in crates/engine/src/effects/; already rated hard, never lower\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-1",
-      "owner_since": "2026-12-11T22:02:01Z",
-      "owner_why": "handed off from `muse-1`: its owner `muse-1` has no strong seat, which it needs",
+      "live": "building",
+      "owner": "claude-6",
+      "owner_since": "2026-12-12T00:17:07Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-11T22:13:41Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
       "planned_by_id": "claude-1",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-1",
+      "provider": "claude-6",
       "queued_at": "2026-12-11T21:30:16Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48885048890",
+      "run_id": "pending:099c619f-1797034584",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T22:02:01Z",
+      "started_at": "2026-12-12T00:17:07Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -23697,9 +23696,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T00:13:06Z",
+    "at": "2026-12-12T00:17:07Z",
     "url": "",
-    "what": "suggestions (ai) on muse-3"
+    "what": "build #6620 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-11T23:54:41Z",
