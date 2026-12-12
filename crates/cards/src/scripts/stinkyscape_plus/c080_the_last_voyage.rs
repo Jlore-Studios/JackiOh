@@ -646,7 +646,7 @@ mod tests {
         }
         let sun = TERMINUS_STARSHIPS
             .iter()
-            .position(|(id, _)| *id == SUN_ID)
+            .position(|(id, _)| *id == crate::scripts::stinkyscape_plus::t_terminus_starship_cold_sun::ID)
             .expect("Cold Sun");
         assert_eq!(totals[sun], 6, "Cold Sun, Chancemaker (3) and Beam mk4 (3)");
         for (id, pieces) in TERMINUS_STARSHIPS {
