@@ -59006,7 +59006,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6824": {
+        "at": "2026-12-12T18:42:32Z",
+        "why": "The daily-only corpus test with no per-PR stand-in is real (crates/tools/src/fuzz.rs:6846), the lint test is already per-PR (fuzz.rs:6888), and changed.rs already diffs specs and fixtures against the base for reuse."
+      }
+    },
     "auto_approved": [
       "2026-12-11T19:23:17Z",
       "2026-12-11T19:23:17Z",
