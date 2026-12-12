@@ -7,7 +7,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::catalog::{find_def, pick_generated_unique};
+use crate::catalog::{find_def, pick_generated_unique, without_format};
 use crate::effects::summon::{SummonPlacement, summon_fresh};
 use crate::script::Effect;
 use crate::wire::{AttackHealth, CardDef, CardType, PlayerId, opponent_of};
@@ -59,9 +59,11 @@ pub fn summon_played_copies(args: SummonPlayedCopiesArgs) -> Effect {
         }
         if args.fill == Some(true) {
             for slot in slots {
-                let Some(def_id) = pick_generated_unique(ctx.sink.rng, &pool_refs, None, &mut ctx.draw_tally)
-                    .map(|def| def.id.clone())
-                else {
+                // R6369000: a pool of played cards, not the catalog's, so the format is not preferred.
+                let Some(def_id) = without_format(|| {
+                    pick_generated_unique(ctx.sink.rng, &pool_refs, None, &mut ctx.draw_tally)
+                        .map(|def| def.id.clone())
+                }) else {
                     return;
                 };
                 if args.unique == Some(true) {
@@ -82,9 +84,10 @@ pub fn summon_played_copies(args: SummonPlayedCopiesArgs) -> Effect {
         if copies <= 0 {
             return;
         }
-        let Some(def_id) = pick_generated_unique(ctx.sink.rng, &pool_refs, None, &mut ctx.draw_tally)
-            .map(|def| def.id.clone())
-        else {
+        let Some(def_id) = without_format(|| {
+            pick_generated_unique(ctx.sink.rng, &pool_refs, None, &mut ctx.draw_tally)
+                .map(|def| def.id.clone())
+        }) else {
             return;
         };
         for _ in 0..copies {

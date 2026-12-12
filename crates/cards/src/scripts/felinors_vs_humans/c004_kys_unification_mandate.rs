@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #4 KY's Unification Mandate (R5235000, R1748000).
+//! SPEC §8.14 FvH #4 KY's Unification Mandate (R5235000, R1748000, R5382015, R767000).
 //! `set_stats_all` over its controller's Units, Hearthstone's set (R1185002): damage healed, an Immutable
 //! Unit passed by (R23), one Immune to Spells set too (R4453000). Then `watch_summons` (R5237000,
 //! `unitsOnly`) sets each Unit its controller summons later. The step runs with no `self` (R127), so the

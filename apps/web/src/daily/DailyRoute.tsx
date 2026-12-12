@@ -20,6 +20,7 @@ import { PortraitArt } from "../emotes/PortraitArt.tsx";
 import { portraitDefs } from "../emotes/portraits.ts";
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { Dialog } from "../game/Dialog.tsx";
+import { useVisibleNow } from "../game/visibleNow.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import {
   acceptDailyChallenge,
@@ -40,8 +41,8 @@ import { usePolled } from "../together/session.ts";
 import { notificationAnswered, useSocialPoll } from "../together/socialPoll.ts";
 import { MODE_WORDS, Named } from "../together/words.tsx";
 import { DailyFields, acceptBodyOf, useDailyPick } from "./DailyFields.tsx";
-import { moveLine, resultLine, useNow } from "./DailyClockPill.tsx";
-import { DAILY_REREAD_MS } from "./config.ts";
+import { moveLine, resultLine } from "./DailyClockPill.tsx";
+import { DAILY_REREAD_MS, DAILY_TICK_MS } from "./config.ts";
 import { NewDailyDialog } from "./NewDailyDialog.tsx";
 import { dailySections, isUrgent, perMoveRowText, yourMoveTitle, type DailySections } from "./order.ts";
 import { NotificationSettings } from "./NotificationSettings.tsx";
@@ -226,7 +227,7 @@ export default function DailyRoute(): ReactElement {
   const [list, reload] = usePolled(getDaily, DAILY_REREAD_MS);
   // The social read's count of the games waiting on the player: a change is a move or an end to show.
   const { dailyWaiting } = useSocialPoll();
-  const now = useNow();
+  const now = useVisibleNow(DAILY_TICK_MS);
   const [creating, setCreating] = useState(false);
   const [accepting, setAccepting] = useState<DailyInvite | null>(null);
   const { busy, error, act } = useAct(reload);

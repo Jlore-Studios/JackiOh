@@ -1,4 +1,4 @@
-//! FvH #51 Scavenger's Ingenuity (SPEC §8.14 row 51).
+//! FvH #51 Scavenger's Ingenuity (SPEC §8.14 row 51, R5382015).
 //! One random Felinor-tagged card of the caster's deck, any type (tags now, granted ones counted, R923),
 //! picked with the match rng as the list reaches it (R60; a lone one taken without a draw; none, nothing,
 //! R129). A real draw (`draw_from_library`): a full hand burns it (R4), cast on draw casts it (R58). Then

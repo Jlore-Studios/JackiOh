@@ -76,7 +76,8 @@
 # among them), and the notebooks' project, analysis/
 # (#445: no file in crates/, apps/, e2e/, spec/ or a per-pull-request job reads it; super.yml's
 # `notebooks` job runs its tests once a day), but for the five record files and reports of
-# analysis/fixtures/ that the tools' R1994000 test holds `stats report --games` to and the
+# analysis/fixtures/ that the tools' R1994000 test holds `stats report --games` to, the two sweep-verdict.*
+# files that the AI slow tests' r390_sweep_verdict test holds `sweep_verdict` to, and the
 # dev-40.report.json that its `format-json --check` holds to the record-per-line layout (R5289000), and the
 # mutation-testing tooling, which mutants.yml runs and checks on its own trigger
 # (.cargo/mutants.toml, scripts/mutants.sh, scripts/mutants-runner.sh). Nothing in crates/, apps/,
@@ -164,6 +165,8 @@
 #    (the tools' test that holds crates/ai/src/shadow_ban.rs to its reports of record) tools, wasm;
 #    training/history/hand.jsonl (the AI's test that holds generation.json to its history line, R4921000)
 #    ai;
+#    analysis/fixtures/'s sweep-verdict.jsonl and sweep-verdict.expected.json (the AI's r390_sweep_verdict test
+#    holds `sweep_verdict` to the rows, as `load_sweep_pass2`'s test does) ai slow (shadow_ban.rs is in ai_slow.rs);
 #    analysis/fixtures/'s dev-40.jsonl, live-40.jsonl, games.report.json, counts.jsonl and
 #    counts.report.json (the tools' test that holds `stats report --games` to them, R1994000) tools,
 #    wasm; analysis/fixtures/dev-40.report.json and apps/web/src/audio/voice-manifest.json (the
@@ -331,6 +334,7 @@ skipped() {
     analysis/fixtures/dev-40.jsonl | analysis/fixtures/live-40.jsonl | analysis/fixtures/games.report.json) return 1 ;;
     analysis/fixtures/dev-40.report.json) return 1 ;;
     analysis/fixtures/counts.jsonl | analysis/fixtures/counts.report.json) return 1 ;;
+    analysis/fixtures/sweep-verdict.jsonl | analysis/fixtures/sweep-verdict.expected.json) return 1 ;;
     analysis/*) ;;
     .cargo/mutants.toml | scripts/mutants.sh | scripts/mutants-runner.sh) ;;
     .github/ci/duration.py) ;;
@@ -502,6 +506,7 @@ for file in $files; do
     e2e/cypress/e2e/01-* | e2e/cypress/e2e/13-*) on rust_tools_wasm ;;
     apps/web/.env.production | packages/* | apps/server/* | ladder/* | training/history/sweep-*.md) on rust_tools_wasm ;;
     training/history/hand.jsonl) on rust_ai ;;
+    analysis/fixtures/sweep-verdict.jsonl | analysis/fixtures/sweep-verdict.expected.json) on rust_ai_slow ;;
     apps/web/src/audio/voice-text.json | apps/web/src/audio/voice-manifest.json | apps/web/src/audio/card-audio.json5) on rust_tools_wasm ;;
     apps/web/src/game/cardModes.json) on rust_tools_wasm ;;
     spec/15-dungeon-run.md | spec/16-infinite-assault.md | spec/README.md) on rust_tools_wasm ;;

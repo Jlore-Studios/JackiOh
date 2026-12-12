@@ -1,6 +1,7 @@
 //! SPEC §8.13 IA #15 Drone Foundry (R4577000).
 //! The summons of IA #4.1, then C+ #20's `forEachCard`, its list read once they have landed: its
 //! controller's Drones on the field, IA #4.1 alone (R4577004), all of them at `drones` or more, else none.
+//! R68: its start-of-turn trigger is its controller's.
 
 use jackioh_engine::effects::buff;
 use jackioh_engine::prelude::*;

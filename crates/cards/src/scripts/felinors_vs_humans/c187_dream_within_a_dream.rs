@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #187 Plagiarized: Dream Within a Dream, a frozen copy of IA #45 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #187 Plagiarized: Dream Within a Dream, a frozen copy of IA #45 (R2195003, R4577000, FV4;
+//! §8.13, R5235001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! Every enemy Unit a Spell may reach is copied (R4453000); the copies land for their controller (R57) and
 //! are then given Brittle, one count base, two Radiant. No enemy Unit, nothing summoned or given (R129).

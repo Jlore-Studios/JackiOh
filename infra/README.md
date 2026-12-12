@@ -176,7 +176,7 @@ runs failed on 12-07 and 12-08 before anyone looked).
 `ci-runners` is the environment a pull request's CI, `main`'s and the super run wait in, holding no
 runner, until the night bot's account, its one required reviewer, approves them once the gate's
 target has room: it fills GitHub's 60 hosted runners to 57 (95%), counting every workflow's jobs on
-them and half of what CI's runs going have yet to ask for, the merge queue's builds and the deploys
+them and a share of what CI's runs going have yet to ask for, the merge queue's builds and the deploys
 first, which never wait (bot/README.md "The runner gate", bot/go/internal/cigate). The
 `CI_GATE_ENVIRONMENT` variable is what turns it on: ci.yml's `gate` job and super.yml's first
 jobs name the environment through it, so with the variable unset nothing waits. Neither existed, so the first `apply` creates

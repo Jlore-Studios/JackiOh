@@ -514,6 +514,13 @@ describe("B63 the portal", () => {
     expect(ended).not.toBe(playing);
   });
 
+  it("B63 the teammate strip of a finished game says neither Waiting nor Playing", () => {
+    renderDuosBoard({ view: { ...duosView(), result: CONCEDED } });
+    const strip = screen.getByTestId(ID.teammateStrip);
+    expect(strip.textContent).not.toMatch(/Waiting|Playing|Ended their turn/);
+    expect(strip.querySelector(".duos-teammate__turn")).toHaveAttribute("data-state", "over");
+  });
+
   describe("R6428000 the teammate's disconnect line", () => {
     const board = (teammate: { connected: boolean; aiPlaying: boolean; graceMs?: number | null } | null): Board =>
       renderDuosBoard({}, { teammate });
@@ -1294,6 +1301,40 @@ describe("R2095000 the portal hides while both boards show", () => {
   });
 });
 
+describe("#6574 a teammate's concede offer is agreed in two clicks, every offer", () => {
+  const OFFERED = { kind: "concede" } as const;
+  const asked = (board: ReturnType<typeof renderDuosBoard>) => sent(board).filter((body) => body.kind === "concede");
+
+  it("#6574 a lapsed offer's first click does not carry over to the teammate's next offer", () => {
+    const board = renderDuosBoard({ view: { ...duosView(), round: 3, concedeOfferedBy: "a2" }, legal: [END_TURN, OFFERED] });
+    fireEvent.click(screen.getByTestId(ID.concede));
+    expect(screen.getByTestId(ID.concede)).toHaveAttribute("data-armed", "true");
+    expect(asked(board)).toHaveLength(0);
+
+    board.rerender({ view: { ...duosView(), round: 4, concedeOfferedBy: null } });
+    expect(screen.getByTestId(ID.concede)).not.toHaveAttribute("data-armed");
+
+    board.rerender({ view: { ...duosView(), round: 5, concedeOfferedBy: "a2" } });
+    const button = screen.getByTestId(ID.concede);
+    expect(button).toHaveTextContent("Concede with your teammate");
+    expect(button).not.toHaveAttribute("data-armed");
+    fireEvent.click(button);
+    expect(asked(board)).toHaveLength(0);
+    expect(screen.getByTestId(ID.concede)).toHaveAttribute("data-armed", "true");
+    fireEvent.click(screen.getByTestId(ID.concede));
+    expect(asked(board)).toHaveLength(1);
+  });
+
+  it("#6574 two clicks in one round send exactly one concede", () => {
+    const board = renderDuosBoard({ view: { ...duosView(), round: 3, concedeOfferedBy: "a2" }, legal: [END_TURN, OFFERED] });
+    fireEvent.click(screen.getByTestId(ID.concede));
+    expect(asked(board)).toHaveLength(0);
+    expect(screen.getByTestId(ID.concede)).toHaveTextContent("Confirm: concede the game");
+    fireEvent.click(screen.getByTestId(ID.concede));
+    expect(asked(board)).toEqual([OFFERED]);
+  });
+});
+
 // #3697: a game a duel's ending decided says which board and how
 
 describe("#3697 the result panel names the board whose duel decided a duelResult game", () => {
@@ -1643,6 +1684,32 @@ describe("R6234000 the board reads Game over however the team game ended", () =>
         vi.advanceTimersByTime(10_000);
       });
       expect(defeats(), "a remount under the same match key stings nothing more").toBe(1);
+    } finally {
+      playSfx.mockRestore();
+    }
+  });
+
+  it("R6234000 a stingKey outlives the board's remount without touching the music key", async () => {
+    const playSfx = vi.spyOn(getAudioEngine(), "playSfx").mockReturnValue(true);
+    try {
+      const defeats = (): number => playSfx.mock.calls.filter(([id]) => id === "defeat").length;
+      const stingKey = {};
+      const board = renderDuosBoard({ view: duosView(), stingKey });
+      await act(async () => {});
+      board.rerender({ view: LOST });
+      await act(async () => {});
+      act(() => {
+        vi.advanceTimersByTime(10_000);
+      });
+      expect(defeats()).toBe(1);
+      cleanup();
+
+      renderDuosBoard({ view: LOST, stingKey });
+      await act(async () => {});
+      act(() => {
+        vi.advanceTimersByTime(10_000);
+      });
+      expect(defeats(), "a remount under the same sting key stings nothing more").toBe(1);
     } finally {
       playSfx.mockRestore();
     }

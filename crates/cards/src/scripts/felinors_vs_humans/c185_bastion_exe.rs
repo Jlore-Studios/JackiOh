@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #185 Plagiarized: Bastion.exe, a frozen copy of IA #227 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #185 Plagiarized: Bastion.exe, a frozen copy of IA #227 (R2195003, R4577000, FV4; §8.13,
+//! R5235001, R5888009, R767000).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! The aura is a hero guard with a cap of 0 (`heroGuard`, R4594007): every damage instance on its
 //! controller's hero is capped to nothing. Fatigue goes through `deal_damage`, so the cap stops it;

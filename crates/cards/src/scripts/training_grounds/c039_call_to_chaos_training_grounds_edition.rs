@@ -5,6 +5,12 @@
 //! the Radiant's order (R423) are shared by every edition. The face is passed explicitly, as C+ #73's file
 //! does. The numbers are the engine's (`config.rs`), so no old script for before v0.5.11r (R3135000, R767000).
 //! `script_v0_6_6h`, `script_kept_5347` and `script_before_5700` roll the engine's older tables for those replays.
+//! The table's entries, in the engine's subsystem: the two Rush Tokens summoned (R64) and Taunt and Divine Shield
+//! granted to every Unit card of its caster's, hidden ones silently (R440, R2200001); the Refresh that never gains cards
+//! (R364, R2200001); the picks of the set's non-token cards, never this one, no repeat until the pool runs out (R3563000,
+//! R387, R2194001, R380); entry 5's Cry-less summons into an open zone (R1, R129); the rest-of-game Rush and Pierce
+//! modifiers (R1859007, R2200003); the alternate start-of-turn Call, Glitch on R673's odds (R4845000), and its cap
+//! (R2200002). The script declares no numbers: the outcomes are the engine's table (R1748003).
 
 use jackioh_engine::prelude::*;
 

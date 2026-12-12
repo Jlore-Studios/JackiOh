@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #60 Toolmaster Luna (R1, R64, R81, R90, R129).
+//! SPEC §8.14 FvH #60 Toolmaster Luna (R1, R64, R81, R90, R129, R5700001).
 //! Cry (R1) with two modes declared with the play (R81), so the AI, the random policy and the timeout
 //! answer as they build the play: `summon` of FvH #60.1 or #60.2 into the leftmost open backrow zone
 //! (R64), summoned so it runs no Cry; Radiant on Radiant. A full backrow summons nothing (R129). A play

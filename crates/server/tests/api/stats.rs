@@ -6,7 +6,8 @@ use axum::http::HeaderMap;
 use jackioh_server::app::App;
 use jackioh_server::config::{
     CARD_STATS_CACHE_TTL_SECONDS, CARD_STATS_MAX_AGE_SECONDS, CARD_STATS_MIN_SAMPLE, PLAYER_STATS_BYTES_MAX,
-    PLAYER_STATS_CACHE_TTL_SECONDS, PUBLIC_STATS_MIN_LIVE_GAMES, USERNAME_CHANGE_COOLDOWN_MS,
+    PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_PAGE_LIMIT, PUBLIC_STATS_MIN_LIVE_GAMES,
+    USERNAME_CHANGE_COOLDOWN_MS,
 };
 use jackioh_server::db::store::{StatsAnswerRow, UsernameClaim, UsernameClaimOutcome};
 use jackioh_server::username::username_key;
@@ -891,6 +892,87 @@ mod r654_public_card_and_player_stats {
         assert_eq!(rows(&after), vec![json!([bob_id, "Bob", 2000]), json!([alice_id, "Alicia", 1000])]);
         let (_, _, found) = get_public(&app, "/api/stats/players?search=alicia").await;
         assert_eq!(rows(&found), vec![json!([alice_id, "Alicia", 1000])]);
+    }
+
+    /// R6388000: a full page answers `nextBefore`, the cursor continues after it, `before` wins over `page`.
+    #[tokio::test]
+    async fn r6388000_get_api_stats_players_pages_by_before_and_a_full_page_answers_next_before() {
+        let app = test_app().await;
+        let total = PLAYER_STATS_PAGE_LIMIT + 1;
+        for index in 0..total {
+            let id = seed_profile(&app, &format!("u-page-{index}"), &format!("Pager_{index}")).await;
+            // Distinct games, so the order is the games'.
+            put_player_stats(&app, &id, json!({ "games": 1000 - index, "wins": 1 }), false, 1000).await;
+        }
+        let ids = |data: &Value| -> Vec<String> {
+            data["players"]
+                .as_array()
+                .expect("players is a list")
+                .iter()
+                .map(|player| player["profileId"].as_str().unwrap_or_default().to_string())
+                .collect()
+        };
+
+        let (status, _, first) = get_public(&app, "/api/stats/players").await;
+        assert_eq!(status, 200);
+        assert_eq!(ids(&first).len(), PLAYER_STATS_PAGE_LIMIT);
+        let last_shown = ids(&first).pop().expect("a last row");
+        let last_games = 1000 - (PLAYER_STATS_PAGE_LIMIT as i64 - 1);
+        assert_eq!(first["nextBefore"], json!(format!("{last_games}_1000_{last_shown}")));
+
+        // Memory ids are not uuids, so the continuing cursor is one Postgres would answer, a
+        // millisecond past the last row so the ids need not compare.
+        let edge = format!("{last_games}_999_00000000-0000-4000-8000-000000000000");
+        let (status, _, by_cursor) = get_public(&app, &format!("/api/stats/players?before={edge}")).await;
+        assert_eq!(status, 200);
+        assert_eq!(by_cursor["nextBefore"], Value::Null, "a short page is the last");
+        assert_eq!(by_cursor["page"], 1);
+        let (_, _, by_page) = get_public(&app, "/api/stats/players?page=2").await;
+        assert_eq!(ids(&by_cursor), ids(&by_page));
+        assert_eq!(by_page["page"], 2);
+        assert_eq!(by_page["nextBefore"], Value::Null);
+        assert_eq!(ids(&by_cursor).len(), 1);
+
+        // `before` wins over `page`.
+        let (_, _, both) = get_public(&app, &format!("/api/stats/players?page=3&before={edge}")).await;
+        assert_eq!(ids(&both), ids(&by_cursor));
+    }
+
+    /// R6388000: `?page=` alone answers as before; a foreign `before` is a 400.
+    #[tokio::test]
+    async fn r6388000_page_without_before_answers_as_before_and_a_bad_before_is_a_400() {
+        let app = test_app().await;
+        let alice_id = seed_profile(&app, "u-page-alice", "Alice_Page").await;
+        put_player_stats(&app, &alice_id, json!({ "games": 5, "wins": 3 }), false, 1000).await;
+
+        let (status, _, plain) = get_public(&app, "/api/stats/players").await;
+        assert_eq!(status, 200);
+        let (_, _, first_page) = get_public(&app, "/api/stats/players?page=1").await;
+        assert_eq!(first_page["players"], plain["players"]);
+        assert_eq!(first_page["page"], 1);
+        assert_eq!(first_page["limit"], PLAYER_STATS_PAGE_LIMIT);
+        assert_eq!(first_page["nextBefore"], Value::Null, "a short page is the last");
+        let (_, _, past_the_end) = get_public(&app, "/api/stats/players?page=2").await;
+        assert_eq!(past_the_end["players"], json!([]));
+        assert_eq!(past_the_end["page"], 2);
+
+        let well_formed = "5_1000_00000000-0000-4000-8000-000000000000";
+        let (status, _, _) = get_public(&app, &format!("/api/stats/players?before={well_formed}")).await;
+        assert_eq!(status, 200);
+        for bad in [
+            "x",
+            "5_1000",
+            "5_1000_not-a-uuid",
+            "-1_1000_00000000-0000-4000-8000-000000000000",
+            "5_-1_00000000-0000-4000-8000-000000000000",
+            "5_99999999999999999_00000000-0000-4000-8000-000000000000",
+            "05_1000_00000000-0000-4000-8000-000000000000",
+            "5_1000_00000000-0000-4000-8000-00000000000A",
+            "5_1000_profile-1",
+        ] {
+            let (status, _, _) = get_public(&app, &format!("/api/stats/players?before={bad}")).await;
+            assert_eq!(status, 400, "before={bad}");
+        }
     }
 
     /// R3911000: a banned account leaves the list and search, and returns when unbanned; stats stay stored.

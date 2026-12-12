@@ -1,4 +1,4 @@
-//! FvH #100.1 Felinor Golem (SPEC §8.14 row 100.1; R5237010, R5238008, R5262003, R174).
+//! FvH #100.1 Felinor Golem (SPEC §8.14 row 100.1; R5237010, R5238008, R5262003, R174, R1045000).
 //! Immune to Humans is `StaticFlags.immune_to_tag` Human (R5237010): a card whose tags hold Human cannot
 //! target, affect or damage it, a Human attacker's combat damage included; it bars no attack. R5262003:
 //! "every Unit this is in combat with" is the Unit it attacks (`when_attacks`, before any damage) and the

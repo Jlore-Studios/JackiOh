@@ -246,6 +246,15 @@ export function PackScene({
   // R5627000: Skip to haul pressed while the pack is still sealed: the shown opening lands
   // straight into the haul, so the merged sweep starts at it.
   const [sealedHaul, setSealedHaul] = useState(false);
+  // R5568000: a press made after a refusal starts a plain tear. The refusal stays in `error` until the
+  // next request goes out, so the press hides it from view instead; it shows again only on a new answer.
+  const [retrying, setRetrying] = useState(false);
+  const [answerSeen, setAnswerSeen] = useState({ error, opened });
+  if (answerSeen.error !== error || answerSeen.opened !== opened) {
+    setAnswerSeen({ error, opened });
+    setRetrying(false);
+  }
+  const refused = error !== null && !retrying;
   const spendOut = useSpendOut();
 
   const chargeTimer = useRef<number | null>(null);
@@ -361,7 +370,8 @@ export function PackScene({
 
   // Refusal immediately cancels the autonomous finish. The rendered phase/progress below derive
   // the spring-back from `error`, while the next press resets the remaining React state for retry,
-  // leaving the pack sealed so a later skip-all is asked for again.
+  // leaving the pack sealed so a later skip-all is asked for again. That press also hides the refusal
+  // (`retrying`), so the retry drag tears under the finger like the first.
   useEffect(() => {
     if (error === null) return;
     if (finishTimer.current !== null) window.clearTimeout(finishTimer.current);
@@ -604,7 +614,10 @@ export function PackScene({
     const object = target.closest(`[data-testid="${packTestid.object}"]`);
     const width = object?.getBoundingClientRect().width ?? 0;
     if (!(width > 0)) return;
-    if (error !== null) resetTear();
+    if (error !== null) {
+      resetTear();
+      setRetrying(true);
+    }
     drag.current = { pointerId: event.pointerId, lastX: event.clientX, travel: 0, width };
     feedbackStep.current = 0;
     setTearProgress(0);
@@ -677,8 +690,8 @@ export function PackScene({
     finishTear(0, true);
   };
 
-  const visualPhase = error !== null ? "sealed" : opened !== null && tearPhase === "sealed" && !reduced ? "finishing" : tearPhase;
-  const visibleProgress = error === null ? tearProgress : 0;
+  const visualPhase = refused ? "sealed" : opened !== null && tearPhase === "sealed" && !reduced ? "finishing" : tearPhase;
+  const visibleProgress = refused ? 0 : tearProgress;
   const hitState = visualPhase === "finishing" ? "tearing" : visualPhase;
   const objectState = visualPhase === "sealed" ? "idle" : visualPhase === "finishing" ? "tearing" : visualPhase;
 
@@ -952,7 +965,7 @@ export function PackScene({
         </div>
       ) : null}
 
-      {error === null ? null : (
+      {!refused ? null : (
         <p className="notice" role="alert" data-testid={packTestid.error}>
           {t(error)}
         </p>

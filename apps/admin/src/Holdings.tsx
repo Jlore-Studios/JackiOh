@@ -5,6 +5,7 @@
 
 import { useCallback, useId, useState, type ReactElement } from "react";
 
+import { count } from "./count.ts";
 import { answered, useRead, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 import { BARS, CLEAR_PARTS, type Bar, type ClearPart } from "./types.ts";
@@ -48,7 +49,7 @@ export function Holdings({ api, revision, working, run }: SectionProps): ReactEl
 
       <dl className="facts">
         <dt>Jlore</dt>
-        <dd data-testid={testids.walletJlore}>{wallet.value === null ? "…" : String(wallet.value.jlore)}</dd>
+        <dd data-testid={testids.walletJlore}>{wallet.value === null ? "…" : count(wallet.value.jlore)}</dd>
       </dl>
       {wallet.error === null ? null : (
         <p className="error" data-testid={testids.loadError}>
@@ -67,7 +68,7 @@ export function Holdings({ api, revision, working, run }: SectionProps): ReactEl
         <ul>
           {held.map((quest) => (
             <li key={quest.questId} data-testid={testids.questRow} data-quest-id={quest.questId}>
-              {`${quest.title}: ${String(quest.progress)} of ${String(quest.target)}, pays ${String(quest.jlore)} Jlore and ${String(quest.xp)} XP`}
+              {`${quest.title}: ${count(quest.progress)} of ${count(quest.target)}, pays ${count(quest.jlore)} Jlore and ${count(quest.xp)} XP`}
             </li>
           ))}
         </ul>

@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #172 Plagiarized: Exponent, a frozen copy of IA #202 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #172 Plagiarized: Exponent, a frozen copy of IA #202 (R2195003, R4577000, FV4; §8.13,
+//! R5235001, R5691005, R767000).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! A `start_of_turn` hook (R68): a permanent `buff` of its own Attack (Radiant: Health too) read through the
 //! layers as it resolves (§10.4), capped at `MULTIPLIED_STAT_CAP` (R4079000).

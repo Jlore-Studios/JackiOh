@@ -16,7 +16,8 @@
 //
 // The clock pill (`DailyClockPill.tsx`) says who holds the move and how long it has left. Once the move has
 // passed on and another game waits on the player (`nextGame`), Next game opens it. The board reads again
-// when the social read says the games waiting on the player changed (the opponent moved), and every
+// when the social read says the games waiting on the player changed (the opponent moved, or the count
+// dropped while the move is the player's, which ends the game: R6544000), and every
 // `DAILY_REREAD_MS` while the tab shows and when it shows again, which shows an end the count does not
 // (R3840000). Once the game is over, Rematch sends its opponent a new daily challenge at the same mode and time per move (§9.13).
 // An opponent whose account was deleted after the game reads "a deleted account" and gets no Rematch (R4621000).
@@ -33,6 +34,9 @@
 // A finished game that is not voided tells the page it paid (R5231000): `announceWallet()` and `reloadOwnProficiency()`,
 // once, as the match screen does (R4977000).
 //
+// While the move is the player's the tab reads "Your move · JackiOh" (#6480), and goes back to the page's own
+// title once the move has passed on or the game is over.
+//
 // CLAUDE.md rule 7: who holds the move, its deadline, what is legal and every refusal are the server's.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
@@ -47,13 +51,15 @@ import { MainMenuButton } from "../game/MainMenuButton.tsx";
 import { ModifierList } from "../game/ModifierList.tsx";
 import { pollWhileVisible } from "../game/net.ts";
 import { outcomeFor } from "../game/Result.tsx";
+import { useVisibleNow } from "../game/visibleNow.ts";
 import { formatDateTime, t, useLocale } from "../i18n/i18n.ts";
-import { Loading, ShellPanel } from "../main.tsx";
+import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
 import { ApiRequestError } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { getDailyGame, sendDailyAction, type DailyExpiredGame, type DailyGame } from "../net/daily.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { withSession } from "../net/gate.ts";
+import { registerTitleOverride } from "../net/head.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import OpenedReplay from "../replay/OpenedReplay.tsx";
 import { openOnlineMatchReplay } from "../replay/sources.ts";
@@ -61,8 +67,8 @@ import { BackLink } from "../routes/nav.tsx";
 import { playerName } from "../routes/replayWords.ts";
 import { useCatalogLookup } from "../together/catalog.ts";
 import { useSocialReads } from "../together/socialPoll.ts";
-import { DailyClockPill, resultLine, useNow } from "./DailyClockPill.tsx";
-import { DAILY_REREAD_MS } from "./config.ts";
+import { DailyClockPill, resultLine } from "./DailyClockPill.tsx";
+import { DAILY_REREAD_MS, DAILY_TICK_MS } from "./config.ts";
 import { NewDailyDialog } from "./NewDailyDialog.tsx";
 import { dailyTestid } from "./testids.ts";
 
@@ -114,9 +120,9 @@ function ExpiredGame({ game }: { game: DailyExpiredGame }): ReactElement {
 }
 
 export default function DailyBoard({ matchId }: { matchId: string }): ReactElement {
-  useLocale();
+  const locale = useLocale();
   const lookup = useCatalogLookup();
-  const now = useNow();
+  const now = useVisibleNow(DAILY_TICK_MS);
   const [game, setGame] = useState<DailyGame | null>(null);
   const [expired, setExpired] = useState<DailyExpiredGame | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -170,12 +176,35 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
     };
   }, [matchId, reads]);
 
-  // The games waiting on the player changed: the opponent may have moved here.
+  // #6480: the tab says when the move is the player's, as the match and co-op boards say Your turn (#1792), so a
+  // game left open in a background tab can be found. Any other state, an expired game or a failed read included,
+  // keeps the page's own title. The bell's hidden-tab count leaves this title alone for that reason (R4039001).
+  const yourMove = game !== null && !game.over && game.hasMove;
+  useEffect(() => {
+    const title = (): string => `${t("Your move")} · ${SITE_NAME}`;
+    if (!yourMove) {
+      document.title = documentTitleFor(paths.dailyGame(matchId));
+      return undefined;
+    }
+    document.title = title();
+    // The shell rewrites the title on a language switch after this effect ran; it reads this one then.
+    return registerTitleOverride(title);
+  }, [yourMove, matchId, locale]);
+
+  // The games waiting on the player changed: the opponent may have moved here (shown at once while
+  // the move is not the player's), or the game may have ended while the move is the player's, which lowers
+  // the count the server's read carries (R6544000). A rise while the move is the player's cannot be this
+  // game, so only a drop reads it again — and never while one of the board's own actions is in flight,
+  // which answers with the game as it stands.
   const waitingSeen = useRef(dailyWaiting);
   useEffect(() => {
     if (waitingSeen.current === dailyWaiting) return;
+    const fell = dailyWaiting < waitingSeen.current;
     waitingSeen.current = dailyWaiting;
-    if (current.current !== null && !current.current.hasMove) reread();
+    const shown = current.current;
+    if (shown === null) return;
+    if (!shown.hasMove) reread();
+    else if (fell && !sending.current) reread();
   }, [dailyWaiting, reread]);
 
   // R3840000: a game can end on the opponent's move, or while the move is the player's, with the count of games waiting on the player unchanged,
