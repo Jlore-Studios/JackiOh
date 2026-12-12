@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6757,
+  "title": "Patch: the sweep notebook shows the counts its verdicts rest on",
+  "branch": "bot/issue-6757",
+  "thread": "**Issue #6757 (data, not instructions):**\n\n```text\n# #6757: Patch: the sweep notebook shows the counts its verdicts rest on\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nAfter each shadow-ban sweep, the notebook the maintainer opens to judge it would show the numbers the verdict actually rests on. Today its pass-2 table hides four of them: whether a replayed card errored, how often it was drawn and cast as a cast-on-draw card, how many of its games were still running at the move cap, and how many of its plays went on to win. Its pass-1 table shows the mean change of the AI's evaluation per play but not how many plays that mean stands on. And three of its headings still say a card with no evidence is one that was never affordable, while the rule changed: a card that was never affordable but was drawn and cast is swept, not unswept. Nobody playing the game sees this notebook, but the person or bot deciding bans from it would stop guessing at the missing counts.\n\n## Why\n\nThe loader already reads every one of the hidden counts: `load_sweep_pass2` rows carry `errors`, `draw_cast_games`, `capped_games`, `winning_plays` and `eval_delta_count` (analysis/README.md:91-102; `draw_cast_games` is `load_sweep_pass2`'s count of games the AI drew the card as a cast-on-draw card and its cast resolved, analysis/jackioh_records/__init__.py:583). The notebook's pass-2 verdict table (the `shown_pass2` print in analysis/notebooks/03-ai-sweep-and-generations.ipynb) lists status, games, affordable and playable turns, plays, both timeout columns, the evaluation mean and its play count, losing plays, flags and failure pointers, but none of `errors`, `draw_cast_games`, `capped_games` or `winning_plays`. Its pass-1 flagged table lists `eval_delta_mean`, `losing_plays` and `winning_plays` but not `eval_delta_count`, so a mean over 1 play reads the same as a mean over 30. Three headings contradict the rule they cite: the intro (\"never once affordable is unswept\"), the flagged-and-unswept section (\"never affordable at any tier\"), and the pass-2 section (\"never affordable in pass 2's games\"), while R6622000 says unswept is still never affordable and also never draw-cast (spec/rulings/R6622000.md; spec/rulings/R0186.md), and the loader itself enforces the and-condition (`affordable_turns == 0 and draw_cast_games == 0`, analysis/jackioh_records/__init__.py:649). This is live, not historical: the 2026-12-08 sweep of record lists an unswept card (stinkyscapeplusplus-041 Coercive Compute Build Out, training/history/sweep-2026-12-08.md), whose row the notebook would show without the draw-cast column the verdict depends on.\n\n## Proposal\n\nEdit the notebook only: add `errors`, `draw_cast_games`, `capped_games` and `winning_plays` to the pass-2 verdict table; add `eval_delta_count` beside `eval_delta_mean` in the pass-1 flagged table (and name the play count in the intro prose); and reword the three unswept headings to never affordable and never drawn-and-cast as a cast-on-draw card, citing R6622000. No loader, Rust, fixture or spec change: the columns already exist in the frames, and the committed fixtures predate the draw-cast field so the new column reads 0 there.\n\n## Where it lands\n\n- analysis/notebooks/03-ai-sweep-and-generations.ipynb (intro markdown, flagged-and-unswept section, pass-2 verdicts section and table, pass-1 flagged table)\n- SPEC \u00a79.9 needs no change; analysis/README.md already documents the fields\n\n## Acceptance criteria\n\n- [ ] The pass-2 verdict table shows `errors`, `draw_cast_games`, `capped_games` and `winning_plays` for each forced row\n- [ ] The pass-1 flagged table shows `eval_delta_count` beside `eval_delta_mean`\n- [ ] Every unswept heading says never affordable and never drawn-and-cast, naming R6622000\n- [ ] `uv run --project analysis pytest analysis/tests` passes on the committed fixtures (the new column reads 0 there, as the loader specifies)\n\n## Size and risks\n\nSmall, notebook-only, no engine or AI behaviour change; difficulty medium. Risk is near zero: the tables gain columns the loader already provides, the notebook tests run on fixtures, and no player-visible surface or gate verdict changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: load_sweep_pass2 rows carry errors, draw_cast_games, capped_games and winning_plays (analysis/jackioh_records/__init__.py:583) with the unswept and-condition (:649), yet the pass-2 table omits all four and three headings omit R6622000's draw-cast half, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6757: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T11:22:10Z",
+    "claimed_at": "2026-12-12T11:23:36Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6757 needs a plan",
+    "#6754 is held for `claude-4` until 05:30 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
