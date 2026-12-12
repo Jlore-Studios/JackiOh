@@ -31334,11 +31334,18 @@
     "what": "build #6784 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-12T14:17:02Z",
+    "at": "2026-12-12T14:26:10Z",
     "notes": [
       "#6719 is held for `claude-4` until 09:30 (5-hour usage is 71%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` 5-hour usage is 71%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-12T16:30:00Z; it can start a build or a plan again in 1h 10m; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6719 held for `claude-4` until 09:30 (5-hour usage is 71%, too close to its 70% cap to start a long run (it starts under 65%)); not built yet, as work ahead of them edits the same files: #6764 behind #6719 (`apps/web/src/assault/day/DayScreen.tsx`, `apps/web/src/assault/day/DayScreen.test.tsx`), until 08:32 at most; #6765 behind #6719 (`apps/web/src/duos/DuosRoute.tsx`, `apps/web/src/duos/DuosRoute.test.tsx`), until 08:32 at most; #6766 behind #6719 (`apps/web/src/assault/day/DayScreen.tsx`, `apps/web/src/assault/day/DayScreen.test.tsx`), until 08:36 at most; #6770 behind #6714 (being built now) and #6742 (being built now) (`crates/ai/src/config.rs`), until 09:15 at most; #6777 behind #6359 (`apps/admin/src/Dashboard.test.tsx`), until 09:22 at most; #6782 behind #6719 (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`), until 10:07 at most",
-      "#6780: closed, so `bot:merging` is off"
+      "#6784 approved itself",
+      "delivered plan #6784 on muse-3 (run 48985725124): planned",
+      "delivered build #6783 on muse-1 (run 48984099166): built",
+      "started review #6786 on muse-1 (run 48986675517)",
+      "started build #6784 on muse-3 (run 48986811214)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` 5-hour usage is 71%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-12T16:30:00Z; it can start a build or a plan again in 48m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6719 held for `claude-4` until 09:30 (5-hour usage is 71%, too close to its 70% cap to start a long run (it starts under 65%)); not built yet, as work ahead of them edits the same files: #6770 behind #6714 (being built now) and #6742 (being built now) (`crates/ai/src/config.rs`), until 09:15 at most; #6777 behind #6359 (`apps/admin/src/Dashboard.test.tsx`), until 09:22 at most; #6782 behind #6719 (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`), until 10:07 at most",
+      "#6785: typed it Task",
+      "#6784: typed it Task",
+      "#6774: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -32042,7 +32049,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T14:17:02Z",
+  "loop_tick": "2026-12-12T14:26:10Z",
   "machine_disk": {
     "issue": null,
     "reading": {
