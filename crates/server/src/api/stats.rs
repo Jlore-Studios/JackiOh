@@ -95,8 +95,9 @@ use crate::config::{
     CARD_STATS_KEPT_IDLE_SECONDS, CARD_STATS_KEPT_REPORTS, CARD_STATS_MAX_AGE_SECONDS, CARD_STATS_MIN_SAMPLE,
     HALL_OF_FAME_LIST_LEN, MS_PER_SECOND, PLAY_RATES_MIN_GAMES, PLAY_RATES_REFRESH_SECONDS,
     PLAYER_SEARCH_MAX_CHARS, PLAYER_STATS_BYTES_MAX, PLAYER_STATS_CACHE_TTL_SECONDS,
-    PLAYER_STATS_CURSOR_FUTURE_MAX_MS, PLAYER_STATS_PAGE_LIMIT, PUBLIC_STATS_MIN_LIVE_GAMES,
-    PUBLIC_STATS_PATCHES_LINE_BEFORE, PUBLIC_STATS_PATCHES_NEWEST, STATS_ROLL_UP_VERSIONS_PER_PASS,
+    PLAYER_STATS_CURSOR_FUTURE_MAX_MS, PLAYER_STATS_PAGE_LIMIT, PLAYER_STATS_PAGE_MAX,
+    PUBLIC_STATS_MIN_LIVE_GAMES, PUBLIC_STATS_PATCHES_LINE_BEFORE, PUBLIC_STATS_PATCHES_NEWEST,
+    STATS_ROLL_UP_VERSIONS_PER_PASS,
 };
 use crate::db::store::{
     CardFiling, CardRows, Db, PlayerStatsCursor, PlayerStatsListOptions, StatsAnswerRow, StatsTotalsQuery,
@@ -3672,6 +3673,14 @@ pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
         _ => 1,
     };
     let limit = PLAYER_STATS_PAGE_LIMIT as u64;
+    // R6745000: a page whose offset no longer fits the `::int` the players list binds is refused
+    // before the store is read, in the words of the bad-`before` refusal above; a present `before`
+    // wins over `page` (R6388000), so the cursor path never reaches this.
+    if before.is_none() && page > PLAYER_STATS_PAGE_MAX {
+        return Err(bad_request(format!(
+            "\"page\" must be at most {PLAYER_STATS_PAGE_MAX}"
+        )));
+    }
     let offset = (page - 1).saturating_mul(limit);
 
     let mut tx = app.db.begin(None).await?;
@@ -3741,6 +3750,15 @@ mod tests {
         ] {
             assert_eq!(parse_players_cursor(&bad, 1_700_000_000_000), None, "{bad:?}");
         }
+    }
+
+    /// R6745000: the highest page fits the `::int` the players list binds its offset in, and one
+    /// past it does not, so the refusal lands exactly where the store would saturate.
+    #[test]
+    fn r6745000_the_highest_page_fits_the_int_offset_and_one_past_it_does_not() {
+        let limit = PLAYER_STATS_PAGE_LIMIT as u64;
+        assert!((PLAYER_STATS_PAGE_MAX - 1).saturating_mul(limit) <= i32::MAX as u64);
+        assert!(PLAYER_STATS_PAGE_MAX.saturating_mul(limit) > i32::MAX as u64);
     }
 
     /// R6388000: a cursor's time leads the clock by a day at most.
