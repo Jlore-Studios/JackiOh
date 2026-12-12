@@ -10,7 +10,7 @@ use jackioh_server::api::http::AuthLevel;
 use jackioh_server::app;
 use jackioh_server::config::{
     CLIENT_ERROR_BODY_MAX_BYTES, CLIENT_ERROR_MESSAGE_MAX_CHARS, CLIENT_ERROR_REPORTS_PER_ACCOUNT,
-    CLIENT_ERROR_REPORTS_PER_ADDRESS, CLIENT_ERROR_WINDOW_MS,
+    CLIENT_ERROR_REPORTS_PER_ADDRESS, CLIENT_ERROR_TRIGGERS, CLIENT_ERROR_WINDOW_MS,
 };
 
 use crate::support::deps::{DEFAULT_TEST_IP, json_request, record_logs, send, test_app};
@@ -259,4 +259,23 @@ fn the_route_is_a_post_open_to_anyone() {
     assert!(app::ROUTES.iter().any(|(method, path, auth, _)| *method == "POST"
         && *path == PATH
         && matches!(auth, AuthLevel::None)));
+}
+
+// The web's `ClientErrorTrigger` union must stay the server's `CLIENT_ERROR_TRIGGERS`: a trigger
+// the web sends but the server does not know is refused with 400 and dropped silently by the
+// fire-and-forget send path, so a drift would lose crash reports without anyone noticing. Only
+// the alias statement is read, never the whole file: the words `error` and `boundary` also appear
+// as call-site literals in the install listeners.
+#[test]
+fn the_web_trigger_union_matches_client_error_triggers() {
+    let source = include_str!("../../../../apps/web/src/net/clientErrors.ts");
+    let marker = "export type ClientErrorTrigger =";
+    let from = source.find(marker).expect("the web names its client-error trigger union");
+    let rest = &source[from + marker.len()..];
+    let statement = &rest[..rest.find(';').expect("the union ends with a semicolon")];
+    let mut web: Vec<&str> = statement.split('"').skip(1).step_by(2).collect();
+    let mut server: Vec<&str> = CLIENT_ERROR_TRIGGERS.to_vec();
+    web.sort_unstable();
+    server.sort_unstable();
+    assert_eq!(web, server, "the web's ClientErrorTrigger union drifted from CLIENT_ERROR_TRIGGERS");
 }

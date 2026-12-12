@@ -1,4 +1,4 @@
-//! C+ #18 Gullible Treatler (SPEC §8.7 row 18, §6.1, §6.3, R383, R418, R195).
+//! C+ #18 Gullible Treatler (SPEC §8.7 row 18, §6.1, §6.3, R383, R418, R195, R5691005, R767000, R5691020).
 
 use jackioh_engine::effects::sacrifice;
 use jackioh_engine::prelude::*;

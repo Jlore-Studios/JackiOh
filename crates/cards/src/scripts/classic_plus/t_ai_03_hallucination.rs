@@ -1,4 +1,4 @@
-//! T-AI-3 Hallucination (SPEC §8.7 row T-AI-3, R57, R385, R310).
+//! T-AI-3 Hallucination (SPEC §8.7 row T-AI-3, R57, R385, R310, R386, R638, R60, R586).
 //! `add_library_copies` (engine): new cards you own carrying the picked card's definition, radiant flag,
 //! `statsOverride` and `tuning` (R57), the originals staying in their deck; only you learn what they copied
 //! (R97, R177). Brittle 2 is given as each lands (R385). An empty deck gives nothing (R129); the hand cap

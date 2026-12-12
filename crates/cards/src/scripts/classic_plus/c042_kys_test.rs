@@ -1,4 +1,4 @@
-//! C+ #42 KY's Test (SPEC §8.7 row 42, R420, R465, R580, R2179003).
+//! C+ #42 KY's Test (SPEC §8.7 row 42, R420, R465, R580, R2179003, R388, R767000, R380, R387, R3563000, R244, R65, R79, R97, R177).
 //! The whole card is the engine's question-bank subsystem (E31): reward rolls, prompts, Easy generator and
 //! grade. This file hands it the Medium and Hard bank (`crate::ky_test_bank`). R2179003: Easy problems are
 //! four-digit sums and differences, Hard is graduate mathematics.

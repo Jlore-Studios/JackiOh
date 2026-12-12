@@ -6,6 +6,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SERIES_MAX_GAMES, SERIES_PICK_SECONDS, SERIES_POLL_SECONDS, SERIES_WINS_NEEDED } from "@jackioh/server-config";
+import { formatSeconds } from "../i18n/i18n.ts";
 import { ApiRequestError, forfeitSeries, getSeries, pickSeriesDeck, type SeriesView } from "../net/api.ts";
 import { navigate } from "../net/navigate.ts";
 import { settle } from "../test/settle.ts";
@@ -244,7 +245,7 @@ describe("the series screen", () => {
     // The deadline is SERIES_PICK_SECONDS after the server's `now`, whatever this device's clock says.
     const shown = screen.getByTestId(seriesTestid.clock);
     expect(shown).toHaveAttribute("data-seconds", String(SERIES_PICK_SECONDS));
-    expect(shown).toHaveTextContent(`${String(SERIES_PICK_SECONDS)} s`);
+    expect(shown).toHaveTextContent(formatSeconds(SERIES_PICK_SECONDS));
 
     const elapsed = 10;
     clock.mockReturnValue(deviceNow + elapsed * MS_PER_SECOND);

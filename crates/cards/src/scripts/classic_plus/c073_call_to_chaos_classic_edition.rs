@@ -1,4 +1,4 @@
-//! C+ #73 Call to Chaos (Classic Edition) (SPEC §8.7 row 73, B7, R28, R87, R423, R436).
+//! C+ #73 Call to Chaos (Classic Edition) (SPEC §8.7 row 73, B7, R28, R87, R423, R436, R382, R380, R5700052, R767000, R386, R311, R387, R77, R102, R65, R64, R35, R70, R60, R1240, R1420, R46, R4, R13, R177, R470, R179, R97).
 //! Core #95's subsystem with this edition's table (`CHAOS_PLUS_EFFECTS`): the roll, the announcement both
 //! players read (R436), the chain cap counting casts of either edition (R28) and the order the Radiant's
 //! three resolve in (R423) are the one rule both editions share.

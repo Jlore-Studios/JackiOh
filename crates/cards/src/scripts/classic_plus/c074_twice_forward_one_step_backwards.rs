@@ -1,4 +1,4 @@
-//! C+ #74 Twice Forward One Step Backwards (SPEC §8.7 row 74, B7, R2280000, R425, R386).
+//! C+ #74 Twice Forward One Step Backwards (SPEC §8.7 row 74, B7, R2280000, R425, R386, R385, R99, R4353001, R589, R448, R1, R179, R469).
 //! A Field Trap (R425), not consumed when it fires. No Brittle while unrevealed (R687); it turns face-up at
 //! its first activation (R33), its play count read by its controller alone until then (a destroyed unrevealed
 //! card reads public, R97). Counts the opponent's plays since set (casts count, R70; a cast on draw not,

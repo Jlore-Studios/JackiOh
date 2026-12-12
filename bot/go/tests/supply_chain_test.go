@@ -5,6 +5,7 @@ package tests
 import (
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -55,14 +56,16 @@ func TestSupplyChain_EveryWorkflowNamesItsTokensPermissions(t *testing.T) {
 	}
 }
 
-// A `pull_request_target` run holds the base's secrets and a write token, so it checks out the
-// default branch only, never the pull request's code.
-func TestSupplyChain_PullRequestTargetChecksOutTheDefaultBranch(t *testing.T) {
+// The bots' command workflows hold their secrets and a write token on a pull request's events (and a
+// `pull_request_target` run, should one come back, holds the base's), so each checks out the default
+// branch only, never the pull request's code.
+func TestSupplyChain_PullRequestWorkflowsWithSecretsCheckOutTheDefaultBranch(t *testing.T) {
 	files, _ := filepath.Glob(filepath.Join(workflowsDir, "*.yml"))
 	checked := 0
 	for _, path := range files {
 		text := readText(t, path)
-		if !regexp.MustCompile(`(?m)^  pull_request_target:`).MatchString(text) {
+		commands := slices.Contains([]string{"bot-commands.yml", "squishy-commands.yml"}, filepath.Base(path))
+		if !commands && !regexp.MustCompile(`(?m)^  pull_request_target:`).MatchString(text) {
 			continue
 		}
 		lines := strings.Split(text, "\n")
@@ -86,5 +89,5 @@ func TestSupplyChain_PullRequestTargetChecksOutTheDefaultBranch(t *testing.T) {
 			checked++
 		}
 	}
-	assertTrue(t, checked > 0, "no pull_request_target workflow checks out the repository")
+	assertTrue(t, checked > 0, "neither command workflow checks out the repository")
 }

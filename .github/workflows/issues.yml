@@ -16,8 +16,8 @@
 # A called workflow's token can hold no more than its caller's job grants, so each job grants what
 # the jobs of its workflow ask for, and no more.
 #
-# A label or assignment on a pull request is not an `issues` event: the bots hear it through
-# `pull_request_target` in their own files, and triage and the lock through `pull_request`.
+# A label or assignment on a pull request is not an `issues` event: the bots, triage and the lock hear
+# it through `pull_request` in their own files.
 name: issues
 
 on:

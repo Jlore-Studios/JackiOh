@@ -1,4 +1,4 @@
-//! C+ #62 KY's Papaya (SPEC §8.7 row 62, R422, R831003, R1704000, R177, R452).
+//! C+ #62 KY's Papaya (SPEC §8.7 row 62, R422, R831003, R1704000, R177, R452, R767000, R5718000, R11, R13, R113).
 //! The curve is the engine's (E32): 4 Discovers of cells in different lanes, each among `PAPAYA_BASE_OFFERS`
 //! random cells of unused lanes (`PAPAYA_OFFERS` on Radiant), no "done" (R1704000). The lowest-degree
 //! polynomial through them, in exact rationals, is announced in a public `curveDrawn`; the top card at every
@@ -25,7 +25,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: the script v0.4.0f and back to v0.3.10 ran (1 to 4 Discovers of 3 cells, "done", exiles, R831003); `KEPT_SCRIPTS` folds their replays.
+/// R767000: the script v0.4.0f and back to v0.3.10 ran (1 to 4 Discovers of 3 cells, "done", exiles, R831003).
 pub fn script_v0_4_0f() -> CardScripts {
     let base = papaya(subsystems::PAPAYA_RULES_V0_4_0F);
     let radiant = base.clone();

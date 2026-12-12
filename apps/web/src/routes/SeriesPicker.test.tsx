@@ -1,14 +1,18 @@
 // `routes/SeriesPicker.tsx`: the series pick's deck choice (R331), and a server update that locks the
 // chosen deck clearing the choice.
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SERIES_MAX_GAMES, SERIES_WINS_NEEDED } from "@jackioh/server-config";
+import { formatSeconds, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import type { SeriesView } from "../net/api.ts";
 import SeriesPicker, { seriesPickerTestid } from "./SeriesPicker.tsx";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetLocaleForTests();
+});
 
 function view(aggroWon: boolean): SeriesView {
   return {
@@ -61,5 +65,20 @@ describe("the series pick", () => {
     expect(lockIn).toHaveTextContent("Choose a deck");
     fireEvent.click(lockIn);
     expect(onLockIn).not.toHaveBeenCalled();
+  });
+
+  it("the pick clock's text equals formatSeconds at 30, 7 and 0, in English and Chinese, and keeps data-seconds", async () => {
+    const { rerender } = render(<SeriesPicker view={view(false)} secondsLeft={30} busy={false} onLockIn={vi.fn()} />);
+    for (const locale of ["en", "zh-CN"] as const) {
+      await act(async () => {
+        await setLocale(locale);
+      });
+      for (const secondsLeft of [30, 7, 0]) {
+        rerender(<SeriesPicker view={view(false)} secondsLeft={secondsLeft} busy={false} onLockIn={vi.fn()} />);
+        const clock = screen.getByTestId(seriesPickerTestid.clock);
+        expect(clock).toHaveAttribute("data-seconds", String(secondsLeft));
+        expect(clock.textContent).toBe(formatSeconds(secondsLeft));
+      }
+    }
   });
 });

@@ -1,4 +1,4 @@
-//! C+ #30 Felinor Fuser (SPEC §8.7 row 30, §6.3, R77, R102, R179, R352, R380, R387, R405, R65, R177).
+//! C+ #30 Felinor Fuser (SPEC §8.7 row 30, §6.3, R77, R102, R179, R352, R380, R387, R405, R65, R177, R767000, R1080, R113).
 //! Two chained Discovers, the shape #98 Heroic Power's Stitching makes them (R352). Each offers three
 //! different non-token Felinor-tagged Units of every set (R380, R405) at or under the face's printed
 //! cost (R65), never Felinor Fuser itself (R387). The Fuse target is this unit on the field (R77, R102,

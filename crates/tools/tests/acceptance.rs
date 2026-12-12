@@ -578,6 +578,7 @@ const ROW_AUDITED_SETS: &[(&str, &[&str])] = &[
     ("meditative", &["spec/08-catalog/8.8-meditative.md"]),
     ("stinkyscape", &["spec/08-catalog/8.10-stinkyscape.md"]),
     ("stinkyscape_plus", &["spec/08-catalog/8.12-stinkyscape-plus.md"]),
+    ("classic_plus", &["spec/08-catalog/8.7-classic-plus.md"]),
 ];
 
 /// Every token's index in `catalog.json`, §7's keys: R1177001 pairs each with a §7 row. A test reading
