@@ -24043,6 +24043,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6658": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -49429,14 +49432,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T09:15:28Z",
-        "number": 6193,
-        "reason": "It guards against something that hasn't happened: no card in crates/cards sets castOnDiscard, so every shipping path is byte-identical and it cites no bug, failing seed or incident; the divergence (draw.rs:452 GIGA-aware vs discard_cast.rs:19 single-zone) is real but unfired",
-        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-09T09:15:32Z",
         "number": 6192,
         "title": "Patch: the fuzz monitor fails a game that grants an Immutable card another card's ability or keyword",
@@ -50842,6 +50837,13 @@
         "at": "2026-12-12T00:35:18Z",
         "number": 6657,
         "title": "Patch: the admin Worker's exact forwarded routes are held to the server's route table",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T00:35:28Z",
+        "number": 6658,
+        "title": "Patch: a private-lobby read that loses the block-drop race reads again instead of answering that the lobby changed",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
