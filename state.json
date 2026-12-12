@@ -28887,15 +28887,8 @@
       }
     },
     "6741": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48959844930",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-12T09:55:02Z",
-        "until": "2026-12-12T10:25:02Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T09:54:51Z",
         "difficulty": "medium",
@@ -28914,10 +28907,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd crates; ls ai/tests ai/tests/fixtures ai/tests/ai; cat ai/tests/ai/pinned.rs | head -120; grep -n \\\"fixture\\\\|fn \\\\|json\\\" tools/tests/think.rs | head -60\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741/crates; cat tools/tests/think.rs; sed -n 120,400p ai/tests/ai/pinned.rs | grep -n \\\"all()\\\\|fn \\\\|\\\\[Pinned\\\" ; head -c 600 ai/tests/fixtures/pi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741/crates; grep -n \\\"pinned\\\" tools/src/gate.rs ai/src/gate.rs ai/README.md | head -30; grep -n \\\"\\\\\\\"deal\\\\\\\"\\\\|rngSeed\\\\|fn load\\\\|--file\\\\|\\\\\\\"s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741/crates; sed -n 1,60p tools/src/think.rs; sed -n 950,1060p tools/src/gate.rs; ls cards/src/scripts; ls tools/tests/fixtures; grep -n \\\"stinkyscap\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741/crates; python3 -I -c \\\"\\nimport json\\nf=json.load(open('ai/tests/fixtures/pinned-wide-lethal.json'))\\nprint({k:(v if k!='state' else None) for \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741/crates; grep -rln \\\"More Padding\\\" cards/src/scripts/stinkyscape_plus_plus | head -2; grep -n \\\"\\\\-\\\\-force\\\\|\\\\-\\\\-dump\\\\|\\\\-\\\\-out\\\\|replay\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; grep -rlE \\\"stinkyscapeplusplus-[0-9]+\\\" --include=*.json . 2>/dev/null | grep -v node_modules | grep -v target | head; grep -n \\\"fn main\\\\|Sub\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741/crates/tools; ls perf-corpus | head; ls perf-corpus | wc -l; python3 -I -c \\\"\\nimport json\\nf=json.load(open('perf-corpus/plain-44-v0.8.0q.json'\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; cat > .bot-plan.md <<'EOF'\\n## Decisions\\n\\n- **The issue's \\\"one fixture\\\" is two files.** `cargo jackioh think --file` reads a `ReplayInput` \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Test data and test lines only (crates/ai/tests, crates/tools/tests), with no change under crates/ai/src or the engine, so none of rules 1-5 holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-12T09:50:09Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -28930,9 +28922,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-12T09:44:22Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48959844930",
+      "run_id": "pending:8bca8178-1797069384",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T09:50:09Z",
+      "started_at": "2026-12-12T09:57:17Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -29142,9 +29134,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T09:53:20Z",
+    "at": "2026-12-12T09:57:17Z",
     "url": "",
-    "what": "revise #6738 on muse-1"
+    "what": "build #6741 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-12T09:43:24Z",
