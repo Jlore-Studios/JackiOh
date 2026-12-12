@@ -58467,7 +58467,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6811": {
+        "at": "2026-12-12T17:15:03Z",
+        "why": "Confirmed on main: SeriesPicker.tsx:59 renders the pick clock with String(secondsLeft) while Board.tsx:869, DuosRoute.tsx:133 and WatchClock.tsx:34 go through formatSeconds, and zh-CN.json:1239 shows only the digits differ."
+      }
+    },
     "auto_approved": [
       "2026-12-11T18:08:18Z",
       "2026-12-11T18:08:18Z",
