@@ -34545,7 +34545,8 @@
     "6854": {
       "owner": "muse-3",
       "owner_since": "2026-12-12T20:52:42Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -60752,13 +60753,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T15:37:41Z",
-        "number": 6388,
-        "title": "Patch: the players directory pages by cursor, so a stats update mid-scroll skips or repeats no row",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T19:06:34Z",
         "number": 6399,
         "title": "Patch: the linked-accounts panel words its notice and refusals when it draws them, and a lint refuses a translated sentence passed into React state",
@@ -62156,6 +62150,13 @@
         "at": "2026-12-12T20:52:57Z",
         "number": 6853,
         "title": "Patch: a pinned AI position always covers the newest shipped set, not Stinkyscape++ by name",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T20:53:05Z",
+        "number": 6854,
+        "title": "Patch: the analysis notebook triages Duos gate verdicts, not only 1v1 sweeps",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
