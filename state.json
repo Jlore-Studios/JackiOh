@@ -34375,9 +34375,11 @@
         "by": "`claude` (strong)",
         "sha": "92e3284a7bc76f1bceea49dfc5ff566aa961adbf"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T20:22:55Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T20:40:11Z",
         "family": "claude",
@@ -34387,6 +34389,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 220,310p apps/web/src/routes/Rematch.tsx\"}\n- Bash: {\"command\": \"sed -n 380,445p apps/web/src/routes/Rematch.test.tsx\"}\n- said: Let me look at the neighbouring R1372 test for the lean picker pattern.\n- Bash: {\"command\": \"grep -n \\\"leanNewest\\\\|PLAY_LEAN_SET_KEY\\\\|mode: \\\\\\\"random\\\\\\\"\\\" apps/web/src/routes/Rematch.test.tsx | head -30\"}\n- Bash: {\"command\": \"sed -n 108,135p apps/web/src/routes/Rematch.test.tsx\"}\n- said: Now make the edits.\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/routes/Rematch.tsx'\\ns=open(p).read()\\na=\\\"\\\"\\\" setLean(pick);\\n writePlayLean(pick);\\n\\\"\\\"\\\"\\nassert s.count(a)==1\\ns=s.replace(a,a+\\\" setError(null);\\\\\u2026\n- Bash: {\"command\": \"sed -i 's/^ setError(null);$/ \\\\/\\\\/X/' apps/web/src/routes/Rematch.tsx && pnpm --dir apps/web exec vitest run src/routes/Rematch.test.tsx 2>&1 | grep -E \\\"Tests|FAIL|\\u2717|\\u00d7\\\" | h\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a refused rematch offer's alert clears once the lean changes\"} --> Changing the lean pick on the rematch panel now clears a refused offer's alert straight away. It does not send another offer. **What changed** - `apps/web/src/routes/Rematch.tsx`: the le\u2026"
       },
+      "interruptions": 0,
       "issue": 6845,
       "kind": "review",
       "live": "reviewing",
