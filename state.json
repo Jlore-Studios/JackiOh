@@ -27596,7 +27596,7 @@
       "verdict_rounds": 1
     },
     "6719": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -27622,13 +27622,13 @@
           "where": "apps/web/src/settings/ChangeEmail.tsx:27"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-12T17:47:32Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "49005049106",
+      "run_id": "pending:9789ede2-1797097699",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -27648,7 +27648,7 @@
         "run": "48998228818"
       },
       "source": "cross-review",
-      "started_at": "2026-12-12T17:38:59Z",
+      "started_at": "2026-12-12T17:49:04Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -32992,9 +32992,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T17:44:49Z",
+    "at": "2026-12-12T17:49:04Z",
     "url": "",
-    "what": "suggestions (ai) on muse-3"
+    "what": "revise #6719 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-12T17:41:03Z",
