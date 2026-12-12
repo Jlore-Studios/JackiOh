@@ -54514,15 +54514,6 @@
         "rejudge": [],
         "run_id": "48933513276",
         "taken_asks": []
-      },
-      "3": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2026-12-12T04:43:19Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "48932284414",
-        "taken_asks": []
       }
     },
     "taken_asks": []
