@@ -28096,6 +28096,13 @@
     "6729": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T09:12:33Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "One test added in crates/tools/tests/think.rs with no src change; none of the hard rule's lines (engine, AI, cross-crate design, migration, 40+ files) holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
