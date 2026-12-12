@@ -23354,10 +23354,13 @@
           6646
         ],
         "ends": "2026-12-12T02:07:49Z",
+        "lifted": true,
+        "lifted_at": "2026-12-12T01:19:53Z",
         "paths": [
           "crates/tools/tests/pool_probe.rs"
         ],
-        "since": "2026-12-12T00:07:49Z"
+        "since": "2026-12-12T00:07:49Z",
+        "why": "#6646, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
