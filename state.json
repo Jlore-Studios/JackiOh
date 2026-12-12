@@ -55957,6 +55957,10 @@
       "6768": {
         "at": "2026-12-12T12:38:27Z",
         "why": "Confirmed: arena.rs spawns `<path> agent` and requires rngCursor on redact(state, seat) (arena.rs:579-665) while agent unit tests cover shapes but nothing speaks the protocol to the built binary."
+      },
+      "6769": {
+        "at": "2026-12-12T12:38:33Z",
+        "why": "Confirmed: golden check replays in a bare par_iter loop (golden.rs:200-233) while fuzz, duos and regress loops share seed_watch::watched (fuzz.rs:3760,4335; duos_fuzz.rs:982); keep it cheap as no stall seen yet."
       }
     },
     "auto_approved": [
