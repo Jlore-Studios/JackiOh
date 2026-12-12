@@ -13,7 +13,7 @@ import { t } from "../i18n/i18n.ts";
 import { REPLAY_GIF_SIZES } from "./config.ts";
 import type { ReplayGifPreset } from "./config.ts";
 import type * as Gif from "./gif/export.ts";
-import { clampClip, loadClip, turnRange } from "./steps.ts";
+import { clampClip, loadClip, turnExtent } from "./steps.ts";
 import type { StepCache } from "./steps.ts";
 import { isAbort, messageOf } from "../net/errors.ts";
 
@@ -80,6 +80,8 @@ export function useGifExport(cache: StepCache, current: number, portraits: SeatP
   const [to, setTo] = useState<number | null>(null);
   const [preset, setPresetState] = useState<ReplayGifPreset>("landscape");
   const [phase, setPhase] = useState<GifPhase>(IDLE);
+  /** The steps the GIF in hand is drawn from, null before they are known and once it is forgotten. */
+  const [drawn, setDrawn] = useState<[number, number] | null>(null);
   /** The export in flight, which Cancel and a leaving player abort. */
   const running = useRef<AbortController | null>(null);
   /** The export module once a GIF has been made: Share calls it without waiting, inside the click's gesture. */
@@ -94,16 +96,42 @@ export function useGifExport(cache: StepCache, current: number, portraits: SeatP
 
   const forget = useCallback((): void => {
     setPhase(IDLE);
+    setDrawn(null);
   }, []);
+
+  // With nothing marked the GIF is the turn that was shown when it was made: a move to a step outside the
+  // steps it was drawn from forgets it, and aborts one still drawing, so the panel offers only the turn on
+  // screen (a marked clip's label names its own steps, so it stays).
+  if (markedClip(from, to) === null && drawn !== null && (current < drawn[0] || current > drawn[1])) {
+    // State adjusted while rendering, React's way to reset it when an input changes; the abort follows below.
+    setDrawn(null);
+    setPhase(IDLE);
+  }
+  // An idle panel has no export in flight: this aborts the one the reset above dropped, as Cancel does.
+  const idle = phase.kind === "idle";
+  useEffect(() => {
+    if (!idle) return;
+    running.current?.abort();
+    running.current = null;
+  }, [idle]);
 
   const make = useCallback((): void => {
     running.current?.abort();
     const controller = new AbortController();
     running.current = controller;
+    setDrawn(null);
     setPhase({ kind: "working", frame: 0, frames: 0, attempt: 1, attempts: 1 });
     void (async () => {
+      // Whether `drawn` holds the export's extent yet: a step read that fails before that leaves it null.
+      let extentKnown = false;
       try {
-        const [first, last] = markedClip(from, to) ?? (await turnRange(cache, current));
+        const marked = markedClip(from, to);
+        // The turn's whole extent is what the move check reads: a turn past the cap is drawn from its first
+        // steps only, yet the viewer anywhere in it is still on the turn the GIF shows.
+        const extent = marked ?? (await turnExtent(cache, current));
+        const [first, last] = marked ?? clampClip(extent[0], extent[1]);
+        extentKnown = true;
+        if (!controller.signal.aborted) setDrawn(extent);
         const clip = await loadClip(cache, first, last);
         const gif = await import("./gif/export.ts");
         loaded.current = gif;
@@ -121,6 +149,9 @@ export function useGifExport(cache: StepCache, current: number, portraits: SeatP
         setPhase(result.kind === "ready" ? { kind: "ready", file: result.file, share: gif.canShareFile(result.file) } : { kind: "tooBig" });
       } catch (cause) {
         if (controller.signal.aborted || isAbort(cause)) return;
+        // A failure before the extent was known (the turn's steps could not be read) is about the step the viewer
+        // was on: recording it as the drawn range lets the move check above clear the message once they leave it.
+        if (!extentKnown && markedClip(from, to) === null) setDrawn([current, current]);
         setPhase({ kind: "failed", message: messageOf(cause), ready: null });
       }
     })();
@@ -158,6 +189,7 @@ export function useGifExport(cache: StepCache, current: number, portraits: SeatP
       running.current?.abort();
       running.current = null;
       setPhase(IDLE);
+      setDrawn(null);
     },
     send: () => {
       // Share, or Try again after a share that failed: the made GIF either way, never drawn again.

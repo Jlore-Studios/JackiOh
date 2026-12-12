@@ -1458,14 +1458,19 @@ begin
   raise notice 'OK (CHECK 25): % SECURITY DEFINER function(s) in public/app, none executable by a client role outside the allowlist', measured;
 end $$;
 
-\echo '=== CHECK 26 (#4468): the public players list walks player_stats_public_games_idx in order and sorts no row ==='
+\echo '=== CHECK 26 (#4468, #6466): the public players list walks player_stats_public_games_idx in order, and its search reads profiles_username_search_trgm_idx ==='
 -- GET /api/stats/players, open to anyone, reads player_stats_list_public (src/db/pg.rs): unbanned players'
 -- public rows, most games first (R654, R3911000), optionally matched on the username key (R1436). Over
 -- 2,000 analysed public rows of several KB of stats, some private and one banned, with sequential scans
--- priced out, the default page and a search must walk player_stats_public_games_idx (migration 0098) and
--- sort nothing; without 0098 the planner reads player_stats_pkey whole and sorts every public row. The
--- probes are pg.rs's query with its binds as literals (no search, then a username key; `limit`
--- PLAYER_STATS_PAGE_LIMIT, `offset` 0): an edit of pg.rs's `order by` edits this probe too. Rolled back, as CHECK 21.
+-- priced out, the default page must walk player_stats_public_games_idx (migration 0098) and sort nothing;
+-- without 0098 the planner reads player_stats_pkey whole and sorts every public row. A search for a rare
+-- name must find it through profiles_username_search_trgm_idx (migration 0112), whose key is the
+-- searched expression, and sorts only its few matches; without 0112 it walks 0098's index row by row
+-- until its page fills. The probes are pg.rs's two statements, PLAYER_STATS_LIST_PUBLIC_SQL and
+-- PLAYER_STATS_SEARCH_PUBLIC_SQL, with their binds as literals (`limit` PLAYER_STATS_PAGE_LIMIT, `offset`
+-- 0; the search's pattern as like_substring writes it): an edit of pg.rs's `order by` or of its searched
+-- expression edits these probes too. Each name here is 0028's `player#N`, so `player#1234` matches one
+-- row. Rolled back, as CHECK 21.
 begin;
 insert into auth.users (id, email, email_confirmed_at)
   select gen_random_uuid(), format('check-26-%s@example.test', n), now() from generate_series(1, 2000) as n;
@@ -1478,6 +1483,10 @@ insert into public.player_stats (profile_id, stats, is_private, updated_at)
    where u.email like 'check-26-%';
 update public.profiles set status = 'banned'
  where id = (select id from auth.users where email = 'check-26-1@example.test');
+-- Rows written after a GIN index is built wait in its pending list, which the planner prices as read
+-- whole, until (auto)vacuum moves them into the index, as a running database's autovacuum does.
+select gin_clean_pending_list(indexrelid::regclass)
+  from pg_index where indexrelid = to_regclass('public.profiles_username_search_trgm_idx');
 analyze public.player_stats;
 analyze public.profiles;
 do $$
@@ -1486,7 +1495,10 @@ declare
   plan_text text;
   line      text;
 begin
-  probes := array[array['the default page', 'null'], array['a search', '''player#12''']];
+  probes := array[
+    array['the default page', '', 'player_stats_public_games_idx'],
+    array['a search', E'\n          and (p.username_key || coalesce(''#'' || p.username_tag::text, '''')) like ''%player#1234%''::text',
+          'profiles_username_search_trgm_idx']];
   -- Local to this file's transaction, which the rollback below ends.
   perform set_config('enable_seqscan', 'off', true);
   for i in 1 .. array_length(probes, 1) loop
@@ -1496,9 +1508,7 @@ begin
          from public.player_stats ps
          join public.profiles p on p.id = ps.profile_id
         where ps.is_private = false
-          and p.status <> ''banned''
-          and (%1$s::text is null
-               or position(%1$s::text in (p.username_key || coalesce(''#'' || p.username_tag::text, ''''))) > 0)
+          and p.status <> ''banned''%s
         order by
           case when (ps.stats->>''games'') ~ ''^[0-9]+$'' then (ps.stats->>''games'')::bigint else 0 end desc,
           ps.updated_at desc,
@@ -1506,14 +1516,17 @@ begin
         limit 50::int offset 0::int', probes[i][2]) loop
       plan_text := plan_text || line || E'\n';
     end loop;
-    if plan_text ~ 'Seq Scan on player_stats\M' then
-      raise exception E'FAIL (CHECK 26): % of player_stats_list_public reads player_stats whole:\n%', probes[i][1], plan_text;
+    if plan_text ~ 'Seq Scan on player_stats\M' or plan_text ~ 'Seq Scan on profiles\M' then
+      raise exception E'FAIL (CHECK 26): % of player_stats_list_public reads a table whole:\n%', probes[i][1], plan_text;
     end if;
-    if plan_text !~ '\mplayer_stats_public_games_idx\M' or plan_text ~ '\mSort\M' then
+    if plan_text !~ ('\m' || probes[i][3] || '\M') then
+      raise exception E'FAIL (CHECK 26): % of player_stats_list_public does not read %:\n%', probes[i][1], probes[i][3], plan_text;
+    end if;
+    if i = 1 and plan_text ~ '\mSort\M' then
       raise exception E'FAIL (CHECK 26): % of player_stats_list_public sorts player_stats instead of walking player_stats_public_games_idx:\n%', probes[i][1], plan_text;
     end if;
   end loop;
-  raise notice 'OK (CHECK 26): the players list''s default page and its search walk player_stats_public_games_idx in order, sort no row and read no player_stats whole';
+  raise notice 'OK (CHECK 26): the players list''s default page walks player_stats_public_games_idx in order and sorts no row, its search reads profiles_username_search_trgm_idx, and neither reads a table whole';
 end $$;
 rollback;
 

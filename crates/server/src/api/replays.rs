@@ -41,16 +41,14 @@ use crate::api::http::{
 };
 use crate::app::App;
 use crate::config::{
-    MS_PER_SECOND, REPLAY_CACHE_MATCHES, REPLAY_CACHE_TTL_SECONDS, REPLAY_CURSOR_FUTURE_MAX_MS,
-    REPLAY_FOLD_RETRY_AFTER_MS, REPLAY_FOLD_WAIT_MS, REPLAY_FOLDS_RUNNING_MAX, REPLAY_LIST_PAGE,
-    REPLAY_REQUESTS_PER_MINUTE,
+    MS_PER_MINUTE, MS_PER_SECOND, REPLAY_CACHE_MATCHES, REPLAY_CACHE_TTL_SECONDS,
+    REPLAY_CURSOR_FUTURE_MAX_MS, REPLAY_FOLD_RETRY_AFTER_MS, REPLAY_FOLD_WAIT_MS, REPLAY_FOLDS_RUNNING_MAX,
+    REPLAY_LIST_PAGE, REPLAY_REQUESTS_PER_MINUTE,
 };
 use crate::db::store::{MatchPhase, Profile, QueueMode, ReplayCursor, ReplayListRow, ReplayRow, ResultRow};
 use crate::loadout::{Loadout, SeatCards, SeatLoadout, cards_due, shown_defs};
 use crate::notifications::mark_subject;
 use crate::notifications::store::NotificationKind;
-
-const MS_PER_MINUTE: i64 = 60 * MS_PER_SECOND;
 
 pub const REPLAY_BUSY_MESSAGE: &str = "other replays are opening right now; try again in a moment";
 

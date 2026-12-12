@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #183 Plagiarized: Zero Trust, a frozen copy of IA #160 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #183 Plagiarized: Zero Trust, a frozen copy of IA #160 (R2195003, R4577000, FV4; §8.13,
+//! R5235001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! An aura keyed on `position == DEF` (§10.4 layer 5): the controller's Units in Defense Position (R1081000:
 //! a Unit in the backrow is one of "your Units") have +0/+`health` and are Immune to Spells.

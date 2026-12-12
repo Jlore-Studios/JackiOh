@@ -527,7 +527,8 @@ func gatherBox(ctx *hctx.Context, found *Found) Box {
 		if !since.IsZero() {
 			took = clock.HumanDelta(ctx.Now().Sub(since))
 		}
-		return Box{[]string{title, "🟢 gathering", Text(Step_(job, 45), 34), "for " + took}, "busy"}
+		return Box{[]string{title, "🟢 gathering", Text(Step_(job, 45), 34),
+			fmt.Sprintf("for %s of %dh", took, GatherHours)}, "busy"}
 	}
 	for _, pair := range found.Queued {
 		if !isGather(pair[0]) {
@@ -567,97 +568,8 @@ func gatherBox(ctx *hctx.Context, found *Found) Box {
 }
 
 // GatherHours is how long each part of a gather run plays on GitHub's runners (gather.yml's
-// GATHER_HOURS), so a part's time so far reads as how far it has played (`Progress`, #3740).
+// GATHER_HOURS), so the gather box says how far it has played (#3740).
 var GatherHours = 5
-
-func hostedGather(found *Found) [][2]string {
-	var parts [][2]string
-	for _, read := range found.Read {
-		if !isGather(read.Run) {
-			continue
-		}
-		for _, job := range read.Jobs {
-			if job.Str("status") != "in_progress" {
-				continue
-			}
-			part := job.Str("name")
-			if _, after, ok := strings.Cut(part, ", "); ok {
-				part = after
-			}
-			parts = append(parts, [2]string{part, py.OrStr(job.Get("started_at"), "")})
-		}
-	}
-	sort.SliceStable(parts, func(i, j int) bool { return parts[i][0] < parts[j][0] })
-	return parts
-}
-
-// ProgressStart and ProgressEnd bracket how far the training lanes have played, so the runners'
-// redraw keeps it as fresh as the runners (`refresh_runners`).
-var (
-	ProgressStart = "<!-- jackioh-bot:progress -->"
-	ProgressEnd   = "<!-- /jackioh-bot:progress -->"
-)
-
-// ProgressChart is the progress chart's colours (as `USAGE_CHART`'s): a grey bar to 100% behind,
-// the games played in green over it, low enough to sit at the top of the issue.
-var ProgressChart = `%%{init: {"xyChart": {"height": 220}, "themeVariables": {"xyChart": ` +
-	`{"plotColorPalette": "#d0d7de, #1f883d"}}}}%%`
-
-// Progress is the top of the issue: how far the gather lane has played on GitHub's runners (#3740),
-// as a Mermaid bar chart in percent, with a line under it: each part of gather its time so far of
-// `GatherHours`, or a bar at 0 that says it is not playing. Without `found` it reads as not playing.
-func Progress(ctx *hctx.Context, found *Found /* = None */) string {
-	if found == nil {
-		found = &Found{}
-	}
-	type bar struct {
-		label string
-		value float64
-	}
-	var bars []bar
-	var notes []string
-	gather := hostedGather(found)
-	for _, part := range gather {
-		played, label := 0.0, "gather "+part[0]+": started"
-		if at := clock.ParseISOValue(part[1]); !at.IsZero() {
-			so := ctx.Now().Sub(at)
-			played = so.Hours() / float64(GatherHours)
-			label = fmt.Sprintf("gather %s: %s of %dh", part[0], clock.HumanDelta(so), GatherHours)
-		}
-		bars = append(bars, bar{label, played})
-	}
-	if len(gather) > 0 {
-		notes = append(notes, "gather plays on GitHub's runners")
-	} else {
-		bars = append(bars, bar{"gather: not playing", 0.0})
-	}
-	if len(notes) == 0 {
-		notes = []string{"gather is not playing on GitHub's runners now"}
-	}
-	title := "How far the gather lane has played, %"
-	var labels, full, values []string
-	for _, b := range bars {
-		labels = append(labels, `"`+Text(b.label, 40)+`"`)
-		full = append(full, "100")
-		v := b.value // min(max(v, 0.0), 1.0)
-		if 0.0 > v {
-			v = 0.0
-		}
-		if 1.0 < v {
-			v = 1.0
-		}
-		values = append(values, fmt.Sprintf("%.1f", v*100))
-	}
-	note := strings.Join(notes, " · ")
-	lines := []string{ProgressStart, "```mermaid", ProgressChart, "xychart-beta horizontal",
-		`    title "` + title + `"`,
-		"    x-axis [" + strings.Join(labels, ", ") + "]", `    y-axis "% played" 0 --> 100`,
-		"    bar [" + strings.Join(full, ", ") + "]",
-		"    bar [" + strings.Join(values, ", ") + "]", "```",
-		"<sub>" + strings.ToUpper(py.SliceTo(note, 1)) + py.SliceFrom(note, 1) + ".</sub>",
-		ProgressEnd}
-	return strings.Join(lines, "\n")
-}
 
 type BoxSlot struct {
 	Place  string
@@ -1016,15 +928,13 @@ func RunnersSection(ctx *hctx.Context, state *pyjson.Object, found *Found /* = N
 	tail = append(tail, RunnersEnd)
 
 	drawn := func(shown, boxes int) string {
-		diagram := []string{"<details open><summary><b>The runners, as boxes</b></summary>", ""}
-		diagram = append(diagram, RunnerDiagram(ctx, state, found, boxes)...)
-		diagram = append(diagram, "", "<sub>"+RunnerLegend+"</sub>", "", "</details>", "")
+		diagram := append(RunnerDiagram(ctx, state, found, boxes), "", "<sub>"+RunnerLegend+"</sub>", "")
 		var table []string
 		if len(busy) == 0 {
 			table = []string{"No runner holds a job right now.", ""}
 		} else {
 			more := len(busy) - shown
-			table = []string{"<details open><summary><b>Every busy runner's job</b>, as a table " +
+			table = []string{"<details><summary><b>Every busy runner's job</b>, as a table " +
 				fmt.Sprintf("(%d)</summary>", len(busy)), ""}
 			if shown != 0 {
 				table = append(table, "| Runner | Workflow · job | Step now | For | Running |",
@@ -1094,7 +1004,7 @@ func StopRed(ctx *hctx.Context, found *Found) []string {
 	return notes
 }
 
-// refreshRunners redraws the status issue's runners section and the progress chart alone, between
+// refreshRunners redraws the status issue's runners section alone, between
 // the loop's rewrites; the rest of the issue stays as left. The runs it reads go to the early stop
 // of red CI first (`StopRed`).
 func refreshRunners(ctx *hctx.Context) string {
@@ -1120,11 +1030,6 @@ func redrawRunners(ctx *hctx.Context, read func(*Found)) string {
 	}
 	found := ReadRunners(ctx)
 	read(found)
-	top, bottom := strings.Index(body, ProgressStart), strings.Index(body, ProgressEnd)
-	if 0 <= top && top < bottom && bottom < start {
-		body = body[:top] + Progress(ctx, found) + body[bottom+len(ProgressEnd):]
-		start, end = strings.Index(body, RunnersStart), strings.Index(body, RunnersEnd)
-	}
 	// Lengths in code points, as Python's len: the indices above are bytes.
 	at := func(i int) int { return utf8.RuneCountInString(body[:i]) }
 	rest := py.Len(body) - (at(end) + py.Len(RunnersEnd) - at(start))

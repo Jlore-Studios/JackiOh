@@ -1783,6 +1783,28 @@ mod decks {
         assert!(!q!(harness, decks_remove(&profile.id, &x.id)));
     }
 
+    async fn decks_get_many_returns_each_known_deck_whatever_its_owner_and_skips_the_rest(
+        harness: &StoreHarness,
+    ) {
+        let [a, b] = active_profiles(harness).await;
+        let own = saved_deck(harness, &a.id, json!({}));
+        let theirs = saved_deck(harness, &b.id, json!({}));
+        q!(harness, decks_upsert(&own, 10));
+        q!(harness, decks_upsert(&theirs, 10));
+        let asked = vec![own.id.clone(), theirs.id.clone(), id(), "not-a-uuid".to_string(), own.id.clone()];
+        let mut got = q!(harness, decks_get_many(&asked));
+        got.sort_by(|x, y| x.id.cmp(&y.id));
+        let mut want = vec![own.clone(), theirs.clone()];
+        want.sort_by(|x, y| x.id.cmp(&y.id));
+        assert_eq!(got, want);
+        assert_eq!(
+            got.iter().find(|deck| deck.id == own.id).map(|deck| deck.cards.clone()),
+            Some(own.cards.clone())
+        );
+        assert!(q!(harness, decks_get_many(&Vec::<String>::new())).is_empty());
+        assert!(q!(harness, decks_get_many(&["not-a-uuid".to_string()])).is_empty());
+    }
+
     both_stores!(
         r250_lists_nothing_before_anything_is_saved,
         r250_creates_a_draft_deck_and_reads_it_back_exactly_card_order_included,
@@ -1793,6 +1815,7 @@ mod decks {
         r250_refuses_a_create_past_the_cap_and_still_updates_at_the_cap,
         r256_refuses_to_overwrite_another_profile_s_deck_whatever_the_id,
         r252_removes_a_deck_and_empties_every_trio_slot_that_named_it,
+        decks_get_many_returns_each_known_deck_whatever_its_owner_and_skips_the_rest,
     );
 }
 
@@ -2743,10 +2766,255 @@ mod player_stats {
         assert_eq!(profile_ids(&after_unban), vec![json!(p1.id), json!(p2.id)]);
     }
 
+    /// #6466: Postgres matches by an escaped `like` (0112's trigram index), the fake by `contains`, so each
+    /// term pins the same rows in the same order on both: no term, a common prefix and its page, a rare
+    /// substring, a tagged name, one character, the wildcards `%` and `_` taken literally, a trailing
+    /// `\`, and a private row and a banned account left out; and a search continued by cursor.
+    async fn r1436_a_search_matches_the_same_rows_in_order_on_both_stores(harness: &StoreHarness) {
+        let [max, max_tagged, maxine, zo_qa, zoxqa, quokka, private, banned] = active_profiles(harness).await;
+        let now = harness.now();
+        let mut tags = Vec::new();
+        for (profile, name) in [
+            (&max, "Max"),
+            (&max_tagged, "Max"),
+            (&maxine, "Maxine"),
+            (&zo_qa, "Zo_Qa"),
+            (&zoxqa, "Zoxqa"),
+            (&quokka, "Quokkasaurus"),
+            (&private, "Maxwell"),
+            (&banned, "Maximal"),
+        ] {
+            let key = username_key(name);
+            let tag = q!(harness, profiles_username_tag_for(&profile.id, &key));
+            let claim = UsernameClaim {
+                profile_id: profile.id.clone(),
+                base: name.to_string(),
+                key,
+                expected_tag: tag,
+                at: now,
+                cooldown_ms: USERNAME_CHANGE_COOLDOWN_MS,
+            };
+            q!(harness, profiles_claim_username(&claim));
+            tags.push(tag);
+        }
+        assert_eq!(tags[0], None, "{}: the first Max is bare", harness.name);
+        let tag = must(tags[1], "the second Max's tag");
+
+        // Most games first, then the latest update (the two Maxes tie on games), then the id.
+        for (profile, games, private_row, at) in [
+            (&max, 90, false, now),
+            (&max_tagged, 90, false, now + 100),
+            (&maxine, 70, false, now),
+            (&zo_qa, 60, false, now),
+            (&zoxqa, 50, false, now),
+            (&quokka, 40, false, now),
+            (&private, 200, true, now),
+            (&banned, 150, false, now),
+        ] {
+            let stats = bag(json!({ "games": games, "wins": 0, "losses": games, "draws": 0 }));
+            q!(harness, player_stats_put(&profile.id, &stats, private_row, at));
+        }
+        q!(harness, profiles_set_status(&banned.id, status("banned")));
+
+        let ids = |profiles: &[&Profile]| -> Vec<String> { profiles.iter().map(|p| p.id.clone()).collect() };
+        let tagged_term = format!("Max#{tag}");
+        let cases: Vec<(Option<&str>, i64, i64, Vec<String>)> = vec![
+            (None, 10, 0, ids(&[&max_tagged, &max, &maxine, &zo_qa, &zoxqa, &quokka])),
+            (Some("   "), 10, 0, ids(&[&max_tagged, &max, &maxine, &zo_qa, &zoxqa, &quokka])),
+            (Some("max"), 10, 0, ids(&[&max_tagged, &max, &maxine])),
+            (Some("max"), 2, 1, ids(&[&max, &maxine])),
+            (Some("kkasa"), 10, 0, ids(&[&quokka])),
+            (Some(tagged_term.as_str()), 10, 0, ids(&[&max_tagged])),
+            (Some("q"), 10, 0, ids(&[&zo_qa, &zoxqa, &quokka])),
+            (Some("o_q"), 10, 0, ids(&[&zo_qa])),
+            (Some("%"), 10, 0, Vec::new()),
+            (Some("max\\"), 10, 0, Vec::new()),
+            (Some("\\"), 10, 0, Vec::new()),
+            (Some("wel"), 10, 0, Vec::new()),
+            (Some("imal"), 10, 0, Vec::new()),
+        ];
+        for (search, limit, offset, expected) in cases {
+            let found: Vec<String> = q!(
+                harness,
+                player_stats_list_public(&list_options(
+                    json!({ "search": search, "limit": limit, "offset": offset })
+                ))
+            )
+            .iter()
+            .map(|row| j(row)["profileId"].as_str().expect("a profile id").to_string())
+            .collect();
+            assert_eq!(
+                found, expected,
+                "{}: search {search:?}, limit {limit}, offset {offset}",
+                harness.name
+            );
+        }
+
+        // R6388000: a search continues by cursor, as its offset page does: after the second Max comes
+        // Maxine, then nothing; `o_q` after Zo_Qa still takes no `_` as a wildcard.
+        for (search, first_page, after_it) in
+            [("max", ids(&[&max_tagged, &max]), ids(&[&maxine])), ("o_q", ids(&[&zo_qa]), Vec::new())]
+        {
+            let first: Vec<Value> = q!(
+                harness,
+                player_stats_list_public(&list_options(json!({ "search": search, "limit": 2, "offset": 0 })))
+            )
+            .iter()
+            .map(j)
+            .collect();
+            assert_eq!(ids_of(&first), first_page, "{}: search {search:?}, first page", harness.name);
+            let edge = first.last().expect("a first page");
+            let before = json!({ "games": edge["games"], "updatedAt": edge["updatedAt"], "profileId": edge["profileId"] });
+            let next: Vec<Value> = q!(
+                harness,
+                player_stats_list_public(&list_options(
+                    json!({ "search": search, "limit": 2, "offset": 0, "before": before })
+                ))
+            )
+            .iter()
+            .map(j)
+            .collect();
+            assert_eq!(ids_of(&next), after_it, "{}: search {search:?} after its cursor", harness.name);
+        }
+    }
+
+    fn ids_of(rows: &[Value]) -> Vec<String> {
+        rows.iter().map(|row| row["profileId"].as_str().expect("a profile id").to_string()).collect()
+    }
+
+    /// A public stats row, written at `at`.
+    async fn put(harness: &StoreHarness, profile: &Profile, games: i64, at: i64) {
+        let stats = bag(json!({ "games": games, "wins": games, "losses": 0, "draws": 0 }));
+        q!(harness, player_stats_put(&profile.id, &stats, false, at));
+    }
+
+    /// One page of the listing by offset.
+    async fn page_by_offset(harness: &StoreHarness, limit: i64, offset: i64) -> Vec<Value> {
+        q!(harness, player_stats_list_public(&list_options(json!({ "limit": limit, "offset": offset }))))
+            .iter()
+            .map(j)
+            .collect()
+    }
+
+    /// One page by cursor: after `after`'s last row, the first page for `None`.
+    async fn page_by_cursor(harness: &StoreHarness, limit: i64, after: Option<&Value>) -> Vec<Value> {
+        let before = after.map(|row| {
+            json!({ "games": row["games"], "updatedAt": row["updatedAt"], "profileId": row["profileId"] })
+        });
+        q!(
+            harness,
+            player_stats_list_public(&list_options(json!({ "limit": limit, "offset": 0, "before": before })))
+        )
+        .iter()
+        .map(j)
+        .collect()
+    }
+
+    /// R6388000: the cursor continues after the last row shown, ties included; a write between reads
+    /// repeats a row under offset and none under the cursor.
+    async fn r6388000_paging_by_before_returns_each_public_profile_once_when_stats_move_between_reads(
+        harness: &StoreHarness,
+    ) {
+        let [a, b, c, d, e, f] = active_profiles(harness).await;
+        let now = harness.now();
+        // a leads; b and c tie fully (profile id breaks it); d ties on games only; e trails.
+        put(harness, &a, 9, now).await;
+        put(harness, &b, 7, now).await;
+        put(harness, &c, 7, now).await;
+        put(harness, &d, 7, now - 1).await;
+        put(harness, &e, 3, now).await;
+        let (tie_first, tie_second) = if b.id < c.id { (&b, &c) } else { (&c, &b) };
+        let expected =
+            vec![a.id.clone(), tie_first.id.clone(), tie_second.id.clone(), d.id.clone(), e.id.clone()];
+
+        // Undisturbed, the cursor walks the same order as offset.
+        let mut walked = Vec::new();
+        let mut after: Option<Value> = None;
+        loop {
+            let page = page_by_cursor(harness, 2, after.as_ref()).await;
+            if page.is_empty() {
+                break;
+            }
+            walked.extend(ids_of(&page));
+            after = page.last().cloned();
+        }
+        assert_eq!(walked, expected, "{}: the cursor's walk", harness.name);
+        let mut by_offset = Vec::new();
+        for offset in [0, 2, 4] {
+            by_offset.extend(ids_of(&page_by_offset(harness, 2, offset).await));
+        }
+        assert_eq!(by_offset, expected, "{}: the offset's walk", harness.name);
+
+        // Page 1 is read; then a new profile with most games shifts every row.
+        let first_by_offset = page_by_offset(harness, 2, 0).await;
+        let first = page_by_cursor(harness, 2, None).await;
+        assert_eq!(ids_of(&first), ids_of(&first_by_offset));
+        assert_eq!(ids_of(&first), vec![a.id.clone(), tie_first.id.clone()]);
+        put(harness, &f, 50, now + 5).await;
+
+        let second_by_offset = ids_of(&page_by_offset(harness, 2, 2).await);
+        assert!(
+            second_by_offset.contains(&tie_first.id),
+            "{}: the offset page repeats {} after the shift: {second_by_offset:?}",
+            harness.name,
+            tie_first.id
+        );
+
+        let second = page_by_cursor(harness, 2, first.last()).await;
+        assert_eq!(ids_of(&second), vec![tie_second.id.clone(), d.id.clone()], "{}", harness.name);
+        let third = page_by_cursor(harness, 2, second.last()).await;
+        assert_eq!(ids_of(&third), vec![e.id.clone()], "{}", harness.name);
+        assert!(page_by_cursor(harness, 2, third.last()).await.is_empty());
+
+        // A row dropping behind the cursor is met later, not lost.
+        put(harness, &a, 1, now + 6).await;
+        let after_drop = page_by_cursor(harness, 2, first.last()).await;
+        assert_eq!(ids_of(&after_drop), vec![tie_second.id.clone(), d.id.clone()], "{}", harness.name);
+        let tail = page_by_cursor(harness, 5, after_drop.last()).await;
+        assert_eq!(ids_of(&tail), vec![e.id.clone(), a.id.clone()], "{}", harness.name);
+    }
+
+    /// R3911000, R654: a banned or private profile is listed under neither mode.
+    async fn r6388000_a_banned_or_private_profile_is_listed_under_neither_mode(harness: &StoreHarness) {
+        let [shown_1, shown_2, banned, private] = active_profiles(harness).await;
+        let now = harness.now();
+        for (profile, games, is_private) in
+            [(&shown_1, 10, false), (&shown_2, 8, false), (&banned, 9, false), (&private, 9, true)]
+        {
+            let stats = bag(json!({ "games": games, "wins": 1, "losses": 0, "draws": 0 }));
+            q!(harness, player_stats_put(&profile.id, &stats, is_private, now));
+        }
+        q!(harness, profiles_set_status(&banned.id, status("banned")));
+
+        let expected = vec![shown_1.id.clone(), shown_2.id.clone()];
+        let offset_page = ids_of(&page_by_offset(harness, 10, 0).await);
+        assert_eq!(offset_page, expected, "{}: by offset", harness.name);
+
+        let mut walked = Vec::new();
+        let mut after: Option<Value> = None;
+        loop {
+            let page = page_by_cursor(harness, 1, after.as_ref()).await;
+            if page.is_empty() {
+                break;
+            }
+            walked.extend(ids_of(&page));
+            after = page.last().cloned();
+        }
+        assert_eq!(walked, expected, "{}: by cursor", harness.name);
+
+        // A cursor standing on the banned row's own key still skips it.
+        let on_banned = json!({ "games": 9, "updatedAt": now, "profileId": banned.id });
+        let after_banned = page_by_cursor(harness, 10, Some(&on_banned)).await;
+        assert_eq!(ids_of(&after_banned), vec![shown_2.id.clone()], "{}", harness.name);
+    }
+
     both_stores!(
         r654_holds_no_row_before_the_first_write_and_put_creates_or_updates_a_row,
         r654_list_public_excludes_private_players_respects_search_and_sorts_by_games_descending,
         r3911000_list_public_excludes_banned_profile_and_restores_on_unban,
+        r1436_a_search_matches_the_same_rows_in_order_on_both_stores,
+        r6388000_paging_by_before_returns_each_public_profile_once_when_stats_move_between_reads,
+        r6388000_a_banned_or_private_profile_is_listed_under_neither_mode,
     );
 }
 
@@ -8850,6 +9118,7 @@ mod duos {
         assert_eq!(q!(harness, me_reads(&a2.id)).duos_match_id, Some(row.id.clone()));
         assert_eq!(q!(harness, me_reads(&other.id)).duos_match_id, None);
         assert_eq!(q!(harness, duos_matches_live()), vec![row.id.clone()]);
+        assert_eq!(q!(harness, duos_matches_live_full()), vec![row.clone()]);
 
         let first = logged(&row.id, 1, "n-1", now);
         q!(harness, duos_actions_append(&first));
@@ -8875,6 +9144,15 @@ mod duos {
         assert_eq!(q!(harness, duos_matches_live_for(&a1.id)), None);
         assert_eq!(q!(harness, me_reads(&a1.id)).duos_match_id, None);
         assert!(q!(harness, duos_matches_live()).is_empty());
+        assert!(q!(harness, duos_matches_live_full()).is_empty());
+
+        // #6602: the full rows come in `duos_matches_live`'s order (oldest first), the ended one left out.
+        let newer = duos_match(&a1.id, &other.id, now + 20_000);
+        let older = duos_match(&a2.id, &other.id, now + 10_000);
+        q!(harness, duos_matches_create(&newer));
+        q!(harness, duos_matches_create(&older));
+        assert_eq!(q!(harness, duos_matches_live_full()), vec![older.clone(), newer.clone()]);
+        assert_eq!(q!(harness, duos_matches_live()), vec![older.id.clone(), newer.id.clone()]);
     }
 
     /// 0039's cascade takes the rooms; 0051 empties the seat, result and log kept, read as the empty

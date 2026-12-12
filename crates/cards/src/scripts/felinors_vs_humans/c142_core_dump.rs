@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #142 Plagiarized: Core Dump (R2195003, R4577000, R4423000, R4577002, R80, R316, R2657001).
+//! SPEC §8.14 FvH #142 Plagiarized: Core Dump (R2195003, R4577000, R4423000, R4577002, R80, R316, R2657001,
+//! R5235001).
 //! A copy of IA #117 (§8.13) as of the set's founding (FV4), not a re-export. Change: it costs (1), from (2).
 //! IA #111's trigger shape on a Field Trap: it answers its controller's Unit deaths (`is_unit_death`, R4423000)
 //! and shuffles a fresh copy of the card that died on its face (R4577002) into its deck, up to the library cap

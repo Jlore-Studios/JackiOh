@@ -621,6 +621,20 @@ describe("R1141000 Download JSON", () => {
     expect(saved).toEqual([]);
     expect(screen.getByTestId(replaysTestid.download("online-m-1"))).toBeEnabled();
   });
+
+  it("#6465 a failed Download JSON follows a later language switch", async () => {
+    signIn();
+    vi.mocked(getReplaySteps).mockRejectedValueOnce(new ApiRequestError(410, { code: "gone", message: "purged" }));
+    vi.mocked(getReplays).mockResolvedValue({ replays: [listing()], nextBefore: null });
+    renderRoute(memorySaveStore());
+    await screen.findByTestId(replaysTestid.online("m-1"));
+    fireEvent.click(screen.getByTestId(replaysTestid.download("online-m-1")));
+
+    const failed = replaysTestid.downloadFailed("online-m-1");
+    expect(await screen.findByTestId(failed)).toHaveTextContent("This replay has expired.");
+    await setLocale("zh-CN");
+    expect(screen.getByTestId(failed)).toHaveTextContent("这个回放已过期。");
+  });
 });
 
 describe("R1141000 Open replay JSON", () => {
@@ -699,6 +713,15 @@ describe("R1141000 Open replay JSON", () => {
     choose(again, older);
     await waitFor(() => expect(screen.getByTestId(replayTestid.player)).toHaveAttribute("data-step", "0"));
     expect(heroPortraits()).toEqual(["vanilla", "vanilla"]);
+  });
+
+  it("#6465 a refused replay file follows a later language switch", async () => {
+    const input = await openInput();
+    choose(input, new File(["{ not json"], "replay.json"));
+
+    expect(await screen.findByTestId(replaysTestid.openFailed)).toHaveTextContent("This file is not a JackiOh replay file.");
+    await setLocale("zh-CN");
+    expect(screen.getByTestId(replaysTestid.openFailed)).toHaveTextContent("这个文件不是 JackiOh 回放文件。");
   });
 
   it("R1141000 invalid, stale and over-limit files refuse before mounting", async () => {

@@ -2,7 +2,8 @@
 // hosted jobs at once for the whole organization (the Team plan's 60, #3740) and takes queued jobs
 // first come first served, and every CI run asks for all of its jobs as soon as it can, so when
 // many runs go at once none finishes soon. So the gate fills the hosted runners to `Target` (95% of
-// `Runners`) and no further, counting what is on them now: every workflow's jobs on a hosted runner
+// `Runners`), starting a run while half of what it asks for at first still fits, counting what is
+// on them now: every workflow's jobs on a hosted runner
 // or queued for one (`Others` for the workflows that never wait), and for CI and CD, what each run
 // going holds now plus a share of the jobs it has yet to ask for (`Holds`). A run waits for its
 // turn in the `ci-runners` environment, whose one required reviewer is the night bot's account; a
@@ -23,7 +24,7 @@
 //
 // It counts what it can see (#6037): the runs going are listed workflow by workflow (`Counted`), each
 // list read to its end, so no burst of other workflows' runs hides one. When a list cannot be read,
-// or not to its end, the gate cannot see what the budget holds and starts nothing that tick, saying
+// or not to its end, the gate cannot see what the runners hold and starts nothing that tick, saying
 // so; the tick after reads again.
 //
 // ci.yml's `gate` job, after `changes`, names the environment (through the repository variable
@@ -90,9 +91,25 @@ var Target = 57
 
 // AheadPercent is the share of the jobs a run going has yet to ask for (GitHub has made no job for
 // them) that the gate keeps room for (`Holds`): a run's jobs go in stages, so they never all hold a
-// runner at once, and what it holds now is read, not guessed. A merge-queue build's and a deploy's
-// count whole: they never wait, and the merge queue comes first.
-var AheadPercent = 50
+// runner at once, and what it holds now is read, not guessed. On 2026-12-11 a green pull request's
+// run held at most 52% to 57% of its jobs at once, those its first stage already held among them,
+// and at 50% here the gate counted 45 runners with 34 busy and started one pull request's run at a
+// time. Every runner kept for a job not made yet is one GitHub leaves idle, so this stays small: a
+// run that fans out past it shows a tick later, in what it holds, and its queued jobs hold the gate
+// back until they have runners.
+var AheadPercent = 10
+
+// QueuePercent is that share for a merge-queue build's and a deploy's: they never wait, and the merge
+// queue comes first, so the gate keeps them more room than a pull request's run: a quarter of what
+// they have yet to ask for. At 100% the queue's builds held room for jobs that never ran at once (the
+// gate read 70 runners with 36 busy, a build just started counted 20 for its 3 jobs going).
+var QueuePercent = 25
+
+// StartPercent is what a run the gate starts is counted to ask for at first (`Ask`), until the tick
+// after reads what it holds: a green pull request's run started 25% to 30% of its jobs in its first
+// 90 seconds past the gate on 2026-12-11 (9 of 20, 11 of 37, 5 of 19, 11 of 35); the gate takes the
+// low end and lets the next tick read the rest.
+var StartPercent = 25
 
 // OtherRuns is how many runs of other workflows the gate reads, of each status, for the hosted
 // runners they hold (`Others`): GitHub lists the repository's runs newest first, a page of 100 a
@@ -233,9 +250,10 @@ func tick(ctx *hctx.Context) string {
 	for _, run := range waiting {
 		g, size := rung(run), Size(ctx, run)
 		ask := Ask(size)
-		// Within the target (and staging's and production's checks within theirs), or the rung's one
-		// large run, or small.
-		fits := going.Held()+ask <= Target && (g != rungRelease || going.Rung[g]+ask <= ReleaseJobs) ||
+		// Within the target, half of what it asks for at least (a run starts whole, so the target fills
+		// to within half a run, not a whole one, #6502), and staging's and production's checks within
+		// theirs; or the rung's one large run; or small.
+		fits := going.Held()+(ask+1)/2 <= Target && (g != rungRelease || going.Rung[g]+ask <= ReleaseJobs) ||
 			going.Big[g] == 0 || size <= SmallJobs
 		if !fits || holding[g] && size > SmallJobs {
 			holding[g] = holding[g] || overdue(run)
@@ -345,13 +363,13 @@ func Count(runs []*pyjson.Object, jobs func(*pyjson.Object) ([]*pyjson.Object, b
 	return going
 }
 
-// Ask is what a run of `size` jobs that starts now is counted to ask for at first: `AheadPercent` of
+// Ask is what a run of `size` jobs that starts now is counted to ask for at first: `StartPercent` of
 // it, one at least. The tick after reads what it really holds (`Holds`).
-func Ask(size int) int { return max(ahead(size, AheadPercent), 1) }
+func Ask(size int) int { return max(ahead(size, StartPercent), 1) }
 
 // Holds is what a run going of `size` jobs holds of the hosted runners now, or will soon ask for: its
 // jobs on a runner or queued for one (`OnRunner`), and `AheadPercent` of those past its `gate` job
-// GitHub has not made yet (all of them for a merge-queue build's and a deploy's, which never wait);
+// GitHub has not made yet (`QueuePercent` for a merge-queue build's and a deploy's, which never wait);
 // one at least. A run's jobs go in stages, and each frees its runner when it ends: on 2026-12-10 the
 // gate counted 70 jobs with 19 of CI's running, and on 2026-12-11 pull requests waited with 21 of the
 // 60 runners busy. A run of an event that waits here whose `gate` job GitHub has not made yet
@@ -388,7 +406,7 @@ func Holds(run *pyjson.Object, size int, jobs []*pyjson.Object) int {
 	}
 	share := AheadPercent
 	if pyjson.Equal(run.Get("event"), "merge_group") || !isWorkflow(run, Workflow) && !isWorkflow(run, Super) {
-		share = 100
+		share = QueuePercent
 	}
 	return max(busy+ahead(max(size-made, 0), share), 1)
 }

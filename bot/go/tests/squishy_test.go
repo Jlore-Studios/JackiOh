@@ -332,7 +332,7 @@ func TestSquishy_SplitIsSquishys(t *testing.T) {
 func TestSquishy_TheSectionGoesAfterTheNightBotsFacts(t *testing.T) {
 	ctx := testsupport.MakeCtx(fakes.NewFakeGitHub())
 	body := dashboard.Render(ctx, []string{"<!-- s -->\n## 🫧 Squishy\n\nIts facts."}, "", nil, true)
-	assertTrue(t, strIndex(t, body, "## 🏃 Last night-bot runs") < strIndex(t, body, "## 🫧 Squishy"))
+	assertTrue(t, strIndex(t, body, "## 🔋 Usage") < strIndex(t, body, "## 🫧 Squishy"))
 	assertTrue(t, strIndex(t, body, "## 🫧 Squishy") < strIndex(t, body, "The full status"))
 	assertIn(t, "---\n\n<!-- s -->", body)
 }

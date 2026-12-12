@@ -1,6 +1,8 @@
 //! Meditative+ #1.4 Leg Day (SPEC §8.9 row 1.4, §7, R1178002, R1563003).
 //! Every Unit you control gains the stats (#43's `buff_all_units`, in lane order, one `buffed` each);
 //! no Unit, nothing. Both faces run this script: the Radiant ten is the declared `buff`.
+//! R4453000: the buff of every Unit it controls passes a Unit Immune to Spells by.
+//! R386: its buff reads through `param`.
 
 use jackioh_engine::prelude::*;
 

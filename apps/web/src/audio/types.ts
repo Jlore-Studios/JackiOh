@@ -333,7 +333,11 @@ export type MusicManifest = {
 export type MusicCardEntry = { station?: MusicStation; intro?: string };
 
 /** #4682: only `stepClockAlarm` passes `{ alarm: true }`, so a hidden tab still sounds the viewer's clock; all else stays silent. */
-export type PlaySfxOptions = { alarm?: boolean };
+export type PlaySfxOptions = {
+  alarm?: boolean;
+  /** R2800000: a set-piece bed's step, guarded against a repeat at the time it sounds, not the time it is sent. */
+  guardWhenSounding?: boolean;
+};
 
 /**
  * R5633000: one board's voice/effects handle. `close()` fades its speaking line, drops the rest as

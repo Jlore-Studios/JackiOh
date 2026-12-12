@@ -15,13 +15,10 @@ const MY_PAWN: &str = "core-096";
 /// C #23 Devil's Pact, the one card whose Activate installs a `replacePlays` (R449).
 const REPLACER: &str = "classic-023";
 
-/// Every catalog id a deck may hold (no Token, a set that ships, R1420), sorted.
+/// Every catalog id a deck may hold (no Token, no card only a rule makes, a set that ships, R1420, R5497000), sorted.
 fn pool() -> Vec<String> {
-    let mut ids: Vec<String> = CATALOG
-        .iter()
-        .filter(|(_, def)| deckable(def) && !def.tags.contains(&Tag::Token))
-        .map(|(id, _)| id.clone())
-        .collect();
+    let mut ids: Vec<String> =
+        CATALOG.iter().filter(|(_, def)| deckable(def)).map(|(id, _)| id.clone()).collect();
     ids.sort();
     ids
 }

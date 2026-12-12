@@ -369,8 +369,10 @@ pub const ASSAULT_FEWER_OPENING: i32 = 1;
 pub const ASSAULT_FEWER_OPENING_LEVELS: u8 = 3;
 /// IA2: the deck's size before Bigger Dataset; a strawman.
 pub const ASSAULT_DECK_SIZE: i32 = DECK_SIZE;
+/// IA2: the rarities a deck's slots count, Common to Mythic.
+pub const ASSAULT_RARITIES: usize = 5;
 /// IA2: level 1's deck as Common, Rare, Epic, Legendary and Mythic slots; a strawman.
-pub const ASSAULT_START_SLOTS: [i32; 5] = [19, 6, 0, 0, 0];
+pub const ASSAULT_START_SLOTS: [i32; ASSAULT_RARITIES] = [19, 6, 0, 0, 0];
 /// IA2: slots a card step promotes; a strawman.
 pub const ASSAULT_CARD_STEP: i32 = 4;
 /// IA2: the rarest slot a level may hold, each `(from level, rarest slot)`; a strawman.
@@ -431,6 +433,14 @@ pub const WALK_TURNS_MAX: i32 = 12;
 /// Seeds per content the map fuzz test (`map_fuzz_tests`) walks, fight reports stubbed.
 #[cfg(test)]
 pub const MAP_FUZZ_SEEDS: usize = 10;
+/// Seeds per content the abandon walk (`map_fuzz_tests`) runs: each stops at a step its own rng picks and
+/// abandons.
+#[cfg(test)]
+pub const MAP_FUZZ_ABANDON_SEEDS: usize = 40;
+/// The abandon walk draws its stop step below this: about a run's length in steps, so the abandons reach
+/// the later phases as well as the first fights.
+#[cfg(test)]
+pub const MAP_FUZZ_ABANDON_STEP_MAX: i32 = 60;
 /// Seeds per content the ignored daily map fuzz sweep walks.
 #[cfg(test)]
 pub const MAP_FUZZ_DAILY_SEEDS: usize = 300;

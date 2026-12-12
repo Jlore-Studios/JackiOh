@@ -262,15 +262,15 @@ fn recast(exclude_self: bool) -> Effect {
                 .live_self()
                 .map(|card| card.def_id.clone())
                 .or_else(|| ctx.def_id.clone());
-            crate::catalog::query(&crate::catalog::excluding_def_id(
+            crate::catalog::query_whole(&crate::catalog::excluding_def_id(
                 Some(&*ctx.sink.state),
                 &asked,
                 own.as_deref(),
             ))
         } else {
-            crate::catalog::query(&asked)
+            crate::catalog::query_whole(&asked)
         };
-        // R3563000: through the run's tally (`UNIQUE_RANDOM_DRAWS`).
+        // R3563000: through the run's tally (`UNIQUE_RANDOM_DRAWS`). R6369000: preferring the format.
         let Some(def_id) =
             crate::catalog::pick_generated_unique(&mut *ctx.sink.rng, &pool, None, &mut ctx.draw_tally)
                 .map(|def| def.id.clone())

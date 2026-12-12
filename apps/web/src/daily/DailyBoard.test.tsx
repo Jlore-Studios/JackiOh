@@ -7,8 +7,10 @@
 // count of games waiting on the player unchanged shows as ended on the slow read and when the tab shows again.
 // R3934000: a finished game whose moves the retention purge took opens as its result, not as a board.
 // R5231000: a finished game that paid tells the page once, as the match screen does (R4977000).
+// #6480: the tab reads "Your move · JackiOh" while the move is the player's, as the match and co-op boards read Your turn.
 
 import type { ActionBody, AttackForecast, CombatForecast, PlayerView } from "@jackioh/shared";
+import type { ReactElement } from "react";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
@@ -18,10 +20,11 @@ import { fakeAudioEngine } from "../audio/test/fakeAudio.ts";
 import type { AudioEngine } from "../audio/types.ts";
 import { resetProficiencySyncForTests, useProficiencyAccountSync, type ProficiencyAccountApi } from "../cards/proficiencySync.ts";
 import { modifierListTestid } from "../game/ModifierList.tsx";
-import { formatDateTime } from "../i18n/i18n.ts";
+import { formatDateTime, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import type { Account } from "../net/gate.ts";
 import type { DailyExpiredGame, DailyGame } from "../net/daily.ts";
-import { paths } from "../net/navigate.ts";
+import { App } from "../main.tsx";
+import { navigate, paths } from "../net/navigate.ts";
 import { clearReadCache } from "../net/readCache.ts";
 import { replayTestid } from "../replay/ReplayPlayer.tsx";
 import { resetSettings, writeSettings } from "../settings/store.ts";
@@ -30,7 +33,8 @@ import { pressBack } from "../test/history.ts";
 import { foldedReplaySteps } from "../test/replay.ts";
 import { settle } from "../test/settle.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
-import { at, refusal, signIn, stubServer, type Call, type Reply } from "../test/stubServer.ts";
+import { at, meBody, refusal, signIn, stubServer, type Call, type Reply } from "../test/stubServer.ts";
+import { reloadSocial, useSocialPoll } from "../together/socialPoll.ts";
 import { dailyConstants } from "../wasm/index.ts";
 import { DAILY_REREAD_MS } from "./config.ts";
 import DailyBoard from "./DailyBoard.tsx";
@@ -90,7 +94,7 @@ function expiredGame(over: Partial<DailyExpiredGame> = {}): DailyExpiredGame {
 }
 
 /** The game's reads and actions, each answered by `answer`, else the read. */
-function serve(read: () => DailyGame | DailyExpiredGame, answer?: (call: Call) => Reply | undefined) {
+function serve(read: () => DailyGame | DailyExpiredGame, answer?: (call: Call) => Reply | Promise<Reply> | undefined) {
   return stubServer((call) => {
     const special = answer?.(call);
     if (special !== undefined) return special;
@@ -104,6 +108,7 @@ beforeEach(() => {
   clearReadCache();
   signIn("tok-daily-board");
   at("/daily/g-1");
+  document.title = "";
 });
 
 afterEach(() => {
@@ -382,6 +387,46 @@ describe("#3727 a daily game's board", () => {
     }, SLOW);
   });
 
+  it("R6542000 a rematch's Cancel is disabled while the challenge is out and nothing navigates", async () => {
+    const over: PlayerView = baseView({ result: { winner: "p1", reason: "concede" } });
+    let answer: (reply: Reply) => void = () => undefined;
+    const held = new Promise<Reply>((resolve) => {
+      answer = resolve;
+    });
+    const server = serve(
+      () => dailyGame({ view: over, over: true, hasMove: false, legal: [], holds: [], mode: "random", perMoveDays: 7 }),
+      (call) => {
+        if (call.method === "GET" && call.path === "/api/decks") return { status: 200, body: { decks: [] } };
+        if (call.method === "POST" && call.path === "/api/daily/challenges") return held;
+        return undefined;
+      },
+    );
+    render(<DailyBoard matchId="g-1" />);
+    await screen.findByTestId("result-overlay", undefined, SLOW);
+    fireEvent.click(screen.getByTestId(dailyTestid.rematch));
+    const dialog = await screen.findByTestId(dailyTestid.dialog, undefined, SLOW);
+    await waitFor(() => {
+      expect(within(dialog).getByTestId(dailyTestid.send)).toBeEnabled();
+    }, SLOW);
+    fireEvent.click(within(dialog).getByTestId(dailyTestid.send));
+    await waitFor(() => {
+      expect(server.to("POST", "/api/daily/challenges")).toHaveLength(1);
+    }, SLOW);
+    expect(within(dialog).getByTestId(dailyTestid.close)).toBeDisabled();
+    fireEvent.click(within(dialog).getByTestId(dailyTestid.close));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByTestId(dailyTestid.dialog)).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/daily/g-1");
+
+    await act(async () => {
+      answer({ status: 201, body: { id: "ch-re" } });
+      await held;
+    });
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/daily");
+    }, SLOW);
+  });
+
   it("#3727 a game on an older card version says so", async () => {
     serve(() => dailyGame({ olderCatalog: true }));
     render(<DailyBoard matchId="g-1" />);
@@ -637,6 +682,124 @@ describe("R3840000 the open daily board reads a game that ended", () => {
     });
     await screen.findByTestId("result-overlay", undefined, SLOW);
     expect(server.to("GET", GAME)).toHaveLength(reads + 1);
+  });
+});
+
+describe("R6544000 the open daily board reads a game that ended while the move was the player's", () => {
+  const GAME = "/api/daily/games/g-1";
+
+  const SOCIAL = { incoming: [], outgoing: [], unread: {} };
+
+  it("R6544000 a drop in dailyWaiting while the board holds the move reads the game again and shows it as over", async () => {
+    let ended = false;
+    let waiting = 1;
+    const over = dailyGame({
+      seq: 8,
+      over: true,
+      hasMove: false,
+      legal: [],
+      holds: [],
+      view: baseView({ result: { winner: "p1", reason: "concede" } }),
+    });
+    const server = stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/social") {
+        return { status: 200, body: { ...SOCIAL, dailyWaiting: waiting } };
+      }
+      if (call.method === "GET" && call.path === GAME) {
+        return { status: 200, body: ended ? over : dailyGame() };
+      }
+      return undefined;
+    });
+    render(<BoardWithPoll />);
+    await screen.findByTestId("end-turn", undefined, SLOW);
+    await waitFor(() => {
+      expect(server.to("GET", "/api/social").length).toBeGreaterThan(0);
+    }, SLOW);
+    const reads = server.to("GET", GAME).length;
+
+    ended = true;
+    waiting = 0;
+    act(() => {
+      reloadSocial();
+    });
+    await screen.findByTestId("result-overlay", undefined, SLOW);
+    expect(server.to("GET", GAME)).toHaveLength(reads + 1);
+  });
+
+  it("R6544000 a rise in dailyWaiting while the board holds the move reads nothing", async () => {
+    let waiting = 1;
+    const server = stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/social") {
+        return { status: 200, body: { ...SOCIAL, dailyWaiting: waiting } };
+      }
+      if (call.method === "GET" && call.path === GAME) return { status: 200, body: dailyGame() };
+      return undefined;
+    });
+    render(<BoardWithPoll />);
+    await screen.findByTestId("end-turn", undefined, SLOW);
+    await waitFor(() => {
+      expect(server.to("GET", "/api/social").length).toBeGreaterThan(0);
+    }, SLOW);
+    const reads = server.to("GET", GAME).length;
+    const socialReads = server.to("GET", "/api/social").length;
+
+    waiting = 2;
+    act(() => {
+      reloadSocial();
+    });
+    await waitFor(() => {
+      expect(server.to("GET", "/api/social")).toHaveLength(socialReads + 1);
+    }, SLOW);
+    await flush();
+    expect(server.to("GET", GAME)).toHaveLength(reads);
+    expect(screen.queryByTestId("result-overlay")).toBeNull();
+  });
+
+  it("R6544000 a drop while the board's own action is in flight reads nothing until the action answers", async () => {
+    let waiting = 1;
+    let releaseAction: ((reply: Reply) => void) | null = null;
+    const after = dailyGame({ seq: 8, hasMove: false, legal: [CONCEDE], view: baseView({ active: "p2" }), holds: [] });
+    const server = stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/social") {
+        return { status: 200, body: { ...SOCIAL, dailyWaiting: waiting } };
+      }
+      if (call.method === "GET" && call.path === GAME) return { status: 200, body: dailyGame() };
+      if (call.method === "POST" && call.path === `${GAME}/actions`) {
+        return new Promise<Reply>((resolve) => {
+          releaseAction = resolve;
+        });
+      }
+      return undefined;
+    });
+    render(<BoardWithPoll />);
+    fireEvent.click(await screen.findByTestId("end-turn", undefined, SLOW));
+    await waitFor(() => {
+      expect(server.to("POST", `${GAME}/actions`)).toHaveLength(1);
+    }, SLOW);
+    await waitFor(() => {
+      expect(server.to("GET", "/api/social").length).toBeGreaterThan(0);
+    }, SLOW);
+    const reads = server.to("GET", GAME).length;
+    const socialReads = server.to("GET", "/api/social").length;
+
+    waiting = 0;
+    act(() => {
+      reloadSocial();
+    });
+    await waitFor(() => {
+      expect(server.to("GET", "/api/social")).toHaveLength(socialReads + 1);
+    }, SLOW);
+    await flush();
+    expect(server.to("GET", GAME)).toHaveLength(reads);
+
+    await act(async () => {
+      releaseAction?.({ status: 200, body: after });
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId(dailyTestid.board)).toHaveAttribute("data-has-move", "false");
+    }, SLOW);
+    await flush();
+    expect(server.to("GET", GAME)).toHaveLength(reads);
   });
 });
 
@@ -979,5 +1142,126 @@ describe("R5231000 a finished daily game's board announces its paid result", () 
     await settle();
     expect(wallet()).toBe(0);
     expect(reloads()).toBe(0);
+  });
+});
+
+/** The app shell starts the social poll; a board rendered alone starts it here. */
+function BoardWithPoll(): ReactElement {
+  useSocialPoll();
+  return <DailyBoard matchId="g-1" />;
+}
+
+describe("#6480 the tab says Your move while the move is the player's", () => {
+  const MINE = "Your move · JackiOh";
+  const PAGE = "Daily game · JackiOh";
+  const theirs = (over: Partial<DailyGame> = {}): DailyGame =>
+    dailyGame({ hasMove: false, legal: [CONCEDE], view: baseView({ active: "p2" }), holds: [], ...over });
+
+  it("#6480 the title says Your move while the move is the player's", async () => {
+    serve(dailyGame);
+    render(<DailyBoard matchId="g-1" />);
+    await screen.findByTestId("end-turn", undefined, SLOW);
+    expect(document.title).toBe(MINE);
+  });
+
+  it("#6480 the title stays the page's own when the move is the opponent's, the game is over or it has expired", async () => {
+    serve(() => theirs());
+    render(<DailyBoard matchId="g-1" />);
+    await screen.findByTestId("concede", undefined, SLOW);
+    expect(document.title).toBe(PAGE);
+    cleanup();
+
+    serve(() => dailyGame({ over: true, hasMove: true, legal: [], view: baseView({ result: { winner: "p1", reason: "concede" } }) }));
+    render(<DailyBoard matchId="g-1" />);
+    await screen.findByTestId("result-overlay", undefined, SLOW);
+    expect(document.title).toBe(PAGE);
+    cleanup();
+
+    serve(() => expiredGame());
+    render(<DailyBoard matchId="g-1" />);
+    await screen.findByTestId(dailyTestid.expired, undefined, SLOW);
+    expect(document.title).toBe(PAGE);
+  });
+
+  it("#6480 a reread that hands over the move turns the title without a remount, and a sent move turns it back", async () => {
+    let mine = false;
+    let waiting = 0;
+    const after = theirs({ seq: 9 });
+    const server = stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/social") {
+        return { status: 200, body: { incoming: [], outgoing: [], unread: {}, dailyWaiting: waiting } };
+      }
+      if (call.method === "GET" && call.path === "/api/daily/games/g-1") {
+        return { status: 200, body: mine ? dailyGame({ seq: 8 }) : theirs() };
+      }
+      if (call.method === "POST") return { status: 200, body: after };
+      return undefined;
+    });
+    render(<BoardWithPoll />);
+    await screen.findByTestId("concede", undefined, SLOW);
+    expect(document.title).toBe(PAGE);
+    await waitFor(() => {
+      expect(server.to("GET", "/api/social").length).toBeGreaterThan(0);
+    }, SLOW);
+
+    mine = true;
+    waiting = 1;
+    act(() => {
+      reloadSocial();
+    });
+    await waitFor(() => {
+      expect(document.title).toBe(MINE);
+    }, SLOW);
+
+    fireEvent.click(await screen.findByTestId("end-turn", undefined, SLOW));
+    await waitFor(() => {
+      expect(document.title).toBe(PAGE);
+    }, SLOW);
+  });
+
+  it("#6480 the title is worded in Chinese, and follows a switch of language in the app shell", async () => {
+    onTestFinished(() => {
+      resetLocaleForTests();
+    });
+    await setLocale("zh-CN");
+    stubServer((call) => {
+      if (call.path === "/api/auth/me") return { status: 200, body: meBody() };
+      if (call.method === "GET" && call.path === "/api/daily/games/g-1") return { status: 200, body: dailyGame() };
+      return undefined;
+    });
+    render(<App />);
+    await waitFor(() => {
+      expect(document.title).toBe("轮到你了 · JackiOh");
+    }, SLOW);
+
+    // The shell rewrites the title on a switch in the same commit; the board's words must survive it.
+    await act(async () => {
+      await setLocale("en");
+    });
+    expect(document.title).toBe(MINE);
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    expect(document.title).toBe("轮到你了 · JackiOh");
+  });
+
+  it("#6480 leaving the board gives the next screen its own title", async () => {
+    stubServer((call) => {
+      if (call.path === "/api/auth/me") return { status: 200, body: meBody() };
+      if (call.method === "GET" && call.path === "/api/daily/games/g-1") return { status: 200, body: dailyGame() };
+      return undefined;
+    });
+    render(<App />);
+    await waitFor(() => {
+      expect(document.title).toBe(MINE);
+    }, SLOW);
+
+    act(() => {
+      navigate(paths.play);
+    });
+    await waitFor(() => {
+      expect(document.title).not.toBe(MINE);
+    }, SLOW);
+    expect(document.title).toBe("Play · JackiOh");
   });
 });

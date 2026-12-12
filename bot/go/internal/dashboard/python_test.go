@@ -52,9 +52,9 @@ func TestConstantsMatchPython(t *testing.T) {
 	ours := map[string]any{
 		"TITLE": Title, "MARKER": Marker, "LABELS": Labels, "EVERY_MINUTES": EveryMinutes,
 		"MAX_BODY": MaxBody, "QUEUE_ROWS": QueueRows, "RUN_ROWS": RunRows, "BAR_CELLS": BarCells,
-		"BOX_CELLS": BoxCells, "RESULT": Result, "TIMELINE_STYLE": TimelineStyle,
+		"BOX_CELLS": BoxCells, "RESULT": Result,
 		"BOX_STYLES": BoxStyles, "STYLE": Style, "LEGEND": Legend, "LANE_ORDER": LaneOrder,
-		"LANES_MARK": LanesMark, "CLAUDE_SECRET": ClaudeSecret, "USAGE_CHART": UsageChart,
+		"LANES_MARK": LanesMark, "CLAUDE_SECRET": ClaudeSecret,
 		"STEP": Step, "MODE_KIND": ModeKind, "RUNNERS_MINUTES": RunnersMinutes,
 		"RUNNERS_START": RunnersStart, "RUNNERS_END": RunnersEnd, "EXPLAINED": Explained,
 		"HOSTED_RUNNERS": HostedRunners, "RUNNER_RUNS": RunnerRuns, "RUNNER_ROWS": RunnerRows,
@@ -62,7 +62,6 @@ func TestConstantsMatchPython(t *testing.T) {
 		"GATHER_WORKFLOW": GatherWorkflow, "BOX_ROW": BoxRow,
 		"BOX_STEPS": BoxSteps, "RUNNER_LEGEND": RunnerLegend, "STEP_WORDS": StepWords,
 		"RUNNER_WRAP": RunnerWrap, "GHOST_STYLE": GhostStyle,
-		"PROGRESS_START": ProgressStart, "PROGRESS_END": ProgressEnd, "PROGRESS_CHART": ProgressChart,
 		"BOX_SLOTS": slots, "SECTION_START": SectionStart, "SECTION_END": SectionEnd,
 		"SHOWN_STEPS": ShownSteps,
 	}

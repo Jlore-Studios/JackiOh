@@ -78,6 +78,12 @@
 //!   I26 a settled board holds no live card in an open Black Hole's lane, either row, either seat, a GIGA
 //!      met once: only a pile holding a Dormant card stands there (R3554000, R4524000,
 //!      `hole_standing_findings`), the settled-state complement of I25.
+//!   I27 no listed play names a zone in the slashed void lane (R3554002, `void_play_findings`).
+//!   I28 a settled board holds no card at all in the slashed void lane, a Dormant one included (the slash
+//!      exiles it too), either row, either seat, a GIGA met once (R3554002, `void_standing_findings`), the
+//!      settled-state complement of I27.
+//!   I29 a card lying on a unit zone, no Unit, is no attacker or target, takes no combat damage and switches
+//!      no position (R4665000, §3.2: `lying_step_findings`, `lying_listing_findings`).
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -847,6 +853,7 @@ fn state_check_findings(events: &[GameEvent], state: &GameState) -> Vec<String> 
         return found;
     }
     found.extend(hole_standing_findings(state));
+    found.extend(void_standing_findings(state));
     let auras = AuraTable::new(state);
     let barred = crate::restrictions::defense_barred(state);
     for player in PLAYER_IDS {
@@ -3012,6 +3019,186 @@ pub fn hole_standing_findings(state: &GameState) -> Vec<String> {
     found
 }
 
+/// I29: the cards lying on a unit zone as a step begins, by id with the zone each lies in (R4665000).
+#[derive(Clone, Debug)]
+struct LyingStep {
+    lying: IndexMap<String, String>,
+}
+
+/// I29 (R4665000): the cards lying on a unit zone in `state`, judged off their own record: the top of a unit-row
+/// pile, no `position`, a printed type that is no Unit. Keyed by id; the value names the zone.
+fn lying_cards(state: &GameState) -> IndexMap<String, String> {
+    let mut lying = IndexMap::new();
+    for player in PLAYER_IDS {
+        for (index, pile) in state.players[player].units.iter().enumerate() {
+            let Some(top) = pile.as_ref().and_then(|pile| pile.first()) else {
+                continue;
+            };
+            if top.position.is_some() {
+                continue;
+            }
+            let Some(def) = crate::catalog::find_def(Some(state), &top.def_id) else {
+                continue;
+            };
+            let face = if top.radiant { &def.radiant } else { &def.base };
+            if face.type_.unwrap_or(def.type_) == CardType::Unit {
+                continue;
+            }
+            lying.insert(top.id.clone(), format!("{player}'s unit zone {}", index + 1));
+        }
+    }
+    lying
+}
+
+fn lying_step(state: &GameState) -> LyingStep {
+    LyingStep {
+        lying: lying_cards(state),
+    }
+}
+
+/// I29 (R4665000): a card lying on a unit zone as the step began is no attacker or target of an `attackDeclared`,
+/// is not hit by a combat `damage` (Cleave's splash, R2783001) and is not named by a `positionSwitched`. One finding
+/// per card and kind; a card the step animates (R383) passes. Effect damage is left alone.
+fn lying_step_findings(step: &LyingStep, events: &[GameEvent], state: &GameState) -> Vec<String> {
+    let animated: IndexSet<&str> = events
+        .iter()
+        .filter_map(|event| match event {
+            GameEvent::Animated { instance_id, .. } => Some(instance_id.as_str()),
+            _ => None,
+        })
+        .collect();
+    let mut found: IndexSet<String> = IndexSet::new();
+    let mut breach = |id: &str, what: &str| {
+        if animated.contains(id) {
+            return;
+        }
+        if let Some(zone) = step.lying.get(id) {
+            found.insert(format!(
+                "I29 lying card acts as a Unit: {id} lying in {zone} {what} on turn {} though it is no Unit \
+                 (R4665000, §3.2)",
+                state.turn
+            ));
+        }
+    };
+    for event in events {
+        match event {
+            GameEvent::AttackDeclared {
+                attacker_id,
+                target_id,
+                ..
+            } => {
+                for id in [attacker_id, target_id] {
+                    breach(id, "is named in an attack");
+                }
+            }
+            GameEvent::Damage {
+                target_id,
+                combat: true,
+                ..
+            } => breach(target_id, "takes combat damage"),
+            GameEvent::PositionSwitched { instance_id, .. } => breach(instance_id, "switches position"),
+            _ => {}
+        }
+    }
+    found.into_iter().collect()
+}
+
+/// I29 (R4665000): no `attack` in `legal` names a card lying on a unit zone (`lying_cards`) as its attacker
+/// or its target; one finding per card and role. Reads the board and the listing only.
+pub fn lying_listing_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBody]) -> Vec<String> {
+    let lying = lying_cards(state);
+    if lying.is_empty() {
+        return Vec::new();
+    }
+    let mut found: IndexSet<String> = IndexSet::new();
+    for body in legal {
+        let ActionBody::Attack {
+            attacker_id,
+            target_id,
+        } = body
+        else {
+            continue;
+        };
+        for (id, role) in [(attacker_id, "attacker"), (target_id, "target")] {
+            if let Some(zone) = lying.get(id) {
+                found.insert(format!(
+                    "I29 listed attack on a lying card: {viewer} is offered {id} lying in {zone} as the {role} \
+                     of an attack on turn {}, though it is no Unit (R4665000, §3.2)",
+                    state.turn
+                ));
+            }
+        }
+    }
+    found.into_iter().collect()
+}
+
+/// I27 (R3554002): no `play` in `legal` names a zone in the slashed void lane, either side; one finding per
+/// card and zone. Reads `state.slashed_lane` and the listing only.
+pub fn void_play_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBody]) -> Vec<String> {
+    let Some(void) = state.slashed_lane else {
+        return Vec::new();
+    };
+    let mut found: IndexSet<String> = IndexSet::new();
+    for body in legal {
+        let ActionBody::Play {
+            instance_id,
+            zone: Some(zone),
+            ..
+        } = body
+        else {
+            continue;
+        };
+        if zone.lane != void {
+            continue;
+        }
+        let def_id = find_instance(state, instance_id).map_or("?", |card| card.def_id.as_str());
+        found.insert(format!(
+            "I27 play into the void: {viewer} is offered {instance_id} ({def_id}) in {} lane {}{} on turn {}, \
+             though the slash voided that lane (R3554002)",
+            zone.row,
+            zone.lane,
+            zone.player.map_or_else(String::new, |side| format!(" of {side}'s side")),
+            state.turn
+        ));
+    }
+    found.into_iter().collect()
+}
+
+/// I28 (R3554002): with a lane slashed, whatever a settled board holds there, either seat and row, is one
+/// finding naming the card and the zone, a GIGA once. Unlike I26 nothing is lawful, a Dormant pile included:
+/// the slash exiles Dormant cards too. Reads `state.slashed_lane` and the board only.
+pub fn void_standing_findings(state: &GameState) -> Vec<String> {
+    let Some(void) = state.slashed_lane else {
+        return Vec::new();
+    };
+    let mut found: Vec<String> = Vec::new();
+    let mut met: Vec<String> = Vec::new();
+    for player in PLAYER_IDS {
+        for row in [Row::Units, Row::Backrow] {
+            let at = crate::zones::ZoneSlot {
+                player,
+                row,
+                lane: void,
+            };
+            let Some(top) = crate::giga::occupant_at(state, at) else {
+                continue;
+            };
+            if met.contains(&top.id) {
+                continue;
+            }
+            met.push(top.id.clone());
+            found.push(format!(
+                "I28 card in the void: {} stands in {player}'s {row} lane {} on turn {}, though the slash \
+                 voided that lane and exiled even a Dormant card (R3554002)",
+                name_of(top),
+                void,
+                state.turn
+            ));
+        }
+    }
+    found
+}
+
 /// I13 for one seat and state (§10.8, R979000, R1571000, R2975000): while it may act (R979000), each hand
 /// card and admitted graveyard card carries `playReason` exactly when `legal` lists no `play` of it, other
 /// graveyard cards never; not a tutorial seat (R2533000).
@@ -4094,7 +4281,7 @@ fn plain_combat(
 /// The monitor (`create_invariant_monitor`): the header's shadow and its checks. `before` is I1, I3 and the
 /// snapshots (I12's chosen action, I18's forecast and hook record, I2's, I19's, I21's and I22's records);
 /// `after` feeds an action's events to the shadow and runs I2, I4, I5, I7, I9, I10, I11, I12, I16, I17, I18,
-/// I19, I20, I21 and I22's draws; `hidden` is I6, I13, I15, I22 and I25's listed targets and open prompt;
+/// I19, I20, I21 and I22's draws; `hidden` is I6, I13, I15, I22, I25, I27 and I29's listed targets and open prompt;
 /// `unlisted` is I8; `listed` is I14 (I19 and I21 on each branch).
 #[derive(Clone, Debug)]
 pub struct InvariantMonitor {
@@ -4148,6 +4335,8 @@ pub struct InvariantMonitor {
     immune_step: Option<ImmuneStep>,
     /// I23: the Immutable cards the step began with, noted and taken as `slumber_step` is.
     immutable_step: Option<ImmutableStep>,
+    /// I29: the cards lying on a unit zone as the step began, noted and taken as `slumber_step` is.
+    lying_step: Option<LyingStep>,
 }
 
 /// R781004: whether `later` events summon `id` again (Reborn), whose fresh draw the end state holds.
@@ -4192,6 +4381,7 @@ impl InvariantMonitor {
             slumber_step: None,
             immune_step: None,
             immutable_step: None,
+            lying_step: None,
         }
     }
 
@@ -4208,6 +4398,11 @@ impl InvariantMonitor {
     /// I23: the Immutable cards `state` holds as a step begins on it, for `after` to judge.
     fn note_immutable(&mut self, state: &GameState) {
         self.immutable_step = Some(immutable_step(state));
+    }
+
+    /// I29: the cards lying on a unit zone `state` holds as a step begins on it, for `after` to judge.
+    fn note_lying(&mut self, state: &GameState) {
+        self.lying_step = Some(lying_step(state));
     }
 
     /// I18: how many attacks this monitor held to their forecast (#4111).
@@ -4715,7 +4910,7 @@ impl InvariantMonitor {
         self.hold_hero_floor(seat, state);
     }
 
-    /// I1 and I3 on the state the next action is chosen in, noting I12, I18, I19, I21 and I23's start; opens
+    /// I1 and I3 on the state the next action is chosen in, noting I12, I18, I19, I21, I23 and I29's start; opens
     /// I22's draw and I18's hook records (`testkit::seams`). Empty when clean.
     pub fn before(&mut self, state: &GameState, player: PlayerId, action: &ActionBody) -> Vec<String> {
         // I22's draws and the run record from here to `after` are the step's (R5432000, R5500000, R5646000).
@@ -4726,6 +4921,7 @@ impl InvariantMonitor {
         self.note_slumber(state);
         self.note_immune(state);
         self.note_immutable(state);
+        self.note_lying(state);
         if self.judge_forecast
             && let ActionBody::Attack {
                 attacker_id,
@@ -4854,6 +5050,7 @@ impl InvariantMonitor {
         let slumber = self.slumber_step.take();
         let immune = self.immune_step.take();
         let immutable = self.immutable_step.take();
+        let lying = self.lying_step.take();
         let draws = crate::testkit::seams::take_target_draws();
         let hook_runs = crate::testkit::seams::take_hook_runs();
         let mut found: Vec<String> = Vec::new();
@@ -5348,6 +5545,11 @@ impl InvariantMonitor {
         if let Some(step) = &immutable {
             found.extend(immutable_text_findings(step, events, state));
         }
+        // I29: no card lying on a unit zone as the step began attacked, was attacked, was hit in combat or
+        // switched (R4665000).
+        if let Some(step) = &lying {
+            found.extend(lying_step_findings(step, events, state));
+        }
         // I22: every random target draw aimed where its source may (R452, R1200).
         found.extend(draws.iter().flat_map(target_draw_findings));
         // I18: a plain attack did what its seat's forecast said (R3100000, R4111000).
@@ -5383,7 +5585,7 @@ impl InvariantMonitor {
         found
     }
 
-    /// I6, I13, I15, I22 and I25 for both seats on a fuzz state, panics reported. Empty when clean.
+    /// I6, I13, I15, I22, I25, I27 and I29 for both seats on a fuzz state, panics reported. Empty when clean.
     pub fn hidden(&self, state: &GameState) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();
         for viewer in PLAYER_IDS {
@@ -5395,6 +5597,8 @@ impl InvariantMonitor {
                 violations.extend(play_reason_violations(state, viewer, &view, &legal));
                 violations.extend(activation_reason_violations(state, viewer, &view, &legal));
                 violations.extend(hole_play_findings(state, viewer, &legal));
+                violations.extend(void_play_findings(state, viewer, &legal));
+                violations.extend(lying_listing_findings(state, viewer, &legal));
                 // I22: and every target the listing declares (R450, #4540).
                 violations.extend(listed_target_findings(state, viewer, &legal));
                 violations
@@ -5527,7 +5731,7 @@ impl DuosInvariantMonitor {
         &mut self.monitors[duel]
     }
 
-    /// I1 and I3 on the next Duos action's state, with I12's snapshot and both duels' I19, I21 and I23 cards.
+    /// I1 and I3 on the next Duos action's state, with I12's snapshot and both duels' I19, I21, I23 and I29 cards.
     pub fn before(&mut self, state: &DuosState, seat: DuosSeat, action: &DuosActionBody) -> Vec<String> {
         let duel = seat.duel();
         let violations = match action {
@@ -5545,6 +5749,7 @@ impl DuosInvariantMonitor {
                 monitor.note_slumber(other_state);
                 monitor.note_immune(other_state);
                 monitor.note_immutable(other_state);
+                monitor.note_lying(other_state);
             }
         }
         violations
@@ -5553,7 +5758,7 @@ impl DuosInvariantMonitor {
             .collect()
     }
 
-    /// Feeds an action's events to both duels' monitors (I2, I4, I5, I7, I9–I12, I16, I17, I19–I21, I23), I22
+    /// Feeds an action's events to both duels' monitors (I2, I4, I5, I7, I9–I12, I16, I17, I19–I21, I23, I29), I22
     /// per draw by duel, and pool bounds (§13.4).
     pub fn after(&mut self, events: &[DuosEvent], state: &DuosState) -> Vec<String> {
         // I22: the draws, taken before the duels' `after`s would file all under the first; seeds name duels.
