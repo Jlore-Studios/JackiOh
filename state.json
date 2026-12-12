@@ -25360,9 +25360,11 @@
         "by": "`muse` (medium)",
         "sha": "d9f535b0adce20a4d00bd392f0ac3e9d588925d1"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T02:11:04Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T02:43:01Z",
         "family": "muse",
@@ -25372,6 +25374,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: malformed client-error reports no longer spend the reporting budget\"} -->\n- Changed `post_client_error` in [client_errors.rs](crates/server/src/api/client_errors.rs) so the body-size check still runs first, then all five shape checks (`trigger` against `CLIENT_ERROR_TRIGGERS`, `message`, `stack`, `route`, `catalogVersion` via `str`/`optional_str`), and only well-formed rep\u2026\n- How tested: `cargo test -p jackioh-server --test server api::client_errors` \u2014 12 passed, 0 failed (8 existing plus 4 new: junk burst leaves the address budget unspent and the allowance still 429s with a positive `retryAfterMs`; same for the account budget across addresses; an oversized body is 400 \u2026\n- Decisions: followed the plan exactly, including its optional junk-at-exhausted-address test and validating all five fields (not just the three the issue names) before any allowance, since a non-string `route`/`catalogVersion` is also a 400 and would otherwise still spend budget. Rejected alternativ\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6642 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6642/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6642,
       "kind": "review",
       "live": "reviewing",
