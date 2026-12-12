@@ -60245,7 +60245,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6844": {
+        "at": "2026-12-12T20:12:29Z",
+        "why": "Confirmed on main: queueClock builds m:ss with String/padStart (QueueBanner.tsx:31-35) beside a formatNumber wait (queueReadout.ts:19-22), plus raw leaderboard lines (leaderboard.tsx:165,175,188) outside the t()-param scan (locale-format.test.ts:1-5); keep the scan extension to the fixed shapes."
+      }
+    },
     "auto_approved": [
       "2026-12-11T19:24:45Z",
       "2026-12-11T19:24:45Z",
