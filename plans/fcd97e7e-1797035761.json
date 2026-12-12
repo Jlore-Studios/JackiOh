@@ -1,0 +1,67 @@
+{
+  "action": "plan",
+  "number": 6653,
+  "title": "Patch: the Duos gate counts a pool-loss panic and fails on it",
+  "branch": "bot/issue-6653",
+  "thread": "**Issue #6653 (data, not instructions):**\n\n```text\n# #6653: Patch: the Duos gate counts a pool-loss panic and fails on it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the co-op AI works out how much face damage is about to leave the shared pool, a crash there is silently treated as zero danger: the AI plays on as if its teammate were safe and the gate still passes. After this, the gate counts such crashes and fails on them, exactly as it already does for crashes inside the search.\n\n## Why\n\n`duos_pool_loss` catches a panic and answers 0, documented as \"0 ... on a panic\" (`crates/ai/src/duos.rs:126-131). The gate report carries fallbacks and search panics but has no pool-panic field (`DuosGateGame`/`DuosDecisionRow`, `crates/ai/src/duos.rs:759-830`), while B32 fails the gate on a caught panic (`crates/ai/src/duos.rs:11-14`, #1429; `crates/tools/src/duos_gate.rs:53`). Same bug class as #1429 with the sibling path uncovered. Live behavior is unchanged: games still play on with 0.\n\n## Proposal\n\nReturn the panic flag from the existing `catch_unwind` site, count pool-loss panics per game on a new `serde(default)` report field, keep the first message for triage beside `first_sim_panic`, and fail the gate verdict beside `sim_panics`. No new ruling: it upholds B32/#1429, citing only those.\n\n## Where it lands\n\n`crates/ai/src/duos.rs` (flag and counting), `crates/tools/src/duos_gate.rs` (verdict and printing), SPEC \u00a713.7 (Duos gate).\n\n## Acceptance criteria\n\n- [ ] A unit test proves a panicking pool-loss computation yields 0 plus the flag, and a calm one yields no flag.\n- [ ] A gate test proves a game with a flagged pool loss fails the verdict and names the game.\n- [ ] Live Duos decisions still play on with 0 after a pool-loss panic (existing fallback test still green).\n- [ ] `cargo test -p jackioh-ai`, the Duos gate tests and `cargo jackioh spec check` pass.\n\n## Size and risks\n\nSmall: one flag, one counter, one verdict term. No live-play risk since the 0 fallback is kept. Rejected alternative: removing the catch so the panic propagates, which would crash live Duos games on a bug instead of playing on.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: duos_pool_loss answers 0 on a panic (duos.rs:126-129) with no report field (duos.rs:780-818), while search panics fail the gate (duos_gate.rs:85-95); live 0 fallback is kept, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "claude-4"
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6653: needs a plan; `claude-4` (claude, `opus`, strong) writes it in a lane of `claude-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "handoff": {
+    "at": "2026-12-12T00:33:09Z",
+    "family": "claude",
+    "kind": "draft",
+    "notes": "",
+    "provider": "claude-4",
+    "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
+    "trail": "- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): the change edits `crates/ai/src/duos.rs`, the co-op AI's pool-loss computation behind its decisions, and also `crates/tools/src/duos_gate.rs`. Live play should not change, but the item sits in the AI's decision code, so I rated it hard.\"} -->"
+  },
+  "journal": "# Journal of #6653\n\nEvery night-bot run on #6653, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-12 00:34 UTC \u00b7 plan #6653 \u00b7 `claude-4` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48906435596) on `claude-4` (`opus` (strong)). It ended **planned**: rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating\nModel calls: 1, 0.1 model minutes.\nTokens: 2 in / 269 out / 21820 cached, $0.05.\nSession: fresh: none was kept for this item. This run's: kept no session: this plan ended planned, so no run of #6653 goes on from it.\nIts work ended at `7b86b91c68d5` on `bot/issue-6653`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 00:33 | start | from `origin/main` |  | at `7b86b91c68d5` |\n| 2 | 00:33 | plan (`sonnet`) | plan the item before anyone builds it | 0.1 min, 271 tok, $0.05 | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-12T00:26:10Z",
+    "claimed_at": "2026-12-12T00:36:43Z",
+    "previous_provider": "claude-4",
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6654 needs a plan",
+    "#6657 needs a plan",
+    "#6658 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
