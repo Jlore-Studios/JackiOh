@@ -26971,6 +26971,9 @@
         "sha": "8c32f67108976faedbaf9a864ac627f4a919dfe7",
         "tiers": {}
       }
+    },
+    "6706": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -52548,13 +52551,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T16:49:47Z",
-        "number": 6236,
-        "title": "Patch: the empty held-packs shelf offers no Card packs button, since the packs for sale already sit above it",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T18:07:12Z",
         "number": 6239,
         "reason": "Its premise is wrong: bot-calibrate deals ungated decks (calibrate.rs:71 via engine.rs:256, gated_sets: Some(vec![])) and Stinkyscape++ was Shipped at 4d4783db29, so generation 14's run already played the set; what is left is two one-card AI fixes, with no case that either moves an offset",
@@ -53958,6 +53954,13 @@
         "at": "2026-12-12T05:11:51Z",
         "number": 6702,
         "title": "Patch: every fixture deck is quoted by a spec or marked as a base",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T06:05:01Z",
+        "number": 6706,
+        "title": "Patch: an X-cost card's cost badge reads X on the Experimental tab's Running and Versions views, as it does on the Cards tab",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
