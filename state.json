@@ -26862,13 +26862,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-3",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-3",
+            "run": "48939332946",
+            "tier": "medium"
+          }
+        ],
         "sha": "8c32f67108976faedbaf9a864ac627f4a919dfe7",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "6706": {
