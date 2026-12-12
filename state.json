@@ -27355,11 +27355,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-12T07:22:31Z",
+        "at": "2026-12-12T07:47:28Z",
         "difficulty": "hard",
         "provider": "claude-7",
-        "tier": "medium",
-        "why": "Rule 5 (Big): about 89 card-script headers plus 5 renamed-test files plus acceptance.rs is roughly 95 files changed, well past the 40-file line."
+        "tier": "strong",
+        "why": "Rule 5 (Big): about 89 card-script headers, 5 files of renamed tests and acceptance.rs come to roughly 95 files, well past the 40-file line."
       },
       "failures": 0,
       "forced": false,
