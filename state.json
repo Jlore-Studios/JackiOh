@@ -23336,7 +23336,7 @@
       "taken_asks": []
     },
     "6648": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-12T00:02:02Z",
@@ -23372,25 +23372,24 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6648/crates/tools/tests/pool_probe.rs\"}\n- Bash: {\"command\": \"sed -n 455,500p .github/workflows/super.yml; grep -n \\\"super.yml\\\" crates/tools/src/fuzz.rs | head; grep -n \\\"pool_probe\\\\|tools\\\" scripts/ci-scope.sh | head -30\"}\n- Bash: {\"command\": \"grep -n \\\"super.yml\\\\|workflows\\\" scripts/ci-scope.sh | head -30; sed -n 9135,9165p crates/tools/src/fuzz.rs; ls scripts | grep -i scope; grep -rn \\\"ci-scope\\\" crates/tools/tests/*.rs | \u2026\n- Bash: {\"command\": \"grep -n \\\"yaml\\\\|toml\\\" crates/tools/Cargo.toml; grep -n \\\"pool-probe\\\\|pool_probe\\\" .github/workflows/ci.yml | head\"}\n- Bash: {\"command\": \"cat > .bot-plan.md <<'EOF'\\n## Decisions\\n\\n- **Parse super.yml as YAML, not by line.** `yaml_serde` is already a `jackioh-tools` dependency (`Cargo.toml:35`), so read `.github/workflows\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"none of the five hard lines holds: one new test in crates/tools/tests/pool_probe.rs that reads super.yml, with no engine, AI, cross-crate, migration or 40-file change.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-11T23:59:42Z",
-      "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-8",
+      "owner_since": "2026-12-12T01:27:14Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-12T00:02:05Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-3",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-3",
+      "provider": "claude-8",
       "queued_at": "2026-12-11T23:56:28Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48902342675",
+      "run_id": "pending:2d42a34a-1797038789",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T23:59:42Z",
+      "started_at": "2026-12-12T01:27:14Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -24649,9 +24648,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T01:26:15Z",
+    "at": "2026-12-12T01:27:14Z",
     "url": "",
-    "what": "build #6663 on muse-4"
+    "what": "build #6648 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-12T01:04:46Z",
