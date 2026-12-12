@@ -1695,3 +1695,15 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-11T23:43:06Z,48898364539,muse-3,muse-spark-1.3-contributor,review,6639,medium,approved,,9.8,0,0,0,,3,3,17,17,1.3,,none,,1,,,
 2026-12-11T23:44:29Z,48895744251,claude-6,sonnet+opus,build,6602,medium,built,,11.9,10,2041,286072,0.3597,0,0,,,226.9,claude-6,resumed,,1,,,
 2026-12-11T23:48:37Z,48900680638,claude-8,opus,plan,6644,medium,planned,,0.5,10,3879,134781,0.1488,48,49,,,4.1,,fresh,other,1,,,
+2026-12-11T23:53:06Z,48899840569,muse-2,muse-spark-1.3-contributor,suggest,,,suggested,,9.5,0,0,0,,0,0,17,17,,,none,,2,4,4,4
+2026-12-12T00:01:24Z,48902342675,claude-3,opus,plan,6648,medium,planned,,0.4,10,2456,150824,0.1354,19,19,,,3.2,,fresh,other,1,,,
+2026-12-12T00:01:12Z,48902119323,muse-2,muse-spark-1.3-contributor,plan,6646,medium,planned,,2.2,0,0,0,,0,0,17,17,1.6,,none,,1,,,
+2026-12-11T23:59:41Z,48901399756,claude-6,sonnet+opus,review,6645,medium,approved,,6,18,4974,355021,0.4685,0,1,,,1.3,,none,,1,,,
+2026-12-11T23:57:27Z,48891644234,claude-1,sonnet+opus,build,6630,medium,built,,52.1,4,163,76207,0.5535,35,4,,,11.2,claude-1,fresh,,1,,,
+2026-12-12T00:02:06Z,48902473528,claude-4,opus,plan,6649,medium,planned,,0.3,10,2050,135816,0.1146,21,22,,,4,,fresh,other,1,,,
+2026-12-12T00:05:25Z,48902235965,muse-3,muse-spark-1.3-contributor,plan,6647,medium,planned,,1.9,0,0,0,,,,,,2.5,,none,other,1,,,
+2026-12-12T00:15:07Z,48903438022,claude-6,opus,suggest,,,suggested,,5.9,106,30651,4394025,2.6738,1,6,,,,,none,,2,1,1,1
+2026-12-12T00:19:26Z,48904704823,claude-3,opus,plan,6651,medium,planned,,0.1,2,213,22972,0.0562,20,20,,,2.1,,fresh,,1,,,
+2026-12-12T00:22:00Z,48904080501,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,7.1,0,0,0,,0,0,17,17,,,none,,2,3,3,4
+2026-12-12T00:25:14Z,48903953674,claude-4,sonnet+opus,build,6649,medium,built,,0.3,8,2063,119408,0.1169,22,22,,,15.5,claude-4,fresh,,1,,,
+2026-12-12T00:23:58Z,48900306035,muse-4,muse-spark-1.3-contributor,build,6627,medium,built,,14.7,0,0,0,,0,0,17,17,89.1,claude-1,none,other,1,,,
