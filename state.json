@@ -34353,7 +34353,6 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6856,
           6849
         ],
         "building": [
@@ -34361,7 +34360,6 @@
         ],
         "ends": "2026-12-12T23:15:21Z",
         "paths": [
-          "spec/09-architecture/9.9-practice-ai.md",
           "crates/tools/src/sweep.rs"
         ],
         "since": "2026-12-12T21:15:21Z"
