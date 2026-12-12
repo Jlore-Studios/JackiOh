@@ -111,7 +111,7 @@ Slots are Common, Rare, Epic, Legendary, Mythic and Anything. A slot takes its r
 
 The level, from 1, is a row of `RUN_SLOT_LADDER`: each slot's count, summing to `RUN_STARTER_SIZE`. A level past the ladder is refused. A deck is refused when more of its cards need some rank or better than the level has slots of that rank or better. The start screen's meter shows the slot each card fills, as `run_slot_fill` places them, so a row reads over its count exactly when the deck is refused for its slots ([[R5737000]]).
 
-Embers buy the next level at `RUN_LEVEL_EMBERS`, up to the ladder's top.
+Embers buy the next level at `RUN_LEVEL_EMBERS`, up to the ladder's top. The start screen's alert for a refused raise goes as soon as the Embers or the level it was given at change ([[R6707000]]).
 
 Artifacts: at most `RUN_STARTER_ARTIFACTS_MAX`, distinct, worth at most `RUN_STARTER_ARTIFACT_POINTS` by `RUN_TIER_POINTS`. Each is Combat or Economic, not Unobtainable, and a starter or extracted ([[§15.4]]).
 
