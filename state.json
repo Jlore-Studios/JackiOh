@@ -24683,6 +24683,13 @@
         "sha": "f84339f4bd97aac7052018f755e9c9e2b1e18f36",
         "tiers": {}
       }
+    },
+    "6670": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-12T01:26:15Z",
+      "issue": 6663,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
