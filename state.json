@@ -28647,15 +28647,6 @@
       "failures": 0,
       "feedback_since": "2026-12-12T09:01:26Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-12T10:10:19Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nPass 2: only red check was an unrelated timeout in net/server-image.test.ts (passes alone, ~1s). No code change.\n## Log\nre-ran that test and StartScreen tests: green.\n",
-        "provider": "claude-1",
-        "reason": "used its 3 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
-        "trail": "- Bash: {\"command\": \"git log -1 --format=%h; git status --short; pnpm exec vitest run --project web src/net/server-image.test.ts 2>&1 | tail -15\", \"timeout\": 300000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dungeon start screen drops its not-enough-Embers alert once the Embers change, so abandoning a run that pays enough no longer leaves it up\"} --> ## Pull request description Closes #6707 The dungeon start screen's \"You need 10 Embers\u2026\" alert now goes\u2026"
-      },
       "interruptions": 0,
       "issue": 6707,
       "kind": "review",
