@@ -29165,6 +29165,13 @@
     "6745": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T10:12:03Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: one server-crate guard plus constant, tests and ruling, not engine/AI/cross-crate/migration/big"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
