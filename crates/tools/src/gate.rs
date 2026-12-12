@@ -940,14 +940,12 @@ fn decision_states(played: &[i32]) -> Result<Vec<(i32, PlayerId, GameState)>> {
     Ok(states)
 }
 
-/// The stream a perf-game decision draws from: what the timing seeds its `Rng` with (at cursor 0) and what
-/// `[gate perf-slowest-position]` prints as `rngSeed`, so the two cannot drift.
+/// The timing's `Rng` stream and the printed `rngSeed`, one source.
 fn perf_stream(game: i32, turn: i32) -> String {
     format!("perf:{game}:{turn}")
 }
 
-/// The decision with the most search nodes among the timed ones. Node counts are seeded and the same on
-/// every machine, where milliseconds are not, so the choice does not flap; the first one met wins a tie.
+/// The decision with the most search nodes; the first met wins a tie.
 struct Heaviest {
     nodes: i64,
     game: i32,
@@ -959,8 +957,7 @@ fn is_heavier(nodes: i64, best: Option<&Heaviest>) -> bool {
     best.is_none_or(|best| nodes > best.nodes)
 }
 
-/// The position of `heaviest` in the shape of the pinned fixtures (`pinned_position` and
-/// `crates/ai/tests/ai/pinned.rs` read it back), on one line, with `game` and `turn` as context.
+/// `heaviest` as one line in the pinned fixtures' shape.
 fn position_line(heaviest: &Heaviest) -> Result<String> {
     let turn = heaviest.state.turn;
     let line = json!({
@@ -1267,7 +1264,6 @@ fn perf_gate(full: bool, shard: Option<GateShard>, judge_time: bool) -> Vec<Stri
                 problems.push(format!("perf: slowest decision: {line}"));
             }
         }
-        // The most node-heavy decision's position, in the pinned fixtures' shape, for the next one to pin.
         if let Some(heaviest) = &heaviest {
             match position_line(heaviest) {
                 Ok(line) => println!("[gate perf-slowest-position] {line}"),
@@ -1635,7 +1631,6 @@ mod tests {
         }
     }
 
-    /// The printed position loads through `pinned_position`, the code `pinned.rs`'s `pinned()` mirrors.
     #[test]
     fn b42_slowest_position_line_loads_like_a_pinned_fixture() {
         jackioh_cards::register_all();
