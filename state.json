@@ -34785,6 +34785,13 @@
       "started_at": "2026-12-12T21:31:51Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "6861": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-12T21:09:13Z",
+      "issue": 6853,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
