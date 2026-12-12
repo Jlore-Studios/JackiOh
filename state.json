@@ -27104,23 +27104,22 @@
     "what": "build #6691 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-12T06:01:40Z",
+    "at": "2026-12-12T06:17:43Z",
     "notes": [
       "#6417 is held for `claude-8` until 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%))",
       "#6554 is held for `claude-8` until 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%))",
       "#5318 is held for `claude-8` until 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%))",
-      "delivered review #6676 on muse-2 (run 48938059633): approved",
-      "delivered suggest on claude-1 (run 48937813947): suggested",
-      "delivered plan #6703 on claude-4 (run 48937735728): planned",
-      "started build #6703 on claude-4 (run 48939860180)",
-      "started plan #6706 on muse-2 (run 48939935645)",
-      "started review #6578 on claude-7 (run 48940013770)",
-      "started plan #6707 on claude-1 (run 48940086395)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%); it resets at 2026-12-12T06:20:00Z; it can start a build or a plan again in 9m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5318 held for `claude-8` until 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%)); #6417 held for `claude-8` until 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%)); #6554 held for `claude-8` until 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%)); not built yet, as work ahead of them edits the same files: #6691 behind #6359 and #6417 (`apps/admin/worker/index.test.ts`, `apps/admin/README.md`), until 00:30 at most; #6693 behind #6359 and #6417 (`crates/server/src/config.rs`), until 00:36 at most; #6701 behind #6686 (`crates/tools/README.md`), until 01:39 at most",
-      "#6708: typed it Feature",
-      "#6707: typed it Feature",
-      "#6706: typed it Task",
-      "#6688: closed, so `bot:merging` is off"
+      "delivered build #6707 on claude-1 (run 48941316921): interrupted",
+      "delivered plan #6708 on muse-3 (run 48940581594): planned",
+      "delivered review #6709 on muse-4 (run 48940494427): approved",
+      "delivered revise #6686 on muse-1 (run 48935007458): built",
+      "started review #6686 on muse-1 (run 48941862192)",
+      "started build #6708 on muse-3 (run 48941972075)",
+      "started build #6691 on muse-4 (run 48942055868)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-12T09:00:00Z; it takes reviews only; it can start a build or a plan again in 2h 27m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6693 behind #6359 and #6417 (`crates/server/src/config.rs`), until 00:36 at most; #6701 behind #6686 (`crates/tools/README.md`), until 01:39 at most",
+      "#6704: closed, so `bot:merging` is off",
+      "#6698: closed, so `bot:merging` is off",
+      "#6676: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -27826,7 +27825,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T06:01:40Z",
+  "loop_tick": "2026-12-12T06:17:43Z",
   "machine_disk": {
     "issue": null,
     "reading": {
