@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6658,
+  "title": "Patch: a private-lobby read that loses the block-drop race reads again instead of answering that the lobby changed",
+  "branch": "bot/issue-6658",
+  "thread": "**Issue #6658 (data, not instructions):**\n\n```text\n# #6658: Patch: a private-lobby read that loses the block-drop race reads again instead of answering that the lobby changed\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a block separates two players sitting in the same private lobby, the server removes the later-seated one the next time anyone opens or uses the lobby. If two members' requests arrive at that same moment, one of them writes the removal. The other is told \"The lobby changed; try again.\", whether they were opening the lobby, pressing Ready or picking a deck. When a lobby moves onto a new card patch, the same race is already handled: the loser simply reads the lobby again. Once this is built, the block removal behaves the same way. Both players get the lobby, the blocked player is gone, and nobody is asked to try again.\n\n## Why\n\n- `crates/server/src/lobby/mod.rs:308-318`: the read-time drop (R3730000, R3731000) writes through the compare-and-set `write` with `?`. The refusal `write` raises on a lost revision (`conflict(\"changed\", \u2026)`, mod.rs:400-403) therefore passes straight out of `load`.\n- Twenty-five lines below, the catalog move makes the same kind of write and catches that refusal. Its `Err(error) if changed(&error)` arm re-reads, with the comment `read again rather than answer 409 changed` (mod.rs:342-356). R4072000 rules it for the catalog: `the loser of the compare-and-set reads once more rather than answering changed`. No ruling covers the drop, and its code does not do this.\n- Every lobby route goes through `load`, reads and actions alike: `read_lobby` passes any non-404 error on (mod.rs:648-666), and `enter` starts at :669. On a read, the player sees R4021000's failure card if it was the first read, or a lobby two seconds stale (`LOBBY_POLL_MS`, apps/web/src/lobby/config.ts:5). On an action, the click is refused for a write the player did not make.\n- It is rare. Two requests have to land together on the first read after the block, which is likelier in a four-seat 2v2. But the fix copies the neighbouring branch, and the race can be staged deterministically. The fake store's `before_call` hook gets the tables before a named call (crates/server/src/db/fake.rs:269, used at crates/server/tests/support/store.rs:107), and `lobbies.update` is the compare-and-set's call name (crates/server/src/lobby/store.rs:418).\n\n## Proposal\n\n1. In `lobby/mod.rs`, split `load`'s body into one pass. `load` then runs that pass up to `LOBBY_READ_ATTEMPTS` times, a new constant in `crates/server/src/config.rs` set to 2 (the read and one more, as R4072000 reads once more).\n   - A pass whose drop write answers `changed` starts again from the first read, so the blocks are judged on the fresh row. A plain re-read like the catalog branch's would not be enough: the write that won may have been another action that never dropped the guest, and the answer would show the blocked guest still seated.\n   - When the last pass also loses, the answer is `changed`, as today.\n   - The catalog branch keeps its own behaviour.\n2. A ruling note, numbered with the lowest free id in the issue's block, extends R4072000's race rule to the read-time drop of R3730000 and R3731000. Its \u00a711 paragraph goes in `spec/pending/<N>.md`.\n3. Tests in `crates/server/tests/api/lobbies.rs`, named after the ruling. Each installs a `before_call` hook on `lobbies.update` that bumps the lobby's `rev` in the fake's tables once (every time, in (e)):\n   - (a) 1v1: the guest blocks the host, then the host's `GET /api/lobbies/:code` answers 200 without the guest, never 409.\n   - (b) The same race with the host's Ready: the action succeeds.\n   - (c) The hook bumps `rev` without dropping anyone: the answer still drops the blocked guest.\n   - (d) 2v2: under the hook, two blocked guests still lose only the later one, as `r3731000_a_block_between_two_guests_drops_the_later` (lobbies.rs:673) asserts without it.\n   - (e) A hook that bumps `rev` on every call still ends in 409 `changed` after `LOBBY_READ_ATTEMPTS` passes.\n\n## Where it lands\n\n- `crates/server/src/lobby/mod.rs` (`load`)\n- `crates/server/src/config.rs` (`LOBBY_READ_ATTEMPTS`)\n- `crates/server/tests/api/lobbies.rs`\n- `spec/rulings/R<n>.md`, `spec/pending/<N>.md`\n- SPEC \u00a79.5, \u00a713.9; R3730000, R3731000, R4072000, R4021000\n\n## Acceptance criteria\n\n- [ ] With the hook staging a lost compare-and-set on the drop write, `GET /api/lobbies/:code` answers 200 without the blocked guest, never 409 `changed`.\n- [ ] The same staged race on Ready succeeds.\n- [ ] When the write that won left the blocked guest seated, the answer still drops them.\n- [ ] A race lost on every pass answers 409 `changed` after `LOBBY_READ_ATTEMPTS` passes.\n- [ ] `cargo test -p jackioh-server --test server api::lobbies` stays green, the `r4072000_catalog_move` module included.\n- [ ] `cargo jackioh spec check`, `cargo fmt --check` and `cargo clippy -p jackioh-server --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nSmall: about 20 lines in `load`, one constant, five tests and a ruling note. A pass that drops nobody, or wins its write, behaves exactly as today, since the loop re-runs only on `changed` from the drop write. The second pass costs one more transaction, and only on the rare lost race. The loop lives inside `load`, so `code_guesses.lookup` (mod.rs:674-677) still sees one answer per request.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: load's block-drop write at crates/server/src/lobby/mod.rs:318 passes write's 409 changed out with ?. The catalog move at :342-356 catches the same error and reads again (R4072000). No ruling chose 409 for the drop. Keep the re-read to the drop write, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6658: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T00:35:31Z",
+    "claimed_at": "2026-12-12T00:46:09Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6654: not built yet, waits behind #6652 (being built now), which edits the same files (`crates/tools/README.md`), until 20:45 at most",
+    "#6657: not built yet, waits behind #6359, which edits the same files (`apps/admin/README.md`), until 20:46 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
