@@ -30887,11 +30887,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-12T23:49:34Z",
+        "at": "2026-12-12T23:59:34Z",
         "difficulty": "medium",
-        "provider": "claude-4",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #6863, a medium change"
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "no hard line holds: one server route plus its call-site client type, docs and tests \u2014 not engine rules, AI, cross-crate design, migration, or big"
       },
       "failures": 0,
       "forced": false,
