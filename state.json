@@ -34438,6 +34438,13 @@
     "6852": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T21:12:00Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: it is a single-crate tools change plus a spec note, not engine rules, AI search, cross-crate design, a migration, or a big change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
