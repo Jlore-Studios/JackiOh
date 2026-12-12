@@ -33763,6 +33763,15 @@
       "failures": 0,
       "feedback_since": "2026-12-12T22:00:42Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-12T22:09:49Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\n- #6843 CI revision: the failing `comments_density_stays_under_each_ceiling` (crates/tools) passes locally on the branch with main merged (367750 of 2886536 bytes, 127402 ppm, ceiling 127522). Nothing changed.\n## Log\n- ran `cargo test -p jackioh-tools --test acceptance -- comments_density giga_fit`: 7/7 pass.\n",
+        "provider": "claude-1",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- Bash: {\"command\": \"sed -n 1,60p .bot-notes.md; sed -n 6270,6340p crates/tools/tests/acceptance.rs\"}\n- Bash: {\"command\": \"grep -n '\\\"crates/tools\\\"' crates/tools/comment-density.json; git diff 31996164f...HEAD\"}\n- Bash: {\"command\": \"ls target/release/jackioh 2>/dev/null; git log --oneline -3 -- crates/tools/comment-density.json\"}\n- Bash: {\"command\": \"cargo build --release -p jackioh-tools 2>&1 | tail -2; target/release/jackioh comments report --json | python3 -c \\\"import json,sys; d=json.load(sys.stdin)['units']['crates/tools']; prin\u2026\n- tool error: Exit code 1 \u001b[1m\u001b[92m Compiling\u001b[0m jackioh-tools v0.5.0 (/home/runner/work/_temp/work/item-6843/crates/tools) \u001b[1m\u001b[92m Finished\u001b[0m `release` profile [optimized] target(s) in 4m 18s /bin/bash: line\u2026\n- Bash: {\"command\": \"ls target/release | head; B=$(ls target/release/jackioh* 2>/dev/null | head -1); echo $B; cargo run --release -q -p jackioh-tools -- comments report --json | python3 -c \\\"import json,sys\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance -- comments_density giga_fit 2>&1 | tail -15\", \"timeout\": 900000}\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\n- #6843 CI revision: the failing `comments_density_stays_under_each_ceiling` (crates/tools) passes locally on the branch with main merged (367750 o\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the GIGA-fit scan holds card scripts' live unit-room gates too\", \"ci_local\": \"passed\"} --> I changed nothing. The failing check passes locally on this branch with `main` merged in. **The failure.** CI's `rust (test tools, wasm 3/4)` job failed on `comme\u2026"
+      },
       "interruptions": 0,
       "issue": 6830,
       "kind": "revise",
