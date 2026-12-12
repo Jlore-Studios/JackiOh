@@ -30162,17 +30162,16 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6756
+          6769
         ],
-        "building": [],
+        "building": [
+          6769
+        ],
         "ends": "2026-12-12T14:47:44Z",
-        "lifted": true,
-        "lifted_at": "2026-12-12T12:52:39Z",
         "paths": [
           "crates/tools/README.md"
         ],
-        "since": "2026-12-12T12:47:44Z",
-        "why": "#6756, which it waited behind, no longer shares a file with it, so it may be built"
+        "since": "2026-12-12T12:47:44Z"
       },
       "forced": false,
       "handoff": {
