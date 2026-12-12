@@ -55268,12 +55268,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6755": {
-        "at": "2026-12-12T11:16:29Z",
-        "why": "Confirmed routing.ts:115 hand-lists the cached stats reads pinned literally at config.test.ts:224-226 while app.rs:683-741 owns the routes, so deriving the test closes the third drift after #6732 and #6683 with only an exclusion touch per new route."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T12:11:55Z",
       "2026-12-11T12:12:46Z",
@@ -55367,7 +55362,8 @@
       "2026-12-12T09:55:46Z",
       "2026-12-12T10:49:59Z",
       "2026-12-12T10:50:03Z",
-      "2026-12-12T10:50:03Z"
+      "2026-12-12T10:50:03Z",
+      "2026-12-12T11:16:31Z"
     ],
     "decided": [
       {
