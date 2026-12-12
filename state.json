@@ -23445,6 +23445,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "6650": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-11T22:43:40Z",
+      "issue": 6630,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
