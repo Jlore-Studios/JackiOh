@@ -53564,20 +53564,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6727": {
-        "at": "2026-12-12T08:42:45Z",
-        "why": "Confirmed the hole on main: e2e/support/commands.ts:208-215 drops only token:true ids, so the token:false Dormant Starship passes seedGame's pre-check while the engine's deckable (crates/engine/src/catalog.rs:1301) and R1857001 refuse it."
-      },
-      "6728": {
-        "at": "2026-12-12T08:42:50Z",
-        "why": "Confirmed the gap: 74 #[wasm_bindgen] exports in crates/wasm/src/lib.rs have no test holding crates/wasm/README.md's binding table to them, unlike the #1720 tools-table test, so keep the new guard to one fast per-PR test."
-      },
-      "6729": {
-        "at": "2026-12-12T08:42:55Z",
-        "why": "Confirmed the gap: crates/tools/src/think.rs:535-553 prints the Duos report as JSON, but crates/tools/tests/think.rs pins --json only for 1v1, so the --duos --json path runs untested."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T08:43:15Z",
       "2026-12-11T08:43:15Z",
@@ -53671,7 +53658,10 @@
       "2026-12-12T08:05:39Z",
       "2026-12-12T08:16:23Z",
       "2026-12-12T08:16:23Z",
-      "2026-12-12T08:42:07Z"
+      "2026-12-12T08:42:07Z",
+      "2026-12-12T08:42:57Z",
+      "2026-12-12T08:42:57Z",
+      "2026-12-12T08:42:57Z"
     ],
     "decided": [
       {
