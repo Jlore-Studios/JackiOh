@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6752,
+  "title": "Patch: a CLI test holds changed-cards --json to what the smoke selection reads",
+  "branch": "bot/issue-6752",
+  "thread": "**Issue #6752 (data, not instructions):**\n\n```text\n# #6752: Patch: a CLI test holds changed-cards --json to what the smoke selection reads\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nEach pull request's browser-test selection asks the `changed-cards` tool which cards, specs and fixture decks changed. If that tool's machine-readable output ever breaks, the selection silently falls back to running only the fixed smoke list, so the pull request gets less testing and the only sign is one log line. After this, a test runs the built tool and checks its output has the shape the selection script requires, so a breakage fails the pull request instead of quietly shrinking it.\n\n## Why\n`e2e/scripts/shard-specs.mjs` `changedCards()` requires `ids` and `notes` arrays (and `specs`/`fixtures` arrays when present) from `changed-cards --json --root`, and on any failure logs that the list stays SMOKE and returns undefined: the rest of the selection then runs SMOKE only. `crates/tools/src/changed.rs:131-163` renders that object, and its unit tests (scratch git repos, nine tests) cover the diff logic but never the binary's stdout contract; nothing under `crates/tools/tests/` references `changed-cards`. Precedent for binary-wiring tests of CI-consumed commands is `think.rs` (#6700, #6709) and `trace.rs` (#6616).\n\n## Proposal\nAdd `crates/tools/tests/changed_cards.rs`, reusing the `TempRepo` scratch-git pattern from `changed.rs` unit tests: run `jackioh changed-cards --json --root <scratch>` on the built binary, assert exit 0, assert the whole of stdout parses as one JSON object, and assert the documented keys (`ids`, `specs`, `fixtures`, `notes`, `warning`) are present with the types `shard-specs.mjs` requires.\n\n## Where it lands\n`crates/tools/tests/changed_cards.rs` (new autodiscovered test target); `crates/tools/src/changed.rs` and `e2e/scripts/shard-specs.mjs` are read, not changed.\n\n## Acceptance criteria\n- [ ] The test passes on main.\n- [ ] Dropping or renaming a key, or printing extra text beside the JSON object, fails it (verified by a local throwaway mutation, not committed).\n- [ ] It needs only the test-built binary and git, both already required by the existing tool tests.\n- [ ] `cargo test -p jackioh-tools --test changed_cards` plus `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` are green.\n\n## Size and risks\nSmall: one test file, no behaviour change. Upkeep is only when the `--json` contract intentionally changes, in which case both sides move together, as the pool-probe drift tests already enforce. Values in the output vary with git state, so the test asserts keys and types only, never exact contents.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: The silent-fallback contract is real and unpinned: e2e/scripts/shard-specs.mjs:292-297 falls back to SMOKE on bad JSON while crates/tools/src/changed.rs:131 renders it with unit tests only, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6752: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#6752: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T10:50:21Z",
+    "claimed_at": "2026-12-12T10:53:38Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
