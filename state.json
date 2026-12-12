@@ -59824,15 +59824,6 @@
         "run_id": "49042048576",
         "taken_asks": []
       },
-      "2": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-12T23:26:45Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "49040161080",
-        "taken_asks": []
-      },
       "3": {
         "area": "server",
         "count": 4,
