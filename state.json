@@ -34197,7 +34197,8 @@
     "6844": {
       "owner": "muse-3",
       "owner_since": "2026-12-12T20:12:26Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6845": {
       "owner": "muse-3",
@@ -60364,13 +60365,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T15:10:22Z",
-        "number": 6382,
-        "title": "Patch: Duos gate games keep the AI team's per-decision reasons",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T15:10:32Z",
         "number": 6383,
         "title": "Patch: Silly Silas played for the opponent under lasting GIGA fits four zones before it fizzles",
@@ -61768,6 +61762,13 @@
         "at": "2026-12-12T19:23:52Z",
         "number": 6838,
         "title": "Patch: the admin Worker's pipeline path is held off the server's route table",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T20:12:40Z",
+        "number": 6844,
+        "title": "Patch: the remaining player-visible counts and clocks read in the reader's digits",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
