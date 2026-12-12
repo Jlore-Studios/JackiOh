@@ -27411,11 +27411,14 @@
           6554
         ],
         "ends": "2026-12-12T09:48:45Z",
+        "lifted": true,
+        "lifted_at": "2026-12-12T09:48:50Z",
         "paths": [
           "crates/tools/tests/acceptance.rs",
           "crates/cards/src/scripts/core/c023_reoccurring_dream.rs"
         ],
-        "since": "2026-12-12T07:48:45Z"
+        "since": "2026-12-12T07:48:45Z",
+        "why": "it waited 120 minutes behind #6554 and #6744, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
