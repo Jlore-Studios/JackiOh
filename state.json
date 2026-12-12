@@ -54889,6 +54889,10 @@
       "6750": {
         "at": "2026-12-12T10:49:51Z",
         "why": "The duplicate is real and unpinned: scripts/build-wasm.sh:57 and Cargo.toml:33 both pin 0.2.129 with a must-match header, and no test reads either literal."
+      },
+      "6751": {
+        "at": "2026-12-12T10:49:56Z",
+        "why": "The queue contract is real and unpinned: scripts/fuzz-slice.sh:81 reads .failures[].seed and .signature while crates/tools/src/fuzz.rs:277 prints the wave object with no binary test under crates/tools/tests/."
       }
     },
     "auto_approved": [
