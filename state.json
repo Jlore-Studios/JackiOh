@@ -30264,6 +30264,13 @@
     "6766": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T12:35:00Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "None of the five hard lines holds: a two-call-site presentation change in apps/web/src/assault/day/DayScreen.tsx plus one locale test, with no engine, AI, cross-crate, migration or 40-file change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
