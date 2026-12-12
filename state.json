@@ -34447,15 +34447,8 @@
       "verdict_rounds": 0
     },
     "6854": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49028748719",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-12T21:42:48Z",
-        "until": "2026-12-12T22:12:48Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T21:42:37Z",
         "difficulty": "medium",
@@ -34474,10 +34467,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; ls .bot-plan.md 2>&1\"}\n- tool error: Exit code 2 ls: cannot access '.bot-plan.md': No such file or directory\n- Bash: {\"command\": \"cd analysis; ls; ls tests tests/fixtures 2>/dev/null | head -50; cat tests/test_notebooks.py; sed -n 900,1060p jackioh_records/__init__.py; cat tests/test_duos_gate.py | head -80\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6854/analysis; ls fixtures; sed -n 60,400p tests/test_notebooks.py | grep -n \\\"def \\\\|JACKIOH_\\\\|duos\\\" | head -60; grep -n \\\"duos\\\" -i jackioh_recor\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6854/analysis; sed -n 840,1000p jackioh_records/__init__.py; head -c 1500 fixtures/duos-gate-small.jsonl; wc -l fixtures/duos-gate-small.jsonl; sed -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6854/analysis; python3 - <<'E'\\nimport json\\nnb=json.load(open('notebooks/03-ai-sweep-and-generations.ipynb'))\\nfor i,c in enumerate(nb['cells']):\\n \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6854; sed -n 1,40p crates/tools/src/duos_gate.rs; grep -rn \\\"win_floor\\\\|WIN_FLOOR\\\" crates --include=*.rs | head; grep -n \\\"ms\\\\|elapsed\\\\|nanos\\\\|t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6854; sed -n 95,200p crates/tools/src/duos_gate.rs; grep -rn \\\"DUOS_GATE_WIN_FLOOR\\\\|DUOS_GATE_GREEDY_WIN_FLOOR\\\\|DUOS_GATE_GAMES_SMOKE\\\" crates/ai/s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6854; sed -n 108,130p analysis/README.md; cat spec/rulings/R6654000.md | head -40; grep -n \\\"columns\\\\|list(\\\" analysis/tests/test_duos_gate.py | hea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6854; sed -n 395,450p analysis/jackioh_records/__init__.py; grep -n \\\"SWEEP_SOURCE_PATH\\\\s*=\\\" -A3 analysis/jackioh_records/__init__.py; grep -n \\\"pr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6854; grep -n \\\"fn passes\\\" -B3 -A14 crates/ai/src/duos.rs | head -50; grep -n \\\"fn win_floor\\\" -A8 crates/ai/src/duos.rs; sed -n 250,270p crates/too\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6854; grep -n \\\"pub struct DuosGateGame\\\" -B4 -A45 crates/ai/src/duos.rs | grep -n \\\"serde\\\\|pub \\\" \"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6854/.bot-plan.md\", \"content\": \"### Goal\\n\\nThe issue lands \\\"notebook only\\\", but that cannot work. The committed fixture's game lines carry no timin\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only analysis/ Python and one notebook change: no engine, AI, cross-crate, migration or 40-file work, so no line of the hard rule holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-12T20:58:58Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -34490,9 +34482,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-12T20:53:08Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49028748719",
+      "run_id": "pending:d61104b5-1797112135",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T21:30:46Z",
+      "started_at": "2026-12-12T21:49:48Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -34957,9 +34949,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T21:48:40Z",
+    "at": "2026-12-12T21:49:48Z",
     "url": "",
-    "what": "revise #6669 on claude-3"
+    "what": "build #6854 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-12T21:19:26Z",
