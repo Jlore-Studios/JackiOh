@@ -92,7 +92,7 @@ fn r6510000_the_new_keywords() {
 #[test]
 fn r6510000_the_new_numbers() {
     jackioh_cards::register_all();
-    // Forced Propagation's second copy is 25%.
+    // Forced Propagation shuffles 25 copies when Embiggened (40 before).
     assert_eq!(param_of("stinkyscapeplus-024", "copy2"), Some((25, 25)));
     // Legacy: Glowy Jelly Bean declares no surcharge (R6510010).
     assert_eq!(param_of("traininggrounds-050", "surcharge"), None);
