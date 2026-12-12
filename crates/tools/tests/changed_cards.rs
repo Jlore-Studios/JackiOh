@@ -1,10 +1,5 @@
-//! `cargo jackioh changed-cards --json --root <repo>` on the built `jackioh` (#6752): the object
-//! `e2e/scripts/shard-specs.mjs`'s `changedCards()` parses. When that read fails the pull request's
-//! browser-test selection stays on the fixed smoke list and logs one line, so the output's shape is a
-//! contract: the whole of stdout is one JSON object, `ids` and `notes` are arrays (`specs` and `fixtures`
-//! too: the script tolerates them absent, the tool always prints them), and `warning` is null or text.
-//! The `changed.rs` unit tests hold the diff logic; this holds the binary's stdout. Assertions hold keys
-//! and types, never the ids or the shas, which vary with git state.
+//! `jackioh changed-cards --json` on the built binary (#6752): the object `shard-specs.mjs` parses,
+//! or its smoke selection silently stays on the fixed list. Keys and types only, never ids or shas.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -19,7 +14,7 @@ const SPEC: &str = "e2e/cypress/e2e/99-a-new-spec.cy.ts";
 
 const FIXTURE: &str = "e2e/fixtures/decks/a-new-deck.json";
 
-/// A scratch git repository under the temp dir, removed on drop (the `changed.rs` unit tests' `TempRepo`).
+/// A scratch git repository, removed on drop.
 struct TempRepo(PathBuf);
 
 impl TempRepo {
@@ -78,7 +73,7 @@ impl Drop for TempRepo {
     }
 }
 
-/// `changed-cards --json --root <root>`: exits 0 and prints one JSON object, and nothing else, on stdout.
+/// Exits 0 and prints one JSON object, and nothing else.
 fn changed_cards_json(root: &Path) -> Map<String, Value> {
     let output = Command::new(BIN)
         .args(["changed-cards", "--json", "--root"])
@@ -93,14 +88,13 @@ fn changed_cards_json(root: &Path) -> Map<String, Value> {
         "exit {:?}:\n{out}{err}",
         output.status.code()
     );
-    // The whole of stdout, as `JSON.parse(out)` reads it: text beside the object fails here.
     match serde_json::from_str::<Value>(&out) {
         Ok(Value::Object(object)) => object,
         other => panic!("stdout is not one JSON object ({other:?}):\n{out}"),
     }
 }
 
-/// The array of strings under `key`, as `changedCards()` requires of `ids`, `notes`, `specs` and `fixtures`.
+/// The array of strings under `key`.
 fn strings<'a>(object: &'a Map<String, Value>, key: &str) -> Vec<&'a str> {
     let Some(Value::Array(items)) = object.get(key) else {
         panic!("`{key}` is no array in {object:?}");
@@ -114,7 +108,7 @@ fn strings<'a>(object: &'a Map<String, Value>, key: &str) -> Vec<&'a str> {
         .collect()
 }
 
-/// The shape `shard-specs.mjs` requires, and no key beyond the five it knows.
+/// The shape `shard-specs.mjs` requires, and no other key.
 fn assert_shape(object: &Map<String, Value>) {
     for key in ["ids", "specs", "fixtures", "notes"] {
         strings(object, key);
