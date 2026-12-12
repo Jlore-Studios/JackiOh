@@ -4728,8 +4728,7 @@ pub fn evaluate_priced(
     let threat_share = if seat_first { w.answerable_threat } else { 1.0 };
     // R4188000: the threat is judged against that life less what the teammate's duel will take off the pool.
     let threat_life = seat_life - prices.pool_loss_of(seat);
-    // R6828000: past the cliff each point of overkill costs `overkill_per_damage` more, so a wall that lowers a
-    // lethal threat without ending it scores, and the beam keeps the first wall of a block that takes two.
+    // R6828000: past the cliff each point of overkill costs `overkill_per_damage` more.
     let threat = threat_share
         * (if enemy_damage >= threat_life {
             w.lethal_threat + w.overkill_per_damage * f64::from(enemy_damage - threat_life)

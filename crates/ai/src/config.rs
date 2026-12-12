@@ -1243,8 +1243,7 @@ pub struct EvalWeights {
     /// When faceThreat(enemy) >= the seat's life (`effective_life`, R964000), less the pool's coming loss
     /// in a Duos duel (R4188000).
     pub lethal_threat: f64,
-    /// R6828000: per point of faceThreat(enemy) past that life, on top of `lethal_threat`: the cliff's
-    /// slope, so a wall, a kill or a heal that lowers a lethal threat without ending it still scores.
+    /// R6828000: per point of faceThreat(enemy) past that life, on top of `lethal_threat`.
     pub overkill_per_damage: f64,
     pub pressure_per_damage: f64,
     pub lethal_pressure: f64,
@@ -1473,10 +1472,8 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     infinite_mana: 2.0,
     threat_per_damage: 0.4,
     lethal_threat: 150.0,
-    // R6828000 (issue #6828): 3.0, so one wall that soaks a few points of a lethal it cannot end alone
-    // outscores a face attack that brings the enemy into `lethal_pressure` (about 20 at most), and the beam
-    // keeps the first wall of a two-wall block. Not yet screened on improve-dev: its scene tests
-    // (`tests/ai/lethal_walls.rs`) settle it until a screen runs (R4319000). 0 turns it off (GREEDY_EVAL).
+    // R6828000: 3.0, a partial wall outscores a face attack into `lethal_pressure`. Not yet screened
+    // (R4319000); its scene tests settle it. 0 turns it off (GREEDY_EVAL).
     overkill_per_damage: 3.0,
     pressure_per_damage: 0.5,
     lethal_pressure: 20.0,

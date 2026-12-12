@@ -101,7 +101,7 @@ fn r3793000_a_unit_whose_brittle_tick_falls_before_its_next_swing_adds_nothing_t
     assert_eq!(face_threat(&s, HUMAN), 0);
     assert_eq!(face_threat_with(&s, HUMAN, &OFF), 12);
     assert!(walls(&s).is_empty(), "{:?}", walls(&s));
-    // R6828000: the 12 OFF reads is 5 past the AI's 7, each point priced on top of the cliff.
+    // R6828000: 12 against 7.
     close(
         evaluate(&s, AI, NextSwing::Enemy, &AI_EVAL) - evaluate(&s, AI, NextSwing::Enemy, &OFF),
         AI_EVAL.lethal_threat + 5.0 * AI_EVAL.overkill_per_damage,

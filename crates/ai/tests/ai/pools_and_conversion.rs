@@ -84,7 +84,7 @@ fn r4064000_an_unspent_pool_leaves_two_of_seven_and_no_lethal() {
     assert_eq!(face_threat_with(state, HUMAN, &OFF), 7);
     assert_eq!(face_threat_with(state, HUMAN, &GREEDY_EVAL), 7);
     assert!(wall_switches(state, AI, &candidate_actions(state, AI, Prices::NONE)).is_empty());
-    // R6828000: the 7 OFF reads is 1 past the AI's 6, priced on top of the cliff.
+    // R6828000: 7 against 6.
     close(
         evaluate(state, AI, NextSwing::Enemy, &AI_EVAL) - evaluate(state, AI, NextSwing::Enemy, &OFF),
         AI_EVAL.lethal_threat + AI_EVAL.overkill_per_damage - AI_EVAL.threat_per_damage * 2.0,
