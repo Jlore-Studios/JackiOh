@@ -21,12 +21,13 @@ import pytest
 from helpers import record, seat, write_records
 from jackioh_records import ai_sweep
 from nbconvert.preprocessors import ExecutePreprocessor
+from test_duos_gate import game, report, row, write
 
 ANALYSIS = Path(__file__).resolve().parents[1]
 NOTEBOOKS = sorted((ANALYSIS / "notebooks").glob("*.ipynb"))
 TIMEOUT_SECONDS = 300
 LOW_MINIMUM = {"JACKIOH_MIN_SAMPLE": "3"}
-INPUTS = ("JACKIOH_RECORDS", "JACKIOH_CATALOG", "JACKIOH_SWEEP", "JACKIOH_REPO", "JACKIOH_PATCH", "JACKIOH_MIN_SAMPLE", "JACKIOH_SOURCE")
+INPUTS = ("JACKIOH_RECORDS", "JACKIOH_CATALOG", "JACKIOH_SWEEP", "JACKIOH_DUOS", "JACKIOH_REPO", "JACKIOH_PATCH", "JACKIOH_MIN_SAMPLE", "JACKIOH_SOURCE")
 
 
 def sweep_line(
@@ -647,3 +648,79 @@ def test_the_decks_notebooks_switch_and_upgrade_figures_equal_stats_report_games
         ), key
         for mean in ("positionSwitchesMean", "radiantUpgradesMean"):
             assert figures[mean] == pytest.approx(group[mean], abs=SHARE_TOLERANCE), key
+
+
+def text_of(executed):
+    return "".join(output.text for output in outputs_of(executed) if output.output_type == "stream")
+
+
+def test_the_sweep_notebook_triages_the_duos_gate_on_the_fixture(monkeypatch):
+    executed = run(NOTEBOOKS[2], monkeypatch)
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = text_of(executed)
+    assert "random: 1/1 won (100%; floor 80%), 0 drawn, passes" in text
+    assert "greedy: 1/1 won (100%; floor 70%), 0 drawn, passes" in text
+    assert "Every game was won, and none was refused, fell back, panicked or failed its replay" in text
+    assert "No game line carries a decision time" in text
+
+
+def failing_gate(tmp_path):
+    """Two games the gate would fail: a fallback in a won game, a caught panic in a lost one, each timed."""
+    fell_back = game(
+        "duos-gate:v1:7",
+        [row(0), row(3, seat="A2", reason=None, fallback=True, with_stats=False)],
+        slowestDecisionMs=40.25,
+        slowestDecisionAt=0,
+        slowestDecisionOrdinal=0,
+    )
+    panicked = game(
+        "duos-gate:v1:greedy:8",
+        [row(1, seat="B1", sim_panics=1)],
+        opponent="greedy",
+        subject="B",
+        won=False,
+        firstSimPanic={"seat": "b1", "message": "index out of bounds: the len is 3"},
+        slowestDecisionMs=1812.5,
+        slowestDecisionAt=1,
+        slowestDecisionOrdinal=0,
+    )
+    return write(
+        tmp_path / "failing.jsonl",
+        [
+            "[gate duos] " + json.dumps(fell_back),
+            "[gate duos] " + json.dumps(report()),
+            "[gate duos] " + json.dumps(panicked),
+            "[gate duos] " + json.dumps(report("greedy")),
+        ],
+    )
+
+
+def test_the_sweep_notebook_shows_a_failing_duos_gate_a_fallback_and_a_panic_row(monkeypatch, tmp_path):
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_DUOS": failing_gate(tmp_path)})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = text_of(executed)
+
+    assert "random: 1/1 won (100%; floor 80%), 0 drawn, FAILS: 1 fallbacks" in text
+    assert "greedy: 0/1 won (0%; floor 70%), 0 drawn, FAILS: won 0%, short of the 70% floor; 1 sim panics" in text
+    # Both rows, each naming its seed, the fallback decision and the panic's seat and message.
+    assert "duos-gate:v1:7 (random, team A): won after 40 actions; 1 fallbacks" in text
+    assert "action 3 by A2: sent endTurn, decided nothing, 0 panic(s)" in text
+    assert "duos-gate:v1:greedy:8 (greedy, team B): lost after 40 actions; 1 sim panics" in text
+    assert "first panic (b1): index out of bounds: the len is 3" in text
+    # The slowest decision by seed: the panicked game's 1812.5 ms ahead of the other's 40.2.
+    assert "2 of 2 games carry a decision time" in text
+    slowest = text[text.index("2 of 2 games carry a decision time") :].splitlines()
+    assert "duos-gate:v1:greedy:8" in slowest[2] and "1812.5" in slowest[2]
+    assert "duos-gate:v1:7" in slowest[3]
+    # The sweep and the generations cells still read their own fixtures, whatever the gate file is.
+    assert re.search(r"\d+ lines: \d+ cards", text) and "11 lines: 5 cards" not in text
+
+
+def test_the_sweep_notebook_runs_on_an_empty_duos_gate(monkeypatch, tmp_path):
+    empty = tmp_path / "empty.jsonl"
+    empty.write_text("", encoding="utf-8")
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_DUOS": empty})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = text_of(executed)
+    assert "No game in these Duos gate files: the gate wrote none" in text
+    assert text.count("No game in these Duos gate files") == 3
