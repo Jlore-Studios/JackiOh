@@ -60642,20 +60642,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6852": {
-        "at": "2026-12-12T20:52:33Z",
-        "why": "Confirmed crates/tools/src/sweep.rs:1178-1245 builds --due only from ban/watch/new sets and training/history/sweep-2026-12-08.md:874-886 lists 13 suspect lines with no rerun path."
-      },
-      "6853": {
-        "at": "2026-12-12T20:52:39Z",
-        "why": "Confirmed crates/ai/tests/ai/pinned.rs:177-190 hard-codes stinkyscapeplusplus- with no SHIPPED_SETS read while crates/engine/src/wire/catalog_types.rs:418 defines newest as last of SHIPPED_SETS."
-      },
-      "6854": {
-        "at": "2026-12-12T20:52:44Z",
-        "why": "Confirmed all three notebooks mention Duos zero times while analysis/jackioh_records/__init__.py:947 load_duos_gate already parses [gate duos] lines with fixture duos-gate-small.jsonl."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T21:21:21Z",
       "2026-12-11T21:21:21Z",
@@ -60757,7 +60744,10 @@
       "2026-12-12T20:12:37Z",
       "2026-12-12T20:12:37Z",
       "2026-12-12T20:40:58Z",
-      "2026-12-12T20:40:58Z"
+      "2026-12-12T20:40:58Z",
+      "2026-12-12T20:52:47Z",
+      "2026-12-12T20:52:47Z",
+      "2026-12-12T20:52:47Z"
     ],
     "decided": [
       {
