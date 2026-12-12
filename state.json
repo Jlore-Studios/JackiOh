@@ -25601,6 +25601,9 @@
           "muse": "medium"
         }
       }
+    },
+    "6684": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -51079,13 +51082,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T13:14:58Z",
-        "number": 6212,
-        "title": "Patch: the recent-games list pages by cursor, so a match ending mid-scroll skips or repeats no row",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T14:51:55Z",
         "number": 6226,
         "reason": "R2108000 (spec/rulings/R2108000.md:20) offers no next step where the Shop's buttons already sit beside the list, and rejects a step on every empty state, so the scroll button contradicts the ruling it cites, and it rejects dropping the action, which is the fix that ruling gives",
@@ -52492,6 +52488,13 @@
         "title": "Patch: Hard plays Splicing Matrix on its base face",
         "verdict": "came to nothing",
         "why": "the bot could not build it: Close issue #6592 on GitHub without merging any code change, as @jgoetzmann decided (option 1). The bot can't close issues, and the branch has no diff to deliver. Suggested closing comment: \"No longer reproducing on main. A re-run of the sweep for Splicing Matrix (stinkys"
+      },
+      {
+        "at": "2026-12-12T03:44:18Z",
+        "number": 6684,
+        "title": "Patch: the player stats card, the card drill-down and the leaderboard group their counts, so Collector reads seen 312 of 1,040 cards",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
