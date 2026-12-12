@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6746,
+  "title": "Patch: card looks follow the other tab",
+  "branch": "bot/issue-6746",
+  "thread": "**Issue #6746 (data, not instructions):**\n\n```text\n# #6746: Patch: card looks follow the other tab\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nChanging how cards look in one tab updates the board and every card in every other open tab at once. Today the other tabs keep the old look until they reload. The settings, audio and effects switches already behave this way.\n\n## Why\n\n- `apps/web/src/cards/settings.ts` keeps in-page listeners but registers no `window` `storage` listener (`listeners.add` at :186, notify loop at :181, and no `addEventListener` anywhere in the file), so a write from another tab never re-renders this tab. Nine sibling stores do listen: `settings/store.ts:160`, `audio/settings.ts:125`, `fx/settings.ts:138`, `stats/store.ts:137`, `assault/store.ts:371`, `dungeon/store.ts:549`, `tutorial/progress.ts:258`, `cards/cosmetics.ts:343`, `net/gate.ts:413`.\n- The readers are already live, so a notify is enough and no new data flow is needed: `useCardSettings` feeds `game/Board.tsx:696`, `game/Card.tsx:252`, `cards/CardFace.tsx:377` and `routes/landing.tsx:611`, plus the collection views.\n- It is the same bug class the maintainer already fixed once: #6715 (closed) made home totals and dungeon history show what another tab recorded. Card looks are the leftover store of the same kind.\n- Concrete case: the queue banner exists so a player waits in one tab while doing something else in another. Flipping Animated foil or Set watermarks in Settings leaves a live game board in the other tab stale.\n\n## Proposal\n\n- Mirror `settings/store.ts`'s refcounted pattern in `cards/settings.ts`: `subscribeCardSettings` adds a `storage` listener for `CARD_SETTINGS_KEY` while subscribers exist and removes it when the last one leaves, and the handler calls the existing notify.\n- Keep the refusal fallback as it is: `readCardSettings` already drops `fallback` once storage holds something else, so the event also heals a tab whose write was refused.\n- Add tests: a component test that renders a card face, dispatches a `StorageEvent` with a new value for the key, and expects the new look with no reload; and a unit test that unsubscribing the last subscriber removes the window listener.\n\n## Where it lands\n\n- `apps/web/src/cards/settings.ts`, plus a test such as `apps/web/src/cards/settings.test.tsx`. No SPEC section: card looks are presentation only (CLAUDE.md rule 7), and no ruling changes.\n\n## Acceptance criteria\n\n- [ ] With two tabs on the same origin, changing a card look in tab A re-renders tab B's board and cards with no reload.\n- [ ] Changing a look in the same tab still applies at once, as today.\n- [ ] No window `storage` listener remains after the last subscriber leaves.\n- [ ] A write the browser refuses still falls back to memory for that page, as today.\n- [ ] The web test files touched pass, and no spec file changes so `cargo jackioh spec check` is unaffected.\n\n## Size and risks\n\nSmall: about 20 lines plus tests (`difficulty:medium`, a client test with storage events). Risk is low because it notifies only and copies nine siblings. The one subtle point is the refusal-fallback interplay, and a dedicated test case covers it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: cards/settings.ts notifies in-page listeners (:181-:186) but registers no window storage listener, while settings/store.ts:160 does, so tab B keeps stale card looks, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6746: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T09:55:53Z",
+    "claimed_at": "2026-12-12T10:18:24Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6719 is held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#6729 is held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
