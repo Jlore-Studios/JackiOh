@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6850,
+  "title": "Patch: the fuzz waves' failure lines are held to the failure triage's parser",
+  "branch": "bot/issue-6850",
+  "thread": "**Issue #6850 (data, not instructions):**\n\n```text\n# #6850: Patch: the fuzz waves' failure lines are held to the failure triage's parser\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the fuzz finds a failing game, CI files it into a triage list the maintainer reads. The triage script recognises failures by fixed words in the report text. Nothing checks the report keeps those words, so a harmless reword could silently drop real fuzz failures out of triage while every test stays green. After this change, rewording a recognised line fails a unit test, exactly as the gate merge line already does.\n\n## Why\n\n`scripts/failures.py:101-103` recognises the fuzz text report with `FUZZ_HEADER` (`M4 fuzz gate` or `fuzz-handicap`, plus counts), `FUZZ_SIGNATURE` (`--- signature i/n `) and, for the co-op wave, `DUOS_SEED` (`seed N: ...`), and `fuzz()` at failures.py:110-150 keys every finding off them. The emitters are `wave_name` (`crates/tools/src/fuzz.rs:2987`), the `report()` header (`fuzz.rs:3225-3230`) and signature separator (`fuzz.rs:3257-3261`), and `failure_report`'s first line (`crates/tools/src/duos_fuzz.rs:1019`). None of them names `failures.py`, and the only tests are substring asserts (`fuzz.rs:6054`, `fuzz.rs:6246`), so a reword of `M4 fuzz gate`, the `--- signature` separator or the `seed N:` lead passes everything. The gate side already closed this exact hole: `gate.rs:348` names the parser in a comment and `gate.rs:1740` pins the merge line's exact text (#6793). The parser side is pinned only against hand-written text (`bot/tests/test_failures.py:29-56`), which can never catch emitter drift.\n\n## Proposal\n\n1. In `crates/tools/src/fuzz.rs` unit tests, build `report()` over synthetic failures and assert the exact header line and the exact `--- signature i/n` separator line, with a comment naming `FUZZ_HEADER`/`FUZZ_SIGNATURE` in `scripts/failures.py`, mirroring `merge_report_line_matches_gate_wins_reader`.\n2. In `crates/tools/src/duos_fuzz.rs` unit tests, assert `failure_report`'s exact first line (`seed N: ...`) with a comment naming `DUOS_SEED`.\n3. Keep the pins literal-exact rather than re-implementing the regexes, the way the gate pin does: the literals guarantee a match while the parser is unchanged, and the parser's own fixture tests guard its side.\n\n## Where it lands\n\n- Unit tests in `crates/tools/src/fuzz.rs` and `crates/tools/src/duos_fuzz.rs` (no production behaviour change)\n- Read-only references: `scripts/failures.py` (not edited), SPEC \u00a713 (the fuzz waves)\n\n## Acceptance criteria\n\n- [ ] A unit test asserts the exact `M4 fuzz gate: ...` / `fuzz-handicap: ...` header `report()` prints\n- [ ] A unit test asserts the exact `--- signature i/n` separator line\n- [ ] A unit test asserts `failure_report`'s exact `seed N: ...` first line\n- [ ] Each pin carries a comment naming the `failures.py` regex that reads it; rewording a fixed word fails the test\n- [ ] `cargo test -p jackioh-tools` passes for the touched modules\n\n## Size and risks\n\nSmall: three exact-literal asserts plus comments, no behaviour change, under an hour, difficulty medium. Risk is near zero. The one upkeep cost is the gate pin's same deal: whoever rewords a recognised line updates the parser or the pin in the same pull request.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed failures.py regexes at failures.py:101-103 match emitters at fuzz.rs:2987, fuzz.rs:3225 and fuzz.rs:3257 plus duos_fuzz.rs:1019 with only substring asserts at fuzz.rs:6054, so keep it to three exact-literal asserts with parser comments, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6850: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#6850: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T20:41:15Z",
+    "claimed_at": "2026-12-12T20:43:51Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
