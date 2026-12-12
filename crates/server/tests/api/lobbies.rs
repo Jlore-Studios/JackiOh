@@ -1413,3 +1413,221 @@ mod r5296000_a_start_outlives_its_request {
         assert!(started["matchId"].is_string(), "{started}");
     }
 }
+
+// R6658000 (issue #6658): a lobby read whose block-drop write loses its compare-and-set runs the pass
+// again on the fresh row instead of answering `409 changed`.
+mod r6658000_lost_drop_write {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use jackioh_server::config::LOBBY_READ_ATTEMPTS;
+    use jackioh_server::db::fake::{CallOutcome, FakeTables};
+
+    use super::*;
+
+    /// Stages a rival write on the fake's `lobbies.update` seam: once, bumps the lobby row's `rev`
+    /// in the tables (so the request's compare-and-set loses), dropping the guest as the winning
+    /// write when asked. Answers how many drop writes the hook met, so each test proves the race
+    /// it staged really fired.
+    async fn rival_write(app: &Arc<App>, code: &str, drop_guest: bool) -> Arc<AtomicUsize> {
+        let code = code.to_string();
+        let fires = Arc::new(AtomicUsize::new(0));
+        let fired = Arc::clone(&fires);
+        fake(app).lock().await.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
+            if method == "lobbies.update"
+                && fired.fetch_add(1, Ordering::SeqCst) == 0
+                && let Some(row) = tables.lobbies.iter_mut().find(|lobby| lobby.code == code)
+            {
+                row.rev += 1;
+                if drop_guest {
+                    row.guest = None;
+                }
+            }
+            // `lobbies.update` runs on the plain `call` seam, so `Lose` is ignored there: the `rev`
+            // bump above is what loses the request's compare-and-set.
+            CallOutcome::Proceed
+        }));
+        fires
+    }
+
+    async fn clear_rival(app: &Arc<App>) {
+        fake(app).lock().await.before_call = None;
+    }
+
+    /// A 1v1 lobby whose guest sits in it and blocks the host, ready for the next read to drop them.
+    async fn blocked_duel(t: &Three) -> String {
+        let code = duel(&t.app, &t.host, "random").await;
+        ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
+        store!(t.app, tx => tx.blocks_add(&t.guest.id, &t.host.id, now_ms()).await.expect("blocks.add"));
+        code
+    }
+
+    #[tokio::test]
+    async fn r6658000_read_after_a_lost_drop_write_answers_200_without_the_guest() {
+        let t = three().await;
+        let code = blocked_duel(&t).await;
+        // The rival member's read wins the drop itself: the retry finds nobody left to drop.
+        let met = rival_write(&t.app, &code, true).await;
+        let (status, seen) = read(&t.app, &t.host, &code).await;
+        clear_rival(&t.app).await;
+        assert_eq!(met.load(Ordering::SeqCst), 1, "only the lost drop write ran");
+        assert_eq!(status, 200, "{seen}");
+        assert!(seen["seats"][1]["player"].is_null(), "{seen}");
+        assert_eq!(read(&t.app, &t.guest, &code).await.0, 404);
+    }
+
+    #[tokio::test]
+    async fn r6658000_ready_after_a_lost_drop_write_succeeds() {
+        let t = three().await;
+        let code = duel(&t.app, &t.host, "random").await;
+        ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
+        ok_act(&t.app, &t.host, &code, "pick", json!({ "mode": "random" })).await;
+        store!(t.app, tx => tx.blocks_add(&t.guest.id, &t.host.id, now_ms()).await.expect("blocks.add"));
+        // The rival write is another action: the guest is still seated when the retry re-judges.
+        let met = rival_write(&t.app, &code, false).await;
+        let (status, body) = act(&t.app, &t.host, &code, "ready", json!({ "ready": true })).await;
+        clear_rival(&t.app).await;
+        assert_eq!(met.load(Ordering::SeqCst), 3, "the lost drop, the retry's drop, the Ready");
+        assert_eq!(status, 204, "{body}");
+        let seen = view(&t.app, &t.host, &code).await;
+        assert!(seen["seats"][1]["player"].is_null(), "{seen}");
+    }
+
+    #[tokio::test]
+    async fn r6658000_a_win_that_kept_the_guest_still_drops_them() {
+        let t = three().await;
+        let code = blocked_duel(&t).await;
+        // The winning write leaves the blocked guest seated, so only a retry that re-runs the block
+        // judging — not a plain re-read — drops them.
+        let met = rival_write(&t.app, &code, false).await;
+        let (status, seen) = read(&t.app, &t.host, &code).await;
+        clear_rival(&t.app).await;
+        assert_eq!(met.load(Ordering::SeqCst), 2, "the lost drop and the retry's drop");
+        assert_eq!(status, 200, "{seen}");
+        assert!(seen["seats"][1]["player"].is_null(), "the retry dropped the guest: {seen}");
+        assert_eq!(read(&t.app, &t.guest, &code).await.0, 404);
+    }
+
+    #[tokio::test]
+    async fn r6658000_two_v_two_race_still_drops_only_the_later_guest() {
+        let t = five().await;
+        let code = two_v_two(&t.app, &t.host).await;
+        for who in [&t.guest, &t.third, &t.fourth] {
+            ok_act(&t.app, who, &code, "enter", Value::Null).await;
+        }
+        store!(t.app, tx => tx.blocks_add(&t.fourth.id, &t.guest.id, now_ms()).await.expect("blocks.add"));
+        let met = rival_write(&t.app, &code, false).await;
+        let seen = view(&t.app, &t.host, &code).await;
+        clear_rival(&t.app).await;
+        assert_eq!(met.load(Ordering::SeqCst), 2, "the lost drop and the retry's drop");
+        assert_eq!(lineup_of(&seen)[3], ("guest3".to_string(), None), "{seen}");
+        assert_eq!(read(&t.app, &t.fourth, &code).await.0, 404);
+    }
+
+    #[tokio::test]
+    async fn r6658000_a_race_lost_on_every_pass_answers_changed() {
+        let t = three().await;
+        let code = blocked_duel(&t).await;
+        let losses = Arc::new(AtomicUsize::new(0));
+        let counted = Arc::clone(&losses);
+        let raced = code.clone();
+        fake(&t.app).lock().await.before_call =
+            Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
+                if method == "lobbies.update" {
+                    counted.fetch_add(1, Ordering::SeqCst);
+                    if let Some(row) = tables.lobbies.iter_mut().find(|lobby| lobby.code == raced) {
+                        row.rev += 1;
+                    }
+                }
+                CallOutcome::Proceed
+            }));
+        let (status, body) = read(&t.app, &t.host, &code).await;
+        clear_rival(&t.app).await;
+        assert_eq!(status, 409, "{body}");
+        assert!(refused_for(&body, "changed"), "{body}");
+        assert_eq!(losses.load(Ordering::SeqCst), LOBBY_READ_ATTEMPTS, "one lost drop write per pass");
+    }
+}
+
+// R6370000 — an All Random 1v1 lobby's card format
+
+#[tokio::test]
+async fn r6370000_the_host_s_card_format_is_seen_and_a_change_takes_every_ready_off() {
+    let t = three().await;
+    let code =
+        create(&t.app, &t.host, json!({ "format": "duel", "mode": "random", "cardFormat": "core" })).await;
+    ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
+    for who in [&t.host, &t.guest] {
+        ok_act(&t.app, who, &code, "pick", json!({ "mode": "random" })).await;
+        ok_act(&t.app, who, &code, "ready", json!({ "ready": true })).await;
+    }
+    // The host's setting is everyone's to see.
+    let seen = view(&t.app, &t.guest, &code).await;
+    assert_eq!(seen["settings"], json!({ "format": "duel", "mode": "random", "cardFormat": "core" }));
+    assert_eq!(states(&seen), ["ready", "ready"]);
+    // Setting what is set changes nothing.
+    ok_act(&t.app, &t.host, &code, "settings", json!({ "mode": "random", "cardFormat": "core" })).await;
+    assert_eq!(states(&view(&t.app, &t.host, &code).await), ["ready", "ready"]);
+    // Only the host sets it.
+    let (status, body) =
+        act(&t.app, &t.guest, &code, "settings", json!({ "mode": "random", "cardFormat": "classic" })).await;
+    assert!(status == 409 && refused_for(&body, "not_host"), "{status} {body}");
+    // A new card format takes every Ready off and keeps the picks.
+    ok_act(&t.app, &t.host, &code, "settings", json!({ "mode": "random", "cardFormat": "random" })).await;
+    let seen = view(&t.app, &t.guest, &code).await;
+    assert_eq!(seen["settings"]["cardFormat"], "random");
+    assert_eq!(states(&seen), ["chosen", "chosen"]);
+    assert_eq!(seen["yourPick"], json!({ "mode": "random" }));
+    ok_act(&t.app, &t.host, &code, "settings", json!({ "mode": "random" })).await;
+    assert_eq!(view(&t.app, &t.host, &code).await["settings"], json!({ "format": "duel", "mode": "random" }));
+}
+
+#[tokio::test]
+async fn r6370000_a_start_deals_in_the_lobby_s_card_format() {
+    let t = three().await;
+    let code =
+        create(&t.app, &t.host, json!({ "format": "duel", "mode": "random", "cardFormat": "stinkyscape" }))
+            .await;
+    ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
+    // Each pick names another format, or none: the lobby's setting decides.
+    for (who, pick) in
+        [(&t.host, json!({ "mode": "random", "format": "core" })), (&t.guest, json!({ "mode": "random" }))]
+    {
+        ok_act(&t.app, who, &code, "pick", pick).await;
+        ok_act(&t.app, who, &code, "ready", json!({ "ready": true })).await;
+    }
+    let (status, started) = act(&t.app, &t.host, &code, "start", Value::Null).await;
+    assert_eq!(status, 200, "{started}");
+    let match_id = started["matchId"].as_str().expect("a match id").to_string();
+    let row =
+        store!(t.app, t => t.matches_get(&match_id).await.expect("matches.get")).expect("the match row");
+    assert_eq!(row.format, Some(jackioh_engine::Format::Stinkyscape));
+    for deck in [&row.decks.0, &row.decks.1] {
+        for id in deck {
+            let set = jackioh_cards::CATALOG.get(id).expect("a catalog card").set;
+            assert!(jackioh_engine::Format::Stinkyscape.holds(set), "{id} is of {set}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn r6370000_a_card_format_outside_all_random_is_refused() {
+    let t = three().await;
+    for body in [
+        json!({ "format": "duel", "mode": "bo1", "cardFormat": "core" }),
+        json!({ "format": "duel", "mode": "bo3", "cardFormat": "all" }),
+        json!({ "format": "duel", "mode": "random", "cardFormat": "nope" }),
+        json!({ "format": "coop", "difficulty": "easy", "cardFormat": "core" }),
+        json!({ "format": "2v2", "cardFormat": "random" }),
+    ] {
+        let (status, refused) = api(&t.app, "POST", "/api/lobbies", &t.host.token, body.clone()).await;
+        assert_eq!(status, 400, "{body}: {refused}");
+    }
+    let code = duel(&t.app, &t.host, "bo1").await;
+    let (status, refused) =
+        act(&t.app, &t.host, &code, "settings", json!({ "mode": "bo1", "cardFormat": "core" })).await;
+    assert_eq!(status, 400, "{refused}");
+    let code = coop(&t.app, &t.host).await;
+    let (status, refused) =
+        act(&t.app, &t.host, &code, "settings", json!({ "difficulty": "hard", "cardFormat": "core" })).await;
+    assert_eq!(status, 400, "{refused}");
+}

@@ -94,7 +94,11 @@ pub(crate) fn read_choice(body: &Value) -> Result<ModeChoiceInput, ApiError> {
     };
     match (deck_id, random) {
         (Some(deck_id), false) => read_mode_choice(&json!({ "mode": "bo1", "deckId": deck_id })),
-        (None, true) => Ok(ModeChoiceInput::Random { lean: lean_of(body)? }),
+        // R6370000: co-op has no All Random mode to pair formats in; its random deck deals from every set.
+        (None, true) => Ok(ModeChoiceInput::Random {
+            lean: lean_of(body)?,
+            format: jackioh_engine::FormatPick::All,
+        }),
         _ => Err(bad_request(
             r#"send exactly one of "deckId" (one of your decks) and "random": true"#,
         )),
@@ -116,7 +120,7 @@ pub(crate) fn duos_choice_of(frozen: FrozenChoice, catalog_version: &str) -> Res
             deck,
             catalog_version: catalog_version.to_string(),
         }),
-        FrozenChoice::Random { lean } => Ok(DuosChoice::Random { lean }),
+        FrozenChoice::Random { lean, .. } => Ok(DuosChoice::Random { lean }),
         FrozenChoice::Bo3 { .. } => Err(ApiError::internal("a trio reached a co-op room")),
     }
 }
