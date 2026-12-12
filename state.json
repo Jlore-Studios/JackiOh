@@ -49433,7 +49433,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6665": {
+        "at": "2026-12-12T01:10:59Z",
+        "why": "The \u00a79.9 literals match the code (AI_REPLY 12/6/3 with 4 visible activations at crates/ai/src/config.rs:1464-1473, 0.6 wrap-up at :100, 1500.0 max decision at crates/ai/src/gate.rs:120) and no test pins them as literals, so extending the #6534 module closes a real drift gap."
+      }
+    },
     "auto_approved": [
       "2026-12-11T06:04:02Z",
       "2026-12-11T06:04:46Z",
