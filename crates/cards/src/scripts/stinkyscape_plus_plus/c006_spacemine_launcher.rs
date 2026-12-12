@@ -1,6 +1,5 @@
 //! SPEC §8.15 S++ #6 Spacemine Launcher (R1852000, R384, R1751000, R64, R5682000, R688, R53, R5966000, R767000, R6510004).
-//! A Spacemine attacks an enemy Unit. R6510004: since issue #6510 it is S++ #6.1 Tiny Spacemine, once a turn on
-//! either face; `script_before_6510` summoned S #49 Spacemine, twice a turn on the Radiant face.
+//! A Tiny Spacemine (S++ #6.1, R6510004) attacks an enemy Unit, once a turn on either face.
 
 use jackioh_engine::effects::{forced_attacks, summon};
 use jackioh_engine::prelude::*;
@@ -14,7 +13,7 @@ const USES: i32 = 1;
 /// Before issue #6510 (R6510004).
 const RADIANT_USES_BEFORE_6510: i32 = 2;
 
-/// `mine`, the Unit it summons, Radiant on the Radiant face, `uses` times a turn.
+/// `mine`, Radiant on the Radiant face, `uses` times a turn.
 fn launch(radiant: bool, uses: i32, mine: &'static str) -> Script {
     let shown = if radiant { "Radiant " } else { "" };
     let label = format!(
@@ -64,7 +63,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R6510004: before issue #6510 it summoned a Spacemine, the Radiant face twice a turn.
+/// R767000, R6510004: as before #6510.
 pub fn script_before_6510() -> CardScripts {
     CardScripts {
         base: launch(false, USES, SPACEMINE),

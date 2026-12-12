@@ -2,9 +2,8 @@
 //! Stack, Brittle 3 (§6.1, R638). unitsNeverDefense (R1849006); +attack aura (§10.4, R1875003). Forced
 //! attack on opponent summons (C #5, R1875003, R1849007, R53). The end (REVIEW A3.6, R3800004): it answers
 //! each card once a turn, so a body that resummons itself as it dies (S #112, fused) and dies to the attack
-//! it answered returns once and stays. R6510002: since issue #6510 the base face enters Dormant for its declared
-//! `dormant` turns (R1839000), and the Radiant face is the base face without Dormant and Brittle, its First
-//! Strike gone; `script_before_6510` keeps both faces as they were (R767000).
+//! it answered returns once and stays. R6510002: the base face is Dormant (R1839000), the Radiant face neither
+//! Dormant nor Brittle, and its aura gives no First Strike.
 
 use jackioh_engine::effects::{forced_attacks, remember};
 use jackioh_engine::prelude::*;
@@ -103,10 +102,10 @@ pub fn remember_answered(ctx: &EffectContext<'_>, target: &str) -> Effect {
     })))
 }
 
-/// R6510002: "Dormant for 1 turn", the printed countdown its declared `dormant` tunes (R386).
+/// R6510002, R386: the base face's Dormant turns.
 const DORMANT_TURNS: i32 = 1;
 
-/// `first_strike`, the Radiant aura before #6510; `once`, R3800004; `dormant`, the base face's countdown.
+/// `first_strike`: before #6510; `once`: R3800004.
 fn disruptor_with(first_strike: bool, once: bool, dormant: Option<i32>) -> Script {
     let answer = TriggerDef::new(
         "warp-disruptor",
@@ -153,7 +152,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R6510002: before issue #6510 neither face slept and the Radiant one gave First Strike.
+/// R767000, R6510002: as before #6510.
 pub fn script_before_6510() -> CardScripts {
     CardScripts {
         base: disruptor_with(false, true, None),
@@ -177,12 +176,12 @@ mod tests {
 
     const STRATOS: &str = "stinkyscape-068";
     const GREASER: &str = "stand-in (2) 7/7 R21/21";
-    /// R3800004: outlives two trades with a Vanilla under the aura, First Strike gone (R6510002).
+    /// R3800004: outlives two trades with a Vanilla under the aura (R6510002).
     const TANK: &str = "stand-in (2) 7/30";
     const ATTACK: i32 = 2;
     const NO_DEFENSE: &str = "cannot be in Defense Position";
 
-    /// Played and awake: the base face's Dormant (R6510002) is woken, so its aura and answer are on.
+    /// Played and woken (R6510002).
     fn played(radiant: bool, mine: Value, theirs: Value, hand: Value) -> Scenario {
         let mut s = arrived(radiant, mine, theirs, hand);
         let disruptor = s.backrow(P1, 1).expect("played").id;
@@ -192,7 +191,7 @@ mod tests {
         s
     }
 
-    /// Played as it arrives, the base face Dormant (R6510002).
+    /// Played, Dormant (R6510002).
     fn arrived(radiant: bool, mine: Value, theirs: Value, hand: Value) -> Scenario {
         let mut s = crate::scenario(json!({
             "seed": "warp-disruptor",
@@ -244,14 +243,22 @@ mod tests {
             s.expect_refused_with(|s| s.switch_position(&theirs), NO_DEFENSE);
         }
 
+        /// The switch waits out its Dormant turn (R6510002): it comes as the aura wakes.
         #[test]
-        fn r1849006_a_unit_in_defense_switches_to_attack_as_it_arrives() {
-            let s = played(
+        fn r1849006_a_unit_in_defense_switches_to_attack_as_its_aura_wakes() {
+            let mut s = arrived(
                 false,
                 json!([{ "def": MOTHS, "position": "DEF" }]),
                 json!([{ "def": MOTHS, "position": "DEF" }]),
                 json!([FILLER]),
             );
+            assert_eq!(
+                s.unit_at(P1, 1).position,
+                Some(Position::Def),
+                "no aura while Dormant"
+            );
+            their_turn(&mut s);
+            s.end_turn();
             assert_eq!(s.unit_at(P1, 1).position, Some(Position::Atk));
             assert_eq!(s.unit_at(P2, 1).position, Some(Position::Atk));
         }
@@ -486,7 +493,7 @@ mod tests {
             let mine = s.unit_at(P1, 1).id;
             let body = self_resummoning(&mut s);
             kill(&mut s, &mine, &body);
-            // Two blows back from the 4/4 under the aura: no First Strike since #6510 (R6510002).
+            // Two blows back from the 4/4 (R6510002).
             s.expect_stats(mine.as_str(), json!({ "health": 30 - 2 * (4 + ATTACK) }));
         }
 

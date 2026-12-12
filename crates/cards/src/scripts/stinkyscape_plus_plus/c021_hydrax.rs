@@ -206,6 +206,6 @@ mod tests {
         let flyer = s.unit_at(P2, 2).id;
         s.expect_refused(|s| s.attack(ground.as_str(), hydrax.as_str()));
         s.attack(flyer.as_str(), hydrax.as_str());
-        s.expect_stats(hydrax.as_str(), json!({ "health": 14 }));
+        s.expect_stats(hydrax.as_str(), json!({ "health": 14 - 3 }));
     }
 }

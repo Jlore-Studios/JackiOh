@@ -3,8 +3,7 @@
 //! Cast on draw (§6.2, R58): the counts are read as it resolves (Units on top of their piles). Buffs are
 //! permanent (§10.4 layer 4); −2/−2 lowers max health, so units at 0 die at the state check. Played from a
 //! hand it does the same (R70). `conditionMet` (R195) is the same `fewer` the Cry branches on. R6510007:
-//! since issue #6510 either branch also gives the opponent `oppMana` more mana next turn, a `nextTurnMana`
-//! on the enemy as C+ #19.3 Mid Loser's; `script_before_6510` keeps the card without it (R767000).
+//! either branch gives the opponent `oppMana` more mana next turn (R767000 keeps the card before).
 
 use jackioh_engine::effects::buff_all_units;
 use jackioh_engine::prelude::*;
@@ -57,7 +56,7 @@ pub fn script() -> CardScripts {
     growth(true)
 }
 
-/// R767000: before issue #6510 it gave the opponent no mana; `KEPT_SCRIPTS` replays those games.
+/// R767000: as before #6510.
 pub fn script_before_6510() -> CardScripts {
     growth(false)
 }

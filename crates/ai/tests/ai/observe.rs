@@ -862,12 +862,48 @@ mod redact_b9 {
             let seat = seats[seat_at % seats.len()];
             let mutated = mutate_hidden(base, seat, mutation);
             assert_ne!(hash_state(&mutated), hash_state(base));
+            let (was, now) = (redact(base, seat), redact(&mutated, seat));
             assert_eq!(
-                hash_state(&redact(&mutated, seat)),
-                hash_state(&redact(base, seat))
+                hash_state(&now),
+                hash_state(&was),
+                "base {base_at}, seat {seat:?}, mutation {mutation}: the redactions differ at {:?}",
+                differences(&js(&was), &js(&now))
             );
         }
     }
+}
+
+/// The first few JSON paths at which `a` and `b` differ, each with both values, so a failing property names
+/// what leaked.
+fn differences(a: &Value, b: &Value) -> Vec<String> {
+    const SHOWN: usize = 8;
+    fn walk(a: &Value, b: &Value, path: &str, out: &mut Vec<String>) {
+        if out.len() >= SHOWN || a == b {
+            return;
+        }
+        match (a, b) {
+            (Value::Object(x), Value::Object(y)) => {
+                for key in x.keys().chain(y.keys().filter(|key| !x.contains_key(*key))) {
+                    let null = Value::Null;
+                    walk(
+                        x.get(key).unwrap_or(&null),
+                        y.get(key).unwrap_or(&null),
+                        &format!("{path}.{key}"),
+                        out,
+                    );
+                }
+            }
+            (Value::Array(x), Value::Array(y)) if x.len() == y.len() => {
+                for (at, (p, q)) in x.iter().zip(y).enumerate() {
+                    walk(p, q, &format!("{path}[{at}]"), out);
+                }
+            }
+            _ => out.push(format!("{path}: {a} vs {b}")),
+        }
+    }
+    let mut out = Vec::new();
+    walk(a, b, "$", &mut out);
+    out
 }
 
 mod determinize_loses_nothing_the_seat_can_see_b10 {

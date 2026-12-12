@@ -19,8 +19,8 @@ const SEGMENT: &str = "felinorsvshumans";
 const ABBREVIATION: &str = "FvH";
 /// Stinkyscape+'s share (FV1).
 const SHARE: (usize, usize) = (1, 5);
-/// FV1: 115 numbered cards, 22 tokens, 13 modules and 82 reprints.
-const CATALOG_ENTRIES: usize = 232;
+/// FV1: 115 numbered cards, 23 tokens, 13 modules and 82 reprints.
+const CATALOG_ENTRIES: usize = 233;
 /// FV1: the set's non-token cards, 115 numbered plus 82 reprints.
 const NON_TOKEN_CARDS: usize = 197;
 /// FV1: a fifth of `NON_TOKEN_CARDS`, rounded down.
@@ -277,7 +277,7 @@ mod r5235000_r5222000_the_set_held_then_shipped {
     }
 
     #[test]
-    fn r5235000_the_catalog_holds_its_232_entries_under_its_segment() {
+    fn r5235000_the_catalog_holds_its_233_entries_under_its_segment() {
         let catalog = real_catalog();
         let entries = of_set(&catalog, FVH);
         assert_eq!(entries.len(), CATALOG_ENTRIES);

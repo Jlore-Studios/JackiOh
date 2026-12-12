@@ -3,9 +3,7 @@
 //! resolves, R1875003), a forced attack on it by every one of its controller's Units that may attack it,
 //! in lane order, each its own combat and state check, stopping once the arrival has left the field
 //! (`forced_attacks` without `random`, R1849007, R53). The end (REVIEW A3.6, R3800004): as S #23's, it
-//! answers each card once a turn. R6510002: as S #23's since issue #6510, the base face enters Dormant for its
-//! declared `dormant` turns and the Radiant face is the base face without Dormant and Brittle;
-//! `script_before_6510` keeps both faces as they were (R767000).
+//! answers each card once a turn. R6510002: Dormant as S #23.
 
 use jackioh_engine::effects::forced_attacks;
 use jackioh_engine::prelude::*;
@@ -77,11 +75,11 @@ fn disruptor_aura(radiant: bool) -> AuraHook {
     })
 }
 
-/// R6510002: "Dormant for 1 turn", the printed countdown its declared `dormant` tunes (R386).
+/// R6510002, R386: the base face's Dormant turns.
 const DORMANT_TURNS: i32 = 1;
 
-/// `once` (R3800004) answers each card once a turn; without it, as through v0.6.3. `first_strike`, the
-/// Radiant aura before #6510; `dormant`, the base face's countdown (R6510002).
+/// `once` (R3800004) answers each card once a turn; without it, as through v0.6.3. `first_strike`: before
+/// #6510.
 fn disruptor_with(first_strike: bool, once: bool, dormant: Option<i32>) -> Script {
     let answer = TriggerDef::new(
         "warp-disruptor-ii",
@@ -128,7 +126,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R6510002: before issue #6510 neither face slept and the Radiant one gave First Strike.
+/// R767000, R6510002: as before #6510.
 pub fn script_before_6510() -> CardScripts {
     CardScripts {
         base: disruptor_with(false, true, None),
@@ -153,12 +151,12 @@ mod tests {
 
     const GENN: &str = "stand-in (4) 14/14 R42/42";
     const GREASER: &str = "stand-in (2) 7/7 R21/21";
-    /// R3800004: outlives two trades with a Vanilla under the aura, First Strike gone (R6510002).
+    /// R3800004: outlives two trades with a Vanilla under the aura (R6510002).
     const TANK: &str = "stand-in (2) 7/30";
     const ATTACK: i32 = 3;
     const NO_DEFENSE: &str = "cannot be in Defense Position";
 
-    /// Played and awake: the base face's Dormant (R6510002) is woken, so its aura and answer are on.
+    /// Played and woken (R6510002).
     fn played(radiant: bool, mine: Value, hand: Value) -> Scenario {
         let mut s = arrived(radiant, mine, hand);
         let disruptor = s.backrow(P1, 1).expect("played").id;
@@ -168,7 +166,7 @@ mod tests {
         s
     }
 
-    /// Played as it arrives, the base face Dormant (R6510002).
+    /// Played, Dormant (R6510002).
     fn arrived(radiant: bool, mine: Value, hand: Value) -> Scenario {
         let mut s = crate::scenario(json!({
             "seed": "warp-disruptor-ii",

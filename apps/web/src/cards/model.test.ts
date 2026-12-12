@@ -498,9 +498,9 @@ describe("B9: faceModel stat tones", () => {
     const f = face("core-022", true);
     // R277: a printed radiant face also says which stats it raised over the base face's.
     expect(f.stats).toEqual({
-      attack: 4,
-      health: 8,
-      maxHealth: 8,
+      attack: 8,
+      health: 12,
+      maxHealth: 12,
       attackTone: "base",
       healthTone: "base",
       grew: { attack: true, health: true },

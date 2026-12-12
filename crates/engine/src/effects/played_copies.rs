@@ -2,8 +2,7 @@
 //!
 //! The pool: the recursion log's Units (`recursion_log::units_played_by`, R4589000) with a definition
 //! (`find_def`). With `fill`, one `pick_generated_unique` per `fill_board_zones` slot, distinct and balanced
-//! (R4594009); else one pick `copies` times. No pool or no room: no draw (R129). R6510001: `unique` draws the
-//! fill without replacement, each played Unit once at most, and `stats` sets each copy's base stats.
+//! (R4594009); else one pick `copies` times. No pool or no room: no draw (R129).
 
 use serde::{Deserialize, Serialize};
 
@@ -27,10 +26,10 @@ pub struct SummonPlayedCopiesArgs {
     /// The copies are Radiant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
-    /// R6510001: with `fill`, each played Unit is drawn once at most, so a short pool leaves zones open.
+    /// R6510001: no repeats.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unique: Option<bool>,
-    /// R6510001: each copy's base stats (`SummonPlacement.stats_override`).
+    /// R6510001: base stats.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stats: Option<AttackHealth>,
 }
@@ -44,7 +43,7 @@ fn played_unit_pool(state: &crate::state::GameState, opponent: PlayerId) -> Vec<
         .collect()
 }
 
-/// R4594009: new copies of the opponent's played Units on the controller's board (Radiant if `radiant`).
+/// R4594009: copies of the opponent's played Units on the controller's board.
 pub fn summon_played_copies(args: SummonPlayedCopiesArgs) -> Effect {
     Effect::new("summonPlayedCopies", move |ctx| {
         let player = ctx.controller;
@@ -67,7 +66,6 @@ pub fn summon_played_copies(args: SummonPlayedCopiesArgs) -> Effect {
                     return;
                 };
                 if args.unique == Some(true) {
-                    // R6510001: without replacement; an empty pool ends the fill.
                     pool_refs.retain(|def| def.id != def_id);
                 }
                 let at = SummonPlacement {

@@ -83,14 +83,14 @@ mod tests {
         }
 
         #[test]
-        fn issue_3136_spares_itself_because_big_felinor_is_felinor_tagged_and_it_stays_a_1_10() {
+        fn issue_3136_spares_itself_because_big_felinor_is_felinor_tagged_and_it_stays_a_1_5() {
             let mut s = board(false, false);
             s.play("traininggrounds-051", json!({ "zone": 3 }));
 
             s.expect_in_zone("traininggrounds-051", "field");
             s.expect_stats(
                 "traininggrounds-051",
-                json!({ "attack": 1, "health": 10, "maxHealth": 10 }),
+                json!({ "attack": 1, "health": 5, "maxHealth": 5 }),
             );
             assert_eq!(
                 def_at(&s, PlayerId::P1, 3).as_deref(),
@@ -143,7 +143,7 @@ mod tests {
         }
 
         #[test]
-        fn issue_3136_still_spares_felinors_on_both_sides_and_itself_a_2_20() {
+        fn issue_3136_still_spares_felinors_on_both_sides_and_itself_a_2_10() {
             let mut s = board(false, true);
             s.play("traininggrounds-051", json!({ "zone": 3 }));
 
@@ -152,7 +152,7 @@ mod tests {
             s.expect_in_zone("traininggrounds-051", "field");
             s.expect_stats(
                 "traininggrounds-051",
-                json!({ "attack": 2, "health": 20, "maxHealth": 20 }),
+                json!({ "attack": 2, "health": 10, "maxHealth": 10 }),
             );
         }
 

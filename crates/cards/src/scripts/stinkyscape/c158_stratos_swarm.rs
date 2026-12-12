@@ -4,9 +4,8 @@
 //! flies, into the leftmost open backrow zone (R2248000), as Drone Core III's summons go; a summon with no
 //! zone left is lost. Each is a summoned card of its own definition, no Cry (R1), no token; Radiant
 //! `radiant: true`. None is a Starship Piece. A Spell's resolution hangs off `cry` (Core #5's shape).
-//! `script_v0_6_9n` keeps the `fill_board` version (R767000). R6510006: since issue #6510 the count is drawn
-//! from the match rng between the declared `least` and `most`, 5 to 8, each as likely; on an older definition
-//! it summons the declared `stratos`, seven, as before, so no script is kept (R2657006).
+//! `script_v0_6_9n` keeps the `fill_board` version (R767000). R6510006: a count from `least` to `most`; an older
+//! definition's `stratos` (R2657006).
 
 use jackioh_engine::prelude::*;
 
@@ -15,8 +14,7 @@ pub const ID: &str = "stinkyscape-158";
 /// S #68 Stratos.
 const STRATOS: &str = "stinkyscape-068";
 
-/// R6510006: between the declared `least` and `most` at random, each count as likely. R2657006: an older
-/// definition declares `stratos` and no `most`, so a replay summons its `stratos` and draws nothing.
+/// R6510006: `least` to `most`, each as likely; R2657006: an older definition's `stratos`, no draw.
 fn swarm(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -63,7 +61,7 @@ mod tests {
     const STRATOS: &str = "stinkyscape-068";
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5)
     const WELL: &str = "core-006";
-    /// The count the tests below pin, `least` and `most` both (R6510006).
+    /// The pinned count (R6510006).
     const SUMMONS: usize = 7;
     const LEAST: usize = 5;
     const MOST: usize = 8;
@@ -87,7 +85,7 @@ mod tests {
             .count()
     }
 
-    /// The Swarm in hand, its count pinned to `SUMMONS` (R6510006).
+    /// The Swarm in hand, pinned to `SUMMONS`.
     fn holding(radiant: bool, field: Value, back: Value) -> Scenario {
         let mut s = holding_on("stratos-swarm", radiant, field, back);
         set_param(s.card_mut(SWARM), "least", SUMMONS as i32);

@@ -1,4 +1,4 @@
-//! SPEC §7 S++ #6.1 Tiny Spacemine (R6510004; S #49's R1852000, R1860004, R4396000).
+//! SPEC §7 S++ #6.1 Tiny Spacemine (R6510004, R89, R60, R63; S #49's R1852000, R1860004, R4396000).
 //! S++ #6 Spacemine Launcher's token: S #49 Spacemine's script on a 3/1 (Radiant 6/2) body. Its Death is one hit
 //! of the Attack it died with to each of `targets` different random enemies, then its copy fuses into the
 //! Dormant Starship, as any Starship Piece's does.

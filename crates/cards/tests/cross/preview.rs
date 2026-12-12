@@ -53,7 +53,7 @@ const MEDITATIVE_PREVIEWED: [&str; 2] = ["meditative-008", "meditative-040"];
 
 /// R2476000: the cards that show what they remember. Palantir's base face Tributes on its first steal, so
 /// only its Radiant face counts; Memory Leak's Radiant face chooses no mode, so only its base face marks one.
-const REMEMBERED: [&str; 38] = [
+const REMEMBERED: [&str; 39] = [
     "core-022",
     "core-039",
     "classic-004",
@@ -94,6 +94,8 @@ const REMEMBERED: [&str; 38] = [
     // IA (R4577000): #14 Overflow Error's and C+ T-AI-8 Rate Limit's counts of the opponent's plays.
     "infiniteassault-014",
     "felinorsvshumans-129",
+    // R6510008: FvH #82.1 Weakened Shrinking Felinor runs M #94's script, so it shows its shrink as #94 does.
+    "felinorsvshumans-082-1",
 ];
 /// R2476000: of `REMEMBERED`, the card whose base face alone previews and the one whose Radiant alone does.
 const BASE_FACE_ONLY: &str = "classicplus-034";

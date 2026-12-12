@@ -12,9 +12,8 @@
 //! declared `felinor` (a stat override, as M #94's own summon has), so their Deaths shrink from there;
 //! `script_before_5888` keeps the printed 9/9 and 18/18 bodies (R767000). R5720001: a deck card counts as its
 //! owner knows it (`known_as`, R311, R312), so the cost shows nothing of the deck its owner cannot see;
-//! `script_kept_5720` read every deck card as it is (R767000). R6510008: since issue #6510 the fill is of its
-//! token FvH #82.1 Weakened Shrinking Felinor, M #94's Death on its own definition, and the last-one watch
-//! counts it and M #94 alike; `script_before_6510` filled with M #94 (R767000).
+//! `script_kept_5720` read every deck card as it is (R767000). R6510008: it fills with FvH #82.1, and the
+//! last-one watch counts it and M #94 alike.
 
 use jackioh_engine::prelude::*;
 
@@ -111,8 +110,7 @@ fn last_meow(radiant: bool, known: bool, weakened: bool, token: bool) -> Script 
 }
 
 /// The Meow's Cry; `weakened` (R5888002) fills the board with Shrinking Felinors of the declared `felinor`
-/// base stats, and without it (before #5888) with printed ones; `token` (R6510008) fills it with FvH #82.1
-/// rather than M #94.
+/// base stats, and without it (before #5888) with printed ones; `token`: FvH #82.1 (R6510008).
 fn meow_cry(radiant: bool, weakened: bool, token: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -147,7 +145,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R6510008: before #6510 the fill was of M #94 itself.
+/// R767000, R6510008: as before #6510.
 pub fn script_before_6510() -> CardScripts {
     CardScripts {
         base: last_meow(false, true, true, false),
@@ -213,7 +211,7 @@ mod tests {
             .collect()
     }
 
-    /// R6510008: the fill, of the token FvH #82.1.
+    /// R6510008: the fill.
     fn filled(radiant: bool) -> Vec<Option<(String, bool)>> {
         vec![Some((WEAKENED.to_string(), radiant)); 5]
     }

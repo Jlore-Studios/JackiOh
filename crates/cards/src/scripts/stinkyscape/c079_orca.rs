@@ -91,10 +91,10 @@ mod tests {
         held
     }
 
-    /// 3/1 base and 6/2 Radiant until a Miner is equipped.
+    /// 1/3 base and 2/6 Radiant until a Miner is equipped, since issue #6510 (3/1 and 6/2 before).
     #[test]
-    fn it_is_3_1_and_radiant_6_2_before_its_miner() {
-        for (radiant, stats) in [(false, (3, 1)), (true, (6, 2))] {
+    fn it_is_1_3_and_radiant_2_6_before_its_miner() {
+        for (radiant, stats) in [(false, (1, 3)), (true, (2, 6))] {
             let (s, host) = played(radiant, false);
             assert!(s.state().pending.is_some(), "the offer is open: nothing is equipped yet");
             let first = s.stats(host.as_str());

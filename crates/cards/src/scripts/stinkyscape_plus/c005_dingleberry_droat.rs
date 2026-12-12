@@ -4,20 +4,19 @@
 //! `FUSED_CARDS_CAP`) and fused into one card (R77) that goes to hand costing 2 (`costOverride`, as
 //! NA Tech's, R1183001); a full hand burns it (§2.4). The Radiant face fuses Radiant faces (R469).
 //! The Fruits come from the pool's simplest level, narrowed once (`simplest`, R5560000);
-//! `script_before_5560` drew every Fruit (R767000); `script_before_5691` reaches 5 (R5691001). R6510003: since
-//! issue #6510 the Fruits reach (5) again and the Cry ends in an Overload of the declared `mana`, the next-turn
-//! rider (§6.3); `script_before_6510` reaches 4 with no Overload.
+//! `script_before_5560` drew every Fruit (R767000); `script_before_5691` reaches 5 (R5691001). R6510003: an
+//! Overload of `mana` (§6.3) ends the Cry.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-005";
 
 const UNTIL_COST: i32 = 5;
-/// From issue #5691 to issue #6510 (R5691001, R6510003); before #5691 it was `UNTIL_COST`.
+/// From #5691 to #6510 (R5691001, R6510003).
 const UNTIL_COST_BEFORE_6510: i32 = 4;
 const HAND_COST: i32 = 2;
 
-/// Both faces; `overload`, the Cry ending in an Overload of the declared `mana` (R6510003).
+/// Both faces; `overload`: R6510003.
 fn droat(simplest: bool, until_cost: i32, overload: bool) -> CardScripts {
     let face = move |radiant: bool| Script {
         cry: Some(hook(move |ctx| {
@@ -45,12 +44,12 @@ pub fn script() -> CardScripts {
     droat(true, UNTIL_COST, true)
 }
 
-/// R767000: from issue #5691 to issue #6510, Fruits to (4) and no Overload (R6510003).
+/// R767000: from #5691 to #6510 (R6510003).
 pub fn script_before_6510() -> CardScripts {
     droat(true, UNTIL_COST_BEFORE_6510, false)
 }
 
-/// R767000: before #5691, Fruits to (5) (R5691001).
+/// R767000: before #5691 (R5691001).
 pub fn script_before_5691() -> CardScripts {
     droat(true, UNTIL_COST, false)
 }
@@ -167,7 +166,7 @@ mod tests {
         }
     }
 
-    /// R6510003: the Cry's Overload (3), three less mana next turn, on either face.
+    /// R6510003: the Cry's Overload (3) on either face.
     #[test]
     fn r6510003_its_cry_overloads_3() {
         for radiant in [false, true] {

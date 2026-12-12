@@ -212,8 +212,8 @@ mod tests {
     }
 
     #[test]
-    fn issue_3136_costs_2_and_enters_as_a_2_4_radiant_a_4_8() {
-        for (radiant, attack, health) in [(false, 2, 4), (true, 4, 8)] {
+    fn issue_3136_costs_2_and_enters_as_a_4_6_radiant_an_8_12_since_issue_6510() {
+        for (radiant, attack, health) in [(false, 4, 6), (true, 8, 12)] {
             let mut s = scenario(json!({
                 "p1": { "hand": [{ "def": CUBE, "radiant": radiant }, FILLER], "field": [TIMMY] },
                 "p2": { "hand": [FILLER] },
@@ -281,7 +281,7 @@ mod tests {
                 let cube = s.card(CUBE).clone();
 
                 s.end_turn();
-                s.attack(HITTER, &cube); // 7 through a 2/4.
+                s.attack(HITTER, &cube); // 7 through a 4/6.
 
                 s.expect_in_zone(&cube, "graveyard");
                 // R64: laneless summons take the leftmost free zones.
@@ -424,17 +424,17 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "cube-radiant-fill",
                     "p1": { "hand": [{ "def": CUBE, "radiant": true }, FILLER], "field": [TIMMY] },
-                    // 7 + 6 = 13 gets through the radiant Cube's 8 health in one turn.
+                    // 7 + 6 = 13 gets through the radiant Cube's 12 health in one turn.
                     "p2": { "hand": [FILLER], "field": [HITTER, { "def": SPECIESIST, "statsOverride": { "attack": 6, "health": 1 } }] },
                 }));
                 let timmy = s.card(TIMMY).id.clone();
                 s.play(CUBE, json!({ "targets": [{ "pick": "instance", "instanceId": timmy }] }));
                 let cube = s.card(CUBE).clone();
-                s.expect_stats(&cube, json!({ "attack": 4, "maxHealth": 8 }));
+                s.expect_stats(&cube, json!({ "attack": 8, "maxHealth": 12 }));
 
                 s.end_turn();
                 s.attack(HITTER, &cube);
-                s.expect_in_zone(&cube, "field"); // 7 of 8.
+                s.expect_in_zone(&cube, "field"); // 7 of 12.
                 s.attack(SPECIESIST, &cube);
 
                 s.expect_in_zone(&cube, "graveyard");

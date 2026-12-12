@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ #33 Navigation Unit (R49, R346, R1852000): keywords only, an empty script.
+//! SPEC §8.15 S++ #33 Navigation Unit (R49, R346, R1852000, R6510000): keywords only, an empty script.
 
 use jackioh_engine::prelude::*;
 
@@ -38,14 +38,14 @@ mod tests {
     }
 
     #[test]
-    fn its_faces_are_9_5_and_18_10_the_radiant_one_with_pierce() {
+    fn its_faces_are_7_4_and_14_8_the_radiant_one_with_pierce() {
         let mut s = fielded(false, FOE);
         let (nav, _) = sides(&s);
-        s.expect_stats(nav.as_str(), json!({ "attack": 9, "health": 5 }));
+        s.expect_stats(nav.as_str(), json!({ "attack": 7, "health": 4 }));
         assert_eq!(keyword_names(&s, &nav), ["Deft", "Rush", "Starship Piece"]);
         let mut s = fielded(true, FOE);
         let (nav, _) = sides(&s);
-        s.expect_stats(nav.as_str(), json!({ "attack": 18, "health": 10 }));
+        s.expect_stats(nav.as_str(), json!({ "attack": 14, "health": 8 }));
         assert_eq!(
             keyword_names(&s, &nav),
             ["Deft", "Pierce", "Rush", "Starship Piece"]
@@ -96,7 +96,7 @@ mod tests {
         let mut s = fielded(false, ARMORED);
         let (nav, foe) = sides(&s);
         s.attack(nav.as_str(), foe.as_str());
-        s.expect_stats(foe.as_str(), json!({ "health": 40 - (9 - 5) }));
+        s.expect_stats(foe.as_str(), json!({ "health": 40 - (7 - 5) }));
     }
 
     #[test]
@@ -104,6 +104,6 @@ mod tests {
         let mut s = fielded(true, ARMORED);
         let (nav, foe) = sides(&s);
         s.attack(nav.as_str(), foe.as_str());
-        s.expect_stats(foe.as_str(), json!({ "health": 40 - 18 }));
+        s.expect_stats(foe.as_str(), json!({ "health": 40 - 14 }));
     }
 }

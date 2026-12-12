@@ -1,8 +1,7 @@
 //! #26 Glowy Jelly Bean (SPEC §8.2, §8, R81, R90, R74, R386, R767000, R6510011).
 //! The hand pick is declared in the play action (R81, R90; hidden hand, §9.1, R177, R97); the flag swaps
-//! stats and text in hand (§5.2, R74, §6.3). R6510011: since issue #6510 each pick is then Buffed, an
-//! `upgrade` (R386), an Immutable card left alone; `history::glowy_jelly_bean_before_6510` keeps the card
-//! that Buffed nothing, frozen there so this file stays a Simple card (R767000, R5558000).
+//! stats and text in hand (§5.2, R74, §6.3). R6510011: each pick is then Buffed (R386), an Immutable one left
+//! alone; `history.rs` keeps the card before (R767000).
 
 use jackioh_engine::{effects::upgrade, prelude::*};
 

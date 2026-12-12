@@ -25,7 +25,7 @@ mod tests {
         }));
         let me = s.card(ID).clone();
         s.play(HIT_JOB, json!({ "targets": pick::instance(&me) }));
-        s.expect_in_zone(me.id.as_str(), "graveyard");
+        s.expect_in_zone(me.id.as_str(), "gone"); // A token leaves play for good.
         s.state().players[P1]
             .units
             .iter()
