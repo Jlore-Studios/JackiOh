@@ -33058,7 +33058,8 @@
     "6822": {
       "owner": "muse-3",
       "owner_since": "2026-12-12T18:28:20Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -59139,13 +59140,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T08:25:54Z",
-        "number": 6340,
-        "title": "Patch: the Hard AI plays Mineral Launcher instead of never playing it",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T08:52:04Z",
         "number": 6341,
         "title": "Patch: the fuzz monitor fails a game that offers a play into the open Black Hole, and a Stack card is offered it no longer",
@@ -60542,6 +60536,13 @@
         "at": "2026-12-12T18:14:42Z",
         "number": 6821,
         "title": "Patch: the Worker's container env is held to the server's env contract",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T18:28:29Z",
+        "number": 6822,
+        "title": "Patch: the room join card drops its refused-join alert once the deck, trio, or lean changes",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
