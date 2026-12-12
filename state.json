@@ -30021,6 +30021,8 @@
     "6762": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "e8c80b79a14951deaf150894d12d4632b9e3e6f7",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T11:27:43Z",
