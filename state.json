@@ -29143,6 +29143,8 @@
       "taken_asks": []
     },
     "6749": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T09:57:17Z",
@@ -29156,8 +29158,11 @@
         "trail": "cat crates/tools/tests/think.rs; sed -n 1,140p crates/ai/tests/ai/pinned.rs; grep -n \\\"fn position_line\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; sed -n 140,400p crates/ai/tests/ai/pinned.rs; grep -rn \\\"pinned-\\\" crates/ai/tests --include=*.rs | grep -v \\\"^crates/ai/tests/ai/pinned.rs\\\" |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; grep -n \\\"cards\\\\|--out\\\\|dump\\\\|emit\\\\|write\\\" crates/tools/src/fuzz.rs | head -50; ls target 2>/dev/null | head; ls crates/cards/src/scripts/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; grep -rn \\\"ReplayInput\\\" crates/tools/src | head -20; grep -n \\\"pub fn \\\\|pub(crate) fn \\\" crates/tools/src/fuzz.rs | head -60; grep -n \\\"pub f\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; grep -n \\\"^fn \\\\|^pub(crate) fn \\\\|^pub fn \\\" crates/tools/src/fuzz.rs | sed -n 1,200p | grep -i \\\"play\\\\|game\\\\|one\\\\|seed\\\" | head -40; sed -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; sed -n 186,285p crates/tools/src/arena.rs; sed -n 380,405p crates/tools/src/arena.rs; grep -n \\\"AgentSpec\\\" crates/tools/src/agent.rs | head; g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; grep -rn \\\"AI_DECK_GATED_SETS\\\" crates/ai/src | head -5; grep -n \\\"AI_DECK_GATED_SETS\\\" -B6 -A3 crates/ai/src/config.rs | head -30; sed -n 1020\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; grep -n \\\"AiDeckOptions\\\" -A40 crates/ai/src/deck.rs | sed -n 1,75p; grep -n \\\"stinkyscapeplusplus-0\\\" crates/cards/src/scripts/stinkyscape_plu\u2026\n- said: Now a throwaway generator appended to arena.rs's tests (reverted afterwards).\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; cp crates/tools/src/arena.rs /tmp/arena.rs.orig; sed -n 1530,1560p crates/tools/src/arena.rs; grep -n \\\"^use\\\" crates/tools/src/arena.rs | head\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; grep -n \\\"pub struct PlayerState\\\" -A40 crates/engine/src/state.rs | head -70\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; cat >> crates/tools/src/arena.rs <<'EOF'\\n\\n#[cfg(test)]\\nmod zz_gen {\\n use super::*;\\n use jackioh_ai::{AiDeckOptions, build_ai_deck};\\n use \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; cargo test -p jackioh-tools --bin jackioh zz_gen -- --ignored --nocapture 2>&1 | tail -80\", \"timeout\": 600000, \"run_in_background\": true}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; cat >> .bot-notes.md <<'EOF'\\n\\n## State (run 2)\\n- Plan above holds. Temp generator `mod zz_gen` appended to crates/tools/src/arena.rs (orig a\u2026\n- Bash: {\"command\": \"sleep 240; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-6741/b9dcc0ba-9db8-4a87-90b0-385d4e425665/tasks/bbfdnkgnf.output\", \"timeout\": 300000}\n- tool error: <tool_use_error>Blocked: sleep 240 followed by: tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-6741/b9dcc0ba-9db8-4a87-90b0-385d4e425665/tasks/bbfdnkgnf.output. To wait for a condition, u\u2026\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6741/b9dcc0ba-9db8-4a87-90b0-385d4e425665/tasks/bbfdnkgnf.output ] && grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; sed -n 28,36p crates/tools/src/arena.rs; grep -n \\\"AI_DIFFICULTY\\\" crates/tools/src/arena.rs | head -3\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; sed -i 's/fn gen()/fn genfix()/; s/jackioh_ai::AI_DIFFICULTY/jackioh_engine::AI_DIFFICULTY/; /^ use jackioh_ai::{AiDeckOptions, build_ai_deck};\u2026\n- Bash: {\"command\": \"grep -E \\\"^(log|spp)|^K=(3[0-9]|4[0-9]|5[0-9]) \\\" /tmp/gen.out | head -50\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; for f in crates/ai/tests/fixtures/pinned-*.json; do echo $f; wc -lc $f; head -c 150 $f; echo; python3 -I -c \\\"import json,sys;d=json.load(open(\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; python3 -I - <<'EOF'\\np='crates/tools/src/arena.rs'\\ns=open(p).read()\\ni=s.index(\\\" for k in 1..=outcome.log.len() {\\\")\\ns=s[:i]+''' let k: usi\u2026\n- said: Deterministic game, so same K=36 position. Install the files, revert arena.rs, then wire the tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; git checkout crates/tools/src/arena.rs; cp /tmp/pinned.json crates/ai/tests/fixtures/pinned-spp-1v1-t10.json; cp /tmp/replay.json crates/tools/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; python3 -I - <<'EOF'\\np='crates/ai/tests/ai/pinned.rs'\\ns=open(p).read()\\ns=s.replace('''const ASSAULT_ROOT_CUT: &str = include_str!(\\\"../fixtu\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; grep -rn \\\"pub const PLAYER_IDS\\\\|pub fn seat_to_act\\\" crates/engine/src | head; grep -rn \\\"seat_to_act\\\" crates/ai/tests/ai/*.rs | head -3; gr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; sed -i 's/PlayerId::ALL.into_iter()/PLAYER_IDS.into_iter()/; s/ legal_actions, subsystems,$/ legal_actions, seat_to_act, subsystems,/; s/ Actio\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; python3 -I - <<'EOF'\\np='crates/tools/tests/think.rs'\\ns=open(p).read()\\ns=s.replace('''one pinned 1v1\\n//! position and one pinned Duos positi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; cargo run -q -p jackioh-tools -- think --file crates/tools/tests/fixtures/spp-1v1-think.json --at 36 2>&1 | head -12; cargo run -q -p jackioh-t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6741; cargo test -p jackioh-ai 2>&1 | grep -E \\\"test result|FAILED|failed\\\" | head; cargo test -p jackioh-tools --test acceptance 2>&1 | grep -E \\\"te\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: think's 1v1 smoke position and the AI pinned fixtures cover a Stinkyscape++ position\"} --> The per-PR AI tests now play one mid-game 1v1 position dealt from Stinkyscape++, in the pinned-fixture test and in the `think` smoke test. The AI decided on it wi\u2026"
       },
       "issue": 6741,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T10:41:45Z",
         "from_run": "48960476972",
         "gates": [
           {
@@ -29269,7 +29274,11 @@
         "source": "build",
         "until": "2026-12-12T11:10:17Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-12T10:40:17Z",
+      "run_id": "pending:569f82bd-1797072061",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16612601049,
@@ -29287,6 +29296,9 @@
         "provider": "claude-8",
         "run": "48960476972"
       },
+      "started_at": "2026-12-12T10:41:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -29300,9 +29312,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T10:38:26Z",
+    "at": "2026-12-12T10:41:45Z",
     "url": "",
-    "what": "suggestions (tests) on muse-1"
+    "what": "review #6749 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-12T10:15:20Z",
