@@ -1,4 +1,5 @@
-//! SPEC §7 FvH #82.1 Weakened Shrinking Felinor (R6510008; M #94's R1181, R1828003).
+//! SPEC §7 FvH #82.1 Weakened Shrinking Felinor (R6510008, R5888002, R78, R64, R5260000;
+//! M #94's R1181, R1828003).
 //! FvH #82 The Last Meow's token: M #94 Shrinking Felinor's script on an 8/8 (Radiant 13/13) body. Its Death
 //! summons a base M #94 Shrinking Felinor whose base stats are this one's less the declared shrink.
 

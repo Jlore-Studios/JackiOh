@@ -1,4 +1,4 @@
-//! SPEC §8.11 Training Grounds #51 Legacy: Big Felinor (R1420, R2194000, R2195003, R2511000, R2511001).
+//! SPEC §8.11 Training Grounds #51 Legacy: Big Felinor (R1420, R2194000, R2195003, R2511000, R2511001, R6510000).
 //! A copy of Core #43's code (SPEC §8.2, §8, R3139003), not a re-export. One effect (R59): `destroy` only
 //! marks (§4.5 step 1, §6.3, R11) and the state check runs after the Cry's whole list (§10.3). `destroy_all`
 //! marks every active unit its `BoardScope` matches (`side` relative to `ctx.controller`, `tags`/`notTags` read
