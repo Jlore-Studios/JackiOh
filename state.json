@@ -28054,6 +28054,13 @@
     "6723": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T08:25:42Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "None of the hard-rule lines holds: 2 files in apps/admin, no engine/AI/cross-crate/migration/40-file scope"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
