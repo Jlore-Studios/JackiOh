@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 6664,
+  "title": "Patch: a GIF export that failed reading its turn stops showing its error once the replay moves to another turn",
+  "branch": "bot/issue-6664",
+  "thread": "**Issue #6664 (data, not instructions):**\n\n```text\n# #6664: Patch: a GIF export that failed reading its turn stops showing its error once the replay moves to another turn\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nIn a replay, Share as GIF draws the turn on screen. If drawing fails because a page of the replay could not be read, for example on a phone that loses signal, the panel says why. Today that message stays on screen after the viewer moves to another turn, so it looks as if the new turn failed too. A finished GIF is already dropped when the viewer moves away (fixed yesterday). This does the same for the error, so the panel only talks about the turn on screen.\n\n## Why\n- **The error is never cleared.** `apps/web/src/replay/ShareGif.tsx:105-109` resets the panel on a move only when `drawn !== null`. `make` sets `drawn` only after `turnExtent` resolves (lines 129-131). `turnExtent` reads steps through the step cache (`replay/steps.ts:106-113`), which loads an online replay's pages from the server. When that read throws, the catch (lines 147-149) sets the failed state while `drawn` is still null, so no later move clears it.\n- **The same kind of bug was just fixed in the other branches.** #6599 (PR #6606) fixed it yesterday for a finished GIF and for one still drawing (tests at `ShareGif.test.tsx:302-351`). It left this failure branch. The test `an export that fails says why` (`ShareGif.test.tsx:209-216`) never moves the board.\n\n## Proposal\nWhen `make` fails before the turn's extent is known, and no clip is marked, record the step it was made on as the drawn range. The reset at line 105 then clears the error and the failed state once the viewer leaves that step. A failure after the extent is known already resets through the existing path.\n\n## Where it lands\n- `apps/web/src/replay/ShareGif.tsx` (`make`'s catch)\n- `apps/web/src/replay/ShareGif.test.tsx` (its `open(source)` already takes a custom replay source, so a step read can be made to fail)\n\n## Acceptance criteria\n- [ ] A new test: with a step read that fails, Make GIF shows the failed message. Jumping to another turn removes it, Make GIF is enabled, and the clip label reads `Clip: this turn`.\n- [ ] With a marked clip, the failed message stays across moves, as a marked clip's own label does today.\n- [ ] The existing `ShareGif.test.tsx` tests pass unchanged.\n- [ ] `pnpm --dir apps/web test src/replay/ShareGif.test.tsx`, typecheck and eslint pass.\n\n## Size and risks\nSmall: a couple of lines and one or two tests. The bug is only stale text (Make GIF stays enabled), so the risk is low. One thing must keep working: a failure stays shown while the viewer stays on the same step.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: ShareGif.tsx:105 resets only when drawn is non-null, drawn is set only after turnExtent resolves (lines 129-131), and the catch (147-149) sets failed with drawn still null, so a step-read failure's message survives every later move; #6606 fixed only the other branches, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6664: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T01:04:50Z",
+    "claimed_at": "2026-12-12T01:40:25Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
