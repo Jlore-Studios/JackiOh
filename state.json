@@ -861,7 +861,6 @@
       "recent": [
         true,
         true,
-        true,
         false,
         true,
         true,
@@ -878,6 +877,7 @@
         false,
         false,
         false,
+        true,
         true
       ]
     },
