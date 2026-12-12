@@ -13308,15 +13308,8 @@
       "verdict_rounds": 0
     },
     "6371": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48924510316",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-12T03:28:25Z",
-        "until": "2026-12-12T03:58:25Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -13328,10 +13321,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cat .bot-plan.md 2>/dev/null | head -50; git log --oneline -3; grep -rIl \\\"R2031000\\\\|moreCardsFrom\\\\|more_cards_from\\\\|MoreCardsFrom\\\" --exclude-dir=node_modules --exclude-dir=target . \u2026\n- Bash: {\"command\": \"cat spec/rulings/R2031000.md | head -60; git show --stat HEAD | head -80; grep -rIln \\\"AllRandomFormat\\\\|all_random_format\\\\|AllRandomLean\\\\|FormatId\\\\|allRandomFormat\\\" --exclude-dir=no\u2026\n- Bash: {\"command\": \"cat spec/rulings/R6370000.md spec/pending/6370.md; ls spec/pending spec/rulings | grep -i \\\"6367\\\\|637\\\\|636\\\"; git show HEAD -- crates/server/README.md docs/v0.3.0/SURFACE.md spec/09-ar\u2026\n- Bash: {\"command\": \"grep -rIn \\\"format\\\" apps/web/src/wire/generated/*.ts | grep -i \\\"format\\\" | head -40; grep -rn \\\"ALL_RANDOM_FORMAT\\\\|AllRandomFormat\\\\|RandomFormat\\\\|FORMATS\\\" crates/engine/src crates/\u2026\n- Bash: {\"command\": \"cd apps/web/src/wire/generated; cat Format.ts FormatPick.ts FormatRow.ts; cd ../../../../..; grep -rn \\\"FormatRow\\\\|FORMAT_ROWS\\\\|format_rows\\\\|formatRows\\\\|FORMATS\\\\b\\\" --include=*.rs -\u2026\n- Bash: {\"command\": \"grep -n -i \\\"format\\\" apps/web/src/wire/engineConfig.ts | head -20; grep -n -i \\\"format\\\" crates/engine/src/wire/catalog_types.rs | head -60; ls crates/shared/src; cat crates/shared/src/\u2026\n- Bash: {\"command\": \"cd apps/web/src; wc -l game/LeanSetPickerLazy.tsx game/playLean.ts game/LeanNewest.tsx together/challengeChoice.ts together/ChallengeDialog.tsx together/ChallengeToast.tsx together/chall\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6371; grep -rn \\\"newestShippedSet\\\\|leanPicks\\\\|isLeanPick\\\" --include=*.ts --include=*.tsx --include=*.rs -l apps crates | head -20; ls apps/web/src\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6371; grep -rn \\\"leanSet\\\" --include=*.ts --include=*.tsx apps/web/src | grep -v test | head -50; grep -n \\\"format\\\" crates/server/src/api/queue.rs |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6371; git show HEAD -- crates/server/README.md docs/v0.3.0/SURFACE.md spec/09-architecture/9.5-matchmaking-lifecycle.md | grep '^[+-]' ; git show HEA\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6371; grep -rn \\\"type: \\\\\\\"portraits\\\\\\\"\\\\|\\\\\\\"portraits\\\\\\\"\\\" apps/web/src --include=*.ts --include=*.tsx | grep -v test | head; grep -n \\\"ReplayLis\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6371; grep -rn \\\"format\\\" crates/server/src/api/*.rs crates/server/src/lobby/*.rs crates/server/src/actor/protocol.rs crates/server/src/daily/*.rs cr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6371; sed -n 1015,1075p crates/server/src/api/decks.rs; grep -n \\\"format\\\" crates/server/src/actor/protocol.rs | head; grep -rn \\\"host_format\\\\|\\\\\\\"f\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6371; grep -n \\\"format\\\" crates/server/src/lobby/mod.rs | sed -n 1,60p | grep -iv \\\"format!\\\"; sed -n 365,380p crates/server/src/actor/rooms.rs; wc -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6371; sed -n 1,60p apps/web/src/net/queueReadout.ts; grep -n \\\"format\\\" apps/web/src/net/liveGame.ts | head; sed -n 350,385p apps/web/src/net/api.ts;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6371; sed -n 1,30p apps/web/src/routes/GameBanner.tsx; sed -n 1,30p apps/web/src/net/liveGame.ts; sed -n 435,450p apps/web/src/game/net.ts; sed -n 52\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6371; grep -rn \\\"fn .*match_ranks\\\\|/ranks\\\" crates/server/src --include=*.rs | head -5; grep -n \\\"QueueFound\\\\|MatchFound\\\" apps/web/src/routes/Game\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6371; grep -rn \\\"newest_shipped_set\\\\|newestShippedSet\\\" --include=*.rs --include=*.ts crates apps/web/src/wire apps/web/src/wasm | grep -v test | he\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6371; grep -n \\\"random\\\" e2e/cypress/e2e/37-rematch.cy.ts | head -10; grep -n \\\"random\\\\|two clients\\\\|second\\\" e2e/cypress/e2e/19-queue-modes-and-se\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6371/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Client only, no server or engine change.** #6370 landed the wire: `format` (`FormatPick`: `\\\"all\\\"\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-12T03:20:17Z",
       "owner_why": "it plans it",
@@ -13344,9 +13336,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-10T14:10:07Z",
       "requested_by": "jgoetzmann",
-      "run_id": "48924510316",
+      "run_id": "pending:f88407b4-1797046200",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T03:20:17Z",
+      "started_at": "2026-12-12T03:30:52Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -25679,9 +25671,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T03:26:53Z",
+    "at": "2026-12-12T03:30:52Z",
     "url": "",
-    "what": "revise #6675 on claude-1"
+    "what": "build #6371 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-12T03:20:26Z",
