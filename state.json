@@ -48970,12 +48970,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6651": {
-        "at": "2026-12-12T00:15:46Z",
-        "why": "Confirmed: ROW_AUDITED_SETS (acceptance.rs:570) lists only two sets, Bob's Plan's \u00a78.9 row links R5677000, R1178002 and R279 that its header (c001_bobs_plan.rs:1) leaves out, and a copy of row_audit_gaps finds 29/33/44 gaps in 10/18/38 files. No open item does this; split by set if needed."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T00:34:54Z",
       "2026-12-11T00:34:54Z",
@@ -49064,7 +49059,8 @@
       "2026-12-11T23:56:09Z",
       "2026-12-11T23:56:09Z",
       "2026-12-11T23:56:09Z",
-      "2026-12-11T23:56:09Z"
+      "2026-12-11T23:56:09Z",
+      "2026-12-12T00:15:48Z"
     ],
     "decided": [
       {
