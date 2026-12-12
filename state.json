@@ -30616,7 +30616,7 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "6777": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-12T13:21:03Z",
@@ -30650,10 +30650,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"DAY_NAMES|WINDOW|Day\", \"path\": \"/home/runner/work/_temp/work/item-6777/apps/admin/src/Traffic.tsx\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6777/apps/admin/src/Dashboard.test.tsx\", \"offset\": 960, \"limit\": 50}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6777/apps/admin/src/Traffic.tsx\", \"offset\": 125, \"limit\": 35}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6777/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Phrase map for the caption only.** Add a second `Readonly<Record<TrafficDays, string>>` next to `D\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only apps/admin copy and one test assertion change, with no engine, AI, cross-crate, migration or 40-file work, so none of the hard lines holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-12T13:16:28Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -30666,9 +30665,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-12T13:13:06Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48978737664",
+      "run_id": "pending:4d8a9d55-1797089044",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T13:16:28Z",
+      "started_at": "2026-12-12T15:24:57Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -31946,9 +31945,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T15:23:49Z",
+    "at": "2026-12-12T15:24:57Z",
     "url": "",
-    "what": "review #6793 on muse-3"
+    "what": "build #6777 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-12T15:17:00Z",
