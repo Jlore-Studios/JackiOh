@@ -1708,6 +1708,266 @@ mod tests {
         }
     }
 
+    /// #6697: the greedy baseline's evaluation and mulligan bound are frozen (SPEC §9.9, `09-practice-ai.md`:
+    /// the greedy baseline plays with evaluation weights that tuning never moves), since every quoted
+    /// strength number was measured against them and the ladder's miss path scores with them too. Each
+    /// field is written down here as a literal, the zeros and the off flags with the rest, and both
+    /// destructures name every field with no `..`, so a field `EvalWeights` or `KeywordWeights` gains
+    /// later fails to compile here until it is pinned. Moving one on purpose takes its own ruling, the
+    /// gates re-based, and these asserts changed with it.
+    #[test]
+    fn greedy_baseline_weights_are_frozen() {
+        let EvalWeights {
+            win,
+            drawn,
+            hero_health,
+            enemy_health,
+            position_grants,
+            defense_own_taunt_kept,
+            hero_armor,
+            attack,
+            defense_attack_share,
+            deft_defense_attacks,
+            gauntlet_bars_face_attacks,
+            brittle_crumbles_before_swing,
+            affliction_kills_before_swing,
+            frozen_sick_before_swing,
+            kept_sick_read,
+            static_attack_flags_read,
+            best_attack_order_past_taunts,
+            exile_on_damage_read,
+            pool_and_conversion_read,
+            giga_cleave_read,
+            strike_back_survival_read,
+            splash_trample_read,
+            reborn_body_read,
+            armor_wear_read,
+            damage_rider_read,
+            health,
+            armor_point,
+            keyword,
+            spell_damage,
+            brittle_discount,
+            animated_share,
+            hand_card,
+            hand_per_cost,
+            hand_cost_cap,
+            radiant_in_hand,
+            radiant_chaos_effect,
+            radiant_face_share,
+            plague_counter,
+            grade_counter,
+            hand_cost_delta,
+            temporary_discount,
+            dead_tradable_discount,
+            credits_card_discount,
+            jade_step,
+            marked_share,
+            extra_turn,
+            extra_turn_in_hand,
+            anomaly_miss,
+            market_credit,
+            start_of_turn_effect,
+            alt_win,
+            doomed_hand_discount,
+            graveyard_playable,
+            feng_shui_outlook,
+            dormant_share,
+            dormant_card,
+            slumber_turn_share,
+            slumber_waiting_share,
+            death,
+            turn_hook,
+            yard_launch_pieces,
+            activation,
+            attack_hook,
+            awaken,
+            evolve,
+            evolve_event_share,
+            trigger,
+            unit_affliction,
+            unit_doomed,
+            hero_affliction,
+            opponent_hand_cost,
+            backrow_base,
+            backrow_per_cost,
+            standing_unit_priced_once,
+            enemy_face_down,
+            library_card,
+            library_comfort,
+            library_marks,
+            unspent_mana,
+            float_discount,
+            owed_mana,
+            lost_refresh,
+            next_turn_mana,
+            cost_hike,
+            enemy_hand_nerf,
+            random_targets,
+            enemy_zone_lock,
+            infinite_mana,
+            threat_per_damage,
+            lethal_threat,
+            pressure_per_damage,
+            lethal_pressure,
+            answerable_threat,
+            lethal_on_board,
+            closing_from,
+            closing_weight,
+        } = GREEDY_EVAL;
+        assert_eq!(win, 1_000_000.0, "win");
+        assert_eq!(drawn, 0.0, "drawn");
+        assert_eq!(hero_health, 1.0, "hero_health");
+        assert_eq!(enemy_health, 1.0, "enemy_health");
+        assert_eq!(position_grants, 0.0, "position_grants");
+        assert!(!defense_own_taunt_kept, "defense_own_taunt_kept");
+        assert_eq!(hero_armor, 0.6, "hero_armor");
+        assert_eq!(attack, 1.2, "attack");
+        assert_eq!(defense_attack_share, 0.5, "defense_attack_share");
+        assert!(!deft_defense_attacks, "deft_defense_attacks");
+        assert!(!gauntlet_bars_face_attacks, "gauntlet_bars_face_attacks");
+        assert!(!brittle_crumbles_before_swing, "brittle_crumbles_before_swing");
+        assert!(!affliction_kills_before_swing, "affliction_kills_before_swing");
+        assert!(!frozen_sick_before_swing, "frozen_sick_before_swing");
+        assert!(!kept_sick_read, "kept_sick_read");
+        assert!(!static_attack_flags_read, "static_attack_flags_read");
+        assert!(!best_attack_order_past_taunts, "best_attack_order_past_taunts");
+        assert!(!exile_on_damage_read, "exile_on_damage_read");
+        assert!(!pool_and_conversion_read, "pool_and_conversion_read");
+        assert!(!giga_cleave_read, "giga_cleave_read");
+        assert!(!strike_back_survival_read, "strike_back_survival_read");
+        assert!(!splash_trample_read, "splash_trample_read");
+        assert!(!reborn_body_read, "reborn_body_read");
+        assert!(!armor_wear_read, "armor_wear_read");
+        assert!(!damage_rider_read, "damage_rider_read");
+        assert_eq!(health, 1.0, "health");
+        assert_eq!(armor_point, 0.8, "armor_point");
+        assert_eq!(spell_damage, 0.0, "spell_damage");
+        assert_eq!(brittle_discount, 0.0, "brittle_discount");
+        assert_eq!(animated_share, 0.0, "animated_share");
+        assert_eq!(hand_card, 1.0, "hand_card");
+        assert_eq!(hand_per_cost, 0.3, "hand_per_cost");
+        assert_eq!(hand_cost_cap, 6.0, "hand_cost_cap");
+        assert_eq!(radiant_in_hand, 0.5, "radiant_in_hand");
+        assert_eq!(radiant_chaos_effect, 0.0, "radiant_chaos_effect");
+        assert_eq!(radiant_face_share, 0.0, "radiant_face_share");
+        assert_eq!(plague_counter, 0.0, "plague_counter");
+        assert_eq!(grade_counter, 0.0, "grade_counter");
+        assert_eq!(hand_cost_delta, 0.0, "hand_cost_delta");
+        assert_eq!(temporary_discount, 0.0, "temporary_discount");
+        assert_eq!(dead_tradable_discount, 0.0, "dead_tradable_discount");
+        assert_eq!(credits_card_discount, 0.0, "credits_card_discount");
+        assert_eq!(jade_step, 0.0, "jade_step");
+        assert_eq!(marked_share, 0.0, "marked_share");
+        assert_eq!(extra_turn, 0.0, "extra_turn");
+        assert_eq!(extra_turn_in_hand, 0.0, "extra_turn_in_hand");
+        assert_eq!(anomaly_miss, 0.0, "anomaly_miss");
+        assert_eq!(market_credit, 0.0, "market_credit");
+        assert_eq!(start_of_turn_effect, 0.0, "start_of_turn_effect");
+        assert_eq!(alt_win, 0.0, "alt_win");
+        assert_eq!(doomed_hand_discount, 0.0, "doomed_hand_discount");
+        assert_eq!(graveyard_playable, 0.0, "graveyard_playable");
+        assert_eq!(feng_shui_outlook, 0.0, "feng_shui_outlook");
+        assert_eq!(dormant_share, 0.0, "dormant_share");
+        assert_eq!(dormant_card, 0.0, "dormant_card");
+        assert_eq!(slumber_turn_share, 0.0, "slumber_turn_share");
+        assert_eq!(slumber_waiting_share, 0.0, "slumber_waiting_share");
+        assert_eq!(death, 0.0, "death");
+        assert_eq!(turn_hook, 0.0, "turn_hook");
+        assert_eq!(yard_launch_pieces, 0.0, "yard_launch_pieces");
+        assert_eq!(activation, 0.0, "activation");
+        assert_eq!(attack_hook, 0.0, "attack_hook");
+        assert_eq!(awaken, 0.0, "awaken");
+        assert_eq!(evolve, 0.0, "evolve");
+        assert_eq!(evolve_event_share, 0.0, "evolve_event_share");
+        assert_eq!(trigger, 0.0, "trigger");
+        assert_eq!(unit_affliction, 0.0, "unit_affliction");
+        assert_eq!(unit_doomed, 0.0, "unit_doomed");
+        assert_eq!(hero_affliction, 0.0, "hero_affliction");
+        assert_eq!(opponent_hand_cost, 2.0, "opponent_hand_cost");
+        assert_eq!(backrow_base, 1.5, "backrow_base");
+        assert_eq!(backrow_per_cost, 0.8, "backrow_per_cost");
+        assert!(!standing_unit_priced_once, "standing_unit_priced_once");
+        assert_eq!(enemy_face_down, 2.0, "enemy_face_down");
+        assert_eq!(library_card, 0.1, "library_card");
+        assert_eq!(library_comfort, 10.0, "library_comfort");
+        assert_eq!(library_marks, 0.0, "library_marks");
+        assert_eq!(unspent_mana, 0.8, "unspent_mana");
+        assert_eq!(float_discount, 0.0, "float_discount");
+        assert_eq!(owed_mana, 0.0, "owed_mana");
+        assert_eq!(lost_refresh, 0.0, "lost_refresh");
+        assert_eq!(next_turn_mana, 0.0, "next_turn_mana");
+        assert_eq!(cost_hike, 0.0, "cost_hike");
+        assert_eq!(enemy_hand_nerf, 0.0, "enemy_hand_nerf");
+        assert_eq!(random_targets, 0.0, "random_targets");
+        assert_eq!(enemy_zone_lock, 0.0, "enemy_zone_lock");
+        assert_eq!(infinite_mana, 0.0, "infinite_mana");
+        assert_eq!(threat_per_damage, 0.4, "threat_per_damage");
+        assert_eq!(lethal_threat, 150.0, "lethal_threat");
+        assert_eq!(pressure_per_damage, 0.5, "pressure_per_damage");
+        assert_eq!(lethal_pressure, 20.0, "lethal_pressure");
+        assert_eq!(answerable_threat, 0.3, "answerable_threat");
+        assert_eq!(lethal_on_board, 20.0, "lethal_on_board");
+        assert_eq!(closing_from, 10.0, "closing_from");
+        assert_eq!(closing_weight, 3.0, "closing_weight");
+
+        let KeywordWeights {
+            taunt,
+            divine_shield,
+            lifesteal,
+            poisonous,
+            reborn,
+            charge,
+            rush,
+            first_strike,
+            trample,
+            cleave,
+            pierce,
+            indestructible,
+            immutable,
+            stack,
+            lucky,
+            immune_to_spells,
+            ranged,
+            flying,
+            cloaked,
+            crater,
+            flashback,
+            windfury,
+            evasive,
+            fragile,
+            unlucky,
+        } = keyword;
+        assert_eq!(taunt, 1.5, "taunt");
+        assert_eq!(divine_shield, 2.0, "divine_shield");
+        assert_eq!(lifesteal, 1.0, "lifesteal");
+        assert_eq!(poisonous, 2.0, "poisonous");
+        assert_eq!(reborn, 2.0, "reborn");
+        assert_eq!(charge, 0.5, "charge");
+        assert_eq!(rush, 0.3, "rush");
+        assert_eq!(first_strike, 1.0, "first_strike");
+        assert_eq!(trample, 0.5, "trample");
+        assert_eq!(cleave, 1.0, "cleave");
+        assert_eq!(pierce, 0.0, "pierce");
+        assert_eq!(indestructible, 4.0, "indestructible");
+        assert_eq!(immutable, 0.3, "immutable");
+        assert_eq!(stack, 0.0, "stack");
+        assert_eq!(lucky, 0.2, "lucky");
+        assert_eq!(immune_to_spells, 0.0, "immune_to_spells");
+        assert_eq!(ranged, 0.0, "ranged");
+        assert_eq!(flying, 0.0, "flying");
+        assert_eq!(cloaked, 0.0, "cloaked");
+        assert_eq!(crater, 0.0, "crater");
+        assert_eq!(flashback, 0.0, "flashback");
+        assert_eq!(windfury, 0.0, "windfury");
+        assert_eq!(evasive, 0.0, "evasive");
+        assert_eq!(fragile, 0.0, "fragile");
+        assert_eq!(unlucky, 0.0, "unlucky");
+
+        let AiMulligan { keep_max_cost } = GREEDY_MULLIGAN;
+        assert_eq!(keep_max_cost, 3, "GREEDY_MULLIGAN.keep_max_cost");
+    }
+
     /// #6258: each card an AI list names is a catalog card of the shape its comment pins, so renaming,
     /// removing or reworking it fails here instead of quietly dropping the AI's handling of it.
     #[test]
