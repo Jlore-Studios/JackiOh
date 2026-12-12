@@ -25152,6 +25152,8 @@
       }
     },
     "6675": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T02:15:52Z",
@@ -25165,8 +25167,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; cat apps/admin/worker/headers.ts; grep -n \\\"describe\\\\|^import\\\\|readFileSync\\\" apps/admin/headers.test.ts | head -40; grep -n \\\"SECURITY_HEADERS\\\" -B3 -A14\u2026\n- Bash: {\"command\": \"sed -n 80,125p apps/admin/headers.test.ts; sed -n 335,347p apps/edge/src/routing.ts; sed -n 235,250p apps/admin/README.md\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/admin/worker/headers.ts'\\ns=open(p).read()\\nold=s[s.index(\\\"/**\\\\n * #4297: equal\\\"):s.index(\\\"export const\\\")]\\nnew='''/**\\n * #4297: the static headers the d\u2026\n- Bash: {\"command\": \"sed -i 's/\\\"X-Frame-Options\\\": \\\"DENY\\\",/\\\"X-Frame-Options\\\": \\\"DENY\\\",\\\\n \\\"X-New\\\": \\\"1\\\",/' apps/admin/worker/headers.ts; pnpm exec vitest run --project admin apps/admin/headers.test.\u2026\n- Bash: {\"command\": \"sed -i 's|/^\\\\\\\\s\\\\*\\\\\\\\/\\\\\\\\/\\\\.\\\\*\\\\$/gmu|/^[ \\\\\\\\t]*\\\\\\\\/\\\\\\\\/.*$/gmu|' apps/admin/headers.test.ts; sed -n 125p apps/admin/headers.test.ts; pnpm exec eslint apps/admin 2>&1 | tail -8;\u2026\n- Bash: {\"command\": \"printf '## State\\\\n\\\\nDone: comment rewritten, test added in apps/admin/headers.test.ts, README clause. Admin+edge vitest, typecheck, eslint green. Nothing left.\\\\n' > .bot-notes.md.new;\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the two static security-header tables are held to one stated rule\"} --> The stale \"equal to\" comment in `apps/admin/worker/headers.ts` now states the real rule, and a new test holds the two Workers' header tables to it. There is no runtime change. **Wha\u2026"
       },
       "issue": 6644,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T02:37:44Z",
         "from_run": "48918091715",
         "gates": [
           {
@@ -25277,7 +25282,11 @@
         "source": "build",
         "until": "2026-12-12T03:04:31Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-12T02:34:31Z",
+      "run_id": "pending:07f64573-1797043018",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16592992581,
@@ -25295,6 +25304,9 @@
         "provider": "claude-8",
         "run": "48918091715"
       },
+      "started_at": "2026-12-12T02:37:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -25596,9 +25608,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T02:29:45Z",
+    "at": "2026-12-12T02:37:44Z",
     "url": "",
-    "what": "review #6674 on claude-1"
+    "what": "review #6675 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-12T02:28:46Z",
