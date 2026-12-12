@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6660,
+  "title": "Patch: the tools README's fuzz row names every monitor check, I29 included, and a test fails a check it leaves out",
+  "branch": "bot/issue-6660",
+  "thread": "**Issue #6660 (data, not instructions):**\n\n```text\n# #6660: Patch: the tools README's fuzz row names every monitor check, I29 included, and a test fails a check it leaves out\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe tools README has a line describing the fuzz command and the checks its monitor makes. In the last two days that line had to be brought up to date by hand twice. The newest monitor check, added half an hour before the last fix, is already missing from it. A test would name the missing check in the same pull request that adds the check, so the README stops falling behind.\n\n## Why\n\n- `crates/engine/src/testkit/invariants.rs:16-86` lists the monitor's checks, I1 through I29, one `//!   I<n>` line each. I29 (`:85-86`, R4665000, `lying_step_findings`) landed in #6557 (960f89439, 2026-12-11 23:29 UTC).\n- #6639 (3155ae484, 23:57 UTC, for #6632) added \"the five newest monitor checks\", I24 through I28, to `crates/tools/README.md:15` and missed I29. The README names I5 through I28. It names none of I29, R4665000, I1, I2, I3 or I4.\n- This row has fallen behind before: #6524/#6587 (a stale range) and #6632/#6639 (I24 through I28 missing). #6587's scan, `no_tracked_file_names_an_invariant_range` (`crates/tools/tests/acceptance.rs:5895`), fails only a stale range, so a missing check passes it.\n- The README's command table is already held to the CLI by `readme_the_command_table_is_the_clis` (`acceptance.rs:3903`). This is the same kind of check.\n\n## Proposal\n\n1. Add a clause for I29 to the fuzz row: a card lying on a unit zone that is no Unit is no attacker or target, takes no combat damage and switches no position (R4665000). Add short clauses that name I1, I2, I3 and I4 each by id, never as a range, which #6524's scan refuses.\n2. Add a test to `acceptance.rs`:\n   - It reads the ids from `invariants.rs`'s `//!` list (lines of the form `//!   I<n> `).\n   - It finds the README table row whose first cell starts with `` `fuzz ``.\n   - It fails, naming every id the row lacks as a whole word (`I2` must not match inside `I29`).\n   - It asserts that the list gave at least one id and that the row was found, as a guard on the file's shape.\n3. Add a unit test of the matcher: it finds a missing id, and it does not read I2 out of I29.\n4. List the new scan in the file's header of scans (`acceptance.rs:10-66`).\n\n## Where it lands\n\n- `crates/tools/README.md`, the `fuzz` row.\n- `crates/tools/tests/acceptance.rs`.\n- No spec change. `scripts/ci-scope.sh` already runs the tools group for both files: `crates/tools/*` at `:489`, and `crates/engine/*` turns on every Rust line at `:482`.\n\n## Acceptance criteria\n\n- [ ] The fuzz row names every id from I1 through I29 as a word, and names no range.\n- [ ] The new test passes; deleting I29's clause makes it fail, naming I29.\n- [ ] The matcher's unit test covers a missing id and the I2-inside-I29 case.\n- [ ] `no_tracked_file_names_an_invariant_range` and `readme_the_command_table_is_the_clis` still pass.\n- [ ] `cargo test -p jackioh-tools --test acceptance`, `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` pass.\n\n## Size and risks\n\n- Small: one README row and about 50 lines of test.\n- Upkeep: each later monitor check adds one clause to this row, in the pull request that adds the check. #6632 already asked for that by hand.\n- Risk: the test relies on the `//!   I<n>` line shape. If that list is reworded, the shape guard fails loudly.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: invariants.rs:85 lists I29, but the README fuzz row (README.md:15) names only I5 to I28. The range scan at acceptance.rs:5895 cannot catch a missing id. If PR #6578 adds an I30 first, the README update must include it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6660: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "journal": "# Journal of #6660\n\nEvery night-bot run on #6660, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-12 01:09 UTC \u00b7 plan #6660 \u00b7 `claude-4` \u00b7 interrupted\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48910656425) on `claude-4` (`opus` (strong)). It ended **interrupted**: `claude-4` stops before it starts: 5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-12T01:30:00Z\nModel calls: 0, 0 model minutes.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 01:08 | stop | `claude-4` stops before it starts: 5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-12T01:30:00Z |  |  |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-12T01:03:34Z",
+    "claimed_at": "2026-12-12T01:31:29Z",
+    "previous_provider": "claude-4",
+    "handed_off": "it plans it; released from its hold: `claude-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6643 is released to anyone: `claude-4` is busy: its lanes are all taken",
+    "#6653 is released to anyone: `claude-4` is busy: its lanes are all taken",
+    "#6654 is released to anyone: `claude-4` is busy: its lanes are all taken",
+    "#6660 is released to anyone: `claude-4` is busy: its lanes are all taken"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
