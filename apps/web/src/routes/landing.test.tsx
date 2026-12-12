@@ -16,6 +16,7 @@ import { cardDetailChunk, resetCardDetailPrefetchForTests } from "../cards/inspe
 import { LONG_PRESS_MS } from "../cards/inspect/constants.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../cards/settings.ts";
 import { INSPECT_DETAIL, INSPECT_HOVER } from "../cards/inspect/testids.ts";
+import { formatNumber } from "../i18n/i18n.ts";
 import { paths } from "../net/navigate.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { setReducedMotion } from "../test/setup.ts";
@@ -714,7 +715,7 @@ describe("R639 your table", () => {
       "The record": "4 games: 4 won, 0 lost (100% won)",
       "Familiar face": "in 4 of your 4 games",
       Explorer: "1 different card played",
-      Collector: `seen 1 of ${String(shippedPool().length)} cards`,
+      Collector: `seen 1 of ${formatNumber(shippedPool().length)} cards`,
     };
     const titles = (): string => screen.getByTestId(landingTestid.showcaseTitle).textContent ?? "";
     const seen: string[] = [];
