@@ -52191,6 +52191,10 @@
       "6700": {
         "at": "2026-12-12T05:11:23Z",
         "why": "Confirmed on main: zero think mentions in any crates/tools/tests/*.rs while the binary, fixtures and render shape it names exist (crates/tools/src/think.rs:774)."
+      },
+      "6701": {
+        "at": "2026-12-12T05:11:28Z",
+        "why": "Confirmed: both skipped files still trip shellcheck exactly as claimed (scripts/mutants.sh:246, :588-:589), and SHELLCHECK_SKIPPED (crates/tools/tests/acceptance.rs:5914) never rechecks them."
       }
     },
     "auto_approved": [
