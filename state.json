@@ -53589,7 +53589,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6723": {
+        "at": "2026-12-12T08:16:16Z",
+        "why": "Confirmed on main: Live.tsx:36 renders every age as seconds (since at :39, queue wait at :160), pinned by Live.test.tsx:71, while Pipeline.tsx:22-26 already groups long spans, so this is cheap idle-lane polish."
+      }
+    },
     "auto_approved": [
       "2026-12-11T08:43:15Z",
       "2026-12-11T08:43:15Z",
