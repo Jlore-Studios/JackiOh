@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6745,
+  "title": "Patch: the public players list refuses a page past what its offset can hold",
+  "branch": "bot/issue-6745",
+  "thread": "**Issue #6745 (data, not instructions):**\n\n```text\n# #6745: Patch: the public players list refuses a page past what its offset can hold\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe public player leaderboard is paged by page number. Today any number of digits is accepted, so a request naming a page like 99999999999999999999999 gets a normal answer after the database is asked to skip more rows than it could ever hold. After the change, such a page is refused with a 400 that names the problem, the same way a bad cursor already is. Nobody playing normally notices, because no real screen ever asks for that page.\n\n## Why\n\n`get_players` in `crates/server/src/api/stats.rs:3666-3675` parses `?page=` as digits of any length, falls back to `u64::MAX` on overflow, and turns it into `offset = (page - 1) * PLAYER_STATS_PAGE_LIMIT`, clamped only to `i64::MAX` at `:3682`. That offset reaches Postgres through `PLAYER_STATS_LIST_PUBLIC_SQL` (`crates/server/src/db/pg.rs:7840`), so one request can force a full walk of the players index for an answer that is always empty. Every sibling paging input is bounded: the inbox refuses a `limit` outside `1..=NOTIFICATIONS_PAGE_MAX` (`crates/server/src/notifications/mod.rs:166-175,183`), the admin daily figures refuse `days` outside `1..=ADMIN_DAILY_DAYS_MAX` (`crates/server/src/api/admin.rs:691-697`), and this same handler already answers 400 for a bad `before` cursor (`crates/server/src/api/stats.rs:3659-3664`). The router's per-address budget (`crates/server/src/api/http.rs:1339`) bounds how often this can be repeated, and the edge cache keys the players list by full URL (`apps/edge/src/routing.ts`, `isEdgeCachedRead`; pinned in `apps/edge/src/config.test.ts:221-231`), so each distinct giant page is a fresh cache miss that reaches Postgres. No incident is cited: this is a guard against something that has not happened, kept to one check and its tests.\n\n## Proposal\n\nRefuse a `?page=` whose `(page - 1) * PLAYER_STATS_PAGE_LIMIT` does not fit the offset the store takes, with a 400 in the words of the existing bad-`before` refusal, before the store is read. Follow the inbox's shape: parse, bound, refuse. Add the proving test beside the existing `r6388000` players tests, and a ruling note in the issue's block for the new refusal, since `cargo jackioh spec check` holds cited R-ids to notes and tests.\n\n## Where it lands\n\n- `crates/server/src/api/stats.rs` (`get_players`, around lines 3666-3702)\n- `crates/server/src/config.rs` (the bound as a named constant, beside `PLAYER_STATS_PAGE_LIMIT`)\n- A ruling note under SPEC \u00a711 in the issue's block, if the refusal cites a new R-id\n\n## Acceptance criteria\n\n- [ ] `GET /api/stats/players?page=` with a page whose offset overflows answers 400, without a store read\n- [ ] Ordinary pages, `before` cursors, and the full-page edge rule of R6388000 behave exactly as before\n- [ ] A proving test named after the ruling fails without the fix and passes with it\n- [ ] `cargo jackioh spec check` passes if a new R-id is cited\n\n## Size and risks\n\nSmall: one check, one constant, tests. Difficulty medium. Risk is low: no client sends such a page, and the change names R6388000 without rewriting its cursor rule, so it is not the edge rewrite the judge rejected in #6692.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `security` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed stats.rs:3666-3682 takes any-digit page to u64::MAX offset clamped to i64::MAX for Postgres while siblings bound limit/days; keep it to one 400 check plus tests without touching R6388000's edge rule, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6745: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model",
+    "#6745: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T09:51:55Z",
+    "claimed_at": "2026-12-12T10:06:54Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6719 is held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#6729 is held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
