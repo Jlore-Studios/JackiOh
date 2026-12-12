@@ -6104,3 +6104,38 @@ describe("R5974000 /stats' top on a phone", () => {
     expect(css).toContain(".stats-page .screen-nav {");
   });
 });
+
+describe("stats states 6533", () => {
+  it("a failed Cards read's filters, chosen again while another filter's read waits, show the failure at once while their read goes again, then its table", async () => {
+    const held = holdFetch((url) => url.pathname === "/api/stats/cards");
+    render(<StatsRoute />);
+
+    await waitFor(() => expect(held).toHaveLength(1), SLOW);
+    await act(async () => {
+      held[0]!.answer({}, 500);
+    });
+    expect(await screen.findByText("The card statistics didn't load.", undefined, SLOW)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId(statsTestid.modeSelect), { target: { value: "bo1" } });
+    await waitFor(() => expect(held).toHaveLength(2), SLOW);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expectSkeleton(screen.getByText("Loading card statistics…"), "table");
+    expect(screen.queryByText("The card statistics didn't load.")).not.toBeInTheDocument();
+
+    // Back to the failed read's filters before the other filter's read answers: its settled failure is the
+    // request asked for again, so it shows at once, with no skeleton (and so no bar), while the read goes again.
+    fireEvent.change(screen.getByTestId(statsTestid.modeSelect), { target: { value: "all" } });
+    await waitFor(() => expect(held).toHaveLength(3), SLOW);
+    expect(held[1]!.signal?.aborted).toBe(true);
+    expect(held[2]!.url.search).toBe(held[0]!.url.search);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(screen.getByText("The card statistics didn't load.")).toBeInTheDocument();
+    expect(screen.queryByText("Loading card statistics…")).not.toBeInTheDocument();
+
+    await act(async () => {
+      held[2]!.answer(MOCK_KEYWORD_CARDS);
+    });
+    expect(await screen.findByText("Midrange Menace", undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByText("The card statistics didn't load.")).not.toBeInTheDocument();
+  });
+});

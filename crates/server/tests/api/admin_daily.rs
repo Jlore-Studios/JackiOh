@@ -6,9 +6,10 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-use jackioh_server::admin::daily::{AdminDailyRow, build_pass, day_of, day_start, parse_day};
+use jackioh_server::admin::daily::{AdminDailyRow, build_pass, day_of, parse_day};
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{ADMIN_DAILY_DAYS_MAX, MS_PER_DAY};
+use jackioh_shared::economy::rewards::utc_day_bounds;
 
 use crate::support::common::api;
 use crate::support::deps::{TestAppOptions, add_user, test_app_with};
@@ -132,7 +133,7 @@ async fn r6026000_a_boot_the_next_day_finishes_yesterday_and_a_later_pass_leaves
 async fn r6026000_the_daily_read_answers_the_window_oldest_first_and_refuses_bad_days() {
     let (app, dev, _) = admin_app().await;
     let now = now_ms();
-    let today = day_start(now);
+    let today = utc_day_bounds(now).0;
     let back = |days: i64| day_of(today - days * MS_PER_DAY);
     for days in [0, 1, 2, 6, 7, ADMIN_DAILY_DAYS_MAX] {
         put(&app, &back(days), json!({ "games": { "total": days } }), now).await;
@@ -161,7 +162,7 @@ async fn r6026000_the_daily_read_answers_the_window_oldest_first_and_refuses_bad
 #[tokio::test]
 async fn r6026000_a_rebuild_writes_its_audit_row_and_refuses_a_day_outside_the_window() {
     let (app, dev, _) = admin_app().await;
-    let today = day_start(now_ms());
+    let today = utc_day_bounds(now_ms()).0;
     let day = today - 3 * MS_PER_DAY;
     finish_game(&app, "game-old", day + HOUR_MS).await;
 
