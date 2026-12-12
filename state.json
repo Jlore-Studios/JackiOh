@@ -55948,6 +55948,10 @@
       "6767": {
         "at": "2026-12-12T12:38:23Z",
         "why": "Confirmed on main: CI reads .labels, .problems and .unchecked with silent fallbacks (ci.yml:1147,1175-1176) and no classify CLI test exists, so a renamed field degrades silently."
+      },
+      "6768": {
+        "at": "2026-12-12T12:38:27Z",
+        "why": "Confirmed: arena.rs spawns `<path> agent` and requires rngCursor on redact(state, seat) (arena.rs:579-665) while agent unit tests cover shapes but nothing speaks the protocol to the built binary."
       }
     },
     "auto_approved": [
