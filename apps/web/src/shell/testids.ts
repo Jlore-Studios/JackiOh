@@ -20,4 +20,6 @@ export const menuShellTestid = {
   queueClock: "menu-shell-queue-clock",
   /** R3729001: in the queue banner, the expected wait for the mode, once the server has counted one. */
   queueWait: "menu-shell-queue-wait",
+  /** R6371000: in the queue banner, the format badge of an All random search (none for All sets). */
+  queueFormat: "menu-shell-queue-format",
 } as const;

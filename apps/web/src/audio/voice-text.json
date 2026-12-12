@@ -6366,6 +6366,11 @@
     "felinorsvshumans-082": {
       "cast": "One last meow. Make it count."
     },
+    "felinorsvshumans-082-1": {
+      "play": "Smaller than I look.",
+      "attack": "Still scratching!",
+      "death": "Shrinking again..."
+    },
     "felinorsvshumans-083": {
       "play": "Try this. Just a sip.",
       "attack": "A little poison!",
@@ -6975,6 +6980,11 @@
         "Tick tock, neighbour."
       ],
       "hurt": "Do not shake me!"
+    },
+    "stinkyscapeplusplus-006-1": {
+      "play": "Small mine armed.",
+      "attack": "Tiny tick.",
+      "death": "Little boom!"
     },
     "stinkyscapeplusplus-007": {
       "cast": "A taste of elsewhere!"

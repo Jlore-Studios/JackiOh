@@ -442,6 +442,7 @@ const FIELD_FILES: Readonly<Record<string, FieldEntry>> = {
   "daily/NewDailyDialog.tsx": { sizedBy: [".dialog.daily-dialog .lobby-select"] },
   "dungeon/start/StartScreen.tsx": { sizedBy: [".dungeon-seed-input"] },
   "dungeon/stats/DungeonStats.tsx": { sizedBy: [".dungeon-stats .dungeon-stats__select"] },
+  "game/FormatPicker.tsx": { sizedBy: [".lean-newest__input"] },
   "game/LeanNewest.tsx": { sizedBy: [".lean-newest__input"] },
   "game/Prompt.tsx": { exempt: "`.prompt-x-input` is --type-xl at its base (game/prompt.css)" },
   "game/craft/CraftEditor.tsx": { sizedBy: [".craft-editor select", ".craft-editor .craft-code-text"] },

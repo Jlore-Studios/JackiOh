@@ -22,8 +22,8 @@ const SEGMENT: &str = "stinkyscapeplusplus";
 const ABBREVIATION: &str = "S++";
 const SHARE: (usize, usize) = (1, 5);
 const NON_TOKEN_CARDS: usize = 43;
-/// SPP1: 43 numbered cards and the two Waters.
-const CATALOG_ENTRIES: usize = 45;
+/// SPP1: 43 numbered cards, the two Waters, one token.
+const CATALOG_ENTRIES: usize = 46;
 const SHADOW_BAN_CEILING: usize = 8;
 
 /// A fixture Resource that never rolls (`rolls: false`), as the set's Water.
@@ -178,7 +178,7 @@ mod r5680000_r5677000_the_set_held_then_shipped {
     }
 
     #[test]
-    fn r5677000_the_catalog_holds_its_45_entries_under_its_segment() {
+    fn r5677000_the_catalog_holds_its_46_entries_under_its_segment() {
         let catalog: CardDefs = serde_json::from_str(include_str!("../../../cards/catalog.json"))
             .expect("crates/cards/catalog.json parses as CardDefs");
         let entries: Vec<&CardDef> = catalog.values().filter(|def| def.set == SPP).collect();

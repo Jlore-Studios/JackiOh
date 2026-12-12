@@ -7,6 +7,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 
 
 import { SERIES_POLL_SECONDS } from "@jackioh/server-config";
 import { pollWhileVisible, type ConnectionState } from "../game/net.ts";
+import { FORMAT_ALL, leanInFormat, type FormatPick } from "@jackioh/shared";
+import { FormatBadge } from "../game/FormatPicker.tsx";
 import { LeanSetPicker, readPlayLean, writePlayLean } from "../game/LeanNewest.tsx";
 import { t } from "../i18n/i18n.ts";
 import { navigate, paths } from "../net/navigate.ts";
@@ -25,6 +27,8 @@ export const rematchTestid = {
   status: "rematch-status",
   left: "rematch-left",
   leanNewest: "rematch-lean-newest",
+  /** R6371000: the format a rematch keeps (the finished game's), as a badge; none for All sets. */
+  format: "rematch-format",
 } as const;
 
 export type RematchButtonsProps = {
@@ -36,6 +40,8 @@ export type RematchButtonsProps = {
   pushed?: RematchStatusResponse | null;
   /** R3791000: the result's own words already say the opponent left, so this component says it no more. */
   opponentLeftInResult?: boolean;
+  /** R6371000: the format the finished game was dealt in, which a rematch keeps (the server never draws it again). */
+  format?: FormatPick;
 };
 
 const MS_PER_SECOND = 1000;
@@ -191,6 +197,7 @@ export default function RematchButtons({
   ranked,
   pushed = null,
   opponentLeftInResult = false,
+  format = FORMAT_ALL,
 }: RematchButtonsProps): ReactElement | null {
   const [status, setStatus] = useState<RematchStatusResponse | null>(null);
   const [offering, setOffering] = useState<RematchStakes | null>(null);
@@ -222,8 +229,10 @@ export default function RematchButtons({
     setOffering(stakes);
     setError(null);
     try {
-      const answer = await (random && lean !== null
-        ? rematchOffer(token, matchId, stakes, lean)
+      // R6371000: a lean outside the game's format reads as none, so the offer carries none.
+      const kept = leanInFormat(lean, format);
+      const answer = await (random && kept !== null
+        ? rematchOffer(token, matchId, stakes, kept)
         : rematchOffer(token, matchId, stakes));
       if (answer.matchId !== null) navigate(paths.match(answer.matchId));
       // R3213000: a socket that pushes the status pushes the one this offer made.
@@ -275,9 +284,15 @@ export default function RematchButtons({
         </button>
       </div>
       {ranked ? null : <p className="rematch-note">{t("Double-or-nothing needs a ranked match.")}</p>}
+      {random && format !== FORMAT_ALL ? (
+        <p className="rematch-note">
+          {t("A rematch plays in the same format:")} <FormatBadge format={format} testid={rematchTestid.format} />
+        </p>
+      ) : null}
       {random ? (
         <LeanSetPicker
           value={lean}
+          format={format}
           disabled={offering !== null}
           testid={rematchTestid.leanNewest}
           onChange={(pick) => {

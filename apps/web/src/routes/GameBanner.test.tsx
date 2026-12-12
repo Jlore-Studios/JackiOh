@@ -104,6 +104,16 @@ describe("R765 the menus' game banner", () => {
     expect(found).toHaveTextContent(MATCH_FOUND_STATUS);
   });
 
+  it("R6371000 a pairing queued in a format wears its badge; All sets and a Random pick (drawn on the board) wear none", () => {
+    const game = { kind: "match", id: "m-2", path: paths.match("m-2") } as const;
+    const { rerender } = render(<QueueFound game={{ ...game, format: "classic" }} />);
+    expect(screen.getByTestId(gameBannerTestid.queueFoundFormat)).toHaveTextContent("Classic");
+    rerender(<QueueFound game={{ ...game, format: "random" }} />);
+    expect(screen.queryByTestId(gameBannerTestid.queueFoundFormat)).toBeNull();
+    rerender(<QueueFound game={game} />);
+    expect(screen.queryByTestId(gameBannerTestid.queueFoundFormat)).toBeNull();
+  });
+
   it("R765 the testids are the strings e2e/support/testids.ts mirrors", () => {
     expect(gameBannerTestid).toEqual({
       practice: "practice-resume-banner",
@@ -117,6 +127,7 @@ describe("R765 the menus' game banner", () => {
       abandonFailed: "live-game-abandon-failed",
       queueFound: "queue-found",
       queueFoundOpponent: "queue-found-opponent",
+      queueFoundFormat: "queue-found-format",
     });
   });
 });

@@ -15,8 +15,9 @@ import { getDuosLive } from "../net/duos.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { MODE_LABEL } from "../net/liveGame.ts";
 import { navigate, paths } from "../net/navigate.ts";
+import { readPlayFormat } from "../game/playFormat.ts";
 import { followInApp } from "../routes/nav.tsx";
-import { createLobby, getMyLobbies, type LobbySettings, type MyLobby } from "./api.ts";
+import { cardFormatField, createLobby, getMyLobbies, type LobbySettings, type MyLobby } from "./api.ts";
 import { lobbyTestid } from "./testids.ts";
 import "./lobby.css";
 
@@ -34,6 +35,11 @@ export type LobbyPanelProps = {
   /** A 1v1 lobby's first mode: the one the Play screen has chosen. */
   mode?: QueueMode;
 };
+
+/** R6371000: a new 1v1 lobby's settings; an All random one starts on the device's Format pick. */
+function duelSettings(mode: QueueMode): LobbySettings {
+  return { format: "duel", mode, ...(mode === "random" ? cardFormatField(readPlayFormat()) : {}) };
+}
 
 export function LobbyPanel({ format, mode }: LobbyPanelProps): ReactElement {
   useLocale();
@@ -143,7 +149,7 @@ export function LobbyPanel({ format, mode }: LobbyPanelProps): ReactElement {
         data-testid={lobbyTestid.create}
         disabled={busy}
         onClick={() => {
-          create(format === "duel" ? { format, mode: mode ?? "bo1" } : { format, difficulty: "medium" });
+          create(format === "duel" ? duelSettings(mode ?? "bo1") : { format, difficulty: "medium" });
         }}
       >
         {t("Create a lobby")}

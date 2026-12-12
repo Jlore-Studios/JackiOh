@@ -867,7 +867,7 @@ mod tests {
         let input = duos_game();
         let found = inspect_duos(&input, None, None).unwrap();
         assert_eq!(found.at, input.log.len());
-        assert_eq!(found.hash, "08d86c47");
+        assert_eq!(found.hash, "feab0337");
         assert!(found.result.is_some());
         assert!(found.seats_to_act.is_empty());
         assert_eq!(found.refused_at, None);
