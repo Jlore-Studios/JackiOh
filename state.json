@@ -33089,7 +33089,8 @@
     "6821": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T18:14:35Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -59157,13 +59158,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T08:25:47Z",
-        "number": 6339,
-        "title": "Patch: the analysis pass-2 frame reads capped games and winning plays",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T08:25:54Z",
         "number": 6340,
         "title": "Patch: the Hard AI plays Mineral Launcher instead of never playing it",
@@ -60560,6 +60554,13 @@
         "at": "2026-12-12T18:00:11Z",
         "number": 6816,
         "title": "Patch: the AI forgets a hidden card's set X, granted stats and hand marks",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T18:14:42Z",
+        "number": 6821,
+        "title": "Patch: the Worker's container env is held to the server's env contract",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
