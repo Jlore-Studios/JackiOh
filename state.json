@@ -23460,15 +23460,8 @@
       "taken_asks": []
     },
     "6649": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48902473528",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-12T00:09:45Z",
-        "until": "2026-12-12T00:39:45Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T00:09:33Z",
         "difficulty": "medium",
@@ -23487,10 +23480,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6649/e2e/scripts/check-fixtures.mjs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6649/e2e && ls cypress/e2e | head -80; grep -n \\\"check:fixtures\\\" package.json; grep -rn \\\"check-fixtures\\\" --include=* -l .. 2>/dev/null | grep -v n\u2026\n- Bash: {\"command\": \"grep -h '\\\"spec\\\"' fixtures/decks/*.json | sort | uniq -c | head -60; ls cypress/e2e | grep -v '\\\\.cy\\\\.ts$'; ls cypress; grep -rn \\\"check-fixtures\\\" ../crates/tools/src/changed.rs ../es\u2026\n- Bash: {\"command\": \"cd .. && grep -rln \\\"check-fixtures\\\\|check:fixtures\\\" --exclude-dir=node_modules --exclude-dir=target . 2>/dev/null | head -20; cat e2e/README.md | grep -n -i \\\"fixtures\\\" | head\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6649/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Spec directory.** Resolve it like the script's other paths: `path.join(here, \\\"..\\\", \\\"cypress\\\", \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines holds: the change is one directory read and a membership test in e2e/scripts/check-fixtures.mjs, plus a README line, so about 2 files and no engine, AI, cross-crate or migration work.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-12T00:00:36Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -23503,9 +23495,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-11T23:56:34Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48902473528",
+      "run_id": "pending:648bc68b-1797034275",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T00:00:36Z",
+      "started_at": "2026-12-12T00:12:04Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -23686,9 +23678,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T00:08:03Z",
+    "at": "2026-12-12T00:12:04Z",
     "url": "",
-    "what": "suggestions (rules) on claude-6"
+    "what": "build #6649 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-11T23:54:41Z",
