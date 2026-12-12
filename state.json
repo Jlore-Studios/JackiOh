@@ -15013,7 +15013,8 @@
         "tiers": {
           "claude": "strong"
         }
-      }
+      },
+      "waiting_comment": 7644757538
     },
     "6420": {
       "action": "build",
