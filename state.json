@@ -25363,7 +25363,7 @@
       }
     },
     "6676": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -25403,11 +25403,13 @@
       },
       "interruptions": 0,
       "issue": 6659,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "claude-4",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T05:47:01Z",
         "from_run": "48933910058",
         "gates": [
           {
@@ -25521,10 +25523,10 @@
       "queued_at": "2026-12-12T05:45:52Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "48933910058",
+      "run_id": "pending:8c94a3c2-1797054383",
       "runs_on": "ubuntu-latest",
       "source": "",
-      "started_at": "2026-12-12T05:01:14Z",
+      "started_at": "2026-12-12T05:47:01Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -26844,9 +26846,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T05:44:17Z",
+    "at": "2026-12-12T05:47:01Z",
     "url": "",
-    "what": "suggestions (client) on claude-1"
+    "what": "review #6676 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-12T05:32:45Z",
