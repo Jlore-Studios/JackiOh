@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { useState, type ReactElement } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { resetLocaleForTests, setLocale, t } from "../../i18n/i18n.ts";
+import { formatDay, resetLocaleForTests, setLocale, t } from "../../i18n/i18n.ts";
 import { PRACTICE_PRESETS } from "../../practice/decks.ts";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
 import type { Assault } from "../store.ts";
@@ -282,4 +282,23 @@ it("the history reads '1 attempt' for a single try and 'N attempts' for any othe
   expect(row("2026-11-20")).toMatch(/· 1 attempt$/);
   expect(row("2026-11-21")).toMatch(/· 2 attempts$/);
   expect(row("2026-11-22")).toMatch(/· 0 attempts$/);
+});
+
+it("the heading and the History rows read their dates in Chinese and in ISO in English", async () => {
+  render(<DayScreen assault={assault()} saved={NO_SAVED} />);
+
+  await act(async () => {
+    await setLocale("zh-CN");
+  });
+  const localized = formatDay(DAY.date);
+  expect(localized).not.toBe(DAY.date);
+  expect(screen.getByText(`今日突袭 · ${localized}`)).toBeInTheDocument();
+  expect(within(screen.getByTestId(assaultTestid.history)).getByText(localized, { exact: false })).toBeInTheDocument();
+  expect(within(screen.getByTestId(assaultTestid.history)).queryByText(DAY.date, { exact: false })).toBeNull();
+
+  await act(async () => {
+    await setLocale("en");
+  });
+  expect(screen.getByText(`Today's Assault · ${DAY.date}`)).toBeInTheDocument();
+  expect(within(screen.getByTestId(assaultTestid.history)).getByText(DAY.date, { exact: false })).toBeInTheDocument();
 });
