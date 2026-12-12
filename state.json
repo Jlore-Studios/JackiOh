@@ -24457,9 +24457,11 @@
         "by": "`muse` (medium)",
         "sha": "6664eb4fcee4c47b62fcb6be5ab33d8178dc0654"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T00:06:54Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T01:16:01Z",
         "family": "muse",
@@ -24469,6 +24471,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Scratch test is still compiling in the background; its result will wake me and I'll continue from there (remove scratch, run scoped suites, convert failures, fmt/clippy/spec check).\n- Awaiting the background probe suites; both edits are in place and the scratch check already proved the rotation moves a pinned roll and `with_pool_shift(0, \u2026)` restores it.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6646 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6646/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
+      "interruptions": 0,
       "issue": 6646,
       "kind": "review",
       "live": "reviewing",
