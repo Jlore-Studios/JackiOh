@@ -30654,6 +30654,8 @@
       }
     },
     "6867": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T21:57:12Z",
@@ -30667,8 +30669,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 130,200p crates/server/src/daily/webpush.rs; sed -n 595,650p crates/server/src/daily/notify.rs\"}\n- Bash: {\"command\": \"cd crates/server; grep -n \\\"mod tests\\\" -A40 src/daily/webpush.rs | head -90; sed -n 1725,1800p tests/api/daily.rs; grep -n \\\"fn browser_keys\\\" -B2 -A12 tests/api/daily.rs; grep -n \\\"p25\u2026\n- said: Now edit.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='crates/server/src/daily/webpush.rs'\\ns=open(p).read()\\nold=s[s.index(\\\"pub fn encrypt(subscription\\\"):s.index(\\\" if plaintext.len() + 1 + TAG_LEN\\\")]\\nne\u2026\n- Bash: {\"command\": \"cargo fmt && cargo test -p jackioh-server --lib webpush 2>&1 | tail -15; grep -n \\\"\\\\[\\\\[test\\\\]\\\\]\\\" -A3 crates/server/Cargo.toml | head\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo test -p jackioh-server --test server daily 2>&1 | tail -15; cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -5; cargo fmt --check && echo fmtok; cargo run -\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-server --test server a_push_keys 2>&1 | grep \\\"test \\\"; git status --short\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a push subscription's keys are refused at add time when they can never encrypt\"} --> `POST /api/daily/push` now refuses `keys.p256dh` and `keys.auth` that can never encrypt. It answers 400 and writes no row. Valid browser-shaped keys still answer 204. T\u2026"
       },
       "issue": 6859,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T22:38:09Z",
         "from_run": "49031368537",
         "gates": [
           {
@@ -30779,7 +30784,11 @@
         "source": "build",
         "until": "2026-12-12T23:06:39Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-12T22:36:39Z",
+      "run_id": "pending:6a7f6681-1797115043",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16642986227,
@@ -30797,6 +30806,9 @@
         "provider": "claude-7",
         "run": "49031368537"
       },
+      "started_at": "2026-12-12T22:38:09Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -30810,9 +30822,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T22:33:10Z",
+    "at": "2026-12-12T22:38:09Z",
     "url": "",
-    "what": "build #6844 on claude-4"
+    "what": "review #6867 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-12T22:17:14Z",
