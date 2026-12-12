@@ -61310,6 +61310,9 @@
   "usage_spool": {
     "readings": [
       "2026-12-12T17:20:46Z,claude-3,stream,call,49002991285,3,2026-12-12T21:30:00Z,,,allowed,,,"
+    ],
+    "runs": [
+      "2026-12-12T17:21:00Z,49002991285,claude-3,opus,plan,6811,medium,planned,,0.5,14,3677,204135,0.1668,3,3,,,3.8,,fresh,other,1,,,"
     ]
   },
   "version": 1
