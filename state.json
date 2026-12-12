@@ -26359,15 +26359,8 @@
       }
     },
     "6697": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48933997861",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-12T05:10:20Z",
-        "until": "2026-12-12T05:40:20Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T05:10:06Z",
         "difficulty": "medium",
@@ -26386,10 +26379,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"pub struct GreedyEval|pub const GREEDY_EVAL|pub const GREEDY_MULLIGAN|pub struct GreedyMulligan|fn ai_card_lists_name_catalog|mod tests\", \"path\": \"/home/runner/work/_temp/work/item-6697/\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6697/crates/ai/src/config.rs\", \"offset\": 1270, \"limit\": 240}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6697/crates/ai/src/config.rs\", \"offset\": 1600, \"limit\": 150}\n- Bash: {\"command\": \"grep -n \\\"float_cmp\\\\|disallowed\\\" crates/ai/clippy.toml Cargo.toml crates/ai/Cargo.toml | head; grep -rn \\\"pub struct EvalWeights\\\" -B4 crates/ai/src/config.rs | head; grep -rn \\\"6689\\\"\u2026\n- Bash: {\"command\": \"grep -rn \\\"6689\\\" --include=*.rs --include=*.md . 2>/dev/null | head -5; git log --oneline -3 --grep=6689; grep -rn \\\"GREEDY_EVAL\\\" crates --include=*.rs | grep -v \\\"^crates/ai/src/confi\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6697/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Pin every field, and make a new field fail the test.** `EvalWeights` (`crates/ai/src/config.rs:543\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule line 2 does not hold: the change is one test in the tests module of crates/ai/src/config.rs, with no change to the AI's decisions or search, one file, no engine, cross-crate, migration or size issue.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-12T05:02:10Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -26402,9 +26394,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-12T04:59:58Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48933997861",
+      "run_id": "pending:393881f7-1797052459",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T05:02:10Z",
+      "started_at": "2026-12-12T05:15:04Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -26789,9 +26781,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T05:14:06Z",
+    "at": "2026-12-12T05:15:04Z",
     "url": "",
-    "what": "revise #6689 on muse-3"
+    "what": "build #6697 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-12T04:58:41Z",
