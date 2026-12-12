@@ -335,6 +335,7 @@ it("R4581001 a record no attempt could make, a best past the last level or a che
     expect(window.localStorage.getItem(ASSAULT_RECORDS_KEY)).toBeNull();
   }
 
+  // An attempt file whose record is out of range is malformed too, and goes on its own.
   const setup = setupOf();
   const file: AssaultFile = { version: "test-catalog", setup, record: { ...RECORD, best: CONSTANTS.levels + 1 }, actions: [] };
   window.localStorage.setItem(ASSAULT_ATTEMPT_KEY, JSON.stringify({ v: 1, file }));

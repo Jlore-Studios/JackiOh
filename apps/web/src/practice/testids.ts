@@ -1,3 +1,5 @@
+// `e2e/support/testids.ts` carries the same strings in its PRACTICE block; keep the two files identical.
+
 import type { Difficulty } from "@jackioh/engine/config";
 
 export const practiceTestid = {

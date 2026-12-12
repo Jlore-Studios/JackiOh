@@ -8,8 +8,8 @@
 // Other pushes go to their listeners: `chat`, `friends`, `lobby` and `lobbyInvite` (R3730000, R3730005),
 // `lobbyInviteGone` (R5476000). R3576000: a tab hidden for `HIDDEN_QUIET_MS` closes its socket so the server
 // can sleep. R4039000: the read counts unread notifications; a `notification` push goes to
-// `onNotificationPush` (R4039001); `notificationGone` (R5535000) drops the toast of a take-back; R5659000:
-// `notificationAnswered` reaches the same listeners when the player answers in this tab.
+// `onNotificationPush` (R4039001); `notificationGone` (R5535000), a take-back, goes to `onNotificationGonePush`
+// to drop its toast. R5659000: `notificationAnswered` reaches those same listeners when the player answers in this tab.
 
 import { useEffect, useSyncExternalStore } from "react";
 
@@ -107,6 +107,7 @@ function isChallenge(value: unknown): value is Challenge {
 
 function applySocial(answer: SocialRead): void {
   refusedToken = null;
+  // Checked as lists whatever answered: the toast sits over every screen.
   publish({
     ...reads,
     incoming: Array.isArray(answer.incoming) ? answer.incoming.filter(isChallenge) : NO_CHALLENGES,

@@ -36,6 +36,7 @@ export type InboxReads = {
   readonly seen: ReadonlySet<string>;
 };
 
+/** Anything but a list of text reads as none. */
 function storedSeen(): string[] {
   try {
     const raw = getStored(INBOX_SEEN_KEY);

@@ -1,6 +1,7 @@
 // What a private lobby's seats show (R3730000), from the server's view alone: who sits where, empty seats,
 // the AI's two in a co-op lobby, a 2v2's two teams (R3731000), and whether Start lights (R3730002). Rule 7:
-// the Start, a team switch and a move are the server's to refuse; this only lights the buttons.
+// the Start, a team switch and a move are the server's to refuse; this only lights the buttons and names the
+// seat a move asks for.
 
 import { t } from "../i18n/i18n.ts";
 import type { LobbyMoveSeat, LobbyRole, LobbySeat, LobbyView } from "./api.ts";
@@ -53,7 +54,7 @@ export function moveTargetOf(view: LobbyView, role: LobbyRole): LobbyMoveSeat | 
   return (across.find((seat) => seat.player === null) ?? across[0])?.role ?? null;
 }
 
-/** R3730002: every human seat filled and ready, and the game not started. */
+/** R3730002: the host's Start lights once every human seat is filled and ready, and the game has not started. */
 export function canStart(view: LobbyView): boolean {
   return view.you === "host" && view.startedAt === null && view.seats.every((seat) => seat.player !== null && seat.state === "ready");
 }

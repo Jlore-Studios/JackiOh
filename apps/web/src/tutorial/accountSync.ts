@@ -29,6 +29,7 @@ export type TutorialAccountSync = {
   settled(): Promise<void>;
 };
 
+/** Reject malformed server progress as a failed request. */
 function accountCopy(raw: unknown): TutorialProgressLike {
   if (!isRecord(raw) || !Array.isArray(raw.completed)) throw new Error("not a tutorial progress answer");
   const completed = (raw.completed as unknown[]).filter((id): id is string => typeof id === "string");

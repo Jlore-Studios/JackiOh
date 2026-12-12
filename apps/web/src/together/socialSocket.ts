@@ -46,7 +46,7 @@ export type SocialPush =
   /** R5535000: `subject` was canceled by its sender, R5604000: or a `replayShared` row's share taken back. */
   | { kind: "notificationGone"; notificationKind: NotificationGoneKind; subject: string };
 
-/** R3731000 */
+/** A lobby's format as `lobbyInvite` names it, a 2v2's too (R3731000). */
 export type LobbyFormat = "duel" | "coop" | "2v2";
 
 const LOBBY_FORMATS: readonly string[] = ["duel", "coop", "2v2"] satisfies readonly LobbyFormat[];
@@ -64,6 +64,7 @@ function isNotificationGoneKind(value: unknown): value is NotificationGoneKind {
   return typeof value === "string" && NOTIFICATION_GONE_KINDS.includes(value);
 }
 
+/** One text frame, or null for anything this client does not read (an error frame, junk). */
 export function parseSocialPush(data: unknown): SocialPush | null {
   if (typeof data !== "string") return null;
   let parsed: unknown;

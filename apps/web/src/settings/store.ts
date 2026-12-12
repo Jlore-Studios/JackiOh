@@ -13,7 +13,7 @@ export type Settings = {
   hoverPreviews: boolean;
   /** R2102000 (R2291000) */
   lethalHint: boolean;
-  /** R3477000 */
+  /** R3477000: while an attack is aimed, each legal target shows the engine's forecast of it. */
   attackOutcomes: boolean;
   reduceMotion: boolean;
   /** R5128000: the effects layer at intensity off and Big moments off, the ambient layers undrawn; motion stays. */

@@ -167,7 +167,10 @@ export function isGzip(bytes: Uint8Array): boolean {
   return bytes[0] === GZIP_MAGIC[0] && bytes[1] === GZIP_MAGIC[1];
 }
 
-/** A file's JSON text, gunzipped when gzip; refused past `REPLAY_JSON_MAX_BYTES` or when the gzip is broken. */
+/**
+ * A file's JSON text, gunzipped when gzip; refused as `TOO_BIG` past `REPLAY_JSON_MAX_BYTES`, as `UNSUPPORTED`
+ * where the browser cannot unzip and as `NOT_A_REPLAY` when the gzip is broken.
+ */
 export async function replayText(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   if (!isGzip(bytes)) return new TextDecoder().decode(bytes);
   if (typeof DecompressionStream !== "function") throw new ReplayFailure("error", UNSUPPORTED);

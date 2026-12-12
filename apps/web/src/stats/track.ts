@@ -206,8 +206,8 @@ export function countDeaths(log: GameLog, view: PlayerView, fresh: readonly Game
 }
 
 /**
- * R1582000: when the viewer wins, each Unit on their side survived, and their card that dealt the opponent's
- * hero its last damage dealt the lethal blow. `gameOver` comes once.
+ * R1582000: when the viewer wins, each Unit on their side survived; if the opponent's hero died, their card
+ * that dealt it the last damage dealt the lethal blow. `gameOver` comes once.
  */
 export function countWin(log: GameLog, view: PlayerView, fresh: readonly GameEvent[]): GameLog {
   const end = fresh.findIndex((event) => event.type === "gameOver");

@@ -27,8 +27,10 @@ import { lessonById } from "../lessons.ts";
 
 const catalog = registeredCatalog();
 
+/** One accepted action and everything it emitted, unredacted, with the states around it. */
 export type Step = { action: Action; events: GameEvent[]; before: GameState; after: GameState };
 
+/** Keeps every event: the test may read what the page may not. */
 export function stepsOf(run: LessonRun): Step[] {
   const { seed, decks, handicaps, log } = run.debug;
   let state = beginGame(createGame({ seed, decks, handicaps })).state;
