@@ -56997,16 +56997,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6784": {
-        "at": "2026-12-12T14:26:37Z",
-        "why": "Confirmed the producer is unpinned: gate.rs:398 prints the line GATE_WINS at failures.py:360 parses, while the merge test at gate.rs:1735 asserts only the doubled-game error and test_failures.py has no gate case."
-      },
-      "6785": {
-        "at": "2026-12-12T14:26:42Z",
-        "why": "Confirmed the Node twin is untested: check-fixtures.mjs:199 stays outcome-identical to deckable.ts:5 by comment alone, deckable.cy.tsx pins only the TS predicate, and all 45 fixtures pass so no refusal branch ever fires."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T15:36:43Z",
       "2026-12-11T15:36:43Z",
@@ -57105,7 +57096,8 @@
       "2026-12-12T13:12:52Z",
       "2026-12-12T13:12:52Z",
       "2026-12-12T13:56:47Z",
-      "2026-12-12T13:56:47Z"
+      "2026-12-12T13:56:47Z",
+      "2026-12-12T14:26:46Z"
     ],
     "decided": [
       {
