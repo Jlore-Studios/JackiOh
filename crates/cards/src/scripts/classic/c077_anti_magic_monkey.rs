@@ -1,6 +1,6 @@
 //! C #77 Anti-Magic Monkey (SPEC §8.6 row 77; §6.2, §6.3, §10.4, §10.5, §3.2; R13, R65, R70, R386, B2.7,
-//! R5700011).
-//! The aura is B5 E15's price rule (`Script.costAura`): a flat rung of the declared surcharge (`param`, R386) on every player's (Radiant: the opponent's) cards of the Spell type (the running face's, B2.7, not Field Spells), read by R65's `effectiveCost` where a play takes them from (a hand, or a graveyard a permission lets its owner play from, §10.5); a cast pays nothing (R70); an X-cost Spell costs exactly its X and takes no rule (R65). Laid only while the Monkey acts on the field: dormant under a Stack pile it is off (§3.2, R13), gone the moment it leaves. Stack is printed on both faces (§10.4 layer 1), so it may be played onto an occupied unit zone (§6.2).
+//! R5700011, R767000, R177).
+//! The aura is a price rule (`Script.costAura`): a flat rung of the declared surcharge (`param`, R386) on every player's (Radiant: the opponent's) cards of the Spell type (the running face's, B2.7, not Field Spells), read by R65's `effectiveCost` where a play takes them from (a hand, or a graveyard a permission lets its owner play from, §10.5); a cast pays nothing (R70); an X-cost Spell costs exactly its X and takes no rule (R65). Laid only while the Monkey acts on the field: dormant under a Stack pile it is off (§3.2, R13), gone the moment it leaves. Stack is printed on both faces (§10.4 layer 1), so it may be played onto an occupied unit zone (§6.2).
 
 use jackioh_engine::prelude::*;
 

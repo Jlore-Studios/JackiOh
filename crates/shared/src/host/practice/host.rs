@@ -210,6 +210,8 @@ impl PracticeHost {
             || kept_config.human_seat != asked.human_seat
             || kept_config.difficulty != asked.difficulty
             || kept_config.sandbox != asked.sandbox
+            // R6372000
+            || kept_config.format != asked.format
         {
             return Err("the saved practice game is not the one the page remembers".to_string());
         }
@@ -508,6 +510,8 @@ impl PracticeHost {
                 // R5125000: an Assault fight's enemy marks and sets, so its replay folds to its hash.
                 deck_marks: self.options.deck_marks.clone(),
                 deck_sets: self.options.deck_sets.clone(),
+                // R6372000: the resolved format.
+                format: self.options.format,
             }),
             log: self.log.clone(),
             hash: jackioh_engine::hash_state(&self.game),

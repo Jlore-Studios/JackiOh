@@ -1,4 +1,4 @@
-//! #42 Selective Breeding (SPEC §8.2; R55, R59, R60, R61, R65, R74, R135, R831014, R1431, R1438).
+//! #42 Selective Breeding (SPEC §8.2; R55, R59, R60, R61, R65, R74, R135, R831014, R1431, R1438, R1748003, R3536002, R3551000, R311, R767000).
 //! `exile_matching` over the library with `maxCost` 2, each card's cost read per R65 (R831014). Exile moves
 //! straight to the exile zone (§2.1, §4.5, §6.3; no death trigger, R61) and bumps the exile counter (R55).
 //! Survivors turn Radiant via seeded RNG (CLAUDE.md rule 4, R60, R1438); the Radiant face marks 100% directly
@@ -361,7 +361,6 @@ mod tests {
     mod r311_the_owners_library_list {
         use super::*;
 
-        /// "R311 a card rolled Radiant inside the library is still listed with the face it went in with"
         #[test]
         fn r311_a_card_rolled_radiant_inside_the_library_is_still_listed_with_the_face_it_went_in_with() {
             let s = cast(copies(57, PLAIN), "selective-breeding");

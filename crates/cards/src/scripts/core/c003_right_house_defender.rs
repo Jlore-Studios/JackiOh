@@ -1,4 +1,4 @@
-//! SPEC §8.1 #3 Right-house defender.
+//! SPEC §8.1 #3 Right-house defender (R83, R5888009, R767000).
 //! Its keywords are printed and applied by the layers (§10.4), Can't Defend (R2657000) keeping its Taunt
 //! in Attack Position, and since #5888 Can't attack: a wall that never swings. The Radiant Death (§8) fires on both deaths of a Reborn unit (§4.5, R8), the
 //! reborn body staying Radiant (R78); each summon is a base face, so the chain ends. Its zone is held for

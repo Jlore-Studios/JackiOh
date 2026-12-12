@@ -1,4 +1,4 @@
-//! #72 Reminisce (SPEC §8.3, R50, §8 Conventions).
+//! #72 Reminisce (SPEC §8.3, R50, §8 Conventions, R1431, R386).
 //! R50: the Discover's options come from the ACTUAL graveyard (`discover_from_graveyard`), so spell tokens
 //! are eligible.
 //! Two steps (§10.6): the cry opens the Discover and parks "exile this", which runs after `resume.chosen`; an

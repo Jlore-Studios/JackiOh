@@ -1,5 +1,5 @@
-//! C #68 Small Card Lobbyist (SPEC §8.6 row 68; §6.3, §10.5; R65, R70, R363, R386).
-//! The aura is B5 E15's price rule (`Script.costAura`), laid while the Lobbyist acts on the field (the top of its pile) and read by R65's `effectiveCost` on every card a play would take (a hand, or a graveyard a permission lets its owner play from).
+//! C #68 Small Card Lobbyist (SPEC §8.6 row 68; §6.3, §10.5; R65, R70, R363, R386, R1431, R177).
+//! The aura is a price rule (`Script.costAura`), laid while the Lobbyist acts on the field (the top of its pile) and read by R65's `effectiveCost` on every card a play would take (a hand, or a graveyard a permission lets its owner play from).
 //! - Base: a threshold rung on every player's cards; the ladder tests the threshold against the price the flat rungs left (R363, as Professor Curvature's '(4)+'), before this rule adds its own, so a (2) Cost card is never lifted into range. An X-cost card costs exactly its X and takes no rule (R65); a cast pays nothing (R70).
 //! - Radiant: a ban (`ban: true`) on the opponent's cards whose finished price (an X card at its chosen X included) is the threshold or more: `legalActions` never offers it and §10.5 step 1 refuses it, read last (R65); its controller's plays and every cast are untouched.
 //!

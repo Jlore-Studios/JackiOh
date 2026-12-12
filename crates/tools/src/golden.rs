@@ -177,6 +177,22 @@ fn write_diff(mismatch: &mut Mismatch) {
 
 type Replayed = Result<usize, Box<Mismatch>>;
 
+/// What replays one stalled record alone: its `--seed` when the line names a numeric one, else the whole file
+/// and the line to look for (never an invented seed).
+fn check_reproduce(file: &Path, (index, line): (usize, &str)) -> String {
+    let seed = serde_json::from_str::<Value>(line)
+        .ok()
+        .and_then(|game| game["seed"].as_str().and_then(seed_number));
+    match seed {
+        Some(k) => format!("cargo jackioh golden check --file {} --seed {k}", file.display()),
+        None => format!(
+            "cargo jackioh golden check --file {} (line {})",
+            file.display(),
+            index + 1
+        ),
+    }
+}
+
 fn run_check(args: &CheckArgs) -> Result<()> {
     let Some(file) = &args.file else {
         return match check_hotseat() {
@@ -197,9 +213,15 @@ fn run_check(args: &CheckArgs) -> Result<()> {
         .filter(|(_, line)| !line.trim().is_empty())
         .collect();
 
-    let outcomes: Vec<Option<(String, Replayed)>> = lines
-        .par_iter()
-        .map(|&(index, line)| {
+    // The watch's items are indices into `lines`: records are not contiguous seeds, so each one is looked up.
+    let replayed = u32::try_from(lines.len()).context("more golden records than a u32 counts")?;
+    let outcomes: Vec<Option<(String, Replayed)>> = crate::seed_watch::watched(
+        "golden check",
+        0,
+        replayed,
+        |at| check_reproduce(file, lines[at as usize]),
+        |at| {
+            let (index, line) = lines[at as usize];
             let game: Value = match serde_json::from_str(line) {
                 Ok(game) => game,
                 Err(error) => {
@@ -229,8 +251,8 @@ fn run_check(args: &CheckArgs) -> Result<()> {
                 mismatch
             });
             Some((seed, outcome))
-        })
-        .collect();
+        },
+    );
 
     let mut games = 0usize;
     let mut steps = 0usize;
@@ -648,6 +670,22 @@ mod tests {
 
     fn ids(ids: &[&str]) -> Vec<String> {
         ids.iter().map(|id| id.to_string()).collect()
+    }
+
+    #[test]
+    fn a_stalled_golden_record_is_reproduced_alone_by_its_seed() {
+        let file = Path::new("golden.jsonl");
+        assert_eq!(
+            check_reproduce(file, (6, r#"{"seed":"jackioh-fuzz-17","steps":[]}"#)),
+            "cargo jackioh golden check --file golden.jsonl --seed 17"
+        );
+        for line in ["not json", r#"{"steps":[]}"#, r#"{"seed":"odd"}"#] {
+            assert_eq!(
+                check_reproduce(file, (6, line)),
+                "cargo jackioh golden check --file golden.jsonl (line 7)",
+                "{line}"
+            );
+        }
     }
 
     #[test]

@@ -1,4 +1,4 @@
-//! #85 Unlicensed Experimentation (SPEC §8.4 row 85, §8).
+//! #85 Unlicensed Experimentation (SPEC §8.4 row 85, §8; R99, R662, R783005, R1177000).
 //! ARMING vs FIRING (R61): what leaves the trap armed and face-down lives in `when`, never in `run`, whose
 //! empty list means "fired for nothing". An Immutable permanent still counts in `when` but `run` never
 //! picks it (R23); a Dormant card matches nothing in either (R4424000). R77 fuses onto each matching

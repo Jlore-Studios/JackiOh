@@ -1,4 +1,4 @@
-//! #74 Adaptive UI (SPEC §8.3, R353, R348, §8, §7).
+//! #74 Adaptive UI (SPEC §8.3, R353, R348, §8, §7, R749, R346, R386).
 //! X is a PLAY choice (R81, §10.6), `ctx.x`; R65 makes it the cost, R348 (`MIN_CHOSEN_X`) keeps 0 out of
 //! the hook. §8's order: a draw into a full hand burns (R4) before the board grows. "Heal your hero X" is
 //! `{ of: "selfHero" }`, not the target (R19 is #47's; §3: no hero maximum). The token is summoned on its

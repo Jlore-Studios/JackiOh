@@ -1,4 +1,4 @@
-//! C #20 The Power to Punish (SPEC §8.6 row 20; R386).
+//! C #20 The Power to Punish (SPEC §8.6 row 20; R386, R458, R177).
 //! The damage is Pierce (R346: Armor is skipped at §4.4 step 2); `script_v0_5_2` keeps the unpierced face
 //! for replays (R767000). Activate (R384): once per turn, not a play; the mode and its targets travel in
 //! the `activate` action (R81), each target bound to its mode (`forModes`, R90). The discard is random

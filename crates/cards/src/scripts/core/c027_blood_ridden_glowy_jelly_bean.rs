@@ -1,4 +1,4 @@
-//! #27 Blood Ridden Glowy Jelly Bean (SPEC §8.2, §2.4, §9.3).
+//! #27 Blood Ridden Glowy Jelly Bean (SPEC §8.2, §2.4, §9.3; R18, R749, R386).
 //! `castOnDraw` casts it up to CAST_ON_DRAW_CHAIN_CAP (R58, R40, R2179002, R70, §8). R60's random hand
 //! pick sets the flag (R74, §5.2).
 

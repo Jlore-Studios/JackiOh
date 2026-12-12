@@ -1,4 +1,4 @@
-//! #46 Suppressive Aura (SPEC §8.2; §8 Conventions: the radiant cell replaces the base one). No keywords.
+//! #46 Suppressive Aura (SPEC §8.2; §8 Conventions: the radiant cell replaces the base one; R1175000, R5700001, R65, R81, R386, R5113000). No keywords.
 //! Ongoing aura (§10.4 layer 5, R83; #14, #45, R1081000; not permanent R78; CLAUDE.md rule 5). Embiggen
 //! reads the play action (R1178000). Negative mods floor health/attack at 0 on read (§10.4).
 

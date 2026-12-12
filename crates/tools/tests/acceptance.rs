@@ -56,10 +56,11 @@
 //!    that its random picks repeat while its code calls a draw R3563000 makes unique;
 //!  - Core comments (#5880): a Core script cites the §8 note holding the card it names, and no card script
 //!    names a token's only maker (§7's row lists them).
-//!  - Row citations (#6149, #6589, #6651): every script of a set in `ROW_AUDITED_SETS` pairs with one row of
-//!    its note (the longest prefix, so sub-row 19.1 is `c019_1_`; token `T-AI-1` is `t_ai_01.rs` or
-//!    `t_ai_01_…`), cites in its header each ruling the row's Engine cell links, and names no test for
-//!    its build issue's item (`fn b5_…`).
+//!  - Row citations (#6149, #6589, #6651, #6716): every script of a set in `ROW_AUDITED_SETS` pairs with one
+//!    row of its notes (the longest prefix, so sub-row 19.1 is `c019_1_`; token `T-AI-1` is `t_ai_01.rs` or
+//!    `t_ai_01_…`), cites in its header each ruling the row's Engine cell links, and names no test for its
+//!    build issue's item (`fn b5_…`); an unpaired `t_` script passes when its first line names `SPEC §7` and
+//!    a token's index from `catalog.json` (§7's keys).
 //!  - Shell (#6298): the shell scripts pass `shellcheck --severity=warning`, and the fuzz slice
 //!    refuses an empty Duos seed count.
 //!  - Ranges (#6524): no tracked file but `BUILD.md` and `spec/history/` names a stale invariant
@@ -546,20 +547,70 @@ fn r3563000_the_scan_finds_a_stale_header_and_passes_a_true_one() {
     ));
 }
 
-/// The script folders the row scan holds to their §8 note (#6149); a set joins once its pass lands.
-const ROW_AUDITED_SETS: &[(&str, &str)] = &[
+/// The script folders the row scan holds to their §8 notes (#6149); a set joins once its pass lands.
+const ROW_AUDITED_SETS: &[(&str, &[&str])] = &[
     (
         "stinkyscape_plus_plus",
-        "spec/08-catalog/8.15-stinkyscape-plus-plus.md",
+        &["spec/08-catalog/8.15-stinkyscape-plus-plus.md"],
     ),
-    ("felinors_vs_humans", "spec/08-catalog/8.14-felinors-vs-humans.md"),
-    ("training_grounds", "spec/08-catalog/8.11-training-grounds.md"),
-    ("meditative_plus", "spec/08-catalog/8.9-meditative-plus.md"),
-    ("infinite_assault", "spec/08-catalog/8.13-infinite-assault.md"),
-    ("meditative", "spec/08-catalog/8.8-meditative.md"),
-    ("stinkyscape", "spec/08-catalog/8.10-stinkyscape.md"),
-    ("stinkyscape_plus", "spec/08-catalog/8.12-stinkyscape-plus.md"),
+    (
+        "felinors_vs_humans",
+        &["spec/08-catalog/8.14-felinors-vs-humans.md"],
+    ),
+    ("training_grounds", &["spec/08-catalog/8.11-training-grounds.md"]),
+    ("meditative_plus", &["spec/08-catalog/8.9-meditative-plus.md"]),
+    ("infinite_assault", &["spec/08-catalog/8.13-infinite-assault.md"]),
+    ("classic", &["spec/08-catalog/8.6-classic.md"]),
+    (
+        "core",
+        &[
+            "spec/08-catalog/8.1-core-1-20.md",
+            "spec/08-catalog/8.2-core-21-50.md",
+            "spec/08-catalog/8.3-core-51-80.md",
+            "spec/08-catalog/8.4-core-81-95.md",
+            "spec/08-catalog/8.5-core-96-100.md",
+        ],
+    ),
+    ("meditative", &["spec/08-catalog/8.8-meditative.md"]),
+    ("stinkyscape", &["spec/08-catalog/8.10-stinkyscape.md"]),
+    ("stinkyscape_plus", &["spec/08-catalog/8.12-stinkyscape-plus.md"]),
 ];
+
+/// Every token's index in `catalog.json`, §7's keys: R1177001 pairs each with a §7 row. A test reading
+/// §7 itself would need a `ci-scope.sh` map change that `bot selftest` pins against.
+fn token_keys(catalog: &str) -> Vec<String> {
+    let cards: Value = serde_json::from_str(catalog).expect("catalog.json");
+    let mut keys: Vec<String> = cards
+        .as_object()
+        .expect("catalog.json maps ids to cards")
+        .values()
+        .filter(|card| card["token"] == Value::Bool(true))
+        .filter_map(|card| card["index"].as_str())
+        .filter(|index| index.starts_with("T-"))
+        .map(str::to_string)
+        .collect();
+    keys.sort();
+    keys
+}
+
+/// Whether a header's first line names `SPEC §7` and one of `keys` whole (`T-AI-1` is not in `T-AI-10`).
+fn names_a_token_row(header: &str, keys: &[String]) -> bool {
+    let first = header
+        .lines()
+        .next()
+        .filter(|line| line.starts_with("//!"))
+        .unwrap_or_default();
+    let names_section_7 = first
+        .match_indices("SPEC §7")
+        .any(|(at, found)| !first[at + found.len()..].starts_with(|next: char| next.is_ascii_digit()));
+    let whole = |key: &String| {
+        first.match_indices(key.as_str()).any(|(at, _)| {
+            let joins = |next: Option<char>| next.is_some_and(|c| c.is_alphanumeric() || c == '-');
+            !joins(first[..at].chars().next_back()) && !joins(first[at + key.len()..].chars().next())
+        })
+    };
+    names_section_7 && keys.iter().any(whole)
+}
 
 /// A §8 note's card rows: the script file prefix each names (`c001_`, sub-row 19.1's `c019_1_`,
 /// `t_water.`) and the R-ids its last cell, the Engine cell, links (`[[R64]]`). A token's stem is
@@ -610,8 +661,9 @@ fn cites(header: &str, id: &str) -> bool {
 
 /// What a row-audited set's scripts lack against `note` (the `//!` bullet's list). A script pairs
 /// with the row of the longest prefix it starts with, so `c019_1_wall.rs` is row 19.1's, not 19's;
-/// a token row's `t_ai_01.` is `t_ai_01.rs` or `t_ai_01_…`, never `t_ai_010.rs`.
-fn row_audit_gaps(note: &str, scripts: &[(String, String)]) -> Vec<String> {
+/// a token row's `t_ai_01.` is `t_ai_01.rs` or `t_ai_01_…`, never `t_ai_010.rs`; an unpaired `t_`
+/// script falls back to §7 through `token_keys`.
+fn row_audit_gaps(note: &str, token_keys: &[String], scripts: &[(String, String)]) -> Vec<String> {
     let rows = row_rulings(note);
     let pairs = |name: &str, prefix: &str| match prefix.strip_suffix('.') {
         Some(stem) => name.starts_with(prefix) || name.starts_with(&format!("{stem}_")),
@@ -646,7 +698,8 @@ fn row_audit_gaps(note: &str, scripts: &[(String, String)]) -> Vec<String> {
         }
     }
     for (name, text) in scripts {
-        if row_of(name).is_none() {
+        let token_row = name.starts_with("t_") && names_a_token_row(text, token_keys);
+        if row_of(name).is_none() && !token_row {
             gaps.push(format!("{name}: no row"));
         }
         for (index, line) in text.lines().enumerate() {
@@ -667,8 +720,13 @@ fn row_audit_gaps(note: &str, scripts: &[(String, String)]) -> Vec<String> {
 #[test]
 fn row_audited_scripts_cite_their_rows_rulings_and_name_no_test_for_a_build_item() {
     let root = repo();
-    for (set, note) in ROW_AUDITED_SETS {
-        let note_text = fs::read_to_string(root.join(note)).unwrap_or_else(|error| panic!("{note}: {error}"));
+    let keys = token_keys(&fs::read_to_string(root.join("crates/cards/catalog.json")).expect("catalog.json"));
+    for (set, notes) in ROW_AUDITED_SETS {
+        let note_text = notes
+            .iter()
+            .map(|note| fs::read_to_string(root.join(note)).unwrap_or_else(|error| panic!("{note}: {error}")))
+            .collect::<Vec<_>>()
+            .join("\n");
         let dir = root.join("crates/cards/src/scripts").join(set);
         let mut scripts: Vec<(String, String)> = fs::read_dir(&dir)
             .unwrap_or_else(|error| panic!("{}: {error}", dir.display()))
@@ -682,10 +740,11 @@ fn row_audited_scripts_cite_their_rows_rulings_and_name_no_test_for_a_build_item
             .collect();
         scripts.sort();
         assert!(!scripts.is_empty(), "no scripts in {set}");
-        let gaps = row_audit_gaps(&note_text, &scripts);
+        let gaps = row_audit_gaps(&note_text, &keys, &scripts);
         assert!(
             gaps.is_empty(),
-            "#6149: {set}'s scripts against {note}'s rows:\n{}",
+            "#6149: {set}'s scripts against the rows of {}:\n{}",
+            notes.join(", "),
             gaps.join("\n")
         );
     }
@@ -703,20 +762,21 @@ fn the_row_scan_finds_a_missing_ruling_a_build_item_name_and_an_unpaired_row() {
             (water_name.to_string(), water.clone()),
         ]
     };
-    assert!(row_audit_gaps(note, &scripts(&c001, "t_water.rs")).is_empty());
+    assert!(row_audit_gaps(note, &[], &scripts(&c001, "t_water.rs")).is_empty());
     assert_eq!(
-        row_audit_gaps(note, &scripts(&c001.replace("R64)", "R640)"), "t_water.rs")),
+        row_audit_gaps(note, &[], &scripts(&c001.replace("R64)", "R640)"), "t_water.rs")),
         vec!["c001_a.rs: its header cites no R64".to_string()]
     );
     assert_eq!(
         row_audit_gaps(
             note,
+            &[],
             &scripts(&format!("{c001}\n    fn b5_lands() {{}}\n"), "t_water.rs")
         ),
         vec!["c001_a.rs:5: a test named for a build item".to_string()]
     );
     assert_eq!(
-        row_audit_gaps(note, &scripts(&c001, "t_ice.rs")),
+        row_audit_gaps(note, &[], &scripts(&c001, "t_ice.rs")),
         vec![
             "row t_water.: no script".to_string(),
             "t_ice.rs: no row".to_string()
@@ -737,14 +797,14 @@ fn the_row_scan_pairs_a_sub_row_by_its_longest_prefix() {
         ]
         .map(|(name, text)| (name.to_string(), text.to_string()))
     };
-    assert!(row_audit_gaps(full, &scripts("//! #19 (R384, R64).")).is_empty());
+    assert!(row_audit_gaps(full, &[], &scripts("//! #19 (R384, R64).")).is_empty());
     assert_eq!(
-        row_audit_gaps(full, &scripts("//! #19 (R384).")),
+        row_audit_gaps(full, &[], &scripts("//! #19 (R384).")),
         vec!["c019_trowel.rs: its header cites no R64".to_string()]
     );
     let no_sub_row = full.replace("| 19.1 | W | [[R385]] |\n", "");
     assert_eq!(
-        row_audit_gaps(&no_sub_row, &scripts("//! #19 (R384, R64).")),
+        row_audit_gaps(&no_sub_row, &[], &scripts("//! #19 (R384, R64).")),
         vec!["row c019_: 2 scripts".to_string()]
     );
 }
@@ -763,15 +823,78 @@ fn the_row_scan_pairs_a_numbered_token_row_with_its_padded_file() {
             .map(|(name, text)| (name.to_string(), text.to_string()))
             .collect::<Vec<_>>()
     };
-    assert!(row_audit_gaps(note, &scripts(&[])).is_empty());
+    assert!(row_audit_gaps(note, &[], &scripts(&[])).is_empty());
     assert_eq!(
-        row_audit_gaps(note, &scripts(&["t_ai_1.rs"])),
+        row_audit_gaps(note, &[], &scripts(&["t_ai_1.rs"])),
         vec!["t_ai_1.rs: no row".to_string()]
     );
     assert_eq!(
-        row_audit_gaps(note, &scripts(&["t_ai_01_x.rs"])),
+        row_audit_gaps(note, &[], &scripts(&["t_ai_01_x.rs"])),
         vec!["row t_ai_01.: 2 scripts".to_string()]
     );
+}
+
+#[test]
+fn the_row_scan_pairs_an_unpaired_token_with_its_section_7_key() {
+    let note = "| 1 | A | [[R384]] |\n| T-water | W | [[R692]] |\n";
+    let keys = |list: &[&str]| list.iter().map(|key| key.to_string()).collect::<Vec<_>>();
+    let gaps = |keys: &[String], name: &str, header: &str| {
+        let scripts = [
+            ("c001_a.rs", "//! #1 A (R384)."),
+            ("t_water.rs", "//! T-water W (SPEC §7, R692)."),
+            (name, header),
+        ]
+        .map(|(name, text)| (name.to_string(), format!("{text}\nfn f() {{}}\n")));
+        row_audit_gaps(note, keys, &scripts)
+    };
+    let rush = "//! T-rush Rush Token (SPEC §7, R275).";
+    let no_row = vec!["t_rush.rs: no row".to_string()];
+    assert!(gaps(&keys(&["T-rush"]), "t_rush.rs", rush).is_empty());
+    assert_eq!(gaps(&keys(&["T-sheep"]), "t_rush.rs", rush), no_row);
+    assert_eq!(
+        gaps(&keys(&["T-rush"]), "t_rush.rs", "//! T-rush Rush (SPEC §8.1)."),
+        no_row
+    );
+    assert_eq!(
+        gaps(&keys(&["T-rush"]), "t_rush.rs", "//! T-rush Rush (SPEC §70)."),
+        no_row
+    );
+    assert_eq!(
+        gaps(
+            &keys(&["T-rush"]),
+            "t_rush.rs",
+            "//! Rush (SPEC §7).\n//! T-rush."
+        ),
+        no_row
+    );
+    assert_eq!(
+        gaps(&keys(&["T-AI-1"]), "t_rush.rs", "//! T-AI-10 (SPEC §7)."),
+        no_row
+    );
+    assert_eq!(
+        gaps(&keys(&["T-rush"]), "c002_x.rs", rush),
+        vec!["c002_x.rs: no row".to_string()]
+    );
+    let paired = [
+        ("c001_a.rs", "//! #1 A (R384)."),
+        ("t_water.rs", "//! T-water W (SPEC §7)."),
+    ]
+    .map(|(name, text)| (name.to_string(), text.to_string()));
+    assert_eq!(
+        row_audit_gaps(note, &keys(&["T-water"]), &paired),
+        vec!["t_water.rs: its header cites no R692".to_string()]
+    );
+}
+
+#[test]
+fn the_token_key_reader_takes_only_tokens() {
+    let catalog = r#"{
+        "core-t-rush": { "index": "T-rush", "token": true },
+        "stinkyscape-t-dormant-starship": { "index": "T-dormant-starship", "token": false },
+        "core-051-1": { "index": "51.1", "token": true },
+        "core-001": { "index": "1" }
+    }"#;
+    assert_eq!(token_keys(catalog), vec!["T-rush".to_string()]);
 }
 
 #[test]

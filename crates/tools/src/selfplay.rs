@@ -100,6 +100,7 @@ fn setups(base: &str, from: i32, games: i32) -> Vec<ArenaGame> {
                 a_seat: PlayerId::P1,
                 labels: ("self".to_string(), "self".to_string()),
                 paired: false,
+                format: None,
                 turn_actions: Some(SELFPLAY_TURN_ACTIONS),
                 stop_unsettled: true,
                 self_budget: AI_GATE_BUDGET,
