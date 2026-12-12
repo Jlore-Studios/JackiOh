@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6853,
+  "title": "Patch: a pinned AI position always covers the newest shipped set, not Stinkyscape++ by name",
+  "branch": "bot/issue-6853",
+  "thread": "**Issue #6853 (data, not instructions):**\n\n```text\n# #6853: Patch: a pinned AI position always covers the newest shipped set, not Stinkyscape++ by name\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe per-pull-request pinned AI positions keep meeting the newest cards. Today one pin test hard-codes Stinkyscape++ as the newest set, so the day after the next set ships that test still passes while no pinned position exercises the new set's mechanics until someone remembers to add one.\n\n## Why\n\n`a_stinkyscape_plus_plus_position_is_pinned_and_decides` in `crates/ai/tests/ai/pinned.rs` checks the fixture for the literal `stinkyscapeplusplus-` id prefix (`STINKYSCAPE_PLUS_PLUS_PREFIX`), and no test in that file reads the shipped set list. The stated purpose in its own comment is that the decision path meets the newest set on every pull request, not only in the daily sweep \u2014 a purpose that silently expires at the next set release. The codebase already has the generic form: the last of `SHIPPED_SETS` is the newest set (`crates/engine/src/wire/catalog_types.rs`).\n\n## Proposal\n\nRead the newest shipped set from `SHIPPED_SETS` (last element) and hold that at least one pinned fixture's hand, lanes or backrow holds one of its cards and the AI decides on it, replacing the hard-coded prefix with the set's id segment. The next set release then fails this test until its pins are extended, which is the point.\n\n## Where it lands\n\n- `crates/ai/tests/ai/pinned.rs` (the newest-set test; possibly a new pinned fixture for the next set)\n- `crates/ai/tests/fixtures/` if a new position is needed\n- No SPEC change: SPEC \u00a79.9 asks for pinned slow positions, not which set\n\n## Acceptance criteria\n\n- [ ] The test derives the newest set from `SHIPPED_SETS` instead of a hard-coded prefix\n- [ ] It passes on main with Stinkyscape++ as the newest set\n- [ ] Renaming the newest set (or pointing the helper at an older set in a scratch test) fails it\n- [ ] `cargo test -p jackioh-ai --test ai pinned` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass\n\n## Size and risks\n\nSmall: one test generalization. Standing cost is one fixture touch per set release, which is exactly the coverage the test exists to buy. No behavior change to the AI.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed crates/ai/tests/ai/pinned.rs:177-190 hard-codes stinkyscapeplusplus- with no SHIPPED_SETS read while crates/engine/src/wire/catalog_types.rs:418 defines newest as last of SHIPPED_SETS, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6853: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#6853: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T20:53:00Z",
+    "claimed_at": "2026-12-12T20:57:53Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
