@@ -28011,6 +28011,13 @@
     "6722": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T08:20:08Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "no hard line holds: single-crate invariant check in crates/run, not engine rules, AI, cross-crate, migration, or ~40 files"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
