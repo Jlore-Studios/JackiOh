@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6849,
+  "title": "Patch: sweep's --due and --write answers are held to what the sweep workflow reads",
+  "branch": "bot/issue-6849",
+  "thread": "**Issue #6849 (data, not instructions):**\n\n```text\n# #6849: Patch: sweep's --due and --write answers are held to what the sweep workflow reads\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe nightly sweep decides which cards need re-testing and rewrites the tables the AI plays by. The workflow that runs it reads two small answers out of the tool: which card ids are due, and how many table entries were written. Today no test checks either answer keeps the shape the workflow expects, so a reword on the tool side silently breaks the nightly run. After this change, a fast test fails the pull request that breaks either answer.\n\n## Why\n\n`.github/workflows/sweep.yml` runs `sweep --due` and reads `.ids`, `.generation`, `.baseGeneration` and `.newSets` out of its stdout with `jq` (sweep.yml:148-157, 183), and it extracts the written count out of `sweep --write`'s stdout with `sed -n 's/^.*: \\([0-9][0-9]*\\) SHADOW_BAN and .*$/\\1/p'` (sweep.yml:519-521), which matches the format string in `crates/tools/src/sweep.rs:1152`. The `Due` struct that `--due` prints lives in `crates/tools/src/sweep.rs:1205` and is printed by `run_due` at sweep.rs:1251. No test under `crates/tools/tests/` pins either output: the existing unit tests cover the `due_ids`/`due_since` logic only. This is the same bug class the repo has pinned five times lately for other automation-read outputs (`fuzz --json` #6751, `changed-cards --json` #6752, `classify --json` #6767, `replay-check` #6810, the gate merge line #6793), and each pin is a cheap CLI-output test.\n\n## Proposal\n\n1. Add `crates/tools/tests/sweep_output.rs`: run the built binary as `sweep --due \"\"` (empty base reads no git history and plays no games), parse stdout as exactly one JSON object, and assert its key set is exactly `base`, `baseGeneration`, `generation`, `newSets`, `ids`.\n2. In `crates/tools/src/sweep.rs`, lift the `sweep --write` summary line into a small pure function (the way `merge_report_line` was lifted for #6793), pin its exact text in a unit test, and leave a comment naming the `sed` in sweep.yml:519 that reads it, so changing a fixed word there fails the test too.\n3. Neither test is `#[ignore]`: both run on every pull request.\n\n## Where it lands\n\n- `crates/tools/tests/sweep_output.rs` (new) and a ~10-line pure-function lift in `crates/tools/src/sweep.rs`\n- Read-only references: `.github/workflows/sweep.yml` (not edited), SPEC R186, R390 and R1678000 (the sweep and its due list; no spec change)\n\n## Acceptance criteria\n\n- [ ] `sweep --due \"\"` prints one JSON object on one line whose keys are exactly `base`, `baseGeneration`, `generation`, `newSets`, `ids`\n- [ ] The `--write` summary line has an exact-literal unit test; rewording a fixed word fails it\n- [ ] Both tests run per pull request (no `#[ignore]`)\n- [ ] `cargo test -p jackioh-tools --test sweep_output` and the sweep unit tests pass\n\n## Size and risks\n\nSmall: one new CLI test file plus a tiny pure refactor, no behaviour change, about an hour, difficulty medium. Risk is near zero: the only production-code touch is moving a format string into a function. If the workflow ever renames the fields it reads, the test fails loudly instead of the nightly sweep silently sweeping nothing.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed sweep.yml reads .ids/.generation/.baseGeneration/.newSets by jq at sweep.yml:154-157 and the SHADOW_BAN count by sed at sweep.yml:519 matching sweep.rs:1152 with Due keys at sweep.rs:1205 and no CLI pin, so keep it to one fast test and a tiny pure lift, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6849: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T20:41:04Z",
+    "claimed_at": "2026-12-12T20:42:48Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6849 needs a plan",
+    "#6850 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
