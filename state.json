@@ -32563,6 +32563,13 @@
     "6812": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T17:33:51Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "Web-client only (about 15 files, one app), with no engine, AI, cross-crate, migration or 40-file change, so no hard line holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
