@@ -31879,7 +31879,8 @@
     "6796": {
       "owner": "muse-4",
       "owner_since": "2026-12-12T15:48:29Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6797": {
       "owner": "muse-4",
@@ -57851,13 +57852,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T04:54:30Z",
-        "number": 6314,
-        "title": "Patch: the analysis loader counts every seat of a live game by default, and the loser of a fled game as a draw, as the Rust report does",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T06:00:19Z",
         "number": 6319,
         "reason": "Cleave splash is already judged: plain_combat (invariants.rs:3981) never excludes splash, foreseeable_attack covers Cleave-struck units (:3918), and PlayedAttack::read adds unforecast Cleave victims (played_attack.rs:83) so such a hit already fails",
@@ -59255,6 +59249,13 @@
         "at": "2026-12-12T14:26:59Z",
         "number": 6785,
         "title": "Patch: planted bad decks hold check-fixtures' refusal branches",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T15:48:42Z",
+        "number": 6796,
+        "title": "Patch: Classic+ joins the row-citation scan",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
