@@ -27225,9 +27225,11 @@
         "by": "`muse` (medium)",
         "sha": "e31c3d21f0daa34c9dd9229d9225fa67080e326f"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T06:31:56Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T06:50:45Z",
         "family": "muse",
@@ -27237,6 +27239,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin Worker caches Access signing keys instead of fetching them on every check\"} -->\n- ## What changed and why\n- Every admin visit (`awake`, `pipeline`, `traffic`) downloaded the Access signing keys fresh and 403'd on any hiccup. Now [`apps/admin/worker/access.ts`](/home/runner/work/_temp/work/item-6691/apps/admin/worker/access.ts) holds the last download plus its start time in module scope, fresh for `ACCESS\u2026\n- Before: N consecutive checks cost N `ACCESS_CERTS_URL` fetches. After: 2 checks in the TTL cost 1 fetch (pinned by the new test); a `kid` rotation costs exactly 1 extra fetch.\n- ## How I tested it\n- - `pnpm --dir apps/admin test worker/` \u2014 4 files, 119 tests, all passed (76 \u2192 81 in `index.test.ts` with the 5 new `#6691` tests: one fetch serving two checks, unknown-`kid` refetch passing when the new set holds the key and 403 with one refetch when it does not, refetch past the TTL, warm-entry fa\u2026\n- - `pnpm --dir apps/admin typecheck` \u2014 clean; `pnpm exec eslint` on the five worker files \u2014 clean; `cargo fmt --check` \u2014 clean. No Rust changed, so no clippy/spec-check run applied.\n- ## Decisions the issue did not settle\n- - `accessVerified`'s supplier type widened from `() => Promise<unknown>` to `(refresh?: boolean) => Promise<unknown>`, so the check itself can force one refetch on a key-id miss. Rejected: keeping the old signature and hiding the retry inside the supplier, which would have refetched on failures a n\u2026\n- - Warm fallback restores the old entry with its old timestamp, so each later check retries the network while staying available. Rejected: stamping the stale value fresh, which would delay recovery, and background revalidation, which leaves unattended fetches on the auth path.\n- - `forgetAccessCerts()` in the `afterEach` of all three worker test files, not just `index.test.ts`, so the pipeline/traffic route tests (which mint fresh keypairs per test) stay hermetic. Rejected: resetting only where the new tests live.\n- ## Look twice\n- - The `.catch((): null => null)` on `certs(true)` in `accessVerified`: a cold fetch failure returns `false` from there, and the outer `catch` covers a malformed refetched set. Both paths refuse, but through different lines.\n- - The 503-fallback test must advance the fake clock past the TTL before failing the fetch; without that the warm entry would be served without any fetch and prove nothing.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6691 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6691/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6691,
       "kind": "review",
       "live": "reviewing",
