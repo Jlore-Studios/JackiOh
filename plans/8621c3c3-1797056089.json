@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 6708,
+  "title": "Patch: the home screen's game totals and the dungeon's run history show what another tab recorded, and the totals keep counting when the browser refuses to save",
+  "branch": "bot/issue-6708",
+  "thread": "**Issue #6708 (data, not instructions):**\n\n```text\n# #6708: Patch: the home screen's game totals and the dungeon's run history show what another tab recorded, and the totals keep counting when the browser refuses to save\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe device keeps two records for a player: the game totals on the home screen's 'Your table' card, and the list of finished dungeon runs. With two tabs open, one tab can miss what the other recorded:\n\n- Tab A leaves the home screen, a game finishes in tab B, and tab A's home screen comes back showing the old total.\n- Tab A visits the dungeon and leaves, a run finishes in tab B, and tab A's dungeon stats page misses that run or says 'No finished runs on this device yet.'\n\nSeparately, in a browser that refuses to save site data, each finished game restarts the total from nothing, so the card reads 1 game all session. Once this is built, both records show what the device holds, and a browser that can't save keeps counting for as long as the page stays open.\n\n## Why\n\n- **Stale totals.** `subscribePlayerStats` stops listening for other tabs' writes when its last subscriber leaves (`apps/web/src/stats/store.ts:137-140`) but keeps the cached `snapshot`. The next screen to read it (`readPlayerStats`, `:103-106`) gets that copy unchanged.\n- **Totals stuck at 1.** The file's header says failed persistence stays in memory (`:1-2`), but `recordGame` always builds on `loadStored()` (`:108-114`). When storage is blocked, that is empty every time, so each game replaces the total with 1. `persist` (`:94-97`) ignores the boolean `setStored` returns (`apps/web/src/net/storage.ts:34`).\n- The R639 test 'storage that throws leaves the in-memory totals in force' (`stats/store.test.ts:249-259`) records only one game, so it can't see this. The account sync sends the same snapshot after each game (`stats/useGameStats.ts:42-43`, `stats/sync.ts:108`).\n- **Stale run history.** `readRunHistory` returns the cached `core.history` whenever there is one (`apps/web/src/dungeon/store.ts:595-597`). The store's own comment says that cache may be stale once the Dungeon page has been left (`:467-468`), and only `subscribe` reloads it (`:568`). The dungeon stats page never subscribes. Its store test (`store.test.ts:938-969`) checks the reload only after the Dungeon page mounts again, and `DungeonStats.test.tsx` stubs `readRunHistory`.\n\n## Proposal\n\n1. In `stats/store.ts`:\n   - Drop the cached `snapshot` in the branch that stops listening, so the next read loads from storage.\n   - Have `persist` return `setStored`'s result. When the last write failed, `recordGame` builds on the in-memory `snapshot` instead of `loadStored()`.\n   - Keep the re-read before each write when storage works, which the two-tabs test (`store.test.ts:43`) holds.\n2. In `dungeon/store.ts`, make `readRunHistory` parse the stored history when no Dungeon page is listening and storage can be read. Otherwise it keeps the cached copy, so a device that can't save still lists this tab's runs. `settle` already writes the history before anything reads it (`:724-726`).\n\n## Where it lands\n\n- `apps/web/src/stats/store.ts` and `apps/web/src/stats/store.test.ts`\n- `apps/web/src/dungeon/store.ts` and `apps/web/src/dungeon/store.test.ts`\n- SPEC \u00a79.11 (R639) and \u00a715 (B20)\n\n## Acceptance criteria\n\n- [ ] With storage throwing, two `recordGame` calls leave `readPlayerStats().games` at 2.\n- [ ] With working storage, the existing two-tabs test still passes.\n- [ ] Subscribe, unsubscribe, then another tab writes the stats key with no event heard. A new subscriber reads the written totals.\n- [ ] Mount the Dungeon page and unmount it, then write a history record to storage as another tab would. `readRunHistory()` returns it with the page still closed.\n- [ ] With storage unreadable, `readRunHistory()` still returns this tab's settled runs.\n- [ ] Tests are named after R639 and B20 as their neighbours are. `pnpm --dir apps/web test src/stats src/dungeon` passes, as do `pnpm --dir apps/web typecheck` and eslint.\n\n## Size and risks\n\nSmall: about ten lines across two store files and four tests. Risk: a device whose storage reads but refuses writes (quota full) could, in the dungeon case, read an older stored history over a newer cached one. The fallback rule above covers unreadable storage; the builder should keep the cached copy whenever the last history write failed. Open PR #6698 changes `PlayerStatsCard.tsx`'s digit grouping, not `store.ts`, so the two don't overlap.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: recordGame builds on loadStored() (stats/store.ts:108), which is empty when storage is blocked, so the total stays at 1. The cached snapshot outlives unsubscribing (:137-141), and nothing outside tests calls dropPlayerStatsCache. readRunHistory returns the cached core.history (dungeon/store.ts:596), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6708: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T06:05:22Z",
+    "claimed_at": "2026-12-12T06:15:31Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6417 is held for `claude-8` until 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%))",
+    "#6554 is held for `claude-8` until 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%))",
+    "#5318 is held for `claude-8` until 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first",
+    "#6372 skipped: it waits for #6371 to close first"
+  ]
+}
