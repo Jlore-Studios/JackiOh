@@ -51812,16 +51812,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6691": {
-        "at": "2026-12-12T04:14:32Z",
-        "why": "Confirmed: every admin check fetches ACCESS_CERTS_URL fresh (access.ts:66-70) via accessRefused (index.ts:47) with no cert cache, and any throw becomes a 403 (access.ts:60-62); the open route/header items touch other files. Keep the TTL short and measure fetches before/after."
-      },
-      "6693": {
-        "at": "2026-12-12T04:14:42Z",
-        "why": "Verified: unbounded search (stats.rs:3642 via http.rs:636-641) becomes a LIKE (pg.rs:7915-7923) on an AuthLevel::None route (app.rs:724-726) cached per full URL (routing.ts:289-294); names cap at 16 chars (config.rs:573) plus tag. A guard with no incident: keep the cap's derivation in its comment."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T06:04:02Z",
       "2026-12-11T06:04:46Z",
@@ -51918,7 +51909,9 @@
       "2026-12-12T01:04:25Z",
       "2026-12-12T01:11:06Z",
       "2026-12-12T01:11:06Z",
-      "2026-12-12T03:44:14Z"
+      "2026-12-12T03:44:14Z",
+      "2026-12-12T04:14:44Z",
+      "2026-12-12T04:14:44Z"
     ],
     "decided": [
       {
