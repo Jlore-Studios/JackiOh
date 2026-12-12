@@ -30827,16 +30827,8 @@
     "what": "review #6867 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-12T22:17:14Z",
-    "notes": [
-      "delivered review #6864 on muse-2 (run 49033115340): approved",
-      "delivered build #6860 on claude-3 (run 49030422230): built",
-      "started review #6866 on claude-3 (run 49034155037)",
-      "started revise #6843 on muse-2 (run 49034867134)",
-      "started build #6844 on claude-4 (run 49034968768)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-13T00:30:00Z; it can start a build or a plan again in 55m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6850 behind #6578 (`crates/tools/src/fuzz.rs`), until 16:55 at most; #6852 behind #6864 (`crates/tools/src/sweep.rs`), until 17:15 at most",
-      "pruned 2 plan file(s) older than 7 days"
-    ],
+    "at": "2026-12-12T22:41:12Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -31541,7 +31533,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T22:17:14Z",
+  "loop_tick": "2026-12-12T22:41:12Z",
   "machine_disk": {
     "issue": null,
     "reading": {
