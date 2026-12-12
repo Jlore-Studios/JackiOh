@@ -28874,7 +28874,8 @@
     "6742": {
       "owner": "muse-4",
       "owner_since": "2026-12-12T09:44:08Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6743": {
       "owner": "muse-4",
@@ -54609,14 +54610,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T20:40:30Z",
-        "number": 6263,
-        "reason": "Already in flight: branch claude/busy-newton-i02mbc, commit 4884193f82 (#6076, 'the Server object ends every answer it asks its container for'), moves sweepDaily onto a new ask() that ends every body, plus fetchIfAwake, the image check and /readyz",
-        "title": "Patch: the hourly daily-games sweep reads the server's answer, so the Worker stops counting it as open forever",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-09T20:40:36Z",
         "number": 6260,
         "title": "Patch: the ladder-bot calibration notes say generation 14's run already dealt Stinkyscape++, so lifting the AI's gate needs no new run",
@@ -56014,6 +56007,13 @@
         "at": "2026-12-12T09:44:19Z",
         "number": 6741,
         "title": "Patch: think's 1v1 smoke position and the AI pinned fixtures cover a Stinkyscape++ position",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T09:44:25Z",
+        "number": 6742,
+        "title": "Patch: screen whether Hard underplays Psy Op's symmetric Brittle",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
