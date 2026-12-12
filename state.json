@@ -30813,7 +30813,8 @@
     "6869": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T23:11:47Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6870": {
       "owner": "muse-1",
@@ -57073,13 +57074,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T19:21:34Z",
-        "number": 6403,
-        "title": "Patch: the analysis pass-1 frame reads capped games and winning plays, as the pass-2 frame does",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T19:22:14Z",
         "number": 6404,
         "reason": "Its only-3-absent-reads claim is wrong on main: kept scripts also read mana (c006_cloaked_toe_cracker.rs:75), draw (c024_book_of_knowledge.rs:36), divisor (c129_jlockeeds_missile_pod.rs:73) and damage (c053_flak_v3.rs:112), so the 3-entry allowlist test would fail",
@@ -58477,6 +58471,13 @@
         "at": "2026-12-12T21:13:45Z",
         "number": 6859,
         "title": "Patch: a push subscription's keys are refused at add time when they can never encrypt",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T23:12:00Z",
+        "number": 6869,
+        "title": "Patch: a refused daily dialog send's alert drops once its pick changes",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
