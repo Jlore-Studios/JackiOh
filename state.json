@@ -32670,6 +32670,8 @@
       }
     },
     "6814": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T16:34:08Z",
@@ -32683,8 +32685,11 @@
         "trail": "- Spec check still building; nothing else to do until it reports.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: hold the web's client-error triggers to the server's trigger list\"} -->\n- ## What changed\n- - [client_errors.rs test](crates/server/tests/api/client_errors.rs): added `the_web_trigger_union_matches_client_error_triggers`, a synchronous parity test that reads `apps/web/src/net/clientErrors.ts` with `include_str!`, takes only the `export type ClientErrorTrigger = ...;` statement, collects i\u2026\n- - [ci-scope.sh](scripts/ci-scope.sh): one line mapping `apps/web/src/net/clientErrors.ts` to `rust_server`, beside the existing `serverRoutes.ts`/`alertConstants.ts` lines, so a web-only change to the trigger union still runs the server test that reads it.\n- Nothing else changed: not `config.rs`, not `clientErrors.ts`, not `serverConfig.ts`, and not the fire-and-forget send path.\n- ## How I tested it\n- - `cargo test -p jackioh-server --test server api::client_errors::` \u2014 13 passed, including the new test.\n- - Both acceptance directions, each reverted after: added `\"drift-probe\"` to `CLIENT_ERROR_TRIGGERS` only \u2014 new test FAILED; reverted, added it to the web union only \u2014 FAILED; reverted \u2014 suite green again with the three triggers on both sides.\n- - `cargo fmt --check` clean (one reflow applied), `cargo clippy -p jackioh-server --all-targets -- -D warnings` clean.\n- - `ci_scope_runs_a_crates_groups_for_every_file_it_includes_from_outside_it` (tools acceptance) passes with the new scope line.\n- - `cargo jackioh spec check` \u2014 ok (3275 rulings, 7653 proofs). No ruling cited, none needed: client-error reports are operational.\n- ## Decisions the issue did not settle\n- - Server-side hold instead of exporting through `export_config.rs`: the export test rewrites a drifted `serverConfig.ts` silently, so the issue's \"a test fails\" criterion would have no named test, and the export route would add a generated file plus count/doc updates for a read-only check. The plan\u2026\n- - Statement-only parsing over whole-file matching: `error` and `boundary` appear as call-site literals in the install listeners, so whole-file matching could false-pass; the test slices from the alias line to its `;`.\n- - Synchronous `#[test]` with no app: the check is string comparison, not a request.\n- Reviewers should look twice at the `split('\"').skip(1).step_by(2)` literal collection: it assumes the alias statement holds no other double-quoted text, which is true of the one-line union today but would silently misread a statement with an extra quoted string.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6801 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6801/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6801,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T17:37:43Z",
         "from_run": "48998340893",
         "gates": [
           {
@@ -32806,7 +32811,14 @@
         "source": "build",
         "until": "2026-12-12T18:05:02Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-12T17:35:02Z",
+      "run_id": "pending:17dde7db-1797097005",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T17:37:43Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -32820,9 +32832,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T17:32:15Z",
+    "at": "2026-12-12T17:37:43Z",
     "url": "",
-    "what": "suggestions (rules) on muse-3"
+    "what": "review #6814 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-12T17:20:01Z",
