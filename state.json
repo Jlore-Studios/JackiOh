@@ -54494,6 +54494,10 @@
       "6742": {
         "at": "2026-12-12T09:44:10Z",
         "why": "Confirmed in training/history/sweep-2026-12-08.md lines 37-38 and 755-758 that Hard never played Psy Op on 13 base and 6 Radiant turns while Easy and forced games played it, so a sanctioned forced-card screen deciding a Brittle pricing change is the right next step."
+      },
+      "6743": {
+        "at": "2026-12-12T09:44:15Z",
+        "why": "Confirmed in crates/tools/src/arena.rs lines 502-509 that the arena builds decks with default options and no format flag while crates/ai/src/deck.rs lines 128-132 already supports dealing from a format, so threading a format flag fills the gap blocking Core-only AI screens for issues 6721 and 6731."
       }
     },
     "auto_approved": [
