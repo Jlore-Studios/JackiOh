@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6822,
+  "title": "Patch: the room join card drops its refused-join alert once the deck, trio, or lean changes",
+  "branch": "bot/issue-6822",
+  "thread": "**Issue #6822 (data, not instructions):**\n\n```text\n# #6822: Patch: the room join card drops its refused-join alert once the deck, trio, or lean changes\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen joining a friend's room fails, the red error stays pinned on the join card even after you pick a different deck, trio, or set lean. Once built, changing any of those picks clears the old error, so the card only ever shows the result of the last Join press. A player whose join is refused (a full room, a failed request) notices; nobody else does.\n\n## Why\n\nIn `apps/web/src/lobby/LobbyScreen.tsx`, `RoomJoinCard` keeps its join failure in an `error` state that is cleared only when Join is pressed again; each of the deck, trio, and lean selects sets only its own state on change, so a refusal outlives the pick that may have caused it while the `role=\"alert\"` paragraph keeps showing it. This is the same stale-refusal class fixed twice lately by reading code: the Assault day screen now drops its refused-start alert once the deck, level, or day changes (#6791), and the dungeon start screen drops its not-enough-Embers alert once the Embers change (#6739). The join card already has test coverage to extend (`LobbyScreen.test.tsx`: the R3730006 join-card cases), and no open issue or pull request covers it (#6801 is about client-error trigger names versus the server list; #6688 is a lobby re-read race; #6811/#6815 are Conquest clock locales).\n\n## Proposal\n\nClear the join error in the three pick handlers (deck select, trio select, lean picker), mirroring the day and start screens, and extend `LobbyScreen.test.tsx`: fail a join to show the alert, change the trio (bo3 room), the deck, and the lean (random/co-op room), and assert the alert is gone without pressing Join; assert a second Join after a failure still sends and navigates.\n\n## Where it lands\n\n`apps/web/src/lobby/LobbyScreen.tsx` (`RoomJoinCard` only) and `apps/web/src/lobby/LobbyScreen.test.tsx`; SPEC \u00a79.5 (room join, R3730006). Nothing else changes.\n\n## Acceptance criteria\n\n- [ ] A refused join shows the alert, and changing the deck clears it without pressing Join\n- [ ] A refused join shows the alert, and changing the trio (bo3) or the lean (random/co-op) clears it the same way\n- [ ] Pressing Join after a failure still clears the old error, sends the request, and navigates on success\n- [ ] The touched web test file passes\n\n## Size and risks\n\nSmall: three one-line clears plus one test, no new dependencies and no server-protocol change. Risk is a test-only slip in the lobby spec. Decision the task did not settle: fix this one card rather than a shared hook or scan across every start screen, which would be upkeep every later screen must satisfy for a class with three instances; rejected the timeout alternative because the alert should live until the next pick or press, not for N seconds.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: RoomJoinCard holds its join failure until the next Join (LobbyScreen.tsx:1036,1050) while the deck/trio/lean handlers (1086,1099,1115) never clear it, the same stale-refusal class fixed in #6791/#6739, with no open issue or PR covering it, so keep the fix to RoomJoinCard alone, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6822: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T18:28:33Z",
+    "claimed_at": "2026-12-12T18:30:51Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6822 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
