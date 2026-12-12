@@ -53527,7 +53527,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6727": {
+        "at": "2026-12-12T08:42:45Z",
+        "why": "Confirmed the hole on main: e2e/support/commands.ts:208-215 drops only token:true ids, so the token:false Dormant Starship passes seedGame's pre-check while the engine's deckable (crates/engine/src/catalog.rs:1301) and R1857001 refuse it."
+      }
+    },
     "auto_approved": [
       "2026-12-11T08:43:15Z",
       "2026-12-11T08:43:15Z",
