@@ -27410,11 +27410,14 @@
           6554
         ],
         "ends": "2026-12-12T09:24:27Z",
+        "lifted": true,
+        "lifted_at": "2026-12-12T09:24:51Z",
         "paths": [
           "spec/09-architecture/9.9-practice-ai.md",
           "crates/engine/src/query.rs"
         ],
-        "since": "2026-12-12T07:24:27Z"
+        "since": "2026-12-12T07:24:27Z",
+        "why": "it waited 120 minutes behind #6554, #6731 and #6736, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "handoff": {
         "at": "2026-12-12T07:19:43Z",
