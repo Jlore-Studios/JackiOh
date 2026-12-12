@@ -26177,9 +26177,11 @@
         "by": "`muse` (medium)",
         "sha": "9830b625ae7b75cc2eb622f4054e7d1135201f72"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T03:19:16Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T04:06:24Z",
         "family": "muse",
@@ -26189,6 +26191,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Tests are compiling; waiting for the run to finish before the remaining gates.\n- Awaiting the full AI suite result; shared suite and spec check follow once it lands.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: pin the SPEC \u00a79.9 practice-AI literals with hard-coded asserts\"} -->\n- Added the hard-coded literal pins from the plan, with no behavior change and no spec change.\n- What changed and why:\n- - [gate.rs](/home/runner/work/_temp/work/item-6665/crates/ai/src/gate.rs): three new tests in the existing `mod tests` beside the #6534 gate-count test \u2014 `ai_reply_steps_match_spec_9_9` (`AI_REPLY` 12/6/3 with 4 visible activations), `ai_wrap_up_mulligan_and_fat_floors_match_spec_9_9` (`AI_WRAP_UP_\u2026\n- - [practice.rs](/home/runner/work/_temp/work/item-6665/crates/shared/tests/practice.rs): `practice_ai_clock_ms_is_3000` asserting `PRACTICE_AI_CLOCK_MS == 3000`, next to the existing symbolic clock test, which is untouched. It lives in `crates/shared` per CLAUDE.md rule 4 (no `jackioh-shared` impor\u2026\n- How I tested it (all green):\n- - New tests: `cargo test -p jackioh-ai gate::tests` \u2014 4 passed (3 new + the existing #6534 test).\n- - Clock pin: `cargo test -p jackioh-shared --features jackioh-engine/testkit --test shared practice::practice_ai_clock_ms_is_3000` \u2014 1 passed.\n- - Full suites: `cargo test -p jackioh-ai` \u2014 110 + 1359 + 142 passed (15 ignored daily); `cargo test -p jackioh-shared --features jackioh-engine/testkit` \u2014 722 integration + 338 lib passed.\n- - `cargo fmt --check` clean; `cargo clippy -p jackioh-ai --all-targets -- -D warnings` clean; `cargo jackioh spec check` \u2014 3250 rulings, 7596 proofs: ok.\n- Decisions the issue did not settle: none \u2014 the plan settled every one (new test fns vs. extending the #6534 fn, literal-on-right asserts, `AI_SEARCH` vs. `AI_BUDGET` for the fat floors, plain `assert_eq!` for the floats, clock pin placement in `crates/shared`, no new ruling ids), and I followed it \u2026\n- One note for the reviewer: `cargo test -p jackioh-shared` with no feature flags does not compile the `shared` test binary (pre-existing `testkit`-gated uses elsewhere in that binary, e.g. `preview_sets`), so the shared runs above pass `--features jackioh-engine/testkit`; CI's workspace run unifies \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6665 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6665/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: retrying meta model stream in 1000ms (attempt 2/10)"
       },
+      "interruptions": 0,
       "issue": 6665,
       "kind": "review",
       "live": "reviewing",
