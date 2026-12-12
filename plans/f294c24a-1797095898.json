@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6811,
+  "title": "Patch: the Conquest deck-pick clock reads seconds in the reader's locale",
+  "branch": "bot/issue-6811",
+  "thread": "**Issue #6811 (data, not instructions):**\n\n```text\n# #6811: Patch: the Conquest deck-pick clock reads seconds in the reader's locale\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Conquest series screen counts down the deck pick with a ticking clock (for example 30 s). Once built, that clock renders its seconds exactly the way the match, co-op and spectate clocks already do, so a reader whose browser uses non-Latin digits sees the same digits everywhere instead of Latin digits on this one screen.\n\n## Why\n\nEvery other ticking clock goes through the locale-aware formatter: the match clock (`Board.tsx:869`, via `formatClock` at `Clock.tsx:242-244`), the co-op clock (`DuosRoute.tsx:133`) and the spectate clock (`WatchClock.tsx:34`) all call `formatSeconds` (`i18n.ts:350-352`), which formats with the reader's locale (and the browser's own locale for English readers, `i18n.ts:341-343`). The Conquest pick clock alone bypasses it: `SeriesPicker.tsx:59` renders `t(\"{seconds} s\", { seconds: String(secondsLeft) })`. The Chinese text itself is translated (`zh-CN.json:1239`), so only the digits are wrong: on a browser using Arabic-Indic digits the rest of the client shows \u0663\u0660 (verified with `Intl.NumberFormat(\"ar-EG\")`) while this clock shows 30. This is the same bug class the repo keeps fixing one screen at a time (match clocks in #6782/#6803, grouped counts in #6698, localized dates in #6794), and no open issue or pull request covers the series picker.\n\n## Proposal\n\nRender the series pick clock with `formatSeconds(secondsLeft)`, keeping the `data-seconds` attribute and the `series-pick-clock` test id unchanged. Extend the `SeriesPicker` tests with a locale case asserting the digits match `formatSeconds`, mirroring the existing clock tests.\n\n## Where it lands\n\n`apps/web/src/routes/SeriesPicker.tsx` (the `Clock` component), `apps/web/src/routes/SeriesPicker.test.tsx` (or a small locale test beside it). No spec change: this is presentation of the R333 pick clock, not a rule.\n\n## Acceptance criteria\n\n- [ ] The series pick clock's text equals `formatSeconds(secondsLeft)` at several values, including 0.\n- [ ] A locale test fails on the old `String(secondsLeft)` rendering and passes on the new one.\n- [ ] Existing `SeriesPicker` tests stay green; Chinese still renders (narrow-unit seconds).\n- [ ] `cargo jackioh spec check` is unaffected (no ruling cited or needed).\n\n## Size and risks\n\nSmall: one component plus tests, client-only. Risk is near zero; the only behavior change is digit shaping on non-Latin-digit browsers.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: SeriesPicker.tsx:59 renders the pick clock with String(secondsLeft) while Board.tsx:869, DuosRoute.tsx:133 and WatchClock.tsx:34 go through formatSeconds, and zh-CN.json:1239 shows only the digits differ, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6811: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#6811: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T17:15:19Z",
+    "claimed_at": "2026-12-12T17:19:09Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
