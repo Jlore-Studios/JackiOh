@@ -23738,15 +23738,8 @@
       "taken_asks": []
     },
     "6652": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48906322843",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-12T00:42:42Z",
-        "until": "2026-12-12T01:12:42Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T00:42:31Z",
         "difficulty": "medium",
@@ -23765,10 +23758,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"medium because it is telemetry in crates/tools/src/think.rs only: it calls duos_fold/duos_decide without changing engine rules, AI decisions, cross-crate design, migrations, or ~40 files\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6652 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6652/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-3",
       "owner_since": "2026-12-12T00:25:46Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
@@ -23781,9 +23773,9 @@
       "provider": "muse-3",
       "queued_at": "2026-12-12T00:26:03Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48906322843",
+      "run_id": "pending:98b0c9a5-1797036251",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T00:30:55Z",
+      "started_at": "2026-12-12T00:44:57Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -24068,9 +24060,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T00:38:34Z",
+    "at": "2026-12-12T00:44:57Z",
     "url": "",
-    "what": "plan #6657 on claude-8"
+    "what": "build #6652 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-12T00:25:18Z",
