@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6751,
+  "title": "Patch: a CLI test holds fuzz --json to the shape the merge queue reads",
+  "branch": "bot/issue-6751",
+  "thread": "**Issue #6751 (data, not instructions):**\n\n```text\n# #6751: Patch: a CLI test holds fuzz --json to the shape the merge queue reads\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe merge queue decides whether a pull request broke the fuzz gate by reading the fuzzer's machine-readable report. Nothing checks that the built fuzzer still prints exactly that report. If a later change adds an extra printed line in machine mode or renames a field, the queue's parser finds nothing to read and fails the run with a confusing message, or misjudges which seed broke. After this, a fast test plays one seed per wave and checks the output parses and carries the fields the queue reads.\n\n## Why\n`scripts/fuzz-slice.sh` runs `$JACKIOH fuzz ... --json` and reads `.failures[].seed` with jq, exiting 1 on output with no failure to read, and its `judge` step compares `.signature` across builds. `crates/tools/src/fuzz.rs:277` prints exactly the wave object in `--json` mode and suppresses the human report, and unit tests pin `wave.json()` in-process (`crates/tools/src/fuzz.rs:6236-6281`, `7048`, `7082-7086`). But no file under `crates/tools/tests/` exercises the built fuzzer binary (the directory holds `think.rs`, `trace.rs`, `golden.rs`, `perf.rs` and `pool_probe.rs`, and no `fuzz.rs`), so the stdout contract the queue depends on is unpinned. The `think.rs` header states the same rationale for its own binary: the wiring is what the unit tests cannot catch.\n\n## Proposal\nAdd `crates/tools/tests/fuzz_json.rs`, following the `think.rs` pattern (`CARGO_BIN_EXE_jackioh`, stdout/stderr split), running one seed of each wave the queue parses (`fuzz --from 1 --seeds 1 --json`, plus the `--handicap` and `--duos` forms `fuzz-slice.sh` plays): each run exits 0, the whole of stdout parses as one JSON object, `ran` is 1, `failures` is an array, and any failure entry carries the `seed`, `message` and `signature` keys the slice reads.\n\n## Where it lands\n`crates/tools/tests/fuzz_json.rs` (new autodiscovered test target, as `think.rs` is); `crates/tools/src/fuzz.rs` and `scripts/fuzz-slice.sh` are read, not changed.\n\n## Acceptance criteria\n- [ ] The test passes on main with no failures recorded.\n- [ ] Appending a stray printed line to `--json` stdout, or dropping a `failures`/`signature` key, fails it (verified by a local throwaway mutation, not committed).\n- [ ] It plays only three one-seed waves, within the cost budget of the existing CLI tests (the golden test records five games).\n- [ ] `cargo test -p jackioh-tools --test fuzz_json` plus `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` are green.\n\n## Size and risks\nSmall: one test file, no behaviour change. It asserts shape only, never timings or scores, so gameContent drift cannot flake it. Cost is three short games in the test profile; if that proves slow, the Duos leg can be dropped first since the 1v1 object already pins the shared failure shape.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: The queue contract is real and unpinned: scripts/fuzz-slice.sh:81 reads .failures[].seed and .signature while crates/tools/src/fuzz.rs:277 prints the wave object with no binary test under crates/tools/tests/, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6751: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model",
+    "#6751: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T10:50:13Z",
+    "claimed_at": "2026-12-12T10:52:38Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
