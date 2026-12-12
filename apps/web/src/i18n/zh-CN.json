@@ -2754,7 +2754,7 @@
   "No set in particular": "不指定系列",
   "The newest set ({set})": "最新系列（{set}）",
   "At least {floor} of your {size} cards come from {set}.": "你的{size}张牌中至少有{floor}张来自{set}。",
-  "At least {floor} of your {size} cards come from {set}, if the format drawn holds it.": "你的{size}张牌中至少有{floor}张来自{set}（若抽到的赛制包含该系列）。",
+  "At least {floor} of the cards in your deck come from {set}, if the format drawn holds it.": "你的牌组中至少有{floor}张牌来自{set}（若抽到的赛制包含该系列）。",
   "Random format": "随机赛制",
   "Card format": "卡牌赛制",
   "{format} ({sets})": "{format}（{sets}）",

@@ -60,9 +60,8 @@ export function leanNote(pick: LeanPick, size: number = DECK_SIZE, format: Forma
   if (pick === LEAN_NEWEST && newest !== null) return leanNote(newest, size);
   // R6371000: a Random format's draw is not known when the pick is made, so the share is conditional.
   if (format === FORMAT_RANDOM) {
-    return t("At least {floor} of your {size} cards come from {set}, if the format drawn holds it.", {
+    return t("At least {floor} of the cards in your deck come from {set}, if the format drawn holds it.", {
       floor: leanFloor(size),
-      size,
       set: t(leanSetOf(pick)),
     });
   }
