@@ -126,8 +126,6 @@ pub async fn put_username(app: &Arc<App>, req: Req) -> ApiResult {
             preview(app, &profile, base, now).await?,
         ));
     }
-    // R1435: saving the name already held is a no-op retry, not a changed outcome: answer the 200
-    // unchanged verdict the preview gives for the same input.
     if render_username(&stored, expected_tag) == profile.username() {
         return Ok(json(200, preview(app, &profile, base, now).await?));
     }

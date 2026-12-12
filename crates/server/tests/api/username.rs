@@ -435,8 +435,6 @@ mod the_routes_r1435 {
         let (status, body) = save(&app, &token, "ＭＡＸ").await;
         assert_eq!(status, 409);
         assert_eq!(body["error"]["details"]["username"], "MAX");
-        // Saving the name already held is a no-op retry: 200 with the fresh preview of its base, which
-        // for a tagged default name is the claimable bare base, and nothing is written.
         let base = own.split('#').next().expect("a tagged default name");
         let (status, body) = save(&app, &token, &own).await;
         assert_eq!(status, 200, "{body}");
@@ -465,7 +463,6 @@ mod the_routes_r1435 {
         assert_eq!(status, 200);
         assert_eq!(body["ok"], false);
         assert_eq!(body["reason"], "unchanged");
-        // Saving the name already held is the no-op the preview already names: 200, unchanged.
         let (status, body) = save(&app, &token, "Max").await;
         assert_eq!(status, 200, "{body}");
         assert_eq!(body, preview(&app, &token, "Max").await.1, "the save matches the preview");
@@ -490,7 +487,6 @@ mod the_routes_r1435 {
             "usernamePrompted": true,
             "usernameChangedAt": now_ms() - USERNAME_CHANGE_COOLDOWN_MS,
         }));
-        // A double submit of the held name: each save answers what the preview says for the same input.
         for _ in 0..2 {
             let (status, body) = save(&app, &token, "Max").await;
             assert_eq!(status, 200, "{body}");
