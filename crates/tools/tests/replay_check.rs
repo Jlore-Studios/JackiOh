@@ -1,0 +1,154 @@
+//! `jackioh replay-check` on the built binary (SPEC §9.2, §9.3; SURFACE §12): pipes the
+//! hotseat game plus its in-process folded `state` through the binary exactly as
+//! `e2e/support/tasks/replay.ts` does, and holds stdout to the single three-field answer object
+//! the browser parses. The unit tests in `replay.rs` guard the folding function; this file guards
+//! the bytes the browser reads, so a stray `println!` or a renamed field fails here, not in Cypress.
+
+use std::io::Write as _;
+use std::process::{Command, Output, Stdio};
+
+use jackioh_engine::replay::{FoldArgs, fold};
+use jackioh_engine::testkit::golden::HOTSEAT_HASH;
+use serde_json::{Value, json};
+
+const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
+
+/// The hotseat game e2e spec 01 recorded, read by the `think.rs` unit tests.
+const HOTSEAT: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../engine/tests/golden/01-hotseat-full-game.json"
+);
+
+fn hotseat_game() -> Value {
+    serde_json::from_str(&std::fs::read_to_string(HOTSEAT).expect("read the hotseat fixture"))
+        .expect("parse the hotseat fixture")
+}
+
+/// The hotseat game plus its `state` folded in-process, the shape `replay.rs` builds inside its
+/// unit tests before feeding the real binary boundary.
+fn hotseat_check_input() -> Value {
+    jackioh_cards::register_all();
+    let mut input = hotseat_game();
+    let args: FoldArgs = serde_json::from_value(input.clone()).expect("fold the hotseat fixture");
+    let state = serde_json::to_value(fold(&args).state).expect("serialize the folded state");
+    input["state"] = state;
+    input
+}
+
+fn replay_check(stdin: &str) -> Output {
+    let mut child = Command::new(BIN)
+        .arg("replay-check")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("start `jackioh replay-check`");
+    child
+        .stdin
+        .take()
+        .expect("replay-check has a stdin")
+        .write_all(stdin.as_bytes())
+        .expect("write the game to replay-check");
+    child.wait_with_output().expect("wait on replay-check")
+}
+
+fn stdout(output: &Output) -> String {
+    String::from_utf8_lossy(&output.stdout).into_owned()
+}
+
+fn stderr(output: &Output) -> String {
+    String::from_utf8_lossy(&output.stderr).into_owned()
+}
+
+/// Parses stdout as exactly one JSON object whose key set is exactly the three fields the browser
+/// reads (`replay.ts`'s `isCheckAnswer` plus the exactness a stray line or an added field breaks).
+fn answer(output: &Output) -> Value {
+    let out = stdout(output);
+    let err = stderr(output);
+    assert!(output.status.success(), "replay-check exits 0:\n{out}{err}");
+    assert_eq!(
+        out.trim().lines().count(),
+        1,
+        "stdout is one answer line:\n{out}\nstderr:\n{err}"
+    );
+    let answer: Value = serde_json::from_str(out.trim())
+        .unwrap_or_else(|e| panic!("stdout parses as one JSON object ({e}):\n{out}\nstderr:\n{err}"));
+    let object = answer
+        .as_object()
+        .unwrap_or_else(|| panic!("the answer is an object:\n{out}\nstderr:\n{err}"));
+    let keys: Vec<&str> = object.keys().map(String::as_str).collect();
+    assert_eq!(
+        keys,
+        ["browserHash", "errors", "replayHash"],
+        "the answer names exactly the three fields the browser reads:\n{out}"
+    );
+    assert!(answer["replayHash"].is_string(), "replayHash is a string:\n{out}");
+    assert!(
+        answer["browserHash"].is_string(),
+        "browserHash is a string:\n{out}"
+    );
+    assert!(answer["errors"].is_array(), "errors is an array:\n{out}");
+    answer
+}
+
+#[test]
+fn replay_check_clean_game_prints_one_answer_object_with_the_three_typed_fields() {
+    let input = hotseat_check_input();
+    let output = replay_check(&input.to_string());
+    let answer = answer(&output);
+    assert_eq!(
+        answer,
+        json!({"replayHash": HOTSEAT_HASH, "browserHash": HOTSEAT_HASH, "errors": []}),
+        "the clean game folds to its pinned hash with no errors"
+    );
+}
+
+#[test]
+fn replay_check_refused_action_exits_0_and_names_the_nonce() {
+    let mut input = hotseat_check_input();
+    input["log"].as_array_mut().unwrap().push(json!({
+        "type": "attack", "attackerId": "no-such-card", "targetId": "hero-p2",
+        "playerId": "p1", "nonce": "refused-1"
+    }));
+    let output = replay_check(&input.to_string());
+    let answer = answer(&output);
+    assert_eq!(answer["replayHash"], HOTSEAT_HASH, "{answer}");
+    assert_eq!(answer["browserHash"], HOTSEAT_HASH, "{answer}");
+    let errors = answer["errors"].as_array().unwrap();
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert_eq!(errors[0]["nonce"], "refused-1", "{errors:?}");
+    assert!(
+        errors[0]["error"].as_str().is_some_and(|error| !error.is_empty()),
+        "{errors:?}"
+    );
+}
+
+#[test]
+fn replay_check_doctored_state_exits_0_with_diverging_hashes() {
+    let mut input = hotseat_check_input();
+    input["state"]["turn"] = json!(input["state"]["turn"].as_i64().unwrap() + 1);
+    let output = replay_check(&input.to_string());
+    let answer = answer(&output);
+    assert_eq!(answer["replayHash"], HOTSEAT_HASH, "{answer}");
+    assert_ne!(answer["browserHash"], answer["replayHash"], "{answer}");
+    assert_eq!(answer["errors"], json!([]), "{answer}");
+}
+
+#[test]
+fn replay_check_garbage_stdin_exits_nonzero() {
+    let output = replay_check("this is not json");
+    assert!(
+        !output.status.success(),
+        "non-JSON stdin exits non-zero:\n{}{}",
+        stdout(&output),
+        stderr(&output)
+    );
+
+    let output = replay_check(&hotseat_game().to_string());
+    assert!(
+        !output.status.success(),
+        "a game without `state` exits non-zero:\n{}{}",
+        stdout(&output),
+        stderr(&output)
+    );
+}
