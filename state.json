@@ -23000,7 +23000,7 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "6642": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-11T23:49:08Z",
@@ -23034,25 +23034,24 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6642/crates/server/src/api/client_errors.rs\"}\n- Bash: {\"command\": \"wc -l crates/server/tests/api/client_errors.rs && grep -n \\\"fn \\\\|CLIENT_ERROR\\\" crates/server/tests/api/client_errors.rs | head -60; grep -n \\\"CLIENT_ERROR\\\" crates/server/src/config.rs\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6642/crates/server/tests/api/client_errors.rs\", \"offset\": 1, \"limit\": 174}\n- Bash: {\"command\": \"grep -n \\\"pub fn optional_str\\\\|pub fn str\\\\b\\\\|pub fn str(\\\" -A14 crates/server/src/api/http.rs | head -50; ls docs/ | head -0; ls spec/pending 2>/dev/null | head -3; grep -rn \\\"client-\u2026\n- Bash: {\"command\": \"grep -n \\\"client-errors\\\\|client_errors\\\" crates/server/README.md apps/web/README.md | head; grep -rn \\\"client-errors\\\\|client_error\\\" docs/*.md | head -5\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6642/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Validate every field before any allowance, not only the three the issue names.** `route` and `cata\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"A reorder in one server handler plus tests; none of the five hard lines holds: no engine, AI, cross-crate design, migration, or 40+ files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-11T23:45:03Z",
-      "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-4",
+      "owner_since": "2026-12-12T02:11:04Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-11T23:49:11Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-3",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-3",
+      "provider": "muse-4",
       "queued_at": "2026-12-11T23:42:33Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48900429205",
+      "run_id": "pending:e1a36afd-1797041420",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T23:45:03Z",
+      "started_at": "2026-12-12T02:11:04Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -25244,9 +25243,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T02:10:08Z",
+    "at": "2026-12-12T02:11:04Z",
     "url": "",
-    "what": "review #6673 on claude-3"
+    "what": "build #6642 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-12T01:57:22Z",
