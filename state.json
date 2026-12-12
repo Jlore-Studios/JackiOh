@@ -30978,7 +30978,7 @@
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-12T23:12:58Z",
-      "run_id": "pending:3d5e6006-1797117224",
+      "run_id": "49038957398",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
