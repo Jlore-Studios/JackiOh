@@ -28872,11 +28872,6 @@
       "owner": "claude-3",
       "owner_since": "2026-12-12T14:02:00Z",
       "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
-      "paused": {
-        "at": "2026-12-12T13:06:08Z",
-        "interrupt": "usage",
-        "provider": "claude-1"
-      },
       "pending_request": false,
       "planned_at": "2026-12-12T10:30:50Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
