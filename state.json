@@ -26873,6 +26873,13 @@
     "6708": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T06:27:01Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No line of the hard rule holds: client-only fix in two web stores, about ten lines plus four tests, no engine rules, AI, cross-crate design, migration, or 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
