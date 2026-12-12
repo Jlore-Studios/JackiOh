@@ -28610,6 +28610,8 @@
       }
     },
     "6733": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T08:21:45Z",
@@ -28623,8 +28625,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the run step check holds a won fight to its report\"} -->\n- What changed: `check_run_step` (`crates/run/src/invariants.rs`) now pins won `FightOver` steps to the deterministic skeleton instead of waving them through. The new `check_won_step` takes `&RunContent` and holds the transition to what the fight reported: deck, artifacts, blessings, curses and map p\u2026\n- How tested: `cargo test -p jackioh-run` \u2014 170 passed, 0 failed, 1 ignored (the pre-existing `map_fuzz_daily_wide_sweep` daily ignore, untouched); the 13 `invariants` tests include the 4 new `step_a_won_fight_*` ones. `cargo fmt --check` clean (workspace-wide). `cargo clippy -p jackioh-run --all-tar\u2026\n- Decisions the issue did not settle, with rejected alternatives:\n- - `check_run_step` takes `content` second (`prior, content, action, next`), matching `run_reduce(state, content, action)` and `check_run_invariants(state, content)`; rejected appending it last.\n- - New `RUN_REWARD_PACKS` constant instead of a literal `4` in the check (CLAUDE.md rule 9; \u00a715.7 \"Fourth, four packs\" is the authority); rejected hardcoding.\n- - The helper takes `&RunAction` and destructures inside, because clippy's `too_many_arguments` fired on the 8-parameter form and `#[allow]` is forbidden; rejected the allow attribute.\n- - Extracted piles, `seed` and `rng_cursor` left unpinned exactly as the plan listed; rejected extending the check to them \u2014 `fight_won` never touches them and the rng cursor must advance.\n- - Reviewer look-twice: the kind-counter loop treats a plain `Fight` as moving none of the four kind counters while `fights_won` still rises; the phase-shape check runs before the numeric expectations, so a non-`Reward` next fails on phase rather than on HP.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6722 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6722/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6722,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T09:09:46Z",
         "from_run": "48951820047",
         "gates": [
           {
@@ -28738,7 +28743,14 @@
         "source": "build",
         "until": "2026-12-12T09:37:15Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-12T09:07:15Z",
+      "run_id": "pending:0e14a945-1797066542",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T09:09:46Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -28752,9 +28764,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T09:08:48Z",
+    "at": "2026-12-12T09:09:46Z",
     "url": "",
-    "what": "review #6732 on claude-6"
+    "what": "review #6733 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-12T08:52:34Z",
