@@ -30280,7 +30280,8 @@
     "6771": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T12:51:09Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -56134,13 +56135,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T02:45:48Z",
-        "number": 6298,
-        "title": "Patch: the repository's shell scripts pass shellcheck, held by a test, so the fuzz slice's Duos seed guard runs",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T02:59:11Z",
         "number": 6299,
         "title": "Patch: a flying Fill the board leaves the Black Hole's backrow lane empty, as its unit row already does",
@@ -57537,6 +57531,13 @@
         "at": "2026-12-12T12:51:16Z",
         "number": 6770,
         "title": "Patch: a test holds every shipped two-faced Activate to the AI's activation-line list or a named waiver",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T12:51:23Z",
+        "number": 6771,
+        "title": "Patch: watched sweep rows name the pass-2 games that cleared them",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
