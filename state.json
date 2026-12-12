@@ -26060,6 +26060,15 @@
       "failures": 0,
       "feedback_since": "2026-12-12T05:14:06Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-12T05:30:14Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "",
+        "provider": "muse-3",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: pin the SPEC \u00a79.9 practice-AI literals with hard-coded asserts\", \"ci_local\": \"passed\"} -->\n- CI's failing check passes on this head, so I changed nothing.\n- - **Failing check:** `comments_density_stays_under_each_ceiling` (`crates/shared` over its 151167 ppm ceiling in CI run 48928923243). Ran it locally on this branch with `main` merged in: `cargo test --workspace --test acceptance --features jackioh-engine/testkit,jackioh-engine/ts -- --exact comment\u2026\n- - **Why it likely failed in CI but passes here:** the failure predates the `main` merge (the merge was clean and touches nothing in this branch's two files); the merged head's comment counts sit under every ceiling. No evidence this branch's added doc comments (3 new test docs in `crates/ai/src/gat\u2026\n- - **Branch's own tests still green post-merge:** `cargo test -p jackioh-ai gate::tests` \u2192 4 passed (3 new pins + the #6534 gate test); `cargo test -p jackioh-shared --features jackioh-engine/testkit --test shared practice::practice_ai_clock_ms_is_3000` \u2192 1 passed.\n- - **Worktree state:** clean (`git status` empty), no extra worktrees created, nothing to bring in or remove. No decisions were left open by the task, so no decision log applies.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6689 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6689/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: retrying meta model stream in 1485ms (attempt 2/10)"
+      },
       "interruptions": 0,
       "issue": 6665,
       "kind": "revise",
