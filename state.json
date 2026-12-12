@@ -34918,7 +34918,8 @@
     "6858": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T21:13:06Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6859": {
       "owner": "muse-1",
@@ -61181,13 +61182,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T19:20:37Z",
-        "number": 6401,
-        "title": "Patch: code-guess rate limits refuse before the database lookup",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T19:21:25Z",
         "number": 6402,
         "title": "Patch: the beam keeps a resource Miner's line for its Activate's use, as it does a Precision Miner's",
@@ -62585,6 +62579,13 @@
         "at": "2026-12-12T21:13:24Z",
         "number": 6857,
         "title": "Patch: a username saved unchanged answers the unchanged verdict, not a changed-since-preview conflict",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T21:13:33Z",
+        "number": 6858,
+        "title": "Patch: the CORS preflight's allowed headers are held to what the web client sends",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
