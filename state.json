@@ -33893,6 +33893,8 @@
       }
     },
     "6842": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T19:16:27Z",
@@ -33906,8 +33908,11 @@
         "trail": "- Waiting on the release-build spec check to finish; all code and tests are done and green.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the run step check holds each accepted deterministic step to its exact transition\"} -->\n- `check_run_step` in [crates/run/src/invariants.rs](/home/runner/work/_temp/work/item-6829/crates/run/src/invariants.rs) now pins exact transitions for every deterministic step the issue lists: `Buy` (discounted Coins via the same `discounted` helper `apply` uses, deck or relics up by exactly the bo\u2026\n- How I tested it (commands I ran, output I saw): `cargo test -p jackioh-run --lib invariants` \u2192 38 passed (13 pre-existing + 25 new: one accept case per branch via `run_reduce`, one failing-state mutation per branch asserting the step keyword); `cargo test -p jackioh-run` \u2192 195 passed, 0 failed, so \u2026\n- Decisions the issue did not settle, with rejected alternatives: HP after any relic gain/level is recomputed through `run_max_hp` (`hp_after_max_change`) instead of pinned still, because a `MaxHp` relic counts once per level and the bought/taken/leveled/found relic may itself raise the max \u2014 pinning\u2026\n- Reviewer look-twice: the `Go`-into-`Shop` and `Go`-into-`Shrine` arms deliberately leave `rng_cursor` unconstrained (see above); the chest arm is the only `Go` path that pins cursor movement.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6829 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6829/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6829,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T20:07:25Z",
         "from_run": "49015090821",
         "gates": [
           {
@@ -34021,7 +34026,14 @@
         "source": "build",
         "until": "2026-12-12T20:35:53Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-12T20:05:53Z",
+      "run_id": "pending:b7c91a54-1797105997",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T20:07:25Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -34035,9 +34047,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T19:58:47Z",
+    "at": "2026-12-12T20:07:25Z",
     "url": "",
-    "what": "suggestions (client) on muse-3"
+    "what": "review #6842 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-12T19:57:19Z",
