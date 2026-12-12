@@ -61049,6 +61049,10 @@
       "6857": {
         "at": "2026-12-12T21:13:02Z",
         "why": "Confirmed on main: put_username answers 409 with the changed-since-preview message when the sent name renders to the caller's current name (username.rs:122-128) while the same input previews as 200 unchanged (:70-88), and the planner must update the 409 pin at tests/api/username.rs:463-465."
+      },
+      "6858": {
+        "at": "2026-12-12T21:13:08Z",
+        "why": "Confirmed the hand-kept literal (cors.rs:22) matches the three headers send() sets (api.ts:155-161) with api.ts the only API fetch site, mirroring the landed methods hold, so the plan keeps one literal beside api.ts plus the ci-scope map entry."
       }
     },
     "auto_approved": [
