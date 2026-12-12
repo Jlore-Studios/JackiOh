@@ -35016,15 +35016,11 @@
     "what": "review #6863 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-12T21:41:19Z",
+    "at": "2026-12-12T22:04:28Z",
     "notes": [
-      "delivered review #6843 on muse-4 (run 49029380115): approved",
-      "delivered review #6719 on claude-8 (run 49028513366): reviewed",
-      "delivered review #6578 on claude-7 (run 49016783730): approved",
-      "started revise #6719 on claude-8 (run 49031159107)",
-      "started build #6833 on muse-4 (run 49031259587)",
-      "started build #6859 on claude-7 (run 49031368537)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-13T00:30:00Z; it can start a build or a plan again in 1h 31m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6844 behind #6719 (`apps/web/src/inbox/InboxBell.tsx`, `apps/web/src/inbox/InboxBell.test.tsx`), until 16:31 at most; #6850 behind #6578 (`crates/tools/src/fuzz.rs`), until 16:55 at most; #6852 behind #6849 (being built now) (`crates/tools/src/sweep.rs`), until 17:15 at most"
+      "delivered build #6857 on muse-1 (run 49028405931): built",
+      "started review #6863 on muse-1 (run 49032562914)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-13T00:30:00Z; it can start a build or a plan again in 1h 19m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6844 behind #6719 (`apps/web/src/inbox/InboxBell.tsx`, `apps/web/src/inbox/InboxBell.test.tsx`), until 16:31 at most; #6850 behind #6578 (`crates/tools/src/fuzz.rs`), until 16:55 at most; #6852 behind #6849 (being built now) (`crates/tools/src/sweep.rs`), until 17:15 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -35728,7 +35724,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T21:41:19Z",
+  "loop_tick": "2026-12-12T22:04:28Z",
   "machine_disk": {
     "issue": null,
     "reading": {
