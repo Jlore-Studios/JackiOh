@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #3 High Evolutionary (R1420, R3535000).
+//! SPEC §8.12 S+ #3 High Evolutionary (R1420, R3535000, R1, R3536000, R3536004).
 //! R3542001: the Cry declares one friendly permanent that can evolve now (`evolution::can_evolve`:
 //! on the field, not face-down or Dormant, not evolved, printing an Evolve text); none offered, no-op.
 //! The Aura (`Script.evolve_extra`, R3536003) gives 1 (twice) or 2 (thrice) extra runs while this

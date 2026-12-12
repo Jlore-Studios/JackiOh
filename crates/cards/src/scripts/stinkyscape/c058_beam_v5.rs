@@ -1,5 +1,5 @@
 //! Stinkyscape #58 Beam mk5 (SPEC §8.10 row 58, R4285001, R1086, R1751000, R1852001, R1852000, R78,
-//! R4334000, R6510009).
+//! R4334000, R6510009, R77, R102, R1841001).
 //! R1862000: the target is a declared enemy Unit (R81), never a hero (#2521). Cleave hits each Unit
 //! beside the target, read before the first hit. Once a turn (R384),
 //! extra turn cooldown (R1841000); the number is the declared `damage` (R386), read through `param`.
@@ -128,8 +128,7 @@ fn beam_v0_5_11() -> ActivationDecl {
     }
 }
 
-/// R767000: through v0.5.11 the Activate could aim at the hero, for half; `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: through v0.5.11 the Activate could aim at the hero, for half.
 pub fn script_v0_5_11() -> CardScripts {
     let base = Script {
         activations: vec![beam_v0_5_11()],

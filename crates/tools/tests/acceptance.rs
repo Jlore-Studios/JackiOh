@@ -59,9 +59,12 @@
 //!  - Core comments (#5880): a Core script cites the §8 note holding the card it names, and no card script
 //!    names a token's only maker (§7's row lists them).
 //!  - Row citations (#6149, #6589, #6651, #6716): every script of a set in `ROW_AUDITED_SETS` pairs with one
-//!    row of its notes (the longest prefix, so sub-row 19.1 is `c019_1_`), cites in its header each ruling the
-//!    row's Engine cell links, and names no test for its build issue's item (`fn b5_…`); an unpaired `t_`
-//!    script passes when its first line names `SPEC §7` and a token's index from `catalog.json` (§7's keys).
+//!    row of its notes (the longest prefix, so sub-row 19.1 is `c019_1_`; token `T-AI-1` is `t_ai_01.rs` or
+//!    `t_ai_01_…`), cites in its header each ruling the row's Engine cell links, and names no test for its
+//!    build issue's item (`fn b5_…`); an unpaired `t_` script passes when its first line names `SPEC §7` and
+//!    a token's index from `catalog.json` (§7's keys).
+//!  - Script tests (#6797): every card script holds `#[cfg(test)] mod tests` or names, in a `No mod tests`
+//!    comment, the script file whose tests prove it.
 //!  - Shell (#6298): the shell scripts pass `shellcheck --severity=warning`, and the fuzz slice
 //!    refuses an empty Duos seed count.
 //!  - Ranges (#6524): no tracked file but `BUILD.md` and `spec/history/` names a stale invariant
@@ -572,6 +575,10 @@ const ROW_AUDITED_SETS: &[(&str, &[&str])] = &[
             "spec/08-catalog/8.5-core-96-100.md",
         ],
     ),
+    ("meditative", &["spec/08-catalog/8.8-meditative.md"]),
+    ("stinkyscape", &["spec/08-catalog/8.10-stinkyscape.md"]),
+    ("stinkyscape_plus", &["spec/08-catalog/8.12-stinkyscape-plus.md"]),
+    ("classic_plus", &["spec/08-catalog/8.7-classic-plus.md"]),
 ];
 
 /// Every token's index in `catalog.json`, §7's keys: R1177001 pairs each with a §7 row. A test reading
@@ -611,7 +618,9 @@ fn names_a_token_row(header: &str, keys: &[String]) -> bool {
 }
 
 /// A §8 note's card rows: the script file prefix each names (`c001_`, sub-row 19.1's `c019_1_`,
-/// `t_water.`) and the R-ids its last cell, the Engine cell, links (`[[R64]]`).
+/// `t_water.`) and the R-ids its last cell, the Engine cell, links (`[[R64]]`). A token's stem is
+/// its key lowercased with each number padded to two digits (`T-AI-1` is `t_ai_01.`), as
+/// `crates/cards/README.md` names token files; `row_audit_gaps` lets it pair `t_ai_01_escort.rs` too.
 fn row_rulings(note: &str) -> Vec<(String, Vec<String>)> {
     note.lines()
         .filter_map(|line| {
@@ -623,7 +632,17 @@ fn row_rulings(note: &str) -> Vec<(String, Vec<String>)> {
             let prefix = match (key.parse::<u32>(), sub_row) {
                 (Ok(number), _) => format!("c{number:03}_"),
                 (_, Some((number, sub))) => format!("c{number:03}_{sub}_"),
-                _ => format!("t_{}.", key.strip_prefix("T-")?.replace('-', "_")),
+                _ => {
+                    let stem: Vec<String> = key
+                        .strip_prefix("T-")?
+                        .split('-')
+                        .map(|part| match part.parse::<u32>() {
+                            Ok(number) => format!("{number:02}"),
+                            Err(_) => part.to_lowercase(),
+                        })
+                        .collect();
+                    format!("t_{}.", stem.join("_"))
+                }
             };
             let engine = cells.get(cells.len().checked_sub(2)?)?;
             let ids = engine
@@ -647,12 +666,17 @@ fn cites(header: &str, id: &str) -> bool {
 
 /// What a row-audited set's scripts lack against `note` (the `//!` bullet's list). A script pairs
 /// with the row of the longest prefix it starts with, so `c019_1_wall.rs` is row 19.1's, not 19's;
-/// an unpaired `t_` script falls back to §7 through `token_keys`.
+/// a token row's `t_ai_01.` is `t_ai_01.rs` or `t_ai_01_…`, never `t_ai_010.rs`; an unpaired `t_`
+/// script falls back to §7 through `token_keys`.
 fn row_audit_gaps(note: &str, token_keys: &[String], scripts: &[(String, String)]) -> Vec<String> {
     let rows = row_rulings(note);
+    let pairs = |name: &str, prefix: &str| match prefix.strip_suffix('.') {
+        Some(stem) => name.starts_with(prefix) || name.starts_with(&format!("{stem}_")),
+        None => name.starts_with(prefix),
+    };
     let row_of = |name: &str| {
         rows.iter()
-            .filter(|(prefix, _)| name.starts_with(prefix.as_str()))
+            .filter(|(prefix, _)| pairs(name, prefix))
             .max_by_key(|(prefix, _)| prefix.len())
             .map(|(prefix, _)| prefix.as_str())
     };
@@ -787,6 +811,31 @@ fn the_row_scan_pairs_a_sub_row_by_its_longest_prefix() {
     assert_eq!(
         row_audit_gaps(&no_sub_row, &[], &scripts("//! #19 (R384, R64).")),
         vec!["row c019_: 2 scripts".to_string()]
+    );
+}
+
+#[test]
+fn the_row_scan_pairs_a_numbered_token_row_with_its_padded_file() {
+    let note = "| T-AI-1 | A | [[R64]] |\n| T-AI-10 | B | [[R385]] |\n| T-water | W | [[R692]] |\n";
+    let scripts = |extra: &[&str]| {
+        let mut all = vec![
+            ("t_ai_01.rs", "//! T-AI-1 (R64)."),
+            ("t_ai_10_salvage_protocol.rs", "//! T-AI-10 (R385)."),
+            ("t_water.rs", "//! T-water (R692)."),
+        ];
+        all.extend(extra.iter().map(|name| (*name, "//! (R64).")));
+        all.into_iter()
+            .map(|(name, text)| (name.to_string(), text.to_string()))
+            .collect::<Vec<_>>()
+    };
+    assert!(row_audit_gaps(note, &[], &scripts(&[])).is_empty());
+    assert_eq!(
+        row_audit_gaps(note, &[], &scripts(&["t_ai_1.rs"])),
+        vec!["t_ai_1.rs: no row".to_string()]
+    );
+    assert_eq!(
+        row_audit_gaps(note, &[], &scripts(&["t_ai_01_x.rs"])),
+        vec!["row t_ai_01.: 2 scripts".to_string()]
     );
 }
 
@@ -2859,6 +2908,99 @@ fn helpers_card_tests_take_the_crate_scenario_rather_than_registering_first() {
     assert!(
         prelude_copies.is_empty(),
         "a card test imports or declares what `use crate::testing::*;` already brings (#5322); use the prelude: {prelude_copies:?}"
+    );
+}
+
+/// Whether a card script holds its own tests: `#[cfg(test)]` over `mod tests` (any visibility), outside comments.
+fn holds_its_tests(text: &str) -> bool {
+    let code: Vec<&str> = text
+        .lines()
+        .map(|line| line.split("//").next().unwrap_or("").trim())
+        .filter(|line| !line.is_empty())
+        .collect();
+    code.windows(2).any(|pair| {
+        let item = ["pub(crate) ", "pub "]
+            .iter()
+            .find_map(|visibility| pair[1].strip_prefix(visibility))
+            .unwrap_or(pair[1]);
+        pair[0] == "#[cfg(test)]"
+            && item
+                .strip_prefix("mod tests")
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with([' ', '{', ';']))
+    })
+}
+
+/// The `.rs` file a script's waiver names as its prover: a `//` line saying `No mod tests` that names one.
+fn waiver_prover(text: &str) -> Option<String> {
+    text.lines()
+        .filter_map(|line| line.trim().strip_prefix("//"))
+        .map(|comment| comment.replace('`', ""))
+        .find(|comment| comment.contains("No mod tests"))
+        .and_then(|comment| {
+            comment
+                .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '.'))
+                .find(|word| word.len() > ".rs".len() && word.ends_with(".rs"))
+                .map(str::to_string)
+        })
+}
+
+#[test]
+fn scripts_the_scan_counts_cfg_test_mod_tests_and_a_proving_file_waiver() {
+    assert!(holds_its_tests("fn script() {}\n#[cfg(test)]\nmod tests {\n}\n"));
+    assert!(holds_its_tests("#[cfg(test)]\npub mod tests {}\n"));
+    assert!(holds_its_tests("#[cfg(test)]\npub(crate) mod tests {\n}\n"));
+    assert!(!holds_its_tests("// #[cfg(test)]\n// mod tests {\n"));
+    assert!(!holds_its_tests("#[cfg(test)]\nmod testsuite {}\n"));
+    assert!(!holds_its_tests("fn script() {}\n"));
+    assert_eq!(
+        waiver_prover(
+            "// No `mod tests`: #90 Super-Virus Injection's tests prove it (`c090_super_virus_injection.rs`).\n"
+        ),
+        Some("c090_super_virus_injection.rs".to_string())
+    );
+    assert_eq!(waiver_prover("// No mod tests here.\n"), None);
+    assert_eq!(waiver_prover("// see c001_x.rs\n"), None);
+}
+
+/// #6797, rule 6: see the header's Script tests line.
+#[test]
+fn scripts_every_card_file_holds_its_tests_or_names_its_prover() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    assert!(
+        files.len() > CARD_SCRIPT_FILES,
+        "only {} files found under {CARD_SCRIPTS}",
+        files.len()
+    );
+    let names: BTreeSet<String> = files
+        .iter()
+        .filter_map(|file| file.file_name())
+        .map(|name| name.to_string_lossy().into_owned())
+        .collect();
+    let mut bare = Vec::new();
+    for file in files
+        .iter()
+        .filter(|file| file.file_name().is_some_and(|name| name != "mod.rs"))
+    {
+        let text = fs::read_to_string(file).unwrap_or_default();
+        if holds_its_tests(&text) {
+            continue;
+        }
+        let path = file.strip_prefix(&root).unwrap_or(file).display().to_string();
+        match waiver_prover(&text) {
+            Some(prover) if names.contains(&prover) => {}
+            Some(prover) => bare.push(format!(
+                "{path}: its waiver names {prover}, which is no card script"
+            )),
+            None => bare.push(path),
+        }
+    }
+    assert!(
+        bare.is_empty(),
+        "card scripts with no `#[cfg(test)] mod tests` and no `// No mod tests: … (<file>.rs)` waiver \
+         (docs/ADDING_CARDS.md row 3):\n{}",
+        bare.join("\n")
     );
 }
 

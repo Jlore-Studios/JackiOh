@@ -1,13 +1,14 @@
-//! Meditative #40 Feng Shui (SPEC §8.8 row 40, §10.5; R980–R987, R981–R984, R3140000).
-//! ME-ELEMENT (`engine/src/subsystems/feng_shui.rs`): the card judges every face-up play at §10.5 step 3 by
-//! its element against its player's last (R981–R984), shows elements on readable cards while it acts
-//! (R980), and shows both records through `preview` (R982). The Cry (a Field Spell's, as Core #73's, run as
-//! it is played, R1) and the Activate (R384, once a turn, its controller's alone, no cost) are each one
-//! `add_to_hand` of Meditative #39.1 Auspicious Rock, Radiant on the Radiant face as every other Rock source
-//! has it (M #39, #43, #44); the Feng Shui stays. It declares no number. `script_v0_6_5b`, with no Cry, is
-//! kept for those replays (R767000).
-//! Luck: `script_v0_5_11o` keeps the "You have Luck {luck}" it gave through v0.5.11r (ME-LUCK, R987, R767000);
-//! no card gives Luck now (R3140000), the engine keeping `luck_of`, the flag and its fixture.
+//! Meditative #40 Feng Shui (SPEC §8.8 row 40, §10.5; R980–R987, R981–R984, R3140000, R986, R70, R2179002,
+//! R451, R280, R372, R213, R214, R449, R385, R638, R983, R985, R32). ME-ELEMENT
+//! (`engine/src/subsystems/feng_shui.rs`): the card judges every face-up play at §10.5 step 3 by its element
+//! against its player's last (R981–R984), shows elements on readable cards while it acts (R980), and shows
+//! both records through `preview` (R982). The Cry (a Field Spell's, as Core #73's, run as it is played, R1)
+//! and the Activate (R384, once a turn, its controller's alone, no cost) are each one `add_to_hand` of
+//! Meditative #39.1 Auspicious Rock, Radiant on the Radiant face as every other Rock source has it (M #39,
+//! #43, #44); the Feng Shui stays. It declares no number. `script_v0_6_5b`, with no Cry, is kept for those
+//! replays (R767000). Luck: `script_v0_5_11o` keeps the "You have Luck {luck}" it gave through v0.5.11r
+//! (ME-LUCK, R987, R767000); no card gives Luck now (R3140000), the engine keeping `luck_of`, the flag and
+//! its fixture.
 
 use jackioh_engine::prelude::*;
 
@@ -95,7 +96,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.5.12 to v0.6.5b ran, the Activate with no Cry; `KEPT_SCRIPTS` folds those replays.
+/// R767000: the scripts v0.5.12 to v0.6.5b ran, the Activate with no Cry.
 pub fn script_v0_6_5b() -> CardScripts {
     CardScripts {
         base: face_v0_6_5b(false),
@@ -104,7 +105,7 @@ pub fn script_v0_6_5b() -> CardScripts {
 }
 
 /// R767000: the judge with the Luck it gave through v0.5.11r and no Activate, `luck` read through the
-/// declared number (R386); `KEPT_SCRIPTS` folds those replays under it.
+/// declared number (R386).
 fn judge_v0_5_11o() -> Script {
     Script {
         static_flags: Some(StaticFlags {

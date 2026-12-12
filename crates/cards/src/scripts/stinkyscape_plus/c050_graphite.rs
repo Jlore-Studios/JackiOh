@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #50 Graphite (§4.2, §6.1; R81, R1420, R3535000, R3543003, R3547000).
+//! SPEC §8.12 S+ #50 Graphite (§4.2, §6.1; R81, R1420, R3535000, R3543003, R3547000, R656, R767000).
 //! A declared target, any Unit (R81, R3547000), then `grant_keyword` Pierce, Deft and Frenzy, Radiant
 //! also First Strike. "Frenzy this may attack again" is E3's Frenzy (R3543003). No code of its own.
 
@@ -36,7 +36,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before the help aim shipped the target declared no aim; `KEPT_SCRIPTS` folds those replays.
+/// R767000: before the help aim shipped the target declared no aim.
 pub fn script_before_help_aim() -> CardScripts {
     let old = vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))];
     let now = script();

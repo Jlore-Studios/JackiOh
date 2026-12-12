@@ -1,4 +1,4 @@
-//! S #99 No-No Words (SPEC §8.10 row S 99; §3.1, §10.4, R59, R81, R348, R703, R1848003, R1868000).
+//! S #99 No-No Words (SPEC §8.10 row S 99; §3.1, §10.4, R59, R81, R348, R703, R1848003, R1868000, R65).
 //! A declared target: any Unit whose layered Attack is strictly below `per` x X (ST-S14-4). The check
 //! is asked with the play's X stamped (R1868000), so `legalActions` pairs each X with its Units; an X no
 //! Unit is below is no play (R703). Not asked again on resolve, so a Unit raised past it since still dies.

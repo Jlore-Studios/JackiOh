@@ -1,4 +1,4 @@
-//! M #70 I'M WILL BE YOUR DOOM (SPEC §8.8 row 70, R360, R1066).
+//! M #70 I'M WILL BE YOUR DOOM (SPEC §8.8 row 70, R360, R1066, R64, R204, R1).
 //! Summons the token under the other seat (MD-D35), then a Radiant one for you.
 
 use jackioh_engine::prelude::*;

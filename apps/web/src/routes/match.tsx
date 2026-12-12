@@ -45,6 +45,7 @@ import { t, useLocale } from "../i18n/i18n.ts";
 import Username from "../auth/Username.tsx";
 import { getMatchRanks, type MatchRanksResponse } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
+import { registerTitleOverride } from "../net/head.ts";
 import { navigate, paths, useLeaveGuard } from "../net/navigate.ts";
 import OpenedReplay from "../replay/OpenedReplay.tsx";
 import { openOnlineMatchReplay } from "../replay/sources.ts";
@@ -358,7 +359,14 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
   // #1792: the tab says when the game waits on the player, so a match in a background tab can be found.
   const yourMove = view !== null && awaitsYou(view);
   useEffect(() => {
-    document.title = yourMove ? `${t("Your turn")} · ${SITE_NAME}` : documentTitleFor(paths.match(matchId));
+    const title = (): string => `${t("Your turn")} · ${SITE_NAME}`;
+    if (!yourMove) {
+      document.title = documentTitleFor(paths.match(matchId));
+      return undefined;
+    }
+    document.title = title();
+    // #6765: the shell rewrites the title on a language switch after this effect ran; it reads this one then.
+    return registerTitleOverride(title);
   }, [yourMove, matchId, locale]);
 
   // R2479000: while the match is live, every way off the board (its Back, the browser's Back, any

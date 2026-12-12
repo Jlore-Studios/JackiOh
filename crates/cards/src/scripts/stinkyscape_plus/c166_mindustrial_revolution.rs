@@ -1,5 +1,5 @@
 //! SPEC §8.12 S+ #166 Mindustrial Revolution (§2.4, §5.1, §10.1, §10.6; R62, R65, R127, R387, R458, R767000,
-//! R1420, R1748003, R3535000, R3549004, R4353022).
+//! R1420, R1748003, R3535000, R3549004, R4353022, R3549003, R4, R113).
 //! C+ #52's player effect (R458): a `never`-expiry modifier on the caster acting at their start of turn among
 //! the start-of-turn triggers (R62), before the draw, never on the opponent's (R3549004). Each turn it adds one
 //! Stinkyscape+ Mindustrial card, tokens out (§5.1), the pool naming its set so held sets reach it (R1420).
@@ -57,7 +57,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: replays through v0.6.8d (the Cry added nothing at once); `KEPT_SCRIPTS` folds them under it.
+/// R767000: replays through v0.6.8d (the Cry added nothing at once).
 pub fn script_v0_6_8b() -> CardScripts {
     CardScripts {
         base: revolution(false, false),

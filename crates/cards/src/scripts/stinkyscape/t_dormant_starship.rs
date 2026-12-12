@@ -1,7 +1,7 @@
 //! S T-dormant-starship Dormant Starship (SPEC §8.10 row T-dormant-starship; R349, R1839000, R1852000,
-//! R1852003–R1852007, R1857001, R1859013, R2521000, R3038000, R2249000, R77).
-//! The Starship tag gives both faces Flying and Ranged, Dormant or launched (R3038000), and the catalog
-//! prints them too. The text is the engine's rules (R1859013), so the script is the hull alone:
+//! R1852003–R1852007, R1857001, R1859013, R2521000, R3038000, R2249000, R77, R6300000, R1839002, R3038001,
+//! R1852005). The Starship tag gives both faces Flying and Ranged, Dormant or launched (R3038000), and the
+//! catalog prints them too. The text is the engine's rules (R1859013), so the script is the hull alone:
 //! `StaticFlags { slumber, starshipHull }`, Dormant with no countdown (R1839000), stats only what fuses in
 //! (R77). The engine summons it when a piece dies (R1852000) and fuses in the piece's base version
 //! (R2521000): its printed face and numbers, none of its Buffs, Nerfs or Upgrades. It exiles a Stack card

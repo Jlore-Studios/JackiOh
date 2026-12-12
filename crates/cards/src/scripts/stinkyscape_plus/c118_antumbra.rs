@@ -1,6 +1,6 @@
-//! SPEC §8.12 S+ #118 Antumbra (R1420, R3535000, R5382004, R101, R366, R3540002, R386, R767000).
-//! Tribute 1 is the script's `tribute` (R101, R366) and the Burns the rider (R3540002, `burns` per R386), both
-//! through `crate::automa`. `script_before_5382` replays Tribute 2 (R767000).
+//! SPEC §8.12 S+ #118 Antumbra (R1420, R3535000, R5382004, R101, R366, R3540002, R386, R767000, R783002,
+//! R783000, R346). Tribute 1 is the script's `tribute` (R101, R366) and the Burns the rider (R3540002,
+//! `burns` per R386), both through `crate::automa`. `script_before_5382` replays Tribute 2 (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -20,7 +20,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0 (Tribute 2); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 2).
 pub fn script_before_5382() -> CardScripts {
     before_5382(Some(TRIBUTE_BEFORE_5382), Some([BASE_BURNS, RADIANT_BURNS]))
 }
@@ -155,7 +155,6 @@ mod tests {
         crate::automa::checks::r5382004_it_may_defend(ID);
     }
 
-    /// R767000: the kept scripts ask the old Tribute.
     #[test]
     fn r767000_the_kept_script_asks_the_old_tribute() {
         let kept = script_before_5382();

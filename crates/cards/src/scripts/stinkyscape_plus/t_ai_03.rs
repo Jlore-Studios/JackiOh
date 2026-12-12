@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #T-AI-3 Jlockeed Loitering Munition (R482, R1420, R3535000, R3543002).
+//! SPEC §8.12 S+ #T-AI-3 Jlockeed Loitering Munition (R482, R1420, R3535000, R3543002, R3571001, R1421).
 //! Every word is a catalog keyword (§6.1): Evasive (R3543002) and, on the Radiant face, Lifesteal; no script
 //! to run.
 

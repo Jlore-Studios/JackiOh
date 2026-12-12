@@ -1,7 +1,8 @@
-//! SPEC §7 Stinkyscape 112.1 Paycheck (§8.10 row 112.1; §2.4, §6.1 Lucky, §6.3 Mana; R81, R987, R1438, R1840005).
-//! Two declared modes chosen with the play. Payday: `gain_mana` this turn (The Coin's), a draw and
-//! `gain_market_credits`. All in on red: one luck-based roll from the match rng, a win on 18 of 39
-//! pockets giving twice each, a loss nothing. Lucky (`lucky_on`) and the controller's Luck reroll it.
+//! SPEC §7 Stinkyscape 112.1 Paycheck (§8.10 row 112.1; §2.4, §6.1 Lucky, §6.3 Mana; R81, R987, R1438,
+//! R1840005, R1853000, R1440). Two declared modes chosen with the play. Payday: `gain_mana` this turn (The
+//! Coin's), a draw and `gain_market_credits`. All in on red: one luck-based roll from the match rng, a win on
+//! 18 of 39 pockets giving twice each, a loss nothing. Lucky (`lucky_on`) and the controller's Luck reroll
+//! it.
 
 use jackioh_engine::effects::{
     DrawArgs, GainManaArgs, GainMarketCreditsArgs, chosen_options, draw, gain_mana, gain_market_credits,

@@ -1,5 +1,5 @@
 //! S #4.5 1v1 Final Destination (SPEC §8.10 row S 4.5, SPEC §7; §2.4, §3.2, §5.1, §6.3 Lock, Set
-//! health, Discard, R18, R33, R62, R688, R800, R1857002, R1870005).
+//! health, Discard, R18, R33, R62, R688, R800, R1857002, R1870005, R1748003).
 //! A face-down Trap in the end-of-turn trap window of its controller's opponent's turn (R62; C #65's
 //! `turnEnded` trigger), to the graveyard as it fires. One lane drawn uniformly from the match rng stays
 //! open; `lock_lane` Locks the other four, both sides' unit and backrow zones (a Lock evicts nothing, R688).

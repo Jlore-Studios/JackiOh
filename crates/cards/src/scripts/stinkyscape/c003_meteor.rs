@@ -1,4 +1,4 @@
-//! S #3 Meteor (SPEC §8.10 row S 3; §3.1, §4.4, §6.3 Lock, R81, R1848001).
+//! S #3 Meteor (SPEC §8.10 row S 3; §3.1, §4.4, §6.3 Lock, R81, R1848001, R4453000, R5691005, R767000).
 //! One `damage` whose `trampleOnto` sends the excess onto the Units beside the target in its row on its
 //! side (§3.1), the first drawn from the match rng when there are two, each taking only up to its
 //! Health; a neighbour Immune to Spells is passed by, one that takes the hit whole stops the rest, and

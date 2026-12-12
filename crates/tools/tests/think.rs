@@ -1,6 +1,6 @@
 //! `cargo jackioh think` on the built `jackioh` (#6700): two pinned 1v1
 //! positions (the hotseat game, and a Stinkyscape++ game, #6741) and one pinned Duos position print their report shape, the Duos
-//! full-budget refusal fails, and one 1v1 and one Duos `--json` pass parse. The point is the
+//! full-budget refusal fails, and two 1v1 and one Duos `--json` runs parse. The point is the
 //! wiring (`--file` parses, the flags still exist, the print is non-empty),
 //! which the `think.rs` unit tests on `inspect()` cannot catch. Assertions
 //! hold the output shape and the deterministic fields (`at`, `seat`) only,
@@ -108,6 +108,20 @@ fn think_json_parses() {
     assert!(output.status.success(), "{out}{err}");
     let value: serde_json::Value = serde_json::from_str(&out)
         .unwrap_or_else(|_| panic!("think --json prints one JSON object, got: {out}"));
+    assert_eq!(value["at"], 11, "{value}");
+    assert_eq!(value["seat"], "p2", "{value}");
+}
+
+#[test]
+fn think_1v1_full_budget_json_parses() {
+    let output = jackioh(&[
+        "think", "--file", HOTSEAT, "--at", "11", "--budget", "full", "--json",
+    ]);
+    let out = stdout(&output);
+    let err = stderr(&output);
+    assert!(output.status.success(), "{out}{err}");
+    let value: serde_json::Value = serde_json::from_str(&out)
+        .unwrap_or_else(|_| panic!("think --budget full --json prints one JSON object, got: {out}"));
     assert_eq!(value["at"], 11, "{value}");
     assert_eq!(value["seat"], "p2", "{value}");
 }

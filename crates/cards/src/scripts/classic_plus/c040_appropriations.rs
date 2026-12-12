@@ -1,5 +1,5 @@
 //! C+ #40 Appropriations (SPEC §8.7 row 40, E38, E39, R58, R60, R80, R81, R177, R311, R348, R380, R581,
-//! R3135002, R3563000, R3996201, R4154105, R4666000, R5700000).
+//! R3135002, R3563000, R3996201, R4154105, R4666000, R5700000, R656, R767000, R70, R4453000, R13, R1081000, R97, R5148000).
 //! The mode is chosen with the play (R81); X is at least 1 (R348), no number below 1. `script_before_5700`,
 //! `script_v0_6_12b`, `script_v0_6_6h` and `script_v0_6_5b` keep the numbers before #5700 (R5700000), #4666
 //! (R4666000), #4154 (R4154105) and #3996 (R3996201) for replays.
@@ -126,8 +126,7 @@ pub fn script_before_5700() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.12b, Military and Healthcare on your deck too; `KEPT_SCRIPTS` folds
-/// those replays under it (R4666000, R3135002).
+/// R767000: the scripts through v0.6.12b, Military and Healthcare on your deck too (R4666000, R3135002).
 pub fn script_v0_6_12b() -> CardScripts {
     CardScripts {
         base: appropriations(BASE_V0_6_12B, REACH_V0_6_12B),
@@ -135,7 +134,7 @@ pub fn script_v0_6_12b() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.6h; `KEPT_SCRIPTS` folds those replays under it (R4154105).
+/// R767000: the scripts through v0.6.6h (R4154105).
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: appropriations(BASE_V0_6_6H, REACH_V0_6_12B),
@@ -143,7 +142,7 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.5b; `KEPT_SCRIPTS` folds those replays under it (R3996201).
+/// R767000: the scripts through v0.6.5b (R3996201).
 pub fn script_v0_6_5b() -> CardScripts {
     CardScripts {
         base: appropriations(BASE_V0_6_5B, REACH_V0_6_12B),
@@ -151,7 +150,7 @@ pub fn script_v0_6_5b() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.5.11r; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.5.11r.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: appropriations(BASE_V0_5_11O, REACH_V0_6_12B),
@@ -159,7 +158,7 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.4.0f; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.4.0f.
 pub fn script_v0_4_0f() -> CardScripts {
     CardScripts {
         base: appropriations(BASE_V0_4_0F, REACH_V0_6_12B),
@@ -167,7 +166,7 @@ pub fn script_v0_4_0f() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.3.7b, Culture at 10X% [25X%]; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.3.7b, Culture at 10X% [25X%].
 pub fn script_v0_3_7b() -> CardScripts {
     CardScripts {
         base: appropriations(BASE_V0_3_7B, REACH_V0_6_12B),

@@ -32,7 +32,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: Burns 3 (Radiant 6) through v0.6.13h; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: Burns 3 (Radiant 6) through v0.6.13h.
 pub fn script_v0_6_13h() -> CardScripts {
     CardScripts {
         base: rounds(BURNS_V0_6_13C),

@@ -1,4 +1,4 @@
-//! S #10.2 Divine Spirit (SPEC §8.10 row S 10.2; §10.4, R1867003).
+//! S #10.2 Divine Spirit (SPEC §8.10 row S 10.2; §10.4, R1867003, R1837000, R656, R767000).
 //! `buff` the target's Health (R81) by its Health now, read through the layers (§10.4), current and
 //! maximum together, so a damaged Unit doubles what it has left (R1867003); the Radiant face twice that.
 //! R4079000: no higher than `MULTIPLIED_STAT_CAP`, and a Unit at or above it gains none.
@@ -54,7 +54,7 @@ pub fn script_v0_6_6d() -> CardScripts {
     }
 }
 
-/// R767000: no help aim, for the replays `KEPT_SCRIPTS` folds under it.
+/// R767000: no help aim.
 pub fn script_before_help_aim() -> CardScripts {
     CardScripts {
         base: Script { targets: old_targets(), ..divine_spirit(false, true) },

@@ -1,11 +1,11 @@
-//! M #87 Tatches the Totem (SPEC §8.8 row 87, §3.1, R464, R64, R1, R97, R4285004, R448, R440, R767000).
-//! A deck trigger (C+ #37 Wardrum's) on `cardResolved` of a `tribal_play`: `summon_this` into the leftmost
-//! open unit zone (R64), no Cry (R1), the first either player sees of it (R97); no open zone, it stays. A
-//! Tatches in the hand stays there (R4285004): `script_v0_6_7k` keeps the hand summon of v0.6.4c to
-//! v0.6.7k and `script_v0_6_4c` the deck-alone one before (R767000). A face-down play is a Trap with no
-//! tags until revealed (R448), so it summons nothing. End of turn: one Buff on a uniform pick over the
-//! hand (R440); Radiant, one more on each Unit `adjacent_to` this (§3.1). `script_v0_6_2c` keeps the
-//! pick over hand and deck.
+//! M #87 Tatches the Totem (SPEC §8.8 row 87, §3.1, R464, R64, R1, R97, R4285004, R448, R440, R767000,
+//! R1178000, R1857000, R1837000, R1162, R1382, R1424, R70, R386, R783005). A deck trigger (C+ #37 Wardrum's)
+//! on `cardResolved` of a `tribal_play`: `summon_this` into the leftmost open unit zone (R64), no Cry (R1),
+//! the first either player sees of it (R97); no open zone, it stays. A Tatches in the hand stays there
+//! (R4285004): `script_v0_6_7k` keeps the hand summon of v0.6.4c to v0.6.7k and `script_v0_6_4c` the
+//! deck-alone one before (R767000). A face-down play is a Trap with no tags until revealed (R448), so it
+//! summons nothing. End of turn: one Buff on a uniform pick over the hand (R440); Radiant, one more on each
+//! Unit `adjacent_to` this (§3.1). `script_v0_6_2c` keeps the pick over hand and deck.
 
 use jackioh_engine::prelude::*;
 
@@ -83,18 +83,17 @@ pub fn script() -> CardScripts {
     tatches(ZONES, false)
 }
 
-/// R767000, R4285004: the hand-or-deck summon of v0.6.4c to v0.6.7k; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000, R4285004: the hand-or-deck summon of v0.6.4c to v0.6.7k.
 pub fn script_v0_6_7k() -> CardScripts {
     tatches(ZONES, true)
 }
 
-/// R767000: the deck-alone summon, through v0.6.4c; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the deck-alone summon, through v0.6.4c.
 pub fn script_v0_6_4c() -> CardScripts {
     tatches(ZONES, false)
 }
 
-/// R767000: the end-of-turn Buff over hand and deck, through v0.6.2c; `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: the end-of-turn Buff over hand and deck, through v0.6.2c.
 pub fn script_v0_6_2c() -> CardScripts {
     tatches(ZONES_V0_6_2C, false)
 }

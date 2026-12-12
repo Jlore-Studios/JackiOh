@@ -19,7 +19,7 @@ import MoveToExisting from "../auth/MoveToExisting.tsx";
 import { deadlineAfter, useAddressCooldown, useSecondsUntil } from "../auth/cooldown.ts";
 import { INVITE_CODE_FORMAT, attemptsText, waitInWords } from "../auth/codeInput.ts";
 import { inviteTestid } from "../auth/testids.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import {
   ApiRequestError,
   getCodeStatus,
@@ -538,7 +538,7 @@ function InviteScreen({ account }: { account: Account }) {
                     {resendBusy
                       ? t("Sending…")
                       : resendWait > 0
-                        ? t("Send again in {seconds} s", { seconds: String(resendWait) })
+                        ? t("Send again in {seconds} s", { seconds: formatNumber(resendWait) })
                         : t("Resend the confirmation email")}
                   </button>
                 )}

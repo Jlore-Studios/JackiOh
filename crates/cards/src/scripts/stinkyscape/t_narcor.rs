@@ -1,8 +1,9 @@
-//! S T-narcor Narcor (SPEC §7; §2.4, §5, §5.1; R1840000, R2250000, R2250001, R380, R1420, R60, R4, R767000).
-//! A Legendary Resource (R1840000) played from hand at (0), paying its quote in Credits (R2250000, R2250001);
-//! S #39 makes them. The pool is every non-token Legendary card of the shipping sets (R380, R1420): `rarity`
-//! is that rarity alone, never a Mythic, and a pool naming no token holds none (§5.1). Drawn uniformly
-//! (R60); a full hand burns the card (§2.4, R4). The Rare pool of v0.5.11 and before is `script_v0_5_11`'s (R767000).
+//! S T-narcor Narcor (SPEC §7; §2.4, §5, §5.1; R1840000, R2250000, R2250001, R380, R1420, R60, R4, R767000,
+//! R1840002, R4440000, R1840001, R2521009). A Legendary Resource (R1840000) played from hand at (0), paying
+//! its quote in Credits (R2250000, R2250001); S #39 makes them. The pool is every non-token Legendary card of
+//! the shipping sets (R380, R1420): `rarity` is that rarity alone, never a Mythic, and a pool naming no token
+//! holds none (§5.1). Drawn uniformly (R60); a full hand burns the card (§2.4, R4). The Rare pool of v0.5.11
+//! and before is `script_v0_5_11`'s (R767000).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
@@ -41,7 +42,7 @@ fn face_v0_5_11(radiant: bool) -> Script {
     }
 }
 
-/// R767000: through v0.5.11 it added a random Rare card; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.11 it added a random Rare card.
 pub fn script_v0_5_11() -> CardScripts {
     CardScripts {
         base: face_v0_5_11(false),

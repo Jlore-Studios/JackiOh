@@ -1,6 +1,7 @@
-//! SPEC §8.12 S+ #119 Eclipse (R1420, R3535000, R5382004, R101, R366, R3540002, R386, R767000).
-//! Tribute 2 is the script's `tribute` (R101, R366) and the Burns the rider (R3540002, `burns` per R386), both
-//! through `crate::automa`. `script_before_5382` replays Tribute 3; `script_v0_6_6h` the older Burns 5 (Radiant 10).
+//! SPEC §8.12 S+ #119 Eclipse (R1420, R3535000, R5382004, R101, R366, R3540002, R386, R767000, R783002,
+//! R783000, R346, R783010). Tribute 2 is the script's `tribute` (R101, R366) and the Burns the rider
+//! (R3540002, `burns` per R386), both through `crate::automa`. `script_before_5382` replays Tribute 3;
+//! `script_v0_6_6h` the older Burns 5 (Radiant 10).
 
 use jackioh_engine::prelude::*;
 
@@ -23,13 +24,13 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0 (Tribute 3); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 3).
 pub fn script_before_5382() -> CardScripts {
     before_5382(Some(TRIBUTE_BEFORE_5382), Some([BASE_BURNS, RADIANT_BURNS]))
 }
 
-/// R767000: Burns 5 (Radiant 10) and Tribute 3 through v0.6.6h: the flag's printed number, which `burns`
-/// only moves by a tune; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: Burns 5 (Radiant 10) and Tribute 3 through v0.6.6h: the flag's printed number, which `burns` only
+/// moves by a tune.
 pub fn script_v0_6_6h() -> CardScripts {
     before_5382(Some(TRIBUTE_BEFORE_5382), Some([BASE_BURNS_V0_6_6H, RADIANT_BURNS_V0_6_6H]))
 }
@@ -174,7 +175,6 @@ mod tests {
         crate::automa::checks::r5382004_it_may_defend(ID);
     }
 
-    /// R767000: the kept scripts ask the old Tribute.
     #[test]
     fn r767000_the_kept_script_asks_the_old_tribute() {
         let kept = script_before_5382();

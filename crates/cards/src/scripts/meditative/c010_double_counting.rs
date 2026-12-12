@@ -1,9 +1,9 @@
-//! Meditative #10 Double Counting (SPEC §8.8 row 10, §4.5, §6.3, §10.5, R384, R386, R820, R822, R823, R4154211).
-//! The engine's Cry and Death multiplier (`Script.cry_death_extra`): while this acts on its
-//! controller's field, the Cry of a permanent they play or cast (§10.5 step 5) or trigger (C #54
-//! Rewind) runs extra more times with the same choices, and the Death of a card that died under their
-//! control runs extra more times on its snapshot (§4.5 step 3). A Spell's resolution is no Cry
-//! (R822). Several multipliers do not add: the highest holds (R820).
+//! Meditative #10 Double Counting (SPEC §8.8 row 10, §4.5, §6.3, §10.5, R384, R386, R820, R822, R823,
+//! R4154211, R1, R70, R467, R59, R113, R174, R118, R89, R68, R463, R408). The engine's Cry and Death
+//! multiplier (`Script.cry_death_extra`): while this acts on its controller's field, the Cry of a permanent
+//! they play or cast (§10.5 step 5) or trigger (C #54 Rewind) runs extra more times with the same choices,
+//! and the Death of a card that died under their control runs extra more times on its snapshot (§4.5 step 3).
+//! A Spell's resolution is no Cry (R822). Several multipliers do not add: the highest holds (R820).
 //! The Activate (once a turn, free) is a Discover (§6.3) of the shipped cards printing a Cry or a
 //! Death, read off each base-face script (a Cry only on a Unit or Field Spell, R822), its pick to the
 //! hand on its base face (R4154211).
@@ -95,8 +95,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: v0.6.6h to v0.6.9n the base face paid `price` to activate; `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: v0.6.6h to v0.6.9n the base face paid `price` to activate.
 pub fn script_v0_6_9n() -> CardScripts {
     CardScripts {
         base: counting(true, true),
@@ -104,7 +103,7 @@ pub fn script_v0_6_9n() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.6h, the Aura alone; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.6h, the Aura alone.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: counting(false, false),
@@ -359,7 +358,6 @@ mod tests {
         assert!(s.hand(P1).iter().any(|card| card.def_id == options[0] && !card.radiant));
     }
 
-    /// R767000: through v0.6.6h no Activate.
     #[test]
     fn r767000_the_script_kept_for_v0_6_6h_has_no_activate() {
         let kept = super::script_v0_6_6h();

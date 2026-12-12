@@ -1,4 +1,4 @@
-//! Meditative #12 Fear Mongerer (SPEC §8.8 row 12, §2.2, R153, R155, R824).
+//! Meditative #12 Fear Mongerer (SPEC §8.8 row 12, §2.2, R153, R155, R824, R68, R275, R825).
 //! `trigger_turn_hooks` queues its controller's end-of-turn hooks as §2.2's trigger step would (field
 //! cards and return-flagged Spells in their graveyard; M #9's multiplier included, R821); the loop
 //! resolves them after the Cry's list. The turn goes on; the trap window and delayed effects do not

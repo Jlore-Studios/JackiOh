@@ -1,4 +1,4 @@
-//! S #147.2 Wardrum Blob (SPEC §7 row 147.2, §8.10 row 147.2; R1844001, R1844002).
+//! S #147.2 Wardrum Blob (SPEC §7 row 147.2, §8.10 row 147.2; R1844001, R1844002, R1446, R387, R416).
 //! `hintsPlays`, the Pareto hint (R1844001) on each of its controller's turns while it stands. Start of
 //! turn (R62), its controller's: the helpful cast (R1844002), the perfect pool's top card for its caster
 //! cast free as a new card (R70), counted as a play. Radiant: the pool ranked by Radiant faces, the pick

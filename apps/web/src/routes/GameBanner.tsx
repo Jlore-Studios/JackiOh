@@ -14,7 +14,7 @@ import { useEffect, useId, useState, type ReactElement, type ReactNode } from "r
 import { DISCONNECT_GRACE_SECONDS } from "@jackioh/server-config";
 import { Dialog } from "../game/Dialog.tsx";
 import { FormatBadge } from "../game/FormatPicker.tsx";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { abandonLiveGame, canAbandon, type AbandonableGame } from "../net/abandon.ts";
 import { getMatchRanks, type VisibleRank } from "../net/api.ts";
 import { announceAccountChange, withSession } from "../net/gate.ts";
@@ -191,7 +191,7 @@ function LiveBanner({ game, abandon }: { game: LiveGame; abandon: Abandon }): Re
             })}
         data={{ kind: game.kind }}
       >
-        {t(words.body, { seconds: String(DISCONNECT_GRACE_SECONDS) })}
+        {t(words.body, { seconds: formatNumber(DISCONNECT_GRACE_SECONDS) })}
         {stage === "failed" ? (
           <>
             {" "}

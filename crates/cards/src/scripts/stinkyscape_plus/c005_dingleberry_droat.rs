@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #5 Dingleberry Droat (R1420; R3558004, R5560000, R5691001, R767000, R6510003).
+//! SPEC §8.12 S+ #5 Dingleberry Droat (R1420; R3558004, R5560000, R5691001, R767000, R6510003, R1).
 //! E8's `fuseGenerated` with `untilCost` (R3558004): random Fruits of the shipped sets (R1420), never
 //! this card (R387), are drawn until their printed costs reach 5 (at least two, at most
 //! `FUSED_CARDS_CAP`) and fused into one card (R77) that goes to hand costing 2 (`costOverride`, as

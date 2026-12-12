@@ -1,9 +1,10 @@
-//! SPEC §8.12 S+ #90 Meltdown (R1420, R3559002, R4783023, R220, R386, R2285000, R2396000, R3543000).
-//! Keywords are catalog data (Flexible, R3543000). R3559002: "When this attacks" is the `whenAttacks` hook,
-//! not the brief's `afterAttack` (R2396000, R2285000): on each attack, declared or forced, it gains a
-//! lasting +`attack`, then takes `damage` from itself, then strikes with the raised attack; one the damage
-//! kills does not fight (R220). Both numbers are the declared ones (R386), read through `param`. R4783023:
-//! a freeze heals nothing; `script_v0_6_13h` (R767000) kept a trigger on the Frozen mark that healed it.
+//! SPEC §8.12 S+ #90 Meltdown (R1420, R3559002, R4783023, R220, R386, R2285000, R2396000, R3543000,
+//! R3550002). Keywords are catalog data (Flexible, R3543000). R3559002: "When this attacks" is the
+//! `whenAttacks` hook, not the brief's `afterAttack` (R2396000, R2285000): on each attack, declared or
+//! forced, it gains a lasting +`attack`, then takes `damage` from itself, then strikes with the raised
+//! attack; one the damage kills does not fight (R220). Both numbers are the declared ones (R386), read
+//! through `param`. R4783023: a freeze heals nothing; `script_v0_6_13h` (R767000) kept a trigger on the
+//! Frozen mark that healed it.
 
 use jackioh_engine::effects::{buff, damage, heal};
 use jackioh_engine::prelude::*;

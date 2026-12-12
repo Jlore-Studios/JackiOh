@@ -40,7 +40,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.7.0, its Discover offering three War Doctrines (R5382011); `KEPT_SCRIPTS` folds those replays.
+/// R767000: through v0.7.0, its Discover offering three War Doctrines (R5382011).
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: preemptive_strike(false, Read::Once, false),

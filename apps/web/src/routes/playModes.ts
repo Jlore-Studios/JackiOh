@@ -5,7 +5,7 @@
 import type { QueueMode } from "../net/api.ts";
 import { MODE_LABEL } from "../net/liveGame.ts";
 import { paths } from "../net/navigate.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { playTestid } from "./playTestids.ts";
 import { TUTORIAL_LESSONS } from "../tutorial/lessons.ts";
 import { dailyConstants } from "../wasm/index.ts";
@@ -96,7 +96,7 @@ export const PLAY_CARD_TESTID: Readonly<Record<PlayCardId, string>> = {
 
 /** A game's time as a card says it: "10–20 min". */
 export function minutesText([min, max]: readonly [number, number]): string {
-  return t("{min}–{max} min", { min: String(min), max: String(max) });
+  return t("{min}–{max} min", { min: formatNumber(min), max: formatNumber(max) });
 }
 
 /** The daily card's time: "A move every 1 to 14 days", from the shortest and longest time per move. */
@@ -105,7 +105,7 @@ function dailyTime(): string {
   const min = days[0];
   const max = days.at(-1);
   if (min === undefined || max === undefined) return t("A move every few days");
-  return t("A move every {min} to {max} days", { min: String(min), max: String(max) });
+  return t("A move every {min} to {max} days", { min: formatNumber(min), max: formatNumber(max) });
 }
 
 /** The tutorial's card opens its first lesson, which starts at once (`routes/practice.tsx`, `?lesson=`). */

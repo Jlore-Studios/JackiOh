@@ -1,4 +1,4 @@
-//! M #34 高考 (SPEC §8.8 row 34, §6.3; MD-B1, R440, R59, R1176000).
+//! M #34 高考 (SPEC §8.8 row 34, §6.3; MD-B1, R440, R59, R1176000, R386, R922, R923, R4453000).
 //! - Destroy: Indestructible cards, Immune-to-Spells cards (E35) and #25's immunity (ME-TRIBAL) survive.
 //! - Buff (B3.4): a card scope's `tags` means any of them (MD-B14).
 //! - Destroyed cards leave at the state check after the whole list (R59); the two sets never overlap. Tags

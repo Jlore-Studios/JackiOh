@@ -1,5 +1,5 @@
-//! Meditative #18 Expedition12 (SPEC §8.8 row 18, §5.2, §6.3, §8, R81, R386, R1563001, R4783031).
-//! The loss is a next-turn rider (`next_turn_mana`, #1563): your next refresh gives `loss` less, never
+//! Meditative #18 Expedition12 (SPEC §8.8 row 18, §5.2, §6.3, §8, R81, R386, R1563001, R4783031, R640, R844,
+//! R845). The loss is a next-turn rider (`next_turn_mana`, #1563): your next refresh gives `loss` less, never
 //! below 0, as #21 Hinder's does to the opponent's. The pick is a declared hand pick (R81, as C+ #41's):
 //! your other non-Radiant hand cards. With none the pick has nothing and the Spell still resolves (§8
 //! Conventions). The Radiant face's Cleave (R1563001) also makes the cards beside the pick Radiant. One

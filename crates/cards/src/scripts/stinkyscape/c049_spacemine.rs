@@ -1,6 +1,6 @@
-//! SPEC §8.10 Stinkyscape 49 Spacemine (§6.2, R60, R63, R89, R386, R1852000, R1860004, R4396000).
-//! Death (§6.2) on the snapshot it died with (R89): its Attack then, buffs and auras included (R4396000),
-//! as one hit to each of N different random enemies from the match rng (R60), through
+//! SPEC §8.10 Stinkyscape 49 Spacemine (§6.2, R60, R63, R89, R386, R1852000, R1860004, R4396000, R767000,
+//! R4334000). Death (§6.2) on the snapshot it died with (R89): its Attack then, buffs and auras included
+//! (R4396000), as one hit to each of N different random enemies from the match rng (R60), through
 //! `damage_random_enemies` (`damage_split` re-draws per hit); at 0 Attack nothing (R63). Then its copy
 //! fuses into the Dormant Starship (R1852000). The declared `targets` is the count (R386).
 

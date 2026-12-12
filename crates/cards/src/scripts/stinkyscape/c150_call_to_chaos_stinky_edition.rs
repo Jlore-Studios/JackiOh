@@ -1,8 +1,10 @@
-//! SPEC §8.10 Stinkyscape 150 Call to Chaos (Stinky Edition) (R28, R87, R423, R436, R1882001–R1882004).
-//! Core #95's subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_STINKY_EFFECTS`,
-//! `subsystems/call_to_chaos_stinky.rs`): the roll, the announcement both players read (R436), the chain
-//! cap counting casts of every edition (R28) and the Radiant's resolution order (R423) are shared by every
-//! edition. The face is passed explicitly, as C+ #73's file does.
+//! SPEC §8.10 Stinkyscape 150 Call to Chaos (Stinky Edition) (R28, R87, R423, R436, R1882001–R1882004, R1023,
+//! R64, R5700057, R3563000, R1422, R1420, R673, R4845000, R364, R1882002, R20, R1882003, R129, R1080, R963,
+//! R1241, R2176001, R452, R767000, R1748003, R4599000). Core #95's subsystem (`subsystems::call_to_chaos`)
+//! with this edition's table (`CHAOS_STINKY_EFFECTS`, `subsystems/call_to_chaos_stinky.rs`): the roll, the
+//! announcement both players read (R436), the chain cap counting casts of every edition (R28) and the
+//! Radiant's resolution order (R423) are shared by every edition. The face is passed explicitly, as C+ #73's
+//! file does.
 
 use jackioh_engine::prelude::*;
 

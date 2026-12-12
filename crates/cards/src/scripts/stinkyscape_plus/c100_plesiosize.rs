@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #100 Plesiosize (R1420, R3535000, R81, R3546002, R3555000, R1878003).
+//! SPEC §8.12 S+ #100 Plesiosize (R1420, R3535000, R81, R3546002, R3555000, R1878003, R1748003).
 //! "A Unit in your hand" is a declared hand pick (R81, R3555000). In the text's order it gains +N/+N (`buff`,
 //! carried onto the field) and GIGA (`grant_keyword`), kept onto the field (R1878003), where it enters GIGA
 //! (R3546002). The base face reads `buff`, the Radiant face `buff2`.

@@ -1,4 +1,5 @@
-//! M #101 Gachaholic (SPEC §8.8 row 101, §2.4; R97, R384, R386, R1420, R1438, R1444, R2261001).
+//! M #101 Gachaholic (SPEC §8.8 row 101, §2.4; R97, R384, R386, R1420, R1438, R1444, R2261001, R60, R380,
+//! R831014, R3140000, R637, R78, R215, R1440, R275).
 //! - The pull: `add_random_from_catalog` over `query::luck_based()` (R1444): one uniform pick of the
 //!   non-token cards that print Lucky or flip a coin, of every set that ships (R1420), on its base
 //!   face at its printed cost, hidden from the opponent (R97); a full hand burns it (§2.4).

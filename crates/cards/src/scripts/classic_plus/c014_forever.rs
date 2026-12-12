@@ -1,4 +1,4 @@
-//! C+ #14 Forever& (SPEC §8.7 row 14, R410, R65, R386, R4).
+//! C+ #14 Forever& (SPEC §8.7 row 14, R410, R65, R386, R4, R70).
 //! A player modifier that waits until used (not turn-scoped) stamps E39's enchantment on the next Spell
 //! played, a cast included (`enchantNextSpell`); it rides the card in every zone and its floor applies
 //! after every discount (R65). Installed as this resolves, so Forever& never stamps itself.

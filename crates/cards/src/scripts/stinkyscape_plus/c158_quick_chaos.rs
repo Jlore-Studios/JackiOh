@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #158 Quick Chaos (§6.2, R1420, R3535000, R3557005, R4783025).
+//! SPEC §8.12 S+ #158 Quick Chaos (§6.2, R1420, R3535000, R3557005, R4783025, R635).
 //! Cast on draw (`StaticFlags.cast_on_draw`): `cast_random` draws one collectible Spell of the shipped sets
 //! (tokens out, R380, R382, R1420), never this card (R387), and casts it free (R70), every choice random
 //! (R3557005); the Radiant face casts it Radiant. R4783025: the base face then discards `discards` random cards

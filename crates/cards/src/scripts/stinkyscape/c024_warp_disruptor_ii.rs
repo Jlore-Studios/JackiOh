@@ -134,8 +134,7 @@ pub fn script_before_6510() -> CardScripts {
     }
 }
 
-/// R767000, R3800004: through v0.6.3 it answered every arrival, repeats included; `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000, R3800004: through v0.6.3 it answered every arrival, repeats included.
 pub fn script_v0_6_3() -> CardScripts {
     CardScripts {
         base: disruptor_with(false, false, None),

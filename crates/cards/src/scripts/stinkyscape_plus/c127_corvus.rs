@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #127 Corvus (R1420, R3535000, R101, R3554005, R767000).
+//! SPEC §8.12 S+ #127 Corvus (R1420, R3535000, R101, R3554005, R767000, R5382005, R386).
 //! Tribute 2 is the script's `tribute` (R101); `script_before_5382` replays Tribute 3 (R767000). R3554005: the
 //! Activate takes any enemy tile and the line between this and it hits every Unit on it, friend or foe,
 //! piercing Armor, drawn as a laser; Radiant Cleaves each neighbour not yet hit.
@@ -59,7 +59,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0 (Tribute 3); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 3).
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: face(TRIBUTE_BEFORE_5382),

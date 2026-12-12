@@ -985,11 +985,18 @@ describe("#6025 Traffic", () => {
     await openTab(user, "traffic");
     await loadedTraffic();
     expect(fake.sent("GET", "/api/admin/traffic?days=7")).toHaveLength(1);
+    expect(screen.getByText(/What Cloudflare counted in/)).toHaveTextContent(
+      "What Cloudflare counted in 7 days,",
+    );
     await user.click(screen.getByTestId(testids.trafficDay(1)));
     await waitFor(() => {
       expect(fake.sent("GET", "/api/admin/traffic?days=1")).toHaveLength(1);
     });
     expect(screen.getByTestId(testids.trafficDay(1))).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId(testids.trafficDay(1))).toHaveTextContent("Day");
+    const caption = screen.getByText(/What Cloudflare counted in/);
+    expect(caption).toHaveTextContent("What Cloudflare counted in the last day,");
+    expect(caption).not.toHaveTextContent(/in day,/);
   });
 
   it("says the analytics token is not set, and nothing else fails", async () => {

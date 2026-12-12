@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #4 Profe Yates (R1420, R3535000, R4440003).
+//! SPEC §8.12 S+ #4 Profe Yates (R1420, R3535000, R4440003, R1, R129, R2246000).
 //! Tribute 1 (§6.3; `play_choices.rs` validates it). The Cry is one `summon_random` non-token Trap,
 //! face down in the leftmost open backrow zone (R3567001); the Death `shuffle_into`s the Prime (a full
 //! deck takes none, R80). The exile Yates lost is the Prime's text (R4440004), built here by
@@ -296,7 +296,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: v0.6.7k to v0.6.9n replays; `KEPT_SCRIPTS` folds them.
+/// R767000: v0.6.7k to v0.6.9n replays.
 pub fn script_v0_6_9n() -> CardScripts {
     CardScripts {
         base: exile_then(false, exile_traps),
@@ -304,7 +304,7 @@ pub fn script_v0_6_9n() -> CardScripts {
     }
 }
 
-/// R767000: v0.6.6h to v0.6.7k replays; `KEPT_SCRIPTS` folds them.
+/// R767000: v0.6.6h to v0.6.7k replays.
 pub fn script_v0_6_7k() -> CardScripts {
     CardScripts {
         base: exile_then(false, traps_v0_6_7k),
@@ -312,7 +312,7 @@ pub fn script_v0_6_7k() -> CardScripts {
     }
 }
 
-/// R767000: v0.6.5b to v0.6.6h replays; `KEPT_SCRIPTS` folds them.
+/// R767000: v0.6.5b to v0.6.6h replays.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: yates_v0_6_6h(false),
@@ -320,7 +320,7 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.5b replays; `KEPT_SCRIPTS` folds them.
+/// R767000: through v0.6.5b replays.
 pub fn script_v0_6_5b() -> CardScripts {
     CardScripts {
         base: yates_v0_6_5b(false),

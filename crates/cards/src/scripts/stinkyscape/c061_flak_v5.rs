@@ -1,9 +1,9 @@
-//! Stinkyscape #61 Flak mk5 (SPEC §8.10 row 61; R2521001, R4665004, R4285001, R1086, R1751000, R1852001, R1852000, R2521000).
-//! "Each enemy Unit" is every enemy Unit and no hero (#2657), one hit each before one state check
-//! (`damage_all`, R59); "two times" (three before #5691, R5691006) is that many rounds, each after the last
-//! one's check. Each hit is its own roll, made just before it lands (R2521001). Lucky is the card's Lucky
-//! plus its controller's Luck, as S #145 reads it (R1438, R987). Once a turn
-//! (R384); the Radiant face's Activate 3 is three uses a turn (R1857003), and it fires three
+//! Stinkyscape #61 Flak mk5 (SPEC §8.10 row 61; R2521001, R4665004, R4285001, R1086, R1751000, R1852001,
+//! R1852000, R2521000, R77, R102, R1862001). "Each enemy Unit" is every enemy Unit and no hero (#2657), one
+//! hit each before one state check (`damage_all`, R59); "two times" (three before #5691, R5691006) is that
+//! many rounds, each after the last one's check. Each hit is its own roll, made just before it lands
+//! (R2521001). Lucky is the card's Lucky plus its controller's Luck, as S #145 reads it (R1438, R987). Once a
+//! turn (R384); the Radiant face's Activate 3 is three uses a turn (R1857003), and it fires three
 //! rounds again since #5700 (R5700003). Both ends are declared
 //! (R386), read through `param`. Death fuses the base version. `script_v0_6_12c` keeps the older odds
 //! (R4665004, R767000).
@@ -107,14 +107,12 @@ pub fn script_before_5691() -> CardScripts {
     scripts(false, ODDS, ROUNDS_BEFORE_5691, ROUNDS_BEFORE_5691)
 }
 
-/// R767000, R4665004: through v0.6.12c the odds were 60/30/10; `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000, R4665004: through v0.6.12c the odds were 60/30/10.
 pub fn script_v0_6_12c() -> CardScripts {
     scripts(false, ODDS_V0_6_12C, ROUNDS_BEFORE_5691, ROUNDS_BEFORE_5691)
 }
 
-/// R767000: through v0.5.9f the rolls hit the enemy hero too, after each Unit; `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000: through v0.5.9f the rolls hit the enemy hero too, after each Unit.
 pub fn script_v0_5_9f() -> CardScripts {
     scripts(true, ODDS_V0_6_12C, ROUNDS_BEFORE_5691, ROUNDS_BEFORE_5691)
 }
@@ -144,8 +142,7 @@ fn flak_v0_5_11(uses: i32) -> ActivationDecl {
     }
 }
 
-/// R767000: through v0.5.11 the Activate dealt its declared `damage` to all enemies, no roll, no
-/// Lucky; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.11 the Activate dealt its declared `damage` to all enemies, no roll, no Lucky.
 pub fn script_v0_5_11() -> CardScripts {
     let base = Script {
         activations: vec![flak_v0_5_11(BASE_USES)],

@@ -1,11 +1,11 @@
-//! SPEC §8.12 S+ #8 Drone Assembler mk3 (R1420, R3535000).
-//! Starship Piece is a catalog keyword; Equip was one through v0.6.7k (R4285001). Equipped onto a Unit
-//! it fuses into it, which takes the Activate and is a piece only if it was one (R1852001).
-//! R3537000: the target is a declared enemy Unit, never a hero (R1862000). R3537001: the Interceptor
-//! is summoned by R64's zone order and makes one forced attack on that Unit, so it has no summoning
-//! sickness; the Activate is offered while it has a zone to enter and an enemy Unit stands. Its extra turn
-//! cooldown: R3996001, R5691000. R5888001: the Unit obeys Taunt (`obeying_taunt`, which mk4 and mk5 share);
-//! `script_before_5888` keeps the Activate that named any enemy Unit (R767000).
+//! SPEC §8.12 S+ #8 Drone Assembler mk3 (R1420, R3535000, R1086, R1751000, R1852000, R384, R1857003, R81,
+//! R688, R2248000, R53, R5966000, R430). Starship Piece is a catalog keyword; Equip was one through v0.6.7k
+//! (R4285001). Equipped onto a Unit it fuses into it, which takes the Activate and is a piece only if it was
+//! one (R1852001). R3537000: the target is a declared enemy Unit, never a hero (R1862000). R3537001: the
+//! Interceptor is summoned by R64's zone order and makes one forced attack on that Unit, so it has no
+//! summoning sickness; the Activate is offered while it has a zone to enter and an enemy Unit stands. Its
+//! extra turn cooldown: R3996001, R5691000. R5888001: the Unit obeys Taunt (`obeying_taunt`, which mk4 and
+//! mk5 share); `script_before_5888` keeps the Activate that named any enemy Unit (R767000).
 
 use jackioh_engine::effects::{forced_attacks, summon};
 use jackioh_engine::prelude::*;
@@ -96,7 +96,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before #5888 the Activate named any enemy Unit, Taunt or not; `KEPT_SCRIPTS` folds them.
+/// R767000: before #5888 the Activate named any enemy Unit, Taunt or not.
 pub fn script_before_5888() -> CardScripts {
     CardScripts {
         base: assemble(false, true),

@@ -1,5 +1,5 @@
-//! SPEC §8.12 S+ #53 Laser Drill (§2.4, §5.1, §6.1; R62, R1420, R1840002, R3535000, R3546000, R3549001).
-//! GIGA is catalog data (R3546000), printed twice on Radiant but one keyword (R3549001). Activated
+//! SPEC §8.12 S+ #53 Laser Drill (§2.4, §5.1, §6.1; R62, R1420, R1840002, R3535000, R3546000, R3549001,
+//! R1748003). GIGA is catalog data (R3546000), printed twice on Radiant but one keyword (R3549001). Activated
 //! (R5888007), once a turn like every ability (`USES`), it makes `DRILL_FINDS` finds (R3549001), each a flip
 //! (`MINERAL_CHANCE`) between a Mineral (a random Stinkyscape+ Mineral, #44 to #50, the pool naming
 //! its set so it reaches them while held, R1420; `costOverride` 0) and a Resource (`gainResources`,

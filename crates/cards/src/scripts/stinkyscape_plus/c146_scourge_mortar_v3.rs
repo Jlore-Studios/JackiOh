@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #146 Scourge Mortar mk3 (R1420, R3535000, R4285001).
+//! SPEC §8.12 S+ #146 Scourge Mortar mk3 (R1420, R3535000, R4285001, R1852000, R430, R767000, R3540001).
 //! Equip fuses a piece into a Unit (R1086), which then takes the Activate (R1751000), a piece only if it was
 //! one (R1852001). 1 use a turn on the base face, 2 on the Radiant (R384, R1857003); the target is a declared
 //! enemy Unit, never a hero (R81, R1862000); the verb adds Toxic, no damage (R3540000, R3544000). The number

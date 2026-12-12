@@ -1,12 +1,12 @@
-//! Stinkyscape #83 Halo (SPEC §8.10 row 83, §6, R4285003, R1841002, R1420, R1857000, R102, R1751000, R77, R275, R4285006, R1852001, R1852000, R767000).
-//! One `equip_picks`: a Discover of three of the Weapon-tagged cards of the rarity, the pool naming its
-//! set so it reaches them whether or not the set ships; the one card picked is fused into this
-//! `weapons` times (`copies`), each its own fusion (R102) of a fresh copy, not made Radiant: no Cry, no
-//! hand. The fusion wears its kept host's face (R77), so a Radiant Halo wields Radiant Weapons. Its
-//! Radiant 6/1 on a 3/1 base is R275's named exception (R4285006). No Starship Piece, and its Weapons,
-//! each a piece, leave it none, so its death fuses nothing. Kept for replays: `script_v0_6_7k` (through
-//! v0.6.7k: `weapons` picks in turn, each a choice of two) and `script_v0_6_6h` (through v0.6.6h: each
-//! pick a Discover of three).
+//! Stinkyscape #83 Halo (SPEC §8.10 row 83, §6, R4285003, R1841002, R1420, R1857000, R102, R1751000, R77,
+//! R275, R4285006, R1852001, R1852000, R767000, R1878000, R1, R1862002, R4285001, R2657006, R4154104,
+//! R3574001). One `equip_picks`: a Discover of three of the Weapon-tagged cards of the rarity, the pool
+//! naming its set so it reaches them whether or not the set ships; the one card picked is fused into this
+//! `weapons` times (`copies`), each its own fusion (R102) of a fresh copy, not made Radiant: no Cry, no hand.
+//! The fusion wears its kept host's face (R77), so a Radiant Halo wields Radiant Weapons. Its Radiant 6/1 on
+//! a 3/1 base is R275's named exception (R4285006). No Starship Piece, and its Weapons, each a piece, leave
+//! it none, so its death fuses nothing. Kept for replays: `script_v0_6_7k` (through v0.6.7k: `weapons` picks
+//! in turn, each a choice of two) and `script_v0_6_6h` (through v0.6.6h: each pick a Discover of three).
 
 use jackioh_engine::effects::equip_picks;
 use jackioh_engine::prelude::*;
@@ -64,8 +64,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R4285003: after v0.6.6h through v0.6.7k the Cry made `weapons` picks in turn, each a choice
-/// of two; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000, R4285003: after v0.6.6h through v0.6.7k the Cry made `weapons` picks in turn, each a choice of
+/// two.
 pub fn script_v0_6_7k() -> CardScripts {
     CardScripts {
         base: arm(Rarity::Rare, Some(OPTIONS), true),
@@ -73,8 +73,7 @@ pub fn script_v0_6_7k() -> CardScripts {
     }
 }
 
-/// R767000: after v0.5.9f through v0.6.6h each pick was a Discover of three; `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000: after v0.5.9f through v0.6.6h each pick was a Discover of three.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: arm(Rarity::Rare, None, true),
@@ -82,10 +81,9 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-/// R767000, R2657006: the same Discover of three through v0.5.9f, kept apart because those versions
-/// declared no `weapons`: it makes PICKS picks and reads no `weapons`, which a past version of then
-/// (R3538002) would read off the catalog's card now (R3574001); `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000, R2657006: the same Discover of three through v0.5.9f, kept apart because those versions declared
+/// no `weapons`: it makes PICKS picks and reads no `weapons`, which a past version of then (R3538002) would
+/// read off the catalog's card now (R3574001).
 pub fn script_v0_5_9f() -> CardScripts {
     CardScripts {
         base: arm(Rarity::Rare, None, false),

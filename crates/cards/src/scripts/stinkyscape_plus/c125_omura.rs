@@ -1,8 +1,8 @@
-//! SPEC §8.12 S+ #125 Omura (R1420, R3535000, R101, R3560008, R1862000, R703, R346, R3550003, R767000).
-//! Tribute 2 is the script's `tribute` (R101); `script_before_5382` replays Tribute 3 (R767000). R3560008: the
-//! Activate aims at one declared enemy Unit (R1862000), not offered with none (R703); Pierce is `ignoreArmor`,
-//! Trample's excess hits that Unit's controller's hero (R346). R3550003: a 3-turn cooldown sits out two turns
-//! after a use.
+//! SPEC §8.12 S+ #125 Omura (R1420, R3535000, R101, R3560008, R1862000, R703, R346, R3550003, R767000,
+//! R5382005, R386, R5691005). Tribute 2 is the script's `tribute` (R101); `script_before_5382` replays
+//! Tribute 3 (R767000). R3560008: the Activate aims at one declared enemy Unit (R1862000), not offered with
+//! none (R703); Pierce is `ignoreArmor`, Trample's excess hits that Unit's controller's hero (R346).
+//! R3550003: a 3-turn cooldown sits out two turns after a use.
 
 use jackioh_engine::effects::{DamageEffectArgs, DamageFlagArgs, TargetSpec, damage};
 use jackioh_engine::prelude::*;
@@ -64,7 +64,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0 (Tribute 3); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 3).
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: omura(TRIBUTE_BEFORE_5382),

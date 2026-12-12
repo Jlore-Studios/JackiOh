@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #69.1 Sweet Essence (R1420; R3558001), made by #69.
+//! SPEC §8.12 S+ #69.1 Sweet Essence (R1420; R3558001, R5691005, R767000), made by #69.
 //! E8's hand aura (`hand_aura_hook`, R3558001), read in the owner's hand: while leftmost
 //! (`is_leftmost_in_hand`), the card to its right is Radiant (Radiant face: 1 less too, and 1 off the card
 //! to its left). Lent Radiance and price are taken back at the next settled check once the two are not

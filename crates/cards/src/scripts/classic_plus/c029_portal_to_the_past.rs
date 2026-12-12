@@ -1,4 +1,4 @@
-//! C+ #29 Portal to the Past (SPEC §8.7 row 29, §10.6, R417, R564, R3837003, R3837004, R387, R129, R767000, R2739000, R11, §2.5).
+//! C+ #29 Portal to the Past (SPEC §8.7 row 29, §10.6, R417, R564, R3837003, R3837004, R387, R129, R767000, R2739000, R11, §2.5, R33, R179, R386, R2476000, R97, R177, R317).
 //! The board is the caster's last board, a setup input frozen into the match (B5 E30,
 //! `subsystems/last_boards`). One that gives no card (hotseat, the AI's seat, a first game, a board of
 //! dropped entries, R564, or of Portal alone, R387) falls back to the non-token Units and Field Spells

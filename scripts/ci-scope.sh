@@ -485,6 +485,8 @@ for file in $files; do
     apps/edge/src/serverRoutes.ts) on rust_server ;;
     # export_alerts.rs holds the Worker's alert constants to the server's config.rs.
     apps/edge/src/alertConstants.ts) on rust_server ;;
+    # client_errors.rs holds the web's trigger union to the server's config.rs.
+    apps/web/src/net/clientErrors.ts) on rust_server ;;
     docs/radiant-audit.md | spec/07-tokens.md | spec/01-overview.md) on rust_cards ;;
     # The tools' acceptance test reads each set brief's banner (#6054).
     docs/*-set.md | docs/*-sets.md) on rust_tools_wasm ;;

@@ -1,14 +1,15 @@
-//! SPEC §8.12 S+ #121 Toxopid (R1420, R3535000, R5048000, R3560006, R4783021, R5347009, R767000).
-//! R5048000: the Legs are Flexible, so the Cry draws its Legs' zones together as it resolves from every unit
-//! and backrow zone of both sides (Radiant: the opponent's) holding nothing or only Units, the Toxopid's own
-//! excepted, no zone twice. Each drawn zone is crushed (the engine's `crush`), one state check collects the
-//! deaths, then a Leg is summoned into each drawn zone that is free, in a backrow zone via `summon`'s
-//! `backrow`; with fewer zones fewer Legs land, and no prompt opens. A Leg belongs to the side it lands on.
-//! R3560006: Indestructible while any Leg stands. R4783021: a Taunt binds it. R5347009: the draw already
-//! passes every zone holding a Dormant card by and the base face already reaches both sides, so the text
-//! changed and the script did not. `script_before_crushing_legs` (random empty unit zones only, R4154300),
-//! `script_v0_6_13h` (ignores Taunt, R3560007) and `script_v0_6_6h` (first-hand-arrival Crawler R3560000,
-//! Crawler-death discount R3560004, a Mode prompt per Leg R3560005) are the replays (R767000).
+//! SPEC §8.12 S+ #121 Toxopid (R1420, R3535000, R5048000, R3560006, R4783021, R5347009, R767000, R60, R129,
+//! R386, R3554009, R5117000). R5048000: the Legs are Flexible, so the Cry draws its Legs' zones together as
+//! it resolves from every unit and backrow zone of both sides (Radiant: the opponent's) holding nothing or
+//! only Units, the Toxopid's own excepted, no zone twice. Each drawn zone is crushed (the engine's `crush`),
+//! one state check collects the deaths, then a Leg is summoned into each drawn zone that is free, in a
+//! backrow zone via `summon`'s `backrow`; with fewer zones fewer Legs land, and no prompt opens. A Leg
+//! belongs to the side it lands on. R3560006: Indestructible while any Leg stands. R4783021: a Taunt binds
+//! it. R5347009: the draw already passes every zone holding a Dormant card by and the base face already
+//! reaches both sides, so the text changed and the script did not. `script_before_crushing_legs` (random
+//! empty unit zones only, R4154300), `script_v0_6_13h` (ignores Taunt, R3560007) and `script_v0_6_6h`
+//! (first-hand-arrival Crawler R3560000, Crawler-death discount R3560004, a Mode prompt per Leg R3560005) are
+//! the replays (R767000).
 
 use jackioh_engine::prelude::*;
 

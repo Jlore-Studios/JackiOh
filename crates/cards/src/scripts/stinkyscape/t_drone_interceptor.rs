@@ -1,10 +1,10 @@
-//! S T-drone-interceptor Drone Interceptor (SPEC §8.10 row T-drone-interceptor; §6.1, §10.4; R386, R781004, R78, R21, R347, R3778000, R11, R77).
-//! Keymaster Keenus's Aura (R781004): §10.4's layers read with no rng, so its keywords are drawn with the
-//! match rng on arrival (summoned or played) into one list kept until it leaves (R78), from R21's pool, none
-//! it has (so not Ranged or Flying), no Taunt beside Indestructible (R347); the Aura gives the first
-//! `keywords` (a higher number draws the rest, a lower one takes the newest off, R3778000), read back by
-//! `conditional_keywords`. A Fuse that eats it (M #47 饕餮's) gives the kept card the Aura, drawn as it
-//! fuses (`fused_into`). A unit token (R11).
+//! S T-drone-interceptor Drone Interceptor (SPEC §8.10 row T-drone-interceptor; §6.1, §10.4; R386, R781004,
+//! R78, R21, R347, R3778000, R11, R77, R5039000, R767000). Keymaster Keenus's Aura (R781004): §10.4's layers
+//! read with no rng, so its keywords are drawn with the match rng on arrival (summoned or played) into one
+//! list kept until it leaves (R78), from R21's pool, none it has (so not Ranged or Flying), no Taunt beside
+//! Indestructible (R347); the Aura gives the first `keywords` (a higher number draws the rest, a lower one
+//! takes the newest off, R3778000), read back by `conditional_keywords`. A Fuse that eats it (M #47 饕餮's)
+//! gives the kept card the Aura, drawn as it fuses (`fused_into`). A unit token (R11).
 
 use jackioh_engine::effects::{
     DrawCombatKeywordsArgs, aura_combat_keywords, draw_combat_keywords, drawn_combat_keywords,
@@ -70,7 +70,7 @@ pub fn script() -> CardScripts {
 }
 
 /// R767000: through v0.6.0c the Aura drew once on arrival and kept its keywords whatever its number did
-/// (R781004); `KEPT_SCRIPTS` folds those replays under it.
+/// (R781004).
 pub fn script_v0_6_0c() -> CardScripts {
     CardScripts {
         base: interceptor(false),

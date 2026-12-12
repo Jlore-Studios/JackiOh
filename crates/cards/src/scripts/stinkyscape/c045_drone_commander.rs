@@ -1,4 +1,4 @@
-//! S #45 Drone Commander (SPEC §8.10 row 45; §2.4, R1, R60, R380, R767000, R3142002).
+//! S #45 Drone Commander (SPEC §8.10 row 45; §2.4, R1, R60, R380, R767000, R3142002, R129, R1857000).
 //! Cry (R1). It counts the room in its controller's hand as the Cry resolves (`room_in`: the Commander is
 //! on the field by then) and adds that many cards from S #41's Drone Core pool (non-token, R380), one draw
 //! of the match rng per card (R60), each at its printed price; a full hand adds nothing and draws nothing.

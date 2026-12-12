@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #145 Fire Beam mk5 (R1420, R3535000, R4285001).
+//! SPEC §8.12 S+ #145 Fire Beam mk5 (R1420, R3535000, R4285001, R1852000, R430).
 //! Equip fuses a piece into a Unit (R1086), which then takes the Activate (R1751000), a piece only if it was
 //! one (R1852001). Once a turn on the base face, twice on the Radiant (R384, R1857003); the target is a
 //! declared enemy Unit, never a hero (R81, R1862000); the verb adds Burn, no damage (R3540000, R3544000).
@@ -60,7 +60,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.5b, "Activate 2" on both faces; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.5b, "Activate 2" on both faces.
 pub fn script_v0_6_5b() -> CardScripts {
     CardScripts {
         base: face(RADIANT_USES),

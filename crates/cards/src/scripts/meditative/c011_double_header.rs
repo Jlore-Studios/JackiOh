@@ -1,9 +1,9 @@
-//! Meditative #11 Double Header (SPEC §8.8 row 11, §10.5, R17, R70, R71, R77, R119, R213, R448, R826, R2179002).
-//! A trigger on its controller's `cardResolved` (step 7, as Core #33 Unstable Clone Machine's) for the
-//! card at the head of their plays this turn ("first" is the turn's log, R213), played that once. The
-//! copy is a fresh card of the event's definition (R71), so a fused card copies its transient
-//! definition (R77) and a card since ceased to exist (Core #41 Sheepish) still copies. A cast is a
-//! play (R70), a cast on draw none (R2179002); a countered card never reached the log (R448). It does
+//! Meditative #11 Double Header (SPEC §8.8 row 11, §10.5, R17, R70, R71, R77, R119, R213, R448, R826,
+//! R2179002, R1748001, R2657003, R386). A trigger on its controller's `cardResolved` (step 7, as Core #33
+//! Unstable Clone Machine's) for the card at the head of their plays this turn ("first" is the turn's log,
+//! R213), played that once. The copy is a fresh card of the event's definition (R71), so a fused card copies
+//! its transient definition (R77) and a card since ceased to exist (Core #41 Sheepish) still copies. A cast
+//! is a play (R70), a cast on draw none (R2179002); a countered card never reached the log (R448). It does
 //! not answer its own play (R119, R826).
 
 use jackioh_engine::effects::add_to_hand;

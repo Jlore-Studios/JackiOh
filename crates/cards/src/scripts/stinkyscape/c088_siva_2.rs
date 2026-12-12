@@ -1,4 +1,4 @@
-//! S #88 Siva 2 (SPEC §8.10 row 88, §10.4, §2.4, R1, R923, R1081000, R1185004).
+//! S #88 Siva 2 (SPEC §8.10 row 88, §10.4, §2.4, R1, R923, R1081000, R1185004, R767000, R275).
 //! Aura reads granted tags and Humans in the backrow too; the Radiant Cry fills the hand with Speciesists
 //! while it has room (M+ #24's fill), none burned, the room read as the Cry resolves.
 
