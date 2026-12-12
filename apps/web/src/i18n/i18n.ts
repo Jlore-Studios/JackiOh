@@ -307,7 +307,7 @@ export function formatNumber(value: number, options?: Intl.NumberFormatOptions):
 }
 
 export function formatSeconds(seconds: number): string {
-  return new Intl.NumberFormat(state.locale, { style: "unit", unit: "second", unitDisplay: "narrow", useGrouping: false }).format(seconds);
+  return new Intl.NumberFormat(formatTag(), { style: "unit", unit: "second", unitDisplay: "narrow", useGrouping: false }).format(seconds);
 }
 
 export function formatDateTime(at: Date | number, options?: Intl.DateTimeFormatOptions): string {

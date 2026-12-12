@@ -217,6 +217,42 @@ describe("R711000 internationalisation and reader language", () => {
     expect(formatDateTime(1900000000000)).toBe(new Date(1900000000000).toLocaleString("zh-CN"));
   });
 
+  it("R711000 numbers, clocks and moments share one locale rule", async () => {
+    // Formatted-string assertions cannot pin this rule: under the English-default locale of the
+    // test environment `new Intl.NumberFormat(undefined, …)` and `new Intl.NumberFormat("en", …)`
+    // print alike, so this watches the locale argument each helper hands over instead.
+    const RealNumberFormat = Intl.NumberFormat;
+    const numberTags: Intl.LocalesArgument[] = [];
+    class RecordingNumberFormat extends RealNumberFormat {
+      constructor(locales?: Intl.LocalesArgument, options?: Intl.NumberFormatOptions) {
+        super(locales, options);
+        numberTags.push(locales);
+      }
+    }
+    Object.defineProperty(Intl, "NumberFormat", { value: RecordingNumberFormat, configurable: true, writable: true });
+    const dateSpy = vi.spyOn(Date.prototype, "toLocaleString");
+    try {
+      formatNumber(1234);
+      formatSeconds(5);
+      formatDateTime(1900000000000);
+      expect(numberTags).toEqual([undefined, undefined]);
+      expect(dateSpy.mock.calls.map((call) => call[0])).toEqual([undefined]);
+
+      numberTags.length = 0;
+      dateSpy.mockClear();
+
+      await setLocale("zh-CN");
+      formatNumber(1234);
+      formatSeconds(5);
+      formatDateTime(1900000000000);
+      expect(numberTags).toEqual(["zh-CN", "zh-CN"]);
+      expect(dateSpy.mock.calls.map((call) => call[0])).toEqual(["zh-CN"]);
+    } finally {
+      Object.defineProperty(Intl, "NumberFormat", { value: RealNumberFormat, configurable: true, writable: true });
+      dateSpy.mockRestore();
+    }
+  });
+
   it("R711000 cards print in reader language, Meditative-flagged cards print in Chinese, and the easter egg triggers only for Chinese readers", async () => {
     const sampleDefId = Object.keys(CATALOG)[0] ?? "c-01";
     const sampleDef = CATALOG[sampleDefId]!;
