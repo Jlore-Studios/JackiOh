@@ -9,6 +9,7 @@ import { SERIES_MAX_GAMES, SERIES_PICK_SECONDS, SERIES_POLL_SECONDS, SERIES_WINS
 import { formatSeconds } from "../i18n/i18n.ts";
 import { ApiRequestError, forfeitSeries, getSeries, pickSeriesDeck, type SeriesView } from "../net/api.ts";
 import { navigate } from "../net/navigate.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { settle } from "../test/settle.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
@@ -119,6 +120,19 @@ async function renderSeries(): Promise<void> {
 }
 
 describe("the series screen", () => {
+  it("#6844 a deck named by its place reads its number in the reader's digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      const base = game2();
+      vi.mocked(getSeries).mockResolvedValue({ ...base, games: [{ ...base.games[0]!, yourSlot: 4 }] });
+      await renderSeries();
+      expect(screen.getByTestId(seriesTestid.opponentDeck(0))).toHaveTextContent(`Deck ${arabicDigits(1)}`);
+      expect(screen.getByTestId(seriesTestid.game(1))).toHaveTextContent(`Deck ${arabicDigits(5)}`);
+    } finally {
+      restore();
+    }
+  });
+
   it("R336 shows the score, your decks by name with the won one locked, and of the opponent only won decks and whether they picked", async () => {
     vi.mocked(getSeries).mockResolvedValue(
       game2({ opponent: { ...game2().opponent, wins: 1, decks: [{ slot: 0, won: false }, { slot: 1, won: false }, { slot: 2, won: true }] } }),
