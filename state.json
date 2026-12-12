@@ -23827,7 +23827,8 @@
       "started_at": "2026-12-12T00:37:37Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 7640981532
     },
     "6655": {
       "action": "review",
