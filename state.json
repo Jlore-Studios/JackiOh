@@ -24068,7 +24068,7 @@
       "waiting_comment": 7640985694
     },
     "6661": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-12T01:17:43Z",
@@ -24102,25 +24102,24 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium. The change is one test in `crates/tools/tests/acceptance.rs`, and none of rules 1\u20135 applies. I'll read the code before drafting the plan.\n- Grep: {\"pattern\": \"UNIQUE_DRAW_|CARD_SCRIPT_FILES|fn rust_sources|r3563000\", \"path\": \"/home/runner/work/_temp/work/item-6661/crates/tools/tests/acceptance.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6661/crates/tools/tests/acceptance.rs\", \"offset\": 45, \"limit\": 15}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6661/crates/tools/tests/acceptance.rs\", \"offset\": 466, \"limit\": 105}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6661/crates/tools/tests/acceptance.rs\", \"offset\": 2995, \"limit\": 25}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6661/crates/tools/tests/acceptance.rs\", \"offset\": 1260, \"limit\": 20}\n- Bash: {\"command\": \"cd crates/cards/src/scripts && ls -p | head -30; find . -name '*.rs' | wc -l; find . -mindepth 2 -name '*.rs' | wc -l; find . -mindepth 2 -type f ! -name '*.rs' | wc -l; find . -mindepth\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6661/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Same files today.** Checked: `crates/cards/src/scripts/` holds 1,522 `.rs` files, all at depth 2 (\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 5 and rules 1-4 do not hold: the change is one test in crates/tools/tests/acceptance.rs (about 25 lines), with no engine, AI, cross-crate or migration work.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-8",
-      "owner_since": "2026-12-12T01:08:18Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-1",
+      "owner_since": "2026-12-12T01:50:12Z",
+      "owner_why": "handed off from `claude-8`: `claude-8` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-12T01:17:48Z",
       "planned_by": "`claude-8` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-8",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-8",
+      "provider": "claude-1",
       "queued_at": "2026-12-12T01:03:43Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48910770904",
+      "run_id": "pending:591b4d5a-1797040165",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T01:08:18Z",
+      "started_at": "2026-12-12T01:50:12Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -24685,9 +24684,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T01:47:02Z",
+    "at": "2026-12-12T01:50:12Z",
     "url": "",
-    "what": "build #6664 on claude-3"
+    "what": "build #6661 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-12T01:38:43Z",
