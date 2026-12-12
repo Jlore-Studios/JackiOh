@@ -27644,16 +27644,12 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "",
-        "built_by": "",
-        "rejections": [
-          "claude"
-        ],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
         "reviews": [],
-        "sha": "924812be78e3e110e14db20fa85fdc4440e80a8f",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "2df306fe6bd2c9a2a1613df6ab32f2826941aab3",
+        "tiers": {}
       },
       "waiting_comment": 7649089053
     },
