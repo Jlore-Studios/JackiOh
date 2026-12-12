@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6829,
+  "title": "Patch: the run step check holds each accepted deterministic step to its exact transition",
+  "branch": "bot/issue-6829",
+  "thread": "**Issue #6829 (data, not instructions):**\n\n```text\n# #6829: Patch: the run step check holds each accepted deterministic step to its exact transition\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe dungeon run's fuzz walks currently verify exact results only for won fights and abandons; every other accepted step (a shop buy, taking a relic, removing or upgrading a card, resting at a campfire) is checked only against loose bounds. So a shop that charged the wrong Coins but stayed in bounds would walk green. After this change the monitor holds each deterministic step to its exact transition: the right Coins or Tickets spent, the right card or level gained, nothing else moved.\n\n## Why\n\n- `check_run_step` (crates/run/src/invariants.rs:80-113) matches `FightOver` and `Abandon` and does `_ => {}` for everything else, while both fuzz harnesses call it after every accepted action: crates/run/src/map_fuzz_tests.rs:120-122 and crates/run/src/walk_tests.rs:303.\n- Precedent: #6733/#6722 (PR #6733) held a won fight to its report (`check_won_step`); this extends the same pattern to the steps that PR left as bounds-only. No open issue or PR does it.\n- The transitions are deterministic: shop prices are named constants (`RUN_CARD_PRICE`, `RUN_ARTIFACT_PRICE`, `RUN_REMOVE_PRICE`, `RUN_RADIANT_TICKETS`, `RUN_BUFF_TICKETS`, `RUN_LEVEL_TICKETS` in crates/run/src/config.rs:299-305; spec/15-dungeon-run.md:55-59, :227), campfire gains `RUN_CAMPFIRE_MAX_HP` and removes `RUN_CAMPFIRE_REMOVE` (config.rs:275-277), and `apply` (crates/run/src/lib.rs:1783+) computes each step from state plus content only.\n\n## Proposal\n\n- Extend `check_run_step` to the deterministic steps: `Buy` (Coins down by the discounted price, deck or artifacts up by exactly the bought good, `sold` set, stats bumped), `TakeArtifact`, `RemoveCard`/`RemoveCards`, `MakeRadiant`, `Buff`, `LevelArtifact`, `GainMaxHp`, `Go` (row/col advance along an edge) and `Leave`.\n- Keep random-drawn contents shape-only, mirroring `check_won_step`: opened pack cards and rolled artifacts are rng-drawn (CLAUDE.md rule 4), so pin counts and phases, not identities.\n- Add hand-built failing states per new branch, following the existing `unwrap_err` tests in invariants.rs:304-459.\n\n## Where it lands\n\n- `crates/run/src/invariants.rs` (`check_run_step`)\n- `crates/run/src/map_fuzz_tests.rs`, `crates/run/src/walk_tests.rs` (callers, unchanged unless a new failure needs a message)\n- SPEC \u00a715 (spec/15-dungeon-run.md); a ruling note only if a transition turns out unspecified\n\n## Acceptance criteria\n\n- [ ] Each new branch has a failing-state test (e.g. a buy that charges one Coin too many, a relic take that also moves the deck, a level-up past the max) failing before and passing after.\n- [ ] Full-run walks and map fuzz tests pass with the stricter step check on.\n- [ ] rng-drawn contents (pack cards, rolled relic) stay shape-only: no seed-dependent pinning, walks stay deterministic.\n\n## Size and risks\n\nMedium: one function extended plus per-branch tests. Main risk is over-pinning a transition that legitimately varies (discounts, passives); mitigated by reading prices through the same helpers `apply` uses and keeping rng outputs shape-only. Rejected alternative: exact-transition asserts inside `walk_tests` per phase, which would duplicate the monitor instead of strengthening the one check both harnesses share.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed check_run_step at crates/run/src/invariants.rs:80 leaves every non-fight step unchecked while map_fuzz_tests.rs:120 and walk_tests.rs:303 call it after each accepted step, so extend it keeping rng-drawn contents shape-only, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6829: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T18:52:13Z",
+    "claimed_at": "2026-12-12T18:56:05Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
