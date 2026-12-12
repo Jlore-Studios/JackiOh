@@ -23728,7 +23728,7 @@
       "waiting_comment": 7640979695
     },
     "6654": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-12T00:41:47Z",
@@ -23762,25 +23762,24 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd crates/tools/src && wc -l duos_gate.rs && grep -n \\\"fn \\\\|struct \\\\|#\\\\[cfg(test)\\\\]\\\" duos_gate.rs | head -80; grep -n \\\"13.7\\\" -r /home/runner/work/_temp/work/item-6654/spec/*.md | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6654 && sed -n 1,60p crates/tools/src/duos_gate.rs; sed -n 137,165p crates/tools/src/duos_gate.rs; grep -n \\\"duos_gate_game\\\\|struct DuosGate\\\\|DuosG\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn duos_gate_game\\\\|pub fn duos_gate_report\\\\|pub fn duos_decision\\\\|pub struct DuosGateGame\\\" -A22 crates/ai/src/duos.rs | head -200; sed -n 700,760p crates/ai/src/duos.rs\u2026\n- Bash: {\"command\": \"sed -n 760,780p crates/ai/src/duos.rs; sed -n 802,826p crates/ai/src/duos.rs; sed -n 878,1000p crates/ai/src/duos.rs; sed -n 140,155p crates/ai/src/config.rs; cat crates/tools/clippy.tom\u2026\n- Bash: {\"command\": \"cd crates; grep -n \\\"pub struct DuosState\\\" -A40 engine/src/duos/*.rs 2>/dev/null | head -70; grep -rn \\\"Instant::now\\\" tools/src | head -5; ls /home/runner/work/_temp/work/item-6654/cli\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6654; grep -n \\\"gate --duos\\\\|DuosGateReport\\\\|duos_gate\\\\|R6382000\\\\|\\\\[gate duos\\\\]\\\" spec/13-duos.md spec/pending/*.md | cut -c1-300 | head -20; g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6654; cat spec/pending/6382.md; echo ----; cat spec/rulings/R6382000.md | head -30; sed -n 131p spec/13-duos.md | cut -c300-2500\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6654/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The pure crate stays untouched, so the timing rides on `duos_gate_game_with`.** `crates/ai/src/duo\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No rule line holds: the change is confined to crates/tools/src/duos_gate.rs (timing and report lines) plus a spec note and README. It uses the existing fn-pointer decider hook in duos_gate_game_with, so crates/ai and the engine stay untouched, and it is fa\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "",
-      "owner_since": "2026-12-12T01:31:03Z",
-      "owner_why": "released from its hold: `claude-4` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-1",
+      "owner_since": "2026-12-12T02:59:21Z",
+      "owner_why": "it took it up; released from its hold: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-12T00:41:50Z",
       "planned_by": "`claude-4` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-4",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-4",
+      "provider": "muse-1",
       "queued_at": "2026-12-12T00:35:14Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48907145611",
+      "run_id": "pending:095f2a6c-1797044318",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T00:37:37Z",
+      "started_at": "2026-12-12T02:59:21Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -25498,9 +25497,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T02:54:40Z",
+    "at": "2026-12-12T02:59:21Z",
     "url": "",
-    "what": "build #6653 on claude-1"
+    "what": "build #6654 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-12T02:37:27Z",
