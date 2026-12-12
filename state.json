@@ -29118,6 +29118,13 @@
     "6750": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T11:00:11Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "One string-comparison test in one file (crates/tools/tests/acceptance.rs), no engine rules, AI, cross-crate design, migration, or large scope."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
