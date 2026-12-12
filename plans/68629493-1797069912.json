@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6743,
+  "title": "Patch: the arena deals format games so AI screens can use formats",
+  "branch": "bot/issue-6743",
+  "thread": "**Issue #6743 (data, not instructions):**\n\n```text\n# #6743: Patch: the arena deals format games so AI screens can use formats\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe tool the AI developers use to test AI changes would learn one flag: deal games from a single format, such as Core only. Then a fix that only matters inside one format \u2014 for example how the AI guesses hidden cards in a Core game \u2014 could be measured on Core games instead of on mixed games where it rarely appears.\n\n## Why\n\nTwo open efforts need format-specific AI measurement and neither can get it today. The ladder-bot fix reads a face-down card from the game's format, and practice-against-the-AI in a format is landing in parts, but the arena only screens the fixed improve-dev seed set or unseeded game counts, always dealing from every shipped set (the development run files its records with no format). The deck builder already supports dealing from a format on top of the gate, so the arena would only thread through support that exists; nothing about how decks are dealt would change.\n\n## Proposal\n\n1. Add a `--format <name>` flag to the arena (conflicting with `--set`, like `--games` does), dealing each game's decks from that format's sets through the existing deck-builder support, seats still paired and swapped.\n2. File the format on each played row the arena writes out, so format games never masquerade as all-shipped games in later analysis.\n3. Note the flag in the training measurement notes where the dev set and forced pairs are described.\n\n## Where it lands\n\n- `crates/tools/src/arena.rs` (flag, pairing, row output)\n- `crates/ai/src/deck.rs` (already supports formats; no change expected beyond what the arena passes)\n- `training/improve.md` (one short paragraph)\n- No spec change: screens only; development records keep dealing from every shipped set.\n\n## Acceptance criteria\n\n- [ ] `cargo jackioh arena --format core --games N` plays paired games whose dealt decks hold Core-set cards only.\n- [ ] `--format` with `--set` is refused, as `--games` with `--set` is.\n- [ ] Rows written by a format run carry their format, and the existing analysis loaders and tests still pass on mixed files.\n- [ ] `cargo test -p jackioh-tools`, `cargo fmt --check`, and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nSmall to medium: one flag threaded through existing deck support plus row labeling and a docs paragraph. Risk: seed-set screens stay format-blind by design (fixed improve-dev deals cannot be filtered by format), so format screens use `--games` seeds and cost their own compute; say which seeds a screen used in its report.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed in crates/tools/src/arena.rs lines 502-509 that the arena builds decks with default options and no format flag while crates/ai/src/deck.rs lines 128-132 already supports dealing from a format, so threading a format flag fills the gap blocking Core-only AI screens for issues 6721 and 6731, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6743: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model",
+    "#6743: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T09:44:34Z",
+    "claimed_at": "2026-12-12T10:05:57Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6719 is held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#6729 is held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
