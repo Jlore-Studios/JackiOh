@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6666,
+  "title": "Patch: the perf gate prints its heaviest decision's position in pinned-fixture shape",
+  "branch": "bot/issue-6666",
+  "thread": "**Issue #6666 (data, not instructions):**\n\n```text\n# #6666: Patch: the perf gate prints its heaviest decision's position in pinned-fixture shape\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOnce built, the AI perf gate prints one extra JSON line per run: the full position (board, deciding seat, RNG stream) of its heaviest decision, shaped exactly like the pinned slow-position fixtures. A player notices nothing. The next person or bot that pins a slow AI decision copies that block into a fixture instead of rebuilding the position by hand with hooks.\n\n## Why\n\nSPEC \u00a79.9's perf gate times the pinned slow positions, and each of the four fixtures in `crates/ai/tests/fixtures/pinned-*.json` was captured by hand (`crates/tools/src/gate.rs:982-983`; `crates/ai/tests/ai/pinned.rs` loads `state`, `seat`, `rngSeed`, `rngCursor`). But the perf gate's own slowest-decision line (`crates/tools/src/gate.rs:1212-1222`) prints only `Timed{game, turn, ms, raw_ms, nodes, reason, ...}`: no seed, series or seat, and the timed states from `decision_states` are dropped right after, while the gate keeps no log to refold to that turn. So today's slowest line cannot be promoted into a pinned fixture; someone must rerun with hooks to recapture it. Slow positions recur (four fixtures so far, two from one improve screen), so the capture belongs in the gate. This is distinct from #6654 (a Duos report row with no position) and from #4534 (rejected mass-pinning; this pins nothing, it only records).\n\n## Proposal\n\nIn `perf_gate`, track the highest-`nodes` decision beside the slowest-by-ms one, and print its `{state, seat, rngSeed, rngCursor}` (stream `perf:{game}:{turn}` at cursor 0, as the timing already derives it) as one `[gate perf-slowest-position]` JSON line in pinned-fixture shape, with a test holding that shape to `pinned.rs`'s loader. Pick highest-nodes, not slowest-ms: milliseconds flap between machines (that is why the yardstick exists), while node counts are seeded and deterministic, and node-heavy decisions are the ones that threaten the budget and the pinned limit. Keep the ms-based slowest line and all judging unchanged.\n\n## Where it lands\n\n- `crates/tools/src/gate.rs` (`perf_gate`, `Timed`, beside `decision_states`)\n- Shape reference: `crates/ai/tests/fixtures/pinned-*.json`, loader `crates/ai/tests/ai/pinned.rs`\n- No spec change (the spec does not enumerate the artifact)\n\n## Acceptance criteria\n\n- [ ] A perf run prints one `[gate perf-slowest-position]` line whose JSON holds `state`, `seat`, `rngSeed`, `rngCursor`\n- [ ] The printed JSON loads through the same code path as `pinned.rs`'s `pinned()` helper (or an identical shape assert)\n- [ ] The chosen decision is deterministic: two runs of the same gate games print the same game, turn and nodes\n- [ ] The existing slowest-by-ms line, the node-budget and time judging, and the pinned/wide-board sections are unchanged\n- [ ] The crate's gate tests plus `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` pass\n\n## Size and risks\n\nSmall: one tracked entry and one printed line per perf run, no files written (a file would dirty the tree), no behavior change. Risk is log volume of one JSON board per run; rejected alternative was slowest-by-ms (flaps run to run) and writing a fixture file (tree dirt, plus a flaky source).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: The perf gate's slowest line carries only game and turn (Timed at crates/tools/src/gate.rs:911-917) while the timed states are dropped after, so the slowest decision cannot become a pinned fixture without a hook rerun; keep it to the one printed line with no file writes, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6666: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model",
+    "#6666: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T01:11:20Z",
+    "claimed_at": "2026-12-12T03:13:12Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first",
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
