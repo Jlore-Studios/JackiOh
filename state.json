@@ -22928,6 +22928,8 @@
     "6640": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "38ba80a9736bb53feb54050b450554577e9a9747",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T22:37:25Z",
