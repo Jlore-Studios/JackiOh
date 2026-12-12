@@ -59043,20 +59043,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6824": {
-        "at": "2026-12-12T18:42:32Z",
-        "why": "The daily-only corpus test with no per-PR stand-in is real (crates/tools/src/fuzz.rs:6846), the lint test is already per-PR (fuzz.rs:6888), and changed.rs already diffs specs and fixtures against the base for reuse."
-      },
-      "6825": {
-        "at": "2026-12-12T18:42:38Z",
-        "why": "golden.rs folds no Duos path at all (zero matches; no-file folds hotseat alone at golden.rs:198) while replay.rs already folds DuosReplayInput (replay.rs:52) and refuses co-op in replay-check (replay.rs:101)."
-      },
-      "6826": {
-        "at": "2026-12-12T18:42:44Z",
-        "why": "think.rs:10 confirms there is no --tier flag, the CLI tests wire only hotseat, SPP and Duos positions with no run-start fixture on disk, and run-start handicaps and marks are real (fuzz.rs:3274)."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T19:23:17Z",
       "2026-12-11T19:23:17Z",
@@ -59153,7 +59140,10 @@
       "2026-12-12T17:15:11Z",
       "2026-12-12T18:00:09Z",
       "2026-12-12T18:14:40Z",
-      "2026-12-12T18:28:25Z"
+      "2026-12-12T18:28:25Z",
+      "2026-12-12T18:42:47Z",
+      "2026-12-12T18:42:47Z",
+      "2026-12-12T18:42:47Z"
     ],
     "decided": [
       {
