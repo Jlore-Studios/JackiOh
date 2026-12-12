@@ -25000,7 +25000,16 @@
       "failures": 0,
       "feedback_since": "2026-12-12T01:27:14Z",
       "issue": 6648,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "ac4245b8d0923b7b9e84bf883ca4b2609cc12c85",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
