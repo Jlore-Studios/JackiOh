@@ -26630,13 +26630,6 @@
     "6701": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48936774649",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-12T05:37:11Z",
-        "until": "2026-12-12T06:07:11Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T05:36:59Z",
         "difficulty": "medium",
@@ -26645,6 +26638,17 @@
         "why": "Rules 1-5 all fail: the change is about 15 lines in one test file in crates/tools plus a README line, with no engine, AI, cross-crate or migration work."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6686
+        ],
+        "building": [],
+        "ends": "2026-12-12T07:39:21Z",
+        "paths": [
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-12T05:39:21Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T05:34:20Z",
