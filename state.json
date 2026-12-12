@@ -52071,13 +52071,6 @@
         "why": "approved by itself: no one voted on it"
       },
       {
-        "at": "2026-12-11T18:15:21Z",
-        "number": 6592,
-        "title": "Patch: Hard plays Splicing Matrix on its base face",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T19:23:20Z",
         "number": 6598,
         "title": "Patch: a replay opened with an arrow key pressed before it loads still opens on its first step, and Pause stops a step still loading from landing",
@@ -52357,6 +52350,13 @@
         "title": "Patch: the perf gate prints its heaviest decision's position in pinned-fixture shape",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T02:49:32Z",
+        "number": 6592,
+        "title": "Patch: Hard plays Splicing Matrix on its base face",
+        "verdict": "came to nothing",
+        "why": "the bot could not build it: Close issue #6592 on GitHub without merging any code change, as @jgoetzmann decided (option 1). The bot can't close issues, and the branch has no diff to deliver. Suggested closing comment: \"No longer reproducing on main. A re-run of the sweep for Splicing Matrix (stinkys"
       }
     ],
     "declined": [
@@ -53567,6 +53567,12 @@
         "salvaged_by": 6657,
         "title": "Patch: the admin Worker's forwarded routes are held to the server's route table",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-12T02:49:32Z",
+        "number": 6592,
+        "title": "Patch: Hard plays Splicing Matrix on its base face",
+        "why": "the bot could not build it: Close issue #6592 on GitHub without merging any code change, as @jgoetzmann decided (option 1). The bot can't close issues, and the branch has no diff to deliver. Suggested closing comment: \"No longer reproducing on main. A re-run of the sweep for Splicing Matrix (stinkys"
       }
     ],
     "idle_since": null,
