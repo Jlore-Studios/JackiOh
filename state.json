@@ -33757,7 +33757,7 @@
       }
     },
     "6843": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -33794,11 +33794,13 @@
       },
       "interruptions": 0,
       "issue": 6830,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "muse-2",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T21:36:59Z",
         "from_run": "49023251265",
         "gates": [
           {
@@ -33913,10 +33915,10 @@
         "e72ef3ddc62611d1c2c505def6e5382648f7a472": "ce654b6668ceea391d3654ac4ed3292d89828d90"
       },
       "round_tier": "medium",
-      "run_id": "49023251265",
+      "run_id": "pending:daa1b870-1797111369",
       "runs_on": "ubuntu-latest",
       "source": "",
-      "started_at": "2026-12-12T20:36:19Z",
+      "started_at": "2026-12-12T21:36:59Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -34744,9 +34746,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T21:31:51Z",
+    "at": "2026-12-12T21:36:59Z",
     "url": "",
-    "what": "plan #6860 on claude-3"
+    "what": "review #6843 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-12T21:19:26Z",
