@@ -26344,9 +26344,11 @@
         "by": "`claude` (strong)",
         "sha": "52ed09b14bab5316c6ba631aa0bdc3746f003635"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T03:45:46Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T04:19:46Z",
         "family": "claude",
@@ -26356,6 +26358,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"sed -n 1,60p .bot-notes.md | head -80; git status --short; grep -n \\\"fn no_tracked_file_names_an_invariant_range\\\\|fn the_invariant_range_scan\\\\|fn readme_the_command_table_is_the_clis\\\\\u2026\n- Bash: {\"command\": \"sed -n 5930,6060p crates/tools/tests/acceptance.rs; sed -n 10,70p crates/tools/tests/acceptance.rs; sed -n 14,16p crates/tools/README.md; sed -n 14,90p crates/engine/src/testkit/invarian\u2026\n- Bash: {\"command\": \"sed -n 5975,6040p crates/tools/tests/acceptance.rs; echo ----; sed -n 10,22p crates/tools/tests/acceptance.rs; sed -n 55,68p crates/tools/tests/acceptance.rs; echo ---; grep -n '^//! I' \u2026\n- Bash: {\"command\": \"sed -n 15p crates/tools/README.md | grep -o 'I2[3-9][^;]*' | head -20; sed -n 15p crates/tools/README.md | grep -o '.\\\\{300\\\\}I5 .\\\\{200\\\\}'|head -3; sed -n 15p crates/tools/README.md | \u2026\n- Bash: {\"command\": \"sed -n 15p crates/tools/README.md | grep -o '.\\\\{500\\\\}I5[^0-9].\\\\{300\\\\}'|head -2; echo; sed -n 15p crates/tools/README.md | grep -o '.\\\\{300\\\\}R3554002)$' ; sed -n 15p crates/tools/REA\u2026\n- Bash: {\"command\": \"sed -n 15p crates/tools/README.md | grep -o '.\\\\{900\\\\}I5 .\\\\{100\\\\}'|head -1; echo ====; sed -n 15p crates/tools/README.md | grep -o 'I28 holds a settled board.\\\\{400\\\\}'\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/README.md'\\ns=open(p,encoding='utf-8').read()\\nold=\\\"I28 holds a settled board to no card at all in the slashed void lane, a Dormant one included (R355\u2026\n- said: Now the test code.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/tests/acceptance.rs'\\ns=open(p,encoding='utf-8').read()\\nanchor=\\\"#[test]\\\\nfn fuzz_slice_refuses_an_empty_duos_seed_count() {\\\"\\nassert s.count(anchor\u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6660/d2d93964-6a08-4301-953f-0e35d65c6b49/tasks/bh00zhvmf.output; do sleep 5; done; tail -25 /tmp\u2026\n- Bash: {\"command\": \"cp crates/tools/README.md /tmp/README.bak; sed -i 's/I29 holds a card lying/holds a card lying/' crates/tools/README.md; cargo test -p jackioh-tools --test acceptance readme_the_fuzz_row\u2026\n- Bash: {\"command\": \"cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -5; cargo test -p jackioh-tools --test acceptance 2>&1 | grep -E \\\"test result|FAILED|failed\\\"\", \"timeout\": 590000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the tools README's fuzz row names every monitor check, I29 included, and a test fails a check it leaves out\"} --> The tools README's `fuzz` row now names every monitor check, I1 through I29, each by id. A new test fails any check the row leaves out. The\u2026"
       },
+      "interruptions": 0,
       "issue": 6660,
       "kind": "review",
       "live": "reviewing",
