@@ -2,7 +2,7 @@
 
 import { SERIES_MAX_GAMES, SERIES_PICK_SECONDS, SERIES_WINS_NEEDED } from "@jackioh/server-config";
 
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { getStored, removeStored, setStored } from "../net/storage.ts";
 
 export const CONQUEST_EXPLAINER_STORAGE_KEY = "jackioh.conquest.explainer.v1";
@@ -36,9 +36,11 @@ export const CONQUEST_MESSAGES = {
 
 export type ConquestMessageKey = keyof typeof CONQUEST_MESSAGES;
 
-const CONQUEST_NUMBERS = { wins: SERIES_WINS_NEEDED, seconds: SERIES_PICK_SECONDS, games: SERIES_MAX_GAMES } as const;
-
-/** A message in the reader's language, its numbers filled. */
+/** A message in the reader's language, its numbers filled in the reader's digits. */
 export function conquestText(key: ConquestMessageKey): string {
-  return t(CONQUEST_MESSAGES[key], CONQUEST_NUMBERS);
+  return t(CONQUEST_MESSAGES[key], {
+    wins: formatNumber(SERIES_WINS_NEEDED),
+    seconds: formatNumber(SERIES_PICK_SECONDS),
+    games: formatNumber(SERIES_MAX_GAMES),
+  });
 }

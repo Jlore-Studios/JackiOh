@@ -31,7 +31,7 @@ import { FormatPicker } from "../game/FormatPicker.tsx";
 import { LeanSetPicker, readPlayLean, writePlayLean } from "../game/LeanNewest.tsx";
 import { readPlayFormat, writePlayFormat } from "../game/playFormat.ts";
 import { Icon } from "../icons/Icon.tsx";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { dropInvite } from "../inbox/invites.ts";
 import { ApiRequestError, joinRoom, type ModeChoice, type QueueMode, type SavedDeck } from "../net/api.ts";
 import { joinDuosRoom } from "../net/duos.ts";
@@ -1013,9 +1013,9 @@ function Countdown({ view }: { view: LobbyView }): ReactElement {
   if (board === null || left <= 0) {
     countdownText = t("Starting…");
   } else if (left === 1) {
-    countdownText = t("The game starts in {seconds} second…", { seconds: String(left) });
+    countdownText = t("The game starts in {seconds} second…", { seconds: formatNumber(left) });
   } else {
-    countdownText = t("The game starts in {seconds} seconds…", { seconds: String(left) });
+    countdownText = t("The game starts in {seconds} seconds…", { seconds: formatNumber(left) });
   }
   return (
     <p className="lobby__countdown" role="status" data-testid={lobbyTestid.countdown}>

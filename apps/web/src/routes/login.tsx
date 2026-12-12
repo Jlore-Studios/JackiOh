@@ -68,7 +68,7 @@ import {
   type OAuthProvider,
 } from "../net/auth.ts";
 import { forgetVerifier, newestFlow } from "../auth/pkce.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { loginModeOf, loginReasonOf, navigate, paths } from "../net/navigate.ts";
 import {
   forgetPendingEmail,
@@ -1063,7 +1063,7 @@ export default function LoginRoute(): ReactElement {
       </button>
       {resendWait > 0 ? (
         <span className="auth-cooldown" data-testid={loginTestid.resendCooldown} data-seconds={resendWait}>
-          {t("You can send another in {seconds} s.", { seconds: resendWait })}
+          {t("You can send another in {seconds} s.", { seconds: formatNumber(resendWait) })}
         </span>
       ) : null}
     </div>
@@ -1466,12 +1466,12 @@ export default function LoginRoute(): ReactElement {
               {emailCode && codeWait > 0 ? (
                 // Only the wait: whether a mail went out is the neutral notice's to say (R192).
                 <p className="auth-hint" data-testid={loginTestid.codeCooldown} data-seconds={codeWait}>
-                  {t("You can ask for another in {seconds} s.", { seconds: codeWait })}
+                  {t("You can ask for another in {seconds} s.", { seconds: formatNumber(codeWait) })}
                 </p>
               ) : null}
               {forgot && resetWait > 0 ? (
                 <p className="auth-hint" data-testid={loginTestid.resetCooldown} data-seconds={resetWait}>
-                  {t("You can ask for another in {seconds} s.", { seconds: resetWait })}
+                  {t("You can ask for another in {seconds} s.", { seconds: formatNumber(resetWait) })}
                 </p>
               ) : null}
             </form>

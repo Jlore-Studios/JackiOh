@@ -5,7 +5,7 @@
 import { excludedCharacters, type CodeFormat, type CodeInputProblem, type CodeInputReading } from "@jackioh/shared";
 
 import { INVITE_CODE_FORMAT, TOTP_CODE_FORMAT } from "@jackioh/server-config";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 
 export { INVITE_CODE_FORMAT, TOTP_CODE_FORMAT } from "@jackioh/server-config";
 
@@ -159,7 +159,7 @@ const MINUTES_PER_HOUR = 60;
 export function waitInWords(retryAfterMs: number): string {
   const minutes = Math.ceil(Math.max(0, retryAfterMs) / MS_PER_MINUTE);
   if (minutes <= 1) return t("about a minute");
-  if (minutes < MINUTES_PER_HOUR) return t("about {count} minutes", { count: String(minutes) });
+  if (minutes < MINUTES_PER_HOUR) return t("about {count} minutes", { count: formatNumber(minutes) });
   const hours = Math.round(minutes / MINUTES_PER_HOUR);
   return hours <= 1 ? t("about an hour") : t("about {count} hours", { count: String(hours) });
 }

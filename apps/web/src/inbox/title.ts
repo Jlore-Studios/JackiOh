@@ -5,11 +5,12 @@
 
 import { useEffect } from "react";
 
+import { formatNumber } from "../i18n/i18n.ts";
 import { currentPath, isBoardPath, paths } from "../net/navigate.ts";
 
 /** `base` with the count before it, or `base` alone at zero. */
 export function titleWithCount(base: string, count: number): string {
-  return count > 0 ? `(${String(count)}) ${base}` : base;
+  return count > 0 ? `(${formatNumber(count)}) ${base}` : base;
 }
 
 /**
