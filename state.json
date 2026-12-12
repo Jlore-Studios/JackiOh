@@ -30224,10 +30224,13 @@
         ],
         "building": [],
         "ends": "2026-12-12T14:47:44Z",
+        "lifted": true,
+        "lifted_at": "2026-12-12T14:09:07Z",
         "paths": [
           "crates/tools/README.md"
         ],
-        "since": "2026-12-12T12:47:44Z"
+        "since": "2026-12-12T12:47:44Z",
+        "why": "#6779, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
