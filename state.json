@@ -865,7 +865,6 @@
         true,
         true,
         true,
-        true,
         false,
         true,
         true,
@@ -878,7 +877,8 @@
         false,
         true,
         true,
-        true
+        true,
+        false
       ]
     },
     "catalog": {
@@ -1042,8 +1042,8 @@
         false,
         false,
         false,
-        false,
         true,
+        false,
         false,
         false,
         false
