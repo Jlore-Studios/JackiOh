@@ -24004,13 +24004,6 @@
     "6657": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48907258192",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-12T00:41:12Z",
-        "until": "2026-12-12T01:11:12Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T00:41:02Z",
         "difficulty": "medium",
@@ -24019,6 +24012,17 @@
         "why": "One new admin vitest file plus a README sentence, with no engine, AI, migration or cross-crate change and about 2 files, so none of the hard rule's lines hold."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6359
+        ],
+        "building": [],
+        "ends": "2026-12-12T02:46:03Z",
+        "paths": [
+          "apps/admin/README.md"
+        ],
+        "since": "2026-12-12T00:46:03Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T00:40:16Z",
