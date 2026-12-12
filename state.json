@@ -1148,21 +1148,13 @@
         "reason": "`claude-8` stops mid-call: 5-hour usage is 85%, at or over its 85% cap; it resets at 2026-12-12T06:20:00Z",
         "trail": "/F-10.txt; node /tmp/jk/cx.mjs show apps/web/src/test/replay.ts apps/web/src/test/faceData.ts apps/web/s\u2026\n- said: Overall I cut comment bytes across my five directories by 45.1%: 126,724 \u2192 69,541. `comments diff --base origin/main` exits 0 for every directory, and every changed file says `comments-only`. Nothing is committed, and I touched no file outside my five directories. I didn't run any test suites. | Di\u2026\n- Write: {\"file_path\": \"/tmp/jk/edits/G-8.txt\", \"content\": \"@@ apps/web/src/duos/download.ts 27faed14 1-6\\n// A finished co-op replay as JSON (#1242, R1242000): the caller's seat's already-authorized `DuosVie\u2026\n- Bash: {\"command\": \"echo \\\"- $(date -u +%H:%M) C done: dungeon 71933->39465, shop 27076->15098, assault 21524->10739, rank 3481->2303, undo 2710->1936; all comments-only. Removed some WRITING.md mentions in\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318; node /tmp/jk/cx.mjs apply /tmp/jk/edits/G-8.txt 2>&1 | grep -v \\\"words new\\\"; for d in tutorial duos; do /tmp/jk/jackioh comments report --path\u2026\n- said: That's fine: `writing.test.ts` checks player-facing strings and doesn't require any file to mention `WRITING.md`. I'm waiting on the other seven subagents.\n- Write: {\"file_path\": \"/tmp/jk/edits/B-3.txt\", \"content\": \"@@ apps/web/src/together/TogetherRoute.test.tsx 9d0ddb7e 1-4\\n// #936 S8: `/together`, the Friends page (B54\\u2013B56, B59; R3732002: five tabs), ag\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318/apps/web/src/duos; node /tmp/jk/cx.mjs show DuosBoard.tsx socket.ts | grep -v '^ >'\"}\n- Write: {\"file_path\": \"/tmp/jk/edits/A-9.txt\", \"content\": \"@@ apps/web/src/stats/StatShowcase.test.tsx 954ae960 1-4\\n// R1584000: the stat showcase's cycle and holds, reduced motion, and each card's board an\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318; sed -n '56,62p;114,118p;169,174p;222,226p;238,242p;301,306p;354,358p;437,442p;1052,1058p;1064,1068p;1223,1240p;1330,1334p' apps/web/src/togethe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318; sh /tmp/jk/t/A-check.sh /tmp/jk/edits/A-9.txt | awk 'NR%3!=1' | paste - - | awk -F'\\\\t' '{print substr($1,1,50)\\\" | \\\"substr($2,1,50)}'; node /\u2026\n- said: Now main.tsx, breakpoints.ts and statusLine.ts myself.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318; node /tmp/jk/cx.mjs show apps/web/src/main.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318/apps/web/src/stats; node /tmp/jk/cx.mjs show hallOfFame.test.tsx patches.test.ts LoadProgress.test.tsx sets.ts PlayerStatsCard.tsx GamesPanel.ts\u2026\n- Bash: {\"command\": \"cd /tmp/jk/edits; python3 - <<'E'\\np='B-3.txt'; s=open(p).read()\\ns=s.replace(\\\"@@ apps/web/src/together/TogetherRoute.test.tsx 9d0ddb7e 356-356\\\\n\\\",\\\"\\\")\\ns=s.replace(\\\"@@ apps/web/src\u2026\n- Write: {\"file_path\": \"/tmp/jk/edits/F-11.txt\", \"content\": \"@@ apps/web/src/test/replay.ts f7d683a0 1-3\\n// Replay fixtures (#511): a seeded game folded in WebAssembly and read through `replayPage`, as a pra\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/tmp/jk/edits/F-11.txt\", \"old_string\": \"one per card of `ids`, in order, each fully filled. */\", \"new_string\": \"one per card of `ids`, in order, with its name, ty\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318; node /tmp/jk/cx.mjs apply /tmp/jk/edits/F-11.txt; node /tmp/jk/cx.mjs show apps/web/src/test/cssSheet.ts apps/web/src/test/tileBoard.ts apps/we\u2026\n- Write: {\"file_path\": \"/tmp/jk/edits/A-10.txt\", \"content\": \"@@ apps/web/src/stats/hallOfFame.test.tsx 6c5184c3 1-3\\n// /stats' Hall of Fame view (\\u00a79.11, R4681000, R4681001): the four all-time lists and \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318/apps/web/src/duos; sed -n 166,172p socket.ts; sed -n 516,522p socket.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318; node /tmp/jk/cx.mjs apply /tmp/jk/edits/A-10.txt; cd apps/web/src/stats; node /tmp/jk/cx.mjs show CardStatsBlock.test.tsx showcaseStage.test.ts\u2026\n- Write: {\"file_path\": \"/tmp/jk/edits/B-4.txt\", \"content\": \"@@ apps/web/src/together/FriendsButton.test.tsx 0b37ac0b 1-5\\n// #1831: the Friends button on every signed-in screen (R3728000: the shell's navigati\u2026\n- Write: {\"file_path\": \"/tmp/jk/edits/F-12.txt\", \"content\": \"@@ apps/web/src/test/cssSheet.ts e57fe706 1-3\\n// The tests' stylesheet parser (issue #4493's layer estimator, R4493000): a sheet's comment-free te\u2026\n- Write: {\"file_path\": \"/tmp/jk/edits/A-11.txt\", \"content\": \"@@ apps/web/src/stats/CardStatsBlock.test.tsx aaf0a26d 1-1\\n// CardStatsBlock (\\u00a79.11, R654, R3185000, R3447000, R4082000, R4083000).\\n@@ apps/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318; node /tmp/jk/cx.mjs apply /tmp/jk/edits/B-4.txt; node /tmp/jk/cx.mjs show apps/web/src/together/TogetherRoute.tsx apps/web/src/together/WatchRo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318; sh /tmp/jk/t/A-check.sh /tmp/jk/edits/A-11.txt | grep -A2 -E -- '-(35|174)$'; node /tmp/jk/cx.mjs apply /tmp/jk/edits/A-11.txt; /tmp/jk/jackioh\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318; sed -n 993,1040p apps/web/src/main.tsx; sed -n 970,986p apps/web/src/main.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318; node /tmp/jk/cx.mjs apply /tmp/jk/edits/F-12.txt; node /tmp/jk/cx.mjs show apps/web/src/test/faceWords.ts apps/web/src/test/settle.ts apps/web/\u2026\n- Write: {\"file_path\": \"/tmp/jk/edits/G-9.txt\", \"content\": \"@@ apps/web/src/duos/DuosBoard.tsx 1bacc7d5 1-12\\n// The Duos co-op board (#936 S8, B61\\u2013B64; R2095000): Game.tsx for the own duel, moves wrappe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318; for f in apps/web/src/stats/*.ts*; do b=$(/tmp/jk/jackioh comments report --paths \\\"$f\\\" | awk '/apps\\\\/web/{print $2}'); o=$(git show origin/m\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318; node /tmp/jk/cx.mjs apply /tmp/jk/edits/G-9.txt 2>&1 | grep -v \\\"words new\\\"; cd apps/web/src/duos; node /tmp/jk/cx.mjs show DuosRoute.tsx Duos\u2026"
       },
-      "hold": {
-        "ends": "2026-12-12T07:31:22Z",
-        "lifted": "2026-12-12T06:20:26Z",
-        "owner": "claude-8",
-        "since": "2026-12-12T05:31:22Z",
-        "until": "2026-12-12T06:20:00Z",
-        "why": "5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-8",
-      "owner_since": "2026-12-12T02:47:11Z",
-      "owner_why": "it plans it",
+      "owner": "claude-4",
+      "owner_since": "2026-12-12T06:24:45Z",
+      "owner_why": "handed off from `claude-8`: `claude-8` is busy: its lanes are all taken",
       "paused": {
         "at": "2026-12-12T03:35:03Z",
         "interrupt": "usage",
@@ -1174,11 +1166,11 @@
       "planned_by_id": "claude-8",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-8",
+      "provider": "claude-4",
       "queued_at": "2026-12-12T02:41:04Z",
       "requested_by": "jgoetzmann",
       "round_tier": "strong",
-      "run_id": "48923723266",
+      "run_id": "pending:94d162ff-1797056642",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -1197,7 +1189,7 @@
         "provider": "claude-8",
         "run": "48923723266"
       },
-      "started_at": "2026-12-12T03:12:15Z",
+      "started_at": "2026-12-12T06:24:45Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -27042,9 +27034,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T06:23:49Z",
+    "at": "2026-12-12T06:24:45Z",
     "url": "",
-    "what": "build #6707 on claude-1"
+    "what": "build #5318 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-12T06:01:40Z",
