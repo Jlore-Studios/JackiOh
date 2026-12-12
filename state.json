@@ -23713,24 +23713,11 @@
     "what": "plan #6651 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-11T23:54:41Z",
+    "at": "2026-12-12T00:15:25Z",
     "notes": [
-      "#6640: `rust (test tools, wasm 3/4)` red in CI run 48899512891; its other early jobs have until 2026-12-11T23:57:03Z to report",
-      "delivered plan #6648 on claude-3 (run 48902342675): planned",
-      "delivered plan #6646 on muse-2 (run 48902119323): planned",
-      "delivered review #6645 on claude-6 (run 48901399756): approved",
-      "delivered build #6630 on claude-1 (run 48891644234): built",
-      "started review #6650 on claude-1 (run 48903170906)",
-      "started build #6646 on muse-2 (run 48903294241)",
-      "started suggest on claude-6 (run 48903438022)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6620 behind #6554 (being built now) and #6578 (`crates/engine/src/testkit/invariants.rs`, `spec/06-keywords/6.1-unit-keywords.md`), until 18:16 at most; #6642 behind #6359 (`crates/server/README.md`), until 19:53 at most; #6643 behind #6359 (`apps/admin/src/Live.tsx`, `apps/admin/src/Live.test.tsx`), until 19:53 at most; #6644 behind #6359 (`apps/admin/README.md`), until 19:57 at most; #6648 behind #6646 (being built now) (`crates/tools/tests/pool_probe.rs`), until 20:07 at most",
-      "#6649: typed it Task",
-      "#6648: typed it Task",
-      "#6647: typed it Bug",
-      "#6646: typed it Task",
-      "#6638: closed, so `bot:merging` is off",
-      "#6637: closed, so `bot:merging` is off",
-      "#6636: closed, so `bot:merging` is off"
+      "#6650: `rust (test tools, wasm 3/4)` red in CI run 48902980030; its other early jobs have until 2026-12-12T00:18:26Z to report",
+      "#6651: typed it Task",
+      "#6639: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24436,7 +24423,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-11T23:54:41Z",
+  "loop_tick": "2026-12-12T00:15:25Z",
   "machine_disk": {
     "issue": null,
     "reading": {
