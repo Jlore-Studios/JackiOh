@@ -25254,60 +25254,17 @@
     "6719": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 2,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-12T17:49:04Z",
+      "feedback_since": "2026-12-12T21:55:00Z",
       "forced": false,
       "interruptions": 0,
       "issue": 5318,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "A rule 7 comment is deleted outright. The header's 'the player's own contract: no log, seed or state reaches it' is gone and nothing in the file replaces it, although the issue says to keep comments on why the client does not see hidden information.",
-          "evidence": "git diff 37158dbe8 HEAD -- apps/web/src/replay/ReplayPlayer.test.tsx: the old lines 1-3 become two lines without the contract clause. Issue #5318, 'Also keep', second bullet.",
-          "severity": "blocking",
-          "where": "apps/web/src/replay/ReplayPlayer.test.tsx:1"
-        },
-        {
-          "claim": "The rule 7 doc on seenIn, 'Visible definitions only; never libraries, the opponent's hand, or face-down cards.', is deleted with no shortened form left.",
-          "evidence": "git diff 37158dbe8 HEAD -- apps/web/src/stats/track.ts removes that line above `export function seenIn` and adds nothing in its place.",
-          "severity": "blocking",
-          "where": "apps/web/src/stats/track.ts:38"
-        },
-        {
-          "claim": "The hidden-information reason on opponentModifiers ('\u00a710.8 gives a seat no privacy over its own badges') is deleted outright, so nothing now says why the fixture shows the opponent's badges.",
-          "evidence": "The diff removes that `/** \u2026 */` line above `export const opponentModifiers` and adds nothing.",
-          "severity": "blocking",
-          "where": "apps/web/src/test/fixtures.ts:224"
-        },
-        {
-          "claim": "The shortened sharedHaptics doc says the opposite of the code. 'events and the pick-up share a gap clock; R3348000: presses too' reads as presses sharing that gap clock, but `buzz` keeps its own `lastTap` gap; the old text said 'on its own gap (`lastTap`)'.",
-          "evidence": "haptics.ts:125 sets `last = t` for events, and haptics.ts:131-139 keep a separate `let lastTap` for buzz. The old doc ended '\u2026comes from it too, on its own gap (`lastTap`)'.",
-          "severity": "blocking",
-          "where": "apps/web/src/haptics/haptics.ts:113"
-        },
-        {
-          "claim": "The header now says 'Preview plays the whole pool in that voice', which is false. Preview opens a list of the pool, and each line plays only when its own button is pressed. The old text said Preview 'lists the whole pool'.",
-          "evidence": "Diff of the header lines 1-8, compared with the per-line `emote-preview-*` buttons further down the file (around lines 183-209).",
-          "severity": "blocking",
-          "where": "apps/web/src/emotes/PortraitPicker.tsx:2"
-        },
-        {
-          "claim": "R2291000's comment now names only the opt-out ('the setting turns the lethal hint off'), dropping the ruling's actual content, that the hint lights in every game against the AI.",
-          "evidence": "Old: '// R2291000: the lethal hint, as in every game against the AI, which the setting turns off.' spec/rulings/R2291000.md title: 'The lethal hint lights in every offline game against the AI\u2026'.",
-          "severity": "blocking",
-          "where": "apps/web/src/dungeon/fight/FightScreen.tsx:211"
-        },
-        {
-          "claim": "'only the player's Random deck can lean toward a set' became 'only the Random deck can lean toward a set'. That drops the R1373/R924000 constraint that the AI's random deck never leans.",
-          "evidence": "git diff 37158dbe8 HEAD -- apps/web/src/practice/PracticeSetup.tsx, lines 1-8.",
-          "severity": "blocking",
-          "where": "apps/web/src/practice/PracticeSetup.tsx:1"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
@@ -25335,7 +25292,7 @@
         "provider": "claude-6",
         "run": "49013984494"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-12T21:55:00Z",
       "stop_requested": false,
       "taken_asks": [],
