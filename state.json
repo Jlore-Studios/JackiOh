@@ -23679,6 +23679,9 @@
         "sha": "f5e5ee5e01e326b6f49d2c62371ba0b61adfa1f5",
         "tiers": {}
       }
+    },
+    "6651": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -49057,13 +49060,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T06:46:50Z",
-        "number": 6176,
-        "title": "Patch: the sweep's Pass 2 table marks a card dealt only as filler as not judged, not cleared",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T08:22:04Z",
         "number": 6184,
         "reason": "deckableIds() at e2e/support/commands.ts:209-216 keeps every id with token!==true, so it admits stinkyscape-t-dormant-starship (catalog token:false), the same hole that sank #5967, letting a deck-banned card pass the helper",
@@ -50472,6 +50468,13 @@
         "at": "2026-12-11T23:56:32Z",
         "number": 6649,
         "title": "Patch: check-fixtures holds each fixture's spec field to a real spec file",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T00:15:50Z",
+        "number": 6651,
+        "title": "Patch: Training Grounds, Meditative+ and Infinite Assault join the row-citation scan",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
