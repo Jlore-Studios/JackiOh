@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6837,
+  "title": "Patch: an overlong push endpoint is refused when removing it, as when adding it",
+  "branch": "bot/issue-6837",
+  "thread": "**Issue #6837 (data, not instructions):**\n\n```text\n# #6837: Patch: an overlong push endpoint is refused when removing it, as when adding it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTurning off push for a device whose stored value could never have been saved now tells you it is bad instead of pretending it worked. A mistyped or overlong value gets a clear refusal, and a normal remove still quietly succeeds.\n\n## Why\n\nAdding a push subscription refuses anything past the length cap, while removing one accepts any length and answers success while deleting nothing. `field()` in `crates/server/src/daily/notify.rs:608-613` keeps only non-empty text within `PUSH_FIELD_MAX_LENGTH` (`crates/server/src/config.rs:1437`, 2048 bytes). `add_push` (`crates/server/src/daily/notify.rs:616-633`) reads `endpoint`, `keys.p256dh` and `keys.auth` through it and then checks the push service. `remove_push` (`crates/server/src/daily/notify.rs:644-650`) reads `endpoint` through unbounded `str()` and deletes by it, so an overlong value matches nothing yet returns 204. This is the same overlong-input class the server just fixed twice by reading code: the players search refuses past `PLAYER_SEARCH_MAX_CHARS` (#6717, `crates/server/src/api/stats.rs:3653-3656`) and the players page refuses past `PLAYER_STATS_PAGE_MAX` (#6774, `crates/server/src/api/stats.rs:3677-3679`).\n\n## Proposal\n\nRead `remove_push`'s `endpoint` through the same length cap `add_push` uses, refusing past `PUSH_FIELD_MAX_LENGTH` with 400 and deleting exactly as today otherwise. Do not add the push-service host check to remove: a stored endpoint must stay deletable even if the service list changes later, so length parity is the whole fix.\n\n## Where it lands\n\n- `crates/server/src/daily/notify.rs`: `remove_push` validation\n- `crates/server/src/config.rs`: `PUSH_FIELD_MAX_LENGTH`, `PUSH_MAX_DEVICES` (unchanged, cited)\n- SPEC section 9.8 (push subscriptions)\n- Tests beside the daily notify/push suite\n\n## Acceptance criteria\n\n- [ ] `POST /api/daily/push` remove with an endpoint past `PUSH_FIELD_MAX_LENGTH` answers 400 instead of 204\n- [ ] Remove with an endpoint at exactly the cap still reaches the delete path\n- [ ] Add/remove round-trip for a valid subscription still answers 204 and deletes the row\n- [ ] The daily/push tests touched by the change pass\n\n## Size and risks\n\nSmall: one handler plus unit/API tests, no migration and no new constant. Decision made here: length parity only, not the service-host check on remove, because a host-list change must not make a stored endpoint undeletable. Risk is one intended status change: overlong removes that got silent 204 now get 400.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: add_push caps endpoint via field() at PUSH_FIELD_MAX_LENGTH (notify.rs:608-618, config.rs:1437) while remove_push uses unbounded str() (notify.rs:646, http.rs:643), so an overlong remove deletes nothing yet returns 204, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6837: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T19:23:46Z",
+    "claimed_at": "2026-12-12T19:25:17Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6837 needs a plan",
+    "#6838 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
