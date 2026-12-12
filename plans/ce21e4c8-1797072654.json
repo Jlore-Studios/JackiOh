@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6750,
+  "title": "Patch: a test holds build-wasm.sh's wasm-bindgen version to the workspace pin",
+  "branch": "bot/issue-6750",
+  "thread": "**Issue #6750 (data, not instructions):**\n\n```text\n# #6750: Patch: a test holds build-wasm.sh's wasm-bindgen version to the workspace pin\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe web build downloads a helper tool in one exact version, and that version is written in two places: the build script and the workspace dependency list. Nothing checks the two match today. If a later update bumps one and not the other, every web build fails on a version mismatch. After this, a small test fails immediately and names both files, so the two are always bumped together.\n\n## Why\n`scripts/build-wasm.sh:57` sets `WASM_BINDGEN_VERSION=\"0.2.129\"` while `Cargo.toml:33` pins `wasm-bindgen = { version = \"=0.2.129\" }`, and the script's own header (`scripts/build-wasm.sh:9-11`) says the downloaded CLI must be the very version of the crate. A search over `crates/tools/tests/` and `e2e/` finds no test reading either literal; the new binding-table test (`crates/tools/tests/acceptance.rs:4283`, #6728/#6744) covers the export list, not the tool version. The repo already guards this kind of hand-kept duplicate: `pool_probe.rs` holds the script's `CARDS` line to its constants (#6637, #6672), and `acceptance.rs` holds the README tables to the CLI.\n\n## Proposal\nAdd a test in `crates/tools/tests/acceptance.rs` that reads `WASM_BINDGEN_VERSION` out of `scripts/build-wasm.sh` and the `wasm-bindgen` version out of the workspace `Cargo.toml`, asserts they are equal, and includes a negative probe (a mutated version string fails the comparison), following the file's existing drift-test pattern (`cards_leg_drift` and its `a_drifted_cards_leg` probe).\n\n## Where it lands\n`crates/tools/tests/acceptance.rs` (new test only); `scripts/build-wasm.sh` and `Cargo.toml` are read, not changed.\n\n## Acceptance criteria\n- [ ] The test passes on main.\n- [ ] Changing either literal makes it fail naming both files.\n- [ ] The negative probe fails a mutated input, as the neighbouring drift tests do.\n- [ ] `cargo test -p jackioh-tools --test acceptance` plus `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` are green.\n\n## Size and risks\nSmall: one string-comparison test, no behaviour change. Upkeep is only on a wasm-bindgen bump, when both lines must move together anyway. If the script or manifest line format ever changes, the test's reader needs the same one-line update; it reports what it expected, like the existing drift tests.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: The duplicate is real and unpinned: scripts/build-wasm.sh:57 and Cargo.toml:33 both pin 0.2.129 with a must-match header, and no test reads either literal, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6750: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T10:50:07Z",
+    "claimed_at": "2026-12-12T10:51:40Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6750 needs a plan",
+    "#6751 needs a plan",
+    "#6752 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
