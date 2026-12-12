@@ -26723,6 +26723,13 @@
     "6701": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48936774649",
+        "model": "sonnet",
+        "provider": "claude-4",
+        "since": "2026-12-12T05:37:11Z",
+        "until": "2026-12-12T06:07:11Z"
+      },
       "difficulty_by": {
         "at": "2026-12-12T05:36:59Z",
         "difficulty": "medium",
