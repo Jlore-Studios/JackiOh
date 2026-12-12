@@ -1,4 +1,4 @@
-//! #81 Radiant Saintess (SPEC §8.4 row 81; R22, R78, R177, R275, R276).
+//! #81 Radiant Saintess (SPEC §8.4 row 81; R22, R78, R177, R275, R276, R767000, R13, R4154205).
 //! Death makes other friendly units Radiant (R74, §5.2; R23, §9.1, §10.4); the Radiant face's Reborn
 //! (§6.1, §8) is catalog data.
 

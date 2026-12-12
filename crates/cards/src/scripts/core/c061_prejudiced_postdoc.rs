@@ -1,4 +1,4 @@
-//! #61 Prejudiced Postdoc (SPEC §8.3, R23, R57, R64, R81, R90; §8 Conventions).
+//! #61 Prejudiced Postdoc (SPEC §8.3, R23, R57, R64, R81, R90; §8 Conventions, R781001, R74).
 //! The copy is R57 with summon_copy args: Vanilla (R781003), no granted keywords. Immutable blocks Vanilla
 //! on an Immutable target itself (R23); auras computed on read (§10.4). The pick travels in the play action
 //! (R81, R90; §10.5 step 1; leftmost free zone R64; §8).

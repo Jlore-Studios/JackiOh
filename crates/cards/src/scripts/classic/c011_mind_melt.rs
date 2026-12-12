@@ -1,6 +1,6 @@
-//! C #11 Mind Melt (SPEC §8.6 row 11, §10.6, §10.8; R65, R81, R177, R386, R1838000).
+//! C #11 Mind Melt (SPEC §8.6 row 11, §10.6, §10.8; R65, R81, R177, R386, R1838000, R1431).
 //! Tradable is catalog data the engine reads in the hand (`trade.rs`, R1838000); the shipped catalogs
-//! keep it off through v0.6.9n (R767000). The look is the prompt itself (B5 E17): `chooseFromHand`
+//! keep it off through v0.6.9n (R767000). The look is the prompt itself: `chooseFromHand`
 //! offers their hand to you, and `viewFor` shows its options to you alone, their owner reading only
 //! that a prompt is open (R177); exile is public. A shorter hand offers what it holds, an empty one asks
 //! nothing (`openPrompt`). The Radiant cost is each card's play cost now (R65, `effectiveCost`):

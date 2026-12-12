@@ -1,4 +1,4 @@
-//! C #26 Rapid Draw (SPEC §8.6 row 26; R4, R682).
+//! C #26 Rapid Draw (SPEC §8.6 row 26; R4, R682, R97).
 //! The draws are §2.4's pipeline (`draw`): each its own cast-on-draw chain (R58), fatigue on an empty
 //! deck, hand-cap burn (R4, R317), a draw limit stopping the rest (R457). "Then discard" (R682) is
 //! random and reads the hand after any draw that paused: with no more cards than asked, `forEachCard`
@@ -40,7 +40,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// §2.4, R682, R386. The draw-limit case puts C #4 Palantir in the opponent's backrow (B5 E3, R457).
+// §2.4, R682, R386. The draw-limit case puts C #4 Palantir in the opponent's backrow (R457).
 #[cfg(test)]
 mod tests {
     use super::*;
