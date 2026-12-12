@@ -28692,6 +28692,13 @@
         "sha": "4672db3f330d551376561b9f415d5ea7c323af43",
         "tiers": {}
       }
+    },
+    "6736": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-12T08:12:57Z",
+      "issue": 6721,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
