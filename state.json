@@ -24850,7 +24850,16 @@
       "failures": 0,
       "feedback_since": "2026-12-12T00:44:57Z",
       "issue": 6652,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "217ae92c2595e55fde0c7f85ece5b29f8ddc7137",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
