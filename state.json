@@ -29175,10 +29175,13 @@
           6726
         ],
         "ends": "2026-12-12T13:02:09Z",
+        "lifted": true,
+        "lifted_at": "2026-12-12T12:59:51Z",
         "paths": [
           "crates/tools/tests/acceptance.rs"
         ],
-        "since": "2026-12-12T11:02:09Z"
+        "since": "2026-12-12T11:02:09Z",
+        "why": "#6726, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
