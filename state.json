@@ -30211,7 +30211,8 @@
     "6767": {
       "owner": "muse-2",
       "owner_since": "2026-12-12T12:38:20Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6768": {
       "owner": "muse-2",
@@ -56063,13 +56064,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T01:38:17Z",
-        "number": 6287,
-        "title": "Patch: the pool probe also rotates the shared suite on the daily run",
-        "verdict": "came to nothing",
-        "why": "the bot could not build it: the new probe needs its own daily leg, and every file that holds one is under `.github/`: add a `pool probe, shared` leg to the `daily-tests` matrix of `.github/workflows/super.yml` (`key: pool-probe-shared`, `targets: \"-p jackioh-tools --test pool_probe\"`, `args: \"every_"
-      },
-      {
         "at": "2026-12-10T01:41:05Z",
         "number": 6290,
         "title": "Patch: the sweep notebook ranks a card by the turns it could be played, as the sweep's neverPlayed flag does, and stops saying the ban table is filled by hand",
@@ -57466,6 +57460,13 @@
         "at": "2026-12-12T12:19:12Z",
         "number": 6766,
         "title": "Patch: the Assault day screen reads its dates in the reader's language",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T12:38:38Z",
+        "number": 6767,
+        "title": "Patch: a CLI test holds classify --json to what CI reads",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
