@@ -49355,25 +49355,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6659": {
-        "at": "2026-12-12T01:03:10Z",
-        "why": "Confirmed: all three tests seat entrant(&AgentSpec::SelfAi) (fork_screen.rs:1149, :1548, :1649) and take 2,903 s (daily-times.toml:16-18), while the candidate is scripted; drop a daily mark only if the measured cost fits the per-PR tools job, given the cargo-tests timeouts in #6634."
-      },
-      "6660": {
-        "at": "2026-12-12T01:03:13Z",
-        "why": "Confirmed: invariants.rs:85 lists I29, but the README fuzz row (README.md:15) names only I5 to I28. The range scan at acceptance.rs:5895 cannot catch a missing id. If PR #6578 adds an I30 first, the README update must include it."
-      },
-      "6661": {
-        "at": "2026-12-12T01:03:15Z",
-        "why": "Confirmed: UNIQUE_DRAW_AUDITED_SETS (acceptance.rs:491-503) now names all 11 folders under crates/cards/src/scripts/, so reading the scripts tree with the CARD_SCRIPT_FILES floor (:1895) scans the same files today and a new set from its first card."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-11T00:36:33Z",
-      "2026-12-11T00:36:33Z",
-      "2026-12-11T00:37:30Z",
-      "2026-12-11T00:37:30Z",
       "2026-12-11T06:04:02Z",
       "2026-12-11T06:04:46Z",
       "2026-12-11T06:05:33Z",
@@ -49460,7 +49443,10 @@
       "2026-12-12T00:25:58Z",
       "2026-12-12T00:35:10Z",
       "2026-12-12T00:35:10Z",
-      "2026-12-12T00:35:10Z"
+      "2026-12-12T00:35:10Z",
+      "2026-12-12T01:03:18Z",
+      "2026-12-12T01:03:18Z",
+      "2026-12-12T01:03:18Z"
     ],
     "decided": [
       {
