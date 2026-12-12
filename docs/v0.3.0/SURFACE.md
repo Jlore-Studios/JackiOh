@@ -829,6 +829,7 @@ pub fn greedy_action(state: &GameState, seat: PlayerId, rng: &mut Rng) -> Option
 pub fn play_match(config: &MatchConfig, hooks: &mut MatchHooks) -> MatchRecord;
 pub const SHADOW_BAN: &[(&str, &str)];              // shadow_ban.rs: (defId, reason), the 11 TS entries, sorted by id
 pub const SHADOW_WATCH: &[(&str, &str)];            // empty, as TS
+pub fn ai_competence(def_id: &str) -> Option<AiCompetence>;   // R6823000: the card statistics' AI competence, { percent, level, level_penalty, sweep, sweep_penalty } (serde camelCase); None with no complexity level
 ```
 
 ## 10. The WASM bindings and the web client's seams

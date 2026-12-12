@@ -30,6 +30,7 @@ import type {
 } from "../wire/index.ts";
 import type { BotAnswer } from "../wire/generated/BotAnswer.ts";
 import type { BotCall } from "../wire/generated/BotCall.ts";
+import type { Complexity } from "../wire/generated/Complexity.ts";
 import type { CraftPreview } from "../wire/generated/CraftPreview.ts";
 import type { CraftRecipe } from "../wire/generated/CraftRecipe.ts";
 import type { PendingPromptView } from "../wire/generated/PendingPromptView.ts";
@@ -825,6 +826,26 @@ export function craftPreview(
   // R1563007: the open prompt's mode and offer, so the verdict is the one its answer gets.
   const slice = { craftMode: prompt.craftMode, craftOffer: prompt.craftOffer };
   return call("craftPreview", () => parsed<CraftPreview>(normal.craft_preview(json(recipe), cost, json(slice))));
+}
+
+/** R6823000: the shadow-ban sweep's verdict on a card (`jackioh_ai::SweepStanding`), worst last. */
+export type SweepStanding = "clear" | "watched" | "lifted" | "banned";
+
+/**
+ * R6823000: a card's AI competence (`jackioh_ai::AiCompetence`, SPEC §9.11): `percent` out of 100, less
+ * `levelPenalty` for its complexity `level` and `sweepPenalty` for the sweep's verdict.
+ */
+export type AiCompetence = {
+  percent: number;
+  level: Complexity;
+  levelPenalty: number;
+  sweep: SweepStanding;
+  sweepPenalty: number;
+};
+
+/** R6823000: `cardId`'s AI competence as the AI crate reads it, or null for a definition with no figure. */
+export function aiCompetence(cardId: string): AiCompetence | null {
+  return call("aiCompetence", () => parsed<AiCompetence | null>(normal.ai_competence(cardId)));
 }
 
 /** The deck builder's numbers (`crates/ai/src/deck.rs`'s `AI_DECK`, SPEC §9.9, R1370), as it states them. */

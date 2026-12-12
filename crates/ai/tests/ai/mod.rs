@@ -17,6 +17,7 @@ pub mod cleave;
 pub mod cleave_trample;
 pub mod combat_mods;
 pub mod commanders;
+pub mod competence;
 pub mod cost_hike;
 pub mod dark_skies;
 pub mod deaths;

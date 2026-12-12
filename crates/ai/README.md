@@ -742,6 +742,17 @@ plays both (#4466). A sweep line carries `firstFailure` (its first game that err
 seed and the game's first error) and a suspect `firstError`, to replay that one game; triage only, read by no
 flag, threshold or ban. `cargo jackioh run-sim` sets `deckMarks` for a dungeon run's fight (#3065).
 
+## AI competence (R6823000)
+
+`ai_competence(def_id)` (`src/competence.rs`) is a card's AI competence, the card statistics' figure for how
+well this AI can be expected to use it (SPEC §9.11): `AI_COMPETENCE.full` (100) less the points its
+complexity level takes (R5558000, `complexity_of`) and the points the worst of the shadow ban's verdicts
+takes (`sweep_standing`: `SHADOW_BAN`, else `SHADOW_UNBANNED`, else `SHADOW_WATCH`, else clear), every
+number in `AI_COMPETENCE` (`src/config.rs`). A vanilla unit is 100%; a definition with no level (a fused or
+crafted one) is `None`. It needs the catalog registered, reaches the client through the WebAssembly
+module's `ai_competence`, and nothing in the AI reads it, so it changes no decision and no deal; a sweep of
+record that rewrites the tables, or an edit that moves a script's level, moves it.
+
 ## Development runs for the card statistics (R378)
 
 `dev_game_config` and `dev_game_record` deal and play game n of a development run as All Random

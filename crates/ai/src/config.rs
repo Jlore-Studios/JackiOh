@@ -1970,6 +1970,52 @@ pub const AI_WIN_RATE: AiWinRate = AiWinRate {
 // R645: the AI's emote personas live in `jackioh-shared` (`bots::persona`, R5269000): they are
 // cosmetic only, and none of them reaches the engine, the action log or a game record.
 
+/// R6823000 (issue #6823): the points a card's AI competence (`competence::ai_competence`) loses, out of
+/// `full`, for its complexity level (R5558000) and for the shadow-ban sweep's verdict on it (R186, R390).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AiCompetenceWeights {
+    /// The figure of a Simple card the sweep has nothing against: a plain unit.
+    pub full: u8,
+    /// Lost by a Standard script (21 to 40 code lines).
+    pub standard: u8,
+    /// Lost by an Involved script (41 to 60).
+    pub involved: u8,
+    /// Lost by a Complicated script (61 to 100).
+    pub complicated: u8,
+    /// Lost by a Busted script (over 100).
+    pub busted: u8,
+    /// Lost when the latest sweep of record found it at risk and cleared it (`SHADOW_WATCH`).
+    pub watched: u8,
+    /// Lost when a sweep banned it and a person lifted the ban (`SHADOW_UNBANNED`).
+    pub lifted: u8,
+    /// Lost when the sweep bans it (`SHADOW_BAN`).
+    pub banned: u8,
+}
+
+/// R6823000: the AI competence weights. The steps follow the sweep's at-risk rate by level, measured at
+/// issue #6823 (1,280 non-token cards): 20% of Simple cards at risk, 28% of Standard, 36% of Involved,
+/// 31 to 33% of Complicated and Busted, with the longest scripts stepped down further for the search
+/// they ask for. The worst verdict alone counts, never two.
+pub const AI_COMPETENCE: AiCompetenceWeights = AiCompetenceWeights {
+    full: 100,
+    standard: 10,
+    involved: 20,
+    complicated: 30,
+    busted: 40,
+    watched: 20,
+    lifted: 30,
+    banned: 40,
+};
+const _: () = assert!(
+    AI_COMPETENCE.standard <= AI_COMPETENCE.involved
+        && AI_COMPETENCE.involved <= AI_COMPETENCE.complicated
+        && AI_COMPETENCE.complicated <= AI_COMPETENCE.busted
+        && AI_COMPETENCE.watched <= AI_COMPETENCE.lifted
+        && AI_COMPETENCE.lifted <= AI_COMPETENCE.banned
+        && AI_COMPETENCE.busted as u16 + AI_COMPETENCE.banned as u16 < AI_COMPETENCE.full as u16
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
