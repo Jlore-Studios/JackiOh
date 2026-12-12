@@ -34183,7 +34183,16 @@
       "failures": 0,
       "feedback_since": "2026-12-12T19:37:28Z",
       "issue": 6837,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "9fe0562fc7f095b76a60d93e00d99f3dc2e477f6",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
