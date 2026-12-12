@@ -1,0 +1,61 @@
+{
+  "action": "plan",
+  "number": 6857,
+  "title": "Patch: a username saved unchanged answers the unchanged verdict, not a changed-since-preview conflict",
+  "branch": "bot/issue-6857",
+  "thread": "**Issue #6857 (data, not instructions):**\n\n```text\n# #6857: Patch: a username saved unchanged answers the unchanged verdict, not a changed-since-preview conflict\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSaving the name you already hold, usually a retry after the first save went through but its answer was lost on shaky wifi, stops telling you the name \"has changed since the preview\". It answers the same unchanged verdict the preview already gives, so the client treats the retry as the no-op it is.\n\n## Why\n\n`put_username` answers 409 `CHANGED_MESSAGE` when the sent name renders exactly to the caller's current name (`crates/server/src/api/username.rs:119-121`, via `render_username` against `profile.username()` at `crates/server/src/db/store.rs:198`). The same input through `GET /api/username/preview` answers 200 `{ok: false, reason: \"unchanged\"}` (`crates/server/src/api/username.rs:70-88`, `UNCHANGED_REASON` at `:23`). The message is factually wrong on the identical-name path, and it is the path a double-submit or a retry-after-timeout lands on.\n\n## Proposal\n\nIn `put_username`, when the normalized base equals the sent base and the rendered name equals the caller's current username, return `preview(app, &profile, base, now)` (the 200 unchanged verdict) instead of the 409. Keep the store-race `Changed` arm as is.\n\n## Where it lands\n\n- `crates/server/src/api/username.rs` (one arm of `put_username`)\n- SPEC \u00a79.4, R1435 (changing a username, its preview)\n\n## Acceptance criteria\n\n- [ ] Saving the caller's current username answers 200 with the unchanged verdict, matching the preview for the same input\n- [ ] Saving a new valid username still claims it with 200\n- [ ] A genuine race (name taken between preview and save) still answers 409 changed\n- [ ] The preview's unchanged verdict is untouched\n\n## Size and risks\n\nSmall: one arm, unit-testable through the existing username tests. Alternative rejected: answering 200-ok-with-username for the no-op, which would hide that nothing happened; preview parity was chosen so client and server agree.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: put_username answers 409 with the changed-since-preview message when the sent name renders to the caller's current name (username.rs:122-128) while the same input previews as 200 unchanged (:70-88), and the planner must update the 409 pin at tests/api/username.rs:463-465, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6857: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T21:13:28Z",
+    "claimed_at": "2026-12-12T21:15:46Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6857 needs a plan",
+    "#6858 needs a plan",
+    "#6859 needs a plan",
+    "#6854 is held for `claude-4` until 15:30 (5-hour usage is 72%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
+    "#6852: not built yet, waits behind #6849 (being built now) and #6856, which edit the same files (`spec/09-architecture/9.9-practice-ai.md`, `crates/tools/src/sweep.rs`), until 17:15 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
