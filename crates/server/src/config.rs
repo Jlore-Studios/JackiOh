@@ -976,12 +976,17 @@ pub const PLAYER_STATS_PAGE_LIMIT: usize = 50;
 /// R6388000: how far a players cursor's `updatedAt` may lead the clock (as `REPLAY_CURSOR_FUTURE_MAX_MS`).
 pub const PLAYER_STATS_CURSOR_FUTURE_MAX_MS: i64 = MS_PER_DAY;
 
-/// The most characters (counted as characters, not bytes) a `GET /api/stats/players`
-/// `?search=` term may hold before it is refused with 400. Stored base names hold at most
-/// `USERNAME_MAX_LENGTH` (16) characters plus a short `#tag` numeric suffix, so any stored username
-/// is well under 64 characters and a longer term can never match anything; 64 leaves wide margin.
+/// The most characters (counted as characters, not bytes) the *keyed* `GET /api/stats/players`
+/// `?search=` term may hold before it is refused with 400. The store matches `username_key(term)`
+/// by substring against `username_key || '#tag'`, so the guard keys the term first and refuses only
+/// what is longer than any searchable stored string. A stored base holds at most
+/// `USERNAME_MAX_LENGTH` (16) graphemes of up to four scalar characters (a letter, digit or `_` plus
+/// up to `USERNAME_MAX_MARKS` trailing marks: marks are refused unless they follow a letter, and a
+/// fourth in a row is refused; NFKC runs before the checks, so conjoining sequences are already
+/// composed), the case fold widens a few scalars (`ß` folds to `ss`), and the tag adds `#` plus at
+/// most ten digits (`int`), keeping every searchable stored string well under 256 characters.
 /// If the username shape ever grows past this, revisit the cap.
-pub const PLAYER_SEARCH_MAX_CHARS: usize = 64;
+pub const PLAYER_SEARCH_MAX_CHARS: usize = 256;
 
 /// The most text one account's stored player statistics JSON may come to, in bytes, bounding the request
 /// body, measured as `parsed_body_bytes` (R1142000: 771 entries came to 67,445 bytes).

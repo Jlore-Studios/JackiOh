@@ -103,6 +103,7 @@ use crate::db::store::{
     StoreError,
 };
 use crate::env::js_number;
+use crate::username::username_key;
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -3641,12 +3642,14 @@ fn parse_players_cursor(text: &str, now: i64) -> Option<PlayerStatsCursor> {
 
 pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
     let search = query_trimmed(&req, "search");
-    // A term past `PLAYER_SEARCH_MAX_CHARS` characters can never match a stored username
-    // (base names hold at most `USERNAME_MAX_LENGTH` characters plus a short `#tag`), so it is
-    // refused before the store is read, mirroring the bad-`before` refusal below.
+    // A keyed term longer than any searchable stored string can never match (the store matches
+    // `username_key(term)` by substring against `username_key || '#tag'`), so it is refused before
+    // the store is read, mirroring the bad-`before` refusal below. The length is keyed, not raw: a
+    // fold can widen a term (`ß` to `ss`) and NFKC can narrow one, so only the keyed length is
+    // comparable to what the store holds.
     if search
         .as_deref()
-        .is_some_and(|term| term.chars().count() > PLAYER_SEARCH_MAX_CHARS)
+        .is_some_and(|term| username_key(term).chars().count() > PLAYER_SEARCH_MAX_CHARS)
     {
         return Err(bad_request(format!(
             "\"search\" must be at most {PLAYER_SEARCH_MAX_CHARS} characters"
