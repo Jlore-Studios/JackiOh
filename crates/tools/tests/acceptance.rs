@@ -19,6 +19,8 @@
 //!    comments, by a source file under `crates/*/src`, a `build.rs`, `tests/export_config.rs` or
 //!    another constant;
 //!  - README (#1720): `crates/tools/README.md`'s command table is the built `jackioh`'s clap surface;
+//!  - README wasm bindings (#6728): `crates/wasm/README.md`'s binding table is `src/lib.rs`'s
+//!    `#[wasm_bindgen]` exports;
 //!  - README e2e specs (#4287): any end-to-end spec numbers cited in crates/tools/README.md's command
 //!    table exist and exercise that command;
 //!  - Helpers (#1777, #1826): each family of shared test helpers is defined once, in its home, and no
@@ -325,7 +327,8 @@ const STRUCTURAL_READERS: &[&str] = &[
     "crates/cards/tests/cross/catalog.rs",
     // SPEC §8's card tables, each row's Stats cell and its Radiant `A/B` (#3804).
     "crates/cards/tests/cross/radiant_stats.rs",
-    // Names the patterns it looks for, and reads `crates/tools/README.md`'s command table (#1720),
+    // Names the patterns it looks for, and reads `crates/tools/README.md`'s command table (#1720)
+    // and `crates/wasm/README.md`'s binding table with `crates/wasm/src/lib.rs`'s exports (#6728),
     // the tables of `spec/15-dungeon-run.md` and `spec/16-infinite-assault.md` (B33), the first ten
     // lines of each set brief under `docs/` for the two phrases a shipped set's banner may not hold
     // (#6054), and the `[[R…]]` links in the last cell of each row of the notes `ROW_AUDITED_SETS`
@@ -4198,6 +4201,161 @@ fn readme_the_drift_check_finds_each_disagreement() {
         drift(&row.replace("`patches retcon [--any]`", "`run`")),
         ["`jackioh patches` is in no row of the table"]
     );
+}
+
+/// The binding names of `crates/wasm/README.md`'s binding table (#6728): each backticked span of
+/// the first cell, read as the identifier before `(` (`` `create_game(args)` `` is `create_game`,
+/// a bare `` `find_instance` `` is itself). Only the first cell is read, so the `Answers` cells'
+/// backticked JSON never becomes an expected binding.
+fn wasm_table_bindings(readme: &str) -> Vec<String> {
+    readme
+        .lines()
+        .skip_while(|line| !line.starts_with("| Binding |"))
+        .skip(2)
+        .take_while(|line| line.starts_with('|'))
+        .flat_map(|row| {
+            split_table_row(row)
+                .into_iter()
+                .next()
+                .unwrap_or("")
+                .split('`')
+                .skip(1)
+                .step_by(2)
+                .map(|span| span.split('(').next().unwrap_or("").trim().to_string())
+                .filter(|name| !name.is_empty())
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+/// Every `pub fn` whose item carries `#[wasm_bindgen]` in `crates/wasm/src/lib.rs` (#6728). The
+/// attribute arms the next `pub fn` line, which names the binding even when its signature spans
+/// lines (`ai_decide`, `choose_action`). The unannotated `fn js` helper never arms it, so it is
+/// never listed.
+fn wasm_exported_bindings(source: &str) -> Vec<String> {
+    let mut names = Vec::new();
+    let mut armed = false;
+    for line in source.lines() {
+        let trimmed = line.trim();
+        if trimmed == "#[wasm_bindgen]" || trimmed.starts_with("#[wasm_bindgen(") {
+            armed = true;
+        } else if armed && let Some(rest) = trimmed.strip_prefix("pub fn ") {
+            let name: String = rest
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                .collect();
+            if !name.is_empty() {
+                names.push(name);
+            }
+            armed = false;
+        } else if !(trimmed.starts_with("///")
+            || trimmed.starts_with("//!")
+            || trimmed.starts_with("//")
+            || trimmed.is_empty()
+            || trimmed.starts_with("#["))
+        {
+            armed = false;
+        }
+    }
+    names
+}
+
+/// Where the wasm README's binding table and `src/lib.rs`'s `#[wasm_bindgen]` exports disagree
+/// (#6728): every export in a row, every row naming an export.
+fn wasm_binding_drift(table: &[String], exports: &[String]) -> Vec<String> {
+    let mut problems = Vec::new();
+    for export in exports {
+        if !table.iter().any(|name| name == export) {
+            problems.push(format!("`{export}` is in no row of the table"));
+        }
+    }
+    for name in table {
+        if !exports.iter().any(|export| export == name) {
+            problems.push(format!(
+                "`{name}` is in no `#[wasm_bindgen]` export of `src/lib.rs`"
+            ));
+        }
+    }
+    problems
+}
+
+#[test]
+fn wasm_the_readme_binding_table_is_the_wasm_exports() {
+    let readme = fs::read_to_string(repo().join("crates/wasm/README.md")).expect("the wasm README");
+    let table = wasm_table_bindings(&readme);
+    assert!(
+        table.len() > 60,
+        "only {} bindings read off crates/wasm/README.md's binding table; its shape changed: {table:?}",
+        table.len()
+    );
+    let source = fs::read_to_string(repo().join("crates/wasm/src/lib.rs")).expect("lib.rs reads");
+    let exports = wasm_exported_bindings(&source);
+    assert!(
+        exports.len() > 60,
+        "only {} `#[wasm_bindgen]` exports read off crates/wasm/src/lib.rs; its shape changed: {exports:?}",
+        exports.len()
+    );
+    let problems = wasm_binding_drift(&table, &exports);
+    assert!(
+        problems.is_empty(),
+        "crates/wasm/README.md's binding table and `src/lib.rs`'s `#[wasm_bindgen]` exports disagree (#6728): fix the row, or the binding: {problems:#?}"
+    );
+}
+
+#[test]
+fn wasm_the_binding_drift_check_finds_each_disagreement() {
+    let readme = "\
+| Binding | Answers |
+| --- | --- |
+| `create_game(args)`, `begin_game(state)` | a `GameState`, then `{ state, events, error? }` |
+| `last_board_for`, `seat_played_by`, `find_instance` | as the engine's |
+";
+    assert_eq!(
+        wasm_table_bindings(readme),
+        [
+            "create_game",
+            "begin_game",
+            "last_board_for",
+            "seat_played_by",
+            "find_instance"
+        ]
+    );
+    // The Answers cells' backticked JSON never becomes a binding, and neither does a backtick in
+    // prose outside the table.
+    let prose = "Nothing here.\n\n`reduce(state, action)` is named in prose.\n";
+    assert!(wasm_table_bindings(prose).is_empty());
+
+    let source = "\
+fn js<T>(answer: Result<T, String>) -> Result<T, JsError> {
+    unimplemented!()
+}
+
+/// Once, before any other binding.
+#[wasm_bindgen]
+pub fn init() {
+}
+
+/// The AI's move, answered with its best so far.
+#[wasm_bindgen]
+pub fn ai_decide(
+    state_json: &str,
+    seat: &str,
+) -> Result<String, JsError> {
+    unimplemented!()
+}
+";
+    assert_eq!(wasm_exported_bindings(source), ["init", "ai_decide"]);
+
+    let table = ["create_game".to_string(), "stale_row".to_string()];
+    let exports = ["create_game".to_string(), "new_binding".to_string()];
+    assert_eq!(
+        wasm_binding_drift(&table, &exports),
+        [
+            "`new_binding` is in no row of the table",
+            "`stale_row` is in no `#[wasm_bindgen]` export of `src/lib.rs`",
+        ]
+    );
+    assert!(wasm_binding_drift(&table[..1], &exports[..1]).is_empty());
 }
 
 /// The 1-based lines of `text` where a `preview_sets(&[…])` names only sets `SHIPPED_SETS` lists (R1420).
