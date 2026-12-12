@@ -24032,6 +24032,9 @@
         "sha": "8d8af7e2495b99b3fb02eef03c2f0ad90cf0184f",
         "tiers": {}
       }
+    },
+    "6657": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -49418,13 +49421,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T09:05:39Z",
-        "number": 6191,
-        "title": "Patch: a sweep suspect names the game and error it came from",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T09:15:28Z",
         "number": 6193,
         "reason": "It guards against something that hasn't happened: no card in crates/cards sets castOnDiscard, so every shipping path is byte-identical and it cites no bug, failing seed or incident; the divergence (draw.rs:452 GIGA-aware vs discard_cast.rs:19 single-zone) is real but unfired",
@@ -50831,6 +50827,13 @@
         "at": "2026-12-12T00:35:12Z",
         "number": 6654,
         "title": "Patch: the Duos gate report records each game's slowest AI-team decision",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T00:35:18Z",
+        "number": 6657,
+        "title": "Patch: the admin Worker's exact forwarded routes are held to the server's route table",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
