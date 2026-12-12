@@ -54,7 +54,7 @@
 //!    in its header that its random picks repeat while its code calls a draw R3563000 makes unique;
 //!  - Core comments (#5880): a Core script cites the §8 note holding the card it names, and no card script
 //!    names a token's only maker (§7's row lists them).
-//!  - Row citations (#6149, #6589): every script of a set in `ROW_AUDITED_SETS` pairs with one row of
+//!  - Row citations (#6149, #6589, #6651): every script of a set in `ROW_AUDITED_SETS` pairs with one row of
 //!    its note (the longest prefix, so sub-row 19.1 is `c019_1_`), cites in its header each ruling the
 //!    row's Engine cell links, and names no test for its build issue's item (`fn b5_…`).
 //!  - Shell (#6298): the shell scripts pass `shellcheck --severity=warning`, and the fuzz slice
@@ -573,6 +573,9 @@ const ROW_AUDITED_SETS: &[(&str, &str)] = &[
         "spec/08-catalog/8.15-stinkyscape-plus-plus.md",
     ),
     ("felinors_vs_humans", "spec/08-catalog/8.14-felinors-vs-humans.md"),
+    ("training_grounds", "spec/08-catalog/8.11-training-grounds.md"),
+    ("meditative_plus", "spec/08-catalog/8.9-meditative-plus.md"),
+    ("infinite_assault", "spec/08-catalog/8.13-infinite-assault.md"),
 ];
 
 /// A §8 note's card rows: the script file prefix each names (`c001_`, sub-row 19.1's `c019_1_`,
