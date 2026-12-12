@@ -27569,12 +27569,16 @@
       "verdict_rounds": 2,
       "votes": {
         "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-6",
-        "rejections": [],
+        "builder": "",
+        "built_by": "",
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
-        "sha": "2df306fe6bd2c9a2a1613df6ab32f2826941aab3",
-        "tiers": {}
+        "sha": "b02a67287c2a6e4b60507e222ec445e3dbdbaaa7",
+        "tiers": {
+          "claude": "strong"
+        }
       },
       "waiting_comment": 7649089053
     },
