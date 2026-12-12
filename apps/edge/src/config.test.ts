@@ -229,29 +229,19 @@ describe("#4011 nothing in front caches /api/*", () => {
   });
 
   it("#6755, R5365000 holds every public stats GET to the edge cache or an exclusion", () => {
-    // scripts/ci-scope.sh runs the web job, which runs these, for crates/server/src/app.rs.
     const appRs = readFileSync(join(ROOT, "crates/server/src/app.rs"), "utf8");
-    // Every stats read anyone may call: a GET under /api/stats/ at AuthLevel::None, so its answer
-    // is the same for every reader and the edge may keep it (R4677000 never keeps a per-caller one).
     const publicStats: string[] = [];
     for (const match of appRs.matchAll(/\(\s*"GET",\s*"(\/api\/stats\/[^"]+)",\s*AuthLevel::None,/gu)) {
       const route = match[1];
       if (route !== undefined) publicStats.push(route);
     }
     expect(publicStats.length).toBeGreaterThan(0);
-    // R6165000: the loading check answers while the server sleeps, so it is never kept. A route
-    // whose handler is dev-gated joins this list with its reason; no substring heuristic exempts one.
     const UNCACHED_STATS = ["/api/stats/loading"];
     for (const route of publicStats) {
       if (UNCACHED_STATS.includes(route)) continue;
-      // The players list matches STATS_CACHED_READ but rides the catalog branch instead (R6190000);
-      // isEdgeCachedRead answers it from the cache either way, so the probe covers both branches.
       const probe = route.replace(/:[^/]+/gu, "x");
       expect(isEdgeCachedRead(new Request(`https://jackioh.com${probe}?mode=all`)), route).toBe(true);
     }
-    // The reverse: every alternative the Worker keeps names a route the server still holds, so a
-    // removed page leaves no dead cache entry. `cards` covers the list and one card's drill-down
-    // with one alternative; `players` names the list route the catalog branch serves.
     const group = STATS_CACHED_READ.source.replace(/^.*?\(\?:/u, "").replace(/\)\$$/u, "");
     const alternatives = group.split("|");
     expect(alternatives.length).toBeGreaterThan(0);
@@ -265,12 +255,9 @@ describe("#4011 nothing in front caches /api/*", () => {
       }
       expect(publicStats, alternative).toContain(`/api/stats/${alternative}`);
     }
-    // Locked: the sleeping server's check stays uncached, with or without a query string.
     for (const path of ["/api/stats/loading", "/api/stats/loading?patch=v0.6.9"]) {
       expect(isEdgeCachedRead(new Request(`https://jackioh.com${path}`)), path).toBe(false);
     }
-    // Locked: the caller's own statistics, and any future authed or dev-only stats read, stay
-    // uncached even without a session, and always with one (R4677000).
     const authedStats: string[] = [];
     for (const match of appRs.matchAll(/\(\s*"GET",\s*"(\/api\/stats\/[^"]+)",\s*AuthLevel::(?!None\b)\w+,/gu)) {
       const route = match[1];
