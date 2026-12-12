@@ -12,7 +12,7 @@ function StatsTile(): ReactElement {
       <a href="#/stats" data-testid={testids.overviewTile("stats")}>
         Statistics
       </a>
-      <p className="note">Games, players, times and the economy by day.</p>
+      <p className="note">Games, peaks, players, times and the economy by day.</p>
     </div>
   );
 }

@@ -159,6 +159,18 @@ export type DailyFigures = {
     packsOpened: number;
     cosmeticsGranted: number;
   };
+  peaks?: DailyPeaks;
+};
+
+/** R6081000: a figure's highest value on the day, first reached `at`. */
+export type Peak = { value: number; at: number };
+
+export type DailyPeaks = {
+  sampledMinutes: number;
+  online?: Peak;
+  liveMatches?: Peak;
+  sockets?: Peak;
+  queues?: Record<string, { depth?: Peak; longestWaitMs?: Peak }>;
 };
 
 export type DailyRow = { day: string; figures: DailyFigures; builtAt: number; final: boolean };
