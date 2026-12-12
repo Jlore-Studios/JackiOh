@@ -441,7 +441,7 @@ export const QUIET: LiveReport = {
   queues: BUSY.queues.map((queue) => ({ ...queue, depth: 0, longestWaitMs: null })),
 };
 
-/** R6024000: a seat's view, cut to what the dashboard reads. */
+/** R6024000: a seat's view. */
 export function seatView(viewer: Seat, turn: number, result: SeatView["result"] = null): SeatView {
   return {
     viewer,
@@ -453,10 +453,10 @@ export function seatView(viewer: Seat, turn: number, result: SeatView["result"] 
   };
 }
 
-/** R6024000: m-1 from P1's seat, `SPECTATE_DELAY_MS` late and more. */
+/** m-1 from P1's seat. */
 export const LIVE_GAME: LiveGame = { matchId: "m-1", seat: "p1", finished: false, behindMs: 5_400, view: seatView("p1", 4) };
 
-/** R6024000: the first page of m-3's replay from P1's seat, two steps of five. */
+/** m-3's first replay page from P1's seat. */
 export const REPLAY_PAGE: ReplayPage = {
   matchId: "m-3",
   from: 0,

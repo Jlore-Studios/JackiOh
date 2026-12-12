@@ -49,7 +49,7 @@ type Look = { kind: "reading" } | { kind: "asleep" } | { kind: "awake" } | { kin
 
 type Open = (opened: Opened) => void;
 
-/** R6024000: a co-op game has four seats and its own view, so only a 1v1 game opens here. */
+/** R6024000: only a 1v1 game opens; co-op has four seats. */
 const opens = (entry: LiveMatch): boolean => entry.mode !== "duos";
 
 export function Live({ api }: { api: AdminApi }): ReactElement {
@@ -60,7 +60,7 @@ export function Live({ api }: { api: AdminApi }): ReactElement {
   const again = useCallback(() => {
     setRound((count) => count + 1);
   }, []);
-  // The list's poll is unmounted while a game is open; Back asks awake again.
+  // Back asks awake again.
   const back = useCallback(() => {
     setOpened(null);
     setRound((count) => count + 1);

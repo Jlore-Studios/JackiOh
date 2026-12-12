@@ -1,5 +1,4 @@
-// R6024000: one game opened from the Live tab, from the seat the dev picks, as text: a live one polled, a
-// finished one paged through its replay. The site's board is not imported (README, The one rule).
+// R6024000: a game opened from the Live tab, from one seat, as text; no board (README, The one rule).
 
 import { useCallback, useEffect, useState, type ReactElement } from "react";
 
@@ -11,7 +10,7 @@ import { testids } from "./testids.ts";
 import { SEATS, type LiveGame, type ReplayPage, type Seat, type SeatView } from "./types.ts";
 import { MS_PER_SECOND, SPECTATE_DELAY_MS } from "./wire.ts";
 
-/** How often an opened live game is read again. */
+/** The live game's poll. */
 export const GAME_POLL_MS = 2_000;
 
 export const WAITING_TEXT = `No view yet: a seat's view is shown ${count(SPECTATE_DELAY_MS / MS_PER_SECOND)} s late`;
@@ -20,7 +19,7 @@ const NOT_FOUND_STATUS = 404;
 
 export type GameKind = "live" | "replay";
 
-/** What the Live tab opens, with its seats' names in seat order when the list had them. */
+/** What the Live tab opens; seat names in seat order when known. */
 export type Opened = { kind: GameKind; matchId: string; names: readonly string[] };
 
 const seatLabel = (seat: Seat, name: string | undefined): string =>
@@ -139,8 +138,7 @@ function LiveSeat({
 }
 
 function ReplaySeat({ api, matchId, seat }: { api: AdminApi; matchId: string; seat: Seat }): ReactElement {
-  // Every page's first step read so far: Previous goes back to the one before, since a page can end early
-  // at a Glitch's seat swap (R677) and so no page's start is known before it is read.
+  // Page starts read so far: a Glitch swap (R677) can end a page early, so Previous walks back these.
   const [froms, setFroms] = useState<number[]>([0]);
   const from = froms[froms.length - 1] ?? 0;
   const [page, setPage] = useState<ReplayPage | null>(null);
@@ -214,7 +212,7 @@ function ReplaySeat({ api, matchId, seat }: { api: AdminApi; matchId: string; se
   );
 }
 
-/** A view as text: a few facts, its events one per line, then all of it. */
+/** A view as text. */
 function ViewText({ view }: { view: SeatView }): ReactElement {
   return (
     <div data-testid={testids.gameView} data-viewer={view.viewer}>
@@ -232,7 +230,6 @@ function ViewText({ view }: { view: SeatView }): ReactElement {
       </dl>
       <ul>
         {view.events.map((event, index) => (
-          // The events carry no id of their own.
           <li key={index} data-testid={testids.gameEvent}>
             <code className="json">{json(event)}</code>
           </li>

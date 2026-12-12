@@ -1,5 +1,4 @@
-// R6024000: an opened game, read from one seat: a live one polled until it ends or is gone, a finished
-// one paged through its replay.
+// R6024000: an opened game, live and replayed.
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

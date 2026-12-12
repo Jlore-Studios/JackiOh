@@ -156,7 +156,7 @@ describe("Live", () => {
     expect(screen.getByTestId(testids.gameView)).toHaveAttribute("data-viewer", "p1");
     expect(screen.getByTestId(testids.gameBehind)).toHaveTextContent("5 s behind");
     expect(fake.sent("GET", game)).toHaveLength(1);
-    // The list's poll is gone while the game is open: only the game is read again.
+    // Only the game is polled.
     const lists = fake.sent("GET", LIVE_URL).length;
     await advance(GAME_POLL_MS);
     expect(fake.sent("GET", game)).toHaveLength(2);
@@ -171,7 +171,7 @@ describe("Live", () => {
   it("R6024000 a finished match's id opens its replay", async () => {
     const page = "/api/admin/replays/m-3?seat=p1&from=0";
     const fake = await open({ [`GET ${AWAKE_URL}`]: { body: ASLEEP }, [`GET ${page}`]: { body: REPLAY_PAGE } });
-    // Asleep too: opening a replay is a deliberate wake.
+    // Asleep too: a deliberate wake.
     fireEvent.change(screen.getByTestId(testids.replayId), { target: { value: " m-3 " } });
     fireEvent.click(screen.getByTestId(testids.replayOpen));
     await advance(0);

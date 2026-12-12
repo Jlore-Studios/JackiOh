@@ -77,7 +77,7 @@ export const testids = {
   replayId: "admin-replay-id",
   replayOpen: "admin-replay-open",
 
-  // R6024000 an opened game: the seat picker's buttons carry `aria-pressed`, each replay step `data-step`.
+  // R6024000: seat buttons carry `aria-pressed`, replay steps `data-step`.
   game: "admin-game",
   gameBack: "admin-game-back",
   gameSeat: (seat: Seat) => `admin-game-seat-${seat}`,

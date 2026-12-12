@@ -151,7 +151,7 @@ export function adminApi(token: TokenSource) {
     },
     // R6023000: wakes the server, so the Live tab asks `awake` first.
     live: () => call<LiveReport>("/api/admin/live"),
-    // R6024000: one seat of a game in memory, `SPECTATE_DELAY_MS` late; a finished one's replay page.
+    // R6024000: a live seat's view; a replay page.
     liveMatch: (matchId: string, seat: Seat) =>
       call<LiveGame>(`/api/admin/matches/${encodeURIComponent(matchId)}?seat=${seat}`),
     replay: (matchId: string, seat: Seat, from: number) =>
