@@ -33406,6 +33406,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "6835": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-12T16:56:26Z",
@@ -33419,8 +33421,11 @@
         "trail": "(LUCKY's Unlucky now cancels). Running full engine suite with ts.\\\" >> .bot-notes.md && cargo test -p jackioh\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554/crates/engine/src; grep -n \\\"field_state_held(\\\" testkit/invariants.rs; sed -n 768,790p testkit/invariants.rs\", \"description\": \"Check which zone\u2026\n- Bash: {\"command\": \"P=$(pgrep -f \\\"cargo test -p jackioh-engine\\\" | head -1); [ -n \\\"$P\\\" ] && timeout 590 tail --pid=$P -f /dev/null; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6554/3f4af6d3-7a\u2026\n- Bash: {\"command\": \"P=$(pgrep -f \\\"cargo test -p jackioh-engine\\\" | head -1); echo \\\"pid $P\\\"; [ -n \\\"$P\\\" ] && timeout 590 tail --pid=$P -f /dev/null; cat /tmp/claude-1001/-home-runner-work--temp-work-item\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554; grep -c \\\"FAILED\\\\|panicked\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6554/3f4af6d3-7ac1-4f0d-99db-49d23313f15a/tasks/bwrza6dim.outp\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554; echo \\\"- run 3: engine suite (testkit,ts) all green; TS regenerated (CardInstance.ts, Tuning.ts). Next: spec check, fuzz, clippy, cards+ai test\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554; grep -n \\\"A copy of Core #23's code\\\" crates/cards/src/scripts/training_grounds/c049_reoccurring_dream.rs; sed -i \\\"s|^//! A copy of Core #23's\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554; cat rustfmt.toml; python3 - <<'EOF'\\np='crates/cards/src/scripts/training_grounds/c049_reoccurring_dream.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\"//! A\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554; python3 - <<'EOF'\\np='crates/cards/src/scripts/training_grounds/c049_reoccurring_dream.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\"//! R5414000). The\\n//!\u2026\n- said: Spec check is green. Now the 200-seed fuzz with the new I30 invariant.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554; echo \\\"- run 3: spec check ok (cited R4/R74/R77/R987 in TG #49 header per R6286000). Running fuzz 200.\\\" >> .bot-notes.md; time (timeout 1700 .\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554; timeout 1700 /home/runner/work/JackiOh/JackiOh/target/release/jackioh fuzz --seeds 200 2>&1 | head -12\", \"description\": \"See fuzz summary head\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554; echo \\\"- run 3: fuzz --seeds 200: 200 passed, 0 invariant violations (79-82s). Next clippy.\\\" >> .bot-notes.md; timeout 2400 cargo clippy --wor\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554; timeout 2400 cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -3\", \"description\": \"Confirm clippy finished\", \"timeout\": 250000\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554; echo \\\"- run 3: clippy workspace clean. Running cards + ai + shared tests.\\\" >> .bot-notes.md; cargo test -p jackioh-cards -p jackioh-ai -p jac\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554; git rev-parse origin/main 2>&1 | head -2; timeout 600 /home/runner/work/JackiOh/JackiOh/target/release/jackioh classify --base origin/main --cl\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554; grep -n \\\"classify\\\" crates/tools/README.md | head -20\", \"description\": \"Read classify docs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554; sed -n 1,30p scripts/worktree.sh | grep -v \\\"^$\\\" | head -20\", \"description\": \"Read worktree script header\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554; echo \\\"CTD=$CARGO_TARGET_DIR\\\"; cat .cargo/config.toml 2>/dev/null | head; git worktree list | head\", \"description\": \"Check cargo target config\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554; git worktree add --detach /home/runner/work/_temp/work/base-6554 origin/main 2>&1 | tail -2; cd /home/runner/work/_temp/work/base-6554 && CARGO\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554; echo \\\"- run 3: classify w/o parent-bin says 'Internal'. Building base (origin/main) jackioh in /home/runner/work/_temp/work/base-6554 (git wor\u2026\n- said: Tests and the base build are still running (all engine tests, spec check, clippy and 200-seed fuzz are already green). Waiting on cards/AI/shared.\n- Bash: {\"command\": \"P=$(pgrep -f \\\"cargo test -p jackioh-cards\\\" | head -1); echo \\\"pid $P\\\"; [ -n \\\"$P\\\" ] && timeout 590 tail --pid=$P -f /dev/null; cat /tmp/claude-1001/-home-runner-work--temp-work-item-\u2026\n- Bash: {\"command\": \"P=$(pgrep -f \\\"cargo test -p jackioh-cards\\\" | head -1); echo \\\"pid $P\\\"; [ -n \\\"$P\\\" ] && timeout 590 tail --pid=$P -f /dev/null; cat /tmp/claude-1001/-home-runner-work--temp-work-item-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554; echo \\\"- run 3: cards/ai/shared tests all green. base built. running classify --parent-bin.\\\" >> .bot-notes.md; timeout 3000 /home/runner/work/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554; timeout 3000 /home/runner/work/JackiOh/JackiOh/target/release/jackioh classify --base origin/main --claims --json --parent-bin /home/runner/wor\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554; git worktree remove --force /home/runner/work/_temp/work/base-6554 && git worktree prune; git worktree list; echo \\\"- run 3: classify --claims \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554; cargo fmt --check && echo FMT_OK; /home/runner/work/JackiOh/JackiOh/target/release/jackioh catalog check 2>&1 | tail -2; /home/runner/work/Jack\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6554; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State'); j=s.index('## Log')\\nstate='''## State\\n\\n- Run 3 (2026-12-12, o\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Lucky and Unlucky cancel each other out, like +1/+1 and -1/-1 counters\"} --> ## What changed When a card ends up with both Lucky and Unlucky, the smaller amount now comes off both right away, and it stays off. This works in any zone. Before, both keywor\u2026"
       },
       "issue": 6554,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T19:06:45Z",
         "from_run": "49000623412",
         "gates": [
           {
@@ -33536,7 +33541,11 @@
         "source": "build",
         "until": "2026-12-12T19:33:50Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-12T19:03:50Z",
+      "run_id": "pending:4710e08f-1797102359",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16632936666,
@@ -33554,6 +33563,9 @@
         "provider": "claude-8",
         "run": "49000623412"
       },
+      "started_at": "2026-12-12T19:06:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -33567,9 +33579,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T19:05:41Z",
+    "at": "2026-12-12T19:06:45Z",
     "url": "",
-    "what": "review #6719 on claude-6"
+    "what": "review #6835 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-12T18:48:54Z",
