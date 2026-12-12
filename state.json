@@ -25374,6 +25374,8 @@
       }
     },
     "6678": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T02:14:54Z",
@@ -25387,8 +25389,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin Live tab never says a match acted 0 seconds ago\"} -->\n- The Live tab's match rows now read `just now` for a last action under one second ago, instead of `0 s ago`.\n- What changed:\n- - [Live.tsx](/home/runner/work/_temp/work/item-6643/apps/admin/src/Live.tsx): added a `since()` helper that returns `just now` when `ms < MS_PER_SECOND` and otherwise `<n> s ago` through the unchanged `seconds()`; the match row's Last action cell uses it. The queue's `the longest \u2026` line still uses\u2026\n- - [Live.test.tsx](/home/runner/work/_temp/work/item-6643/apps/admin/src/Live.test.tsx): the existing busy-server test now asserts the 800 ms row shows `just now` and neither `0 s ago` nor `1 s ago`; a new test pins the boundary (999 ms reads `just now`, 1000 ms reads `1 s ago`).\n- How tested (all commands run, all output seen):\n- - `pnpm exec vitest run --project admin apps/admin/src/Live.test.tsx` \u2014 7/7 pass.\n- - `pnpm exec vitest run --project admin` \u2014 331/331 pass.\n- - `pnpm --dir apps/admin typecheck` and `pnpm exec eslint apps/admin` \u2014 clean.\n- - `cargo fmt --check` \u2014 clean. No ruling needed (dashboard wording only, SPEC: none).\n- Decisions beyond the issue: none \u2014 the build follows the plan exactly, including the raw-milliseconds threshold (so 500\u2013999 ms moves from `1 s ago` to `just now`, which the issue accepts) and leaving the canned fixture untouched.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6643 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6643/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6643,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T02:45:22Z",
         "from_run": "48917983908",
         "gates": [
           {
@@ -25499,7 +25504,14 @@
         "source": "build",
         "until": "2026-12-12T03:13:08Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-12T02:43:08Z",
+      "run_id": "pending:2a35e33d-1797043480",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T02:45:22Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -25513,9 +25525,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T02:39:36Z",
+    "at": "2026-12-12T02:45:22Z",
     "url": "",
-    "what": "review #6677 on muse-1"
+    "what": "review #6678 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-12T02:28:46Z",
