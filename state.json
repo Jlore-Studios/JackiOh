@@ -32842,12 +32842,13 @@
       "merge_owner": "muse-2",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-2",
+      "provider": "claude-8",
       "queued_at": "2026-12-12T18:07:39Z",
-      "run_id": "49008246743",
+      "run_id": "pending:12ddee1b-1797101657",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 755,
-      "started_at": "2026-12-12T18:10:09Z",
+      "started_at": "2026-12-12T18:55:03Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -33331,9 +33332,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T18:54:00Z",
+    "at": "2026-12-12T18:55:03Z",
     "url": "",
-    "what": "build #6825 on claude-3"
+    "what": "spot-check #6819 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-12T18:39:11Z",
@@ -59338,7 +59339,15 @@
         "n": 755,
         "pr": 6819,
         "queued_at": "2026-12-12T18:52:55Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:12ddee1b-1797101657",
         "sha": "a5669ac3d8938483db9712cee00716889681fe49",
+        "started_at": "2026-12-12T18:55:03Z",
         "status": "queued",
         "title": "Patch: a CLI test holds replay-check's answer to what the browser specs parse",
         "tries": 0
