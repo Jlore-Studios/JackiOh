@@ -29054,6 +29054,13 @@
     "6746": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T10:25:44Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "CLAUDE.md rule 11 hard needs engine rules, AI, cross-crate design, migration, or ~40 files; this is one client store file plus its test, presentation-only notify, so none holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
