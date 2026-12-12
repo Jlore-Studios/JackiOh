@@ -14982,11 +14982,16 @@
         "provider": "claude-8",
         "sha": "3ee4d62391842e26b0cc8510b0d0f140e7502995"
       },
+      "paused": {
+        "at": "2026-12-12T05:25:49Z",
+        "interrupt": "usage",
+        "provider": "claude-8"
+      },
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
       "queued_at": "2026-12-12T04:50:14Z",
-      "round_tier": "strong",
+      "round_tier": "",
       "run_id": "48935799544",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -15010,7 +15015,7 @@
       "started_at": "2026-12-12T05:21:46Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 3,
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "claude"
