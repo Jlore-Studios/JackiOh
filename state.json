@@ -31798,6 +31798,13 @@
     "6796": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48994946868",
+        "model": "opus",
+        "provider": "claude-1",
+        "since": "2026-12-12T16:14:03Z",
+        "until": "2026-12-12T16:44:03Z"
+      },
       "difficulty_by": {
         "at": "2026-12-12T16:13:51Z",
         "difficulty": "hard",
