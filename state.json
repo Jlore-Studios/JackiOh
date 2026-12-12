@@ -27193,9 +27193,11 @@
         "sha": "9e005e1bff1265a217c7286abecd294e16ffeb7c"
       },
       "cross_rounds": 0,
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-12T06:07:20Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T06:44:45Z",
         "family": "claude",
@@ -27205,6 +27207,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"sed -n '/## State/,$p' .bot-notes.md | head -50; git log --oneline -1; grep -n '8f2fdac\\\\|e256443\\\\|09af4ab' crates/cards/patches/technical.json | cut -c1-200; wc -l crates/cards/patches\u2026\n- Bash: {\"command\": \"head -c 600 .bot-notes.md; echo; grep -n '^## ' .bot-notes.md; git log --oneline --first-parent 8f2fdac..91e9bf5 | wc -l; git log --oneline -1 13b34e3; git log --oneline -1 91e9bf5\", \"de\u2026\n- Bash: {\"command\": \"git log --oneline --first-parent -15 origin/main 2>/dev/null | head -20; git log --oneline --grep='patches log' -6\", \"description\": \"Check recent main and patches log commits\"}\n- said: Plan holds. Writing State and running the tool.\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\n\\n- Build pass 1 (opus): plan confirmed against tree (main has no log for 8f2fdac..91e9bf5). Running `patches log 8f2fdac..91e9bf5`, then moving\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/cards/patches/technical.json'\\nL=open(p).read().split('\\\\n')\\n# L[0]='[' ... original lines 1..1815 indices 1..1815; new 48 at 1816..1863, then ']'\\nasser\u2026\n- said: Layout matches the plan. Now the acceptance checks.\n- Bash: {\"command\": \"echo \\\"- Moved block: 48 insertions, 0 deletions, first 3f876f6, 33rd 13b34e3, last 91e9bf5. Running checks.\\\" >> .bot-notes.md\\ngrep -c '\\\"player\\\"' <(git diff | grep '^+ '); cargo jack\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance r5289000_format_json_check_passes_on_the_tree 2>&1 | grep -E 'test result|passed|FAILED|error' | head; cargo jackioh classify --base origin/\u2026\n- Bash: {\"command\": \"cargo jackioh catalog check 2>&1 | tail -1; python3 -I -c \\\"import json;d=json.load(open('crates/cards/patches/technical.json'));print(len(d))\\\"; git status --porcelain\\npython3 -I - <<'\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: a patches promotion or log is stuck\"} --> I added 48 entries to the technical log, and nothing else changed. They cover the 33 commits stuck in #6579 (`8f2fdac..13b34e3`) and the 15 commits after them (`13b34e3..91e9bf5`), which no log on main holds either\u2026"
       },
+      "interruptions": 0,
       "issue": 6703,
       "kind": "review",
       "live": "reviewing",
