@@ -30450,7 +30450,7 @@
         "kind": "build",
         "model": "opus",
         "provider": "claude-1",
-        "round_tier": "strong",
+        "round_tier": "",
         "rounds_on": 6726,
         "rounds_used": 0,
         "since": "2026-12-12T12:58:25Z",
