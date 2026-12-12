@@ -1500,8 +1500,8 @@ mod tests {
         }
     }
 
-    /// R4607000's tally from saved lines is the live tally over them: the daily run holds
-    /// `r4607000_resume_after_cut_prints_the_same_tally` while this keeps the wiring per pull request.
+    /// R4607000's tally from saved lines is the live tally over them: this plays no game, where
+    /// `r4607000_resume_after_cut_prints_the_same_tally` plays the cut run through, both per pull request.
     #[test]
     fn r4607000_a_hand_written_save_reprints_its_tally_without_playing() {
         jackioh_cards::register_all();
@@ -1606,8 +1606,8 @@ mod tests {
         let _ = std::fs::remove_file(&cut);
     }
 
-    /// R4607000 drops a torn tail and heals the file; the daily run holds
-    /// `r4607000_a_torn_last_line_is_played_again` while this keeps it per pull request.
+    /// R4607000 drops a torn tail and heals the file; this plays no game, where
+    /// `r4607000_a_torn_last_line_is_played_again` plays the torn deal again, both per pull request.
     #[test]
     fn r4607000_a_hand_written_torn_tail_is_dropped_and_reprinted() {
         jackioh_cards::register_all();
