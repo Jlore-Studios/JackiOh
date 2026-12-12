@@ -26104,6 +26104,13 @@
         "sha": "afeec651d8a5c884c35b5d6f29740b6aa6ad515d",
         "tiers": {}
       }
+    },
+    "6688": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-12T03:08:20Z",
+      "issue": 6658,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
