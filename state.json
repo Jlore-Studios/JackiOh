@@ -31671,9 +31671,11 @@
         "by": "`muse` (medium)",
         "sha": "b03eedd9425c076de7a1e73153fa252a11a30a41"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T15:04:27Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T15:26:38Z",
         "family": "muse",
@@ -31683,6 +31685,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Test run in flight; waiting on its result before typecheck and eslint.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Assault day screen reads its dates in the reader's language\"} -->\n- Changed the Assault day screen to format its display dates with the client's own day formatter.\n- - [DayScreen.tsx](/home/runner/work/_temp/work/item-6766/apps/web/src/assault/day/DayScreen.tsx): the heading (`Today's Assault \u00b7 {date}`) and both History rows now pass `formatDay(day.date)` / `formatDay(past.date)` into the existing `{date}` params, importing `formatDay` next to `t, useLocale`. D\u2026\n- - [DayScreen.test.tsx](/home/runner/work/_temp/work/item-6766/apps/web/src/assault/day/DayScreen.test.tsx): new test switches to zh-CN, asserts the heading reads `\u4eca\u65e5\u7a81\u88ad \u00b7 2026\u5e7411\u670823\u65e5` and History holds the localized date with no raw ISO, then switches back to en and asserts ISO in both places.\n- How I tested it: `pnpm --dir apps/web test src/assault/day/DayScreen.test.tsx` gives 9 passed (1 file), `pnpm --dir apps/web typecheck` is clean, and `pnpm exec eslint apps/web/src/assault/day` is clean. The first run of the new test caught that `getByText(\"\u4eca\u65e5\u7a81\u88ad\")` also matches the deck-picker's `\u4eca\u2026\n- Decisions: used `formatDay` rather than a new dictionary string because the zh-CN `{date}` tokens already accept any value, so no dictionary or `LOCALES` change was needed (alternative rejected: leaving ISO everywhere, which the issue rules out). No spec change and no ruling, since this is presenta\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6766 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6766/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6766,
       "kind": "review",
       "live": "reviewing",
