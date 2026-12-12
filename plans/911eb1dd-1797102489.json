@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6833,
+  "title": "Patch: the Duos gate fails a runaway slowest AI-team decision",
+  "branch": "bot/issue-6833",
+  "thread": "**Issue #6833 (data, not instructions):**\n\n```text\n# #6833: Patch: the Duos gate fails a runaway slowest AI-team decision\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe co-op gate already times every AI-team decision and prints each game line's slowest one and each report's slowest and mean. Today nothing fails on those numbers, so a change that makes the co-op AI think far too long on a real seat still passes the gate. After this is built, the Duos gate fails such a run the way the 1v1 speed gate already fails a slow 1v1 decision.\n\n## Why\n\n- `crates/tools/src/duos_gate.rs:12-13` says each game line carries its slowest AI-team decision and each report its slowest and mean, \\u201cread by no count or verdict\\u201d. The timings exist (R6654000, `play_timed_game` at `duos_gate.rs:80`, timed through `timed_decision` at `:70-72` on raw `Instant`s) and a test holds that the slowest brackets every timing (`r6654000_a_one_game_gate_run_reports_a_finite_slowest_decision_that_brackets_every_timing`, `:528`), but no verdict reads them.\n- The 1v1 side does judge time: the perf gate (`crates/tools/src/gate.rs:893-899`) holds a decision at the browser budget under `AI_GATE.maxDecisionMs` as the development machine would time it, via yardstick normalization, and times one decision on each pinned position (`gate.rs:1188`). The shadow-ban sweep re-times its slow decisions the same way (`SweepOptions::retime`, `crates/ai/src/sweep.rs:326-331`, R977000). The Duos gate has neither: raw wall-clock numbers only.\n- The exposure is Duos-specific code no 1v1 timing exercises: `duos_decision` wraps the 1v1 decision with pool-loss, passes and the duel fallback (`crates/ai/src/duos.rs:93-124`), and every pinned perf position is 1v1 (`all()` in `crates/ai/tests/ai/pinned.rs:59` returns four 1v1 fixtures, all decided at `AI_BUDGET` in `decide_on`, `:68`). A slowdown in the Duos wrapper ships unseen.\n- Not overlapping: #4830 was a view-*size* budget, #4979 was Medium/Hard AI *teams*, and #6686 only added the recording this verdict would read. R6654000 documents the recording as verdict-free, so this names that decision and changes exactly that half.\n\n## Proposal\n\n- Judge the Duos gate's timed decisions against the perf gate's yardstick: normalize the slowest (and mean) AI-team decision time with the same calibration-games normalization the 1v1 perf gate uses (`gate.rs:893-899`), and fail the gate past a max set from measured runs on `main` (measure first, then pin, mirroring how `DUOS_GATE_WIN_FLOOR`/`DUOS_GATE_GREEDY_WIN_FLOOR` were set from measured rates in `crates/ai/src/config.rs:151-160`).\n- Reuse the sweep's re-time pattern rather than raw `Instant` comparison: re-run the slowest decision through the yardstick path (`SlowDecision`-style, `sweep.rs:314-331`) so a busy runner cannot fail the gate.\n- Record the new verdict beside the existing floors with its ruling note (`spec/pending/<N>.md` per CLAUDE.md rule 3, citing R6382000/R6654000) and a proving test, plus one Duos pinned position in pinned-fixture shape for the slowest seat, mirroring #6687's heaviest-position printer (`gate.rs:965-974 `position_line``).\n\n## Where it lands\n\n- `crates/tools/src/duos_gate.rs` (the verdict over the already-recorded timings)\n- `crates/tools/src/gate.rs` (shared yardstick normalization, beside the perf gate)\n- `crates/ai/src/duos.rs` (doc comment on the timed path, `duos_gate_game_with` near `:889`)\n- `crates/ai/tests/ai/pinned.rs` plus one new fixture under `crates/ai/tests/fixtures/` (Duos pinned position)\n- SPEC: ruling note in `spec/pending/<N>.md` amending R6382000/R6654000 (SPEC \\u00a713.7)\n\n## Acceptance criteria\n\n- [ ] `cargo jackioh gate --duos` fails on a run whose slowest AI-team decision exceeds the pinned max after yardstick normalization, and passes on `main` as measured.\n- [ ] A unit test holds the verdict logic on synthetic timings (slowest past the max fails; at-or-under passes), independent of machine speed.\n- [ ] The yardstick path is shared with (not copied from) the 1v1 perf gate's normalization.\n- [ ] One Duos pinned position exists in pinned-fixture shape and a test decides it.\n- [ ] `cargo test -p jackioh-ai`, `cargo test -p jackioh-tools --test duos_gate` (or the covering suite), `cargo clippy -p jackioh-tools --all-targets -- -D warnings`, and `cargo jackioh spec check` are green.\n\n## Size and risks\n\nMedium: the verdict and tests are small, but setting the max needs full Duos gate runs on `main` to measure first (tens of minutes), and the threshold must be re-measured if the Duos AI's work changes a lot. Risk is a flaky gate on slow runners; the yardstick re-time (same as the sweep's R977000 path) is what keeps that risk down. Alternative rejected: judging raw wall-clock milliseconds with no normalization, which would fail whenever the runner is busy.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: game/report lines carry slowest/mean timings read by no verdict (duos_gate.rs:12-13,104), timed around duos_decision (:71-83), while every pinned position is 1v1 (pinned.rs:59-66), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6833: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T19:01:42Z",
+    "claimed_at": "2026-12-12T19:08:55Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
