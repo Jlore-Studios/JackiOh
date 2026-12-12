@@ -523,6 +523,7 @@ describe("R2648000 a death counts only when the other seat caused it", () => {
     expect(deaths([activated("p1"), destroyed("p2", "core-007")]).defeated).toEqual({ "core-007": 1 });
     expect(deaths([fired("p1"), destroyed("p2", "core-007")]).defeated).toEqual({ "core-007": 1 });
     expect(deaths([destroyed("p2", "core-007", "bolt")]).defeated).toEqual({ "core-007": 1 });
+    // A hidden card names nothing, and a killer or attacker the views do not show is no cause.
     expect(deaths([played("p1", "core-021"), destroyed("p2", HIDDEN_ID)])).toBe(EMPTY_LOG);
     expect(deaths([destroyed("p2", "core-007", "gone")])).toBe(EMPTY_LOG);
     expect(deaths([attacked("gone", "enemy"), destroyed("p2", "core-007")])).toBe(EMPTY_LOG);
@@ -638,6 +639,7 @@ describe("R2649000 the game's own mechanics", () => {
     // R227: a Temporary Trap set face-down takes a fresh id; its play carries the hand id as `formerId`.
     expect(count([playedAs("p1", "core-005", "set1", { formerId: "temp" })]).tempPlayed).toEqual({ "core-005": 1 });
     expect(count([playedAs("p1", "core-001", "set2", { formerId: "plain" })])).toBe(EMPTY_LOG);
+    // A hand the view before does not show (an opponent's count) holds nothing Temporary.
     expect(count([playedAs("p1", "core-005", "temp")], baseView({ you: emptySide("p1", { hand: { count: 3 } }) }))).toBe(EMPTY_LOG);
   });
 
@@ -719,6 +721,7 @@ describe("R2649000 the game's own mechanics", () => {
     log = countCreated(log, made("graveyard", "m1"));
     expect(log.created).toEqual({ "core-002": 1 });
     expect(countCreated(log, made("units", "m2")).created).toEqual({ "core-002": 2 });
+    // A dealt card, the opponent's Created card, a face-down one the viewer cannot read and the sentinel.
     expect(countCreated(EMPTY_LOG, made("hand", "d1", "core-002", false))).toBe(EMPTY_LOG);
     const theirs = baseView({
       opponent: emptySide("p2", {
@@ -731,7 +734,8 @@ describe("R2649000 the game's own mechanics", () => {
     // A face-up backrow card of the viewer's counts, a token too (it is never shown, R1743000).
     const backrow = baseView({ you: emptySide("p1", { backrow: [faceUpBackrow("p1", { instanceId: "b9", defId: "core-t-coin", created: true }), null, null, null, null] }) });
     expect(countCreated(EMPTY_LOG, backrow).created).toEqual({ "core-t-coin": 1 });
-    // R227: a Created card set face-down and shown again under its fresh id counts once.
+    // R227: a Created card set face-down and shown again under its fresh id counts once; the fresh id of a card
+    // never counted proves nothing.
     const setFaceDown: GameEvent = { type: "cardPlayed", player: "p1", instanceId: "s1", defId: "core-002", costPaid: 0, formerId: "m1" };
     const seen = countCreated(EMPTY_LOG, made("hand", "m1"));
     const set = countCreated(seen, baseView(), [setFaceDown]);
@@ -750,6 +754,7 @@ describe("R2649000 the game's own mechanics", () => {
     // The killer died in the same combat: it is named where the view before showed it.
     expect(count([killed("p2", "core-007", "mine", "enemy")], board, baseView()).kills).toEqual({ "core-004": 1 });
     expect(count([killed("p2", "core-007", "mine", "enemy")], null, baseView())).toBe(EMPTY_LOG);
+    // The opponent's mirror, a hidden killer, a killer the views do not show, a crumble and a destroy with no killer.
     expect(count([attacked("enemy", "mine"), killed("p1", "core-004", "enemy", "mine")])).toBe(EMPTY_LOG);
     expect(count([killed("p2", "core-007", HIDDEN_ID, "enemy")])).toBe(EMPTY_LOG);
     expect(count([killed("p2", HIDDEN_ID, "mine", HIDDEN_ID)])).toBe(EMPTY_LOG);
@@ -768,6 +773,7 @@ describe("R2649000 the game's own mechanics", () => {
     expect(count([attacked("mine", "enemy"), killed("p2", "core-007", "mine", "enemy")]).shattered).toEqual({ "core-004": 1 });
     expect(count([playedAs("p1", "core-021", "i1"), killed("p2", "core-007", null, "enemy")]).shattered).toEqual({ "core-021": 1 });
     expect(count([activated("p1", "core-041"), killed("p2", "core-007", null, "enemy")]).shattered).toEqual({ "core-041": 1 });
+    // Not Frozen before, the opponent's own killer or actor, a hidden actor, and no view before.
     expect(count([attacked("mine", "enemy"), killed("p2", "core-007", "mine", "enemy")], thawedBefore).shattered).toEqual({});
     expect(count([killed("p2", "core-007", "enemy", "enemy")])).toBe(EMPTY_LOG);
     expect(count([playedAs("p1", "core-021", "i1"), playedAs("p2", "core-022", "i2"), killed("p2", "core-007", null, "enemy")])).toBe(EMPTY_LOG);

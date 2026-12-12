@@ -1,5 +1,5 @@
-// The replay player (#511) over a fake source of one seeded game's steps (`test/replay.ts`). The rail's
-// modifier list follows the step on the board (R169).
+// The replay player (#511) over a fake source of one seeded game's steps (`test/replay.ts`), the player's
+// own contract: no log, seed or state reaches it. The rail's modifier list follows the step on the board (R169).
 
 import { CATALOG } from "@jackioh/cards";
 import type { ReplayStep } from "@jackioh/engine";

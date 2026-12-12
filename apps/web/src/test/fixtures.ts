@@ -221,6 +221,7 @@ export const yourModifiers: ModifierView[] = [
   { id: "m2", label: 'Your cards gain "Combo: draw 1"' },
 ];
 
+/** The opponent's side of the same list; §10.8 gives a seat no privacy over its own badges. */
 export const opponentModifiers: ModifierView[] = [{ id: "m3", label: "Next Spell gains Echo +1" }];
 
 /** §8 #98: with the instance its `activate` needs (R752). */

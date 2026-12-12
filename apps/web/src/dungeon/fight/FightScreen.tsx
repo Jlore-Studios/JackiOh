@@ -292,7 +292,7 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
       wearCosmetics
       // §9.9, R188: the AI declines every draw offer.
       showOfferDraw={false}
-      // R2291000: the setting turns the lethal hint off.
+      // R2291000: the lethal hint, as in every game against the AI, which the setting turns off.
       lethalHint={lethalOn && snapshot.lethal === true}
       controlExtras={menuButton}
       matchStatus={

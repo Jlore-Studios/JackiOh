@@ -163,7 +163,10 @@ export function touchHaptic(): void {
   sharedHaptics().touch();
 }
 
-/** #3347: the page's one player, so events and the pick-up share a gap clock; R3348000: presses too. */
+/**
+ * #3347: the page's one player, so events and the pick-up share a gap clock. R3348000: a press's `buzz` comes
+ * from it too, on its own gap (`lastTap`).
+ */
 export function sharedHaptics(): Haptics {
   // The vibrate hook looks `navigator.vibrate` up at each buzz, as a device may gain it after this is made.
   shared ??= createHaptics({

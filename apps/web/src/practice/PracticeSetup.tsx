@@ -1,6 +1,6 @@
-// Practice setup (§9.9); AI tiers derive from `AI_DIFFICULTY` (rule 9). R1373, R924000: only the Random deck can
-// lean toward a set. R6372000: it also takes the Format picker, which holds both decks and the game's pools to one
-// format. R2882000: Play today's deal starts the UTC day's deal.
+// Practice setup (§9.9); AI tiers derive from `AI_DIFFICULTY` (rule 9). R1373, R924000: only the player's
+// Random deck can lean toward a set. R6372000: it also takes the Format picker, which holds both decks and the
+// game's pools to one format. R2882000: Play today's deal starts the UTC day's deal.
 
 import { useId, useState, type FormEvent, type ReactElement } from "react";
 

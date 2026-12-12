@@ -35,6 +35,7 @@ function cardsOnSide(side: SideView): CardView[] {
   return out;
 }
 
+/** Visible definitions only; never libraries, the opponent's hand, or face-down cards. */
 export function seenIn(view: PlayerView): string[] {
   const ids = new Set<string>();
   for (const card of [...cardsOnSide(view.you), ...cardsOnSide(view.opponent)]) {

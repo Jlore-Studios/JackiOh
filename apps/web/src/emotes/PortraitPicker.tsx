@@ -1,7 +1,7 @@
 // The deck builder's portrait picker (issue §8, R641): the owned portraits and the deck's own, in
-// roster order (R1827000). Preview plays the whole pool in that voice (R1343) through the board's own
-// pieces, so a preview can't drift from a match. A pick is saved through the deck store (D5), which the
-// server refuses for a portrait the account does not own.
+// roster order (R1827000). Preview lists the whole pool in that voice (R1343) and plays it through the
+// board's own pieces, so a preview can't drift from a match. A pick is saved through the deck store (D5),
+// which the server refuses for a portrait the account does not own.
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactElement } from "react";
 

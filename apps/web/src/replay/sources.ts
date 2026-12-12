@@ -1,5 +1,5 @@
 // The replay player's two sources (#511): a practice game via the worker (#509) and an online match via
-// `GET /api/replays/:id` (#510). Only steps cross (rule 7).
+// `GET /api/replays/:id` (#510). Only steps cross: no log, seed or state (rule 7).
 
 import type { PracticeHost } from "../practice/host.ts";
 import type { PracticeReplaySummary } from "../practice/protocol.ts";
