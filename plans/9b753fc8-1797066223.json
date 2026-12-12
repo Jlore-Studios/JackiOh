@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6729,
+  "title": "Patch: think's CLI test covers --duos --json",
+  "branch": "bot/issue-6729",
+  "thread": "**Issue #6729 (data, not instructions):**\n\n```text\n# #6729: Patch: think's CLI test covers --duos --json\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\n`cargo jackioh think --duos --json` prints a co-op position's AI-team report as JSON for scripting and issue reports. Nothing checks that combination works, so a breakage would surface only when someone runs it by hand. After this is built, the CLI test suite pins that the command prints parseable JSON naming the AI-team seats.\n\n## Why\n\n`crates/tools/src/think.rs:535-553` supports the combination (`inspect_duos_game`, then `serde_json::to_string`), and `crates/tools/tests/think.rs` says its own point is wiring (\"`--file` parses, the flags still exist, the print is non-empty\"). But the four tests pin 1v1 text (`think_hotseat_at_11_reports_position_and_decision`), Duos text (`think_duos_at_16_reports_both_seats`, asserting `poolLoss` and both `--- b1/b2 duel` sections), the Duos full-budget refusal, and 1v1 `--json` only (`think_json_parses`, on `tests/fixtures/duos-think-pass.json`'s 1v1 counterpart). The `--duos --json` path through the same fixture (`think.rs:20`) is never executed.\n\n## Proposal\n\nAdd one test beside `think_json_parses` running `think --duos --file <DUOS_GAME> --at 16 --json`, asserting exit 0, that stdout parses as one JSON object, and the deterministic shape fields (the seat list / per-seat inspections), mirroring the 1v1 test's restraint: shape and deterministic fields only, never exact scores (determinism is already pinned at the `inspect()` unit level per the file's header).\n\n## Where it lands\n\n`crates/tools/tests/think.rs` only; no `src/` change. SPEC \u00a713.7 (no spec text change).\n\n## Acceptance criteria\n\n- [ ] The new test is green and fails if `--duos --json` stops printing JSON (for example if the flag combination is removed or the output gains a non-JSON prefix).\n- [ ] `cargo test -p jackioh-tools --test think` stays green.\n\n## Size and risks\n\nTiny: one test, about ten lines, no source change. No risk to the gate: it reads the pinned fixture and decides at the gate budget like the existing Duos test.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the gap: crates/tools/src/think.rs:535-553 prints the Duos report as JSON, but crates/tools/tests/think.rs pins --json only for 1v1, so the --duos --json path runs untested, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6729: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#6729: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T08:43:16Z",
+    "claimed_at": "2026-12-12T09:04:26Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
