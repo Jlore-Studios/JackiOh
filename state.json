@@ -27830,6 +27830,13 @@
         "sha": "7f3452753224e51d1bcf0e613c66dfeee06b0450",
         "tiers": {}
       }
+    },
+    "6720": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-12T07:06:01Z",
+      "issue": 6701,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
