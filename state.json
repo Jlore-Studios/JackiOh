@@ -28932,6 +28932,13 @@
     "6742": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T10:01:52Z",
+        "difficulty": "hard",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Rule 2 (The AI: its decisions or its search) decides it because the kept change reprices Brittle in crates/ai/src/evaluate.rs"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
