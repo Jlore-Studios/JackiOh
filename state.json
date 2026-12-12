@@ -27500,6 +27500,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "6717": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-12T06:41:59Z",
+      "issue": 6693,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
