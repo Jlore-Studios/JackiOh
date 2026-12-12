@@ -72,8 +72,9 @@
 //!      `transformed`, `degraded`, `upgraded`, `fused` onto it or silent change (R1185002), and no grant of
 //!      another card's ability (R5653000) or keyword onto it, nor another card's stored buff, debuff or set
 //!      Attack (R5113000, R6620000): only the card's own run (the run record) backs a keyword or a buff;
-//!      lawful: R4609001, R4353003, R4609002, R4609003 (`immutable_text_findings`); Radiant is never read
-//!      (R23). Never via `layers::is_immutable` or `restrictions`; I14's branches and each Duos duel run it.
+//!      lawful: R4609001, R4353003, R4609002, R4609003, R6620001 (`immutable_text_findings`); Radiant is
+//!      never read (R23). Never via `layers::is_immutable` or `restrictions`; I14's branches and each Duos
+//!      duel run it.
 //!   I24 an option captioned as a lane or zone has a place (R5718000, `prompt_place_findings`).
 //!   I25 no listed play names a zone in an open Black Hole's lane (R3554000, `hole_play_findings`).
 //!   I26 a settled board holds no live card in an open Black Hole's lane, either row, either seat, a GIGA
@@ -1880,6 +1881,20 @@ impl StatRecord {
         }
     }
 
+    /// `card` holding these stored buffs again, the rest as it is (R6620001): an N-turn or this-turn grant
+    /// that made it Immutable as the step began and lapsed inside it (a step running through a turn's edge)
+    /// lets the card go unjudged, though the step granted it the keyword anew, as a lapsed aura does
+    /// (R4353000); one the step struck off unlapsed still leaves it judged.
+    fn put_on(&self, card: &CardInstance) -> CardInstance {
+        CardInstance {
+            buffs: self.buffs,
+            turn_buff: self.turn_buff.clone(),
+            timed_buffs: self.timed_buffs.clone(),
+            attack_this_turn: self.attack_this_turn,
+            ..card.clone()
+        }
+    }
+
     /// The fields `now` holds differently, by wire name. A buff (`backed`: its step's `buffed` and
     /// `keywordGranted` naming it, at least one, all its own run's) is no change; a set Attack, which no
     /// event reports, always is (R6620000).
@@ -2086,8 +2101,8 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
 /// the card's own run pushed backs (`runner_at`, R5113000, R6620000); a set Attack is never backed. Resets:
 /// `flickered` or `summoned` anew (R78) from then on, the whole step after a `rolledBack` (R419, R4454002) or
 /// a Glitch (R676, R678). Radiant is never read (R23). Judged while Immutable after the step with its
-/// starting text put back (R4353000), or, gone from field, hand and library, by its own keywords. Draws
-/// nothing. A secret grant's disguise (`shown_to_opponent`, R5238001)
+/// starting text (R4353000) and stored buffs (R6620001) put back, or, gone from field, hand and library, by
+/// its own keywords. Draws nothing. A secret grant's disguise (`shown_to_opponent`, R5238001)
 /// is not in the record: it marks decoys as well as the target.
 ///
 /// R5166001: a card summoned or flickered anew past R78's reset is judged by what the reset kept; one
@@ -2108,7 +2123,8 @@ fn immutable_text_findings(
         .marks
         .iter()
         .filter(|(id, mark)| {
-            let worn = find_instance(after, id).map(|card| mark.text.put_on(card));
+            // R6620001: with its starting stored buffs put back too.
+            let worn = find_instance(after, id).map(|card| mark.stats.put_on(&mark.text.put_on(card)));
             match worn.and_then(|card| Some((judged_keywords(after, &table, &card, card.zone.z())?, card))) {
                 Some((keywords, card)) => immutable_by_keywords(after, &card, &keywords),
                 None => mark.own,

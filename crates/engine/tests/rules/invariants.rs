@@ -7855,6 +7855,67 @@ mod i23 {
             assert!(found[0].contains(want), "{}", found[0]);
         }
     }
+
+    /// An N-turn grant (R5237001) of `keywords` and `attack` cast by p1, until p1 has started `until` turns.
+    fn timed(until: i32, attack: i32, keywords: Value) -> TimedBuff {
+        json_as(json!({ "player": "p1", "untilTurnsStarted": until, "attack": attack, "keywords": keywords }))
+    }
+
+    /// Handicapped fuzz seed 13399: FvH #7 Whimsy!'s Indestructible made a plain Unit Immutable for a turn;
+    /// the step (an autopilot turn's) ran through its lapse, FvH #8 Joy! then gave it its keywords and a
+    /// second Whimsy! made it Immutable anew. Judged with its starting stored buffs put back, it is not
+    /// Immutable after the step, so neither grant is a finding; a grant still live keeps it judged.
+    #[test]
+    fn r6620001_an_immutable_grant_lapsing_inside_the_step_leaves_the_card_unjudged() {
+        let mut state = playing("r6620001-lapse");
+        let id = put_at(&mut state, PLAIN, slot(P2, Row::Units, 1)).id;
+        let until = state.players[P1].turns_started + 1;
+        let whimsy = json!([{ "kind": "Immune to Spells" }, { "kind": "Indestructible" }]);
+        let joy = json!([{ "kind": "Cleave" }, { "kind": "Lifesteal" }, { "kind": "Pierce" }]);
+        let state = edited(&state, &id, |card| {
+            card.timed_buffs = Some(vec![timed(until, 0, whimsy.clone())]);
+        });
+        let regranted = |state: &GameState| {
+            edited(state, &id, |card| {
+                card.timed_buffs = Some(vec![
+                    timed(until, 0, whimsy.clone()),
+                    timed(until + 1, 0, joy.clone()),
+                    timed(until + 1, 0, whimsy.clone()),
+                ]);
+            })
+        };
+        let events = [
+            keyword_granted(&id, json!({ "kind": "Cleave" })),
+            keyword_granted(&id, json!({ "kind": "Lifesteal" })),
+            keyword_granted(&id, json!({ "kind": "Pierce" })),
+            keyword_granted(&id, json!({ "kind": "Immune to Spells" })),
+            keyword_granted(&id, json!({ "kind": "Indestructible" })),
+        ];
+        let spans = [
+            run_by(0..3, "c-joy", "felinorsvshumans-008"),
+            run_by(3..5, "c-whimsy", "felinorsvshumans-007"),
+        ];
+        // The step ran through p1's turn's start: the first Whimsy! lapsed before Joy! resolved.
+        let mut lapsed = regranted(&state);
+        lapsed.players[P1].turns_started = until;
+        assert_eq!(i23_in(&state, &events, &lapsed, &spans), Vec::<String>::new());
+        // Its first grant still live, it stayed Immutable all the step: Joy!'s keywords are a finding.
+        only(
+            &i23_in(&state, &events, &regranted(&state), &spans),
+            &id,
+            &[
+                "I23 Immutable record changed",
+                "timedBuffs",
+                "felinorsvshumans-008 (c-joy)",
+            ],
+        );
+        // Another card striking the live grant off leaves it judged by the grant it began with.
+        only(
+            &i23(&state, &[], &edited(&state, &id, |card| card.timed_buffs = None)),
+            &id,
+            &["I23 Immutable record changed", "timedBuffs"],
+        );
+    }
 }
 
 /// I25 (R3554000): a listed play into an open hole's lane is a finding.
