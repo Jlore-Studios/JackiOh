@@ -28279,6 +28279,8 @@
     "6731": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "5453fa97a315fbe07e9319ae191f23684f1c5977",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T07:25:29Z",
