@@ -54485,6 +54485,10 @@
       "6741": {
         "at": "2026-12-12T09:44:05Z",
         "why": "Confirmed on main that none of the 8 pinned fixtures mentions stinkyscapeplusplus in crates/ai/tests/fixtures/pinned-improve-dev-154.json while the 1v1 think position in crates/engine/tests/golden/01-hotseat-full-game.json is Core-only and the Duos fixture holds 7 spp cards, so a 1v1 spp fixture fills a real per-PR gap."
+      },
+      "6742": {
+        "at": "2026-12-12T09:44:10Z",
+        "why": "Confirmed in training/history/sweep-2026-12-08.md lines 37-38 and 755-758 that Hard never played Psy Op on 13 base and 6 Radiant turns while Easy and forced games played it, so a sanctioned forced-card screen deciding a Brittle pricing change is the right next step."
       }
     },
     "auto_approved": [
