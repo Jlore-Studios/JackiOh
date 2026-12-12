@@ -34702,11 +34702,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-12T21:21:35Z",
+        "at": "2026-12-12T21:41:41Z",
         "difficulty": "medium",
         "provider": "claude-3",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #6842, a medium change"
+        "tier": "medium",
+        "why": "Tests-only change in one file (crates/run/src/invariants.rs); none of the hard lines (engine rules, AI, cross-crate design, migration, ~40 files) holds."
       },
       "failures": 0,
       "forced": false,
