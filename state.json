@@ -31822,9 +31822,11 @@
         "by": "`claude` (strong)",
         "sha": "382289eb980f0c172e5d6ed9f9c29a81bab42650"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T15:24:57Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T15:38:12Z",
         "family": "claude",
@@ -31834,6 +31836,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 10,22p apps/admin/src/Traffic.tsx; sed -n 136,158p apps/admin/src/Traffic.tsx; sed -n 970,1000p apps/admin/src/Dashboard.test.tsx\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/admin/src/Traffic.tsx'\\ns=open(p).read()\\ns=s.replace('''const DAY_NAMES: Readonly<Record<TrafficDays, string>> = { 1: \\\"Day\\\", 7: \\\"7 days\\\", 30: \\\"30 days\\\" };\u2026\n- Bash: {\"command\": \"pnpm --dir apps/admin typecheck 2>&1 | tail -5; pnpm exec eslint apps/admin 2>&1 | tail -10; pnpm exec prettier --check apps/admin/src/Traffic.tsx apps/admin/src/Dashboard.test.tsx 2>&1 \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Traffic tab names its one-day window\"} --> The Traffic tab caption for the one-day window now reads \"What Cloudflare counted in the last day, \u2026\" instead of \"in day\". The 7-day and 30-day captions and all three button labels are unchanged. - **`apps/\u2026"
       },
+      "interruptions": 0,
       "issue": 6777,
       "kind": "review",
       "live": "reviewing",
