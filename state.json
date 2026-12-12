@@ -25481,6 +25481,8 @@
       }
     },
     "6677": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T01:25:15Z",
@@ -25494,8 +25496,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: patch tabs and search read 1 game, and a scan fails 1 games\"} -->\n- All checks I could run are green; `cargo jackioh spec check` (release build) was still compiling when my turn ended, and the harness re-runs it anyway \u2014 no ruling was added, only a citation of the existing R3324000, whose note exists.\n- What changed and why: the statistics page printed `{games} games` for every non-collecting patch window, so an older patch with one game read \"1 games\" in two copied labels. Both call sites now share `patchGamesLabel(games, collecting)` from `stats/PatchSearch.tsx` (collecting \u2192 \"Collecting data\", \u2026\n- The scan (`apps/web/src/writing.test.ts`) parses every non-test `t()` call with the TypeScript parser, flags literal keys putting a plural noun right after a `{token}`, and passes a call inside an `=== 1`-style branch or when its file holds the singular. Nouns count via global singular attestation \u2026\n- Five bare counts that can genuinely reach 1 got singular branches instead of rows: the assault DeckPicker aria-label, SeriesPicker hint, practice DeckPreview label (all reach 1-card drafts), the GamesPanel median, and the assault victory total.\n- How tested: `pnpm --dir apps/web test src/writing.test.ts src/routes/stats.test.tsx src/i18n/i18n.test.ts` \u2192 210 passed, including two new label tests (1-game older window \u2192 \"1 game\" on tab and search option; 1200 \u2192 \"1,200 games\"; collecting newest \u2192 \"Collecting data\"); sibling suites of touched fi\u2026\n- Decisions the issue didn't settle: noun-level (not exact-key) file matching, since the design is noun-centric and the agree-with-total sentences are already correct English; seeds limited to the six fixed nouns; branches over rows wherever 1 is reachable. The plan's \"5 or 6 files\" estimate grew to \u2026\n- Spec check passes: 3248 rulings, 7582 proofs, 86789 citations \u2014 ok. That clears the last item left open in my report; everything else was already verified green.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6662 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6662/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6662,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T02:39:36Z",
         "from_run": "48912677584",
         "gates": [
           {
@@ -25606,7 +25611,14 @@
         "source": "build",
         "until": "2026-12-12T03:06:23Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-12T02:36:23Z",
+      "run_id": "pending:08d6be6f-1797043133",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T02:39:36Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -25620,9 +25632,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T02:38:40Z",
+    "at": "2026-12-12T02:39:36Z",
     "url": "",
-    "what": "review #6676 on claude-4"
+    "what": "review #6677 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-12T02:28:46Z",
