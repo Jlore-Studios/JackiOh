@@ -29242,7 +29242,8 @@
     "6752": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T10:49:59Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -55009,13 +55010,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T23:34:41Z",
-        "number": 6274,
-        "title": "Patch: a lint refuses a committed focused test in the e2e and client suites",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T23:34:47Z",
         "number": 6276,
         "title": "Patch: the wasm export parity test also holds the bindings' logical signatures",
@@ -56412,6 +56406,13 @@
         "at": "2026-12-12T10:50:10Z",
         "number": 6751,
         "title": "Patch: a CLI test holds fuzz --json to the shape the merge queue reads",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T10:50:18Z",
+        "number": 6752,
+        "title": "Patch: a CLI test holds changed-cards --json to what the smoke selection reads",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
