@@ -25184,9 +25184,11 @@
         "by": "`claude` (strong)",
         "sha": "467427c5e6d42351e7d6be6aa0d42f5280c8bf00"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T02:15:52Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T02:32:45Z",
         "family": "claude",
@@ -25196,6 +25198,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; cat apps/admin/worker/headers.ts; grep -n \\\"describe\\\\|^import\\\\|readFileSync\\\" apps/admin/headers.test.ts | head -40; grep -n \\\"SECURITY_HEADERS\\\" -B3 -A14\u2026\n- Bash: {\"command\": \"sed -n 80,125p apps/admin/headers.test.ts; sed -n 335,347p apps/edge/src/routing.ts; sed -n 235,250p apps/admin/README.md\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/admin/worker/headers.ts'\\ns=open(p).read()\\nold=s[s.index(\\\"/**\\\\n * #4297: equal\\\"):s.index(\\\"export const\\\")]\\nnew='''/**\\n * #4297: the static headers the d\u2026\n- Bash: {\"command\": \"sed -i 's/\\\"X-Frame-Options\\\": \\\"DENY\\\",/\\\"X-Frame-Options\\\": \\\"DENY\\\",\\\\n \\\"X-New\\\": \\\"1\\\",/' apps/admin/worker/headers.ts; pnpm exec vitest run --project admin apps/admin/headers.test.\u2026\n- Bash: {\"command\": \"sed -i 's|/^\\\\\\\\s\\\\*\\\\\\\\/\\\\\\\\/\\\\.\\\\*\\\\$/gmu|/^[ \\\\\\\\t]*\\\\\\\\/\\\\\\\\/.*$/gmu|' apps/admin/headers.test.ts; sed -n 125p apps/admin/headers.test.ts; pnpm exec eslint apps/admin 2>&1 | tail -8;\u2026\n- Bash: {\"command\": \"printf '## State\\\\n\\\\nDone: comment rewritten, test added in apps/admin/headers.test.ts, README clause. Admin+edge vitest, typecheck, eslint green. Nothing left.\\\\n' > .bot-notes.md.new;\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the two static security-header tables are held to one stated rule\"} --> The stale \"equal to\" comment in `apps/admin/worker/headers.ts` now states the real rule, and a new test holds the two Workers' header tables to it. There is no runtime change. **Wha\u2026"
       },
+      "interruptions": 0,
       "issue": 6644,
       "kind": "review",
       "live": "reviewing",
