@@ -31892,6 +31892,13 @@
     "6798": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T16:13:01Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Test-only change in one file of one crate (crates/tools/src/think.rs): no engine-rules, AI-decision, cross-crate, migration, or large-diff line holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
