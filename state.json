@@ -23763,6 +23763,13 @@
     "6653": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T00:34:25Z",
+        "difficulty": "hard",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Rule 2 (The AI): the change edits `crates/ai/src/duos.rs`, the co-op AI's pool-loss computation behind its decisions, and also `crates/tools/src/duos_gate.rs`. Live play should not change, but the item sits in the AI's decision code, so I rated it hard."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
