@@ -24196,6 +24196,13 @@
     "6662": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T01:23:44Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "client-only wording plus a client test scan in about 7 web files, so none of the hard lines (engine rules, AI, cross-crate design, migration, 40 files) holds"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
