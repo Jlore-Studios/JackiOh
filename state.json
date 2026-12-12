@@ -31143,6 +31143,13 @@
     "6783": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T14:11:10Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard line holds: one web test file plus one export, not engine/AI/cross-crate/migration/40-files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
