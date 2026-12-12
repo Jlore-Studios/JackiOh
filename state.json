@@ -28442,6 +28442,8 @@
       }
     },
     "6732": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T08:29:06Z",
@@ -28455,8 +28457,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cat crates/server/src/api/cors.rs | sed -n 1,40p; cat crates/server/tests/api/cors.rs | head -80; grep -n \\\"ROUTES\\\" crates/server/src/app.rs | head\"}\n- Bash: {\"command\": \"sed -n 80,200p crates/server/tests/api/cors.rs; grep -n \\\"type Route\\\\|struct Route\\\" -A3 crates/server/src/app.rs | head; sed -n 205,215p crates/server/src/app.rs; grep -n \\\"r162_answer\u2026\n- Bash: {\"command\": \"awk '/pub static ROUTES/,/^\\\\];/' crates/server/src/app.rs | grep -oE '^\\\\s+\\\"[A-Z]+\\\",' | sort | uniq -c; awk '/pub static ROUTES/,/^\\\\];/' crates/server/src/app.rs | grep -cE '^\\\\s+\\\\(\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/src/api/cors.rs'\\ns=open(p).read()\\ns=s.replace('''/// The methods the router's routes use, plus the preflight itself.\\nconst ALLOWED_METHODS: &str = \u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6724/eb4f2e5b-6dc0-4874-9f63-8722ba496fd3/tasks/bb1yq5m39.output; do sleep 10; done; tail -25 /tm\u2026\n- said: Tests pass. Now clippy, fmt and spec check.\n- Bash: {\"command\": \"cargo fmt --check && echo FMT_OK; timeout 110 cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -5\", \"timeout\": 130000}\n- tool error: Exit code 143 FMT_OK Terminated timeout 110 cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -5\n- Bash: {\"command\": \"(cargo clippy -p jackioh-server --all-targets -- -D warnings > /tmp/clippy.out 2>&1; echo \\\"exit $?\\\" >> /tmp/clippy.out; cargo jackioh spec check > /tmp/spec.out 2>&1; echo \\\"exit $?\\\" \u2026\n- Bash: {\"command\": \"until grep -q \\\"^exit\\\" /tmp/spec.out 2>/dev/null; do sleep 15; done; tail -5 /tmp/clippy.out; tail -5 /tmp/spec.out\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\nDone: ALLOWED_METHODS drops PATCH + comment names test; 3 tests added in crates/server/tests/api/cors.rs. Ran: cors tests (16 ok), fmt, clippy -p j\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the CORS preflight methods are held to the router's route table\"} --> The preflight no longer advertises `PATCH`, and a test now fails if the advertised methods drift from the router's, in either direction. **What changed** - `crates/server/src/api/cors\u2026"
       },
       "issue": 6724,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T09:08:48Z",
         "from_run": "48952469239",
         "gates": [
           {
@@ -28569,7 +28574,11 @@
         "source": "build",
         "until": "2026-12-12T09:36:14Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-12T09:06:14Z",
+      "run_id": "pending:e88c583d-1797066480",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16608818605,
@@ -28587,6 +28596,9 @@
         "provider": "claude-6",
         "run": "48952469239"
       },
+      "started_at": "2026-12-12T09:08:48Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -28740,9 +28752,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T09:04:26Z",
+    "at": "2026-12-12T09:08:48Z",
     "url": "",
-    "what": "plan #6729 on claude-4"
+    "what": "review #6732 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-12T08:52:34Z",
