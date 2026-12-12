@@ -31848,6 +31848,8 @@
       }
     },
     "6794": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T15:04:27Z",
@@ -31861,8 +31863,11 @@
         "trail": "- Test run in flight; waiting on its result before typecheck and eslint.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Assault day screen reads its dates in the reader's language\"} -->\n- Changed the Assault day screen to format its display dates with the client's own day formatter.\n- - [DayScreen.tsx](/home/runner/work/_temp/work/item-6766/apps/web/src/assault/day/DayScreen.tsx): the heading (`Today's Assault \u00b7 {date}`) and both History rows now pass `formatDay(day.date)` / `formatDay(past.date)` into the existing `{date}` params, importing `formatDay` next to `t, useLocale`. D\u2026\n- - [DayScreen.test.tsx](/home/runner/work/_temp/work/item-6766/apps/web/src/assault/day/DayScreen.test.tsx): new test switches to zh-CN, asserts the heading reads `\u4eca\u65e5\u7a81\u88ad \u00b7 2026\u5e7411\u670823\u65e5` and History holds the localized date with no raw ISO, then switches back to en and asserts ISO in both places.\n- How I tested it: `pnpm --dir apps/web test src/assault/day/DayScreen.test.tsx` gives 9 passed (1 file), `pnpm --dir apps/web typecheck` is clean, and `pnpm exec eslint apps/web/src/assault/day` is clean. The first run of the new test caught that `getByText(\"\u4eca\u65e5\u7a81\u88ad\")` also matches the deck-picker's `\u4eca\u2026\n- Decisions: used `formatDay` rather than a new dictionary string because the zh-CN `{date}` tokens already accept any value, so no dictionary or `LOCALES` change was needed (alternative rejected: leaving ISO everywhere, which the issue rules out). No spec change and no ruling, since this is presenta\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6766 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6766/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6766,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T15:33:28Z",
         "from_run": "48989173424",
         "gates": [
           {
@@ -31973,7 +31978,14 @@
         "source": "build",
         "until": "2026-12-12T16:00:41Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-12T15:30:41Z",
+      "run_id": "pending:07bf1e6a-1797089558",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T15:33:28Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -31987,9 +31999,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T15:32:23Z",
+    "at": "2026-12-12T15:33:28Z",
     "url": "",
-    "what": "review #6719 on claude-4"
+    "what": "review #6794 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-12T15:17:00Z",
