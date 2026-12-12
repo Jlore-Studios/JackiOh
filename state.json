@@ -28170,6 +28170,7 @@
     "6729": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-12T09:12:33Z",
         "difficulty": "medium",
