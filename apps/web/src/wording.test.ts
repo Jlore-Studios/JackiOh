@@ -1,8 +1,6 @@
-// Player-facing text in today's words, one describe per ruling (R373: Deck and Tribute, never library
-// or sacrifice). R781000: the old word Magnetic is left
-// only where the past is shown as it was. The guards parse strings, templates and JSX, not comments or
-// lower-case machine words; the glossary's words are jackioh-shared's data (`crates/shared/data/glossary.json`),
-// which rules.test.ts holds to the same words.
+// Player-facing text in today's words, one describe per ruling (R373: Deck and Tribute, never library or
+// sacrifice; R781000: Magnetic only where the past is shown as it was). The guards parse strings, templates and
+// JSX, not comments or lower-case machine words.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -30,7 +28,6 @@ function sources(dir: string): string[] {
   });
 }
 
-/** Each file's source and its strings, read and parsed once for every guard below: the guards each read the whole client. */
 const TEXTS = new Map<string, string>();
 const WORDS = new Map<string, { at: string; text: string }[]>();
 
@@ -42,8 +39,7 @@ function textOf(path: string): string {
   return text;
 }
 
-// The walk's calls, read off `ts` once: each of its exports is a getter, and under vitest the walk's
-// millions of reads took most of the first guard's time (3.3 s of its 5 s alone, over it in CI, #3461).
+// Read off `ts` once: each of its exports is a getter, and the walk's millions of reads were slow (#3461).
 const {
   forEachChild,
   isExportDeclaration,
@@ -56,19 +52,14 @@ const {
   isTemplateTail,
 } = ts;
 
-/**
- * The whole client's parse, which the `beforeAll` below pays once and every scan reads from `WORDS`: 2.6 to 5.7 s on
- * CI's loaded unit shards (#3449), past vitest's default 5 s for a test, and it grows with the client toward the
- * default 10 s for a hook (#3564). The hook and each scan take it.
- */
+/** The client's one parse, in the `beforeAll` below: up to 5.7 s on CI's loaded shards (#3449, #3564). */
 const SCAN_TIMEOUT_MS = 30_000;
 
 function wordsIn(path: string): { at: string; text: string }[] {
   const known = WORDS.get(path);
   if (known) return known;
   const text = textOf(path);
-  // Neither doc comments (no guard reads a comment) nor parent pointers (the walk goes down only, and
-  // `getStart` is handed the file): the same strings, parsed in less time.
+  // No doc comments or parent pointers: no guard reads a comment and the walk goes down only.
   const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
   const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const name = relative(SRC, path);
@@ -93,19 +84,13 @@ function wordsIn(path: string): { at: string; text: string }[] {
   return out;
 }
 
-// The one pass over every source is setup, not an assertion, as in writing.test.ts: it runs here, once, so a loaded
-// runner does not spend the first guard's own budget on it (#3439: R373's, the first, overran its 5 s in CI).
+// Setup, run here once so a loaded runner does not spend the first guard's budget on it (#3439: R373's overran).
 beforeAll(async () => {
   await loadFlavour();
   for (const path of sources(SRC)) wordsIn(path);
 }, SCAN_TIMEOUT_MS);
 
-/**
- * The strings of `files` a guard can flag, `piece` a part of every string it flags. A string's text is its
- * source but for escapes, each of which starts with `\`, and a template's line breaks, which no piece holds, so
- * a file holding neither `\` nor `piece` has no such string and is not parsed: most of the card art's data,
- * whose parse alone outgrew a test's time (#3403).
- */
+/** The strings of `files` holding `piece`; a file holding neither `\` nor `piece` is not parsed (#3403). */
 function wordsWith(files: readonly string[], piece: RegExp): { at: string; text: string }[] {
   return files
     .filter((path) => {
@@ -238,7 +223,7 @@ function saysOldTuningWord(text: string): boolean {
   return OLD_TUNING_WORDS.test(trimmed) && /[\sA-Z]/.test(trimmed);
 }
 
-/** Every card's voice lines, as `voice-text.json` holds them from crates/cards/card-text.yaml (#2498), a trigger's one by one. */
+/** Every card's voice lines (#2498), a trigger's one by one. */
 function voiceLineTexts(): string[] {
   const file = JSON.parse(readFileSync(join(SRC, "audio/voice-text.json"), "utf8")) as {
     cards: Record<string, Record<string, string | string[]>>;
@@ -300,9 +285,8 @@ describe("R1320 players read Nerf and Buff", () => {
 });
 
 /**
- * R724001: the player notes `patches.json` carries and every pending fragment's (`patches ship` copies a
- * fragment's onto the patch it ships, R646, so its note is held here before it ships), every title and
- * line of each, and the technical log's lines (R1369000).
+ * R724001: each title and line of the player notes of `patches.json` and every pending fragment (R646), and the
+ * technical log's lines (R1369000).
  */
 function playerNoteTexts(): { at: string; text: string }[] {
   const patches = JSON.parse(readFileSync(join(SRC, "../../../crates/cards/patches/patches.json"), "utf8")) as {

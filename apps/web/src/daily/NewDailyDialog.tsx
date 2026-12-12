@@ -1,11 +1,8 @@
-// New daily game (#3727): challenge any friend, online or not, or find an opponent in the daily queue, with
-// the mode, its deck or lean, and the time per move (`DailyFields.tsx`). The queue answers a game at once
-// when someone waits with the same mode and time, else a seek that waits on the Daily screen. A finished
-// game's Rematch opens it as a new challenge to that opponent at the game's mode and time per move, so only
-// the deck or lean is picked again (§9.13).
+// New daily game (#3727): challenge any friend or seek in the daily queue, which pairs at once on the same mode
+// and time. A Rematch challenges that opponent at the game's mode and time, so only the deck or lean is picked (§9.13).
 //
-// CLAUDE.md rule 7: who may be challenged, how many games a player may keep and every refusal are the
-// server's, shown in its words. R3221000: an alertdialog on the one Dialog, Cancel first and the send last.
+// Rule 7: who may be challenged, game limits and refusals are the server's, in its words. R3221000: an
+// alertdialog on the one Dialog, Cancel first and the send last.
 
 import { useEffect, useId, useState, type ReactElement } from "react";
 
@@ -36,10 +33,10 @@ export function NewDailyDialog({
   rematch,
 }: {
   onClose: () => void;
-  /** The game made at once (the queue paired), or null: a challenge or a seek now waits. */
+  /** Null: a challenge or a seek now waits. */
   onDone: (matchId: string | null) => void;
   initialKind?: NewDailyKind;
-  /** A rematch: the challenge goes to its opponent at its mode and time; the server says if they are no friend. */
+  /** The server says if they are no friend. */
   rematch?: DailyRematch;
 }): ReactElement {
   useLocale();
@@ -53,7 +50,6 @@ export function NewDailyDialog({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // A rematch names its friend: no list to pick from.
     if (rematch !== undefined) return undefined;
     let canceled = false;
     attempt(() => getFriends()).then(

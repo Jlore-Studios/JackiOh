@@ -1,7 +1,6 @@
-// The client's door onto the private lobbies (SPEC §9.5, §13.9; R3730000 to R3730006, R3731000): one fetch
-// wrapper per route. CLAUDE.md rule 7: nothing here decides a rule; the seats, the teams, the picks, Ready and
-// the Start are the server's, and a refusal is the repo's `ApiRequestError`, its reason in `details.reason`.
-// The wrappers take no token: `withSession` reads the tab's session at each call (R194).
+// The client's door onto the private lobbies (§9.5, §13.9; R3730000 to R3730006, R3731000), one wrapper
+// per route. Rule 7: the seats, teams, picks, Ready and the Start are the server's; a refusal is an
+// `ApiRequestError`, its reason in `details.reason`. `withSession` reads the tab's session at each call (R194).
 
 import type { Difficulty } from "@jackioh/engine/config";
 import type { LeanPick } from "@jackioh/shared";
@@ -10,25 +9,19 @@ import { apiRequest, type ModeChoice, type QueueMode } from "../net/api.ts";
 import { withSession } from "../net/gate.ts";
 import type { PlayerRef } from "../net/social.ts";
 
-/**
- * R3730003: what the host sets, everyone sees: a 1v1 lobby's mode or a co-op lobby's difficulty. A 2v2
- * (R3731000) has nothing to set.
- */
+/** R3730003: what the host sets: a 1v1 lobby's mode or a co-op lobby's difficulty; a 2v2 (R3731000) has nothing. */
 export type LobbySettings = { format: "duel"; mode: QueueMode } | { format: "coop"; difficulty: Difficulty } | { format: "2v2" };
 
-/** A seat's role: a 1v1 or co-op lobby's two, and a 2v2's four (R3731000), in the server's seat order. */
+/** In the server's seat order: two, or a 2v2's four (R3731000). */
 export type LobbyRole = "host" | "guest" | "guest2" | "guest3";
 
 /** R3731000: a seat the host's Move may put a member in, any but the host's own. */
 export type LobbyMoveSeat = Exclude<LobbyRole, "host">;
 
-/** A seat's deck state (R3730001): nothing picked yet, picked, or picked and ready. */
+/** A seat's deck state (R3730001). */
 export type LobbyDeckState = "choosing" | "chosen" | "ready";
 
-/**
- * One seat as the server shows it; a 1v1 opponent's `deck` is null whatever they picked, as is the other
- * team's in a 2v2 (rule 7).
- */
+/** One seat; a 1v1 opponent's `deck` is null whatever they picked, as is the other team's in a 2v2 (rule 7). */
 export type LobbySeat = {
   role: LobbyRole;
   player: (PlayerRef & { status: "offline" | "online" | "inMatch" }) | null;
@@ -40,7 +33,7 @@ export type LobbySeat = {
 /** A co-op pick: a saved deck or a random one, with its lean (R924000). */
 export type CoopPick = { deckId: string } | { random: true; leanSet?: LeanPick };
 
-/** The caller's own pick, as they sent it: a 1v1 pick is the queue's choice. */
+/** A 1v1 pick is the queue's choice. */
 export type LobbyPick = ModeChoice;
 
 /** `GET /api/lobbies/:code` for a lobby (R3730000). */
@@ -51,7 +44,7 @@ export type LobbyView = {
   expiresAt: number;
   you: LobbyRole | null;
   yourPick: LobbyPick | null;
-  /** Two seats, or a 2v2's four: the host's team (`host`, `guest`), then the other team (`guest2`, `guest3`). */
+  /** The host's team (`host`, `guest`), then a 2v2's other team (`guest2`, `guest3`). */
   seats: LobbySeat[];
   startedAt: number | null;
   matchId: string | null;
@@ -109,12 +102,12 @@ export async function setLobbySettings(code: string, change: { mode: QueueMode }
   await post<unknown>(lobbyPath(code, "settings"), change);
 }
 
-/** R3731000: a member other than the host to the other team's empty seat, keeping their pick (`409 team_full` when it has none). */
+/** R3731000: to the other team's empty seat, keeping their pick (`409 team_full` when it has none). */
 export async function switchLobbyTeam(code: string): Promise<void> {
   await post<unknown>(lobbyPath(code, "team"));
 }
 
-/** R3731000: the host's: a member to `seat`, swapping them with whoever sits there. */
+/** R3731000: the host's: a member to `seat`, swapping with whoever sits there. */
 export async function moveInLobby(code: string, profileId: string, seat: LobbyMoveSeat): Promise<void> {
   await post<unknown>(lobbyPath(code, "move"), { profileId, seat });
 }

@@ -1,11 +1,8 @@
-// A hero's inspect view (R1330, issue #544): the dialog a hold on either portrait opens, or a
-// right-click, the context-menu key or Shift+F10 on it (R1449; a click hangs the menu off the
-// portrait instead). It shows the portrait large (`PortraitArt`, R1332), its printed words (R660),
-// the hero's health and Armor and every other counter above 0 (#4251), and holds the click's
-// menu inline (R643).
-// It is the touch sheet's kind of overlay (`useModalOverlay`, cards/inspect/InspectSheet.tsx). It
-// reads only the portrait's id and the viewer's own `PlayerView` (CLAUDE.md rule 7); a portrait and
-// its words are public (R642).
+// A hero's inspect view (R1330, issue #544): the dialog a hold, right-click, context-menu key or
+// Shift+F10 on a portrait opens (R1449; a click hangs the menu instead). It shows the portrait large
+// (`PortraitArt`, R1332), its printed words (R660), health, Armor and every counter above 0 (#4251),
+// and holds the menu inline (R643). It reads only the portrait's id and the viewer's own `PlayerView`
+// (rule 7); a portrait and its words are public (R642).
 
 import { useId, useRef, type ReactElement } from "react";
 import { createPortal } from "react-dom";
@@ -42,20 +39,19 @@ export const HERO_INSPECT_CREDITS = "hero-inspect-credits";
 export type HeroInspectProps = {
   side: "you" | "opponent";
   portrait: PortraitId;
-  /** The hero's true health from the view; the view draws it clamped to 0 like the badge. */
+  /** Drawn clamped to 0 like the badge. */
   health: number;
   armor: number;
-  /** #4251: the seat's counters, each drawn only above 0 (Credits whenever the view carries
-      them, 0 included, like the badge). */
+  /** #4251: each drawn only above 0 (Credits whenever the view carries them, like the badge). */
   luck?: number;
   jade?: number;
   burn?: number;
   toxic?: number;
   woozy?: number;
   marketCredits?: number;
-  /** Which menu the view holds: your emotes, or the opponent's mute item (R643). */
+  /** Your emotes, or the opponent's mute item (R643). */
   menu: "emotes" | "mute";
-  /** R1343: the emotes your menu offers — your dealt hand, in the pool's order. */
+  /** R1343: your dealt hand, in the pool's order. */
   hand: readonly EmoteId[];
   gate: () => EmoteGate;
   muted: boolean;

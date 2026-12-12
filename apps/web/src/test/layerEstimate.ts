@@ -1,29 +1,26 @@
-// R4493000, R4493001 (issue #4493): an estimate, from fx.css's text, of the composited layers a mounted DOM cue holds.
-// jsdom lays nothing out, so this reads the sheet's rules (cssSheet.ts) the way the browser would cascade them onto each
-// element and pseudo-element of the cue: a part is its own layer when it carries `will-change` or runs an animation that
-// moves it by transform or opacity, and it covers its box at its largest scale (its static transform or scale, or any
-// stop of its keyframes), squared, since a browser rasterizes a layer at the largest scale it animates to. A value it
-// cannot read throws, naming it, so a new kind of length is taught here rather than miscounted. The daily component spec
-// (`fx-phone-layers.cy.tsx`) measures the same parts in a real browser, so the two cannot drift apart.
+// R4493000, R4493001 (issue #4493): an estimate, from fx.css's text, of the composited layers a mounted DOM
+// cue holds. jsdom lays nothing out, so this cascades the sheet's rules (cssSheet.ts) onto each element and
+// pseudo-element: a part is its own layer when it carries `will-change` or animates transform or opacity,
+// and covers its box at its largest scale, squared, since a browser rasterizes a layer at the largest scale
+// it animates to. A value it cannot read throws, naming it, so a new kind of length is taught here rather
+// than miscounted. The daily `fx-phone-layers.cy.tsx` measures the same parts in a real browser.
 
 import { FX_BYTES_PER_MB, FX_LAYER_BYTES_PER_PX, FX_LAYER_MAX_SCREENS, FX_PHONE_LAYER_BUDGET_MB } from "../fx/constants.ts";
 import { keyframeBodies, parseDecls, splitTop, type Sheet } from "./cssSheet.ts";
 
-/** The window the estimate lays a cue out in, CSS px. */
+/** CSS px. */
 export type LayerView = { width: number; height: number };
-/** One promoted part: its box, its largest scale and the screens' worth of the window it covers at that scale. */
+/** `screens`: the window's worth it covers at its largest scale. */
 export type LayerPart = { label: string; width: number; height: number; scale: number; screens: number };
 
-/** A character of text, as wide as this share of its font size (a mean glyph). */
+/** A mean glyph's width, as a share of its font size. */
 const TEXT_CHAR_EM = 0.6;
-/** A line of text, this many font sizes tall. */
 const TEXT_LINE_EM = 1.2;
-/** The font size, CSS px, with none declared: the browser's. */
+/** CSS px: the browser's, with none declared. */
 const DEFAULT_FONT_PX = 16;
-/** A CSS percentage of its whole. */
 const PERCENT = 100;
 
-/** Thrown when a length is a share of a box not known yet: a part whose size hangs on its parent's. */
+/** A length that is a share of a box not known yet. */
 class Dependent extends Error {}
 
 type Pseudo = "" | "::before" | "::after";
@@ -39,7 +36,6 @@ const SIDES = ["top", "right", "bottom", "left"] as const;
 
 /* Values: var() substitution, then calc() arithmetic over lengths */
 
-/** The index of the `)` closing the `(` at `open`. */
 function closeParen(text: string, open: number): number {
   let depth = 0;
   for (let i = open; i < text.length; i += 1) {
@@ -52,7 +48,7 @@ function closeParen(text: string, open: number): number {
   throw new Error(`unbalanced parentheses in "${text}"`);
 }
 
-/** `text` with every `var(--x, fallback)` replaced by its value, recursively. */
+/** Recursively. */
 function substitute(text: string, vars: Ctx["vars"]): string {
   let out = text;
   for (let at = out.indexOf("var("); at >= 0; at = out.indexOf("var(")) {
@@ -69,7 +65,7 @@ function substitute(text: string, vars: Ctx["vars"]): string {
 
 const UNIT = /^(-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?)(px|%|vw|vh|vmin|vmax|em|rem)?/i;
 
-/** Evaluates a length or a number expression (calc, min, max, clamp; px, %, vw, vh, vmin, vmax, em, rem). */
+/** calc, min, max, clamp; px, %, vw, vh, vmin, vmax, em, rem. */
 function evaluate(source: string, ctx: Ctx): Val {
   const text = substitute(source, ctx.vars).trim();
   let i = 0;
@@ -190,7 +186,7 @@ function evaluate(source: string, ctx: Ctx): Val {
   return value;
 }
 
-/** A length in px, or undefined for `auto`, `none` or nothing. */
+/** Undefined for `auto`, `none` or nothing. */
 function lengthOf(value: string | undefined, ctx: Ctx): number | undefined {
   if (value === undefined) return undefined;
   const v = value.trim().toLowerCase();
@@ -198,7 +194,7 @@ function lengthOf(value: string | undefined, ctx: Ctx): number | undefined {
   return evaluate(value, ctx).n;
 }
 
-/** The widths of a `border` (or `border-width`) value's sides, its first length; `none` and a colour or style alone are 0. */
+/** Its first length; `none` and a colour or style alone are 0. */
 function borderOf(value: string | undefined, ctx: Ctx): number {
   if (value === undefined) return 0;
   for (const token of splitTop(value, " ")) {
@@ -213,7 +209,7 @@ function borderOf(value: string | undefined, ctx: Ctx): number {
 
 /* Scales: the largest a part is drawn at */
 
-/** The largest absolute factor a `transform` value scales by: its scale functions and matrices multiplied together. */
+/** Its scale functions and matrices multiplied together. */
 function transformScale(value: string, ctx: Ctx): number {
   const text = /^var\(/.test(value.trim()) ? substitute(value, ctx.vars) : value;
   if (/^none$/i.test(text.trim())) return 1;
@@ -239,7 +235,6 @@ function transformScale(value: string, ctx: Ctx): number {
   return factor;
 }
 
-/** The largest absolute factor a `scale` property value scales by. */
 function scaleProperty(value: string, ctx: Ctx): number {
   const text = substitute(value, ctx.vars).trim();
   if (/^none$/i.test(text)) return 1;
@@ -251,7 +246,6 @@ function scaleProperty(value: string, ctx: Ctx): number {
   );
 }
 
-/** Each stop's declarations of a keyframes body. */
 function stopsOf(body: string): Decls[] {
   const out: Decls[] = [];
   const stop = /\{([^{}]*)\}/g;
@@ -264,15 +258,12 @@ function stopsOf(body: string): Decls[] {
 type Selector = { base: string; pseudo: Pseudo };
 type Compiled = { selectors: Selector[]; decls: Decls; text: string };
 type Computed = { decls: Decls; inline: Decls };
-/** A sheet's rules, by each class a selector names the rules that name it (in sheet order), and its keyframes' bodies by name. */
+/** Rule indexes by each class a selector names (in sheet order), and keyframes' bodies by name. */
 type Index = { rules: Compiled[]; byClass: Map<string, number[]>; always: number[]; bodies: ReadonlyMap<string, string> };
 
 const INDEXES = new WeakMap<Sheet, Index>();
 
-/**
- * A rule may apply to an element when it names one of the element's classes, a `data-fx` attribute or every child of
- * `.fx-dom`: the sheet's rules indexed that way, and its keyframes' bodies, read once a sheet.
- */
+/** A rule may apply when it names one of the element's classes, a `data-fx` attribute or every `.fx-dom` child. */
 function indexOf(sheet: Sheet): Index {
   const known = INDEXES.get(sheet);
   if (known !== undefined) return known;
@@ -292,7 +283,7 @@ function indexOf(sheet: Sheet): Index {
   return index;
 }
 
-/** A rule's selectors the estimate can read, split from their pseudo-element; reduced-motion rules are left out. */
+/** Split from their pseudo-element; reduced-motion rules are left out. */
 function compile(sheet: Sheet): Compiled[] {
   const out: Compiled[] = [];
   for (const rule of sheet.rules) {
@@ -314,7 +305,7 @@ function compile(sheet: Sheet): Compiled[] {
   return out;
 }
 
-/** `decls` with `name: value` applied in order: shorthands to their longhands, `animation` clearing an earlier `animation-name`. */
+/** Shorthands to their longhands, `animation` clearing an earlier `animation-name`. */
 function apply(decls: Decls, name: string, raw: string): void {
   const important = raw.toLowerCase().lastIndexOf("!important");
   const value = (important < 0 ? raw : raw.slice(0, important)).trim();
@@ -344,7 +335,7 @@ function classesOf(el: Element): string[] {
   return (el.getAttribute("class") ?? "").split(/\s+/).filter((name) => name !== "");
 }
 
-/** The ancestors-and-self walk, for inheritance. */
+/** For inheritance. */
 function lineage(el: Element): Element[] {
   const out: Element[] = [];
   for (let at: Element | null = el; at !== null; at = at.parentElement) out.push(at);
@@ -352,9 +343,8 @@ function lineage(el: Element): Element[] {
 }
 
 /**
- * R4493000: every promoted part of the cue mounted at `root`, laid out in `view`: each element and pseudo-element with
- * `will-change` or an animation moving it by transform or opacity, its box at its largest scale. SVG inside an svg is
- * its svg's picture, and a part under `display: none` draws nothing.
+ * R4493000: every promoted part of the cue at `root`, its box at its largest scale. SVG inside an svg is its
+ * svg's picture, and a part under `display: none` draws nothing.
  */
 export function estimateLayers(sheet: Sheet, root: HTMLElement, view: LayerView): LayerPart[] {
   const index = indexOf(sheet);
@@ -368,7 +358,7 @@ export function estimateLayers(sheet: Sheet, root: HTMLElement, view: LayerView)
     return ids.size - 1;
   };
 
-  /** The declarations the sheet and the element's own style give `el` (or its `pseudo`), later winning. */
+  /** The sheet's and the element's own style, later winning. */
   const computed = (el: Element, pseudo: Pseudo): Computed => {
     const key = `${String(idOf(el))}${pseudo}`;
     const known = cache.get(key);
@@ -396,7 +386,7 @@ export function estimateLayers(sheet: Sheet, root: HTMLElement, view: LayerView)
     return out;
   };
 
-  /** A custom property of `el` (or its pseudo-element), inherited from its ancestors. */
+  /** Inherited from its ancestors. */
   const varsOf =
     (el: Element, pseudo: Pseudo): Ctx["vars"] =>
     (name) => {
@@ -411,7 +401,7 @@ export function estimateLayers(sheet: Sheet, root: HTMLElement, view: LayerView)
       return undefined;
     };
 
-  /** `el`'s (or its pseudo-element's) font size, px. */
+  /** px. */
   const fontOf = (el: Element, pseudo: Pseudo): number => {
     const parent = pseudo === "" ? el.parentElement : el;
     const inherited = parent === null || !root.contains(parent) ? DEFAULT_FONT_PX : fontOf(parent, "");
@@ -420,7 +410,7 @@ export function estimateLayers(sheet: Sheet, root: HTMLElement, view: LayerView)
     return evaluate(value, { vars: varsOf(el, pseudo), base: inherited, em: inherited, view }).n;
   };
 
-  /** The characters of text `el` (or its pseudo-element) draws: its `content`, or its own text nodes. */
+  /** Its `content`, or its own text nodes. */
   const textOf = (el: Element, pseudo: Pseudo): number => {
     if (pseudo === "") return Array.from(el.childNodes).reduce((n, node) => n + (node.nodeType === 3 ? (node.textContent ?? "").trim().length : 0), 0);
     const content = computed(el, pseudo).decls.get("content") ?? "";
@@ -432,7 +422,7 @@ export function estimateLayers(sheet: Sheet, root: HTMLElement, view: LayerView)
     return chars;
   };
 
-  /** Whether `el`'s pseudo-element is drawn at all: a `content` other than none. */
+  /** A `content` other than none. */
   const hasPseudo = (el: Element, pseudo: Pseudo): boolean => {
     const content = computed(el, pseudo).decls.get("content");
     return content !== undefined && !/^(none|normal)$/i.test(content.trim()) && !/^none$/i.test(computed(el, pseudo).decls.get("display") ?? "");
@@ -452,7 +442,7 @@ export function estimateLayers(sheet: Sheet, root: HTMLElement, view: LayerView)
   };
 
   type Box = { width: number; height: number };
-  /** `node`'s border box in `cb` (its containing block, null: unknown, so a share of it throws `Dependent`). */
+  /** `cb` is its containing block; null is unknown, so a share of it throws `Dependent`. */
   const boxOf = (node: Node, cb: Box | null): Box => {
     const { decls } = computed(node.el, node.pseudo);
     const position = (decls.get("position") ?? "static").toLowerCase();
@@ -548,7 +538,6 @@ export function estimateLayers(sheet: Sheet, root: HTMLElement, view: LayerView)
     return { width: Math.max(0, width), height: Math.max(0, height) };
   };
 
-  /** The animations `decls` runs, by name. */
   const animationsOf = (decls: Decls): string[] => {
     const named = decls.get("animation-name");
     if (named !== undefined) return splitTop(named, ",").filter((name) => bodies.has(name));
@@ -582,10 +571,7 @@ export function estimateLayers(sheet: Sheet, root: HTMLElement, view: LayerView)
   return parts;
 }
 
-/**
- * R4493000, R4493001: what is wrong with a cue's `parts` at `dpr`: each part covering more than FX_LAYER_MAX_SCREENS, and
- * the cue's layers passing FX_PHONE_LAYER_BUDGET_MB; none, a cue that fits.
- */
+/** R4493000, R4493001: parts over FX_LAYER_MAX_SCREENS, and layers past FX_PHONE_LAYER_BUDGET_MB; none, a cue that fits. */
 export function layerProblems(name: string, parts: readonly LayerPart[], view: LayerView, dpr: number): string[] {
   const problems: string[] = [];
   for (const part of parts) {

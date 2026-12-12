@@ -1,6 +1,5 @@
-// The Duos screens' testids (#936 S8), mirrored in `e2e/support/testids.ts`. The first block is S8's
-// frozen list; the rest are this slice's own chrome. The co-op panel's are the lobby's now
-// (`lobby/testids.ts`, R3730000).
+// The Duos screens' testids (#936 S8), mirrored in `e2e/support/testids.ts`. The first block is S8's frozen
+// list, the rest this slice's chrome; the co-op panel's are the lobby's (`lobby/testids.ts`, R3730000).
 
 import type { DuosSeat } from "../wire/generated/DuosSeat.ts";
 import type { PingKind } from "../net/duos.ts";
@@ -47,13 +46,13 @@ export const duosTestid = {
   // The route's own.
   connecting: "duos-connecting",
   refused: "duos-refused",
-  /** #1599: the sentence that stands in for a socket closed for good before any view (a voided match). */
+  /** #1599: the sentence for a socket closed for good before any view. */
   gone: "duos-gone",
   connection: "duos-connection",
   /** R2881000: how many friends watch the game, while any do. */
   watchers: "duos-watchers",
   reconnect: "duos-reconnect",
-  /** R3767000: the sentence for a game another tab or device took the seat of, before any view. */
+  /** R3767000: another tab or device took the seat before any view. */
   elsewhere: "duos-elsewhere",
   /** R3767000: the button that takes the seat back, there and in the connection line. */
   playHere: "duos-play-here",

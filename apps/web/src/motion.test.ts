@@ -1,4 +1,5 @@
-// #2110: the board's motions come from motion.css's four durations and five curves; BUILD's event durations keep their numbers, and what else keeps its own time is in KEEP. Every other sheet's raw durations and curves are counted in UNTOKENED_MOTION (#3224).
+// #2110: the board's motions come from motion.css's durations and curves; BUILD's event durations and KEEP keep their
+// own. Every other sheet's raw durations and curves are counted in UNTOKENED_MOTION (#3224).
 
 import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -13,7 +14,6 @@ const SHEETS = files(SRC, ".css").map((path) => relative(SRC, path).replaceAll("
 const read = (sheet: string): string => readFileSync(join(SRC, sheet), "utf8");
 const codeOf = (sheet: string): string => read(sheet).replace(/\/\*[\s\S]*?\*\//g, " ");
 
-/** The board's stylesheets, as palette.test.ts has them. */
 const BOARD_SHEETS = SHEETS.filter(
   (sheet) =>
     sheet === "index.css" ||
@@ -21,7 +21,7 @@ const BOARD_SHEETS = SHEETS.filter(
     (sheet.startsWith("game/") && !sheet.startsWith("game/deckbuilder/") && sheet !== "game/table.css"),
 );
 
-/** The vocabulary's sizes: a new duration or curve raises its number in the same change. */
+/** A new duration or curve raises its number in the same change. */
 const MOTION_DURATIONS = 4;
 const MOTION_CURVES = 5;
 
@@ -32,7 +32,7 @@ const CURVES = tokenLines(read("motion.css"), /^\s*--ease-([\w-]+):\s*(cubic-bez
 const KEEP: Record<string, string[]> = {
   "game/activate.css": ["300ms"], // BUILD's `activated` row
   "game/aim/opponentAim.css": ["700ms", "900ms"], // loops
-  // #3348: a tile's ripple (TILE_FEEL.rippleMs, twice: the press-in and the ring), then the corner props' tap, payoff, rare and sequence (CORNER_*_MS in game/arena/config.ts).
+  // #3348: a tile's ripple (press-in and ring), then the corner props' tap, payoff, rare and sequence.
   "game/arena/arena.css": ["520ms", "520ms", "380ms", "900ms", "1600ms", "1400ms"],
   "game/board.css": [
     "90ms", // R434's flip stagger
@@ -62,7 +62,7 @@ const ANIM_SCALED: Record<string, number> = {
   "game/dialog.css": 1, "game/highlights.css": 2, "game/prompt.css": 2, "game/reveal.css": 2, "game/spent.css": 1,
 };
 
-/** Every other sheet's own durations (`ownTimes`) plus its transitions and animations that name no curve (`offCurve`), loops, art and the table's marks among them: one that moves onto motion.css lowers its number, and none gains one. */
+/** Every other sheet's own durations and curves (`ownTimes`, `offCurve`): none gains one. */
 const UNTOKENED_MOTION: Record<string, number> = {
   "auth/code-field.css": 13,
   "auth/tavern.css": 11,
@@ -100,7 +100,6 @@ const UNTOKENED_MOTION: Record<string, number> = {
   "undo/undo.css": 2,
 };
 
-/** `value` split at its top-level commas. */
 function layers(value: string): string[] {
   const out: string[] = [];
   let depth = 0;
@@ -146,7 +145,7 @@ function offCurve(css: string): string[] {
   return found;
 }
 
-/** BUILD's durations: the event table's, in animations.css (animations.ts, M5-T4). */
+/** BUILD's durations: the event table's, in animations.css. */
 const BUILD_DURATION = /calc\(\d+ms \* var\(--anim-scale\) \* var\(--anim-squeeze, 1\)\)/g;
 
 /** The non-zero times in `css` that are no token, not BUILD's and not fed in by a var(). */
@@ -159,8 +158,7 @@ function ownTimes(sheet: string, css: string): string[] {
       before = value;
       value = value.replace(/var\([^()]*\)/g, "");
     }
-    // No `\d*\.?\d+`: its runs trade characters super-linearly; the alternation matches the same
-    // numbers (#4009).
+    // No `\d*\.?\d+`: its runs trade characters super-linearly (#4009).
     for (const match of value.matchAll(/(?<![\w.-])(\d+(?:\.\d+)?|\.\d+)(ms|s)(?![\w-])/g)) if (Number(match[1]) !== 0) found.push(match[0]);
   }
   return found;
@@ -178,7 +176,7 @@ describe("#2110 the motion vocabulary", () => {
       ["overshoot", "cubic-bezier(0.2, 0.9, 0.25, 1.1)"],
     ]);
     expect(CURVES.length).toBe(MOTION_CURVES);
-    // Token lines blanked (#4009: the `/^\s*--…$/gm` patterns rescan newline runs from every line).
+    // Token lines blanked (#4009).
     const rest = codeOf("motion.css")
       .split("\n")
       .map((line) =>
@@ -199,8 +197,7 @@ describe("#2110 the motion vocabulary", () => {
     for (const sheet of SHEETS) {
       const css = codeOf(sheet);
       for (const match of css.matchAll(/var\((--(?:motion|ease)-[\w-]+)\)/g)) expect(names.has(match[1] ?? ""), `${sheet}: ${match[0]}`).toBe(true);
-      // The name without its trailing colon (#4009: `/\s*:$/` rescans a whitespace run from every
-      // position); the match always ends in the pattern's literal `:`.
+      // The name without its trailing `:` (#4009).
       const declared = [...css.matchAll(/--(?:motion|ease)-[\w-]+\s*:/g)].map((match) => (match[0] ?? "").slice(0, -1).trimEnd());
       expect(new Set(declared), sheet).toEqual(sheet === "motion.css" ? names : new Set());
     }

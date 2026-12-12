@@ -1,5 +1,4 @@
-// R2882000: today's deal, one random practice deal a UTC day (SPEC §9.9): the day's seed and seat, a random deck at
-// the setup's difficulty and pick, and the same game on every device, through the REAL practice core.
+// R2882000: today's deal (§9.9), the same game on every device, through the REAL practice core.
 
 import { describe, expect, it } from "vitest";
 
@@ -14,10 +13,10 @@ import { snapshotOf } from "../test/fixtures.ts";
 const TODAY = Date.parse("2026-11-03T12:00:00.000Z");
 const YESTERDAY = Date.parse("2026-11-02T12:00:00.000Z");
 
-/** Most requests one play sends: enough for the opening and a few turns of the AI's own decisions. */
+/** Enough for the opening and a few turns of the AI's own decisions. */
 const REQUESTS = 30;
 
-/** The human's next intent: its mulligan kept whole, its turn ended, or the first answer to a prompt it owes. */
+/** Its mulligan kept whole, its turn ended, or the first answer to a prompt it owes. */
 function humanMove(snapshot: PracticeSnapshot): ActionBody | undefined {
   const pending = snapshot.view.pending;
   if (pending === null || !pending.forYou) return snapshot.legal.find((action) => action.type === "endTurn");
@@ -25,7 +24,7 @@ function humanMove(snapshot: PracticeSnapshot): ActionBody | undefined {
   return snapshot.legal[0];
 }
 
-/** A fresh core on the gates' budget and a frozen clock, as core.test.ts's: start `config`, play `requests`, answer `debug`. */
+/** A fresh core on the gates' budget and a frozen clock, as core.test.ts's; answers `debug`. */
 function playOn(config: PracticeStartConfig, requests: number): PracticeDebug {
   const core = createPracticeDriver({ now: () => 0, dev: true, budget: AI_GATE_BUDGET });
   let id = 0;
@@ -60,7 +59,7 @@ describe("R2882000 today's deal", () => {
       seed: "daily-2026-11-03",
       humanSeat: "p1",
     });
-    // The seat alternates every day, a month's end included: the day of the month's parity gives p1 on both of these.
+    // Across a month's end too, where the day of the month's parity would give p1 on both of these.
     expect(dailyDealOf(Date.parse("2026-10-31T12:00:00.000Z")).humanSeat).toBe("p2");
     expect(dailyDealOf(Date.parse("2026-11-01T12:00:00.000Z")).humanSeat).toBe("p1");
     expect(dailyDealOf(Date.parse("2026-11-04T12:00:00.000Z")).humanSeat).toBe("p2");
@@ -97,7 +96,7 @@ describe("R2882000 today's deal", () => {
     const second = playOn(dailyDealConfig(TODAY, "medium", null), REQUESTS);
     expect(second.log).toEqual(first.log);
     expect(second.hash).toBe(first.hash);
-    // The AI's own actions carry its nonces (`a…`); more than one means it played, not only dealt.
+    // The AI's actions carry `a…` nonces; more than one means it played, not only dealt.
     expect(first.log.filter((action) => action.nonce.startsWith("a")).length).toBeGreaterThan(1);
   });
 });

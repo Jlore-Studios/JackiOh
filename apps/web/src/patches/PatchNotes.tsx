@@ -1,11 +1,9 @@
-// Patch notes (brief B4.2 item 5; R388, R507): opened snapshots load lazily, large additions limit
-// their faces. Patches sit in their release line, the newest open (R724000), each with its player
-// note, never its record's source or notes (R724001). A major or a patch is an entry with its art
-// (R3012001), its micro patches nested inside it as its snapshots: the ones it rolls up (`includes`, the
-// daily patch, R3944001), or for an entry shipped before the daily patch the ones that follow it. The
-// micros no daily patch has rolled up yet sit apart above the lines. A legend on the side jumps to any
-// entry, opening its line and its cards (R3012000); an address hash does the same. Public patch data
-// only (CLAUDE.md rule 7).
+// Patch notes (brief B4.2 item 5; R388, R507): snapshots load lazily when opened. Patches sit in their
+// release line, the newest open (R724000), each with its player note, never its record's source or notes
+// (R724001). A major or a patch is an entry with its art (R3012001) and its micros nested inside it: the
+// ones it rolls up (R3944001), or for an entry shipped before the daily patch the ones that follow it. A
+// legend jumps to any entry, opening its line and its cards (R3012000), as an address hash does. Public
+// patch data only (rule 7).
 
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
@@ -55,12 +53,12 @@ function patchCount(count: number): string {
   return count === 1 ? t("1 patch") : t("{n} patches", { n: count });
 }
 
-/** R3944001: how many micro patches an entry holds, each a snapshot. */
+/** R3944001 */
 function snapshotCount(count: number): string {
   return count === 1 ? t("1 snapshot") : t("{n} snapshots", { n: count });
 }
 
-/** A card's name that opens its history; `link-button` keeps the bare-button size rule off it (patches.css draws the gold link). */
+/** `link-button` keeps the bare-button size rule off it (patches.css draws the gold link). */
 function NameButton({ def, onOpen }: { def: CardDef; onOpen: OpenCard }): ReactElement {
   return (
     <button
@@ -80,7 +78,7 @@ function NameButton({ def, onOpen }: { def: CardDef; onOpen: OpenCard }): ReactE
 function ChangedCard({ delta, onOpen }: { delta: Extract<CardDelta, { kind: "changed" }>; onOpen: OpenCard }): ReactElement {
   return (
     <li className="patch-card" data-testid={patchTestid.changedCard} data-card={delta.id}>
-      {/* The face opens the card too, for a mouse or a finger; the keyboard has the name. */}
+      {/* For a mouse or a finger; the keyboard has the name. */}
       <div
         className="patch-card__face"
         onClick={() => {
@@ -186,7 +184,7 @@ function CardsView({ cards: all, query, onOpen }: { cards: PatchCards; query: st
   );
 }
 
-/** R507, R3944002: a patch's cards, its snapshot against the one its basis names (a daily patch's: the one before its first micro). */
+/** R507, R3944002: a daily patch's basis is the snapshot before its first micro. */
 function PatchCardsPanel({ basis, onOpen }: { basis: CardsBasis; onOpen: OpenCard }): ReactElement {
   const source = usePatchSource();
   const [query, setQuery] = useState("");
@@ -236,7 +234,7 @@ function PatchCardsPanel({ basis, onOpen }: { basis: CardsBasis; onOpen: OpenCar
   );
 }
 
-/** R724001: a patch's note under the page's fixed headings, one level lower under a micro patch's own title (R3012000). */
+/** R724001: one heading level lower under a micro's own title (R3012000). */
 function PlayerNoteView({ note, nested = false }: { note: PlayerNote | undefined; nested?: boolean }): ReactElement | null {
   const sections = note === undefined ? [] : NOTE_SECTIONS.filter(({ key }) => note[key].length > 0);
   if (note === undefined || sections.length === 0) return null;
@@ -257,7 +255,7 @@ function PlayerNoteView({ note, nested = false }: { note: PlayerNote | undefined
   );
 }
 
-/** R1369000: the lines players read of the technical log of a patch, the X they were logged on. */
+/** R1369000 */
 function TechnicalLog({ lines, nested = false }: { lines: readonly string[]; nested?: boolean }): ReactElement | null {
   if (lines.length === 0) return null;
   const Heading = nested ? "h5" : "h4";
@@ -277,12 +275,11 @@ function TechnicalLog({ lines, nested = false }: { lines: readonly string[]; nes
 
 const NO_LINES: readonly string[] = [];
 
-/** What the page's entries share: the history, the technical log, which snapshots are open and how to open a card. */
 type Page = {
   readonly technical: ReadonlyMap<string, readonly string[]>;
-  /** R3944002: what each entry's cards read from, by its version (`cardsBasis`). */
+  /** R3944002: by version (`cardsBasis`). */
   readonly bases: ReadonlyMap<string, CardsBasis>;
-  /** R507, R3012000: the versions whose cards are open; a snapshot loads when its version joins. */
+  /** R507, R3012000: a snapshot loads when its version joins. */
   readonly openCards: ReadonlySet<string>;
   readonly toggleCards: (version: string) => void;
   readonly onOpenCard: OpenCard;
@@ -296,10 +293,7 @@ function usePage(): Page {
   return page;
 }
 
-/**
- * #2681, R3012001: the artwork of a major or a patch (releaseArt.ts), decorative: the title above it
- * names the patch. A still picture in both cases, so nothing here moves.
- */
+/** #2681, R3012001: decorative, as the title above it names the patch. */
 function ReleaseArtwork({ patch, major }: { patch: Patch; major: boolean }): ReactElement {
   return (
     <div className="patch__art">
@@ -318,7 +312,7 @@ function ReleaseArtwork({ patch, major }: { patch: Patch; major: boolean }): Rea
   );
 }
 
-/** R507: a patch's counts line, its Show / Hide the cards control and its lazily loaded panel; a daily patch's are its micros' (R3944002). */
+/** R507: a daily patch's counts are its micros' (R3944002). */
 function PatchCardsToggle({ patch: entry }: { patch: Patch }): ReactElement {
   const { bases, openCards, toggleCards, onOpenCard } = usePage();
   const panelId = useId();
@@ -348,7 +342,7 @@ function PatchCardsToggle({ patch: entry }: { patch: Patch }): ReactElement {
   );
 }
 
-/** R3012000, R3944001: a micro patch, a snapshot inside the entry that holds it (or above the lines while none does): its version, date and notes, with no art. */
+/** R3012000, R3944001: a micro, inside the entry that holds it (or above the lines while none does), with no art. */
 function MicroEntry({ patch }: { patch: Patch }): ReactElement {
   const { technical } = usePage();
   const titleId = useId();
@@ -378,9 +372,8 @@ function MicroEntry({ patch }: { patch: Patch }): ReactElement {
 }
 
 /**
- * R3012000, R3012001, R3944001: a major's or a patch's entry, with its art and its micro patches inside it
- * as its snapshots, oldest first; a daily patch says how many it rolls up. A micro patch with no major or
- * patch before it in its line is an entry of its own, with no art.
+ * R3012000, R3012001, R3944001: micros inside, oldest first. A micro with no major or patch before it in its
+ * line is an entry of its own, with no art.
  */
 function PatchEntry({ nest }: { nest: PatchNest }): ReactElement {
   const { technical } = usePage();
@@ -430,9 +423,8 @@ function PatchEntry({ nest }: { nest: PatchNest }): ReactElement {
 }
 
 /**
- * R3944001: the micro patches no daily patch has rolled up yet, apart above the release lines, oldest
- * first, each a snapshot as a patch's are. Staging shows the ones it holds past its newest patch, and
- * production any it took with it.
+ * R3944001: micros no daily patch has rolled up yet, oldest first. Staging shows the ones it holds past its
+ * newest patch, and production any it took with it.
  */
 function PendingSnapshots({ micros }: { micros: readonly Patch[] }): ReactElement | null {
   const headingId = useId();
@@ -455,9 +447,8 @@ function PendingSnapshots({ micros }: { micros: readonly Patch[] }): ReactElemen
 }
 
 /**
- * #2052: the detail's place while a card opened from a patch loads, or after it failed. R3221000: a dialog
- * drawn through Dialog.tsx, so its ✕, Escape, the scrim and Back close it; its wait stays text (R2108000),
- * and the ✕ holds the focus, since Try again is no answer of the row.
+ * #2052: while a card opened from a patch loads, or after it failed. R3221000: Dialog.tsx's ✕, Escape, scrim
+ * and Back close it; its wait stays text (R2108000), and the ✕ holds the focus, since Try again is no answer.
  */
 function OpeningCard({ read, onClose }: { read: Exclude<Loaded<CardDef | null>, { status: "ready" }>; onClose: () => void }): ReactElement {
   return createPortal(
@@ -491,10 +482,10 @@ function OpenedCard({ id, patches, onClose }: { id: string; patches: readonly Pa
   return <OpeningCard read={read} onClose={onClose} />;
 }
 
-/** R3012000: the id of a release line's heading, which the legend and an address hash jump to; a version's own is the version. */
+/** R3012000: a version's own anchor is the version. */
 const lineAnchor = (releaseId: string): string => `line-${releaseId}`;
 
-/** R724000: one release line as a bubble. Its open state is the page's, so a jump can open it (R3012000). */
+/** R724000: its open state is the page's, so a jump can open it (R3012000). */
 function ReleaseBubble({
   release,
   group,
@@ -503,7 +494,7 @@ function ReleaseBubble({
   onToggle,
 }: {
   release: Release;
-  /** Every patch of the line, micros included, newest first: its span and count. */
+  /** Micros included, newest first. */
   group: readonly Patch[];
   nests: readonly PatchNest[];
   open: boolean;
@@ -564,10 +555,9 @@ function ReleaseBubble({
   );
 }
 
-/** What an address or a legend link can name: a release line or a version, the line it sits in, and whether it has cards to open. */
 type Anchor = { readonly line: string; readonly version: boolean; readonly cards: boolean };
 
-/** R3012000: the entry the address's hash names, when this page has one; a hash that is no entry (or no valid escape) names none. */
+/** R3012000: a hash that is no entry (or no valid escape) names none. */
 function hashedAnchor(anchors: ReadonlyMap<string, Anchor>): string | null {
   if (typeof window === "undefined") return null;
   try {
@@ -589,8 +579,7 @@ function PatchList({ patches, releases }: { patches: readonly Patch[]; releases:
   const log = useLoaded("technical", () => source.technical());
   const technical = technicalLines(log.status === "ready" ? log.value : []);
 
-  // R3012000, R3944001: the release lines, each patch's micros nested under it, the micros no daily patch
-  // has rolled up yet, and what the legend and the address can name.
+  // R3012000, R3944001
   const { groups, nests, pending, bases, anchors, legend } = useMemo(() => {
     const tierList = tiers(patches);
     const tierOf = new Map(patches.map((patch, at) => [patch.version, tierList[at] ?? "patch"] as const));
@@ -615,7 +604,7 @@ function PatchList({ patches, releases }: { patches: readonly Patch[]; releases:
     return { groups: lines, nests: nested, pending: waiting, bases: basisOf, anchors: named, legend: entries };
   }, [patches, releases]);
 
-  // R724000, R507: the newest line and the newest patch's cards open on arrival; a hash in the address opens its entry too.
+  // R724000, R507: the newest line and the newest patch's cards open on arrival, as does a hashed entry.
   const [openLines, setOpenLines] = useState<ReadonlySet<string>>(() => {
     const open = new Set(groups.slice(0, RELEASES_OPEN_ON_LOAD).map((group) => group.release.id));
     const hashed = hashedAnchor(anchors);
@@ -637,7 +626,6 @@ function PatchList({ patches, releases }: { patches: readonly Patch[]; releases:
     return hashed !== null && anchors.get(hashed)?.version === true ? hashed : null;
   });
 
-  /** Opens the entry or line an anchor names, then asks the page to scroll to it. */
   const reveal = useCallback(
     (anchor: string): boolean => {
       const target = anchors.get(anchor);
@@ -665,8 +653,8 @@ function PatchList({ patches, releases }: { patches: readonly Patch[]; releases:
     };
   }, [anchors, reveal]);
 
-  // The jump itself, once the entry's line is open in the document: scrolls at once (nothing here moves) and focuses it.
-  // Each jump is a new object, so one to the same entry again still runs.
+  // Runs once the entry's line is open; nothing here moves, so it scrolls at once. Each jump is a new object,
+  // so one to the same entry again still runs.
   useEffect(() => {
     if (jump === null) return;
     const target = document.getElementById(jump.anchor);
@@ -676,7 +664,7 @@ function PatchList({ patches, releases }: { patches: readonly Patch[]; releases:
     }
   }, [jump]);
 
-  // R3012000: the entry in view is the last one, in document order (so a micro before its patch), that touches the top band of the viewport.
+  // R3012000: the in-view entry is the last, in document order (a micro before its patch), touching the top band.
   const openKey = [...openLines].join("|");
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;

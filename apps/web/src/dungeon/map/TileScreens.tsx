@@ -1,11 +1,6 @@
-// The dungeon run's tiles (DR7, DR14 part F, #2707): the shop, the campfire, the event and the
-// shrine. Every control sends the frozen `RunAction` and shows the run's refusal where the screen
-// stands; every shop service names its price, which `runShopPrices` answers from the run (the
-// stock's after the discount, the services' Coins and Tickets, a relic's next level), and a service
-// the purse cannot pay is disabled while the run still decides. The campfire removes the cards
-// `runConstants().campfireRemove` says. Players read "relic"; the code keeps the run's word,
-// artifact (WRITING.md's jargon). Presentation only (CLAUDE.md rule 7): the run answers every
-// rule, and every word goes through `t()` at render.
+// The run's tiles (DR7, #2707). Each shop service names the price `runShopPrices` answers; one the purse cannot
+// pay is disabled while the run still decides. Players read "relic"; the code keeps the run's word, artifact.
+// Presentation only (rule 7): the run answers every rule, and every word goes through `t()` at render.
 
 import { useMemo, useState, type ReactElement } from "react";
 
@@ -34,7 +29,6 @@ type TileProps = {
   send: SendRunAction;
 };
 
-/** The shop: stock for Coins, card services, leveling relics, and leaving, each with its price. */
 export function ShopScreen({ run, content, phase, send }: TileProps & { phase: ShopPhase }): ReactElement {
   const prices = useMemo(() => runShopPrices(run, content), [run, content]);
   return (
@@ -154,7 +148,6 @@ export function ShopScreen({ run, content, phase, send }: TileProps & { phase: S
   );
 }
 
-/** The campfire: more max HP, make a card Radiant, buff a card, or remove cards. */
 export function CampfireScreen({ run, content, send }: TileProps): ReactElement {
   const { campfireMaxHp, campfireRemove } = useMemo(() => runConstants(), []);
   const [removing, setRemoving] = useState<readonly number[]>([]);
@@ -229,7 +222,6 @@ export function CampfireScreen({ run, content, send }: TileProps): ReactElement 
   );
 }
 
-/** The event: its story and its choices. */
 export function EventScreen({ content, phase, send }: TileProps & { phase: EventPhase }): ReactElement {
   const def = content.events.find((event) => event.id === phase.id);
   return (
@@ -260,7 +252,6 @@ export function EventScreen({ content, phase, send }: TileProps & { phase: Event
   );
 }
 
-/** The shrine: the blessings offered, taken or left. */
 export function ShrineScreen({ content, phase, send }: TileProps & { phase: ShrinePhase }): ReactElement {
   return (
     <section className="dungeon-run-shrine" data-testid={dungeonMapTestid.shrine}>

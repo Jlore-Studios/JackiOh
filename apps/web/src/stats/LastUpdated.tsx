@@ -1,9 +1,7 @@
-// R5481000: /stats' header chip "Last updated {hours} hours ago", how long ago the server loaded the card
-// statistics every tab shows. The server works out the age (`loadedAgoMs` on `GET /api/stats/loading`, in ms)
-// so a client whose clock is off still prints the right hours (CLAUDE.md rule 7: the moment is the server's);
-// the page asks on mount and, while a load runs or for `STATS_LAST_UPDATED_IDLE_ASKS` answers with neither a load
-// nor an age, every `STATS_LOADING_POLL_MS`, then counts on from the answer with its own clock and never asks again.
-// R3205000: a hidden tab sends no ask and draws no tick; showing the tab reads once and draws the caught-up hours.
+// R5481000: /stats' header chip "Last updated {hours} hours ago". The server works out the age (`loadedAgoMs`, in
+// ms) so a client whose clock is off still prints the right hours (rule 7). The page asks on mount and every
+// `STATS_LOADING_POLL_MS` while a load runs or for `STATS_LAST_UPDATED_IDLE_ASKS` answers with neither, then counts
+// on with its own clock. R3205000: a hidden tab sends no ask and draws no tick; showing it reads once.
 
 import { type ReactElement, useEffect, useState } from "react";
 
@@ -32,9 +30,8 @@ export function lastUpdatedHours(agoMs: number): string {
 export function LastUpdated(): ReactElement | null {
   const [heard, setHeard] = useState<{ agoMs: number; at: number } | null>(null);
 
-  // R3205000: the ask holds nothing the server expires, so a hidden tab sends nothing and reads once
-  // when it shows again. The tick below stays a guarded interval: it is a local redraw, not a read, and
-  // must not go quiet on an idle tab the way `pollWhileVisible` does (R4691001).
+  // R3205000: the ask holds nothing the server expires, so a hidden tab reads once when it shows again. The tick is
+  // a local redraw, not a read, and must not go quiet on an idle tab the way `pollWhileVisible` does (R4691001).
   useEffect(() => {
     const controller = new AbortController();
     let idle = 0;
@@ -90,7 +87,6 @@ export function LastUpdated(): ReactElement | null {
     };
   }, []);
 
-  // R3205000: a hidden tab's tick draws nothing; showing the tab draws the caught-up hours at once.
   const now = useVisibleNow(STATS_LAST_UPDATED_TICK_MS, heard !== null);
 
   if (heard === null) return null;

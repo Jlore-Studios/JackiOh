@@ -1,5 +1,5 @@
-// R1383: the newest set's "New" ribbon. The window is counted in patches.json's own order, never from
-// a version string or a date; the real history checks it against what shipped (Classic+ in v0.2.0).
+// R1383: the window is counted in patches.json's own order, never from a version string or a date; the
+// real history checks it against what shipped (Classic+ in v0.2.0).
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -19,7 +19,7 @@ const patch = (version: string, ...added: string[]): RibbonPatch => ({
   changes: added.map((id) => ({ id, kind: "added" })),
 });
 
-/** Five patches whose versions are in no sorted order: only the file's order counts. */
+/** Versions in no sorted order: only the file's order counts. */
 const LOG: readonly RibbonPatch[] = [patch("a", "core-001"), patch("b"), patch("c", "meditative-027"), patch("d"), patch("e")];
 
 describe("R1383 the window of the New ribbon", () => {
@@ -27,7 +27,7 @@ describe("R1383 the window of the New ribbon", () => {
     expect(NEW_RIBBON_PATCHES).toBe(2);
     const wears = ["a", "b", "c", "d", "e", "zzz"].map((version) => ribbonSet(LOG, version, CATALOG, "Meditative"));
     expect(wears).toEqual([null, null, "Meditative", "Meditative", null, null]);
-    // A change that is not an addition does not ship a set, and the newest set is the one asked for.
+    // A change that is not an addition does not ship a set.
     expect(ribbonSet([{ version: "c", changes: [{ id: "meditative-027", kind: "changed" }] }], "c", CATALOG, "Meditative")).toBeNull();
     expect(ribbonSet(LOG, "c", CATALOG, "Classic")).toBeNull();
   });
@@ -37,7 +37,6 @@ describe("R1383 the window of the New ribbon", () => {
     expect(at).toBeGreaterThan(0);
     const wear = (offset: number): string | null => ribbonSet(PATCH_LOG, PATCH_LOG[at + offset]?.version ?? "", CATALOG, "Classic+");
     expect([wear(-1), wear(0), wear(1), wear(2)]).toEqual([null, "Classic+", "Classic+", null]);
-    // No set is in its window in this build.
     expect(ribbonSet(PATCH_LOG, CATALOG_VERSION, CATALOG, "Classic+")).toBeNull();
     expect(NEW_RIBBON_SET).toBe(ribbonSet(PATCH_LOG, CATALOG_VERSION, CATALOG));
   });

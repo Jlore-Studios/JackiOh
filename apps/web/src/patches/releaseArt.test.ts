@@ -1,8 +1,5 @@
-// #2681, R3012001: the artwork of each release (releaseArt.ts): the definitions a patch's record names
-// and no others, a sample of a large patch and a major's headline cards, card backs for a patch that
-// changed no card, the SVG's bytes (nothing in them moves), the paths it is served at, which versions
-// have art and which have none, and the real history, every patch of it. R3944002: a daily patch is
-// drawn from the cards its micros changed.
+// #2681, R3012001: each release's artwork (releaseArt.ts), through the real history, every patch of it.
+// R3944002: a daily patch is drawn from the cards its micros changed.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -64,7 +61,7 @@ function snapshotOf(version: string): Snapshot {
   return found;
 }
 
-/** A patch of the fixtures' V3 with `ids` added, over a snapshot that holds a numbered card for each. */
+/** The fixtures' V3 with `ids` added, over a snapshot that holds a numbered card for each. */
 function numberedPatch(count: number): { patch: Patch; after: Snapshot } {
   const base = fixtureDef(V1, "core-001");
   const defs: CardDef[] = Array.from({ length: count }, (_none, at) => ({ ...base, id: `core-${String(100 + at)}`, name: `Card ${String(at)}` }));
@@ -76,7 +73,7 @@ function input(patch: Patch, over: Partial<ReleaseArtInput> = {}): ReleaseArtInp
   return { patch, release: LINE, kind: "patch", before: null, after: snapshotOf(patch.version), ...over };
 }
 
-/** Whether an SVG holds anything that moves, or a style sheet that could. */
+/** Anything that moves, or a style sheet that could. */
 function moves(svg: string): boolean {
   return /<animate|<style|@keyframes|animation|<set\b/u.test(svg);
 }
@@ -90,7 +87,7 @@ function parses(svg: string): boolean {
 
 describe("#2681 release artwork", () => {
   it("#2681 selects only definitions affected by the patch in recorded order", () => {
-    // V2 changes the knight and removes the relic: the knight as V2 holds it, the relic as V1 held it.
+    // The knight as V2 holds it, the relic V2 removes as V1 held it.
     const second = releaseArtCards(fixturePatch(V2), snapshotOf(V2), snapshotOf(V1));
     expect(second.map((def) => def.id)).toEqual(["core-001", "core-003"]);
     expect(second[0]).toBe(fixtureDef(V2, "core-001"));
@@ -101,7 +98,7 @@ describe("#2681 release artwork", () => {
     expect(third.map((def) => def.id)).not.toContain("core-001");
     expect(third[0]).toBe(fixtureDef(V3, "core-002"));
 
-    // A card named twice is drawn once, in the place of its first mention; Glitch is never drawn (R674).
+    // A card named twice is drawn once, at its first mention; Glitch is never drawn (R674).
     const record: Patch = {
       ...fixturePatch(V3),
       changes: [
@@ -113,7 +110,6 @@ describe("#2681 release artwork", () => {
     };
     expect(releaseArtCards(record, snapshotOf(V3), snapshotOf(V2)).map((def) => def.id)).toEqual(["core-004", "classic-001"]);
 
-    // A card the record claims and its snapshot lacks fails with the version and the id, never another card.
     const missing: Patch = { ...fixturePatch(V3), changes: [{ id: "core-999", name: "Nobody", kind: "added" }] };
     expect(() => releaseArtCards(missing, snapshotOf(V3), snapshotOf(V2))).toThrow(`${V3} records core-999 as added`);
     const gone: Patch = { ...fixturePatch(V2), changes: [{ id: "core-003", name: "Old Relic", kind: "removed" }] };
@@ -123,7 +119,6 @@ describe("#2681 release artwork", () => {
 
   it("#2681 samples a large patch deterministically and draws backs for a zero-card patch", () => {
     const limit = RELEASE_ART_CARD_LIMIT;
-    // Up to the limit every card is drawn; above it the limit's worth, evenly, the first and the last among them.
     const exact = numberedPatch(limit);
     expect(releaseArtCards(exact.patch, exact.after, null)).toHaveLength(limit);
     const large = numberedPatch(20);
@@ -137,7 +132,6 @@ describe("#2681 release artwork", () => {
     expect(nextPicked[0]?.name).toBe("Card 0");
     expect(nextPicked.at(-1)?.name).toBe(`Card ${String(limit)}`);
 
-    // A patch that changed no card, or only Glitch, draws five card backs and no card's art.
     const quiet: Patch = { ...fixturePatch(V1), changes: [] };
     const glitch: Patch = { ...fixturePatch(V1), changes: [{ id: GLITCH_DEF_ID, name: "Glitch", kind: "added" }] };
     for (const patch of [quiet, glitch]) {
@@ -170,7 +164,6 @@ describe("#2681 release artwork", () => {
     expect(poster).toContain(`viewBox="0 0 ${String(RELEASE_ART_WIDTH)} ${String(RELEASE_ART_HEIGHT)}"`);
     expect(poster).toContain(`width="${String(RELEASE_ART_WIDTH)}" height="${String(RELEASE_ART_HEIGHT)}"`);
 
-    // What a person wrote reaches the file escaped, in its text and its title, never as markup.
     for (const svg of [poster, releaseArtSvg(patch)]) {
       expect(svg).toContain("FIXTURE &#38; &#60;LINE&#62;");
       expect(svg).toContain("Knight &#38; &#60;Co&#62; &#34;Sons&#34; &#39;n&#39;");
@@ -183,7 +176,6 @@ describe("#2681 release artwork", () => {
       expect(svg).not.toMatch(/\bhref="(?!data:image\/svg\+xml,|#)/u);
       expect(moves(svg)).toBe(false);
     }
-    // A poster is richer than a patch's art: a frame and the count of the cards it names.
     expect(poster).toContain("1 card</text>");
     expect(releaseArtSvg(patch)).not.toContain("1 card</text>");
     expect(poster).not.toBe(releaseArtSvg(patch));
@@ -198,18 +190,17 @@ describe("#2681 release artwork", () => {
       name: `Card ${String(at)}`,
       rarity: rarities[at % rarities.length] ?? "Common",
     }));
-    // One Mythic is the rarest of them, the 5th card (index 4), and the first Mythic of the record.
+    // The 5th card (index 4) is the record's first Mythic, the rarest of them.
     const patch: Patch = { ...fixturePatch(V1), tier: "major", changes: defs.map((def) => ({ id: def.id, name: def.name, kind: "added" as const })) };
     const after: Snapshot = Object.fromEntries(defs.map((def) => [def.id, def]));
 
     const headlines = releaseArtHeadlines(patch, after, null);
     expect(headlines).toHaveLength(RELEASE_ART_MAJOR_CARD_LIMIT);
     expect(RELEASE_ART_MAJOR_CARD_LIMIT).toBeGreaterThan(RELEASE_ART_CARD_LIMIT);
-    // The fan's middle card (the one drawn on top) is the first Mythic of the record; Common is picked last.
+    // The fan's middle card (drawn on top); Common is picked last.
     expect(headlines[Math.floor(headlines.length / 2)]?.name).toBe("Card 4");
     expect(headlines.filter((def) => def.rarity === "Mythic")).toHaveLength(3);
     expect(headlines.filter((def) => def.rarity === "Common")).toHaveLength(0);
-    // The same picture each time, and the cards are the record's.
     expect(releaseArtHeadlines(patch, after, null).map((def) => def.id)).toEqual(headlines.map((def) => def.id));
     for (const def of headlines) expect(patch.changes.map((change) => change.id)).toContain(def.id);
 
@@ -219,7 +210,7 @@ describe("#2681 release artwork", () => {
     const art = releaseArtSvg({ patch, release: LINE, kind: "patch", before: null, after });
     expect(count(art, "<image")).toBe(RELEASE_ART_CARD_LIMIT + 1);
 
-    // A record of fewer cards than the limit shows each of them, a token last of a tie.
+    // Fewer cards than the limit: each of them, a token last of a tie.
     const few = releaseArtHeadlines(fixturePatch(V3), snapshotOf(V3), snapshotOf(V2));
     expect(few.map((def) => def.id).sort()).toEqual(["classic-001", "classicplus-012", "classicplus-012-1", "core-002", "core-004"]);
     expect(releaseArtHeadlines({ ...fixturePatch(V1), changes: [] }, {}, null)).toEqual([]);
@@ -232,7 +223,7 @@ describe("#2681 release artwork", () => {
     expect(releaseArtPath("v0.2.10b")).toBe("/release-art/v0.2.10b.svg");
     expect(releaseArtPath("a b/c", "still")).toBe("/release-art/a%20b%2Fc-still.svg");
 
-    // V1 is a major here, V2 and V3 are patches: three versions, each with art, and the major's companion.
+    // V1 is a major here, V2 and V3 are patches.
     const patches = FIXTURE_PATCHES.map((patch, at) => ({ ...patch, tier: at === 0 ? ("major" as const) : ("patch" as const) }));
     const reads: string[] = [];
     const snapshot = (version: string): Snapshot | null => {
@@ -241,15 +232,15 @@ describe("#2681 release artwork", () => {
     };
     const assets = releaseArtAssets(patches, snapshot, [LINE]);
     expect(assets.map((asset) => asset.path)).toEqual([releaseArtPath(V1), releaseArtPath(V1, "still"), releaseArtPath(V2), releaseArtPath(V3)]);
-    // Each snapshot is read once, in patches.json's order, and the removed relic is drawn from the one before.
+    // Each snapshot is read once, in order, and the removed relic is drawn from the one before.
     expect(reads).toEqual([V1, V2, V3]);
     expect(assets[2]?.svg).toContain("Old Relic");
-    // R3012001: a major's still companion is its poster, byte for byte, and nothing in any file moves.
+    // R3012001: a major's still companion is its poster, byte for byte.
     expect(assets[0]?.svg).toBe(assets[1]?.svg);
     expect(assets[1]?.svg).toContain("FIXTURE LINE");
     for (const asset of assets) expect(moves(asset.svg), asset.path).toBe(false);
 
-    // A path is served only as it is named; one asset is drawn from its patch and the one before it.
+    // One asset is drawn from its patch and the one before it alone.
     const lookups: string[] = [];
     const lookup = (version: string): Snapshot | null => {
       lookups.push(version);
@@ -283,23 +274,21 @@ describe("#2681 release artwork", () => {
     };
     const assets = releaseArtAssets(TIERED_PATCHES, snapshot, [LINE], M1);
     expect(assets.map((asset) => asset.path)).toEqual([releaseArtPath(V1), releaseArtPath(V1, "still"), releaseArtPath(V2), releaseArtPath(M1), releaseArtPath(V3)]);
-    // Every snapshot is read once, in order, micros' included, so the next patch's removed cards are drawn from the one before.
+    // Micros' snapshots are read too, so the next patch's removed cards are drawn from the one before.
     expect(reads).toEqual([V1, V2, M1, M2, V3]);
     expect(assets.map((asset) => asset.path)).not.toContain(releaseArtPath(M2));
     for (const asset of assets) expect(moves(asset.svg), asset.path).toBe(false);
 
-    // The dev server answers for exactly those paths: no `-still` of a patch or a micro, and nothing for M2.
     for (const asset of assets) expect(releaseArtAsset(asset.path, TIERED_PATCHES, snapshot, [LINE], M1)?.svg, asset.path).toBe(asset.svg);
     for (const path of [releaseArtPath(M2), releaseArtPath(M2, "still"), releaseArtPath(M1, "still"), releaseArtPath(V2, "still"), releaseArtPath(V3, "still")]) {
       expect(releaseArtAsset(path, TIERED_PATCHES, snapshot, [LINE], M1), path).toBeNull();
     }
 
-    // With the cut at V2 (a version before both micros) neither micro has a file; a cut the history does not hold gives none either.
+    // A cut before both micros, or one the history does not hold, keeps neither file.
     for (const cut of [V2, "not-a-version"]) {
       const paths = releaseArtAssets(TIERED_PATCHES, snapshot, [LINE], cut).map((asset) => asset.path);
       expect(paths, cut).toEqual([releaseArtPath(V1), releaseArtPath(V1, "still"), releaseArtPath(V2), releaseArtPath(V3)]);
     }
-    // And with the cut at the last version, both keep theirs.
     expect(releaseArtAssets(TIERED_PATCHES, snapshot, [LINE], V3).map((asset) => asset.path)).toContain(releaseArtPath(M2));
     expect(tiers(TIERED_PATCHES)).toEqual(["major", "patch", "micro", "micro", "patch"]);
     expect([M1, M2]).toEqual(TIERED_PATCHES.filter((patch) => patch.tier === "micro").map((patch) => patch.version));
@@ -317,7 +306,6 @@ describe("#2681 the real history's artwork", () => {
     const assets = releaseArtAssets(patches, snapshotAt);
     const tierList = tiers(patches);
     const cut = patches.findIndex((patch) => patch.version === RELEASE_ART_LEGACY_MICRO_LAST);
-    // The cut is a version of the history, and every micro up to it keeps the file its published links name.
     expect(cut, RELEASE_ART_LEGACY_MICRO_LAST).toBeGreaterThanOrEqual(0);
     const expected = patches.flatMap((patch, at) => {
       if (tierList[at] === "major") return [releaseArtPath(patch.version), releaseArtPath(patch.version, "still")];
@@ -325,7 +313,7 @@ describe("#2681 the real history's artwork", () => {
     });
     expect(assets.map((asset) => asset.path)).toEqual(expected);
     expect(new Set(expected).size).toBe(expected.length);
-    // Every recorded tier says major for the same patches the history's lines open at (R1369000).
+    // The recorded majors are the patches the history's lines open at (R1369000).
     expect(patches.filter((_patch, at) => tierList[at] === "major").map((patch) => patch.version)).toEqual(
       patches.filter((patch) => patch.tier === "major").map((patch) => patch.version),
     );
@@ -338,7 +326,6 @@ describe("#2681 the real history's artwork", () => {
     }
     for (const version of ["v0.3.0", "v0.4.0"]) expect(expected).toContain(releaseArtPath(version, "still"));
 
-    // Every major's poster: no animation at all, and its `-still` file the same bytes.
     for (const [at, patch] of patches.entries()) {
       if (tierList[at] !== "major") continue;
       const main = assets.find((asset) => asset.path === releaseArtPath(patch.version));
@@ -352,7 +339,7 @@ describe("#2681 the real history's artwork", () => {
       expect(parses(asset.svg), asset.path).toBe(true);
     }
 
-    // Each patch shows cards its own record names, at most the limit of them (a major's headlines, the major limit), and cards when it names any.
+    // Only cards its own record names, at most the limit (a major's, the major limit).
     let before: Snapshot | null = null;
     for (const [at, patch] of patches.entries()) {
       const after = snapshotAt(patch.version);
@@ -364,7 +351,6 @@ describe("#2681 the real history's artwork", () => {
       expect(shown.length, patch.version).toBe(Math.min(new Set(named).size, major ? RELEASE_ART_MAJOR_CARD_LIMIT : RELEASE_ART_CARD_LIMIT));
       before = after;
     }
-    // The asset of the first patch, and every other, is drawn the same each time.
     const again = releaseArtAssets(patches, snapshotAt);
     expect(again).toEqual(assets);
   }, 60_000);
@@ -380,17 +366,15 @@ describe("R3944002 a daily patch's artwork", () => {
     const assets = releaseArtAssets(DAILY_PATCHES, snapshot, [LINE], V1);
     expect(assets.map((asset) => asset.path)).toEqual([releaseArtPath(V1), releaseArtPath(V1, "still"), releaseArtPath(DP)]);
     for (const micro of [DM1, DM2, DM3]) expect(assets.map((asset) => asset.path), micro).not.toContain(releaseArtPath(micro));
-    // Every snapshot is still read once, in order: the one before the first micro is kept for the daily patch.
+    // The snapshot before the first micro is kept for the daily patch.
     expect(reads).toEqual([V1, DM1, DM2, DP, DM3]);
     const daily = assets.find((asset) => asset.path === releaseArtPath(DP))?.svg ?? "";
-    // Its own record names no card, yet it draws the knight and the bolt as it holds them and the relic as V1 held it.
+    // Its own record names no card, yet it draws its micros' cards, the relic as V1 held it.
     expect(daily).toContain(`<desc id="desc">${LINE.name}: 2026-04-02. Test Knight, Old Relic, Test Bolt.</desc>`);
     expect(daily).not.toContain('<use href="#back"/>');
     expect(moves(daily)).toBe(false);
     expect(parses(daily)).toBe(true);
-    // The dev server draws the same bytes from the daily patch and the snapshots it names alone.
     expect(releaseArtAsset(releaseArtPath(DP), DAILY_PATCHES, snapshot, [LINE], V1)?.svg).toBe(daily);
-    // A daily patch whose micros changed no card draws card backs, as a patch that changed none does.
     const quiet = DAILY_PATCHES.map((patch) => (patch.version === DM1 || patch.version === DM2 ? { ...patch, changes: [] } : patch));
     const blank = releaseArtAssets(quiet, (version) => DAILY_SNAPSHOTS[version] ?? null, [LINE], V1).find((asset) => asset.path === releaseArtPath(DP))?.svg ?? "";
     expect(blank).toContain("This patch changed no card.");

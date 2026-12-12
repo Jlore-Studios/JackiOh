@@ -1,9 +1,6 @@
-// The dungeon run's map (DR14 part F, #2707): the whole map as one climbing path read bottom
-// to top (#3587), each node's kind with a drawn icon and a label, each boss's preseeded relic,
-// and where the player stands. Only the nodes the one stood on leads to can be chosen (`go`,
-// R3583000); every other node stays visible but unfocusable as a choice, still focusable for its
-// details. Presentation only (CLAUDE.md rule 7): the run answers every rule, and every word goes
-// through `t()` at render, never at module scope.
+// The run's map (#2707) as one climbing path read bottom to top (#3587). Only the nodes the one stood on leads
+// to can be chosen (`go`, R3583000); the rest stay focusable for their details. Presentation only (rule 7):
+// the run answers every rule, and every word goes through `t()` at render.
 
 import { useEffect, useRef, type ReactElement } from "react";
 
@@ -15,7 +12,7 @@ import { NodeIcon } from "./NodeIcon.tsx";
 import { dungeonMapTestid } from "./testids.ts";
 import type { SendRunAction } from "./RunDisplay.tsx";
 
-/** Each node kind's untranslated label; `t()` at render, never at module scope. */
+/** Untranslated; `t()` at render, never at module scope. */
 export const NODE_LABELS: Readonly<Record<RunNodeKind, string>> = {
   fight: "Fight",
   elite: "Elite",
@@ -30,9 +27,8 @@ export const NODE_LABELS: Readonly<Record<RunNodeKind, string>> = {
 };
 
 /**
- * R3583000: the next row's nodes the run lets `go` step onto, by index, as the run's own `next` says:
- * every node of the first row before the first step, then those the node stood on leads to. The run
- * still answers every step (CLAUDE.md rule 7); this only says which buttons are live.
+ * R3583000: the next row's columns `go` may step onto, by the run's own `next`: the whole first row before the
+ * first step. The run still answers every step (rule 7); this only says which buttons are live.
  */
 export function nextCols(run: RunState): readonly number[] {
   if (run.row === null) return (run.map[0] ?? []).map((_node, col) => col);
@@ -42,17 +38,15 @@ export function nextCols(run: RunState): readonly number[] {
 type MapScreenProps = {
   run: RunState;
   content: RunContent;
-  /** The columns stepped onto, one per `go`, in order; the graph marks the path walked. */
+  /** The columns stepped onto, one per `go`; the graph marks the path walked. */
   trail: readonly number[];
   send: SendRunAction;
 };
 
-/** The whole map: one climbing path, then the legend naming the node kinds. */
 export function MapScreen({ run, content, trail, send }: MapScreenProps): ReactElement {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    // Before the first step there is no current node to scroll to; the live first row sits at
-    // the bottom, so the map opens there instead of at the final boss.
+    // No current node to scroll to yet: the live first row sits at the bottom, so open there, not at the boss.
     if (run.row === null && scrollRef.current !== null) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }

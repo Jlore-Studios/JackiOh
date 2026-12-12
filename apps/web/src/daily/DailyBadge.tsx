@@ -1,5 +1,4 @@
-// The count of daily games waiting on the player (#3727), on the Play screen's Daily games: the social
-// read's `dailyWaiting` (`together/socialPoll.ts`), drawn only when one waits.
+// The count of daily games waiting on the player (#3727), drawn only when one waits.
 
 import type { ReactElement } from "react";
 

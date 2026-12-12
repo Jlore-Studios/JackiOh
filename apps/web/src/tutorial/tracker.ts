@@ -1,5 +1,5 @@
-// Observe each snapshot before controller start so no event is missed or coalesced (SPEC §9.10, R292).
-// Apply AI holds synchronously when a "Got it" display appears (R314); this tracker never sends actions (Rule 7).
+// Observe each snapshot before controller start so no event is missed or coalesced (§9.10, R292). AI holds
+// apply synchronously when a "Got it" display appears (R314); this never sends actions (Rule 7).
 
 import type { ActionBody } from "@jackioh/shared";
 
@@ -40,7 +40,7 @@ export type CoachTracker = {
   readonly script: LessonScript;
   getState(): CoachView;
   subscribe(fn: () => void): () => void;
-  /** An expected display key prevents an unseen bubble from acknowledging its successor. */
+  /** An expected display key stops an unseen bubble from acknowledging its successor. */
   ack(expected?: string): void;
   /** R2205000: the shown moment's next hint; an expected display key as for `ack`. */
   hint(expected?: string): void;
@@ -75,7 +75,7 @@ function holdsAi(display: CoachDisplay): boolean {
 export type CoachOptions = {
   /** The entries the player's Field guide holds as the lesson starts (R2205002). */
   known?: readonly string[];
-  /** Each entry as the game first shows it found, for the device's Field guide (R2205002). */
+  /** Each entry as the game first shows it found (R2205002). */
   onFound?: (ids: readonly string[]) => void;
 };
 
@@ -124,7 +124,7 @@ export function createCoachTracker(source: CoachSource, script: LessonScript, op
   }
 
   const unsubscribe = source.subscribe(observe);
-  // A step's words are looked up when the display is built, so a language switch builds it again.
+  // Words are looked up when the display is built, so a language switch rebuilds it.
   const unsubscribeLocale = subscribeLocale(() => {
     if (!disposed && ctx !== null) publish();
   });

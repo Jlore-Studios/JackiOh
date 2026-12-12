@@ -1,14 +1,8 @@
-// The private lobby screen, `/lobby/:code` (SPEC §9.5, §13.9; R3730000 to R3730006, R3731000, R6209000): one screen
-// for a 1v1 lobby, a co-op lobby and a 2v2. Its seats show who is in, an empty seat invites a friend, each
-// member picks their own deck and presses Ready, the host sets the game and presses Start, and a countdown
-// opens the board. A 2v2's seats are two teams: a member other than the host switches team, and the host
-// moves a member across, by a seat's button or by dragging it onto another. With no lobby under the code it
-// is the classic room's join card, so an old link still joins.
-//
-// CLAUDE.md rule 7: the screen sends intent and draws the server's view. Who may enter, what a pick may
-// be, who sits on which team, whether the Start may go and every seat's state are the server's; a refusal
-// is shown in its words. The view holds no card, no 1v1 opponent's deck and no other team's. It reads again on every `lobby` push over the social
-// socket, every LOBBY_POLL_MS while the socket is down, and as the lobby's time runs out.
+// The private lobby screen, `/lobby/:code` (§9.5, §13.9; R3730000 to R3730006, R3731000, R6209000), for a
+// 1v1, co-op or 2v2 lobby; with no lobby under the code, the classic room's join card. Rule 7: it sends
+// intent and draws the server's view, a refusal in its words; the view holds no card, no 1v1 opponent's
+// deck and no other team's. It reads again on every `lobby` push, every LOBBY_POLL_MS while the social
+// socket is down, and as the lobby's time runs out.
 
 import {
   useCallback,
@@ -75,7 +69,6 @@ import "./lobby.css";
 /** Unit conversion, not configuration. */
 const MS_PER_SECOND = 1000;
 
-/** The co-op deck select's value for a random deck. */
 const RANDOM = "random";
 
 /** R3731000: what a seat the host drags carries, its member's profile id. */
@@ -108,7 +101,7 @@ type Read =
   | { kind: "closed" }
   | { kind: "failed"; message: string };
 
-/** The lobby under `code` as the server shows it, read again on `reload`, a push, a poll and its expiry. */
+/** Read again on `reload`, a push, a poll and its expiry. */
 function useLobbyRead(code: string): [Read, () => void] {
   const [read, setRead] = useState<Read>({ kind: "loading" });
   const [round, setRound] = useState(0);
@@ -139,17 +132,15 @@ function useLobbyRead(code: string): [Read, () => void] {
       canceled = true;
     };
   }, [code, round]);
-  // R3730000: a push names the lobby that changed.
   useEffect(() => onLobbyPush((pushed) => pushed === code && reload()), [code, reload]);
-  // R3730000: the server pushes only to a socket it holds when it writes, so whenever the socket comes up
-  // (or drops) the lobby reads once for what changed meanwhile, as the open chat does (R3214000).
+  // R3730000: the server pushes only to a socket it holds when it writes, so whenever the socket comes up or
+  // drops the lobby reads once, as the open chat does (R3214000).
   const lastLive = useRef<boolean | null>(null);
   useEffect(() => {
     if (lastLive.current !== null && lastLive.current !== social.live) reload();
     lastLive.current = social.live;
   }, [social.live, reload]);
-  // While the socket is down, the lobby reads itself at its own pace, hidden tab or not (R3205000): a
-  // Start begins the game at once (R3730002), and this read takes the member to its board.
+  // Socket down: read at the lobby's pace, hidden tab or not (R3205000), so a Start (R3730002) reaches the board.
   useEffect(() => {
     if (social.live) return undefined;
     const timer = window.setInterval(reload, LOBBY_POLL_MS);
@@ -231,11 +222,10 @@ export function LobbyScreen({ token, code }: LobbyScreenProps): ReactElement {
   );
 }
 
-/** The lobby itself: its code, its seats, its settings, the member's deck, invites and the actions. */
 function Lobby({ token, view, removed, reload }: { token: string; view: LobbyView; removed: boolean; reload: () => void }): ReactElement {
   const [busy, setBusy] = useState(false);
-  // R3874000: an invite refused on Play together opens this lobby saying why, once; the next request clears it.
-  // The English sentence is kept and worded when drawn, so a later language switch rewords it.
+  // R3874000: an invite refused on Play together opens this lobby saying why, once. The English sentence
+  // is kept and worded when drawn, so a later language switch rewords it.
   const [error, setError] = useState<string | null>(() => takeInviteRefusal(view.code));
   const [copied, setCopied] = useState<"code" | "shared" | "copied" | null>(null);
   // R3954000: Ready is drawn in the action bar, so YourDeck portals it into this slot.
@@ -250,7 +240,6 @@ function Lobby({ token, view, removed, reload }: { token: string; view: LobbyVie
       .then(
         () => undefined,
         (cause: unknown) => {
-          // The English sentence is kept and worded when drawn, so a later language switch rewords it.
           setError(messageOf(cause));
           onRefused?.();
         },
@@ -428,10 +417,7 @@ function Lobby({ token, view, removed, reload }: { token: string; view: LobbyVie
   );
 }
 
-/**
- * R3731000: what a seat the host may drop a dragged seat on answers: the drag's member to this seat, unless
- * it is the seat dragged. No handlers where nothing may drop.
- */
+/** R3731000: a drop target taking the dragged seat's member, unless it is this seat; no handlers where nothing may drop. */
 function dropProps(
   role: LobbyMoveSeat | null,
   self: string | null,
@@ -451,7 +437,6 @@ function dropProps(
   };
 }
 
-/** One seat: a player, an empty seat to invite into or take, or one of the AI's. */
 function Seat({
   shown,
   hostView,
@@ -574,7 +559,7 @@ function Seat({
   );
 }
 
-/** A seat's deck line: its state, and the deck's name where it may be shown. */
+/** A seat's deck state, and the deck's name where it may be shown. */
 function SeatDeck({ seat, duel, you }: { seat: LobbySeat; duel: boolean; you: boolean }): ReactElement {
   const named = seat.state === "ready" && (seat.deck !== null || seat.random) && (you || !duel);
   return (
@@ -671,12 +656,11 @@ function Settings({
   );
 }
 
-/** What the member has picked here: a deck, a trio, or a random deck with its lean. */
 type LocalPick = { deckId: string | null; trioId: string | null; random: boolean; lean: LeanPick | null };
 
 /**
- * The pick the screen starts on: the server's when the member made one, else the defaults, which in
- * co-op and a 2v2 start on the device's last co-op pick (R2094000 as R3730006 amends it; R3731000).
+ * The server's pick when the member made one, else the defaults: in co-op and a 2v2 the device's last
+ * co-op pick (R2094000 as R3730006 amends it; R3731000).
  */
 function startingPick(view: LobbyView, data: LobbyData | null): LocalPick {
   const sent = view.yourPick;
@@ -705,7 +689,6 @@ function remember(body: ModeChoice | CoopPick): void {
   if (!("mode" in body)) rememberCoopPick(body);
 }
 
-/** Whether `body` is what the server already holds as the member's pick. */
 function samePick(view: LobbyView, body: ModeChoice | CoopPick): boolean {
   const sent = view.yourPick;
   if (sent === null) return false;
@@ -850,7 +833,7 @@ function YourDeck({
   );
 }
 
-/** #1568: decks that could not be read say why, with Try again, which the alert describes. */
+/** #1568: decks that could not be read say why, with Try again. */
 function DecksFailed({ message, retry }: { message: string; retry: () => void }): ReactElement {
   const id = useId();
   return (
@@ -865,7 +848,7 @@ function DecksFailed({ message, retry }: { message: string; retry: () => void })
   );
 }
 
-/** R5801000: a friends read that failed says so, with Try again, which the alert describes. */
+/** R5801000: a failed friends read says so, with Try again. */
 function FriendsFailed({ message, retry }: { message: string; retry: () => void }): ReactElement {
   const id = useId();
   return (
@@ -1028,7 +1011,7 @@ function RoomJoinCard({ token, room }: { token: string; room: RoomView | CoopRoo
         return;
       }
       const choice = choiceOf(mode, deck?.id ?? null, trio?.id ?? null, lean);
-      // The English sentence is kept and worded when drawn, so a later language switch rewords it.
+      // Kept in English and worded when drawn, so a language switch rewords it.
       if (choice === null) throw new Error("Pick a deck first.");
       const joined = await joinRoom(token, room.code, choice);
       const board = joined.seriesId !== null ? paths.series(joined.seriesId) : joined.matchId !== null ? paths.match(joined.matchId) : paths.play;
@@ -1037,7 +1020,6 @@ function RoomJoinCard({ token, room }: { token: string; room: RoomView | CoopRoo
       () => undefined,
       (cause: unknown) => {
         setBusy(false);
-        // The English sentence is kept and worded when drawn, so a later language switch rewords it.
         setError(messageOf(cause));
       },
     );

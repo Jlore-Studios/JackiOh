@@ -1,7 +1,5 @@
-// B13 (DR14 part D, #2705): `/dungeon` opens the Dungeon run and `/dungeon/stats` its stats, both in the
-// route table (a title, a chunk the engine's module comes with) and in the shell. The Play hub's and the
-// command menu's links to it are proved beside theirs (`routes/play.test.tsx`, `routes/command-menu.test.tsx`).
-// The run's bindings are the fixtures' scripted ones; the screens of parts E, F and G are stand-ins.
+// B13 (DR14 part D, #2705): `/dungeon` and `/dungeon/stats`, in the route table and the shell. The hub's
+// and command menu's links are proved beside theirs; the screens of parts E, F and G are stand-ins.
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,9 +24,8 @@ vi.mock("./stats/DungeonStats.tsx", () => ({
 
 const { App } = await import("../main.tsx");
 
-// The screens' code in before the renders: a cold `import()` of a screen's module tree is vitest's
-// transform, and on a loaded runner it alone outlasted `findByTestId`'s wait, the gate's "Loading…" still
-// up (#4210's `web (unit 1/8)`). The route drawing a chunk that is still on its way is `chunks.test.tsx`'s.
+// The screens' code in before the renders: on a loaded runner a cold transform alone outlasted
+// `findByTestId`'s wait (#4210's `web (unit 1/8)`).
 beforeAll(() => Promise.all([routeChunks.dungeon.load(), routeChunks.dungeonStats.load()]));
 
 beforeEach(() => {
@@ -36,7 +33,7 @@ beforeEach(() => {
   __resetDungeonForTests();
   resetBindings();
   resetRoutePrefetchForTests();
-  // A visitor with no session: the Sandbox needs none.
+    // The Sandbox needs no session.
   vi.stubGlobal(
     "fetch",
     vi.fn(() => Promise.resolve(jsonResponse(401, { error: { code: "unauthorized", message: "Sign in first." } }))),
@@ -55,7 +52,6 @@ describe("B13 the Dungeon run's route", () => {
     expect(paths.dungeon).toBe("/dungeon");
     expect(paths.dungeonStats).toBe("/dungeon/stats");
 
-    // Each path is a route chunk of its own, the engine's module loaded with it.
     expect(chunkAt(paths.dungeon)).toBe("dungeon");
     expect(chunkAt(`${paths.dungeon}/`)).toBe("dungeon");
     expect(chunkAt(paths.dungeonStats)).toBe("dungeonStats");
@@ -64,7 +60,6 @@ describe("B13 the Dungeon run's route", () => {
     prefetchRoute(paths.dungeon);
     expect(load).toHaveBeenCalledTimes(1);
 
-    // Neither is a page that does not exist.
     expect(documentTitleFor(paths.dungeon)).toBe("Dungeon run · JackiOh");
     expect(documentTitleFor(paths.dungeonStats)).toBe("Dungeon run stats · JackiOh");
     expect(canonicalUrlFor(paths.dungeon, "https://jackioh.example")).toBe("https://jackioh.example/dungeon");

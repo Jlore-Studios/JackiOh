@@ -1,11 +1,8 @@
-// Lesson 4 data (SPEC §9.10, R291, R2434001, R2533001); ../lessons.ts defines its fields and
-// ../scripts/backrow.ts is the coach: units the first lessons taught, spells, Field Spells and Traps,
-// no Legendary or Mythic, the pool hold on. Deck order fixes this seed's deal
-// (`scripts/lesson-deal.ts backrow`). Seed "-47" until #3128, whose costs left the AI's Trap unsprung
-// there; "-25" until #3837, whose changes (Corpse Recycler's token its controller's among them) left the
-// AI's backrow unfound there; "-23" until the Stinkyscape++ release (#5677), whose cards join the random
-// pools (only Legendary and Mythic cards are held out, R2201001) and on which the coach's line took 11
-// turns there; on "-25" again every moment shows, and the coach's line wins within 10.
+// Lesson 4 data (§9.10, R291, R2434001, R2533001); ../scripts/backrow.ts is the coach: units the first
+// lessons taught, spells, Field Spells and Traps, no Legendary or Mythic, the pool hold on (only Legendary
+// and Mythic cards are held out, R2201001). Deck order fixes this seed's deal (`scripts/lesson-deal.ts
+// backrow`). Since the Stinkyscape++ release (#5677), on "-25" every moment shows and the coach's line
+// wins within 10 turns.
 
 import type { TutorialLesson } from "../lessons.ts";
 

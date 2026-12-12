@@ -1,5 +1,4 @@
-// R668: the setup of the free game this device left in progress (resume.ts), read as untrusted input,
-// and R765: whether the player left it with Save and leave.
+// R668: the setup of the game left in progress, read as untrusted input, and R765: Save and leave.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -114,9 +113,8 @@ describe("R668 the practice game to resume, on the device", () => {
     expect(readPracticeResumeState()).toEqual({ config: CONFIG, saved: false });
     writePracticeResume(CONFIG, { saved: true });
     expect(readPracticeResumeState()).toEqual({ config: CONFIG, saved: true });
-    // The setup alone, whichever: a resume names the game, never where it was left.
+    // A resume names the game, never where it was left.
     expect(readPracticeResumeState()?.config ?? null).toEqual(CONFIG);
-    // Picked up again, the player is in it once more.
     writePracticeResume(CONFIG);
     expect(readPracticeResumeState()).toEqual({ config: CONFIG, saved: false });
     writePracticeResume({ ...CONFIG, lesson: "basics" }, { saved: true });

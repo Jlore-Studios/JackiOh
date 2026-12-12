@@ -1,15 +1,11 @@
-// Packing a downloaded replay file (R5124000, amending R1141000 and R1242000): its steps as the first one whole and each later
-// one as its change from the one before, gzipped by the browser's own CompressionStream. A replay's
-// steps are full views that differ by a few fields and a few new events, so the change is a small
-// fraction of a view, and gzip squeezes what is left: a game's file is a fiftieth to a hundredth of its
-// plain JSON, the longer games the smaller share. A file is untrusted, so reading one holds it to `REPLAY_JSON_MAX_BYTES` unzipped and
-// `REPLAY_JSON_MAX_STEPS` steps, and refuses a change that does not apply as `NOT_A_REPLAY`.
+// Packing a replay file (R5124000, amending R1141000 and R1242000): the first step whole, each later one as
+// its change, gzipped; a fiftieth to a hundredth of the plain JSON. Untrusted on read: held to
+// `REPLAY_JSON_MAX_BYTES` and `REPLAY_JSON_MAX_STEPS`, a change that does not apply refused as `NOT_A_REPLAY`.
 
 import { isRecord, isSafeKey } from "../wire/json.ts";
 import { REPLAY_JSON_MAX_BYTES, REPLAY_JSON_MAX_STEPS } from "./config.ts";
 import { ReplayFailure } from "./source.ts";
 
-/** The key a packed file holds its steps under, in place of `steps`. */
 export const PACKED_STEPS_KEY = "packedSteps";
 
 /** The two bytes every gzip stream starts with (RFC 1952). */
@@ -47,11 +43,7 @@ export function diff(prev: unknown, next: unknown): Change | undefined {
   return [next];
 }
 
-/**
- * The ops that walk `prev` into `next`: the elements both keep in order (their longest common
- * run, by JSON), and between them each dropped element paired with an inserted one as a change
- * when the change is shorter than the element, so a card whose stats moved is a few bytes.
- */
+/** Keeps the longest common run; a dropped element pairs with an inserted one as a change when that is shorter. */
 function arrayOps(prev: readonly unknown[], next: readonly unknown[]): ArrayOp[] {
   const before = prev.map((value) => text(value));
   const after = next.map((value) => text(value));
@@ -144,7 +136,6 @@ export function apply(prev: unknown, change: unknown): unknown {
   return out;
 }
 
-/** `steps` packed: the first whole, each later one as its change from the one before. */
 export function packSteps(steps: readonly unknown[]): unknown[] {
   return steps.map((step, index) => (index === 0 ? step : (diff(steps[index - 1], step) ?? {})));
 }
@@ -166,23 +157,17 @@ export function canPack(): boolean {
   return typeof CompressionStream === "function";
 }
 
-/** `json`, its `steps` packed under `PACKED_STEPS_KEY`, as gzipped bytes. */
 export async function packedReplay(json: { steps: readonly unknown[] }): Promise<Uint8Array<ArrayBuffer>> {
   const { steps, ...rest } = json;
   const bytes = new TextEncoder().encode(text({ ...rest, [PACKED_STEPS_KEY]: packSteps(steps) }));
   return through(new CompressionStream("gzip"), bytes, Number.POSITIVE_INFINITY);
 }
 
-/** Whether `bytes` start as a gzip stream does. */
 export function isGzip(bytes: Uint8Array): boolean {
   return bytes[0] === GZIP_MAGIC[0] && bytes[1] === GZIP_MAGIC[1];
 }
 
-/**
- * The JSON text a replay file's bytes hold: gunzipped when they are gzip, refused as `TOO_BIG` the
- * moment the text passes `REPLAY_JSON_MAX_BYTES`, as `UNSUPPORTED` where the browser cannot unzip
- * and as `NOT_A_REPLAY` when the gzip is broken.
- */
+/** A file's JSON text, gunzipped when gzip; refused past `REPLAY_JSON_MAX_BYTES` or when the gzip is broken. */
 export async function replayText(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   if (!isGzip(bytes)) return new TextDecoder().decode(bytes);
   if (typeof DecompressionStream !== "function") throw new ReplayFailure("error", UNSUPPORTED);
@@ -192,10 +177,7 @@ export async function replayText(bytes: Uint8Array<ArrayBuffer>): Promise<string
   return new TextDecoder().decode(unzipped);
 }
 
-/**
- * The JSON object a packed file holds with its steps rebuilt under `steps`, as the plain file holds
- * them; any other object as it is.
- */
+/** A packed file's JSON with its steps rebuilt under `steps`; any other object as it is. */
 export function unpackedReplay(json: Record<string, unknown>): Record<string, unknown> {
   if (!Object.hasOwn(json, PACKED_STEPS_KEY)) return json;
   const { [PACKED_STEPS_KEY]: packed, ...rest } = json;
@@ -207,7 +189,6 @@ export function unpackedReplay(json: Record<string, unknown>): Record<string, un
   }
 }
 
-/** `bytes` through a (de)compression stream, refused as `TOO_BIG` once its output passes `cap`. */
 async function through(stream: CompressionStream | DecompressionStream, bytes: Uint8Array<ArrayBuffer>, cap: number): Promise<Uint8Array<ArrayBuffer>> {
   const writer = stream.writable.getWriter();
   const written = writer.write(bytes).then(() => writer.close());

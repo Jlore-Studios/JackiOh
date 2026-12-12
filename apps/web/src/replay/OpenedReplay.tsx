@@ -1,6 +1,5 @@
-// R768000: a replay whose source is not in hand yet: the online match a result screen has just
-// shown, whose length is known only once its first page is in (`openOnlineMatchReplay`). One load
-// per mount and per Try again (#1568); a failure says why, with the way back.
+// R768000: a replay whose length is known only once its first page is in. One load per mount and per Try
+// again (#1568).
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
@@ -14,7 +13,6 @@ import { replayFailureOf, replayFailureText } from "./source.ts";
 import type { ReplayFailure, ReplaySource } from "./source.ts";
 
 export type OpenedReplayProps = Omit<ReplayPlayerProps, "source"> & {
-  /** Called when the component mounts, and again on each Try again. */
   load: () => Promise<ReplaySource>;
 };
 
@@ -58,7 +56,7 @@ export default function OpenedReplay({ load, onLeave, ...player }: OpenedReplayP
   );
 }
 
-/** A loading replay, or why it failed with Try again when that can help: what both loaded replays show (`duos/DuosReplay.tsx`). */
+/** A loading replay, or why it failed with Try again (also `duos/DuosReplay.tsx`'s). */
 export function ReplayLoadStatus({ failure, onRetry }: { failure: ReplayFailure | null; onRetry: () => void }): ReactElement {
   return failure === null ? (
     <Skeleton variant="panel" label={t("Loading the replay…")} testId={replayTestid.loading} />

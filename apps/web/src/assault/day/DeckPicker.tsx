@@ -1,5 +1,5 @@
-// The deck one Assault attempt carries: an account's saved decks as practice offers them, the
-// three practice presets, or the deterministic day deck. The validator supplies every refusal.
+// The deck one Assault attempt carries: a saved deck, a practice preset or the day deck. The validator
+// supplies every refusal.
 
 import { useMemo, type ReactElement } from "react";
 
@@ -33,11 +33,8 @@ export function dayDeckChoice(date: string): AssaultDeckChoice {
 const PRESET_KEY_PREFIX = "preset:";
 const SAVED_KEY_PREFIX = "saved:";
 
-/**
- * The deck's heading as the reader reads it, worked out when it is drawn, never stored: a stored
- * translated name would go stale on a language switch (R711000, #6312). The day and preset decks
- * translate; a saved deck's name is the owner's own words and never passes through `t()`.
- */
+/** Worked out when drawn, never stored, so a language switch never leaves it stale (R711000, #6312). A saved
+ *  deck's name is the owner's own words and never passes through `t()`. */
 function deckChoiceName(choice: AssaultDeckChoice, saved: SavedDecks): string {
   if (choice.source === "dayDeck") return t("Today's Assault deck");
   if (choice.source === "preset") {
@@ -139,7 +136,7 @@ function curveColumn(cost: number | "X"): Cost {
 function DeckPreview({ choice, saved }: { choice: AssaultDeckChoice; saved: SavedDecks }): ReactElement {
   const locale = useLocale();
   const preview = useMemo(() => {
-    // `locale`: the names read in the reader's language, so a switch rebuilds them (R711000, #6312).
+    // A language switch rebuilds the names (R711000, #6312).
     void locale;
     const defs = registeredCatalog();
     const columns = Object.keys(aiConstants().AI_DECK.curve) as Cost[];
@@ -175,7 +172,6 @@ function DeckPreview({ choice, saved }: { choice: AssaultDeckChoice; saved: Save
 }
 
 export function DeckPicker({ date, saved, choice, onChange }: DeckPickerProps): ReactElement {
-  // The deck names below translate when they are drawn, so the picker follows a language switch.
   useLocale();
   const day = useMemo(() => dayDeckChoice(date), [date]);
   return (

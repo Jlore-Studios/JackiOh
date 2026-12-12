@@ -1,6 +1,5 @@
-// Fixture responses for the shop's tests (#1309), as the server's JSON. No number is a shipped one where
-// a test reads it, so a test that finds one on screen has found the response's value and not a copy of
-// the server's config.
+// Fixture responses for the shop's tests (#1309). No number a test reads is a shipped one, so one found on
+// screen is the response's value, not a copy of the server's config.
 
 import { CATALOG } from "@jackioh/cards";
 
@@ -13,12 +12,12 @@ import type {
   WalletResponse,
 } from "../net/api.ts";
 
-/** `GET /api/wallet`: 37 Jlore, short of every pack's price. */
+/** 37 Jlore, short of every pack's price. */
 export function walletInfo(): WalletResponse {
   return { jlore: 37 };
 }
 
-/** `GET /api/tokens`, the card bar one point from full. */
+/** The card bar one point from full. */
 export function tokenBars(): TokenBarsResponse {
   return {
     cardBar: { points: 149, size: 150 },
@@ -28,7 +27,7 @@ export function tokenBars(): TokenBarsResponse {
   };
 }
 
-/** A cosmetic pack's odds, a slot's and the guaranteed slot's, none of them the shipped tables'. */
+/** None of them the shipped tables'. */
 function cosmeticPackOdds(): CosmeticPacksResponse["odds"] {
   return {
     slot: { common: 0.5, rare: 0.3, epic: 0.15, legendary: 0.04, mythic: 0.01 },
@@ -37,20 +36,16 @@ function cosmeticPackOdds(): CosmeticPacksResponse["odds"] {
   };
 }
 
-/** `GET /api/cosmetic-packs`, the shard bar one pack short of full. */
+/** The shard bar one pack short of full. */
 export function cosmeticPacksInfo(): CosmeticPacksResponse {
   return { shardBar: { points: 19, size: 20 }, unopened: 2, odds: cosmeticPackOdds() };
 }
 
-/** `GET /api/cosmetic-packs` with a full shard bar. */
 export function cosmeticPacksFull(): CosmeticPacksResponse {
   return { shardBar: { points: 20, size: 20 }, unopened: 1, odds: cosmeticPackOdds() };
 }
 
-/**
- * `GET /api/collection`, quantity 1 being `MAX_COPIES`. `core-051-1` (a token) is listed only so a test
- * can prove the picker skips it.
- */
+/** Quantity 1 being `MAX_COPIES`; `core-051-1` (a token) is listed so a test can prove the picker skips it. */
 export function collectionOf(
   over: Partial<CollectionResponse> = {},
 ): CollectionResponse {
@@ -65,10 +60,7 @@ export function collectionOf(
   };
 }
 
-/**
- * `GET /api/collection` owning every catalog card at `MAX_COPIES` but `free`, so a test that mounts
- * the token pick's browse pane draws a few faces, and stays fast whatever the catalog holds.
- */
+/** Every catalog card at `MAX_COPIES` but `free`, so a browse pane draws a few faces whatever the catalog holds. */
 export function collectionOwningAllBut(...free: string[]): CollectionResponse {
   return {
     catalogVersion: "test",
@@ -78,7 +70,7 @@ export function collectionOwningAllBut(...free: string[]): CollectionResponse {
   };
 }
 
-/** `GET /api/cosmetics`: Gary's full art on `core-004`, and the `table-felt` playmat. */
+/** Gary's full art on `core-004`, and the `table-felt` playmat. */
 export function ownedCosmeticsOf(
   over: Partial<OwnedCosmeticsResponse> = {},
 ): OwnedCosmeticsResponse {
@@ -89,10 +81,7 @@ export function ownedCosmeticsOf(
   };
 }
 
-/**
- * `POST /api/cosmetic-packs/open`: the shard bar one further on, to full; the spent slot adds its 4
- * points to both token bars without filling either (R1953000).
- */
+/** The shard bar to full; the spent slot adds 4 points to both token bars without filling either (R1953000). */
 export function openedCosmeticPack(): OpenedCosmeticPackResponse {
   return {
     slots: [

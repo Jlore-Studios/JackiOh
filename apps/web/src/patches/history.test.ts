@@ -1,5 +1,4 @@
-// R388, R507: a patch's cards as the Patch notes page sorts them, and one card's history, newest first.
-// Order comes from patches.json (R105 as B4.2 rewrites it): fixture versions sort wrong as strings.
+// R388, R507: order comes from patches.json (R105 as B4.2 rewrites it): fixture versions sort wrong as strings.
 
 import type { CardDef } from "@jackioh/shared";
 import { GLITCH_DEF_ID } from "@jackioh/engine/config";
@@ -208,7 +207,7 @@ describe("R388 one card's history", () => {
     expect(versions.slice(0, 2)).toEqual(["v0.1.1", "v0.2.0"]);
     const snapshots = new Map<string, Snapshot | null>();
     for (const version of versions) snapshots.set(version, await realPatchSource.snapshot(version));
-    // Unchanged since v0.2.0 until a promoted patch adds it a second history entry (R646).
+    // Until a promoted patch adds it a second history entry (R646).
     expect(unchangedSince(cardHistory("classic-001", patches, index, snapshots))).toBe(
       (index["classic-001"] ?? []).length === 1 ? "v0.2.0" : null,
     );

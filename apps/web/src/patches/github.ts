@@ -1,15 +1,12 @@
-// GitHub releases: the Patch notes page in Markdown, one release per shipped version, each reading as
-// its patch reads on the page (R724000, R724001), with the technical log's lines players read for it
-// (R1369000). `.github/workflows/releases.yml` publishes them through `apps/web/scripts/github-releases.ts`.
-// R3944002: a micro a major or a patch rolls up (`includes`), or that the next daily patch will, has no
-// release of its own: its patch's release lists it among its snapshots, and a daily patch's cards are
-// its micros'. The releases the micros shipped before the daily patch already have stay as they are,
-// since nothing here deletes one.
+// GitHub releases: the Patch notes page in Markdown, one release per shipped version, each reading as its
+// patch reads on the page (R724000, R724001), with its technical log lines (R1369000);
+// `.github/workflows/releases.yml` publishes them through `apps/web/scripts/github-releases.ts`. R3944002:
+// a micro an entry rolls up, or the next daily patch will, has no release of its own. Releases micros got
+// before the daily patch stay, since nothing here deletes one.
 //
-// A version only main's patches.json holds, not production's, is a pre-release: it is on staging until
-// the next production merge (docs/deploy-cloudflare.md). Every tag is the commit that brought the patch
-// to main, as `shipped.json` records it (R646), so the releases sit in the order and on the days the
-// patches shipped. Public data only (CLAUDE.md rule 7).
+// A version only main's patches.json holds is a pre-release, on staging until the next production merge
+// (docs/deploy-cloudflare.md). Each tag is the commit that brought the patch to main, as `shipped.json`
+// records it (R646). Public data only (rule 7).
 
 import type { Utf16Range as TextRange } from "../wire/generated/Utf16Range.ts";
 import { changeSummary } from "./ChangeList.tsx";
@@ -33,32 +30,26 @@ import {
 } from "./releases.ts";
 import type { Patch, Snapshot, TechnicalEntry } from "./source.ts";
 
-/** One shipped version's record in `shipped.json`: the commit that brought it to main. */
+/** The commit that brought it to main. */
 export type ShippedRecord = { readonly version: string; readonly commit: string };
 
-/** Where the game is served, and the Patch notes page's path on both hosts. */
 export type Sites = { readonly production: string; readonly staging: string; readonly patchNotes: string };
 
 export type GithubRelease = {
   readonly tag: string;
-  /** The commit the tag names. */
   readonly target: string;
   readonly name: string;
-  /** True while only staging has it. */
   readonly prerelease: boolean;
   readonly body: string;
 };
 
 export type GithubReleases = {
-  /** The newest version production holds, the one GitHub marks Latest; null when it holds none. */
+  /** The one GitHub marks Latest; null when production holds none. */
   readonly latest: string | null;
   readonly releases: readonly GithubRelease[];
 };
 
-/**
- * R388: the patches rebuilt from the catalog's git history. `shipped.json` records the commit that
- * rebuilt them, v0.2.0's, so each is tagged at the commit its record's source names instead.
- */
+/** R388: `shipped.json` records v0.2.0's commit for the rebuilt patches, so each is tagged at its source's. */
 const REBUILT_COMMITS: Readonly<Record<string, string>> = {
   "v0.1.0": "46266903212386e2d73f7b1eee8c4b8b5d73fa9b",
   "v0.1.0b": "cd780db96d226816d8051e756f9bda0314c10207",
@@ -74,24 +65,24 @@ const CARDS_ICON = "🃏";
 
 const TIER_NAME: Readonly<Record<NonNullable<Patch["tier"]>, string>> = { major: "Major version", patch: "Patch", micro: "Micro patch" };
 
-/** The first line of every body: a person editing a release on GitHub reads that the next run puts it back. */
+/** A person editing a release on GitHub reads that the next run puts it back. */
 const WRITTEN_BY = "<!-- Written by .github/workflows/releases.yml from crates/cards/patches/: an edit here is overwritten on its next run. -->";
 
-/** How much of each card a release prints, most first: the next is tried while a body is over GitHub's limit. */
+/** Most first: the next is tried while a body is over GitHub's limit. */
 type CardDetail = "full" | "summary" | "names" | "counts";
 const CARD_DETAILS: readonly CardDetail[] = ["full", "summary", "names", "counts"];
 
-/** Text as Markdown prints it: every character that would mark it up is escaped, and a line break is kept. */
+/** Every character that would mark it up is escaped, and a line break is kept. */
 export function markdownText(text: string): string {
   return text.replace(/[\\`*_[\]<>~|]/gu, (char) => `\\${char}`).replace(/\r?\n/gu, "<br>");
 }
 
-/** A line a person wrote for players (a note's, a release line's, the technical log's): its emphasis is kept, its HTML is not. */
+/** A line a person wrote for players: its emphasis is kept, its HTML is not. */
 function prose(line: string): string {
   return line.replace(/[<>]/gu, (char) => `\\${char}`);
 }
 
-/** A face's text with the stretches a patch added or removed in `<ins>` or `<del>`, as the page marks them. */
+/** Stretches in `<ins>` or `<del>`, as the page marks them. */
 function markedText(text: string, ranges: readonly TextRange[], tag: "ins" | "del"): string {
   let out = "";
   let at = 0;
@@ -155,7 +146,7 @@ function link(origin: string, path: string): string {
   return `[${host(origin)}](${origin}${path})`;
 }
 
-/** The release line's summary and technical changes, which open the line's major. */
+/** These open the line's major. */
 function lineSection(release: Release): string[] {
   if (release.summary === "" && release.technical.length === 0) return [];
   const out = [`## ${markdownText(release.name)}`];
@@ -172,7 +163,7 @@ function lines(heading: string, icon: string, items: readonly string[]): string[
   return items.length === 0 ? [] : [`### ${icon} ${heading}`, items.map((line) => `- ${prose(line)}`).join("\n")];
 }
 
-/** R3944002: the micros a major or a patch rolls up, oldest first, each its version, date and title. */
+/** R3944002: oldest first. */
 function snapshotsSection(snapshots: readonly Patch[]): string[] {
   if (snapshots.length === 0) return [];
   return [
@@ -181,7 +172,7 @@ function snapshotsSection(snapshots: readonly Patch[]): string[] {
   ];
 }
 
-/** `major` opens its line (R724000); `art` is whether the release shows artwork: every version but a micro patch (R3012001). */
+/** `major` opens its line (R724000); every version but a micro patch shows `art` (R3012001). */
 type Placed = { readonly release: Release; readonly major: boolean; readonly art: boolean };
 
 function body(
@@ -205,8 +196,7 @@ function body(
   }
   const tier = patch.tier === undefined ? [] : [TIER_NAME[patch.tier]];
   out.push([`**${patch.date}**`, markdownText(placed.release.name), ...tier].join(" · "));
-  // #2681, R3012001: the artwork of a major (its still poster) or a patch, served by the host the footer
-  // names (a staging build has it before production does). A micro patch has none: its notes read under its patch.
+  // #2681, R3012001: served by the host the footer names (a staging build has it before production does).
   const site = live ? sites.production : sites.staging;
   if (placed.art) out.push(`![${markdownText(`${patch.version}: ${playerTitle(patch)}, release artwork`)}](${site}${releaseArtPath(patch.version)})`);
   if (placed.major) out.push(...lineSection(placed.release));
@@ -238,10 +228,8 @@ function body(
 }
 
 /**
- * Every shipped version's release, in patches.json's order (R105), from the record and its
- * snapshots, but none for a micro an entry rolls up or the next daily patch will (R3944002).
- * `snapshot` reads one version's catalog snapshot, each asked for once, in order; `live` holds the
- * versions production's patches.json holds.
+ * In patches.json's order (R105), none for a micro an entry rolls up or the next daily patch will
+ * (R3944002). `snapshot` is asked for each version once, in order; `live` is production's versions.
  */
 export function githubReleases(input: {
   readonly patches: readonly Patch[];
@@ -260,14 +248,14 @@ export function githubReleases(input: {
   const tierList = tiers(patches);
   const tierOf = new Map(tierList.map((tier, at) => [patches[at]?.version ?? "", tier]));
   const byVersion = new Map(patches.map((patch) => [patch.version, patch]));
-  // R3944002: the micros with no release of their own, and what each daily patch's cards read from.
+  // R3944002
   const rolled = new Set([...includedBy(patches).keys(), ...pendingMicros(patches, tierList).map((patch) => patch.version)].filter((version) => tierOf.get(version) === "micro"));
   const bases = new Map(patches.filter(rollsUp).map((patch) => [patch.version, cardsBasis(patches, patch)] as const));
   const keep = new Set([...bases.values()].map((basis) => basis.before));
   const kept = new Map<string, Snapshot>();
   for (const group of releaseGroups(patches, input.releases ?? RELEASES)) {
-    // R1369000, R3944001: the line opens at its oldest patch that is no micro, its major; micros a major
-    // rolls up join its line but are older than it and get no release of their own.
+    // R1369000, R3944001: the line opens at its oldest patch that is no micro; micros a major rolls up are
+    // older than it and get no release.
     const opener = group.patches.findLast((patch) => tierOf.get(patch.version) !== "micro")?.version ?? group.patches.at(-1)?.version;
     for (const patch of group.patches) {
       placed.set(patch.version, { release: group.release, major: patch.version === opener, art: tierOf.get(patch.version) !== "micro" });
@@ -286,7 +274,7 @@ export function githubReleases(input: {
     if (target === undefined) throw new Error(`shipped.json records no commit for ${entry.version}`);
     const where = placed.get(entry.version);
     if (where === undefined) throw new Error(`${entry.version} sits in no release line`);
-    // R3944002: a daily patch's cards are its micros', against the snapshot before the first of them.
+    // R3944002
     const basis = bases.get(entry.version);
     const from = basis === undefined ? previous : basis.before === null ? null : (kept.get(basis.before) ?? null);
     const patch = basis?.patch ?? entry;

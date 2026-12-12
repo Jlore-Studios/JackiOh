@@ -1,8 +1,7 @@
-// #2562: every link to a screen of the app moves in place. An `<a>` in a non-test `.tsx` under
-// `apps/web/src` whose `href` is a `paths.` entry or an address starting with `/` carries
-// `onClick={followInApp(…)}` (`routes/nav.tsx`) or opens a new tab: a bare one reloads the site, and
-// the read cache, the engine's WebAssembly and the audio unlock go with it. An `href` passed in a
-// variable is its caller's to pair; FULL_LOADS lists the links that load the page on purpose.
+// #2562: an `<a>` in a non-test `.tsx` whose `href` is a `paths.` entry or starts with `/` carries
+// `onClick={followInApp(…)}` (`routes/nav.tsx`) or opens a new tab: a bare one reloads the site, and the read cache,
+// the engine's WebAssembly and the audio unlock go with it. An `href` passed in a variable is its caller's to pair;
+// FULL_LOADS lists the links that load the page on purpose.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -13,7 +12,7 @@ import { describe, expect, it } from "vitest";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 
-/** Every non-test `.tsx` under `dir`, `test/` directories aside, as writing.test.ts walks them. */
+/** Every non-test `.tsx` under `dir`, `test/` directories aside. */
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -22,17 +21,13 @@ function sources(dir: string): string[] {
   });
 }
 
-/** One `<a` opening tag. */
 type Anchor = {
-  /** Its file, relative to `apps/web/src`. */
   file: string;
   /** `file:line` of its `<a`. */
   at: string;
   /** Its `data-testid` as written (`shellTestid.loadFailedHome`), "" without one. */
   testid: string;
-  /** Its `href` is a `paths.` entry or an address starting with `/`. */
   internal: boolean;
-  /** Its `onClick` calls `followInApp`. */
   follows: boolean;
   /** It opens a new tab (`target="_blank"`). */
   newTab: boolean;
@@ -52,7 +47,7 @@ function valueOf(attribute: ts.JsxAttribute | undefined, source: ts.SourceFile):
   return value.getText(source);
 }
 
-/** Every `<a` opening tag in one file's text, however many lines it spans. */
+/** Every `<a` opening tag in one file's text. */
 function anchorsIn(file: string, text: string): Anchor[] {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const out: Anchor[] = [];
@@ -80,7 +75,6 @@ function anchorsIn(file: string, text: string): Anchor[] {
   return out;
 }
 
-/** The internal links that load the page on purpose, each with its reason. */
 const FULL_LOADS: readonly { file: string; testid: string; why: string }[] = [
   {
     file: "main.tsx",
@@ -98,7 +92,6 @@ function exempt(anchor: Anchor): boolean {
   return FULL_LOADS.some(({ file, testid }) => anchor.file === file && anchor.testid === testid);
 }
 
-/** Where an internal link would reload the site. */
 function strays(anchors: readonly Anchor[]): string[] {
   return anchors
     .filter((anchor) => anchor.internal && !anchor.follows && !anchor.newTab && !exempt(anchor))

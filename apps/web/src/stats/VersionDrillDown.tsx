@@ -1,9 +1,7 @@
-// R4680001: the drill-down on one play version (R4675000), which a Versions row opens and `?card=<id>&version=<first>`
-// names: its base and Radiant faces as its own catalog printed them (`PatchFace`, the patch notes' face), never
-// today's; its figures (R4675001), read against the play versions' band; and the versions before and after it, each
-// with its face and the change between the two (`ChangeList`), so the change reads at a glance. Old printings make no
-// card reference interactive (R279). A version's definition is its catalog's at its last version (R4675001), loaded
-// only when asked (R4680000); every figure is the server's (CLAUDE.md rule 7).
+// R4680001: the drill-down on one play version (R4675000), opened by a Versions row or `?card=<id>&version=<first>`:
+// its faces as its own catalog printed them (`PatchFace`), never today's; its figures against the play versions'
+// band (R4675001); and the versions either side, each with its face and the change (`ChangeList`). Old printings make
+// no card reference interactive (R279). A catalog loads only when asked (R4680000); every figure is the server's (rule 7).
 
 import { useEffect, type ReactElement } from "react";
 import type { CardDef, CardDefs } from "@jackioh/shared";
@@ -28,7 +26,6 @@ import "../patches/patches.css";
 /** R4680001: a version's definition and the catalog it is in, which names the cards it refers to; null where none loaded. */
 export type VersionRead = { readonly def: CardDef; readonly names: CardDefs } | null;
 
-/** A play version's span as its rows print it. */
 function spanOf(version: PublicPlayVersion): string {
   return spanText(version.first, version.live ? null : version.last);
 }

@@ -1,6 +1,5 @@
-// #2645: a test's answer to whether the board is on a phone layout (`usePhoneBar`, game/phoneBar.ts).
-// jsdom has no media queries, so `window.matchMedia` is stubbed for the one query the hook reads; the
-// returned function puts the original back, so call it in an `afterEach`.
+// #2645 (`usePhoneBar`, game/phoneBar.ts): jsdom has no media queries, so `window.matchMedia` is stubbed
+// for the one query the hook reads; the returned function puts the original back, for an `afterEach`.
 
 import { upTo } from "../breakpoints.ts";
 import { PHONE_BAR_QUERY, PHONE_PORTRAIT_QUERY } from "../game/config.ts";
@@ -30,21 +29,17 @@ export function stubPhoneBar(matches: boolean): () => void {
   return stubQueries([PHONE_BAR_QUERY], matches);
 }
 
-/**
- * #2932: a test's answer to whether the board is on the phone portrait layout (`usePhonePortrait`). A
- * real portrait phone matches `PHONE_BAR_QUERY` too (its first clause is the same width), so both
- * are answered.
- */
+/** #2932 (`usePhonePortrait`): a real portrait phone matches `PHONE_BAR_QUERY` too, so both are answered. */
 export function stubPhonePortrait(matches: boolean): () => void {
   return stubQueries([PHONE_PORTRAIT_QUERY, PHONE_BAR_QUERY], matches);
 }
 
-/** R3012000: a test's answer to whether the Patch notes legend is collapsed into a drawer (`usePatchLegendCollapsed`). */
+/** R3012000 (`usePatchLegendCollapsed`). */
 export function stubPatchLegendPhone(matches: boolean): () => void {
   return stubQueries([PATCH_LEGEND_PHONE_QUERY], matches);
 }
 
-/** Issue #3734: a test's answer to whether the window is 1024 px wide or under, where the Collection's filters are a sheet. */
+/** Issue #3734: 1024 px wide or under, where the Collection's filters are a sheet. */
 export function stubTabletNarrow(matches: boolean): () => void {
   return stubQueries([upTo("tablet")], matches);
 }

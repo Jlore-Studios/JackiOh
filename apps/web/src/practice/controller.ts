@@ -1,16 +1,13 @@
-// The practice game as the page drives it: one host, one request in flight, and the pacing loop
-// that plays the AI's turn one visible action at a time (SPEC §9.9). Framework-free, so it tests with
-// fake timers and a scripted host. It holds snapshots and never a state (CLAUDE.md rule 7).
+// The practice game as the page drives it (§9.9): one host, one request in flight, and the pacing loop that
+// plays the AI's turn one visible action at a time. It holds snapshots, never a state (rule 7).
 //
-// Nothing here waits on the human: during the mulligan (R265) both seats owe an answer, and neither
-// changes the other (R266). One clock acts for the human, the practice machine's (R1563006): when a question
-// sequence (Meditative+ #20 KY's Competition) opens it states the window as a timer, which the controller
-// only keeps and fires back (`timers` in a response, `timerFired` in a request); the machine answers Stop.
+// Nothing waits on the human: in the mulligan (R265) both seats owe an answer and neither changes the other
+// (R266). The machine's clock (R1563006) states a question sequence's window (Meditative+ #20 KY's
+// Competition) as a timer the controller only keeps and fires back.
 //
-// The gap starts when the board has caught up: the board holds each new view back while its events animate
-// (BUILD M5-T4), and a timer alone ran the AI's whole first turn while the board still drew the mulligan.
-// The AI's next step waits while any `setHold` reason is held ("voice" from the route's `data-speaking`, so
-// the audio layer needs no handle on this controller), and is timed from the idle.
+// The gap starts once the board has caught up (BUILD M5-T4), else the AI's whole first turn ran while the
+// board still drew the mulligan; the AI also waits while any `setHold` reason is held ("voice" from
+// `data-speaking`).
 
 import { opponentOf, type ActionBody, type CardDefs, type PlayerId, type PlayerView } from "@jackioh/shared";
 import type { AssaultAction, RunAction } from "@jackioh/run";
@@ -54,35 +51,22 @@ export type PracticeController = {
   getState(): PracticeControllerState;
   subscribe(fn: () => void): () => void;
   start(config: PracticeStartConfig): Promise<void>;
-  /** R668: pick up the game this device left in progress; one that does not fold is forgotten. */
+  /** R668: a save that does not fold is forgotten. */
   resume(config: PracticeStartConfig): Promise<void>;
   /** Queued behind any in-flight request. */
   act(action: ActionBody): void;
-  /** Whether the board is still animating a view; the AI's next step waits until it is not. */
+  /** While the board animates a view, the AI's next step waits. */
   setBoardBusy(busy: boolean): void;
-  /** Hold the AI's next step for a named reason until it is released; holding it twice is holding it once. */
+  /** Holding a reason twice is holding it once. */
   setHold(reason: string, held: boolean): void;
   debug(): Promise<PracticeDebug>;
-  /**
-   * R1303000: the finished game's claim, for the server to check; rejected while the game runs and
-   * for a game not on a server seed, as the worker refuses them.
-   */
+  /** R1303000: rejected while the game runs and for a game not on a server seed, as the worker refuses them. */
   claim(): Promise<PracticeClaim>;
-  /**
-   * DR14, R2706000: a finished run fight's `FightOver`, for the run; rejected with the run's refusal,
-   * while the game runs and for a game that is no fight, as the worker refuses them.
-   */
+  /** DR14, R2706000: a finished run fight's `FightOver`; rejected as the worker refuses it. */
   runReport(): Promise<RunAction>;
-  /**
-   * R4582000: a finished Assault fight's `fightOver`, for the attempt; rejected with the Assault's
-   * refusal, while the game runs and for a game that is no Assault fight, as the worker refuses them.
-   */
+  /** R4582000: a finished Assault fight's `fightOver`; rejected as the worker refuses it. */
   assaultReport(): Promise<AssaultAction>;
-  /**
-   * R768000: the replay of a game the worker kept (the finished game's snapshot names it, `replay`),
-   * its pages asked behind any request already queued, as every request to the worker is; R3976000: with
-   * the portraits its board drew, where the page knows them.
-   */
+  /** R768000: a kept game's replay, its pages queued like every request; R3976000: with its board's portraits. */
   replaySource(kept: PracticeReplayKept): ReplaySource;
   dispose(): void;
 };
@@ -124,16 +108,16 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
   const jobs: Job[] = [];
   let inFlight = false;
   let disposed = false;
-  /** Bumped by every `start`, so an answer that belongs to an earlier game is dropped. */
+  /** Bumped by every `start`, so an earlier game's answer is dropped. */
   let generation = 0;
 
   let timer: unknown = null;
   let timerPending = false;
-  /** `view.turn` when the last `aiStep` was sent; null before the first one. */
+  /** `view.turn` at the last `aiStep`. */
   let lastStepTurn: number | null = null;
-  /** What the page is still showing (the board animating, a voice line): no AI step until it is done. */
+  /** No AI step while any is held. */
   const holds = new Set<string>();
-  /** R1563006: the machine's timers as it set them, by key: this page's handle for each and the id it fires back. */
+  /** R1563006: by key, this page's handle for each and the id it fires back. */
   const machineTimers = new Map<string, { timer: number; handle: unknown }>();
 
   function set(patch: Partial<PracticeControllerState>): void {
@@ -148,8 +132,6 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
     timer = null;
     timerPending = false;
   }
-
-  // the queue: one request in flight
 
   function send(body: PracticeRequestBody, done: (response: PracticeResponse) => void): void {
     jobs.push({ body, done });
@@ -170,7 +152,7 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
     } catch (cause) {
       request = Promise.resolve({ id: -1, type: "failed", message: messageOf(cause) });
     }
-    // `pump` runs even when a handler throws (a listener that throws must not stall the queue).
+    // `pump` runs even when a handler throws, so the queue never stalls.
     const finish = (response: PracticeResponse): void => {
       inFlight = false;
       try {
@@ -184,18 +166,12 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
     });
   }
 
-  // snapshots and the pacing loop
-
   function clearMachineTimers(): void {
     for (const { handle } of machineTimers.values()) timers.clearTimeout(handle);
     machineTimers.clear();
   }
 
-  /**
-   * R1563006: the timers the machine set or took back with this answer. The page keeps each as a timeout and,
-   * when it comes due, sends it back (`timerFired`); the machine decides what that means, the Stop of a
-   * question sequence that ran out among it.
-   */
+  /** R1563006: kept as timeouts and sent back when due; the machine decides what that means. */
   function applyTimers(commands: readonly PracticeTimer[] | undefined, gen: number): void {
     for (const command of commands ?? []) {
       const key = JSON.stringify(command.key);
@@ -223,10 +199,9 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
 
   function applySnapshot(snapshot: PracticeSnapshot, extra: Partial<PracticeControllerState> = {}): void {
     if (snapshot.view.result !== null) {
-      // R668: a finished game is not resumed. R2706000, R3476000, R4582000: a run or Assault fight
-      // was never remembered, and the free game the page remembers is still there to resume.
+      // R668: a finished game is not resumed. R2706000, R3476000, R4582000: a fight leaves the free game alone.
       if (state.config === null || !isModeFight(state.config)) clearPracticeResume();
-      // R508: a finished free game's board becomes the human's last practice board.
+      // R508: the human's last practice board.
       if (snapshot.lastBoard !== undefined) writeLastBoard(snapshot.lastBoard);
       clearTimer();
       set({ ...extra, snapshot, phase: "over", thinking: false });
@@ -238,14 +213,12 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
       return;
     }
     set({ ...extra, snapshot, phase: "playing", thinking: true });
-    // The step itself is scheduled by `pump` once the queue is empty, so a human action already
-    // queued behind this answer goes first and the gap is measured from the newest snapshot.
+    // `pump` schedules the step once the queue is empty, so a queued human action goes first.
   }
 
   function gapFor(view: PlayerView): number {
     const pending = view.pending;
-    // R677: the AI is whoever sits across from the human's view now, its starting seat or, after a
-    // Glitch swap, the human's.
+    // R677: the AI sits across from the human's view now, even after a Glitch swap.
     if (pending !== null && !pending.forYou && pending.pendingFor === opponentOf(view.viewer)) return pacing.promptAnswerMs;
     // R265: the AI's mulligan is still open while the human looks at its own.
     if (view.mulligan !== undefined && !view.mulligan.opponentReady) return pacing.promptAnswerMs;
@@ -276,7 +249,7 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
     if (disposed || held === holds.has(reason)) return;
     if (held) holds.add(reason);
     else holds.delete(reason);
-    // A step waiting on its gap is re-planned once nothing is held, from the full gap.
+    // Re-planned from the full gap once nothing is held.
     if (held) clearTimer();
     else scheduleAiStep();
   }
@@ -308,15 +281,13 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
       send(body, (response) => {
         if (!disposed && gen === generation) {
           if (response.type === "started") {
-            // R668: a free game is remembered from its deal on; a lesson's start forgets any.
-            // R2706000, R3476000, R4582000: a run or Assault fight leaves the page's memory of the
-            // free game as it was.
+            // R668: a free game is remembered from its deal on; a lesson forgets any. R2706000, R3476000,
+            // R4582000: a fight leaves it as it was.
             if (!isModeFight(config)) writePracticeResume(config);
             applyTimers(response.timers, gen);
             applySnapshot(response.snapshot, { aiSeat: response.aiSeat, defs: response.defs, failure: null });
           } else {
-            // A save that does not fold is no game to come back to.
-            // R3476000, R4582001: a missed run or Assault resume never clears the free game's marker.
+            // A save that does not fold is no game; R3476000, R4582001: a missed fight resume keeps the free game's marker.
             if (body.type === "resume" && !isModeFight(config)) clearPracticeResume();
             set({ phase: "failed", thinking: false, failure: unexpected(response) });
           }
@@ -325,8 +296,6 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
       });
     });
   }
-
-  // the public surface
 
   return {
     getState(): PracticeControllerState {
@@ -341,10 +310,9 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
     },
 
     start(config: PracticeStartConfig): Promise<void> {
-      // R508: the human brings their last practice board (the worker ignores it for a lesson).
-      // R1303003: a game on a server seed brings the one the server kept, already in its config.
-      // R2706000, R4582000: a run or Assault fight brings none.
-      // R2882000: today's deal brings none, so every device deals it alike.
+      // R508: the human's last practice board (ignored for a lesson); R1303003: a server seed's game has the
+      // server's, in its config. R2706000, R4582000: a fight brings none; R2882000: nor does today's deal, so
+      // every device deals it alike.
       const board = readLastBoard();
       const keep = config.earning === true || isModeFight(config) || config.dailyDeal !== undefined || board.length === 0;
       return begin(config, { type: "start", config: keep ? config : { ...config, lastBoard: board } });
@@ -358,7 +326,7 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
     act(action: ActionBody): void {
       if (disposed) return;
       if (state.phase !== "playing" && state.phase !== "starting") return;
-      // A pending AI step is re-planned after this action's snapshot, from the newest view.
+      // A pending AI step is re-planned from this action's snapshot.
       clearTimer();
       const gen = generation;
       send({ type: "act", action }, (response) => onSnapshotResponse(gen, response));

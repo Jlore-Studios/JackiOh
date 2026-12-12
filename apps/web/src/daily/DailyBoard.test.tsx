@@ -1,13 +1,8 @@
-// #3727: a daily game's board. Each action is one POST sent after the last action read, under a fresh
-// nonce, and the board draws the answer; a stale board reads the game again; Next game appears once the
-// move has passed on; the result says Lost on time or Won on time; an older card version says so; a
-// finished game's Rematch challenges its opponent again at its mode and time per move. R3855000: it shows what
-// every table shows: the opponent's name on the hero, the modifiers in play, an aimed attack's outcomes from
-// the read's forecast, and Watch the replay on a finished game's result. R3840000: a game that ended with the
-// count of games waiting on the player unchanged shows as ended on the slow read and when the tab shows again.
-// R3934000: a finished game whose moves the retention purge took opens as its result, not as a board.
-// R5231000: a finished game that paid tells the page once, as the match screen does (R4977000).
-// #6480: the tab reads "Your move · JackiOh" while the move is the player's, as the match and co-op boards read Your turn.
+// #3727: a daily game's board: one POST per action after the last read, a fresh nonce; a stale board reads
+// again; Next game, Lost or Won on time, an older card version, Rematch. R3855000: the opponent's name, the
+// modifiers, the forecast and Watch the replay. R3840000: an end with the waiting count unchanged shows on the
+// slow read. R3934000: a purged game opens as its result. R5231000: a paid game tells the page once (R4977000).
+// #6480: the tab reads "Your move · JackiOh" while the move is the player's.
 
 import type { ActionBody, AttackForecast, CombatForecast, PlayerView } from "@jackioh/shared";
 import type { ReactElement } from "react";
@@ -41,7 +36,7 @@ import DailyBoard from "./DailyBoard.tsx";
 import { dailyTestid } from "./testids.ts";
 import { flush } from "../test/flush.ts";
 
-/** The board's first read and a move's answer can take longer than the 1 s default under a full suite. */
+/** Longer than the 1 s default under a full suite. */
 const SLOW = { timeout: 5_000 } as const;
 
 const END_TURN: ActionBody = { type: "endTurn" };
@@ -70,7 +65,7 @@ function dailyGame(over: Partial<DailyGame> = {}): DailyGame {
   };
 }
 
-/** R3934000: what the server reads of a finished game whose moves are no longer kept. */
+/** R3934000: a finished game whose moves are no longer kept. */
 function expiredGame(over: Partial<DailyExpiredGame> = {}): DailyExpiredGame {
   return {
     expired: true,
@@ -93,7 +88,6 @@ function expiredGame(over: Partial<DailyExpiredGame> = {}): DailyExpiredGame {
   };
 }
 
-/** The game's reads and actions, each answered by `answer`, else the read. */
 function serve(read: () => DailyGame | DailyExpiredGame, answer?: (call: Call) => Reply | Promise<Reply> | undefined) {
   return stubServer((call) => {
     const special = answer?.(call);
@@ -175,12 +169,11 @@ describe("#3727 a daily game's board", () => {
   });
 
   it("#3727 End turn automatically waits for the player's move: none is sent while the opponent holds it", async () => {
-    // The setting is off and the engine's is on, so the board's Game wants to send it at once.
+    // Off here and on in the engine, so the board's Game wants to send it at once.
     writeSettings({ autoEndTurn: false });
     let mine = false;
     const server = serve(
       () => (mine ? dailyGame({ seq: 9 }) : dailyGame({ hasMove: false, legal: [CONCEDE], view: baseView({ active: "p2" }), holds: [] })),
-      // The concede below meets a game that moved on: the move is the player's now.
       (call) => {
         if (call.method !== "POST" || (call.body as { action: ActionBody }).action.type !== "concede") return undefined;
         mine = true;
@@ -199,7 +192,7 @@ describe("#3727 a daily game's board", () => {
       expect(server.to("POST", "/api/daily/games/g-1/actions")).toHaveLength(2);
     }, SLOW);
     const actions = server.to("POST", "/api/daily/games/g-1/actions").map((call) => call.body as { after: number; action: ActionBody });
-    // Nothing but the concede went out while the opponent held the move; the setting went once it was the player's.
+    // Only the concede went out while the opponent held the move.
     expect(actions[0]?.action).toEqual(CONCEDE);
     expect(actions[1]).toMatchObject({ after: 9, action: { type: "setAutoEndTurn", enabled: false } });
   });
@@ -209,7 +202,6 @@ describe("#3727 a daily game's board", () => {
     let over = false;
     const server = serve(
       () => (over ? dailyGame({ seq: 9 }) : dailyGame({ view: baseView({ phase: "mulligan" }) })),
-      // The concede below meets a game that moved on: the mulligan is over.
       (call) => {
         if (call.method !== "POST" || (call.body as { action: ActionBody }).action.type !== "concede") return undefined;
         over = true;
@@ -218,7 +210,7 @@ describe("#3727 a daily game's board", () => {
     );
     render(<DailyBoard matchId="g-1" />);
     fireEvent.click(await screen.findByTestId("concede", undefined, SLOW));
-    // The player holds the move and the setting differs, but both seats hold the move in the mulligan.
+    // Both seats hold the move in the mulligan, so the setting waits.
     expect(server.to("POST", "/api/daily/games/g-1/actions")).toHaveLength(0);
     fireEvent.click(await screen.findByTestId("concede-confirm", undefined, SLOW));
 
@@ -261,7 +253,7 @@ describe("#3727 a daily game's board", () => {
       expect(server.to("POST", "/api/daily/games/g-1/actions")).toHaveLength(2);
     }, SLOW);
     const actions = server.to("POST", "/api/daily/games/g-1/actions").map((call) => call.body as { after: number; action: ActionBody });
-    // The setting first, the answer after it: each follows the seq the one before it made.
+    // Each follows the seq the one before it made.
     expect(actions[0]).toMatchObject({ after: 7, action: { type: "setAutoEndTurn", enabled: false } });
     expect(actions[1]).toMatchObject({ after: 8, action: { type: "mulligan", keep: ["h1", "h2"] } });
   });
@@ -369,7 +361,6 @@ describe("#3727 a daily game's board", () => {
     fireEvent.click(screen.getByTestId(dailyTestid.rematch));
     const dialog = await screen.findByTestId(dailyTestid.dialog, undefined, SLOW);
     expect(dialog).toHaveTextContent("A new daily challenge to Opp#7, at the same mode and time per move.");
-    // The game's mode and time are the rematch's: neither is picked again, and no friend list is read.
     expect(within(dialog).queryByTestId(dailyTestid.mode)).toBeNull();
     expect(within(dialog).queryByTestId(dailyTestid.perMove)).toBeNull();
     expect(within(dialog).queryByTestId(dailyTestid.friend)).toBeNull();
@@ -447,7 +438,6 @@ describe("#3727 a daily game's board", () => {
   });
 });
 
-/** The forecast entry of one attack, the numbers named and the rest at rest. */
 function forecastEntry(attackerId: string, targetId: string, fields: Partial<AttackForecast>): AttackForecast {
   return {
     attackerId,
@@ -492,7 +482,7 @@ describe("R3855000 a daily board shows what every table shows", () => {
     const POINTER_SPOT = { clientX: 10, clientY: 10 };
     let under: Element[] = [];
 
-    /** Puts `element` under the pointer (null: bare board); the hovered-target reader runs on the move. */
+    /** null: bare board; the hovered-target reader runs on the move. */
     function hover(element: Element | null): void {
       under = element === null ? [] : [element];
       fireEvent.pointerMove(window, POINTER_SPOT);
@@ -958,7 +948,6 @@ describe("#4846 the board never goes backwards", () => {
     const endTurn = await screen.findByTestId("end-turn", undefined, SLOW);
     expect(endTurn).toBeEnabled();
 
-    // A read already out when the player acts: the tab shows again while the first answer is in.
     act(() => {
       setVisibility("hidden");
     });
@@ -981,7 +970,7 @@ describe("#4846 the board never goes backwards", () => {
     expect(typeof body.nonce).toBe("string");
     expect(body.nonce.length).toBeGreaterThan(0);
 
-    // The held read, taken at seq 5, lands after the action's seq-6 answer: it is dropped.
+    // The held read (seq 5) lands after the action's seq-6 answer: it is dropped.
     expect(releaseReread).not.toBeNull();
     await act(async () => {
       releaseReread?.({ status: 200, body: dailyGame({ seq: 5 }) });
@@ -992,15 +981,14 @@ describe("#4846 the board never goes backwards", () => {
     expect(screen.getByTestId("end-turn")).toBeDisabled();
     expect(server.to("GET", GAME)).toHaveLength(2);
   });
-  // `expired` always replaces a live board: the purge only moves forward, so it is newer than any live
-  // board of this game. The reverse needs no test: a live answer cannot land after a shown `expired`
-  // (same-path reads join while one is out per R3206000, and once the game is gone nothing reads).
+  // `expired` always replaces a live board (the purge only moves forward). The reverse cannot happen: same-path
+  // reads join per R3206000, and once the game is gone nothing reads.
 });
 
 describe("R5231000 a finished daily game's board announces its paid result", () => {
   const GAME = "/api/daily/games/g-1";
 
-  /** `announceWallet`'s event, counted: the pill reads the wallet again for each. */
+  /** The pill reads the wallet again for each. */
   function watchWallet(): () => number {
     let count = 0;
     const onChanged = (): void => {
@@ -1013,7 +1001,7 @@ describe("R5231000 a finished daily game's board announces its paid result", () 
     return () => count;
   }
 
-  /** The shared proficiency sync every gated screen mounts, loaded once; the count is the loads after that. */
+  /** Loaded once; the count is the loads after that. */
   async function watchProficiency(): Promise<() => number> {
     onTestFinished(() => {
       resetProficiencySyncForTests();
@@ -1145,7 +1133,7 @@ describe("R5231000 a finished daily game's board announces its paid result", () 
   });
 });
 
-/** The app shell starts the social poll; a board rendered alone starts it here. */
+/** The app shell starts the social poll; alone, the board starts it here. */
 function BoardWithPoll(): ReactElement {
   useSocialPoll();
   return <DailyBoard matchId="g-1" />;

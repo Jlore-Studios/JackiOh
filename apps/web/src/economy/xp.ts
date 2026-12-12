@@ -1,25 +1,22 @@
-// What a finished game paid, as the server answers it (#1664, part of #1651; SPEC §14.7–§14.9,
-// R1483000, R1502000). It mirrors `crates/server/src/economy/rewards.rs`' `GameEconomy`, which the
-// match socket's `view` frame, the co-op frame and the paid practice claim carry. THE SERVER DECIDES
-// (CLAUDE.md rule 7): the client computes no curve; `stagesOf` only lays the answer out as bars.
+// What a finished game paid (#1664, part of #1651; §14.7–§14.9, R1483000, R1502000), mirroring
+// `crates/server/src/economy/rewards.rs`' `GameEconomy`. Rule 7: the client computes no curve.
 
 import { SHIPPED_SETS, type SetName } from "@jackioh/shared";
 
 import type { TrackRewards } from "../net/api.ts";
 import { isRecord } from "../wire/json.ts";
 
-/** How long a level's number takes to pop when its bar fills (`xp.css`, through `--pop-ms`). */
+/** When its bar fills (`xp.css`, through `--pop-ms`). */
 export const LEVEL_POP_MS = 450;
 
-/** Where a track stands; `levelXp` and `xpToNext` are null on the last level (R1302005). */
+/** `levelXp` and `xpToNext` are null on the last level (R1302005). */
 export type TrackPoint = { level: number; xp: number; levelXp: number | null; xpToNext: number | null };
 
 export type LevelReached = { level: number; rewards: TrackRewards };
 
-/** How far a game moved one set's track: where it stood before and after, and each level it paid, in order. */
 export type TrackGain = { setId: SetName; before: TrackPoint; after: TrackPoint; levels: LevelReached[] };
 
-/** A quest the game completed (§14.9), with what it paid. */
+/** A quest the game completed (§14.9). */
 export type QuestPaid = { questId: string; title: string; jlore: number; xp: number };
 
 export type GameEconomy = {
@@ -60,7 +57,7 @@ function parseTrack(value: unknown): TrackGain | null {
   const after = parsePoint(value.after);
   if (setId === undefined || before === null || after === null) return null;
   const levels = value.levels.map(parseLevel);
-  // A level the answer lays out wrongly makes the whole track's reveal untrustworthy: none of it.
+  // One wrong level makes the whole track's reveal untrustworthy: none of it.
   if (levels.some((level) => level === null)) return null;
   return { setId, before, after, levels: levels as LevelReached[] };
 }
@@ -74,9 +71,8 @@ function parseQuest(value: unknown): QuestPaid | null {
 }
 
 /**
- * The economy a frame carries, or null for none. A frame is never refused for it (the board must
- * not go down over a bar): an answer that is not whole shows nothing, a track or quest that is not
- * whole (or a set this build does not ship) is left out of it.
+ * Never refuses a frame (the board must not go down over a bar): an answer not whole shows nothing; a track or
+ * quest not whole (or of a set this build does not ship) is left out.
  */
 export function parseGameEconomy(value: unknown): GameEconomy | null {
   if (!isRecord(value) || !Array.isArray(value.tracks) || !Array.isArray(value.quests)) return null;
@@ -91,27 +87,21 @@ export function parseGameEconomy(value: unknown): GameEconomy | null {
   };
 }
 
-/** A frame's `economy` as the field a parsed frame holds: none to hold when it carries none (`parseGameEconomy`). */
 export function economyField(value: unknown): { economy?: GameEconomy } {
   const economy = parseGameEconomy(value);
   return economy === null ? {} : { economy };
 }
 
-/** The XP a track's level has taken so far; null on the last level. */
 function pointsOf(point: TrackPoint): number | null {
   return point.levelXp === null || point.xpToNext === null ? null : point.levelXp - point.xpToNext;
 }
 
-/**
- * One bar `FillBar` plays: its level, where it starts (null for a bar that does not move) and rests.
- * `fills` is 1 for a bar that passes to the next level, 0 for a track's last.
- */
+/** One bar `FillBar` plays: `from` null for a bar that does not move; `fills` 1 to the next level, 0 on the last. */
 export type Stage = { level: number; size: number; from: number | null; value: number; fills: 0 | 1 };
 
 /**
- * The bars a track's gain plays, one per level it passes through. The answer gives only the first
- * and last spans, so a bar between takes the last's size, which only sets how long it sweeps. A track
- * reaching its last level ends full at the XP it holds (that level has no span).
+ * One bar per level passed. The answer gives only the first and last spans, so a bar between takes the last's
+ * size (it only sets the sweep's length). A track reaching its last level ends full (that level has no span).
  */
 export function stagesOf({ before, after }: TrackGain): Stage[] {
   const start = pointsOf(before);

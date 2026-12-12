@@ -1,29 +1,24 @@
-// How `web (unit k/K)` (.github/workflows/ci.yml's `web-unit`, #3666) deals the web's, the Worker's and
-// the dev dashboard's unit-test files over its shards: longest file first, each to the shard with the
-// least load so far, by WEIGHTS, as e2e/scripts/shard-specs.mjs does for the specs. shardSequencer.ts
-// plugs `dealShards` into Vitest, whose own `--shard=k/K` cuts the files, hashed by path, into K slices
-// of equal count whatever each takes. The count is at its cap of 8 (.github/ci/matrix.py's
-// MAX_SHARDS), so a cluster of heavy files in one slice, as in 7/8 (9m 41s), could be cured only by
-// dealing them by time.
+// How `web (unit k/K)` (.github/workflows/ci.yml's `web-unit`, #3666) deals the unit-test files over its
+// shards: longest first, each to the least-loaded shard, by WEIGHTS, as e2e/scripts/shard-specs.mjs does.
+// shardSequencer.ts plugs `dealShards` into Vitest, whose own `--shard=k/K` cuts files, hashed by path,
+// into slices of equal count whatever each takes. The count is at its cap of 8 (.github/ci/matrix.py's
+// MAX_SHARDS), so a cluster of heavy files in one slice could be cured only by dealing them by time.
 //
-// Every file lands in exactly one shard for any count, so a new or renamed file is never left out: one
-// not listed counts DEFAULT_WEIGHT_S and still runs. Refresh the table when a shard drifts, not the
+// A file not listed counts DEFAULT_WEIGHT_S and still runs. Refresh the table when a shard drifts, not the
 // count: run each shard of a clean checkout with
 //   pnpm exec vitest run --project web --project edge --project admin --shard=k/8 --reporter=json
 //     --outputFile=before-k.json   (and ci.yml's `--exclude`s)
 // and list every file whose `endTime - startTime` is 3 s or more, in whole seconds. Only the ratios
-// between the files matter, so the machine need not be CI's.
+// matter, so the machine need not be CI's.
 //
-// No imports and only syntax Node can strip, so the sequencer, the test and the root config load it as
-// it is.
+// No imports and only syntax Node can strip, so the sequencer, the test and the root config load it as is.
 
-/** Seconds a test file counts when WEIGHTS does not list it: the many small files it leaves out. */
+/** Seconds, for the many small files WEIGHTS leaves out. */
 export const DEFAULT_WEIGHT_S = 1;
 
 /**
- * Seconds per test file of 3 s or more, by its path from the repository root: each file's duration in
- * a run of the eight shards of main at 562883049a on a 4-core machine (#3666, refreshed in #3736). A file
- * that sweeps (src/test/daily.ts) counts its short run, the one a pull request makes.
+ * Seconds, by path from the repository root, from the eight shards of main at 562883049a on a 4-core
+ * machine (#3666, refreshed in #3736). A file that sweeps (src/test/daily.ts) counts its pull-request run.
  */
 export const WEIGHTS: Readonly<Record<string, number>> = {
   "apps/web/src/auth/UsernamePrompt.test.tsx": 6,
@@ -133,10 +128,8 @@ export const WEIGHTS: Readonly<Record<string, number>> = {
 };
 
 /**
- * The `count` shards of `paths` (repository-root-relative, `/`-separated): the heaviest path first,
- * each to the shard with the least load so far (the lowest index on a tie). The paths are put in a
- * fixed order first, so the same set deals the same way whatever order it arrives in, which every
- * shard's job must agree on. The shards together hold each path once, so none is skipped.
+ * `paths` are repository-root-relative and `/`-separated; ties go to the lowest index. The paths are put
+ * in a fixed order first, so every shard's job deals the same set the same way whatever order it arrives in.
  */
 export function dealShards(
   paths: readonly string[],

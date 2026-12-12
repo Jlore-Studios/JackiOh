@@ -1,5 +1,5 @@
-// Logging a game as the board is handed its views (SPEC R639): once, at the end, from the player's
-// own seat, and only when the route says the game is the player's own.
+// Logging a game (R639): once, at the end, from the player's own seat, and only when the route says the game is
+// the player's own.
 
 import { renderHook } from "@testing-library/react";
 import type { GameEvent, PlayerView } from "@jackioh/shared";

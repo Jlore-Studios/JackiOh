@@ -1,6 +1,5 @@
-// `/duos/<matchId>`'s connection line, as the 1v1 match screen's (`routes/match.test.tsx`), over a fake
-// `WebSocket` and a stubbed `fetch` (`test/stubServer.ts`). It is read on the holding panel, before any
-// view: the board's chrome draws the same line.
+// `/duos/<matchId>`'s connection line, as `routes/match.test.tsx`'s, over a fake `WebSocket` and stubbed
+// `fetch` (`test/stubServer.ts`), read on the holding panel before any view; the board's chrome draws the same.
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -95,7 +94,6 @@ describe("the co-op route's connection line", () => {
     expect(screen.getByTestId(duosTestid.connecting)).toContainElement(button);
     expect(button).toHaveTextContent("Reconnect now");
 
-    // Before any backoff could have run.
     fireEvent.click(button);
     expect(sockets).toHaveLength(2);
 
@@ -207,7 +205,7 @@ describe("the co-op route's tab title (#1792)", () => {
       latest().onopen?.({});
     });
   }
-  /** A `view` frame as the server pushes one; the title reads the view alone, so nothing is legal. */
+  /** The title reads the view alone, so nothing is legal. */
   function push(view: DuosView): void {
     act(() => {
       latest().onmessage?.({ data: JSON.stringify({ type: "view", view, legal: [] }) });
@@ -698,15 +696,14 @@ describe("R2990004 the watchers' emotes on the co-op board", () => {
   });
 });
 
-// R2973000: the leave guard (R1754000) holds every way off a live co-op board, naming the teammate
-// playing on and the AI taking the seat after the disconnect grace. The real `navigate` goes back
-// in for these tests so that the board's Back meets the guard, as `routes/match.test.tsx` does.
+// R2973000: the leave guard (R1754000) holds every way off a live co-op board, naming the teammate and the
+// AI taking the seat. The real `navigate` goes back in so the board's Back meets the guard.
 describe("R2973000 leaving a live co-op game asks first, and names the teammate and the AI", () => {
   const AT = paths.duos("dm-1");
   const WORDS = `Your teammate plays on without you. After ${String(DISCONNECT_GRACE_SECONDS)} seconds the AI plays your seat until you come back.`;
   const FINISHED = duosView(3, { outcome: "win", winner: "b", reason: "concede" });
 
-  /** The board, and what a move off it lands on: `usePathname`'s listener needs a reader. */
+  /** The board and where a move off it lands: `usePathname`'s listener needs a reader. */
   function Shell(): ReactElement {
     const path = usePathname();
     return path === AT ? <DuosRoute matchId="dm-1" token="tok-duos" /> : <p data-testid="elsewhere">{path}</p>;
@@ -719,7 +716,7 @@ describe("R2973000 leaving a live co-op game asks first, and names the teammate 
     });
   }
 
-  /** A `view` frame as the server pushes one; the title reads the view alone, so nothing is legal. */
+  /** The title reads the view alone, so nothing is legal. */
   function push(view: DuosView): void {
     act(() => {
       latest().onmessage?.({ data: JSON.stringify({ type: "view", view, legal: [] }) });

@@ -1,25 +1,23 @@
-// The practice sandbox's card search and the cards its tools can name (issue #923, R923000–R923003).
-// Nothing here is a rule (CLAUDE.md rule 7): the engine decides, and a card it would refuse (one of a set
-// that has not shipped, R1420) is never offered.
+// The practice sandbox's card search and the cards its tools can name (#923, R923000–R923003). Nothing here is a
+// rule (rule 7): the engine decides, and a card it would refuse (an unshipped set's, R1420) is never offered.
 
 import { setShips, type ActionBody, type CardDef, type CardDefs, type PlayerView, type SandboxOp } from "@jackioh/shared";
 
 import { foldForSearch } from "../i18n/searchFold.ts";
 import { SANDBOX_RESULTS_MAX } from "./config.ts";
 
-/** R923001: every card and token a spawn may make: those of a set that ships, in catalog order. */
+/** R923001: every card and token of a set that ships, in catalog order. */
 export function spawnableDefs(defs: CardDefs): CardDef[] {
   return Object.values(defs).filter((def) => setShips(def.set));
 }
 
-/** A number on the card a search can name: its cost, or an embiggened card's base price. */
+/** Its cost, or an embiggened card's base price. */
 function costOf(def: CardDef): number | null {
   if (typeof def.cost === "number") return def.cost;
   if (typeof def.cost === "object") return def.cost.base;
   return null;
 }
 
-/** What a word of a search is matched against. */
 function haystack(def: CardDef): string {
   return foldForSearch(
     [
@@ -37,10 +35,7 @@ function haystack(def: CardDef): string {
   );
 }
 
-/**
- * R923001: at most `limit`, in catalog order. Every word of the query must match: a number the cost, any
- * other word a part of the `haystack`.
- */
+/** R923001: at most `limit`, in catalog order; every word must match, a number the cost, else part of the `haystack`. */
 export function searchCards(defs: readonly CardDef[], query: string, limit: number = SANDBOX_RESULTS_MAX): CardDef[] {
   const words = foldForSearch(query).split(/\s+/u).filter((word) => word.length > 0);
   const found: CardDef[] = [];
@@ -53,27 +48,24 @@ export function searchCards(defs: readonly CardDef[], query: string, limit: numb
   return found;
 }
 
-/** The controller's hold reason for "Hold the AI's turn" (`PracticeController.setHold`). */
+/** The hold reason for "Hold the AI's turn". */
 export const SANDBOX_HOLD = "sandbox";
 
-/** The action a tool sends: the engine's `sandbox`, which the practice worker logs like any other. */
+/** The engine's `sandbox`, which the worker logs like any other. */
 export function sandboxAction(op: SandboxOp): ActionBody {
   return { type: "sandbox", op };
 }
 
-/** A card the destroy and remove tools can name: one the human can see. */
+/** One the human can see. */
 export type VisibleCard = {
   instanceId: string;
   defId: string;
-  /** Whose side it is on, from the human's view. */
+  /** From the human's view. */
   side: "you" | "opponent";
   where: "field" | "hand" | "graveyard";
 };
 
-/**
- * R923003: the cards the human can see and so name: both fields' face-up cards, their own hand and
- * both graveyards. A face-down enemy card and the AI's hand are hidden (R97), so no tool can name them.
- */
+/** R923003: face-up field cards, the human's hand and both graveyards; face-down enemies and the AI's hand are hidden (R97). */
 export function visibleCards(view: PlayerView): VisibleCard[] {
   const cards: VisibleCard[] = [];
   for (const [side, seat] of [

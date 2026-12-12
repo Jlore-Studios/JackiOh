@@ -1,30 +1,17 @@
-// The practice worker's driver (SPEC §9.9, R187): it feeds the practice session's events to its machine
-// and carries out the machine's outputs. The machine is Rust, `crates/shared`'s `host/practice` (#3099)
-// behind `practiceCall`, and decides everything: how a game is dealt, the nonces and seats, what the AI
-// may take, the snapshot, the save and the kept games, the claim. What is left here is I/O: the save
-// store (`saveStore.ts`), the AI's search and the lethal check under their wall-clock caps (the pure crates
-// read no clock, CLAUDE.md rule 4), the public card data, and the web's own content a config names (a
-// preset's cards, a lesson's decks), which it puts in the config before the machine reads it.
+// The practice worker's driver (§9.9, R187): `crates/shared`'s `host/practice` machine (#3099, behind
+// `practiceCall`) decides everything; this is its I/O: the save store, the AI's search and the lethal check under
+// wall-clock caps (the pure crates read no clock, rule 4), the card data, and the web content a config names.
 //
-// This is the ONLY practice file that holds the game (`PracticeHost`, which has the `GameState` inside it)
-// and the only one that imports `@jackioh/ai`'s `decide` and `lethalHint`; only the worker entry
-// (`practice.worker.ts`) and jsdom's in-thread host (`host.ts`) load it; the page never does. That is
-// rule 7 here: the state and both hands stay on this side of `handle`, and what crosses it is a
-// `PracticeSnapshot`, the worker standing where §9.1 puts the server. The sure-win check (R2102000,
-// R2291000) is asked of the human's own redaction, so the AI's hidden cards never steer it.
+// Rule 7: the ONLY practice file that holds the game and imports `decide` and `lethalHint`, never loaded by the
+// page; only a `PracticeSnapshot` crosses `handle`, the worker standing where §9.1 puts the server. The sure-win
+// check (R2102000, R2291000) is asked of the human's own redaction, so the AI's hidden cards never steer it.
 //
-// Resume (R668): the worker dies with the page, so a free game in progress is saved after every answer
-// (`saveStore.ts`) and, after a reload, its log is folded again by the machine under the same nonces to the
-// same hash. The save never crosses to the page: its log names the AI's hidden cards.
+// A free game is saved after every answer (R668) and folded again after a reload; the newest
+// PRACTICE_REPLAYS_KEPT that ended (not a lesson, nor one Glitch voided, R679) are kept for replay (R768), each
+// step the human's seat's `viewFor` (R677). None crosses to the page: their logs name the AI's hidden cards.
 //
-// Replays (R768): the newest PRACTICE_REPLAYS_KEPT free games that ended (not a lesson, nor one Glitch
-// voided, R679) are kept in the same store. `replays` folds none of them, which would stall the worker;
-// `replay` answers `viewFor` of the seat the human played at each step (R677). Like the save, a kept
-// game never crosses to the page. The machine opens and pages them; the folded game of the last few opened
-// is kept here so that going back to one folds it no second time.
-//
-// Claims (R1303000) and run fights (DR14, R2706000) are the machine's outputs, relayed as they are.
-// An Assault fight's report (R4582000) is asked here instead, over the machine's setup and log.
+// Claims (R1303000) and run fights (DR14, R2706000) are relayed as they are; an Assault fight's report
+// (R4582000) is asked here, over the machine's setup and log.
 
 import { CATALOG_VERSION } from "@jackioh/cards";
 import { createRng, registeredCatalog, type GameState, type ReplayOpen, type ReplayRefusal } from "@jackioh/engine";
@@ -56,16 +43,12 @@ import type {
 import { messageOf } from "../net/errors.ts";
 
 export type PracticeDriverEnv = {
-  /**
-   * The AI's and the lethal hint's (R2102000) wall clock, in `Date.now()` terms: the clock the WebAssembly
-   * side reads against the deadline; 0 is no clock. Also the time a finished game is kept at (R768).
-   */
+  /** The AI's and the lethal hint's (R2102000) wall clock in `Date.now()` terms, 0 for no clock; also a finished game's time (R768). */
   now: () => number;
-  /** answer `debug` only when true */
   dev: boolean;
   /** default AI_BUDGET */
   budget?: SearchBudget;
-  /** R668, R768: where the game in progress and the finished ones kept for replay live; absent, nothing is kept. */
+  /** R668, R768: where games are kept; absent, nothing is kept. */
   saves?: PracticeSaveStore;
 };
 
@@ -74,10 +57,9 @@ export type PracticeDriver = {
   handle(request: PracticeRequest): PracticeResponse;
 };
 
-/** Which save slot the running game is kept in: R4582001's Assault fight in its own. */
+/** R4582001: an Assault fight is kept in its own slot. */
 type SaveSlot = "free" | "run" | "assault";
 
-/** What a step's outputs hold for the answer. */
 type Carried = {
   aiSeat?: PlayerId;
   snapshot?: PracticeSnapshot;
@@ -88,11 +70,7 @@ type Carried = {
   timers: PracticeTimer[];
 };
 
-/**
- * The config a request names, with the web's content it asks for put in: a preset's cards (`decks.ts`) and
- * a lesson's decks (`tutorial/lessons.ts`). A preset or a lesson this build does not know is left without
- * them, and the machine refuses it by name.
- */
+/** Puts in a preset's cards and a lesson's decks; the machine refuses one this build does not know. */
 function machineConfig(config: PracticeStartConfig): PracticeConfig {
   const { aiBanned, deck, ...rest } = config;
   const lesson = config.lesson === undefined ? undefined : lessonById(config.lesson);
@@ -106,33 +84,32 @@ function machineConfig(config: PracticeStartConfig): PracticeConfig {
   };
 }
 
-/** A preset deck choice with its list, which a save or a kept game written before this build has not. */
+/** A save or a kept game written before this build has not the preset's list. */
 function withPresetCards(deck: PracticeConfig["deck"]): PracticeConfig["deck"] {
   if (deck.kind !== "preset" || deck.cards !== undefined) return deck;
   const preset = presetById(deck.id);
   return preset === undefined ? deck : { ...deck, cards: [...preset.cards] };
 }
 
-/** A kept game or a save as the machine reads it: its config's preset deck with the preset's list. */
 function withCards<T extends { config: PracticeConfig }>(kept: T): T {
   return { ...kept, config: { ...kept.config, deck: withPresetCards(kept.config.deck) } };
 }
 
 export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
   const budget = env.budget ?? AI_BUDGET;
-  /** The one game, as the machine hands it back (JSON), or null before a start. */
+  /** null before a start. */
   let machine: PracticeMachine | null = null;
-  /** R4582001: the running game is an Infinite Assault fight, as the page's config named it at its start or resume. */
+  /** R4582001: the running game is an Infinite Assault fight. */
   let assault = false;
 
-  /** The slot the running game is kept in: the page's config names it, never the machine. */
+  /** From the page's config, never the machine. */
   function saveSlot(): SaveSlot {
     if (assault) return "assault";
     return machine?.config.run !== undefined ? "run" : "free";
   }
-  /** R768: each kept game's verdict by number: null when it folds, else part 1's refusal. */
+  /** R768: each kept game's verdict: null when it folds, else part 1's refusal. */
   const verdicts = new Map<number, ReplayRefusal | null>();
-  /** The last PRACTICE_REPLAYS_CACHED kept games opened, by number, the one opened longest ago first. */
+  /** The last PRACTICE_REPLAYS_CACHED kept games opened, the oldest first. */
   const opened = new Map<number, ReplayOpen>();
 
   function current(): PracticeMachine {
@@ -140,12 +117,12 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
     return machine;
   }
 
-  /** The numbers of the games kept on this device, or none when nothing is kept (R768). */
+  /** R768: none when nothing is kept. */
   function keptNumbers(): number[] | undefined {
     return env.saves?.readReplays().map((replay) => replay.summary.game);
   }
 
-  /** R2102000: the lethal check, under its own wall-clock cap; one that runs past it, or throws, gives no hint. */
+  /** R2102000: a lethal check that runs past its cap, or throws, gives no hint. */
   function lethalFor(game: GameState, seat: PlayerId, clockMs: number): boolean {
     const now = env.now();
     try {
@@ -155,7 +132,6 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
     }
   }
 
-  /** Carries out what the machine asked, in order, and gathers what the answer to the page holds. */
   function carryOut(outputs: readonly PracticeOutput[], game: GameState, now: number, slot: SaveSlot): Carried {
     const carried: Carried = { timers: [] };
     for (const output of outputs) {
@@ -164,8 +140,7 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
           carried.aiSeat = output.aiSeat;
           break;
         case "save":
-          // R668: the free game in its slot; R3476000: a run fight in its own, never the free
-          // game's. R4582001: an Assault fight in its own, never either's.
+          // R668, R3476000, R4582001: the free game, a run fight and an Assault fight each in its own slot.
           if (slot === "assault") env.saves?.writeAssaultFight(output.save);
           else if (slot === "run") env.saves?.writeRunFight(output.save);
           else env.saves?.write(output.save);
@@ -176,7 +151,7 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
           break;
         }
         case "timer":
-          // R1563006: relayed to the page, which keeps it as a timeout; the delay is from this answer's clock.
+          // R1563006: the delay is from this answer's clock.
           carried.timers.push(
             output.command.command === "set"
               ? { command: "set", key: output.command.key, timer: output.command.id, inMs: Math.max(0, output.command.at - now) }
@@ -207,15 +182,13 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
           throw new Error(output.message);
         case "finished":
         case "voided":
-          // The end of the game is recorded by a host that has a store of results; a practice game
-          // on a device records none (SPEC §9.9).
+          // A practice game on a device records no end (§9.9).
           break;
       }
     }
     return carried;
   }
 
-  /** One event to the machine, and what its outputs hold; the game it holds from then on. */
   function step(event: PracticeEvent): Carried {
     const now = env.now();
     const answer = practiceCall({ op: "step", host: current(), event, now });
@@ -224,7 +197,7 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
     return carryOut(answer.outputs, answer.host.game, now, saveSlot());
   }
 
-  /** A start or a resume: the machine's refusal is the failure, and no game exists. */
+  /** The machine's refusal is the failure, and no game exists. */
   function begin(answer: ReturnType<typeof practiceCall>, now: number): Carried {
     if (answer.reply === "refused") throw new Error(answer.message);
     if (answer.reply !== "stepped") throw new Error(`the practice engine answered "${answer.reply}" unexpectedly`);
@@ -232,7 +205,6 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
     return carryOut(answer.outputs, answer.host.game, now, saveSlot());
   }
 
-  /** The timers an answer carries to the page, when it carries any. */
   function timersOf(carried: Carried): { timers?: PracticeTimer[] } {
     return carried.timers.length === 0 ? {} : { timers: carried.timers };
   }
@@ -258,7 +230,7 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
     return { id, type: "snapshot", snapshot: snapshotOf(carried), ...timersOf(carried) };
   }
 
-  /** One AI action, or nothing when the AI owes none. R188: a decision that gives nothing usable falls back, in the machine. */
+  /** R188: a decision that gives nothing usable falls back, in the machine. */
   function aiStep(id: number): PracticeResponse {
     let carried = step({ event: "aiTurn" });
     const ask = carried.decide;
@@ -274,14 +246,14 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
         });
         body = decision?.action ?? null;
       } catch {
-        // `decide` promises never to throw; if it does anyway, the machine's fallback still moves the game.
+        // `decide` promises never to throw; if it does, the machine's fallback still moves the game.
       }
       carried = step({ event: "decided", moved: { body, rngCursor: rng.cursor } });
     }
     return { id, type: "snapshot", snapshot: snapshotOf(carried), ...timersOf(carried) };
   }
 
-  /** R768: a kept game opened once and held by its number; going back to it folds it no second time. */
+  /** R768: going back to an opened game folds it no second time. */
   function replayAnswer(id: number, game: number, from: number, count: number): PracticeResponse {
     const replay = env.saves?.readReplays().find((kept) => kept.summary.game === game);
     if (replay === undefined) throw new Error(`no finished practice game ${String(game)} is kept on this device`);
@@ -296,12 +268,11 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
     });
     if (answer.reply !== "replayed") throw new Error(`the practice engine answered "${answer.reply}" unexpectedly`);
     const { open, page } = answer.answer;
-    // Opened again, it moves to the newest end, so it is the last to be dropped.
+    // The newest end is the last to be dropped.
     opened.delete(game);
     opened.set(game, open);
     verdicts.set(game, open.kind === "ready" ? null : open.reason);
     if (opened.size > PRACTICE_REPLAYS_CACHED) {
-      // A Map keeps insertion order, so its first key is the game opened longest ago.
       const oldest = opened.keys().next().value;
       if (oldest !== undefined) opened.delete(oldest);
     }
@@ -309,7 +280,7 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
     return { id, type: "replay", game, from: page.from, steps: page.steps, total: page.total };
   }
 
-  /** R768: replays wait for the game to be over: the machine says whether it is. */
+  /** R768: replays wait for the game to be over. */
   function refuseWhilePlaying(): void {
     if (machine !== null) step({ event: "replays" });
   }
@@ -322,11 +293,7 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
     return { id, type: "replays", replays: answer.replays };
   }
 
-  /**
-   * R4582000: the finished Assault fight as the attempt reads it: `assaultFightReport` over the
-   * machine's setup and log, for the seat the human ended in (R677). Only the action crosses
-   * (CLAUDE.md rule 7).
-   */
+  /** R4582000: for the seat the human ended in (R677); only the action crosses (rule 7). */
   function assaultReport(id: number): PracticeResponse {
     const host = current();
     if (!assault) throw new Error("this practice game is not an Infinite Assault fight");
@@ -340,8 +307,7 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
   function handleUnsafe(request: PracticeRequest): PracticeResponse {
     switch (request.type) {
       case "start": {
-        // A start replaces whatever was running, even when it fails: no request may land on the
-        // previous game after the page asked for a new one.
+        // Even a failed start replaces the running game, so no request lands on the previous one.
         machine = null;
         assault = request.config.assault !== undefined;
         const now = env.now();
@@ -358,11 +324,10 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
         return started(request.id, carried);
       }
       case "resume": {
-        // Like a start, a resume replaces whatever was running, even when it fails.
+        // Even a failed resume replaces the running game.
         machine = null;
         assault = request.config.assault !== undefined;
-        // R668: the free game from its slot; R3476000: a run fight from its own, never the free
-        // game's. R4582001: an Assault fight from its own, never either's.
+        // R668, R3476000, R4582001: each from its own slot.
         const saved = assault
           ? (env.saves?.readAssaultFight() ?? null)
           : request.config.run !== undefined
@@ -386,14 +351,14 @@ export function createPracticeDriver(env: PracticeDriverEnv): PracticeDriver {
         current();
         return actAnswer(request.id, step({ event: "act", body: request.action }));
       case "timerFired":
-        // R1563006: a timer the machine set came due; the machine decides what it means.
+        // R1563006: the machine decides what a due timer means.
         current();
         return actAnswer(request.id, step({ event: "timerFired", key: request.key, id: request.timer }));
       case "aiStep":
         current();
         return aiStep(request.id);
       case "catalog":
-        // §5.1: the catalog is public, so the setup previews decks with it before any game exists.
+        // §5.1: the catalog is public, so the setup previews decks before any game exists.
         return { id: request.id, type: "catalog", defs: registeredCatalog() };
       case "replays":
         refuseWhilePlaying();

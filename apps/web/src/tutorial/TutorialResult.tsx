@@ -1,8 +1,7 @@
-// Lesson-result modal (SPEC §9.10): wins persist on this device (progress.ts, R294), while loss
-// and draw retry the same lesson. It reads only the human's `PlayerView` (CLAUDE.md rule 7).
-// R314, R2205002: a win names each mechanic the game did not show found, with its rule.
-// R2434002: a concede is the one way to lose a lesson (R2201000); this device keeps it as lost until won.
-// R3221000: it draws through Dialog.tsx as the practice result does (R3220000), a layer of its own.
+// Lesson-result modal (§9.10): wins persist on this device (progress.ts, R294); loss and draw retry the same
+// lesson. It reads only the human's `PlayerView` (rule 7). R314, R2205002: a win names each mechanic the game
+// did not show found, with its rule. R2434002: a concede, the one way to lose a lesson (R2201000), is kept
+// as lost on this device until won. R3221000: drawn through Dialog.tsx as the practice result (R3220000).
 
 import { useEffect, useId, type CSSProperties, type ReactElement } from "react";
 
@@ -29,7 +28,7 @@ type TutorialResultProps = {
   viewer: PlayerId;
   lesson: TutorialLesson;
   next: TutorialLesson | undefined;
-  /** The next lesson was still locked when this one started, so this win is what opened it. */
+  /** The next lesson was locked when this one started, so this win opened it. */
   unlockedNow: boolean;
   /** The Field guide entries this lesson lists that its game did not show found (R2205000). */
   missed?: readonly string[];
@@ -37,7 +36,7 @@ type TutorialResultProps = {
   onRetry(): void;
   onBack(): void;
   onPlayPractice(): void;
-  /** #4742: the board's Menu control once the game is over (`routes/practice.tsx`'s `onMenu`); the lesson's progress is already kept. */
+  /** #4742: the board's Menu control once the game is over; the lesson's progress is already kept. */
   onMenu(): void;
   onViewBoard(): void;
 };

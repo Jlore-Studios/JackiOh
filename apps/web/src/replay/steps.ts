@@ -1,5 +1,4 @@
-// The steps the replay player has been given so far (#511), held by step number. The player reads
-// every step through this and no source directly, so a page is fetched once however it is reached.
+// The replay player's steps so far (#511), by step number, so a page is fetched once.
 
 import type { ReplayStep } from "@jackioh/engine";
 import { REPLAY_PAGE_STEPS } from "@jackioh/engine/config";
@@ -102,7 +101,6 @@ export function clampClip(a: number, b: number): [number, number] {
   return [lo, Math.min(hi, lo + REPLAY_GIF_MAX_STEPS - 1)];
 }
 
-/** The first and last step of the turn `index` is in, whole. */
 export async function turnExtent(cache: StepCache, index: number): Promise<[number, number]> {
   const turn = (await cache.load(index)).turn;
   let first = index;

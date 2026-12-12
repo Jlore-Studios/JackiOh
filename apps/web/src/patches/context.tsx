@@ -1,5 +1,4 @@
-// The patch source a screen reads (source.ts), and the hook that loads from it. The real source is the
-// default, so screens need no provider; only a test's `PatchSourceProvider` brings another.
+// The real source is the default, so screens need no provider; only a test's `PatchSourceProvider` brings another.
 
 import { createContext, useContext, useEffect, useEffectEvent, useState, type ReactElement, type ReactNode } from "react";
 
@@ -22,14 +21,11 @@ export type Loaded<T> =
 
 type Settled<T> = { key: string; attempt: number } & ({ ok: true; value: T } | { ok: false });
 
-/**
- * Runs `load` for `key` (again whenever `key` changes, or after `retry`). A read that settles after its
- * key has moved on is dropped, never shown.
- */
+/** A read that settles after its key has moved on is dropped, never shown. */
 export function useLoaded<T>(key: string, load: () => Promise<T>): Loaded<T> {
   const [attempt, setAttempt] = useState(0);
   const [settled, setSettled] = useState<Settled<T> | null>(null);
-  // `load` is the caller's closure over the same `key`; a new closure alone is not a new question.
+  // `load` closes over the same `key`; a new closure alone is not a new question.
   const read = useEffectEvent(load);
 
   useEffect(() => {
@@ -39,7 +35,6 @@ export function useLoaded<T>(key: string, load: () => Promise<T>): Loaded<T> {
         if (live) setSettled({ key, attempt, ok: true, value });
       },
       (error: unknown) => {
-        // Kept for whoever opens the console; the screen says it didn't load and offers a retry.
         console.error("The patch history did not load", error);
         if (live) setSettled({ key, attempt, ok: false });
       },

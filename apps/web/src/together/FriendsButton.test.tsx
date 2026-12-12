@@ -1,8 +1,7 @@
-// #1831: the Friends button on every signed-in screen (R3728000: the menus' shell's navigation; the top bar
-// off the shell; a board's control bar), and its panel (R3728001: the shell's drawer). The server is a
-// stubbed `fetch` (`test/stubServer.ts`), as `ChallengeToast.test.tsx`'s is, and the shell's toast is
-// rendered beside the button, as `main.tsx` mounts it: it is the one poll the badge reads (`socialPoll.ts`).
-// R5659000: an accepted answer to a request in the drawer tells the toast's listeners which one was answered.
+// #1831: the Friends button on every signed-in screen (R3728000: the shell's navigation, the top bar off the
+// shell, a board's control bar) and its panel (R3728001: the shell's drawer), against a stubbed `fetch`. The
+// shell's toast is rendered beside the button, as `main.tsx` mounts it: it is the one poll the badge reads.
+// R5659000: an accepted request in the drawer tells the toast's listeners which one was answered.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -36,14 +35,12 @@ import { tabStops } from "./modalKeys.ts";
 
 const { App, resetUsernamePromptForTests } = await import("../main.tsx");
 
-// #4444: the drawer arrives in its own chunk; warmed once here so the tests below measure the
-// drawer, not the code's arrival.
+// #4444: the drawer's own chunk, warmed once so the tests measure the drawer, not the code's arrival.
 await friendsDrawerChunk.load();
 
 const SLOW = { timeout: 8_000 } as const;
 const TEST_MS = 15_000;
-/** R3728001's three opens and closes take about ten seconds on CI's runners, which a loaded runner has
- * stretched past `TEST_MS` (twice on PR #5377, 15.4 s): twice its budget. */
+/** R3728001's three opens and closes take about ten seconds on CI, stretched past `TEST_MS` on a loaded runner (PR #5377, 15.4 s). */
 const DRAWER_ROUNDS_MS = 2 * TEST_MS;
 
 const ME: PlayerRef = { profileId: "profile-1", username: "Me#1" };
@@ -162,23 +159,23 @@ describe("#1831 R3728000 where the Friends button sits", () => {
         at(path);
         render(<App />);
         const found = await button();
-        // The screen's own top bar is drawn (the shell's navigation does not wait for the screen's gate).
+        // The shell's navigation does not wait for the screen's gate.
         const gear = await screen.findByTestId("settings-open-nav", undefined, SLOW);
-        // The last of the shell's five destinations, after Shop, wearing the item's look (shell/menu-shell.css).
+        // The last of the shell's five destinations, after Shop (shell/menu-shell.css).
         expect(screen.getByTestId(menuShellTestid.nav), path).toContainElement(found);
         expect(found.previousElementSibling, path).toHaveAttribute("data-testid", menuShellTestid.shop);
         expect(found, path).toHaveClass("friends-button--rail", "menu-shell__item");
         expect(found, path).not.toHaveClass("top-bar-button");
         expect(found, path).toHaveTextContent("Friends");
-        // One Friends on the screen: the top bar (and Home's corner) no longer draws its own.
+        // The top bar (and Home's corner) no longer draws its own.
         expect(screen.getAllByTestId(friendsTestid.button), path).toHaveLength(1);
         for (const bar of document.querySelectorAll(".screen-nav, .landing-corner")) expect(bar, path).not.toContainElement(found);
-        // #3189: the top bar's gear still wears its one skin, routes/top-bar.css.
+        // #3189: the gear still wears its one skin, routes/top-bar.css.
         expect(gear, path).toHaveClass("top-bar-button", "top-bar-button--round");
         cleanup();
       }
 
-      // Practice is a board's path, outside the shell: its top bar keeps the button just before its language button.
+      // Practice is outside the shell: its top bar keeps the button just before its language button.
       at("/practice");
       render(<App />);
       const inBar = await button();
@@ -188,20 +185,20 @@ describe("#1831 R3728000 where the Friends button sits", () => {
       expect(inBar.nextElementSibling).toHaveClass("top-bar-button");
       cleanup();
 
-      // A board's control bar, which every match, Duos, replay and watch screen draws.
+      // Every match, Duos, replay and watch screen draws this control bar.
       render(<><ChallengeToast /><Board view={baseView()} highlight={NO_HIGHLIGHT} /></>);
       const onBoard = await button();
       expect(onBoard.nextElementSibling).toHaveAttribute("data-testid", "language-game");
       expect(onBoard.closest(".control-bar")).not.toBeNull();
-      // #3189: the board's control bar draws its own buttons, as it did.
+      // #3189: the control bar draws its own buttons.
       expect(onBoard).not.toHaveClass("top-bar-button");
       expect(onBoard.nextElementSibling).not.toHaveClass("top-bar-button");
       expect(screen.getByTestId("settings-open-game")).not.toHaveClass("top-bar-button");
       cleanup();
 
-      // Sign-in and a password reset draw their bar without the wallet, and with no friends to show.
+      // Sign-in and a password reset: no wallet, no friends.
       render(<><ChallengeToast /><BackLink showWallet={false} /></>);
-      // #3189: Back is the bar's dark pill, and stays the link-button it was.
+      // #3189: Back is the bar's dark pill, and stays a link-button.
       expect(await screen.findByTestId(navTestid.back)).toHaveClass("link-button", "top-bar-button", "top-bar-button--text");
       await waitFor(() => {
         expect(screen.getByTestId("language-nav")).toBeInTheDocument();
@@ -238,7 +235,7 @@ describe("#1831 R3728000 where the Friends button sits", () => {
         fireEvent.click(opener);
         const panel = await screen.findByTestId(friendsTestid.panel, undefined, SLOW);
         const scrim = must(panel.parentElement, "the scrim");
-        // The Dialog's drawer, not its sheet, and the screen under it is the one it opened on.
+        // The Dialog's drawer, not its sheet, over the screen it opened on.
         expect(scrim).toHaveClass("dialog-scrim");
         expect(scrim).toHaveAttribute("data-drawer");
         expect(scrim).not.toHaveAttribute("data-sheet");
@@ -296,7 +293,7 @@ describe("#2645 the board's Friends button on a phone", () => {
         expect(await screen.findByTestId(friendsTestid.panel, undefined, SLOW)).toBeInTheDocument();
         expect(menu).not.toBeVisible();
 
-        // Closing the panel puts the focus on ⋯, the row being out of reach in the closed menu.
+        // The focus goes on ⋯, the row being out of reach in the closed menu.
         fireEvent.click(screen.getByTestId(friendsTestid.close));
         expect(screen.queryByTestId(friendsTestid.panel)).toBeNull();
         expect(screen.getByTestId("match-menu")).toHaveFocus();
@@ -366,7 +363,7 @@ describe("#1831 the badge", () => {
       );
       shell();
       const badge = await screen.findByTestId(friendsTestid.badge, undefined, SLOW);
-      // Two challenges and three unread messages: the one request is not read until a list is.
+      // The one request is not read until a list is.
       await waitFor(() => {
         expect(screen.getByTestId(friendsTestid.badge)).toHaveTextContent("5");
       }, SLOW);
@@ -415,7 +412,7 @@ describe("#1831 the panel", () => {
       expect(within(panel).getByRole("heading", { name: "Friends" })).toBeInTheDocument();
 
       await within(panel).findByText(wholeText("Ann#2"), undefined, SLOW);
-      // The groups, in order, each with its count; Offline is collapsed, so Cy is not drawn yet.
+      // Offline is collapsed, so Cy is not drawn yet.
       const groups = within(panel).getAllByTestId(togetherTestid.group);
       expect(groups.map((group) => group.getAttribute("data-group"))).toEqual(["inGame", "online", "offline"]);
       expect(groups.map((group) => within(group).getByRole("heading").textContent?.replace(/[▸▾]\s*/u, ""))).toEqual([
@@ -433,7 +430,6 @@ describe("#1831 the panel", () => {
       expect(rows.map((row) => row.getAttribute("data-profile-id"))).toEqual(["f-bob", "f-ann", "f-cy"]);
       expect(rows.map((row) => row.getAttribute("data-status"))).toEqual(["inMatch", "online", "offline"]);
 
-      // One primary button each: Watch for the game that can be watched, Challenge for the free friend, Daily for the offline one.
       const [bob, ann, cy] = rows as [HTMLElement, HTMLElement, HTMLElement];
       expect(within(bob).getByTestId(togetherTestid.watch)).toBeInTheDocument();
       expect(within(bob).queryByTestId(togetherTestid.challenge)).toBeNull();
@@ -445,11 +441,10 @@ describe("#1831 the panel", () => {
       expect(within(cy).getByTestId(togetherTestid.challenge)).toHaveAttribute("data-live", "false");
       for (const row of rows) expect(within(row).getAllByRole("button").filter((control) => control.className.includes("button-primary"))).toHaveLength(0);
 
-      // What each says they are doing, in words.
       expect(bob).toHaveTextContent("In a game");
       expect(ann).toHaveTextContent("Online");
 
-      // The rest is in ⋯: nothing of it is on the row until the menu opens, and Chat carries the unread count.
+      // Nothing of ⋯ is on the row until the menu opens; Chat carries the unread count.
       for (const row of rows) {
         expect(within(row).queryByTestId(togetherTestid.chatOpen)).toBeNull();
         expect(within(row).queryByTestId(togetherTestid.remove)).toBeNull();
@@ -465,7 +460,7 @@ describe("#1831 the panel", () => {
         togetherTestid.block,
       ]);
       expect(within(menu).getByTestId(togetherTestid.unread)).toHaveTextContent("2");
-      // A friend in a game: the primary is Watch, so the menu has none; an offline friend has no Invite to lobby.
+      // Watch is Bob's primary, so not in his menu; an offline friend has no Invite to lobby.
       expect(within(openFriendMenu(bob)).queryByTestId(togetherTestid.watchItem)).toBeNull();
       expect(within(openFriendMenu(cy)).queryByTestId(togetherTestid.lobby)).toBeNull();
 
@@ -484,12 +479,12 @@ describe("#1831 the panel", () => {
       serve(world());
       shell();
       fireEvent.click(await button());
-      // Right after the click the stubbed read has not answered yet.
+      // The stubbed read has not answered yet.
       const panel = screen.getByTestId(friendsTestid.panel);
       expectSkeleton(within(panel).getByText("Loading your friends…"), "rows");
 
       await within(panel).findByText(wholeText("Ann#2"), undefined, SLOW);
-      // Offline is collapsed: Bob and Ann are drawn, Cy waits behind the toggle.
+      // Offline is collapsed: Cy waits behind the toggle.
       expect(within(panel).getAllByTestId(togetherTestid.friendRow)).toHaveLength(2);
       expect(within(panel).queryByText("Loading your friends…")).toBeNull();
       expect(within(panel).queryByTestId(skeletonTestid.root)).toBeNull();
@@ -752,7 +747,7 @@ describe("R3732002 the panel's rows, search and ⋯ menus", () => {
       shell();
       const panel = await openPanel();
       await within(panel).findByText(wholeText("Ann#2"), undefined, SLOW);
-      // Collapsed: only the online friend is drawn, and the heading counts the offline one.
+      // The heading counts the offline friend.
       expect(within(panel).getAllByTestId(togetherTestid.friendRow)).toHaveLength(1);
       fireEvent.click(within(panel).getByTestId(togetherTestid.offlineToggle));
       const fay = rowOf(panel, "f-fay");
@@ -765,7 +760,7 @@ describe("R3732002 the panel's rows, search and ⋯ menus", () => {
       expect(screen.queryByTestId(friendsTestid.panel)).toBeNull();
       cleanup();
 
-      // The menu's Daily challenge of an online friend opens it on Daily too, though Live is open to them.
+      // The menu's Daily challenge opens on Daily, though Live is open to them.
       serve(world({ friends: [ANN] }));
       shell();
       const again = await openPanel();
@@ -835,7 +830,7 @@ describe("R3732002 the panel's rows, search and ⋯ menus", () => {
       expect(more).toHaveAttribute("aria-haspopup", "menu");
       expect(more).toHaveAttribute("aria-label", "More for Ann#2");
 
-      // Escape: the menu goes, the focus is back on ⋯, and the panel stays.
+      // Escape: the menu goes, the focus is back on ⋯, the panel stays.
       openFriendMenu(ann);
       expect(within(ann).getByRole("menu")).toBeInTheDocument();
       expect(ann.querySelector('[data-tip-open="true"]')).not.toBeNull();
@@ -845,12 +840,11 @@ describe("R3732002 the panel's rows, search and ⋯ menus", () => {
       expect(more).toHaveAttribute("aria-expanded", "false");
       expect(more).toHaveFocus();
       expect(screen.getByTestId(friendsTestid.panel)).toBeInTheDocument();
-      // The next Escape closes the panel.
       fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
       expect(screen.queryByTestId(friendsTestid.panel)).toBeNull();
       cleanup();
 
-      // Back closes the menu and leaves the panel and the address as they were.
+      // Back closes the menu, leaving the panel and the address.
       serve(world({ friends: [ANN] }));
       shell();
       const second = await openPanel();
@@ -863,13 +857,12 @@ describe("R3732002 the panel's rows, search and ⋯ menus", () => {
       expect(screen.getByTestId(friendsTestid.panel)).toBeInTheDocument();
       expect(window.location.pathname).toBe("/play");
 
-      // A press outside the menu closes it.
       openFriendMenu(rowOf(second, "f-ann"));
       fireEvent.pointerDown(within(second).getByTestId(togetherTestid.search));
       expect(within(second).queryByRole("menu")).toBeNull();
       expect(screen.getByTestId(friendsTestid.panel)).toBeInTheDocument();
 
-      // An item closes the menu, then acts: Chat closes the panel and opens the conversation.
+      // An item closes the menu, then acts.
       pressFriendMenuItem(rowOf(second, "f-ann"), togetherTestid.chatOpen);
       expect(screen.queryByTestId(friendsTestid.panel)).toBeNull();
       expect(await screen.findByTestId(chatTestid.panel, undefined, SLOW)).toHaveAttribute("data-friend-id", "f-ann");
@@ -911,7 +904,7 @@ describe("R3732002 the panel's rows, search and ⋯ menus", () => {
 
       pressFriendMenuItem(rowOf(panel, "f-ann"), togetherTestid.remove);
       expect(within(panel).queryByText(wholeText("Ann#2"))).toBeNull();
-      // The toast is inside the panel, so Undo is a stop of its Tab order.
+      // The toast is inside the panel, so Undo is in its Tab order.
       const undo = within(panel).getByTestId(UNDO_TOAST_UNDO);
       expect(tabStops(panel)).toContain(undo);
       expect(server.to("DELETE", "/api/friends/f-ann")).toHaveLength(0);
@@ -919,7 +912,7 @@ describe("R3732002 the panel's rows, search and ⋯ menus", () => {
       expect(await within(panel).findByText(wholeText("Ann#2"))).toBeInTheDocument();
       expect(server.to("DELETE", "/api/friends/f-ann")).toHaveLength(0);
 
-      // Block asks first, naming the friend; Keep sends nothing, Block sends one block.
+      // Block asks first, naming the friend.
       pressFriendMenuItem(rowOf(panel, "f-ann"), togetherTestid.block);
       const ann = rowOf(panel, "f-ann");
       expect(within(ann).getByRole("alertdialog")).toHaveTextContent("Block Ann#2?");
@@ -989,7 +982,7 @@ describe("#1831 the panel is a modal for the keyboard", () => {
       const panel = await openPanel();
       const close = within(panel).getByTestId(friendsTestid.close);
       const all = within(panel).getByTestId(friendsTestid.all);
-      // R3221000: the panel opens on its ✕, the Dialog's last stop: Tab wraps to the first, Shift+Tab steps back.
+      // R3221000: it opens on its ✕, the last stop: Tab wraps to the first.
       expect(close).toHaveFocus();
 
       fireEvent.keyDown(document.activeElement ?? document.body, { key: "Tab" });
@@ -1128,7 +1121,6 @@ describe("#1831 challenging from the panel", () => {
 });
 
 describe("R3207003 the panel opens on the account the page kept", () => {
-  /** The path `net/gate.ts` keeps the gate's answer under. */
   const ME_PATH = "/api/auth/me";
 
   it(
@@ -1155,7 +1147,6 @@ describe("R3207003 the panel opens on the account the page kept", () => {
       const kept = world();
       kept.me = { ...kept.me, username: { name: "Kept#9", nextChangeAt: null, promptOwed: false }, currentMatchId: "m-1" };
       keepRead("tok-kept", ME_PATH, meBody(kept.me));
-      // The server says the match is over.
       const server = serve(world());
       shell();
       const panel = await openPanel();

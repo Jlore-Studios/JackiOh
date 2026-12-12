@@ -1,7 +1,6 @@
-// R1966000: the Sets tab of `/stats` (SPEC §9.11), read off the card figures `GET /api/stats/cards` sends.
-// A card's win rate is R377's in-deck rate; a set's pools its cards (their wins over their games), and its
-// mean and median are over the cards with the sample floor's games (R654). Decks mix sets (R380), so a
-// set's rate is how its cards fare in mixed decks, not how a deck of it would.
+// R1966000: /stats' Sets tab (§9.11), from the card figures. A card's win rate is R377's in-deck rate; a set's
+// pools its cards, and its mean and median are over the cards with the sample floor's games (R654). Decks mix
+// sets (R380), so a set's rate is how its cards fare in mixed decks, not how a deck of it would.
 
 import { SHIPPED_SETS } from "@jackioh/shared";
 

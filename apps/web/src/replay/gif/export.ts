@@ -1,7 +1,5 @@
-// Exporting a clip as a GIF (#513, R513000, decisions D5 and D6): the clip's frame plan, drawn and
-// encoded in a worker (or on the main thread where a worker cannot draw), tried smaller and then slower
-// when it comes out over the byte cap, and refused when nothing fits. `ShareGif.tsx` loads this file
-// with `import()`, so neither it, the raster nor the encoder is in the main bundle. Nothing is uploaded.
+// Exporting a clip as a GIF (#513, R513000, decisions D5 and D6): drawn in a worker where one can, tried
+// smaller then slower over the byte cap, refused when nothing fits. Loaded on demand; nothing is uploaded.
 
 import { CATALOG_VERSION } from "@jackioh/cards";
 import type { ReplayStep } from "@jackioh/engine";
@@ -34,7 +32,6 @@ import { isAbort } from "../../net/errors.ts";
 
 export { canShareFile, shareGif } from "./share.ts";
 
-/** One try at making the GIF: a size and a frame rate. */
 export type GifAttempt = { preset: ReplayGifPreset; fps: number };
 
 const PRESETS = Object.keys(REPLAY_GIF_SIZES) as ReplayGifPreset[];
@@ -56,10 +53,7 @@ function artFor(defId: string, tags: Parameters<typeof themeFor>[0], type: Param
   return artSpec(defId, theme, compositionOf(defId, type), radiant, motifFor(name, theme));
 }
 
-/**
- * What the raster needs to draw `plan`: each card's face, read from the catalog and the match's own
- * definitions of its step (R243), and each portrait's art. A card the lookup lacks is a blank face.
- */
+/** What the raster needs: each card's face from the catalog and its step's own definitions (R243), and each portrait's art. */
 export function assetsFor(plan: GifPlan, clip: readonly ReplayStep[], lookup: CardLookup | null): GifAssets {
   const faces: Record<string, GifFace> = {};
   const portraits = new Set<PortraitId>();
@@ -152,10 +146,7 @@ async function viaThread(plan: GifPlan, assets: GifAssets, options: RenderOption
   });
 }
 
-/**
- * The GIF's bytes, or null when they pass `options.maxBytes`. In a worker that can draw (`via` "worker"
- * insists on it), else on the main thread. A canceled signal rejects with an `AbortError`.
- */
+/** The GIF's bytes, null past `options.maxBytes`; a canceled signal rejects with an `AbortError`. */
 export async function renderGif(
   plan: GifPlan,
   assets: GifAssets,
@@ -174,12 +165,10 @@ export async function renderGif(
 }
 
 export type GifExportInput = {
-  /** Consecutive steps, at most `REPLAY_GIF_MAX_STEPS` of them. */
   clip: readonly ReplayStep[];
-  /** The size to try first. */
   preset: ReplayGifPreset;
   lookup: CardLookup | null;
-  /** Each seat's portrait; the default one, as the player draws them, when none is given. */
+  /** Absent, the default portrait, as the player draws it. */
   portraits?: Readonly<Record<PlayerId, PortraitId>>;
 };
 
@@ -190,7 +179,6 @@ export type GifExportResult =
   | { kind: "tooBig" }
   | { kind: "canceled" };
 
-/** The `render` an export draws with: `renderGif`, or a stand-in for a test. */
 export type GifRender = (plan: GifPlan, assets: GifAssets, options: RenderOptions) => Promise<Uint8Array<ArrayBuffer> | null>;
 
 /** The clip as a GIF file, the first try that fits the byte cap; `tooBig` when none does. */

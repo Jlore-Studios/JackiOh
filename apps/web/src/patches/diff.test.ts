@@ -1,5 +1,4 @@
-// R388: what a patch changed in a card, from hand-made fixtures (fixtures.ts), then the real history
-// (crates/cards/patches/).
+// R388: what a patch changed in a card, from fixtures.ts, then the real history.
 
 import { describe, expect, it } from "vitest";
 
@@ -39,12 +38,12 @@ function text(changes: readonly FieldChange[], name: "base.text" | "radiant.text
   return found;
 }
 
-/** patches.json names the raw fields; the diff reads a face's attack, health and X stats as its stats. */
+/** The diff reads a face's attack, health and X stats as its stats. */
 function asDiffField(name: string): string {
   return name.replace(/^(base|radiant)\.(attack|health|xStats)$/, "$1.stats");
 }
 
-/** R388: a record and a card's diff agree: its kind, and for a changed card exactly the fields it names. */
+/** R388: its kind, and for a changed card exactly the fields it names. */
 function expectRecorded(record: PatchChange, delta: CardDelta | null, at: string): void {
   expect(delta?.kind, at).toBe(record.kind);
   if (delta?.kind === "changed") {
@@ -58,11 +57,9 @@ async function real(version: string): Promise<Snapshot> {
   return snapshot;
 }
 
-/** The history's first six versions, as the brief checked them. */
 const BRIEF_VERSIONS = ["v0.1.0", "v0.1.0b", "v0.1.0c", "v0.1.0d", "v0.1.1", "v0.2.0"];
-/** How many of the newest snapshots each pull request loads through the real source (#3418). */
+/** Loaded per pull request through the real source (#3418). */
 const NEWEST_SNAPSHOTS = 3;
-/** The time a walk over every shipped snapshot gets. */
 const EVERY_SNAPSHOT_MS = 180_000;
 
 function defIn(snapshot: Snapshot, id: string): CardDef {
@@ -309,7 +306,7 @@ describe("R388 the real history's changes", () => {
   it("R388 v0.2.0: Call to Chaos's Radiant face becomes three different effects, the recursion moved to the list", async () => {
     const [before, after] = await Promise.all([real("v0.1.1"), real("v0.2.0")]);
     const words = changedWords(text(changed(diffCard(defIn(before, "core-095"), defIn(after, "core-095"))), "radiant.text"));
-    // Also marked: the (N) Cost style's moved words (R432).
+    // The (N) Cost style's moved words (R432).
     expect(words.added).toEqual(expect.arrayContaining(["Three different", "resolved in the order listed", "Cost", "cast a random Call to Chaos"]));
     expect(words.added[0]).toBe("Three different");
     expect(words.added.at(-1)).toBe("cast a random Call to Chaos");
@@ -337,11 +334,10 @@ describe("R388 the real history's changes", () => {
     expectRecorded({ id: korrelite.id, name: korrelite.name, kind: "changed", fields: ["resource"] }, delta, korrelite.id);
   });
 
-  // daily: it loads every shipped snapshot, so it slows with each `patches ship` and ran minutes on
-  // `web (unit 2/8)` (#3629). Per pull request the case below holds the record on the history's first
-  // six patches and newest three, and crates/tools' patches.rs test
+  // daily: slows with each `patches ship` (#3629). Per pull request the case below holds the first six
+  // patches and newest three, and crates/tools' patches.rs test
   // `r388_derives_each_patchs_card_by_card_changes_and_the_per_card_index_from_the_snapshots_alone`
-  // reads every snapshot and holds each patch's changes and the index to them.
+  // holds each patch's changes and the index to them.
   daily("R388 every card every patch records diffs to what the record says: its kind and exactly its fields", async () => {
     const patches = await realPatchSource.patches();
     expect(patches.length).toBeGreaterThan(0);
@@ -357,8 +353,7 @@ describe("R388 the real history's changes", () => {
 
   it("R388 the first six patches and the newest three record diffs to what the record says: its kind and exactly its fields", async () => {
     const patches = await realPatchSource.patches();
-    // A bounded set of snapshots, so the case does not slow as the history grows (#3629): its start and
-    // its newest end, where a promotion appends. The daily case above loads every one.
+    // Bounded so the case does not slow as the history grows (#3629).
     const read = patches.filter((patch, at) => at < BRIEF_VERSIONS.length || at >= patches.length - NEWEST_SNAPSHOTS);
     expect(read.length).toBe(BRIEF_VERSIONS.length + NEWEST_SNAPSHOTS);
     for (const patch of read) {

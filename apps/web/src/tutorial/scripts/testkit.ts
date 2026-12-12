@@ -1,5 +1,4 @@
-// Shared helpers of the lesson tests (`*.test.ts` beside this file), `lessonSuite` among them (R293,
-// R2205000, R2205001, R2205003). Only tests import this file.
+// Shared helpers of the lesson tests, `lessonSuite` among them (R293, R2205000, R2205001, R2205003). Test-only.
 
 import { beforeAll, expect, it } from "vitest";
 
@@ -28,10 +27,10 @@ import { lessonById } from "../lessons.ts";
 
 const catalog = registeredCatalog();
 
-/** One accepted action of the game and everything it emitted, unredacted, with the states around it. */
+/** One accepted action, everything it emitted unredacted, and the states around it. */
 export type Step = { action: Action; events: GameEvent[]; before: GameState; after: GameState };
 
-/** Fold the run's log one action at a time, keeping every event (the test may read what the page may not). */
+/** Fold the run's log action by action, keeping every event (a test may read what the page may not). */
 export function stepsOf(run: LessonRun): Step[] {
   const { seed, decks, handicaps, log } = run.debug;
   let state = beginGame(createGame({ seed, decks, handicaps })).state;
@@ -46,8 +45,8 @@ export function stepsOf(run: LessonRun): Step[] {
 }
 
 /**
- * Every run of "Got it" bubbles the coach showed on this line, with no move of the player's and no step
- * asking for one between them, rebuilt from the run's log as the harness's coach read it (its tips prove it).
+ * Every run of "Got it" bubbles the coach showed with no player move or step asking for one between them,
+ * rebuilt from the run's log as the harness's coach read it (its tips prove it).
  */
 export function gotItRuns(run: LessonRun): { runs: string[][]; tips: string[] } {
   const { seed, decks, handicaps, log } = run.debug;
@@ -109,7 +108,7 @@ function cardsIn(state: GameState): string[] {
   return ids;
 }
 
-/** Every Legendary or Mythic card a run's game ever held or showed, anywhere. */
+/** Every Legendary or Mythic card a run's game ever held or showed. */
 export function showpiecesIn(run: LessonRun): string[] {
   const seen = new Set<string>();
   for (const step of stepsOf(run)) {
@@ -130,7 +129,7 @@ type SuiteOptions = {
   randomRuns: number;
 };
 
-/** R2533000: whether the tutorial opponent may play a card: Training Grounds, neither Legendary nor Mythic, a token by its printed rarity. */
+/** R2533000: the tutorial opponent may play Training Grounds cards, neither Legendary nor Mythic, a token by its printed rarity. */
 function isTutorialCard(defId: string): boolean {
   const def = catalog[defId];
   if (def === undefined) return false;
@@ -138,7 +137,7 @@ function isTutorialCard(defId: string): boolean {
   return def.set === TUTORIAL_CARD_SET && !TUTORIAL_BARRED_RARITIES.some((barred) => barred === rarity);
 }
 
-/** R2533000: the cards the AI seat played in a run that it may not play, with where. */
+/** R2533000: the AI seat's barred plays in a run, with where. */
 export function barredPlays(run: LessonRun): string[] {
   const ai = opponentOf(run.humanSeat);
   return stepsOf(run)
@@ -146,12 +145,12 @@ export function barredPlays(run: LessonRun): string[] {
     .flatMap((event) => (event.type === "cardPlayed" && event.player === ai && !isTutorialCard(event.defId) ? [event.defId] : []));
 }
 
-/** The policies other than the coach's own line that must each still end in the human's win (R2205001). */
+/** The policies besides the coach's line that must each still end in the human's win (R2205001). */
 const OTHER_POLICIES: readonly LessonPolicy[] = ["coach-passive", "autopilot", "reckless"];
 
 /**
- * The tests every lesson passes, played through the real practice core (harness.ts). Call it inside a
- * `describe` whose title names the rulings, so `cargo jackioh spec check` finds them in the lesson's own file.
+ * The tests every lesson passes through the real practice core (harness.ts). Call it in a `describe` titled
+ * with the rulings, so `cargo jackioh spec check` finds them in the lesson's own file.
  */
 export function lessonSuite(lessonId: string, options: SuiteOptions): void {
   const lesson = lessonById(lessonId);

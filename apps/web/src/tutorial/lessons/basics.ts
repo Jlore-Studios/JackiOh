@@ -1,10 +1,8 @@
-// Lesson 1 data (SPEC §9.10, R291, R2434001, R2533001); ../lessons.ts defines its fields and
-// ../scripts/basics.ts is the coach. The first steps, and nothing else: mostly vanilla units, at most
-// `deckCopies` of each (R2433001; the AI's own, R2533001), and no spell, keyword but Rush, backrow card,
-// Legendary or Mythic, the pool hold on. Deck order fixes this seed's deal (`scripts/lesson-deal.ts
-// basics`): reordering it changes the game, so rerun the lesson's tests. Seed "-1" until #2825, whose AI
-// ranks its kills with its hits on the hero, so there the coach's line took 11 turns; "-6" until #4154,
-// whose 2/2 Midlane Menace took it to 11 again; "-2" wins within 6.
+// Lesson 1 data (§9.10, R291, R2434001, R2533001); ../scripts/basics.ts is the coach. The first steps, and
+// nothing else: mostly vanilla units, at most `deckCopies` of each (R2433001; the AI's own, R2533001), and
+// no spell, keyword but Rush, backrow card, Legendary or Mythic, the pool hold on. Deck order fixes this
+// seed's deal (`scripts/lesson-deal.ts basics`): reordering it changes the game, so rerun the lesson's
+// tests. Since #4154, "-2" wins within 6 turns.
 
 import type { TutorialLesson } from "../lessons.ts";
 

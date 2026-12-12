@@ -1,9 +1,7 @@
-// R3887000: the Statistics page's "Plain text" button, an on/off button in the Segmented's look (R3324003), and a card
-// as plain text. While it is pressed the Cards tab prints each card it lists as readable text instead of a face: its
-// name, cost, type and tags, its Attack and Health, its whole rules text and its Radiant text, all from the face
-// model (jackioh-shared `face`, #3106) through `RulesText`, so terms, Radiant marks and reference names print as they
-// do everywhere else. The page's own choice, kept on the device apart from "Show card text" (cardText.tsx): it never
-// writes the Full-art cards setting or touches a game. CLAUDE.md rule 7: presentation of the public catalog only.
+// R3887000: /stats' "Plain text" button (the Segmented's look, R3324003) and a card as plain text: its name, cost,
+// type and tags, Attack and Health, rules text and Radiant text, from the face model (#3106) through `RulesText`, so
+// terms and Radiant marks print as they do everywhere else. Kept on the device apart from "Show card text"; it never
+// writes the Full-art cards setting or touches a game. Rule 7: presentation of the public catalog only.
 
 import { useMemo, useState, type ReactElement } from "react";
 
@@ -26,7 +24,6 @@ export function readPlainText(): boolean {
   return getStored(PLAIN_TEXT_KEY) === "1";
 }
 
-/** R3887000: the page's choice and its toggle. */
 export type PlainText = { shown: boolean; toggle: () => void };
 
 /** R3887000: the page's choice and its toggle, which keeps the new choice on the device (in memory where it cannot). */
@@ -82,8 +79,8 @@ function FaceLines({ face, label, typeLine }: { face: FaceModel; label?: string;
 }
 
 /**
- * R3887000: a catalog card as plain text: its name, cost, type and tags, then its base face (Attack and Health, whole
- * text) and its Radiant face (marked, its own type when that differs). A printed face has no gained line or grants.
+ * R3887000: a catalog card as plain text: name, cost, type and tags, its base face, then its Radiant face (its own
+ * type when that differs). A printed face has no gained line or grants.
  */
 export function PlainCard({ def }: { def: CardDef }): ReactElement {
   const locale = useLocale();

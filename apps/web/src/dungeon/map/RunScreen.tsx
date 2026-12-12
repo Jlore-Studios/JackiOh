@@ -1,9 +1,6 @@
-// The dungeon run's screens between fights (DR14 part F, #2707): the map, the rewards after a
-// fight, the pack, the extraction after a boss, the shop, the campfire, the event, the shrine and
-// the run-over screen. Part D's page renders it in every phase but `fight`. Players read "relic";
-// the code keeps the run's word, artifact (WRITING.md's jargon). Presentation only (CLAUDE.md
-// rule 7): every control sends the frozen `RunAction` through `Dungeon.act` and shows its refusal,
-// and every word goes through `t()` at render.
+// The run's screens between fights (#2707), in every phase but `fight`. Players read "relic"; the code keeps
+// the run's word, artifact. Presentation only (rule 7): every control sends a `RunAction` through
+// `Dungeon.act` and shows its refusal, and every word goes through `t()` at render.
 
 import { useState, type ReactElement } from "react";
 
@@ -33,10 +30,7 @@ import { passiveName, type SendRunAction } from "./RunDisplay.tsx";
 import "../../auth/tavern.css";
 import "./run.css";
 
-/**
- * The HUD, on every screen: HP, Coins, Tickets, the deck's size, the relics held, the score and the
- * Your run button (#3501), and the run's time until the run is over (B24), whose record then holds it.
- */
+/** On every screen, with the Your run button (#3501) and the run's time until the run is over (B24). */
 function RunHud({
   run,
   content,
@@ -90,18 +84,15 @@ function RunHud({
   );
 }
 
-/** Every non-fight phase's screen: the HUD, the run's latest refusal, and the phase's body. */
 export function RunScreen({ dungeon }: { dungeon: Dungeon }): ReactElement {
-  // Re-render on a live language change, so every `t()` and card face follows it.
+  // Re-render on a live language change.
   useLocale();
   const [refusal, setRefusal] = useState<StatusLine | null>(null);
-  // The chosen pack's look (#3588): the pack phase carries no kind, so the choice is remembered
-  // here when `openPack` is sent and the sealed tear wears it. Null on a refresh.
+  // #3588: the pack phase carries no kind, so the chosen pack's look is remembered here. Null on a refresh.
   const [opened, setOpened] = useState<OpenedPackLook | null>(null);
   const run = dungeon.run;
   const content = dungeon.content;
-  // Impossible while part D's page stands guard (it renders the start screen with no run), but a
-  // screen that crashes on null is a screen that crashes.
+  // Impossible while part D's page stands guard, but a screen that crashes on null is a screen that crashes.
   if (run === null) {
     return (
       <div className="app-shell tavern dungeon-run-screen" data-testid={dungeonMapTestid.screen}>
@@ -112,7 +103,7 @@ export function RunScreen({ dungeon }: { dungeon: Dungeon }): ReactElement {
     );
   }
   const send = (action: RunAction): void => {
-    // Remember the chosen pack before the run answers with its kind-less pack phase (#3588).
+    // Before the run answers with its kind-less pack phase (#3588).
     if (action.type === "openPack") {
       setOpened(openedPackLook(run, action.index));
     }
@@ -120,7 +111,7 @@ export function RunScreen({ dungeon }: { dungeon: Dungeon }): ReactElement {
   };
   return (
     <div className="app-shell tavern dungeon-run-screen" data-testid={dungeonMapTestid.screen}>
-      {/* R2972000: back to the Play menu; the run stays saved, and the start screen offers Continue. */}
+      {/* R2972000: back to the Play menu; the run stays saved. */}
       <BackLink to={paths.play} title={t("Dungeon run")} />
       <RunHud run={run} content={content} elapsedMs={dungeon.elapsedMs} resumedAt={dungeon.resumedAt} />
       {refusal === null ? null : (
@@ -140,18 +131,17 @@ type PhaseBodyProps = {
   run: RunState;
   content: RunContent;
   send: SendRunAction;
-  /** The chosen pack's look, remembered when it was opened (#3588). */
+  /** #3588 */
   opened: OpenedPackLook | null;
 };
 
-/** The phase's screen. Every `RunPhase` has its case; the switch below is total. */
 function PhaseBody({ dungeon, run, content, send, opened }: PhaseBodyProps): ReactElement {
   const phase = run.phase;
   switch (phase.phase) {
     case "map":
       return <MapScreen run={run} content={content} trail={dungeon.trail} send={send} />;
     case "fight":
-      // Part E's screen owns fights; the page never renders this screen for one.
+      // Part E's screen owns fights.
       return <></>;
     case "reward":
       return <RewardScreen run={run} content={content} phase={phase} send={send} />;

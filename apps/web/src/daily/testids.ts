@@ -1,9 +1,7 @@
-// Daily games' chrome (#3727): the Daily screen, its dialogs and a daily game's board. `e2e/support/testids.ts`
-// mirrors the strings its specs use.
+// Daily games' chrome (#3727). `e2e/support/testids.ts` mirrors the strings its specs use.
 
 export const dailyTestid = {
   root: "daily",
-  /** Opens the New daily game dialog. */
   newGame: "daily-new-game",
   error: "daily-error",
   listError: "daily-list-error",
@@ -21,7 +19,6 @@ export const dailyTestid = {
   accept: "daily-accept",
   decline: "daily-decline",
   cancel: "daily-cancel",
-  /** The notification settings. */
   settings: "daily-settings",
   /** #5925: re-reads the notification settings after a failed load. */
   settingsRetry: "daily-settings-retry",
@@ -29,15 +26,14 @@ export const dailyTestid = {
   noEmail: "daily-no-email",
   push: "daily-push",
   pushNote: "daily-push-note",
-  /** iOS and iPadOS Safari, not from the Home Screen: web push needs the Home Screen there. */
+  /** iOS and iPadOS Safari, not from the Home Screen. */
   homeScreenNote: "daily-home-screen-note",
-  /** R4039001: the server has no mailer, so no email toggle; where JackiOh tells the player instead. */
+  /** R4039001: the server has no mailer, so no email toggle. */
   emailUnavailable: "daily-email-unavailable",
-  /** R4039001: desktop notifications while JackiOh is open, this browser's setting. */
+  /** R4039001: desktop notifications while JackiOh is open. */
   desktop: "daily-desktop",
   /** The browser refused its permission for them. */
   desktopRefused: "daily-desktop-refused",
-  /** The New daily game dialog. */
   dialog: "daily-new-dialog",
   dialogKind: "daily-new-kind",
   friend: "daily-friend",
@@ -50,42 +46,36 @@ export const dailyTestid = {
   send: "daily-send",
   close: "daily-dialog-close",
   dialogError: "daily-dialog-error",
-  /** The accept dialog of a challenge. */
   acceptDialog: "daily-accept-dialog",
   acceptSend: "daily-accept-send",
   acceptClose: "daily-accept-close",
-  /** A daily game's board. */
   board: "daily-board",
   boardError: "daily-board-error",
   boardRetry: "daily-board-retry",
   /** Whoever holds the move, and its time left: `data-holder` (`you|opponent|none`), `data-urgent`. */
   clock: "daily-clock",
   nextGame: "daily-next-game",
-  /** A finished game's Rematch: a new daily challenge to its opponent at its mode and time. */
   rematch: "daily-rematch",
-  /** A finished game's Watch the replay. */
   watchReplay: "daily-watch-replay",
   olderCatalog: "daily-older-catalog",
-  /** R3934000: a finished game whose moves are no longer kept, in place of the board. */
+  /** R3934000: a finished game whose moves are no longer kept. */
   expired: "daily-expired",
   /** Its result: `data-outcome` (`win|loss|draw|none`). */
   expiredResult: "daily-expired-result",
   backToList: "daily-back",
-  /** #4742: beside `backToList` in a finished or expired game's result: out to the Play menu. */
+  /** #4742: out to the Play menu. */
   mainMenu: "daily-main-menu",
 } as const;
 
-/** One mode's option in the dialog's segmented control. */
 export function dailyModeTestid(mode: "bo1" | "random"): string {
   return `daily-mode-${mode}`;
 }
 
-/** One time per move's option, in days. */
+/** In days. */
 export function dailyPerMoveTestid(days: number): string {
   return `daily-per-move-${String(days)}`;
 }
 
-/** The dialog's tabs: a friend's challenge or the daily queue. */
 export function dailyKindTestid(kind: "friend" | "queue"): string {
   return `daily-kind-${kind}`;
 }

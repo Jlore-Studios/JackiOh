@@ -1,28 +1,25 @@
-// `resume.ts` holds only page setup; worker-side logs name hidden AI cards (SPEC §9.9, R668; rule 7).
-// R768 retains finished games for replay. Unavailable storage is no save; failed writes never end play.
+// `resume.ts` holds only page setup; worker-side logs name hidden AI cards (§9.9, R668; rule 7).
+// R768 keeps finished games for replay. Unavailable storage is no save; failed writes never end play.
 
 import type { PracticeReplay } from "../wire/generated/PracticeReplay.ts";
 import type { PracticeReplaySetup } from "../wire/generated/PracticeReplaySetup.ts";
 import type { PracticeSave } from "../wire/generated/PracticeSave.ts";
 
-/**
- * R668, R767000, R768: the worker-only state a game in progress resumes from, the setup a kept game was dealt
- * and a kept game itself, as the practice session writes them (`crates/shared`, #3099).
- */
+/** R668, R767000, R768: a game in progress, a kept game's setup and a kept game, as `crates/shared` writes them (#3099). */
 export type { PracticeReplay, PracticeReplaySetup, PracticeSave };
 
 export type PracticeSaveStore = {
-  /** Settles once the stored save, if any, is read; it never rejects. */
+  /** Settles once the stored save is read; never rejects. */
   readonly ready: Promise<void>;
   read(): PracticeSave | null;
   write(save: PracticeSave | null): void;
-  /** R3476000: the run fight in progress, in its own slot; never the free game's. */
+  /** R3476000: the run fight in progress, in its own slot. */
   readRunFight(): PracticeSave | null;
   writeRunFight(save: PracticeSave | null): void;
-  /** R4582001: the Infinite Assault fight in progress, in its own slot; never the free game's or a run fight's. */
+  /** R4582001: the Infinite Assault fight in progress, in its own slot. */
   readAssaultFight(): PracticeSave | null;
   writeAssaultFight(save: PracticeSave | null): void;
-  /** R768: the kept finished games, oldest first. */
+  /** R768: oldest first. */
   readReplays(): readonly PracticeReplay[];
   writeReplays(replays: readonly PracticeReplay[]): void;
 };
@@ -34,7 +31,7 @@ const RUN_FIGHT_KEY = "runFight";
 const ASSAULT_FIGHT_KEY = "assaultFight";
 const REPLAYS_KEY = "replays";
 
-/** A store that forgets on reload: jsdom, a browser without IndexedDB, and the tests. */
+/** Forgets on reload: jsdom, a browser without IndexedDB, and the tests. */
 export function memorySaveStore(
   initial: PracticeSave | null = null,
   replays: readonly PracticeReplay[] = [],
@@ -113,12 +110,12 @@ function request<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
-/** IndexedDB behind an in-memory copy. Writes are issued in order, one transaction each. */
+/** IndexedDB behind an in-memory copy; writes issued in order, one transaction each. */
 export function indexedDbSaveStore(factory: IDBFactory): PracticeSaveStore {
   let save: PracticeSave | null = null;
-  // R3476000: the run fight's own slot, read at boot and written per answer, beside the free game's.
+  // R3476000: read at boot and written per answer.
   let runFight: PracticeSave | null = null;
-  // R4582001: the Assault fight's own slot, beside the free game's and the run fight's.
+  // R4582001: the Assault fight's own slot.
   let assaultFight: PracticeSave | null = null;
   let replays: PracticeReplay[] = [];
   let db: IDBDatabase | null = null;
@@ -170,7 +167,7 @@ export function indexedDbSaveStore(factory: IDBFactory): PracticeSaveStore {
         if (next === null) store.delete(RUN_FIGHT_KEY);
         else store.put(next, RUN_FIGHT_KEY);
       } catch {
-        // As for a free game's save: this answer's fight is lost, and the fight goes on.
+        // Lost, as above.
       }
     },
     readAssaultFight: () => assaultFight,
@@ -182,7 +179,7 @@ export function indexedDbSaveStore(factory: IDBFactory): PracticeSaveStore {
         if (next === null) store.delete(ASSAULT_FIGHT_KEY);
         else store.put(next, ASSAULT_FIGHT_KEY);
       } catch {
-        // As for a run fight's save: this answer's fight is lost, and the fight goes on.
+        // Lost, as above.
       }
     },
     readReplays: () => replays,
@@ -192,7 +189,7 @@ export function indexedDbSaveStore(factory: IDBFactory): PracticeSaveStore {
       try {
         db.transaction(STORE, "readwrite").objectStore(STORE).put(replays, REPLAYS_KEY);
       } catch {
-        // As for a save: the kept games of this answer are lost, and the game goes on.
+        // Lost, as above.
       }
     },
   };
@@ -202,11 +199,7 @@ export function defaultSaveStore(): PracticeSaveStore {
   return typeof indexedDB === "undefined" ? memorySaveStore() : indexedDbSaveStore(indexedDB);
 }
 
-/**
- * R3476000: forget the kept run fight, and only it (a finished fight, an abandoned run, a new
- * run). Fire-and-forget for the page: it deletes the run fight's key without ever reading the
- * log (rule 7), and a missing database, store or key is no kept fight to forget.
- */
+/** R3476000: forget only the kept run fight, by key, never reading the log (rule 7); nothing there is nothing to forget. */
 export function clearStoredRunFight(): void {
   try {
     if (typeof indexedDB === "undefined") return;
@@ -220,7 +213,7 @@ export function clearStoredRunFight(): void {
         tx.onerror = () => db?.close();
         tx.objectStore(STORE).delete(RUN_FIGHT_KEY);
       } catch {
-        // No store, or a transaction that would not start: nothing kept to forget.
+        // No store, or a transaction that would not start: nothing to forget.
         try {
           db?.close();
         } catch {
@@ -229,6 +222,6 @@ export function clearStoredRunFight(): void {
       }
     };
   } catch {
-    // A database that will not open holds no fight to forget.
+    // A database that will not open holds no fight.
   }
 }

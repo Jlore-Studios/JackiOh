@@ -1,6 +1,5 @@
-// Replay fixtures (#511): a seeded game folded in WebAssembly and read through `replayPage`, which is
-// what a practice or online source hands the player, and a fake source over those steps. A test
-// helper, so the one place in the replay's tests that reaches the module.
+// Replay fixtures (#511): a seeded game folded in WebAssembly and read through `replayPage`, as a practice
+// or online source hands it, and a fake source over those steps.
 
 import { REPLAY_PAGE_STEPS, createRng, hashState, registeredCatalog, replayOpen, replayPage, seatToAct, subsystems } from "@jackioh/engine";
 import type { GameState, ReplayStep } from "@jackioh/engine";
@@ -16,23 +15,22 @@ import type { ReplaySource } from "../replay/source.ts";
 import { beginGame, catalogVersion, createGame, reduce } from "../wasm/index.ts";
 import { seedWhere } from "./seedSearch.ts";
 
-// #2569: the game is the first seed under SEED_PREFIX ("replay-player-0", "replay-player-1", …) whose folded steps
-// have what the replay's tests read off them (fitsTheReplayTests), found at run time by seedWhere, so a card
-// change that re-deals the game moves the seed and breaks no test. A test that later needs another property of
-// the steps adds its check there; it never pins a seed.
+// #2569: the game is the first seed under SEED_PREFIX whose folded steps pass fitsTheReplayTests, found at run
+// time by seedWhere, so a card change that re-deals the game moves the seed and breaks no test. A test that
+// needs another property of the steps adds its check there; it never pins a seed.
 const SEED_PREFIX = "replay-player";
-/** Two pages' worth of actions and a few over, then a concede: the game ends, in a few turns. */
+/** Two pages' worth of actions and a few over, then a concede. */
 const GAME_ACTIONS = 2 * REPLAY_PAGE_STEPS + 8;
-/** The turns the folded game must span for turn moves to have somewhere to go. */
+/** So turn moves have somewhere to go. */
 const MIN_TURNS = 3;
-/** The least steps the first turn and the third turn each hold (ReplayPlayer.test.tsx's turn moves). */
+/** For the first turn and the third (ReplayPlayer.test.tsx's turn moves). */
 const MIN_TURN_STEPS = 2;
-/** The first step an animation may start from, as `firstAnimatedStep` in ReplayPlayer.test.tsx: the first two have almost nothing to log. */
+/** As `firstAnimatedStep` in ReplayPlayer.test.tsx: the first two have almost nothing to log. */
 const FIRST_ANIMATED_FROM = 3;
-/** The steps the GIF export's clip takes, as `slice(8, 14)` in export.test.ts. */
+/** As `slice(8, 14)` in export.test.ts. */
 const GIF_CLIP_FROM = 8;
 const GIF_CLIP_TO = 14;
-/** The GIF plan export.test.ts's "assetsFor" test makes of that clip. */
+/** As export.test.ts's "assetsFor" test makes it. */
 const GIF_PLAN: GifPlanOptions = {
   ...REPLAY_GIF_SIZES.landscape,
   fps: REPLAY_GIF_FPS,
@@ -42,7 +40,7 @@ const GIF_PLAN: GifPlanOptions = {
 
 let folded: ReplayStep[] | null = null;
 
-/** Every step of the game one seed deals, as seat p1 saw it: the random policy's actions, then p1 concedes. */
+/** As seat p1 saw it: the random policy's actions, then p1 concedes. */
 function foldSteps(seed: string): ReplayStep[] {
   const resolved = resolveDecks("cheap20", "cheap20", registeredCatalog());
   if ("error" in resolved) throw new Error(resolved.error);
@@ -77,15 +75,14 @@ function foldSteps(seed: string): ReplayStep[] {
   return steps;
 }
 
-/** How many cards a hand holds, listed (the viewer's, and both once the game is over, R434) or counted. */
+/** Listed (the viewer's, and both once the game is over, R434) or counted. */
 function held(hand: SideView["hand"]): number {
   return Array.isArray(hand) ? hand.length : hand.count;
 }
 
 /**
- * Whether one folded game has what the replay's tests read off its steps: a third page, both hands holding
- * cards at the end, MIN_TURNS turns (the first and third long), an animated step before the last, and a
- * card in the GIF export's clip.
+ * A third page, both hands holding cards at the end, MIN_TURNS turns (the first and third long), an animated
+ * step before the last, and a card in the GIF export's clip.
  */
 function fitsTheReplayTests(steps: readonly ReplayStep[]): boolean {
   const last = steps.at(-1);
@@ -106,7 +103,7 @@ function fitsTheReplayTests(steps: readonly ReplayStep[]): boolean {
   return planFrames(steps.slice(GIF_CLIP_FROM, GIF_CLIP_TO), GIF_PLAN).frames.some((frame) => frame.items.some((item) => item.kind === "card"));
 }
 
-/** Every step of the first seeded game that fits the replay's tests, folded once per test file. */
+/** Folded once per test file. */
 export function foldedReplaySteps(): readonly ReplayStep[] {
   if (folded !== null) return folded;
   const seed = seedWhere(SEED_PREFIX, (candidate) => fitsTheReplayTests(foldSteps(candidate)));
@@ -115,14 +112,11 @@ export function foldedReplaySteps(): readonly ReplayStep[] {
 }
 
 export type FakeReplaySource = ReplaySource & {
-  /** The `from` of every page asked for, in order. */
+  /** In order. */
   readonly calls: number[];
 };
 
-/**
- * A source over `steps`, a page of at most `REPLAY_PAGE_STEPS` as the engine's. Pages from step
- * `failFrom` on reject with `failure`.
- */
+/** Pages of at most `REPLAY_PAGE_STEPS`, as the engine's; from step `failFrom` on they reject with `failure`. */
 export function fakeReplaySource(
   steps: readonly ReplayStep[],
   options: { failFrom?: number; failure?: ReplayFailure } = {},

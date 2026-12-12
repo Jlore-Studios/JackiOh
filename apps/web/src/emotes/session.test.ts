@@ -1,6 +1,5 @@
-// The emote session (session.ts) driven through its injected clock, proving R643: a send the shared
-// `emoteGate` drops shows nothing and notifies nobody, the same silent drop the server gives. The
-// state is keyed by PlayerId throughout, so a hotseat hand-over moves nothing.
+// The emote session on its injected clock, proving R643: a send the shared `emoteGate` drops shows
+// nothing and notifies nobody, as the server drops it. Keyed by PlayerId, so a hotseat hand-over moves nothing.
 
 import { describe, expect, it, vi } from "vitest";
 
@@ -13,7 +12,6 @@ import {
 
 import { createEmoteSession, type EmoteSession } from "./session.ts";
 
-/** A session on a clock the test winds by hand. */
 function harness(): { session: EmoteSession; now: (value: number) => void; tick: () => number } {
   let at = 0;
   return {

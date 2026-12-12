@@ -1,11 +1,8 @@
-// The storefront's Featured hero (#5818, #5819, part of #5816): the newest set that ships, as a
-// large `PackObject`, with its name, its server price and a Buy that opens the pack's product
-// detail (`PackDetail`), exactly as a Shop tile does (ONE SPEND AT A TIME, R2378000: while any spend
-// of the tab is out the Buy waits, disabled). THE SERVER DECIDES (CLAUDE.md rule 7): the price comes
-// from `GET /api/packs` and a refused buy shows the server's words. Its answer folds into the route
-// (`onBought`), the wallet (`announceWallet`) and the kept packs, which the top bar's badge redraws
-// from; the route hands back the last answer of any buy (`bought`, the Card packs grid's too), whose
-// wallet the hero takes with no read (R3211000).
+// The storefront's Featured hero (#5818, #5819, part of #5816): the newest set that ships, with its server price
+// and a Buy that opens its `PackDetail` as a Shop tile does (R2378000: disabled while any spend of the tab is
+// out). THE SERVER DECIDES (rule 7). Its answer folds into the route (`onBought`), the wallet
+// (`announceWallet`) and the kept packs the top bar's badge redraws from; any buy's answer (`bought`) gives
+// the hero its wallet with no read (R3211000).
 
 import { useEffect, useState, type ReactElement } from "react";
 
@@ -60,7 +57,6 @@ export default function FeaturedHero({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [reading, setReading] = useState(true);
-  // The product detail stands open for the featured pack; none when the hero stands alone.
   const [detail, setDetail] = useState(false);
   const spendOut = useSpendOut();
 
@@ -78,7 +74,7 @@ export default function FeaturedHero({
       (cause: unknown) => {
         if (!canceled) {
           setReading(false);
-          // R2125000: a read that fails behind kept answers leaves them and says nothing; only a first visit says why.
+          // R2125000: a failed read behind kept answers leaves them silently; only a first visit says why.
           const keptInfo = cachedRead<PacksResponse>(token, keptPaths.packs);
           const keptWallet = cachedRead<WalletResponse>(token, keptPaths.wallet);
           if (keptInfo === undefined || keptWallet === undefined) {
@@ -96,10 +92,8 @@ export default function FeaturedHero({
     };
   }, [token, attempt]);
 
-  // R3211000: the page's last buy, the grid's as much as this hero's, holds the wallet and the count it left;
-  // they are shown with no read, and folding this panel's own answer again changes nothing. React's
-  // "adjust state while rendering" pattern, once per answer: one that lands before the mount is
-  // already in the kept reads the state starts from.
+  // R3211000: the page's last buy (the grid's too) is shown with no read; folding it again changes nothing.
+  // React's "adjust state while rendering", once per answer: one before the mount is in the kept reads.
   const [foldedBought, setFoldedBought] = useState(bought);
   if (bought !== foldedBought) {
     setFoldedBought(bought);
@@ -109,7 +103,7 @@ export default function FeaturedHero({
     }
   }
 
-  // R3211000: the detail's answer folds into the wallet and the held packs; nothing reads again.
+  // R3211000: nothing reads again.
   const handleBought = (bought: BoughtPackResponse): void => {
     setWallet({ jlore: bought.jlore });
     setInfo((before) => (before === null ? before : { ...before, unopened: withBought(before.unopened, bought) }));
@@ -133,7 +127,7 @@ export default function FeaturedHero({
                 data-testid={featuredHeroTestid.retry}
                 disabled={reading}
                 onClick={() => {
-                  // The read below starts at once: mark it before asking for it, not in its effect.
+                  // Mark the read before asking for it, not in its effect: it starts at once.
                   setReading(true);
                   setAttempt((before) => before + 1);
                 }}

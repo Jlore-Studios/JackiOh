@@ -110,7 +110,7 @@ it("R4733000 a held won report applies on load, once", () => {
     action: { kind: "fightOver", won: true, turns: 7 },
   });
 
-  // A reload applies the held report as Continue would: the attempt briefs the next level.
+  // A reload applies the held report as Continue would.
   const again = reload();
   expect(again.current.state?.phase).toBe("briefing");
   expect(again.current.state?.level).toBe(2);
@@ -120,7 +120,6 @@ it("R4733000 a held won report applies on load, once", () => {
     { kind: "fightOver", won: true, turns: 7 },
   ]);
 
-  // A second reload applies nothing more.
   const third = reload();
   expect(third.current.state?.phase).toBe("briefing");
   expect((JSON.parse(window.localStorage.getItem(ASSAULT_ATTEMPT_KEY) ?? "null") as { file: AssaultFile }).file.actions).toHaveLength(2);
@@ -137,7 +136,6 @@ it("R4733000 a held lost report ends the attempt as after Continue", () => {
   expect(window.localStorage.getItem(ASSAULT_ATTEMPT_KEY)).toBeNull();
   expect(window.localStorage.getItem(ASSAULT_HELD_KEY)).toBeNull();
 
-  // A further reload finds no open attempt, recording nothing more.
   expect(reload().current.state).toBeNull();
 });
 
@@ -147,7 +145,7 @@ it("R4733000 a held report the attempt refuses is dropped and the fight is dealt
   expect(press(() => assault.current.act({ kind: "fight" }))).toBeNull();
   press(() => assault.current.hold({ kind: "fightOver", won: true, turns: 7 }));
 
-  // The attempt refuses the held report once: the hold is dropped and the fight still stands.
+  // A refused hold is dropped and the fight still stands.
   bindingFixtures.assaultReduce.mockReturnValueOnce({ error: "there is no fight to report" });
   const again = reload();
   expect(again.current.state?.phase).toBe("fight");
@@ -171,8 +169,7 @@ it("R4733000 Continue clears the hold, so a reload after it applies nothing more
   expect((JSON.parse(window.localStorage.getItem(ASSAULT_ATTEMPT_KEY) ?? "null") as { file: AssaultFile }).file.actions).toHaveLength(2);
 });
 
-// A kept attempt written before this change holds no report: the R4581001 reload tests above load
-// such attempts, and every one still passes with the hold key absent.
+// A kept attempt from before the hold key: the R4581001 reload tests above still pass without it.
 
 it("R4581001 the records keep the last history_days days", () => {
   const days: Record<string, AssaultRecord> = {};
@@ -299,14 +296,14 @@ describe("reopening the Assault page", () => {
   });
 });
 
-// #5005: the Assault's attempt as docs/implicit-states.md §16 maps it.
+// #5005: as docs/implicit-states.md §16 maps it.
 
 it("R4581000 a start sent from a day screen left open past UTC midnight is refused and shows the new day", () => {
   vi.setSystemTime(new Date("2026-11-23T23:59:00Z"));
   const assault = mount();
   expect(assault.current.day.date).toBe("2026-11-23");
 
-  // The screen still offers yesterday's day when the clock passes midnight; its Start names that day.
+  // The open screen's Start still names yesterday.
   vi.setSystemTime(new Date("2026-11-24T00:01:00Z"));
   const refused = press(() => assault.current.start({ date: "2026-11-23", deck: ["core-001"], source: "dayDeck", startLevel: 1 }));
 
@@ -316,7 +313,6 @@ it("R4581000 a start sent from a day screen left open past UTC midnight is refus
   expect(window.localStorage.getItem(ASSAULT_ATTEMPT_KEY)).toBeNull();
   expect(bindingFixtures.assaultCreate).not.toHaveBeenCalled();
 
-  // The new day's Start is dealt on it.
   expect(press(() => assault.current.start({ date: "2026-11-24", deck: ["core-001"], source: "dayDeck", startLevel: 1 }))).toBeNull();
   expect(assault.current.state?.setup.date).toBe("2026-11-24");
 });
@@ -324,8 +320,7 @@ it("R4581000 a start sent from a day screen left open past UTC midnight is refus
 it("R4581001 a record no attempt could make, a best past the last level or a checkpoint that is none, reads as absent", () => {
   const recordsWith = (record: AssaultRecord): string => JSON.stringify({ v: 1, days: { [DAY.date]: record } });
 
-  // A best above the last level, a checkpoint past it, or one in range that is no checkpoint, is no record an
-  // attempt could have made.
+  // A best above the last level, a checkpoint past it, or an in-range non-checkpoint.
   const notACheckpoint = CONSTANTS.levels - 1;
   expect(CONSTANTS.checkpoints).not.toContain(notACheckpoint);
   for (const record of [
@@ -339,7 +334,6 @@ it("R4581001 a record no attempt could make, a best past the last level or a che
     expect(window.localStorage.getItem(ASSAULT_RECORDS_KEY)).toBeNull();
   }
 
-  // An attempt file whose record is out of range is malformed too, and goes on its own.
   const setup = setupOf();
   const file: AssaultFile = { version: "test-catalog", setup, record: { ...RECORD, best: CONSTANTS.levels + 1 }, actions: [] };
   window.localStorage.setItem(ASSAULT_ATTEMPT_KEY, JSON.stringify({ v: 1, file }));
@@ -349,7 +343,6 @@ it("R4581001 a record no attempt could make, a best past the last level or a che
   expect(window.localStorage.getItem(ASSAULT_ATTEMPT_KEY)).toBeNull();
   expect(assault.current.records).toEqual({ [DAY.date]: RECORD });
 
-  // The last level and every checkpoint are in range.
   const top = { ...RECORD, best: CONSTANTS.levels, checkpoints: [...CONSTANTS.checkpoints] };
   window.localStorage.setItem(ASSAULT_RECORDS_KEY, recordsWith(top));
   expect(reload().current.records).toEqual({ [DAY.date]: top });
@@ -386,25 +379,22 @@ it("another tab's start, action or hold reloads this tab, and a held report is a
   const keptActions = (): unknown =>
     (JSON.parse(window.localStorage.getItem(ASSAULT_ATTEMPT_KEY) ?? "null") as { file: AssaultFile }).file.actions;
 
-  // Another tab starts an attempt, then plays its fight.
   fromAnotherTab(ASSAULT_ATTEMPT_KEY, { v: 1, file: { version: "test-catalog", setup, record: RECORD, actions: [] } });
   expect(assault.current.state?.phase).toBe("briefing");
   fromAnotherTab(ASSAULT_ATTEMPT_KEY, { v: 1, file: { version: "test-catalog", setup, record: RECORD, actions: [{ kind: "fight" }] } });
   expect(assault.current.state?.phase).toBe("fight");
 
-  // It holds the fight's report and closes: this tab applies it as Continue would, and clears the hold.
+  // Another tab holds the report and closes: this tab applies it and clears the hold.
   fromAnotherTab(ASSAULT_HELD_KEY, { attempt: setup.attempt, level: 1, action: { kind: "fightOver", won: true, turns: 7 } });
   expect(assault.current.state?.phase).toBe("briefing");
   expect(assault.current.state?.level).toBe(2);
   expect(window.localStorage.getItem(ASSAULT_HELD_KEY)).toBeNull();
   expect(keptActions()).toEqual([{ kind: "fight" }, { kind: "fightOver", won: true, turns: 7 }]);
 
-  // A later reload, by another tab's write or this one's, applies nothing more.
   act(() => { window.dispatchEvent(new StorageEvent("storage", { key: ASSAULT_ATTEMPT_KEY })); });
   expect(assault.current.state?.level).toBe(2);
   expect(keptActions()).toHaveLength(2);
 
-  // A key that is not the Assault's reloads nothing.
   const folds = bindingFixtures.assaultFold.mock.calls.length;
   act(() => { window.dispatchEvent(new StorageEvent("storage", { key: "jackioh.something-else" })); });
   expect(bindingFixtures.assaultFold.mock.calls.length).toBe(folds);

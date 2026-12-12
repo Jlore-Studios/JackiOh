@@ -1,6 +1,5 @@
-// R768000, issue #768: a result screen opens a replay at step 0, or at the last step with that turn's
-// GIF being made, once. A finished match's replay, whose length the client does not hold, loads its
-// first page first (`openOnlineMatchReplay`, `OpenedReplay`) and says why when it cannot.
+// R768000, issue #768: a result screen opens a replay at step 0, or at the last step making that turn's
+// GIF, once. A finished match loads its first page first (`openOnlineMatchReplay`) and says why when it cannot.
 
 import { CATALOG } from "@jackioh/cards";
 import { REPLAY_PAGE_STEPS } from "@jackioh/engine/config";
@@ -39,7 +38,6 @@ const lookup = lookupFromDefs(CATALOG);
 const exporting = vi.mocked(exportGif);
 const GIF_FILE = new File([Uint8Array.from([0x47, 0x49, 0x46])], "jackioh-replay-last.gif", { type: "image/gif" });
 const READY: GifExportResult = { kind: "ready", file: GIF_FILE, attempt: { preset: "landscape", fps: 10 } };
-/** The steps of the folded game's last turn. */
 const LAST_TURN = steps.flatMap((step) => (step.turn === steps[last]?.turn ? [step.step] : []));
 
 beforeEach(() => {

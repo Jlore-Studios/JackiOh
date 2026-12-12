@@ -1,11 +1,6 @@
-// The dungeon run's device leaderboards (DR9, DR14 part G, #2708): the `/dungeon/stats`
-// screen ranks every finished run the device holds (part D's `readRunHistory`) on four boards —
-// the deepest row, the most curse points, the top score and the fastest win — behind a
-// Sandbox/Campaign and daily-only filter, and each entry opens that run's stats in a dialog.
-//
-// CLAUDE.md rule 7: this reads completed `RunRecord`s only, never a live run, the engine or
-// hidden game information; the one other thing it reads is the compiled-in run content, public,
-// to name a record's curses (#3501).
+// The device leaderboards at `/dungeon/stats` (DR9, #2708): every finished run the device holds, on four boards
+// behind a mode and daily-only filter. Rule 7: it reads completed `RunRecord`s only, never a live run, the engine
+// or hidden game information, plus the public compiled-in run content to name a record's curses (#3501).
 
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
@@ -24,16 +19,14 @@ import { contentOf, readRunHistory, type DungeonMode, type RunRecord } from "../
 import { dungeonStatsTestid, type DungeonLeaderboard } from "./testids.ts";
 import "./dungeon-stats.css";
 
-/** The mode filter's options, in the order the picker offers them. */
 const MODES: readonly DungeonMode[] = ["sandbox", "campaign"];
 
-/** The mode words, kept as data so `t()` reads them at render and a locale change stays live. */
+/** Kept as data so `t()` reads them at render and a locale change stays live. */
 const MODE_WORDS = { sandbox: "Sandbox", campaign: "Campaign" } as const;
 
-/** The details table's rows, in the order the run-over screen lists them (`RUN_STAT_LABELS`). */
+/** In the order the run-over screen lists them (`RUN_STAT_LABELS`). */
 const STAT_FIELDS = Object.keys(RUN_STAT_LABELS) as (keyof RunStats)[];
 
-/** The four boards, in the order the screen shows them. */
 const BOARDS: readonly { key: DungeonLeaderboard; title: string }[] = [
   { key: "deepest", title: "Deepest row" },
   { key: "curses", title: "Most curse points" },
@@ -41,17 +34,17 @@ const BOARDS: readonly { key: DungeonLeaderboard; title: string }[] = [
   { key: "fastest", title: "Fastest win" },
 ];
 
-/** A matching record with its original history index, for stable ties and distinct duplicate seeds. */
+/** The original history index keeps ties stable and duplicate seeds distinct. */
 type RankedRun = { record: RunRecord; index: number };
 
-/** The records the filters keep, in device-history order; the store's array is never sorted in place. */
+/** In device-history order; the store's array is never sorted in place. */
 function matchingRuns(history: readonly RunRecord[], mode: DungeonMode, dailyOnly: boolean): RankedRun[] {
   return history
     .map((record, index) => ({ record, index }))
     .filter(({ record }) => record.mode === mode && (!dailyOnly || record.daily));
 }
 
-/** A board's numeric value: the ranked metric, exact `timeMs` for the fastest board. */
+/** Exact `timeMs` for the fastest board. */
 function metricOf(board: DungeonLeaderboard, record: RunRecord): number {
   switch (board) {
     case "deepest":
@@ -65,23 +58,17 @@ function metricOf(board: DungeonLeaderboard, record: RunRecord): number {
   }
 }
 
-/**
- * B32: every matching run is ranked — `rowReached`, `cursePoints` and `score` descending, and
- * only won runs by `timeMs` ascending — with the original history index breaking numeric ties so
- * equal records never jump.
- */
+/** B32: descending, but only won runs by `timeMs` ascending; the history index breaks ties so equal records never jump. */
 function boardRuns(board: DungeonLeaderboard, matching: readonly RankedRun[]): RankedRun[] {
   const pool = board === "fastest" ? matching.filter(({ record }) => record.won) : [...matching];
   const direction = board === "fastest" ? 1 : -1;
   return pool.sort((a, b) => direction * (metricOf(board, a.record) - metricOf(board, b.record)) || a.index - b.index);
 }
 
-/** A board entry's metric: the clock for the fastest board, a localized number elsewhere. */
 function formatMetric(board: DungeonLeaderboard, record: RunRecord): string {
   return board === "fastest" ? formatElapsedTime(record.timeMs) : formatNumber(metricOf(board, record));
 }
 
-/** One run's entry on one board: its rank and metric, seed, mode, date and daily status. */
 function BoardEntry({
   board,
   rank,
@@ -115,7 +102,6 @@ function BoardEntry({
   );
 }
 
-/** One board: its heading and every matching run in rank order, or the fastest board's no-wins line. */
 function Board({
   board,
   title,
@@ -127,8 +113,7 @@ function Board({
   runs: readonly RankedRun[];
   onOpen: (index: number, opener: HTMLElement) => void;
 }): ReactElement {
-  // Only the fastest board can be empty here: every other board ranks each matching run, and the
-  // screen renders no board when nothing matches.
+  // Only the fastest board can be empty: the others rank each matching run, and nothing matching renders no board.
   return (
     <section className="dungeon-stats__board" data-testid={dungeonStatsTestid.board(board)} aria-label={t(title)}>
       <h2 className="dungeon-stats__board-title">{t(title)}</h2>
@@ -147,12 +132,9 @@ function Board({
   );
 }
 
-/**
- * One run's complete stats, as a modal like the client's others: drawn through Dialog.tsx (R3221000),
- * whose ✕ takes the focus as on the statistics drill-down's, and whose keys are the app's modal contract.
- */
+/** A modal through Dialog.tsx (R3221000), whose ✕ takes the focus as on the statistics drill-down's. */
 function RunDetails({ record, onClose }: { record: RunRecord; onClose: () => void }): ReactElement {
-  // The record holds a curse's id; its name comes from the compiled-in content (#3501), the id standing in for one it dropped.
+  // A curse's name comes from the compiled-in content (#3501), the id standing in for one it dropped.
   const content = contentOf();
   return (
     <Dialog
@@ -231,10 +213,10 @@ function RunDetails({ record, onClose }: { record: RunRecord; onClose: () => voi
   );
 }
 
-/** B32: the device's dungeon leaderboards, at `/dungeon/stats`. */
+/** B32 */
 export function DungeonStats(): ReactElement {
   useLocale();
-  // The device history, read once and synchronously: no effect, promise or loading state.
+  // Read once and synchronously: no effect, promise or loading state.
   const [history] = useState(readRunHistory);
   const [mode, setMode] = useState<DungeonMode>("sandbox");
   const [dailyOnly, setDailyOnly] = useState(false);
@@ -249,8 +231,8 @@ export function DungeonStats(): ReactElement {
   function closeDetails(): void {
     setOpenIndex(null);
   }
-  // The control that opened the dialog has the focus back once it closes, as the drill-down's does.
-  // The opener is kept when pressed, not read off the focus, which a click does not move everywhere.
+  // The opener has the focus back on close. It is kept when pressed, not read off the focus, which a click
+  // does not move everywhere.
   useEffect(() => {
     if (openIndex !== null) return;
     const element = opener.current;

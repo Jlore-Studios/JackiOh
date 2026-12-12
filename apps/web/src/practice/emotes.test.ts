@@ -1,5 +1,4 @@
-// R5269000: the practice page's persona is `jackioh-shared`'s, dealt and rolled through the module's
-// `bots`; the client keeps no table or roll of its own (CLAUDE.md rule 9, #5269).
+// R5269000: the persona is `jackioh-shared`'s, through the module's `bots`; the client keeps no table or roll (rule 9, #5269).
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -23,21 +22,15 @@ import type { PracticeSnapshot, PracticeStartConfig } from "./protocol.ts";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../../..");
 
 /**
- * The hook tests script the persona through a mocked `bots`: while `enabled`, a `dealPersona`
- * answers a stub stream and each `personaEvents` with new events answers the next queued batch,
- * so the test decides exactly which intents are pending and when. Disabled, every call goes to
- * the real module, so the block above keeps proving the shipped persona.
+ * A mocked `bots`: while `enabled`, each `personaEvents` with new events answers the next queued batch, so the
+ * test decides which intents are pending and when. Disabled, it calls the real module (the shipped persona).
  */
 const plan = vi.hoisted(() => ({ enabled: false, scripted: [] as AiEmote[][], replies: [] as AiEmote[] }));
 
-/**
- * `receive` is the only path to a bubble and a sound, so a stubbed session with a spy on it
- * proves an emote never popped up and never played without the real session's rate limit
- * making the tests order-dependent.
- */
+/** `receive` is the only path to a bubble and a sound; a stub avoids the real rate limit's order dependence. */
 const receiveSpy = vi.hoisted(() => vi.fn(() => true));
 
-/** The `emit` the hook hands `useEmotes`, which the real `send` calls once the gate admits the player's emote. */
+/** The `emit` the hook hands `useEmotes`; the real `send` calls it once the gate admits the emote. */
 const emitted = vi.hoisted(() => ({ emit: null as ((emote: EmoteId) => void) | null }));
 
 vi.mock("../wasm/index.ts", async (importOriginal) => {
@@ -85,7 +78,7 @@ vi.mock("../emotes/useEmotes.ts", () => ({
   },
 }));
 
-/** Each declaration in `files` of a persona table or roll that `jackioh-shared` owns. */
+/** Each declaration in `files` of a persona table or roll `jackioh-shared` owns. */
 export function personaCopies(files: ReadonlyMap<string, string>): string[] {
   const declares = /\b(?:const|let|var|function)\s+(AI_PERSONAS|AI_EMOTE|pickPersona|createEmotePersona|rollForTrigger|rollForReply)\b/g;
   return [...files].flatMap(([file, text]) => [...text.matchAll(declares)].map(([, name]) => `${file}: ${name}`));
@@ -151,7 +144,6 @@ function renderEmotes(initial: HookProps) {
   });
 }
 
-/** The player's send: the mock hands over the hook's `emit`, which `useEmotes.send` calls after the gate admits an emote. */
 function playerSends(emote: EmoteId): void {
   act(() => {
     if (emitted.emit === null) throw new Error("the hook handed useEmotes no emit");
@@ -159,10 +151,7 @@ function playerSends(emote: EmoteId): void {
   });
 }
 
-/**
- * A queued AI emote belongs to the game it was scheduled in: a new game, the way back to the
- * setup and an unmount all drop whatever is still pending, while one game keeps its own timing.
- */
+/** A new game, the way back to the setup and an unmount all drop what is pending. */
 describe("a queued AI emote belongs to its game", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -190,7 +179,7 @@ describe("a queued AI emote belongs to its game", () => {
     });
     expect(receiveSpy).toHaveBeenCalledTimes(1);
     expect(receiveSpy).toHaveBeenCalledWith("p2", "greetings");
-    // Queued after the first fired, so it sits on the list the fired timer left behind.
+    // Queued after the first fired, onto the list the fired timer left.
     plan.scripted = [[SECOND]];
     act(() => {
       hooked.rerender({ config: CONFIG_A, snapshot: snapshotWith([TURN_START, DAMAGE]), aiSeat: "p2" });
@@ -254,11 +243,7 @@ describe("a queued AI emote belongs to its game", () => {
   });
 });
 
-/**
- * R677: after an odd number of Glitch swaps the player plays the other seat than the one dealt
- * (`config.humanSeat`), and the worker's view is drawn for the seat played now, so the AI's answer
- * to the player's emote goes to the seat across from `view.viewer`.
- */
+/** R677: after an odd number of Glitch swaps the view is drawn for the seat played now, not `config.humanSeat`. */
 describe("R677 the answer to the player's emote follows the seat the player plays now", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -281,7 +266,7 @@ describe("R677 the answer to the player's emote follows the seat the player play
 
   it("R677 after a Glitch swap the answer reaches the AI's seat now and never the player's own", () => {
     plan.replies = [FIRST];
-    // Dealt at p1 (CONFIG_A.humanSeat), played on from p2 after one swap: the AI is at p1 now.
+    // Dealt at p1, played on from p2 after one swap: the AI is at p1 now.
     renderEmotes({ config: CONFIG_A, snapshot: snapshotWith([], "p2"), aiSeat: "p2" });
     playerSends("thanks");
     act(() => {

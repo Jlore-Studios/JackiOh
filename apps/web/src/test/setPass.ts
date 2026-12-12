@@ -1,7 +1,6 @@
-// #2793 #2799: what each set's card animation pass test (fx/cards/<set>.test.ts) shares
-// (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md, "A set's pass"): the set's cards, an entry as the pass's per-card table
-// (fx/cards/<set>.md) writes it, that table held to the catalog and the effects table, and each play's motif
-// drawn on its gallery fixture as the board plans it.
+// #2793 #2799: what each set's card animation pass test (fx/cards/<set>.test.ts) shares: an entry as the
+// pass's per-card table (fx/cards/<set>.md) writes it, that table held to the catalog and the effects table,
+// and each play's motif drawn on its gallery fixture as the board plans it.
 
 import type { GameEvent, PlayerId } from "@jackioh/shared";
 import { expect } from "vitest";
@@ -15,7 +14,7 @@ import { CATALOG } from "../wire/cards.ts";
 import { fullBoardView } from "./fixtures.ts";
 import { envOf } from "./signatures.ts";
 
-/** A set's cards, tokens included, in catalog order. */
+/** Tokens included, in catalog order. */
 export function setCards(set: string): string[] {
   return Object.keys(CATALOG).filter((id) => CATALOG[id]?.set === set);
 }
@@ -26,7 +25,6 @@ export function entryOf(id: string): FxCardEntry {
   return entry;
 }
 
-/** An entry as a pass's Entry column writes it. */
 function auraOf(aura: FxAuraSpec): string {
   return ["aura", aura.look, aura.scope, aura.palette].filter((part) => part !== undefined).join(" ");
 }
@@ -58,7 +56,7 @@ export function describeEntry(entry: FxCardEntry): string {
 
 const played = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardPlayed", player, instanceId, defId, costPaid: 1 });
 
-/** The play's motif on its gallery fixture, as the board plans it once the play's `cardPlayed` is remembered. */
+/** As the board plans it once the play's `cardPlayed` is remembered. */
 export function playMotif(defId: string, instanceId: string, motif: DrawnMotif): MotifResult | null {
   const view = fullBoardView();
   const env = envOf();
@@ -67,7 +65,7 @@ export function playMotif(defId: string, instanceId: string, motif: DrawnMotif):
   return planCardMotif(entry, view, env);
 }
 
-/** Each card's play motif: its `cry` (a Unit) or `cast`, when a drawn motif. */
+/** Its `cry` (a Unit) or `cast`, when a drawn motif. */
 export function playMotifs(ids: readonly string[]): { id: string; motif: DrawnMotif }[] {
   return ids.flatMap((id) => {
     const entry = entryOf(id);
@@ -77,10 +75,7 @@ export function playMotifs(ids: readonly string[]): { id: string; motif: DrawnMo
   });
 }
 
-/**
- * Holds a pass's per-card table (`raw`, its rows those whose first cell is a backticked id of `prefix`) to
- * `ids`: one row per card, in order, with the card's name, type, entry and motif scale, a census and a why.
- */
+/** Rows are those whose first cell is a backticked id of `prefix`: one per card of `ids`, in order, with its name, type, entry and motif scale, a census and a why. */
 export function expectPassTable(raw: string, prefix: string, ids: readonly string[]): void {
   const rows = raw
     .split("\n")

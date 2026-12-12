@@ -1,8 +1,6 @@
-// Haptics (R669) buzz for a viewer's own plays and turns, plus damage.
-// Public events only, so they neither enforce rules nor reveal information (CLAUDE.md rule 7).
-// R3348000, R3348001: a touch press on a tile or a corner prop buzzes too (`buzz`, `tapHaptic`), on its
-// own gap, so a tile never swallows the game's own drop.
-// R3346000: a heavy or massive play buzzes by the mana it cost, whichever seat plays it.
+// Haptics (R669) for the viewer's own plays and turns, plus damage, from public events only (rule 7).
+// R3348000, R3348001: a touch press buzzes on its own gap, so a tile never swallows the game's drop.
+// R3346000: a heavy play buzzes by its cost, whichever seat plays it.
 
 import type { GameEvent, PlayerView } from "@jackioh/shared";
 
@@ -27,7 +25,7 @@ export type HapticMoment =
   | "playMassive"
   | "packTearTick"
   | "packTearCommit"
-  // R5573000: a held pack card's charge, by its rarity, and the heavier thump of its flip.
+  // R5573000: a held pack card's charge, by rarity, and its flip.
   | "packChargeEpic"
   | "packChargeLegendary"
   | "packChargeMythic"
@@ -37,24 +35,24 @@ export const HAPTIC_PATTERNS: { readonly [K in HapticMoment]: readonly number[] 
   drop: [12],
   hit: [24],
   turn: [16, 70, 16],
-  /** #6125: the viewer's own turn clock entering its last seconds, one short buzz. */
+  /** #6125: the viewer's own turn clock's last seconds. */
   rope: [18],
   touch: [8],
-  /** #3347: lifting a card from the hand, lighter than the drop that ends the drag. */
+  /** #3347: lighter than the drop that ends the drag. */
   pickup: [8],
-  // A press on a tile (a legal one answers harder) and on a corner prop (a bigger payoff, a rare one).
+  // A legal tile answers harder; a rare corner prop more.
   tile: [6],
   tileLegal: [12],
   corner: [8],
   cornerBig: [14, 40, 14],
   cornerRare: [10, 30, 10, 30, 24],
-  // R3346000: a play that cost 6 to 8 thumps twice, one that cost 9 or more rolls on.
+  // R3346000: cost 6 to 8 thumps twice, 9 or more rolls on.
   playHeavy: [20, 30, 20],
   playMassive: [30, 40, 30, 40, 60],
   // R5568000: a light grain while the top crimp tracks, then one firm spend point.
   packTearTick: [4],
   packTearCommit: [18],
-  // R5573000: a hold's charge, stronger the rarer the card, and its flip's heavier thump.
+  // R5573000: stronger the rarer the card.
   packChargeEpic: [10],
   packChargeLegendary: [14, 40, 14],
   packChargeMythic: [20, 40, 20, 40, 30],
@@ -66,7 +64,7 @@ export const HAPTIC_MIN_GAP_MS = 120;
 export function hapticFor(event: GameEvent, view: PlayerView): HapticMoment | null {
   switch (event.type) {
     case "cardPlayed": {
-      // R3346000: only a play the viewer can read (R203) and that is no set (`formerId`) is weighed by its cost.
+      // R3346000: only a play the viewer can read (R203) that is no set (`formerId`) is weighed.
       const tier = event.defId === HIDDEN_DEF_ID || event.formerId !== undefined ? "light" : playTier(event.costPaid);
       if (tier === "massive") return "playMassive";
       if (tier === "heavy") return "playHeavy";
@@ -90,9 +88,9 @@ export type HapticsOptions = {
 export type Haptics = {
   onEvent(event: GameEvent, view: PlayerView): void;
   touch(): void;
-  /** #3347: a buzz for a moment the player's own input makes (a pick-up), through the same gates as an event's. */
+  /** #3347: the player's own input, through the same gates as an event's. */
   moment(moment: HapticMoment): void;
-  /** R3348000: a press's own buzz, behind the same switch, reduced motion and vibrate guards as `onEvent`, on its own gap. */
+  /** R3348000: a press's own buzz, on its own gap. */
   buzz(moment: HapticMoment): void;
 };
 
@@ -127,7 +125,7 @@ export function createHaptics(options: HapticsOptions = {}): Haptics {
       last = t;
       vibrate([...HAPTIC_PATTERNS[moment]]);
     } catch {
-      // Haptics must not interrupt the game.
+      // Must not interrupt the game.
     }
   }
   let lastTap: number | null = null;
@@ -141,7 +139,7 @@ export function createHaptics(options: HapticsOptions = {}): Haptics {
         lastTap = t;
         vibrate([...HAPTIC_PATTERNS[moment]]);
       } catch {
-        // Haptics must not interrupt the game.
+        // Must not interrupt the game.
       }
     },
     onEvent(event, view) {
@@ -149,7 +147,7 @@ export function createHaptics(options: HapticsOptions = {}): Haptics {
         const moment = hapticFor(event, view);
         if (moment !== null) play(moment);
       } catch {
-        // Haptics must not interrupt the game.
+        // Must not interrupt the game.
       }
     },
     touch() {
@@ -165,13 +163,9 @@ export function touchHaptic(): void {
   sharedHaptics().touch();
 }
 
-/**
- * #3347: the one `Haptics` of the page, so the game's events and the drag's pick-up share a gap clock
- * (`HAPTIC_MIN_GAP_MS`) and never buzz over each other. R3348000: a touch press's `buzz` comes from it too,
- * on its own gap (`lastTap`).
- */
+/** #3347: the page's one player, so events and the pick-up share a gap clock; R3348000: presses too. */
 export function sharedHaptics(): Haptics {
-  // The vibrate hook looks `navigator.vibrate` up at each buzz, as a device may gain it after this is made.
+  // A device may gain `navigator.vibrate` after this is made.
   shared ??= createHaptics({
     vibrate: (pattern) => {
       const nav = typeof navigator === "undefined" ? undefined : navigator;
@@ -185,12 +179,12 @@ export function resetSharedHapticsForTests(): void {
   shared = null;
 }
 
-/** R3348000: a touch press's buzz, from the one player the page shares. */
+/** R3348000: a touch press's buzz. */
 export function tapHaptic(moment: HapticMoment): void {
   sharedHaptics().buzz(moment);
 }
 
-/** R3348000: a test's reset of the player `tapHaptic` buzzes through, which is the page's one. */
+/** R3348000: for tests. */
 export function resetTapHapticsForTests(): void {
   resetSharedHapticsForTests();
 }

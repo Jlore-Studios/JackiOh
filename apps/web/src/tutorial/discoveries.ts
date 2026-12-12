@@ -1,6 +1,6 @@
-// The Field guide's entries (SPEC §9.10, R2205000): each mechanic a lesson lets the player find, its
-// one-line rule, and how the coach recognizes it from the human's view and the public catalog alone
-// (R292, §5.1). A predicate decides nothing; it reads what the board already shows (CLAUDE.md rule 7).
+// The Field guide's entries (§9.10, R2205000): each mechanic a lesson lets the player find, its one-line
+// rule, and how the coach recognizes it from the human's view and public catalog alone (R292, §5.1). A
+// predicate decides nothing; it reads what the board already shows (rule 7).
 
 import type { CardDef, GameEvent, PlayerView, UnitView } from "@jackioh/shared";
 
@@ -19,7 +19,7 @@ export type Discovery = {
   rule: string;
   /** Values for `{name}` tokens in `rule`, filled where shown. */
   params?: Params;
-  /** The lesson that sets it up; the Field guide lists an entry not yet found under it. */
+  /** The lesson that sets it up; the Field guide lists an unfound entry under it. */
   lesson: string;
   found: (ctx: CoachCtx) => boolean;
 };
@@ -56,7 +56,7 @@ function myPlays(ctx: CoachCtx): { event: Extract<GameEvent, { type: "cardPlayed
     .map((event) => ({ event, def: defOf(ctx, event.defId) }));
 }
 
-/** The traps this batch reveals: every `trapFired` but a face-up Field Trap's firing again, which reveals nothing (R2657001). */
+/** Every `trapFired` but a face-up Field Trap's firing again, which reveals nothing (R2657001). */
 function trapReveals(ctx: CoachCtx): Extract<GameEvent, { type: "trapFired" }>[] {
   return freshOf(ctx, "trapFired").filter((event) => event.again !== true);
 }
@@ -85,7 +85,7 @@ function attackedDef(ctx: CoachCtx, targetId: string): { unit?: UnitView; def?: 
   return gone === undefined ? {} : { def: defOf(ctx, gone.defId) };
 }
 
-/** Effect events: what a Cry or a Death did once its card was played or died. */
+/** What a Cry or a Death did once its card was played or died. */
 const EFFECTS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>([
   "damage",
   "buffed",
@@ -328,8 +328,7 @@ export const FIELD_GUIDE: readonly Discovery[] = [
     name: "The mulligan",
     rule: "before the first turn you may swap any of your opening cards for new ones.",
     lesson: "finale",
-    // Once both players have answered, the mulligan's view is gone with the phase: the player's own
-    // answer at the game's start is the find too.
+    // After both answers the mulligan's view is gone with the phase, so the player's own answer counts too.
     found: (ctx) =>
       ctx.view.mulligan?.youReady === true ||
       (ctx.view.turn <= 1 && freshOf(ctx, "promptAnswered").some((event) => event.player === ctx.view.viewer)),

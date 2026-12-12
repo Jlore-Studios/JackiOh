@@ -1,7 +1,5 @@
-// The emote UI (issue §2, §5): your portrait's picker of the seat's dealt hand only (R1343), drawn
-// `inline` by `HeroInspect.tsx` too (R1449, R1330), the opponent's "Mute emotes" menu, and a hero's
-// bubble/sticker, placed inside the hero so emotes.css owns the geometry. All cosmetic (R643): a pick
-// reports the emote and the caller decides how it travels.
+// The emote UI (issue §2, §5): your dealt hand's picker (R1343), also `inline` in `HeroInspect.tsx` (R1449,
+// R1330), the opponent's "Mute emotes" menu, and a hero's bubble/sticker. All cosmetic (R643).
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type RefObject } from "react";
 
@@ -24,10 +22,7 @@ export const VOICE_LABEL: Record<VoiceEmoteId, string> = {
   threaten: "Threaten",
 };
 
-/**
- * The arc the voice buttons sit on: an item `d` places from the middle dips `ARC_CURVE_PX × d²`
- * below the crown, as `--emote-arc-drop`, emotes.css's translateY (flat on an upright phone).
- */
+/** The voice buttons' arc: an item `d` from the middle dips `ARC_CURVE_PX × d²` (`--emote-arc-drop`). */
 const ARC_CURVE_PX = 3.5;
 
 export function arcDrop(index: number, count: number): number {
@@ -36,13 +31,9 @@ export function arcDrop(index: number, count: number): number {
 }
 
 /**
- * Closes on an outside press, Escape or a drag beginning elsewhere — the issue's menu lifetime —
- * by watching pointerdown/keydown on the window the menu's own clicks stopPropagation against. A
- * press on the portrait the menu hangs off (`menu`'s parent) is not outside it (R1449): that click
- * toggles the menu shut itself, and a hold there turns it into the hero's inspect view, so closing
- * on its pointerdown would have the click open the menu again. Back closes a menu too (R2127000):
- * each one mounts a `BackLayer`, which closes only on Back, so a tap never fires both closes; drawn
- * `inline` in hero inspect it mounts none, since that view is the layer.
+ * Closes on an outside press, Escape or a drag beginning elsewhere. A press on the menu's own portrait is
+ * not outside (R1449): its click toggles the menu, so closing on its pointerdown would reopen it. Back
+ * closes it too (R2127000) through a `BackLayer`; `inline` mounts none, since the inspect view is the layer.
  */
 function useMenuLifetime(open: boolean, onClose: () => void, menu: RefObject<HTMLDivElement | null>): void {
   useEffect(() => {
@@ -67,10 +58,7 @@ function useMenuLifetime(open: boolean, onClose: () => void, menu: RefObject<HTM
   }, [open, onClose, menu]);
 }
 
-/**
- * How far to slide a menu centered on its portrait so it stays `margin` px inside a viewport
- * `viewportWidth` wide (#219). A menu too wide for both edges keeps its left edge on the screen.
- */
+/** The slide that keeps a centered menu `margin` px inside the viewport (#219). */
 export function menuShift(rect: { left: number; right: number }, viewportWidth: number, margin: number): number {
   if (rect.left < margin) return margin - rect.left;
   if (rect.right > viewportWidth - margin) return Math.max(viewportWidth - margin - rect.right, margin - rect.left);
@@ -78,10 +66,8 @@ export function menuShift(rect: { left: number; right: number }, viewportWidth: 
 }
 
 /**
- * Keeps an open menu on the screen (#219) by `menuShift` through `--emote-menu-shift`, which the CSS
- * adds to its centering transform; a layout effect, so it never paints off. The measure first puts the
- * variable back to 0: a StrictMode replay that read the applied shift would take the slid menu for
- * centered and write 0 back (the rect carries the transform).
+ * Keeps an open menu on the screen (#219) in a layout effect. The measure first puts the shift back to 0,
+ * or a StrictMode replay would take the slid menu for centered and write 0 back.
  */
 function useKeepOnScreen(ref: RefObject<HTMLDivElement | null>, enabled: boolean): void {
   useLayoutEffect(() => {
@@ -101,10 +87,8 @@ function useKeepOnScreen(ref: RefObject<HTMLDivElement | null>, enabled: boolean
 }
 
 /**
- * Your portrait's menu: the hand's voice lines on their arc, its emoji below (R1343). `gate` is
- * the shared limiter's live reading — while limited the items grey and carry the wait in seconds,
- * and the press reports nothing (R643). Re-polled every EMOTE_MENU_TICK_MS so the wait counts down; a
- * hidden tab's tick draws nothing (R3205000).
+ * Your portrait's menu (R1343). While `gate` is limited the items grey, carry the wait and report nothing
+ * (R643); re-polled every EMOTE_MENU_TICK_MS, and a hidden tab's tick draws nothing (R3205000).
  */
 export function EmoteMenu({
   side,
@@ -115,18 +99,18 @@ export function EmoteMenu({
   inline = false,
 }: {
   side: "you" | "opponent";
-  /** The seat's dealt hand (R1341), in the pool's order: the menu shows these and nothing else. */
+  /** The seat's dealt hand (R1341): the menu shows these and nothing else. */
   hand: readonly EmoteId[];
   gate: () => EmoteGate;
   onPick: (emote: EmoteId) => void;
   onClose: () => void;
-  /** Drawn inside the hero's inspect view (R1330): the view owns its lifetime and placement. */
+  /** In the hero's inspect view (R1330), which owns its lifetime and placement. */
   inline?: boolean;
 }): ReactElement {
   const menuRef = useRef<HTMLDivElement>(null);
   useMenuLifetime(!inline, onClose, menuRef);
   useKeepOnScreen(menuRef, !inline);
-  // R3205000: a hidden tab draws nothing, and showing the tab draws the caught-up wait at once.
+  // R3205000: showing the tab draws the caught-up wait at once.
   useVisibleNow(EMOTE_MENU_TICK_MS);
   const state = gate();
   const waitS = state.ok === false ? Math.ceil(state.retryAfterMs / 1000) : 0;
@@ -149,8 +133,7 @@ export function EmoteMenu({
       role="menu"
       aria-label={t("Emotes")}
       onPointerDown={(event) => event.stopPropagation()}
-      // A click inside the menu must never reach .hero's own onClick: it would read the hero as a
-      // non-legal target and reopen the very menu the pick just closed (issue §2).
+      // A click reaching .hero's onClick would reopen the menu the pick just closed (issue §2).
       onClick={(event) => event.stopPropagation()}
     >
       {inline ? null : <BackLayer onClose={onClose} />}
@@ -195,10 +178,7 @@ export function EmoteMenu({
   );
 }
 
-/**
- * The opponent portrait's one-item menu (issue §5): "Mute emotes" hides and silences everything
- * they send for the rest of the match. Already muted, the item reports it and does nothing.
- */
+/** The opponent's "Mute emotes" menu (issue §5); already muted, it does nothing. */
 export function MuteMenu({
   muted,
   onMute,
@@ -223,8 +203,7 @@ export function MuteMenu({
       role="menu"
       aria-label={t("Opponent emotes")}
       onPointerDown={(event) => event.stopPropagation()}
-      // Same bubbling guard as the emote menu: muting closes the menu, and a click that reached
-      // the hero would toggle it straight back open.
+      // Same bubbling guard as the emote menu: a click that reached the hero would reopen it.
       onClick={(event) => event.stopPropagation()}
     >
       {inline ? null : <BackLayer onClose={onClose} />}
@@ -245,22 +224,16 @@ export function MuteMenu({
   );
 }
 
-/**
- * The bubble's words: the voice line as it was recorded, for an English reader; for a reader of any
- * other language the line's label in their words (#711), since the recording itself stays English.
- */
+/** The recorded English line, or its label in the reader's language (#711). */
 function bubbleText(show: EmoteShowState): string | null {
   if (show.text === null || getLocale() === DEFAULT_LOCALE || !isVoiceEmote(show.emote)) return show.text;
   return t(VOICE_LABEL[show.emote]);
 }
 
-/**
- * What a hero shows while its player emotes: a voice line's bubble or an emoji's sticker (issue §4).
- * The show's remaining span rides `--emote-hold` so the CSS animates as long as the session keeps it.
- */
+/** A voice line's bubble or an emoji's sticker (issue §4), lasting as long as the show via `--emote-hold`. */
 export function EmoteShow({ show }: { show: EmoteShowState }): ReactElement {
   const isVoice = isVoiceEmote(show.emote);
-  // Read once, as the show mounts: every caller keys this by `show.key`, so a new show mounts afresh.
+  // Read once: every caller keys this by `show.key`, so a new show mounts afresh.
   const [holdMs] = useState(() => Math.max(0, show.until - Date.now()));
   return (
     <span

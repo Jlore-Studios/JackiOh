@@ -1,6 +1,5 @@
-// #2115, R2115000: the shape of what a menu panel waits for, in place of its "Loading …" line, which stays
-// a status line a screen reader hears. The brass blocks (#2108, R2108000) are aria-hidden, their shimmer off
-// under Reduce motion (skeleton.css); presentation only (CLAUDE.md rule 7), a fixed number, never the read's.
+// #2115, R2115000: the shape of what a menu panel waits for, around its "Loading …" status line. The brass
+// blocks (#2108, R2108000) are aria-hidden, their shimmer off under Reduce motion; a fixed number, never the read's.
 
 import { useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 
@@ -40,7 +39,7 @@ export function useShownAfterDelay(): boolean {
 export const skeletonTestid = { root: "skeleton", status: "skeleton-status", blocks: "skeleton-blocks" } as const;
 
 export type SkeletonProps = {
-  /** What is loading, in the player's words, already through `t()`. */
+  /** Already through `t()`. */
   label: string;
   variant: SkeletonVariant;
   /** The status line's testid: the one the panel's loading line had. */

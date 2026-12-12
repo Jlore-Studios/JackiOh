@@ -1,5 +1,4 @@
-// The opening's two bars and the reward reveal (#1658, R1953000), from crafted answers. The audio
-// engine is the pack scene's recording fake; fake timers move all.
+// The opening's two bars and the reward reveal (#1658, R1953000), from crafted answers; fake timers move all.
 
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { existsSync, readFileSync } from "node:fs";
@@ -54,10 +53,7 @@ function advance(ms: number): void {
   });
 }
 
-/**
- * An opening whose spent slots, the second and the fourth, gave each bar 5 and 10 points: the card
- * bar paid once and the cosmetic bar paid one Epic token.
- */
+/** Spent slots two and four gave each bar 5 and 10: the card bar paid once, the cosmetic bar one Epic token. */
 function paid(over: Partial<OpeningBarsAnswer> = {}): OpeningBarsAnswer {
   return {
     card: { before: 18, after: 13, size: 20, pays: 1 },
@@ -68,7 +64,6 @@ function paid(over: Partial<OpeningBarsAnswer> = {}): OpeningBarsAnswer {
   };
 }
 
-/** An opening that moved neither bar: no slot was spent. */
 function still(): OpeningBarsAnswer {
   return {
     card: { before: 5, after: 5, size: 20, pays: 0 },
@@ -78,25 +73,22 @@ function still(): OpeningBarsAnswer {
   };
 }
 
-/** The slots' rarities, the spent ones a Legendary and a Mythic. */
+/** The spent ones a Legendary and a Mythic. */
 const RARITIES = ["Common", "Legendary", "Rare", "Mythic"] as const;
 
-/** An answer's flights, each from the slot `slot-<index>`. */
 function flightsFor(bars: OpeningBarsAnswer): BarFlight[] {
   return flightsOf(bars, RARITIES, (index) => `slot-${String(index)}`);
 }
 
-/** The rewards on screen, by kind. */
 function kinds(): (string | null)[] {
   return Array.from(screen.getByTestId(`${ID}-rewards`).querySelectorAll("li")).map((item) => item.getAttribute("data-kind"));
 }
 
-/** A bar's native progress, where it rests for screen readers. */
+/** Where it rests for screen readers. */
 function progress(name: "card" | "cosmetic"): number | undefined {
   return screen.getByTestId(`${ID}-${name}`).querySelector("progress")?.value;
 }
 
-/** Both bars' bursts, then the time every reward waits for its turn. */
 function playOut(): void {
   advance(segmentMs({ from: 18, to: 20, burst: true }, 20));
   advance(REVEAL_STAGGER_MS);
@@ -171,7 +163,7 @@ describe("#1658 the opening's two bars", () => {
     const { rerender } = render(<OpeningBars bars={bars} play={false} testid={ID} />);
     const cosmetic = (): HTMLElement => screen.getByTestId(`${ID}-cosmetic`);
 
-    // Held back, it rests at its points before on the bar of the step it stood at.
+    // Held back, it rests at its points before, on its step's bar.
     expect(cosmetic().querySelector("progress")).toHaveProperty("max", 75);
     expect(cosmetic()).toHaveTextContent("60 / 75");
 
@@ -189,7 +181,6 @@ describe("#1658 the opening's two bars", () => {
     expect(legendary).toHaveAttribute("data-rarity", "Legendary");
     expect(engine.playSfx).toHaveBeenCalledWith("entrance");
 
-    // It rests at the answer's points after, on the step after's bar.
     advance(BURST_MS);
     advance(segmentMs({ from: 0, to: 10, burst: false }, 50));
     expect(cosmetic()).toHaveAttribute("data-state", "resting");
@@ -247,7 +238,7 @@ describe("#1658 the opening's two bars", () => {
     expect(screen.getByTestId(`${ID}-cosmetic`)).toHaveAttribute("data-state", "resting");
     expect(progress("card")).toBe(13);
     expect(kinds().sort()).toEqual(["cardToken", "cosmeticToken"]);
-    // The strongest of the two stings, played once.
+    // The strongest of the two stings, once.
     expect(engine.playSfx).toHaveBeenCalledTimes(1);
     expect(engine.playSfx).toHaveBeenCalledWith("sting", { tier: "epic" });
   });
@@ -255,7 +246,7 @@ describe("#1658 the opening's two bars", () => {
 
 /* the stylesheet */
 
-/** `economy.css` without its comments: vitest stubs CSS imports, so the file is read from the test's working directory. */
+/** Without its comments: vitest stubs CSS imports, so the file is read from the test's working directory. */
 const sheet: string = (() => {
   for (const candidate of ["src/economy/economy.css", "apps/web/src/economy/economy.css"]) {
     const path = resolve(process.cwd(), candidate);
@@ -264,7 +255,6 @@ const sheet: string = (() => {
   throw new Error(`economy.css not found from ${process.cwd()}`);
 })();
 
-/** The declarations of the sheet's rule for `selector`, whether at the top or in the motion gate. */
 function ruleBody(selector: string): string {
   const at = sheet.indexOf(`${selector} {`);
   expect(at, selector).toBeGreaterThanOrEqual(0);
@@ -272,7 +262,7 @@ function ruleBody(selector: string): string {
 }
 
 describe("#1953 the opening's HUD", () => {
-  /** The HUD with its answer, held back so a test can lay out what it measures, then played. */
+  /** Held back so a test can lay out what it measures. */
   function heldThenPlayed(bars: OpeningBarsAnswer): void {
     const { rerender } = render(
       <>
@@ -293,7 +283,6 @@ describe("#1953 the opening's HUD", () => {
   it("R1953000 renders both bars in the HUD pinned at the top", () => {
     render(<OpeningBars bars={still()} flights={flightsFor(still())} testid={ID} />);
 
-    // An opening that moved neither bar still shows both, at rest, with nothing to fly.
     const hud = screen.getByTestId(ID);
     expect(hud).toHaveClass("opening-bars", "opening-hud");
     expect(screen.getByTestId(`${ID}-card`)).toHaveTextContent("Card token bar");
@@ -305,7 +294,7 @@ describe("#1953 the opening's HUD", () => {
     expect(screen.getByTestId(`${ID}-card`)).toHaveAttribute("data-state", "resting");
     expect(engine.playSfx).not.toHaveBeenCalled();
 
-    // Pinned across the top of the viewport, with no transform or filter to hold its flights.
+    // No transform or filter to hold its flights.
     const body = ruleBody(".opening-hud");
     expect(body).toMatch(/position:\s*fixed/);
     expect(body).toMatch(/(^|;)\s*top:\s*0\s*;/);
@@ -377,7 +366,6 @@ describe("#1953 the opening's HUD", () => {
     expect(cosmetic.querySelector(".fill-bar__burst")).not.toBeNull();
     expect(kinds()).toEqual([]);
 
-    // Then the reward reveal plays, and then the bar carries its overflow over from 0.
     advance(REVEAL_STAGGER_MS);
     expect(kinds()).toEqual(["cosmeticToken"]);
     expect(cosmetic).toHaveAttribute("data-state", "bursting");
@@ -385,7 +373,7 @@ describe("#1953 the opening's HUD", () => {
     expect(cosmetic).toHaveAttribute("data-state", "filling");
     expect(cosmetic.querySelector<HTMLElement>(".fill-bar__fill")!.style.transform).toBe("scaleX(0)");
 
-    // The pulse plays only on a bursting bar of a HUD in full motion, inside the gate of both switches.
+    // Only on a bursting bar of a HUD in full motion, inside the gate of both switches.
     expect(ruleBody(':root:not([data-reduce-motion="true"]) .opening-hud[data-motion="full"] .fill-bar[data-state="bursting"] .fill-bar__track')).toMatch(
       /animation:\s*opening-hud-pulse\s+var\(--pulse-ms\)/,
     );
@@ -405,7 +393,6 @@ describe("#1953 the opening's HUD", () => {
     cleanup();
     writeSettings({ reduceMotion: false });
 
-    // The effects off: nothing flies, sweeps or pulses; the bars show their final fill at once.
     setFxSettings({ intensity: "off" });
     render(<OpeningBars bars={paid()} flights={flightsFor(paid())} testid={ID} />);
     const hud = screen.getByTestId(ID);
@@ -421,7 +408,6 @@ describe("#1953 the opening's HUD", () => {
     advance(segmentMs({ from: 145, to: 150, burst: true }, 150));
     expect(screen.getByTestId(`${ID}-cosmetic`)).toHaveAttribute("data-state", "resting");
     expect(screen.getByTestId(`${ID}-cosmetic`).querySelector(".fill-bar__burst")).toBeNull();
-    // Every fill is reported at once; the reveal then shows its rewards in its own time.
     advance(REVEAL_STAGGER_MS);
     advance(REVEAL_STAGGER_MS);
     expect(kinds().sort()).toEqual(["cardToken", "cosmeticToken"]);

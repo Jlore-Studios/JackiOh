@@ -1,5 +1,5 @@
-// S8; B19, B20, B21, B22, B23, B24, B41 and R2000000: settings-store and panel contracts.
-// Reset the module-scoped store before every test.
+// S8; B19, B20, B21, B22, B23, B24, B41 and R2000000: settings-store and panel contracts. Reset the
+// module-scoped store before every test.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -400,9 +400,6 @@ describe("B22 reduce motion", () => {
   });
 });
 
-// B41: the setting reaches the animation queue, not only the CSS
-
-/** A later turn with a `turnStarted` event. */
 function nextTurn(view: ReturnType<typeof baseView>): ReturnType<typeof baseView> {
   return { ...view, turn: view.turn + 1, events: [{ type: "turnStarted", player: "p1", turn: view.turn + 1 }] };
 }
@@ -451,8 +448,6 @@ describe("B41 reduce motion drains the animation queue at once, as the OS prefer
     expect(boardTurn()).toBe(String(second.turn + 1));
   });
 });
-
-// B23: the gears and the dialog
 
 function renderGame(): void {
   render(<Game view={baseView()} legal={[{ type: "endTurn" }, { type: "concede" }]} onAction={noop} />);
@@ -736,7 +731,6 @@ describe("B24 the panel's sections, switches, reset and slots", () => {
     const toggleEl = switchFor("muteSpectatorEmotes");
     expect(screen.getByRole("switch", { name: "Mute spectator emotes" })).toBe(toggleEl);
     expect(screen.getByTestId("settings-section-audio").contains(toggleEl)).toBe(true);
-    // After the opponent's switch, with its own hint.
     expect(switchFor("muteOpponentEmotes").compareDocumentPosition(toggleEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(toggleEl).toHaveAccessibleDescription("Never show or hear spectators' emotes, in every match.");
     expect(toggleEl.checked).toBe(false);
@@ -854,7 +848,6 @@ describe("R2000000 Settings has no public player statistics opt-out", () => {
   });
 });
 
-// R345: "End turn automatically" is sent to the engine, which holds it
 describe("R345 the End turn automatically switch reaches the engine as setAutoEndTurn", () => {
   function sentPreferences(onAction: ReturnType<typeof vi.fn>): unknown[] {
     return onAction.mock.calls.map(([body]) => body).filter((body) => (body as { type: string }).type === "setAutoEndTurn");

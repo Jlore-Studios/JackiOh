@@ -1,6 +1,6 @@
-// The discovery coach (coach.ts's moments, discoveries.ts's Field guide), on hand-built views and
-// fixture scripts: R2205000; past its turns a moment retires and the lesson's end names what it set up
-// (R314). Each Field guide entry is recognized from the human's view alone (R292).
+// The discovery coach (coach.ts's moments, discoveries.ts's Field guide) on hand-built views: R2205000; past
+// its turns a moment retires and the lesson's end names what it set up (R314). Entries are recognized from
+// the human's view alone (R292).
 
 import { describe, expect, it } from "vitest";
 
@@ -34,7 +34,7 @@ import { moment } from "./steps.ts";
 import { coachTargets } from "./targets.ts";
 
 const VANILLA = "core-008";
-/** The lesson ids in path order (§9.10). */
+/** §9.10's path order. */
 const LESSON_IDS: readonly string[] = ["basics", "keywords", "casting", "backrow", "finale"];
 
 function ctx(view: PlayerView, fresh: GameEvent[] = [], legal: ActionBody[] = [{ type: "endTurn" }], aiToAct = false): CoachCtx {

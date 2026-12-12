@@ -1,6 +1,6 @@
 // Fixture versions sort out of patch order: consumers must use patches.json order (R105 as B4.2 rewrites it).
-// V1 and V3 carry a player note (R724001); V2 falls back to its record's title.
-// All three record tier micro, so they share one Earlier patches line (untiered, V1 and V3 are majors, R1369000).
+// V1 and V3 carry a player note (R724001); V2 falls back to its record's title. All three record tier
+// micro, so they share one Earlier patches line (untiered, V1 and V3 are majors, R1369000).
 
 import type { CardDef } from "@jackioh/shared";
 
@@ -9,7 +9,7 @@ import { sourceFromData, type HistoryIndex, type Patch, type PatchSource, type S
 export const V1 = "v9-first";
 export const V2 = "v1-second";
 export const V3 = "v5-third";
-/** R3012000: the two micro patches of `TIERED_PATCHES`, between V2 and V3. */
+/** R3012000: between V2 and V3. */
 export const M1 = "v1-second-b";
 export const M2 = "v1-second-c";
 
@@ -131,9 +131,8 @@ export const FIXTURE_PATCHES: readonly Patch[] = [
 ];
 
 /**
- * R3012000: a history with every tier, major (V1) → patch (V2) → micro (M1) → micro (M2) → patch (V3):
- * the page nests both micros under V2, and V3 is an entry of its own. The micros change no card, as a
- * micro of the shipped history seldom does; V3's record is the one above.
+ * R3012000: major (V1) → patch (V2) → micro (M1) → micro (M2) → patch (V3): both micros nest under V2. The
+ * micros change no card, as a shipped micro seldom does.
  */
 export const TIERED_PATCHES: readonly Patch[] = [
   { ...(FIXTURE_PATCHES[0] as Patch), tier: "major" },
@@ -161,19 +160,17 @@ export const TIERED_PATCHES: readonly Patch[] = [
   { ...(FIXTURE_PATCHES[2] as Patch), tier: "patch" },
 ];
 
-/** The micros carry V2's snapshot, as a patch that changed no card carries the one before it. */
 export const TIERED_SNAPSHOTS: Readonly<Record<string, Snapshot>> = { ...FIXTURE_SNAPSHOTS, [M1]: FIXTURE_SNAPSHOTS[V2] as Snapshot, [M2]: FIXTURE_SNAPSHOTS[V2] as Snapshot };
 
-/** R3944001: the micros of `DAILY_PATCHES`: DM1 and DM2 rolled up by the daily patch DP, DM3 after it. */
+/** R3944001: DM1 and DM2 rolled up by the daily patch DP, DM3 after it. */
 export const DM1 = "v1-daily-b";
 export const DM2 = "v1-daily-c";
 export const DP = "v2-daily";
 export const DM3 = "v2-daily-b";
 
 /**
- * R3944001, R3944002: a daily history: the major V1, two micros (DM1 grows the knight and removes the
- * relic, DM2 reworks the bolt), the daily patch DP that rolls them up (no card of its own, its snapshot
- * DM2's, its note merged from theirs), and DM3, a micro no daily patch has rolled up yet.
+ * R3944001, R3944002: DM1 grows the knight and removes the relic, DM2 reworks the bolt, DP rolls them up (no
+ * card of its own, its snapshot DM2's, its note merged from theirs), and DM3 is not rolled up yet.
  */
 export const DAILY_PATCHES: readonly Patch[] = [
   { ...(FIXTURE_PATCHES[0] as Patch), tier: "major" },
@@ -230,7 +227,7 @@ export const DAILY_PATCHES: readonly Patch[] = [
   },
 ];
 
-/** The daily history's snapshots: the daily patch holds its last micro's. */
+/** The daily patch holds its last micro's snapshot. */
 export const DAILY_SNAPSHOTS: Readonly<Record<string, Snapshot>> = {
   [V1]: FIXTURE_SNAPSHOTS[V1] as Snapshot,
   [DM1]: snapshot(knightV2, boltV1, golemV1),
@@ -249,7 +246,7 @@ export const FIXTURE_INDEX: HistoryIndex = {
   "classicplus-012-1": [V3],
 };
 
-/** Fixture source; `onSnapshot` observes snapshots in request order. */
+/** `onSnapshot` observes snapshots in request order. */
 export function fixtureSource(onSnapshot?: (version: string) => void): PatchSource {
   const source = sourceFromData({ patches: FIXTURE_PATCHES, index: FIXTURE_INDEX, snapshots: FIXTURE_SNAPSHOTS });
   return {
@@ -261,7 +258,6 @@ export function fixtureSource(onSnapshot?: (version: string) => void): PatchSour
   };
 }
 
-/** The tiered history's source; `onSnapshot` observes snapshots in request order. */
 export function tieredSource(onSnapshot?: (version: string) => void): PatchSource {
   const source = sourceFromData({ patches: TIERED_PATCHES, index: FIXTURE_INDEX, snapshots: TIERED_SNAPSHOTS });
   return {
@@ -273,7 +269,6 @@ export function tieredSource(onSnapshot?: (version: string) => void): PatchSourc
   };
 }
 
-/** The daily history's source; `onSnapshot` observes snapshots in request order. */
 export function dailySource(onSnapshot?: (version: string) => void): PatchSource {
   const source = sourceFromData({ patches: DAILY_PATCHES, index: FIXTURE_INDEX, snapshots: DAILY_SNAPSHOTS });
   return {

@@ -1,6 +1,5 @@
-// Polish task 7, B25, B26, B27, B33, B43 and B44 (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md, Surface S5, S6, S8, S11).
-// Set `glow` directly to test board handling rather than its derivation (glow.test.ts).
-// Settings use public `writeSettings`; each test starts from defaults.
+// Polish task 7, B25, B26, B27, B33, B43 and B44 (Surface S5, S6, S8, S11). Set `glow` directly to test
+// board handling rather than its derivation (glow.test.ts). Each test starts from default settings.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -471,10 +470,8 @@ function css(file: "board.css" | "market.css" | "prompt.css"): string {
 }
 
 /**
- * Whether `portrait` wraps Offer draw and Concede's labels, as
- * `/control-offer-draw,\s*[^{]*control-concede\s*\{[^}]*white-space:\s*normal/` reads it: every gap
- * crossed holds no brace, and the declaration sets `white-space` to `normal` (#4009: the runs between
- * the literals trade characters super-linearly).
+ * As `/control-offer-draw,\s*[^{]*control-concede\s*\{[^}]*white-space:\s*normal/` reads it, without the
+ * regex (#4009: the runs between the literals trade characters super-linearly).
  */
 function wrapsDrawConcede(portrait: string): boolean {
   const drawMark = "control-offer-draw,";
@@ -509,9 +506,8 @@ function wrapsDrawConcede(portrait: string): boolean {
 }
 
 /**
- * Whether `text` sticks Confirm to the modal's bottom, as
- * `/\.prompt-actions \{\s*[^}]*position: sticky;\s*[^}]*bottom: 0;/` reads it (#4009: the runs
- * between the literals trade characters super-linearly).
+ * As `/\.prompt-actions \{\s*[^}]*position: sticky;\s*[^}]*bottom: 0;/` reads it, without the regex
+ * (#4009: the runs between the literals trade characters super-linearly).
  */
 function confirmSticks(text: string): boolean {
   const head = ".prompt-actions {";
@@ -599,7 +595,6 @@ describe("B43 a phone opens the log from the control bar", () => {
   });
 });
 
-// #785: the control bar on a phone held upright
 describe("#785 a phone held upright keeps the control bar to one row", () => {
   it("board.css hides the board's mute and language buttons on a phone held upright, where the settings gear holds both", () => {
     const text = css("board.css");
@@ -697,7 +692,7 @@ describe("#2645 a phone's control bar holds the match menu", () => {
     phone(true);
     at("/decks");
     window.history.pushState(null, "", "/practice");
-    // Reads the path: its `usePathname` installs `navigate.ts`'s `popstate` listener, where Back's layers are read.
+    // Its `usePathname` installs `navigate.ts`'s `popstate` listener, where Back's layers are read.
     function Path(): ReactElement {
       return <p data-testid="path">{usePathname()}</p>;
     }
@@ -860,15 +855,13 @@ describe("#2645 a phone's control bar holds the match menu", () => {
     expect(portraitAt).toBeGreaterThan(-1);
     expect(narrowAt).toBeGreaterThan(-1);
     expect(landscapeAt).toBeGreaterThan(-1);
-    // The desktop bar's Friends button stays a button of the bar at its natural size.
     expect(text).toMatch(/\.board \.control-bar \.friends-button--game\s*\{\s*flex:\s*0 0 auto;/);
-    // On a phone it is a row of the match menu, so nothing in the phone blocks makes room for it, and
-    // Offer draw and Concede are never squeezed into wrapping their labels.
+    // On a phone it is a row of the match menu, so Offer draw and Concede are never squeezed into wrapping.
     expect(portrait).not.toContain("friends-button--game");
     expect(narrow).not.toContain("friends-button--game");
     expect(wrapsDrawConcede(portrait), "Offer draw and Concede wrap their labels").toBe(false);
     expect(narrow).not.toMatch(/control-offer-draw|control-concede/);
-    // The landscape column is two rows: End turn and the gear, then the toggles of the Marketplace, the log and ⋯.
+    // Two rows: End turn and the gear, then the toggles of the Marketplace, the log and ⋯.
     expect(landscape).toMatch(
       /\.board \.control-bar \.marketplace-toggle,\s*\.board \.control-bar \.log-toggle,\s*\.board \.control-bar \.match-menu-toggle\s*\{\s*order:\s*2;\s*flex:\s*1 1 0;/,
     );
@@ -897,7 +890,6 @@ describe("#2645 a phone's control bar holds the match menu", () => {
   });
 });
 
-// #990: an online match's rail (Back, chat, the ranks) on a phone
 describe("#990 an online match's rail on a phone", () => {
   it("#990 board.css gives a rail a row of its own above the controls, End turn's housing room in the row under it, and the cards the rail's height", () => {
     const text = css("board.css");
@@ -905,7 +897,7 @@ describe("#990 an online match's rail on a phone", () => {
     const portrait = text.slice(start, text.indexOf("@media", start + 1));
 
     expect(start).toBeGreaterThan(-1);
-    // An online match's rail squeezed End turn to its 44px floor and stood the controls 130px tall.
+    // The rail squeezed End turn to its 44px floor and stood the controls 130px tall.
     expect(portrait).toMatch(/\.board \.control-bar:has\(> \.board-rail\)\s*\{\s*flex-wrap:\s*wrap;/);
     expect(portrait).toMatch(/\.board \.control-bar:has\(> \.board-rail\) > \.board-status\s*\{\s*flex:\s*1 1 100%;/);
     expect(portrait).toMatch(/\.board \.control-bar:has\(> \.board-rail\) \.turn-mechanism\s*\{\s*flex-basis:\s*0;/);
@@ -924,7 +916,7 @@ describe("#990 an online match's rail on a phone", () => {
     expect(text).toMatch(/\n\.match-ranks__short\s*\{\s*display:\s*none;/);
     expect(phones).toMatch(/\.match-ranks__full\s*\{\s*display:\s*none;/);
     expect(phones).toMatch(/\.match-ranks__short\s*\{\s*display:\s*inline;/);
-    // A one-line ellipsis showed "Ranked · Max…" in the rail and cut the opponent's name and both ranks.
+    // A one-line ellipsis cut the opponent's name and both ranks.
     const line = phones.match(/\n {2}\.match-ranks\s*\{([^}]*)\}/);
     expect(line).not.toBeNull();
     expect(line?.[1]).toMatch(/flex:\s*1 1 0;/);

@@ -1,9 +1,6 @@
-// The toolbar both replays share (#2025). The 1v1 player mounts it afresh with each fresh board, so
-// giving focus back after one is the replay's job. It decides nothing: each replay hands it the step on
-// the board, its moves (a co-op turn is a round, §13.9) and its readout, and clamps the moves itself.
-// The scrubber moved without a pointer (its arrow keys, a `change` with no hold) moves the board at once.
-// The arrow keys are the replays' own (ReplayPlayer.tsx, DuosReplay.tsx); the step and turn buttons
-// name them in their tooltips and aria-keyshortcuts, and listen for none (R2126000).
+// The toolbar both replays share (#2025). It decides nothing: each replay hands it the step, its moves (a
+// co-op turn is a round, §13.9) and its readout. The arrow keys are the replays' own; the buttons name them
+// in their tooltips and aria-keyshortcuts, and listen for none (R2126000).
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
@@ -46,11 +43,8 @@ export type ReplayToolbarProps = {
   /** Play or Pause pressed; a hold of the scrubber stops Play. */
   onPlaying: (playing: boolean) => void;
   onGoTo: (index: number) => void;
-  /** A turn back or forward (a round, in a co-op replay). */
   onTurn: (direction: 1 | -1) => void;
-  /** The readout's words: each replay says where it is its own way. */
   readout: ReactNode;
-  /** More controls at the toolbar's end: the co-op replay's Download JSON. */
   actions?: ReactNode;
 };
 
@@ -62,8 +56,7 @@ export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, re
   /** Where the scrubber is while it is held: the board moves when it is let go, not at every tick. */
   const [scrub, setScrub] = useState<number | null>(null);
 
-  // The scrubber let go, wherever the pointer is: the board goes to where it was left. Until then it
-  // stays, since a board mounted afresh at every tick would take the scrubber from under the pointer.
+  // A board mounted afresh at every tick would take the scrubber from under the pointer.
   const dropScrub = useRef<() => void>(IGNORE);
   useLayoutEffect(() => {
     dropScrub.current = () => {

@@ -1,4 +1,4 @@
-// The Infinite Assault screen's stable testing surface. Part D owns `fight/testids.ts`.
+// The Infinite Assault screen's testids; the fight's are in `fight/testids.ts`.
 
 export const assaultTestid = {
   page: "assault-page",
@@ -6,7 +6,7 @@ export const assaultTestid = {
   deckPreset: "assault-deck-preset",
   deckDay: "assault-deck-day",
   start: "assault-start",
-  /** R4582001: on the day screen, back to the fight its Menu left. */
+  /** R4582001 */
   resume: "assault-resume",
   level: (level: number): string => `assault-level-${String(level)}`,
   briefing: "assault-briefing",
@@ -18,8 +18,7 @@ export const assaultTestid = {
   curve: "assault-curve",
   history: "assault-history",
   startLevel: (level: number): string => `assault-startLevel-${String(level)}`,
-  /** A refused Assault start on the day screen (R711000): re-worded when drawn. */
+  /** Re-worded when drawn (R711000). */
   startRefusal: "assault-start-refusal",
-  /** A refused Assault action or try-again on the page (R711000): re-worded when drawn. */
   refusal: "assault-refusal",
 } as const;

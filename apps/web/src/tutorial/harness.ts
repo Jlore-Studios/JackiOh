@@ -1,6 +1,6 @@
-// Test-only full-lesson runner on the real practice core; its coach reads browser-equivalent
-// snapshots (R293). A frozen clock and fixed node budget make replays deterministic. Policies:
-// coached, coached-passive (spec 22), autonomous, random, reckless (R2205001) and idle (R2201000).
+// Test-only full-lesson runner on the real practice core; its coach reads browser-equivalent snapshots
+// (R293). A frozen clock and fixed node budget keep replays deterministic. Policies: coached,
+// coached-passive (spec 22), autonomous, random, reckless (R2205001) and idle (R2201000).
 
 import { AI_GATE_BUDGET, type SearchBudget } from "@jackioh/ai";
 import { createRng } from "@jackioh/engine";
@@ -28,7 +28,7 @@ import { heroTargetId, myMain, mulliganOpen } from "./steps.ts";
 
 const LESSON_REQUEST_CAP = 1500;
 
-/** Random games need a cheaper search budget to keep the robustness run affordable. */
+/** Cheaper, to keep the robustness run affordable. */
 export const RANDOM_POLICY_AI_BUDGET: SearchBudget = {
   nodes: 60,
   lethalNodes: 20,
@@ -70,7 +70,7 @@ type Options = {
   seed?: string;
   policySeed?: string;
   budget?: SearchBudget;
-  /** A fixture script in place of the lesson's own (the coach framework's tests). */
+  /** A fixture script in place of the lesson's (the coach framework's tests). */
   script?: LessonScript;
   /** What the player's Field guide holds as the lesson starts (R2205002). */
   known?: readonly string[];

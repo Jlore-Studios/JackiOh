@@ -1,5 +1,4 @@
-// Which practice games ask the server for a seed, and what the result dialog says of a claim
-// (SPEC §14.8, R1303000).
+// §14.8, R1303000.
 
 import { describe, expect, it } from "vitest";
 
@@ -77,7 +76,7 @@ describe("what the result dialog says of a claim", () => {
   });
 
   it("R1483000 reports the daily cap without hiding the actual payout", () => {
-    // The server's `jlore` is already what the cap left: a game that crossed it, and one after it.
+    // The server's `jlore` is already what the cap left.
     expect(earningText({ kind: "paid", jlore: 3, xp: 42, jloreCapped: true })).toBe(
       "+3 Jlore, +42 XP · Daily Jlore reached",
     );

@@ -18,8 +18,6 @@ const ENV: PracticeDriverEnv = { now: () => 0, dev: true, budget: AI_GATE_BUDGET
 
 const CONFIG: PracticeStartConfig = { seed: "host-b37", difficulty: "easy", humanSeat: "p1", deck: { kind: "random" } };
 
-// Spy Worker
-
 type Listener = (event: MessageEvent) => void;
 
 class SpyWorker {
@@ -80,8 +78,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// Worker host
-
 describe("B37 with a Worker constructor, the host is a module worker", () => {
   it("B37 builds exactly one module Worker from practice.worker", () => {
     vi.stubGlobal("Worker", SpyWorker);
@@ -101,7 +97,7 @@ describe("B37 with a Worker constructor, the host is a module worker", () => {
     const first = host.request({ type: "start", config: CONFIG });
     const second = host.request({ type: "debug" });
     await flush();
-    // #6128: the engine's handoff goes first, then the requests.
+    // #6128: the engine's handoff goes first.
     const requests = (): unknown[] => worker.posted.slice(1);
     expect(requests()[0]).toEqual({ id: expect.any(Number), type: "start", config: CONFIG });
     const a = requests()[0] as PracticeRequest;
@@ -124,7 +120,7 @@ describe("B37 with a Worker constructor, the host is a module worker", () => {
   it("#6128 hands the worker the page's compiled module before any request, and null when the page holds none", async () => {
     vi.stubGlobal("Worker", SpyWorker);
     const wasm = await import("../wasm/index.ts");
-    // test/setup.ts loads the module from bytes, so the page holds no compiled module: the worker loads its own.
+    // test/setup.ts loads the module from bytes, so the page holds no compiled module.
     expect(wasm.compiledWasm()).toBeNull();
     const host = createPracticeHost();
     void host.request({ type: "debug" });
@@ -180,8 +176,6 @@ describe("B37 with a Worker constructor, the host is a module worker", () => {
     host.dispose();
   });
 });
-
-// In-thread host
 
 /** The only allowed difference between host and direct-core responses. */
 function withoutId(response: PracticeResponse): Record<string, unknown> {

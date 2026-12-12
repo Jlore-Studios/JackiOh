@@ -1,9 +1,7 @@
-// The sideline's session (R2990002, R2990004), as `emotes/session.ts` is the seats': pure data plus a
-// notify, so the unit tests run the object `useSideline` drives. A watcher's own send is judged by the
-// shared `emoteGate` at the server's numbers for a watcher, which the server judges it by too, and
-// shows at once under `SELF`, since the server never echoes it back (R2990000). A relayed watcher's
-// emote shows once per watcher, the newest last. Mute lasts the session and keeps the sender's own.
-// No timers here (tests inject `now`): `useSideline` owns expiry and sound.
+// The sideline's session (R2990002, R2990004), pure data plus a notify as `emotes/session.ts` is. A
+// watcher's own send is judged by `emoteGate` at the server's numbers for a watcher and shows at once under
+// `SELF`, since the server never echoes it back (R2990000). A relayed emote shows once per watcher, the
+// newest last. Mute lasts the session and keeps the sender's own. `useSideline` owns expiry and sound.
 
 import { SPECTATOR_EMOTE_COOLDOWN_MS, SPECTATOR_EMOTE_WINDOW_MAX, SPECTATOR_EMOTE_WINDOW_MS } from "@jackioh/server-config";
 import { emoteGate, type EmojiEmoteId, type EmoteGate, type EmoteLimits } from "@jackioh/shared";
@@ -22,7 +20,7 @@ export const SELF = "";
 export type SidelineShow = {
   /** Bumped on every show, so the same emote twice still re-mounts. */
   key: number;
-  /** The watcher's name as the server relayed it; `SELF` for the sender's own. */
+  /** As the server relayed it; `SELF` for the sender's own. */
   watcher: string;
   emote: EmojiEmoteId;
   self: boolean;
@@ -30,20 +28,19 @@ export type SidelineShow = {
 };
 
 export type SidelineSession = {
-  /** Admitted (R2990002): shows under `SELF` and returns true, and the caller sends it; dropped: false. */
+  /** Admitted (R2990002): shown under `SELF`, true, and the caller sends it; dropped: false. */
   send: (emote: EmojiEmoteId, holdMs: number) => boolean;
-  /** A watcher's relayed emote: shown, replacing that watcher's last, unless muted. */
+  /** Shown, replacing that watcher's last, unless muted. */
   receive: (watcher: string, emote: EmojiEmoteId, holdMs: number) => boolean;
   /** What stands now, oldest first. */
   shows: () => readonly SidelineShow[];
-  /** The gate at `at` (now by default): the menu's grey-out. */
+  /** At `at` (now by default): the menu's grey-out. */
   gate: (at?: number) => EmoteGate;
-  /** Forget `watcher`'s show, but only if it is still `key` (a newer show keeps standing). */
+  /** Only if it is still `key` (a newer show keeps standing). */
   expire: (watcher: string, key: number) => void;
   /** R2990004: every other watcher's show leaves, and none lands again this session. */
   mute: () => void;
   muted: () => boolean;
-  /** Whether anything has been shown this session. */
   heard: () => boolean;
   subscribe: (listener: () => void) => () => void;
 };

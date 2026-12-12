@@ -1,8 +1,6 @@
-// B27–B31 (DR14 part F, #2707): the dungeon run's screens between fights, rendering `RunScreen`
-// with a fake `Dungeon`. Only part C's three run reads are mocked (`runMaxHp`, `runScore`,
-// `runEmbers`); the faces draw the compiled-in catalog, so the cards are real ones, the shop's prices
-// and the campfire's count come from the real module (`runShopPrices`, `runConstants`), and the fake
-// store's `act` records every `RunAction` the screens send and answers the configured refusal.
+// B27–B31 (#2707): the run's screens between fights, on a fake `Dungeon`. Only `runMaxHp`, `runScore` and
+// `runEmbers` are mocked: the cards, the shop's prices and the campfire's count are real, and the fake store's
+// `act` records every `RunAction` the screens send and answers the configured refusal.
 
 import { act as flush, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -146,7 +144,7 @@ function node(kind: RunNode["kind"], extra: Partial<RunNode> = {}): RunNode {
   return { kind, enemy: null, event: null, artifact: null, column: 0, next: [], ...extra };
 }
 
-/** The node's drawn icon (#3229): an SVG tagged with its kind, in place of a system emoji. */
+/** The node's drawn icon (#3229), in place of a system emoji. */
 function expectIcon(button: HTMLElement, kind: RunNodeKind): void {
   expect(button.querySelector(`svg[data-icon="${kind}"]`)).toBeInTheDocument();
 }
@@ -155,11 +153,8 @@ function enemy(name: string, tier = 1): RunNode["enemy"] {
   return { id: `enemy-${name}`, name, tier, deck: ["core-001"], artifacts: [] };
 }
 
-/**
- * The map's two acts: rows 0–3 end at the mini-boss, rows 4–6 at the final boss. Each node leads to
- * the next row's nodes its `next` names (R3583000): row 0's fight to row 1's first three, its elite to
- * the three after the first, and the mini-boss to both of row 4's.
- */
+/** Two acts: rows 0–3 end at the mini-boss, 4–6 at the final boss. Each `next` (R3583000) leads row 0's fight to
+ * row 1's first three, its elite to the three after the first, and the mini-boss to both of row 4's. */
 const MAP: RunState["map"] = [
   [
     node("fight", { enemy: enemy("Cave Troll"), column: 2, next: [0, 1, 2] }),
@@ -273,7 +268,6 @@ describe("R3223000 the run screen's title", () => {
 });
 
 describe("B24 the run's time on screen between fights", () => {
-  // B24
   it("B24 the HUD shows the run's time from its start until the run is over", () => {
     vi.useFakeTimers({ now: 66_000, toFake: ["Date"] });
     try {
@@ -290,7 +284,6 @@ describe("B24 the run's time on screen between fights", () => {
 });
 
 describe("R2972000 the run map links back to the Play menu", () => {
-  // R2972000
   it("R2972000 the run map links back to the Play menu and keeps the run", () => {
     at("/");
     const { dungeon, act, abandon } = fakeDungeon(runWith({ phase: "map" }));
@@ -307,12 +300,10 @@ describe("R2972000 the run map links back to the Play menu", () => {
 });
 
 describe("B27 the map shows the whole map and only the nodes the one stood on leads to go", () => {
-  // B27, R3583000
   it("B27 R3583000 shows the whole map and only sends go for a node the one stood on leads to", () => {
     const { dungeon, act } = fakeDungeon(runWith({ phase: "map" }));
     render(<RunScreen dungeon={dungeon} />);
 
-    // The whole map as one graph: both acts, each node's kind with its icon and label.
     expect(screen.getByTestId(dungeonMapTestid.mapGraph)).toBeInTheDocument();
     const kinds: [number, number, string, RunNodeKind][] = [
       [0, 0, "Fight", "fight"],
@@ -333,7 +324,6 @@ describe("B27 the map shows the whole map and only the nodes the one stood on le
       expect(held.getByText(label, { selector: ".dungeon-run-map__label" })).toBeInTheDocument();
       expectIcon(screen.getByTestId(dungeonMapTestid.mapNode(row, col)), kind);
     }
-    // The fight's name, the bosses' preseeded relics, and where the player stands.
     expect(screen.getByTestId(dungeonMapTestid.mapNode(0, 0))).toHaveTextContent("Cave Troll");
     expect(screen.getByTestId(dungeonMapTestid.mapArtifact(3, 0))).toHaveTextContent("Might Relic");
     expect(screen.getByTestId(dungeonMapTestid.mapArtifact(6, 0))).toHaveTextContent("Boss Crown");
@@ -342,8 +332,7 @@ describe("B27 the map shows the whole map and only the nodes the one stood on le
       within(screen.getByTestId(dungeonMapTestid.mapNode(0, 0))).getByTestId(dungeonMapTestid.mapCurrent),
     ).toBeInTheDocument();
 
-    // Only the nodes the fight stood on leads to can be chosen: the next row's first three.
-    // (jest-dom's `toBeDisabled` reads no `aria-disabled`, so the live set is read straight off it.)
+    // jest-dom's `toBeDisabled` reads no `aria-disabled`, so the live set is read straight off it.
     for (const col of [0, 1, 2]) {
       expect(screen.getByTestId(dungeonMapTestid.mapNode(1, col))).not.toHaveAttribute("aria-disabled");
     }
@@ -353,14 +342,13 @@ describe("B27 the map shows the whole map and only the nodes the one stood on le
     fireEvent.click(screen.getByTestId(dungeonMapTestid.mapNode(1, 2)));
     expect(act).toHaveBeenCalledTimes(1);
     expect(act).toHaveBeenCalledWith({ type: "go", col: 2 });
-    // A node the one stood on does not lead to sends nothing: its tap opens its details instead.
+    // A node out of reach sends nothing: its tap opens its details instead.
     fireEvent.click(screen.getByTestId(dungeonMapTestid.mapNode(1, 3)));
     expect(act).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId(dungeonMapTestid.mapNode(1, 3))).toHaveAttribute("data-open", "true");
     expectHud();
   });
 
-  // B27, R3583000
   it("B27 R3583000 before the first step any node of the first row can be chosen", () => {
     const { dungeon, act } = fakeDungeon(runWith({ phase: "map" }, { row: null, col: 0 }));
     render(<RunScreen dungeon={dungeon} />);
@@ -374,7 +362,6 @@ describe("B27 the map shows the whole map and only the nodes the one stood on le
     expect(act).toHaveBeenCalledWith({ type: "go", col: 1 });
   });
 
-  // B27, R3583000
   it("B27 R3583000 past a beaten boss the whole map stays, and the boss leads to every node of the next act", () => {
     const { dungeon, act } = fakeDungeon(runWith({ phase: "map" }, { row: 3, col: 0 }));
     render(<RunScreen dungeon={dungeon} />);
@@ -399,7 +386,6 @@ describe("B27 the map shows the whole map and only the nodes the one stood on le
 });
 
 describe("#3587 the climbing-path map", () => {
-  // #3587
   it("#3587 the graph draws one line per edge of the run's map", () => {
     render(<RunScreen dungeon={fakeDungeon(runWith({ phase: "map" })).dungeon} />);
     const lines = screen.getByTestId(dungeonMapTestid.mapGraph).querySelectorAll('line[data-testid^="dungeon-run-map-edge-"]');
@@ -411,7 +397,6 @@ describe("#3587 the climbing-path map", () => {
     expect(mapEdges(runWith({ phase: "map" }))).toHaveLength(17);
   });
 
-  // #3587
   it("#3587 only the nodes the current one leads to are enabled, and only they send go", () => {
     const { dungeon, act } = fakeDungeon(runWith({ phase: "map" }));
     render(<RunScreen dungeon={dungeon} />);
@@ -427,7 +412,6 @@ describe("#3587 the climbing-path map", () => {
     expect(act).toHaveBeenCalledTimes(1);
   });
 
-  // #3587
   it("#3587 the walked path draws bold and its nodes are marked visited", () => {
     // Stood on row 0's fight, then row 1's shop: the edge between them is the path walked.
     const { dungeon } = fakeDungeon(runWith({ phase: "map" }, { row: 1, col: 0 }), null, null, [0, 0]);
@@ -439,7 +423,6 @@ describe("#3587 the climbing-path map", () => {
     expect(screen.getByTestId(dungeonMapTestid.mapNode(0, 1))).not.toHaveTextContent("Visited");
   });
 
-  // #3587
   it("#3587 the current node's outgoing edges highlight and older lines dim", () => {
     const { dungeon } = fakeDungeon(runWith({ phase: "map" }, { row: 1, col: 0 }), null, null, [0, 0]);
     render(<RunScreen dungeon={dungeon} />);
@@ -450,7 +433,6 @@ describe("#3587 the climbing-path map", () => {
     expect(screen.getByTestId(dungeonMapTestid.mapNode(0, 0))).not.toHaveAttribute("data-dim");
   });
 
-  // #3587
   it("#3587 the bosses show their name, their preseeded relic and a larger badge", () => {
     render(<RunScreen dungeon={fakeDungeon(runWith({ phase: "map" })).dungeon} />);
     const boss = screen.getByTestId(dungeonMapTestid.mapNode(6, 0));
@@ -469,7 +451,6 @@ describe("#3587 the climbing-path map", () => {
     expect(mapBadge("fight")).toBe(MAP_BADGE);
   });
 
-  // #3587
   it("#3587 the legend names every node kind", () => {
     render(<RunScreen dungeon={fakeDungeon(runWith({ phase: "map" })).dungeon} />);
     const legend = screen.getByTestId(dungeonMapTestid.mapLegend);
@@ -491,7 +472,6 @@ describe("#3587 the climbing-path map", () => {
     }
   });
 
-  // #3587
   it("#3587 tapping a node opens its details: its kind, its enemy and a boss's relic", () => {
     render(<RunScreen dungeon={fakeDungeon(runWith({ phase: "map" })).dungeon} />);
     const boss = screen.getByTestId(dungeonMapTestid.mapNode(6, 0));
@@ -505,7 +485,6 @@ describe("#3587 the climbing-path map", () => {
     expect(boss).not.toHaveAttribute("data-open");
   });
 
-  // #3587
   it("#3587 the current node is marked and scrolled into view", () => {
     const scrolled: Element[] = [];
     const original = HTMLElement.prototype.scrollIntoView;
@@ -522,7 +501,6 @@ describe("#3587 the climbing-path map", () => {
     }
   });
 
-  // #3587
   it("#3587 the badges sit jittered on their grid columns with row 0 at the bottom", () => {
     const first = mapJitter(0, 2);
     expect(mapJitter(0, 2)).toEqual(first);
@@ -537,7 +515,6 @@ describe("#3587 the climbing-path map", () => {
     expect(MAP_COL_W * 7).toBe(322);
   });
 
-  // #3587
   it("#3587 the pulse lives behind the motion gate, transform-only, and tap targets clear 44 px", () => {
     const css = readSheet("src/dungeon/map/run.css");
     const gate = css.indexOf("@media (prefers-reduced-motion: no-preference)");
@@ -552,7 +529,7 @@ describe("#3587 the climbing-path map", () => {
     expect(MAP_WALKED_W).toBe(3);
   });
 
-  // #3586, R3586000: the tier the run dealt each fight node, read and never worked out here.
+  // R3586000: the tier is read from the run, never worked out here.
   it("#3586 each fight node shows its tier and a tile none", () => {
     const { dungeon } = fakeDungeon(runWith({ phase: "map" }));
     render(<RunScreen dungeon={dungeon} />);
@@ -582,7 +559,6 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     return screen.getByTestId(dungeonMapTestid.pack(0));
   };
 
-  // B28
   it("B28 takes or leaves the relic before the four packs show", () => {
     const first = fakeDungeon(runWith(dropped()));
     render(<RunScreen dungeon={first.dungeon} />);
@@ -599,7 +575,6 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     expect(second.act).toHaveBeenCalledWith({ type: "takeArtifact", take: false });
   });
 
-  // B28
   it("B28 the four packs are labelled by kind and open by index", () => {
     const { dungeon, act } = fakeDungeon(runWith(packs(DEFAULT_PACKS)));
     render(<RunScreen dungeon={dungeon} />);
@@ -637,7 +612,6 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     expect(tagged.act).toHaveBeenCalledWith({ type: "openPack", index: 1 });
   });
 
-  // R711000
   it("R711000 the four packs label their kind in Chinese for a Chinese reader", async () => {
     await setLocale("zh-CN");
     render(
@@ -662,7 +636,6 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     expect(screen.getByTestId(dungeonMapTestid.pack(3))).toHaveTextContent("稀有度：稀有");
   });
 
-  // #3588
   it("#3588 on a boss node the enemy's deck wears the boss look with its name", () => {
     const { dungeon, act } = fakeDungeon(runWith(packs(DEFAULT_PACKS), { row: 3, col: 0 }));
     render(<RunScreen dungeon={dungeon} />);
@@ -674,7 +647,6 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     expect(act).toHaveBeenCalledWith({ type: "openPack", index: 0 });
   });
 
-  // #5749
   it("#5749 after a fight node the first pack reads Enemy deck", () => {
     const first = firstPackAfter(0, 0);
     expect(within(first).getByText("Enemy deck")).toBeInTheDocument();
@@ -684,7 +656,6 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     expect(screen.getByTestId(dungeonMapTestid.packObject(0))).toHaveAttribute("data-pack", "dungeon-enemy");
   });
 
-  // #5749
   it("#5749 after an elite node the first pack reads Enemy deck", () => {
     const first = firstPackAfter(0, 1);
     expect(within(first).getByText("Enemy deck")).toBeInTheDocument();
@@ -694,7 +665,6 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     expect(screen.getByTestId(dungeonMapTestid.packObject(0))).toHaveAttribute("data-pack", "dungeon-enemy");
   });
 
-  // #5749
   it("#5749 after a ghost node the first pack reads Enemy deck", () => {
     const first = firstPackAfter(4, 1);
     expect(within(first).getByText("Enemy deck")).toBeInTheDocument();
@@ -704,7 +674,6 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     expect(screen.getByTestId(dungeonMapTestid.packObject(0))).toHaveAttribute("data-pack", "dungeon-enemy");
   });
 
-  // #5749
   it("#5749 after a mini-boss node the first pack still reads Boss deck with its Boss badge", () => {
     const first = firstPackAfter(3, 0);
     expect(within(first).getByText("Boss deck")).toBeInTheDocument();
@@ -714,7 +683,6 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     expect(screen.getByTestId(dungeonMapTestid.packObject(0))).toHaveAttribute("data-pack", "dungeon-boss");
   });
 
-  // #5749
   it("#5749 after the final boss node the first pack still reads Boss deck with its Boss badge", () => {
     const first = firstPackAfter(6, 0);
     expect(within(first).getByText("Boss deck")).toBeInTheDocument();
@@ -724,7 +692,6 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     expect(screen.getByTestId(dungeonMapTestid.packObject(0))).toHaveAttribute("data-pack", "dungeon-boss");
   });
 
-  // B28
   it("B28 the pack keeps exactly keep cards, and no Skip without the passive", () => {
     // #3588: reduced motion shows the cards at once, past the sealed pack.
     writeSettings({ reduceMotion: true });
@@ -769,7 +736,6 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     three.unmount();
   });
 
-  // B28
   it("B28 with a Skip passive the pack may be kept empty", () => {
     // #3588: reduced motion shows the cards at once, past the sealed pack.
     writeSettings({ reduceMotion: true });
@@ -784,7 +750,6 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     expect(act).toHaveBeenCalledWith({ type: "keep", cards: [] });
   });
 
-  // #3588
   it("#3588 the sealed pack tears open before its keep", () => {
     vi.useFakeTimers();
     const { dungeon } = fakeDungeon(
@@ -807,7 +772,6 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     expect(screen.getByTestId(dungeonMapTestid.packCounter)).toHaveTextContent("0 of 2 kept");
   });
 
-  // #3588
   it("#3588 the tear wears the chosen pack's look, then keeps exactly keep cards", () => {
     vi.useFakeTimers();
     const reward = fakeDungeon(runWith(packs(DEFAULT_PACKS), { row: 3, col: 0 }));
@@ -826,7 +790,7 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     expect(within(tear).getByText("Boss")).toBeInTheDocument();
     expect(screen.queryByTestId(dungeonMapTestid.packCard("core-001"))).not.toBeInTheDocument();
 
-    // Tearing reveals the cards; the keep then works exactly as today.
+    // Tearing reveals the cards.
     fireEvent.click(tear);
     flush(() => {
       vi.advanceTimersByTime(PACK_TEAR_MS);
@@ -839,7 +803,6 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     expect(opened.act).toHaveBeenCalledWith({ type: "keep", cards: ["core-001", "core-003"] });
   });
 
-  // #3588
   it("#3588 reduced motion and fx intensity off show the cards at once", () => {
     const pack = (): RunPhase => ({ phase: "pack", cards: ["core-001", "core-002"], keep: 1 });
     writeSettings({ reduceMotion: true });
@@ -858,7 +821,6 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
 });
 
 describe("B29 extraction is a card or a relic, and the boss's own is refused", () => {
-  // B29
   it("B29 extracts a card of the deck by index, or nothing", () => {
     const { dungeon, act } = fakeDungeon(runWith({ phase: "extractCard" }));
     render(<RunScreen dungeon={dungeon} />);
@@ -869,7 +831,6 @@ describe("B29 extraction is a card or a relic, and the boss's own is refused", (
     expectHud();
   });
 
-  // B29
   it("B29 the final boss's own relic is sent and its refusal is shown", () => {
     const refusal = "test-boss-crown is a boss's own and cannot be extracted";
     const { dungeon, act } = fakeDungeon(
@@ -920,7 +881,6 @@ describe("B29 extraction is a card or a relic, and the boss's own is refused", (
 });
 
 describe("B30 the tiles send their actions under the always-on HUD", () => {
-  // B30
   it("B30 the shop buys, upgrades and leaves, naming prices and the refusal", () => {
     // A purse that pays for every service: a service the run cannot pay is disabled (below).
     const { dungeon, act } = fakeDungeon(
@@ -965,7 +925,6 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
     );
   }
 
-  // B30
   it("B30 the shop's services name their price, relic discount included", () => {
     const rich = { coins: 900, tickets: 90 };
     const plain = shopRun(rich);
@@ -1002,7 +961,6 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
     }
   });
 
-  // B30
   it("B30 a service the run cannot pay is disabled", () => {
     const services = [
       dungeonMapTestid.shopRemove(0),
@@ -1021,7 +979,6 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
     for (const id of services) expect(screen.getByTestId(id)).toBeEnabled();
   });
 
-  // B30
   it("B30 a relic at its top level shows no price and no Level up button", () => {
     const run = shopRun({ coins: 900, tickets: 90, artifacts: [{ id: "test-relic-might", level: 99 }] });
     expect(runShopPrices(run, CONTENT).levelTickets).toEqual([null]);
@@ -1030,7 +987,6 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
     expect(screen.queryByTestId(dungeonMapTestid.shopLevel(0))).not.toBeInTheDocument();
   });
 
-  // B30
   it("B30 the campfire offers max HP, Radiants, buffs and removes the toggled cards", () => {
     const { dungeon, act } = fakeDungeon(runWith({ phase: "campfire" }));
     render(<RunScreen dungeon={dungeon} />);
@@ -1048,7 +1004,6 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
     expectHud();
   });
 
-  // R2972000
   it("R2972000 B30 the campfire waits for exactly campfireRemove cards", () => {
     const { campfireRemove } = runConstants();
     // One card more than a campfire removes, so the pick has somewhere to overflow to.
@@ -1095,7 +1050,6 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
     );
   });
 
-  // B30
   it("B30 the event shows its text and sends the chosen option", () => {
     const { dungeon, act } = fakeDungeon(runWith({ phase: "event", id: "test-event" }));
     render(<RunScreen dungeon={dungeon} />);
@@ -1106,7 +1060,6 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
     expectHud();
   });
 
-  // B30
   it("B30 the shrine sends the blessing taken or left", () => {
     const { dungeon, act } = fakeDungeon(
       runWith({ phase: "shrine", offers: ["test-blessing-dawn", "test-relic-might"] }),
@@ -1123,7 +1076,6 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
 });
 
 describe("B31 the run-over screen settles the run", () => {
-  // B31
   it("B31 shows score, Embers, extracts and every run statistic at run over", () => {
     const values: Record<string, number> = {};
     STAT_KEYS.forEach((key, index) => {
@@ -1158,7 +1110,6 @@ describe("B31 the run-over screen settles the run", () => {
     expectHud();
   });
 
-  // B31
   it("B31 the run-over score, turns, Embers and stats group digits as the stats page does", () => {
     plan.score = 12345;
     plan.embers = 2345;
@@ -1175,7 +1126,6 @@ describe("B31 the run-over screen settles the run", () => {
     expect(screen.getByTestId(dungeonMapTestid.stat("damageDealt"))).toHaveTextContent(formatNumber(12345));
   });
 
-  // B31
   it("B31 the run map groups the score as the run-over screen does", async () => {
     plan.score = 1234;
     render(<RunScreen dungeon={fakeDungeon(runWith({ phase: "map" })).dungeon} />);
@@ -1187,7 +1137,6 @@ describe("B31 the run-over screen settles the run", () => {
     expect(screen.getByTestId(dungeonMapTestid.score)).toHaveTextContent(`分数：${formatNumber(1234)}`);
   });
 
-  // #4742
   it("R4742000 the run-over screen's Main menu sits with Start a new run and goes to Play, keeping the run", () => {
     at("/");
     const { dungeon, act, abandon } = fakeDungeon(runWith({ phase: "dead" }));
@@ -1197,7 +1146,6 @@ describe("B31 the run-over screen settles the run", () => {
     const actions = screen.getByTestId(dungeonMapTestid.newRun).closest(".dungeon-run-actions");
     expect(actions).not.toBeNull();
     expect(menu.closest(".dungeon-run-actions")).toBe(actions);
-    // After the other two ways on, and Start a new run is still the first.
     expect(Array.from(actions?.children ?? [], (child) => child.getAttribute("data-testid"))).toEqual([
       dungeonMapTestid.newRun,
       dungeonMapTestid.statsLink,
@@ -1212,7 +1160,6 @@ describe("B31 the run-over screen settles the run", () => {
     at("/");
   });
 
-  // B31
   it("B31 the run's end shows its time and turns beside the score", () => {
     const dead = runWith({ phase: "dead" }, { stats: statsWith({ turns: 17 }) });
     render(<RunScreen dungeon={fakeDungeon(dead, null, 65_000).dungeon} />);
@@ -1231,7 +1178,6 @@ describe("B31 the run-over screen settles the run", () => {
     expect(screen.getByTestId(dungeonMapTestid.endTurns)).toHaveTextContent("Turns: 17");
   });
 
-  // B31
   it("B31 a dead run with no extracts names its empty states", () => {
     const { dungeon } = fakeDungeon(runWith({ phase: "dead" }));
     render(<RunScreen dungeon={dungeon} />);

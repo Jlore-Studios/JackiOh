@@ -1,4 +1,4 @@
-// Tests for a card's tier fit on /stats (SPEC §9.11, R3184001), a deck card's or a Created card's (R4083000).
+// A card's tier fit on /stats (§9.11, R3184001), a deck card's or a Created card's (R4083000).
 
 import { describe, expect, it } from "vitest";
 

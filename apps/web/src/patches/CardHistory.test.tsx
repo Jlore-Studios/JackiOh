@@ -1,5 +1,4 @@
-// R388, R507: the History section of the collection's card detail view, from fixtures through the
-// source's context, then the real data through the default source.
+// R388, R507: the History section of the card detail view, from fixtures, then the real data.
 
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -157,7 +156,6 @@ describe("R388 the History section", () => {
     );
     await screen.findAllByTestId(patchTestid.historyEntry, undefined, SLOW);
     const history = screen.getByTestId(patchTestid.history);
-    // Sheepish names the Sheep Token and the Lava Golem on every face it ever printed.
     expect(history.querySelectorAll(".cf-ref").length).toBeGreaterThan(0);
     expect(history.querySelectorAll(".cf-ref[tabindex='0']")).toHaveLength(0);
     expect(screen.getByTestId(INSPECT_DETAIL).querySelectorAll(".cf-ref[tabindex='0']").length).toBeGreaterThan(0);
@@ -172,9 +170,9 @@ describe("R388 the History section over the real history", () => {
     openHistory();
     const entries = await screen.findAllByTestId(patchTestid.historyEntry, undefined, SLOW);
     const versions = entries.map((element) => element.dataset.version);
-    // Newest first, and a promotion that touches the Mask prepends (R646): the shipped five are the tail.
+    // A promotion that touches the Mask prepends (R646): the shipped five are the tail.
     expect(versions.slice(-5)).toEqual(["v0.2.2", "v0.2.0", "v0.1.1", "v0.1.0d", "v0.1.0"]);
-    // Issue #218's removal of the Animated face, once promoted, sits above the v0.2.2 entry it undoes.
+    // Issue #218's removal, once promoted, sits above the v0.2.2 entry it undoes.
     if (versions.includes("v0.2.3")) expect(versions.indexOf("v0.2.3")).toBeLessThan(versions.indexOf("v0.2.2"));
     const cost = within(entry("v0.2.0")).getAllByTestId(patchTestid.change).find((line) => line.dataset.field === "cost");
     expect(cost).toHaveTextContent("(2) Cost → becomes (1) Cost");
@@ -186,8 +184,7 @@ describe("R388 the History section over the real history", () => {
     if (def === undefined) throw new Error("expected classic-001");
     renderDetail(def);
     openHistory();
-    // "Unchanged since" shows only while the card's whole history is the patch that added it;
-    // a promoted patch touching classic-001 (R646) ends that and the line goes away.
+    // A promoted patch touching classic-001 (R646) ends "Unchanged since".
     const listed = (await realPatchSource.index())["classic-001"] ?? [];
     if (listed.length === 1) {
       expect(await screen.findByTestId(patchTestid.historyUnchanged, undefined, SLOW)).toHaveTextContent(`Unchanged since ${listed[0]}.`);
@@ -215,7 +212,6 @@ describe("R507 the patch mark", () => {
     expect(teal).toBeDefined();
     expect(teal).not.toBe(gold);
     expect(mark).not.toMatch(/dotted/);
-    // A screen reader hears what each mark is.
     expect(css).toMatch(/\.patch-mark::before\s*\{\s*content:\s*" new: ";/);
     expect(css).toMatch(/\.patch-cut::before\s*\{\s*content:\s*" removed: ";/);
   });

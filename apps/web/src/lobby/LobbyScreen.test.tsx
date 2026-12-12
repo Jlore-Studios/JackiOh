@@ -1,5 +1,4 @@
-// The private lobby screen (R3730000 to R3730006, R4021000, R5801000, R5801001): its controls, Ready, the countdown, its reads again,
-// closed and removed, and the classic room's join card, against a stubbed server.
+// The private lobby screen (R3730000 to R3730006, R4021000, R5801000, R5801001), against a stubbed server.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
@@ -213,8 +212,7 @@ describe("the lobby screen", () => {
     expect(window.history.length).toBe(entries);
     cleanup();
 
-    // At zero the board is known at once, so navigation replaces the screen before
-    // "Starting…" is observable there: a started lobby with no board yet shows that wording.
+    // At zero the board is known at once, so "Starting…" is only observable on a started lobby with no board yet.
     serve([lobby({ startedAt: Date.now(), matchId: null, seats: [seat({ state: "ready" }), seat({ role: "guest", player: BO, state: "ready" })] })]);
     show();
     expect(await screen.findByTestId(lobbyTestid.countdown, undefined, SLOW)).toHaveTextContent("Starting…");
@@ -272,9 +270,8 @@ describe("the lobby screen", () => {
     }
   });
 
-  // #6015: spec 54 failed four staging runs on this. The guest picked and readied over HTTP a few milliseconds
-  // apart; the host's read for the pick was still out when the push for the Ready came, the read it asked for
-  // joined that one (R3206000's sharing), and the host's screen showed "Deck chosen" for good.
+  // #6015 (spec 54 failed four staging runs): the host's read for the guest's pick was still out when the
+  // push for the Ready came, joined it (R3206000's sharing), and the screen showed "Deck chosen" for good.
   it("R6015000 a push while a read of the lobby is out reads it again, never joining the read sent before the push", async () => {
     const fake = fakeSockets();
     setSocialSocketFactory(fake.factory);
@@ -282,7 +279,7 @@ describe("the lobby screen", () => {
       vi.useFakeTimers();
       const guest = (state: LobbySeat["state"]): LobbyView =>
         lobby({ seats: [seat({ state: "ready", random: true }), seat({ role: "guest", player: BO, state, random: state !== "choosing" })] });
-      // The read sent for the guest's pick is answered only when the test says, as a slow one is.
+      // The pick's read is answered only when the test says, as a slow one is.
       let answerPickRead: (reply: Reply) => void = () => undefined;
       let reads = 0;
       const server = serve([], (call) => {
@@ -699,7 +696,6 @@ describe("#6254 refusals the server words in English", () => {
   const FULL = "This lobby is full.";
   const TAKING_OVER = "a new server is taking over; try again";
 
-  /** A visitor's lobby with an empty guest seat, so the Join lobby button shows. */
   const visitor = (): LobbyView => lobby({ you: null, seats: [seat(), seat({ role: "guest", player: null })] });
 
   function refusedEnter(): void {
@@ -746,7 +742,6 @@ describe("#6254 refusals the server words in English", () => {
 describe("#6465 refusals follow a later language switch", () => {
   const FULL = "This lobby is full.";
 
-  /** A visitor's lobby with an empty guest seat, so the Join lobby button shows. */
   const visitor = (): LobbyView => lobby({ you: null, seats: [seat(), seat({ role: "guest", player: null })] });
 
   it("#6465 a refused lobby action follows a later language switch", async () => {

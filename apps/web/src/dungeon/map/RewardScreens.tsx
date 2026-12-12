@@ -1,8 +1,6 @@
-// The dungeon run's rewards (DR6, DR14 part F, #2707): the relic a fight dropped, taken or left
-// before the four packs; one opened pack, keeping exactly `keep` of its cards; and both
-// extractions, a card after a mini-boss and a relic after the final boss. Players read "relic";
-// the code keeps the run's word, artifact (WRITING.md's jargon). Presentation only (CLAUDE.md
-// rule 7): the run answers every rule, and every word goes through `t()` at render.
+// The run's rewards (DR6, #2707): the dropped relic, then the four packs, one opened pack, and both extractions.
+// Players read "relic"; the code keeps the run's word, artifact. Presentation only (rule 7): the run answers
+// every rule, and every word goes through `t()` at render.
 
 import { useEffect, useState, type ReactElement } from "react";
 
@@ -35,11 +33,7 @@ import {
 type RewardPhase = Extract<RunPhase, { phase: "reward" }>;
 type PackPhase = Extract<RunPhase, { phase: "pack" }>;
 
-/**
- * The enemy just beaten, with whether its node was a boss's (#3588): the reward draws the enemy's
- * deck pack in its name, with a boss look on a boss node. Null before the first step, when the run
- * stands on no row yet.
- */
+/** The enemy just beaten and whether its node was a boss's (#3588); null before the first step. */
 function beatenEnemy(run: RunState): { name: string | null; boss: boolean } | null {
   if (run.row === null) return null;
   const node = run.map[run.row]?.[run.col];
@@ -47,10 +41,7 @@ function beatenEnemy(run: RunState): { name: string | null; boss: boolean } | nu
   return { name: node.enemy?.name ?? null, boss: node.kind === "miniBoss" || node.kind === "boss" };
 }
 
-/**
- * The shop-style pack a reward kind draws as (#3588): a set's own pack, the enemy's deck (a boss
- * look on a boss node), or a distinct look for the random and the type, tag or rarity packs.
- */
+/** The shop-style pack a reward kind draws as (#3588); the enemy's deck takes a boss look on a boss node. */
 function packIdFor(kind: RunPackKind, boss: boolean): string {
   switch (kind.type) {
     case "set":
@@ -67,10 +58,8 @@ function packIdFor(kind: RunPackKind, boss: boolean): string {
 }
 
 /**
- * What the sealed tear wears (#3588): the chosen pack's shop-style look, with the beaten enemy's
- * name and the boss tag when the choice was the enemy's deck on a boss node. Null when the pack
- * phase was reached without choosing in this session (a refresh): the tear falls back to the
- * neutral filter look, since `RunPhase::Pack` carries no kind.
+ * What the sealed tear wears (#3588). Null after a refresh: the tear falls back to the neutral filter look,
+ * since `RunPhase::Pack` carries no kind.
  */
 export type OpenedPackLook = {
   pack: string;
@@ -78,7 +67,7 @@ export type OpenedPackLook = {
   boss: boolean;
 };
 
-/** The look the tear wears for the pack at `index`, chosen from this run's reward (#3588). */
+/** #3588 */
 export function openedPackLook(run: RunState, index: number): OpenedPackLook | null {
   if (run.phase.phase !== "reward") return null;
   const kind = run.phase.packs[index];
@@ -92,10 +81,7 @@ export function openedPackLook(run: RunState, index: number): OpenedPackLook | n
   };
 }
 
-/**
- * A pack's label: its kind, translated; the beaten deck reads "Boss deck" only after a boss's
- * node, else "Enemy deck" (#5749).
- */
+/** The beaten deck reads "Boss deck" only after a boss's node, else "Enemy deck" (#5749). */
 function packLabel(kind: RunPackKind, boss: boolean): string {
   switch (kind.type) {
     case "boss":
@@ -120,10 +106,7 @@ type RewardScreenProps = {
   send: SendRunAction;
 };
 
-/**
- * The fight's reward: the dropped relic first, taken or left, and only after it the four packs,
- * one to open.
- */
+/** The dropped relic first, taken or left, and only after it the four packs. */
 export function RewardScreen({ run, content, phase, send }: RewardScreenProps): ReactElement {
   if (phase.artifact !== null) {
     const id = phase.artifact;
@@ -198,21 +181,20 @@ type PackScreenProps = {
   content: RunContent;
   phase: PackPhase;
   send: SendRunAction;
-  /** The chosen pack's look, remembered when it was opened (#3588); null on a refresh. */
+  /** Remembered when it was opened (#3588); null on a refresh. */
   opened?: OpenedPackLook | null;
 };
 
-/** The pack's title: a deck with one free slot gets `keep: 1`, which reads "Keep 1 card". */
 function packTitle(keep: number): string {
   return keep === 1
     ? t("Keep {count} card", { count: String(keep) })
     : t("Keep {count} cards", { count: String(keep) });
 }
 
-/** The opened pack: exactly `keep` cards are kept, or none with a Skip passive. */
+/** Exactly `keep` cards are kept, or none with a Skip passive. */
 export function PackScreen({ run, content, phase, send, opened }: PackScreenProps): ReactElement {
   const [selected, setSelected] = useState<readonly string[]>([]);
-  // The shop scene's motion lines (#3588): reduced motion or fx intensity off shows the cards at once.
+  // #3588: reduced motion or fx intensity off shows the cards at once.
   const [fx] = useFxSettings();
   const panelReduces = useSetting("reduceMotion");
   const reduced = panelReduces || reducedMotionNow(fx);
@@ -235,9 +217,8 @@ export function PackScreen({ run, content, phase, send, opened }: PackScreenProp
     });
   };
   const skip = hasSkipPassive(run, content);
-  // The run already decided the pack's cards, so the sealed pack is its own tear, not the
-  // server-driven `PackScene`: the chosen pack's look tears for `PACK_TEAR_MS`, then reveals its
-  // cards face up. Without a remembered choice (a refresh) it wears the neutral filter look.
+  // The run already decided the cards, so this is its own tear, not the server-driven `PackScene`: the look
+  // tears for `PACK_TEAR_MS`, then reveals the cards face up.
   if (stage !== "open") {
     return (
       <section className="dungeon-run-pack" data-testid={dungeonMapTestid.packScreen}>
@@ -323,7 +304,6 @@ type ExtractProps = {
   send: SendRunAction;
 };
 
-/** Both extract screens' way to take nothing out of the run. */
 function ExtractNothing({ send }: { send: SendRunAction }): ReactElement {
   return (
     <div className="dungeon-run-actions">
@@ -340,7 +320,6 @@ function ExtractNothing({ send }: { send: SendRunAction }): ReactElement {
   );
 }
 
-/** After a mini-boss: one of the deck's cards, or none. */
 export function ExtractCardScreen({ run, content, send }: ExtractProps): ReactElement {
   return (
     <section className="dungeon-run-extract" data-testid={dungeonMapTestid.extractCard}>
@@ -360,10 +339,7 @@ export function ExtractCardScreen({ run, content, send }: ExtractProps): ReactEl
   );
 }
 
-/**
- * After the final boss: one relic held, or none. The boss's own Unobtainable relic stays a live
- * choice: the run refuses it, and the refusal is shown.
- */
+/** The boss's own Unobtainable relic stays a live choice: the run refuses it, and the refusal is shown. */
 export function ExtractArtifactScreen({ run, content, send }: ExtractProps): ReactElement {
   return (
     <section className="dungeon-run-extract" data-testid={dungeonMapTestid.extractArtifact}>

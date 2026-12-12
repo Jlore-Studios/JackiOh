@@ -1,15 +1,13 @@
-// R5268000: a shipped snapshot is the fold of its version's delta (`crates/cards/patches/deltas/<version>.json`)
-// and every one before it in patches.json's order, its cards in `order.json`'s order. Pure, and no
-// `import.meta.glob` of its own, so the build plugin (`static-pages.ts`) and the GitHub-releases
-// script (`scripts/github-releases.ts`, under `tsx`) fold the same history `source.ts` does.
+// R5268000: a shipped snapshot is the fold of its version's delta and every one before it in patches.json's
+// order, its cards in `order.json`'s order. Pure, with no `import.meta.glob`, so the build plugin
+// (`static-pages.ts`) and `scripts/github-releases.ts` (under `tsx`) fold the same history `source.ts` does.
 
 import type { CardDef, CardDefs } from "@jackioh/shared";
 import { isRecord } from "../wire/json.ts";
 
-/** A shipped catalog: the entries by card id. */
 export type Snapshot = CardDefs;
 
-/** What one version changed from the one before it: the entries it set, whole, and the ids it removed. */
+/** The entries it set, whole, and the ids it removed. */
 export type Delta = { readonly set: Snapshot; readonly unset: readonly string[] };
 
 export function readDelta(value: unknown, version: string): Delta {
@@ -24,7 +22,6 @@ export function readOrder(value: unknown): readonly string[] {
   return value as string[];
 }
 
-/** `before` with `delta` applied, its cards in `order`'s order. */
 export function applyDelta(before: Snapshot, delta: Delta, order: readonly string[], version: string): Snapshot {
   const placed = new Set(order);
   for (const id of Object.keys(delta.set)) {
@@ -40,9 +37,8 @@ export function applyDelta(before: Snapshot, delta: Delta, order: readonly strin
 }
 
 /**
- * A synchronous reader of every shipped snapshot, each folded once. `read(stem)` is the parsed file
- * `<stem>.json` under crates/cards/patches/ (`patches`, `order`, `deltas/<version>`), or undefined
- * when there is none. A version patches.json does not list, or one with no delta, has no snapshot.
+ * Each snapshot folded once. `read(stem)` is the parsed `<stem>.json` under crates/cards/patches/, or
+ * undefined. A version patches.json does not list, or one with no delta, has no snapshot.
  */
 export function snapshotReader(read: (stem: string) => unknown): (version: string) => Snapshot | null {
   const folded = new Map<string, Snapshot>();

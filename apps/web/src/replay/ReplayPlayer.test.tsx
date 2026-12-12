@@ -1,6 +1,5 @@
-// The replay player (#511) over a fake source of one seeded game's steps (`test/replay.ts`), the
-// player's own contract: no log, seed or state reaches it. The rail's modifier list follows the step
-// on the board (R169).
+// The replay player (#511) over a fake source of one seeded game's steps (`test/replay.ts`). The rail's
+// modifier list follows the step on the board (R169).
 
 import { CATALOG } from "@jackioh/cards";
 import type { ReplayStep } from "@jackioh/engine";
@@ -32,7 +31,6 @@ import { MUSIC_ROTATION_KEY } from "../audio/constants.ts";
 import { setMusicPlayerForTests, type MusicPlayer, type MusicRequest } from "../audio/music.ts";
 import { loadSoundTables } from "../audio/soundTablesLoader.ts";
 
-// The sound tables load lazily; the music assertions read the shipped ones.
 await loadSoundTables();
 
 // #6598: the shared-opening test makes the last turn's GIF without the real encoder.
@@ -44,7 +42,6 @@ const exporting = vi.mocked(exportGif);
 const GIF_FILE = new File([Uint8Array.from([0x47, 0x49, 0x46])], "jackioh-replay-last.gif", { type: "image/gif" });
 const READY: GifExportResult = { kind: "ready", file: GIF_FILE, attempt: { preset: "landscape", fps: 10 } };
 
-/** A player that records what it is asked for and plays nothing. */
 function recordingPlayer(): MusicPlayer & { requests: MusicRequest[] } {
   const requests: MusicRequest[] = [];
   return {
@@ -74,7 +71,7 @@ const LAST = steps.length - 1;
 const TURN_STARTS = steps.flatMap((step, index) => (index === 0 || steps[index - 1]?.turn !== step.turn ? [index] : []));
 const lookup = lookupFromDefs(CATALOG);
 
-/** The cards of a hand a view shows: the viewer's own always, the opponent's only once the game is over (R434). */
+/** The cards of a hand: the viewer's own always, the opponent's once the game is over (R434). */
 function cardsOf(hand: SideView["hand"]): CardView[] {
   return Array.isArray(hand) ? hand : [];
 }
@@ -97,7 +94,7 @@ afterEach(async () => {
   resetFxSettingsForTests();
 });
 
-/** Lets the promises a move waits on settle, without moving the clock. */
+/** Settles a move's promises without moving the clock. */
 async function flush(): Promise<void> {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0);
@@ -143,7 +140,6 @@ function shownStep(): number {
   return Number(screen.getByTestId(replayTestid.player).getAttribute("data-step"));
 }
 
-/** Which mount of the board shows it: it changes when the board is mounted afresh. */
 function shownBoard(): number {
   return Number(screen.getByTestId(replayTestid.player).getAttribute("data-board"));
 }
@@ -220,7 +216,6 @@ describe("the replay player", () => {
     for (const id of ids.forwards) expect(screen.getByTestId(id), id).toBeDisabled();
     for (const id of ids.backs) expect(screen.getByTestId(id), id).toBeEnabled();
 
-    // In the last turn there is no turn to go forward to: the end.
     await press(replayTestid.backStep);
     expect(shownStep()).toBe(LAST - 1);
     await press(replayTestid.forwardTurn);
@@ -233,7 +228,6 @@ describe("the replay player", () => {
     expect(scrubber).toHaveAttribute("min", "0");
     expect(scrubber).toHaveAttribute("max", String(LAST));
     expect(scrubber).toHaveValue(String(0));
-    // Into the second page, which has to be fetched, and back to the first.
     await jump(20);
     expect(shownStep()).toBe(20);
     expect(scrubber).toHaveValue("20");
@@ -260,7 +254,7 @@ describe("the replay player", () => {
     expect(shownStep()).toBe(20);
     expect(screen.getByTestId(replayTestid.scrubber)).toHaveValue("20");
 
-    // The board is new elements after a jump; the control that made it is given the focus again.
+    // A jump makes a new board; the control that made it gets the focus again.
     const forward = screen.getByTestId(replayTestid.backStep);
     forward.focus();
     expect(document.activeElement).toBe(forward);
@@ -312,7 +306,7 @@ describe("the replay player", () => {
   });
 
   it("play advances one step per gap at the effects speed and pause stops it", async () => {
-    // Reduced motion drains the board's animations at once, so only the gap is left to wait out.
+    // Reduced motion drains the animations at once.
     writeSettings({ reduceMotion: true });
     await open();
     // Looked up each time: a jump mounts the board, and its controls, afresh.
@@ -445,14 +439,14 @@ describe("the replay player", () => {
   });
 
   it("#6598 pausing drops a step still being fetched", async () => {
-    // Reduced motion drains the board's animations at once, so only the gap is waited out.
+    // Reduced motion drains the animations at once.
     writeSettings({ reduceMotion: true });
     let release!: () => void;
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
     const base = fakeReplaySource(steps);
-    // Page 0 opens at once; the page after it stays held back until the test releases it.
+    // Page 0 opens at once; the next is held back until the test releases it.
     const held: FakeReplaySource = {
       total: base.total,
       calls: base.calls,
@@ -486,7 +480,7 @@ describe("the replay player", () => {
   });
 });
 
-/** The first step from the third on (the first two log almost nothing) whose own events animate. */
+/** The first step from the third on whose own events animate. */
 function firstAnimatedStep(): number {
   const found = steps.findIndex(
     (step, index) =>
@@ -515,7 +509,7 @@ describe("the board a replay draws", () => {
     quiet();
     expect(screen.getByTestId("game")).toHaveAttribute("data-replay", "true");
 
-    // A step where the viewer holds the turn and a hand, which a live board lights up.
+    // A step where the viewer holds the turn and a hand.
     const mine = steps.findIndex(
       (step) => step.view.pending === null && step.view.active === step.view.viewer && cardsOf(step.view.you.hand).length > 0,
     );
@@ -536,7 +530,7 @@ describe("the board a replay draws", () => {
     expect(shownStep()).toBe(mine);
     quiet();
     expect(screen.queryByTestId(testid.concedeDialog)).toBeNull();
-    // The one thing a click does is the hand's own lift of the card it touched, a look and not a move.
+    // A click only lifts the card it touched in hand: a look and not a move.
     expect(board.innerHTML.replaceAll(' data-lifted="true"', "")).toBe(before);
 
     fireEvent.pointerEnter(screen.getByTestId(testid.handCard(hand.instanceId)), { pointerType: "mouse" });
@@ -554,7 +548,7 @@ describe("the board a replay draws", () => {
       screen.getByTestId(testid.hero(side)).querySelector(".hero-portrait")?.getAttribute("data-portrait") ?? null;
     expect([portraitOf("you"), portraitOf("opponent")]).toEqual(["gary", "shredder"]);
 
-    // Drawn and nothing more: no menu opens, by a click or by the portrait's own button, which is not there.
+    // No menu opens, by a click or by the portrait's button, which is not there.
     for (const side of ["you", "opponent"] as const) {
       fireEvent.click(screen.getByTestId(testid.hero(side)));
       await flush();
@@ -562,7 +556,6 @@ describe("the board a replay draws", () => {
     expect(screen.queryByTestId("emote-menu")).toBeNull();
     expect(screen.queryByTestId("emote-mute-menu")).toBeNull();
     expect(document.querySelector(".hero-portrait-open")).toBeNull();
-    // A step on keeps them.
     await press(replayTestid.forwardStep);
     expect([portraitOf("you"), portraitOf("opponent")]).toEqual(["gary", "shredder"]);
 
@@ -665,7 +658,6 @@ function withPendingAt(at: number, pending: PendingView): ReplayStep[] {
   return steps.map((step, index) => (index === at ? { ...step, view: { ...step.view, pending } } : step));
 }
 
-/** The first step after step 0 that is no prompt, no mulligan and no end: a plain turn's step. */
 function laterStep(): number {
   const found = steps.findIndex(
     (step, index) => index > 0 && step.view.pending === null && step.view.mulligan === undefined && step.view.result === null,
@@ -845,7 +837,7 @@ describe("leaving, paging and failing", () => {
     expect(screen.getByTestId(replayTestid.failure)).toHaveTextContent("Couldn't reach JackiOh.");
     cleanup();
 
-    // A page that fails later, reached with a jump: the board gives way to the reason.
+    // A later page that fails, reached with a jump, shows the reason.
     const second = 16;
     await open(fakeReplaySource(steps, { failFrom: second, failure: new ReplayFailure("expired") }));
     expect(shownStep()).toBe(0);

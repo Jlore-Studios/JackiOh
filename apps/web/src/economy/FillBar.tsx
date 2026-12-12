@@ -1,10 +1,6 @@
-// The bar that fills (#1658, part of #1651, SPEC §14.5): a track and a fill, shared by the token
-// bars, the pack opening's two-bar animation and the store's and XP's bars.
-// THE SERVER DECIDES (CLAUDE.md rule 7): `size`, `value`, `fills` and `sizes` (each fill's own step's,
-// R2728000) are the server's; the bar only plays them (`bars.ts::segments` lays the sweeps out).
-// THE MOTION is transform and opacity only (`economy.css`, its durations `bars.ts`' constants).
-// REDUCED MOTION, or `still` (R1953000), draws the end state at once and reports every fill. A
-// visually hidden native `<progress>` always rests at `value` for screen readers and the e2e specs.
+// The bar that fills (#1658, part of #1651, §14.5). Rule 7: `size`, `value`, `fills` and `sizes` (R2728000)
+// are the server's; the bar only plays them, in transform and opacity only. Reduced motion, or `still`
+// (R1953000), draws the end state at once. A visually hidden `<progress>` rests at `value` for screen readers.
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from "react";
 
@@ -16,33 +12,29 @@ import { BURST_MS, fraction, segmentMs, segments, sizeAt } from "./bars.ts";
 import "./economy.css";
 
 export type FillBarProps = {
-  /** The bar's name, already through `t()`. */
+  /** Already through `t()`. */
   label: string;
-  /** What a full bar holds, the server's. */
   size: number;
-  /** Where the bar rests, the server's. */
   value: number;
-  /** Where the bar starts, when it is to play from there; without it the bar does not move. */
+  /** Where the bar starts; without it the bar does not move. */
   from?: number;
-  /** How many times the bar fills and restarts on its way from `from` to `value`; 0 when absent. */
+  /** Fills and restarts on its way to `value`; 0 when absent. */
   fills?: number;
-  /** Each sweep's bar size, one per fill then the resting one (R2728000), the server's; `size` when absent. */
+  /** One per fill then the resting one (R2728000); `size` when absent. */
   sizes?: readonly number[];
-  /** The small text beside the label; `{value} / {size}` when absent. */
+  /** `{value} / {size}` when absent. */
   caption?: string;
-  /** Called with the fill's number (from 1) as the bar bursts. */
+  /** From 1, as the bar bursts. */
   onFill?: (fill: number) => void;
-  /** Called once the bar rests at `value`. */
   onDone?: () => void;
-  /** Draw the end state at once, as under reduced motion, whatever the motion settings say. */
+  /** As under reduced motion, whatever the motion settings say. */
   still?: boolean;
   testid?: string;
 };
 
-/** Where the bar is in its plan: a sweep, the burst that ends a full one, or at rest. */
 type Position = { step: number; phase: "sweep" | "burst" | "done" };
 
-/** Whether motion is off: the panel's switch, the system's (followed live) or the effects' own. */
+/** The panel's switch, the system's (followed live) or the effects' own. */
 export function useReducedMotion(): boolean {
   const [fx] = useFxSettings();
   const panel = useSetting("reduceMotion");
@@ -50,7 +42,6 @@ export function useReducedMotion(): boolean {
   return panel || system || reducedMotionNow(fx);
 }
 
-/** A bar's sweep, as the custom properties `economy.css`' keyframes read. */
 function sweepStyle(from: number, to: number, ms: number): CSSProperties {
   return {
     transform: `scaleX(${String(from)})`,
@@ -60,10 +51,7 @@ function sweepStyle(from: number, to: number, ms: number): CSSProperties {
   } as CSSProperties;
 }
 
-/**
- * The bar. A new `size`, `value`, `from`, `fills` or `sizes` starts it afresh: a bar given a new
- * answer plays that answer, not the rest of the last one.
- */
+/** A new `size`, `value`, `from`, `fills` or `sizes` starts it afresh, not the rest of the last answer. */
 export default function FillBar(props: FillBarProps): ReactElement {
   const { size, value, from, fills = 0, sizes } = props;
   return <Bar key={`${String(size)}:${String(value)}:${String(from ?? "-")}:${String(fills)}:${sizes?.join(",") ?? ""}`} {...props} />;
@@ -83,8 +71,8 @@ function Bar({ label, size, value, from, fills = 0, sizes, caption, onFill, onDo
     callbacks.current = { onFill, onDone };
   });
 
-  // Motion off: the bar done at once (settled during render, so it never paints mid-fill), and
-  // every fill reported, once however often it re-renders.
+  // Motion off: done at once (settled during render, so it never paints mid-fill), every fill reported once
+  // however often it re-renders.
   const settled = plan.length - 1;
   if (from !== undefined && reduced && (position.phase !== "done" || position.step !== settled)) {
     setPosition({ step: settled, phase: "done" });

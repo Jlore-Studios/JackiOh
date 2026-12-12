@@ -1,9 +1,7 @@
-// The practice core, for real: B34, B35, B38 and B39 of https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md, and R187 / R188.
+// The practice core, for real: B34, B35, B38 and B39 of docs/polish/3-ai, and R187 / R188.
 //
-// It drives the REAL `createPracticeDriver` with a frozen clock (`now: () => 0`, so every decision is a
-// pure function of the node budget) and the gates' smaller budget, so a whole game fits a test. The only
-// door into the true state is `debug`; comparing a response with its `viewFor` / `legalActions` is
-// CLAUDE.md rule 7 stated as a test.
+// A frozen clock makes every decision a pure function of the node budget; the gates' smaller budget fits a
+// whole game in a test. Comparing a response with its `viewFor` / `legalActions` is rule 7 stated as a test.
 
 import { describe, expect, it } from "vitest";
 
@@ -46,11 +44,9 @@ import type {
 } from "./protocol.ts";
 import { snapshotOf } from "../test/fixtures.ts";
 
-// the driver
-
 const ENV: PracticeDriverEnv = { now: () => 0, dev: true, budget: AI_GATE_BUDGET };
 
-/** Most requests one walk sends before it gives up on the game ending by itself. */
+/** Most requests one walk sends before it gives up on the game ending. */
 const WALK_CAP = 200;
 
 type Exchange = { request: PracticeRequest; response: PracticeResponse };
@@ -72,7 +68,6 @@ function driver(env: PracticeDriverEnv = ENV): Driver {
       id += 1;
       const request = { id, ...body } as PracticeRequest;
       const response = core.handle(request);
-      // A response answers the request it was given, by id (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md, protocol.ts).
       expect(response.id, `the answer to request ${String(id)} (${body.type}) carries its id`).toBe(id);
       exchanges.push({ request, response });
       return response;
@@ -98,7 +93,7 @@ function seatIndex(seat: PlayerId): 0 | 1 {
   return seat === "p1" ? 0 : 1;
 }
 
-/** The human's opening mulligan answered by keeping every card (R9: `keep` names the cards kept). */
+/** Keeps every card (R9: `keep` names the cards kept). */
 function keepAll(snapshot: PracticeSnapshot): ActionBody | null {
   const pending = snapshot.view.pending;
   if (pending === null || !pending.forYou || pending.kind !== "mulligan") return null;
@@ -109,7 +104,7 @@ function engineRefusal(state: GameState, body: ActionBody, seat: PlayerId): stri
   return reduce(state, { ...body, playerId: seat, nonce: "test:probe" } as Action).error;
 }
 
-/** The AI's step when it owes one, else the human by §10.7's random policy on the true state. */
+/** The AI's step when it owes one, else the human by §10.7's random policy. */
 function step(d: Driver, human: PlayerId, rng: Rng, last: PracticeSnapshot): PracticeResponse | null {
   if (last.view.result !== null) return null;
   if (last.aiToAct) return d.send({ type: "aiStep" });
@@ -118,7 +113,7 @@ function step(d: Driver, human: PlayerId, rng: Rng, last: PracticeSnapshot): Pra
   return d.send({ type: "act", action: body });
 }
 
-/** Drive the game until the human stands in its own main phase with no prompt open. */
+/** Until the human stands in its own main phase with no prompt open. */
 function untilHumanMain(d: Driver, human: PlayerId, from: PracticeSnapshot): PracticeSnapshot {
   let last = from;
   for (let n = 0; n < WALK_CAP; n += 1) {
@@ -144,16 +139,15 @@ function untilHumanMain(d: Driver, human: PlayerId, from: PracticeSnapshot): Pra
 }
 
 /**
- * B34, for one response: the snapshot holds exactly its five keys (`lastBoard` once over, `lethal`
- * while R2102000's hint is lit), each the true state's, and no AI hand or library id that the human's
- * own view does not already name appears anywhere in it. R3477000: `forecast` is one of the five.
+ * B34: the snapshot holds exactly its five keys (`lastBoard` once over, `lethal` while R2102000's hint is lit,
+ * R3477000's `forecast`), each the true state's, and no AI hand or library id the human's view does not name.
  */
 function expectRule7(d: Driver, response: PracticeResponse, human: PlayerId, ai: PlayerId): void {
   const snapshot = snapshotOf(response);
   const state = stateOf(debugOf(d));
-  // R508: a finished free game adds the human's last board, which is what the human saw (R417).
+  // R508: a finished free game adds the human's last board (R417).
   const over = state.result !== null;
-  // R2291000: every game against the AI adds the lethal hint, only while the human's own check says yes.
+  // R2291000: the lethal hint, only while the human's own check says yes.
   const lethal = snapshot.lethal === true;
   expect(Object.keys(snapshot).sort()).toEqual([
     "aiToAct",
@@ -172,8 +166,7 @@ function expectRule7(d: Driver, response: PracticeResponse, human: PlayerId, ai:
   expect(snapshot.legal).toEqual(legalActions(state, human));
   expect(snapshot.aiToAct).toBe(aiToAct(state, ai));
 
-  // A card the human watched being played and then bounced back to the AI's hand is public
-  // history and legitimately named by the view; every other hidden id must not travel at all.
+  // A card the human watched played and bounced back to the AI's hand is public history; no other hidden id travels.
   const shown = JSON.stringify(viewFor(state, human));
   const sent = JSON.stringify(response);
   const hidden = [...state.players[ai].hand, ...state.players[ai].library].map((card) => JSON.stringify(card.id));
@@ -198,7 +191,7 @@ describe("B34 the core answers with the human's view and nothing else", () => {
       expect(started.snapshot.view.viewer).toBe(humanSeat);
       expectRule7(d, started, humanSeat, started.aiSeat);
 
-      // The page renders the human's hand from `defs` (CatalogContext), so every card in it is there.
+      // The page renders the human's hand from `defs`.
       const hand = started.snapshot.view.you.hand;
       expect(Array.isArray(hand)).toBe(true);
       for (const card of Array.isArray(hand) ? hand : []) {
@@ -236,8 +229,7 @@ describe("B34 the core answers with the human's view and nothing else", () => {
     const human: PlayerId = "p1";
     const d = driver();
     const started = snapshotOf(d.send({ type: "start", config: config({ seed: "b34-idle-step", humanSeat: human }) }));
-    // R265: both mulligans open at once. Once the AI has answered its own, it owes nothing while the
-    // human is still choosing.
+    // R265: both mulligans open at once; once the AI has answered its own, it owes nothing more.
     expect(started.aiToAct).toBe(true);
     const answered = snapshotOf(d.send({ type: "aiStep" }));
     expect(answered.aiToAct).toBe(false);
@@ -256,7 +248,7 @@ describe("B34 the core answers with the human's view and nothing else", () => {
     const d = driver();
     const bodies: PracticeRequestBody[] = [{ type: "act", action: { type: "endTurn" } }, { type: "aiStep" }];
     for (const body of bodies) {
-      // A throw out of `handle` fails this test by itself; the answer must be a `failed` response.
+      // The answer must be a `failed` response, not a throw.
       const response = d.send(body);
       expect(response.type, `${body.type} before start`).toBe("failed");
       if (response.type === "failed") expect(response.message.length).toBeGreaterThan(0);
@@ -349,8 +341,6 @@ describe("B34 the core answers with the human's view and nothing else", () => {
   });
 });
 
-// the named practice decks, and the catalog the setup previews them with
-
 describe("the named practice decks are real decks, and the setup can preview them", () => {
   it("every preset is DECK_SIZE distinct non-token Core cards, none of them on the AI's shadow ban", () => {
     const catalog = registeredCatalog();
@@ -420,13 +410,13 @@ describe("B35 a human action is either refused with the engine's reason or logge
   it("B35 a second mulligan answer is refused with the engine's reason: the human answers its own seat once, never the AI's", () => {
     const d = driver();
     const started = snapshotOf(d.send({ type: "start", config: config({ seed: "b35-not-yours", humanSeat: "p2" }) }));
-    // R265: the human's own mulligan is open at once, whichever seat it holds.
+    // R265: the human's own mulligan is open at once, whichever seat.
     const keep = keepAll(started);
     expect(keep, "the human sees its own mulligan from the start").not.toBeNull();
     if (keep === null) return;
     const sealed = snapshotOf(d.send({ type: "act", action: keep }));
     expect(sealed.error).toBeNull();
-    // R266: the answer is sealed, and the AI's mulligan is still open — as a prompt pending elsewhere.
+    // R266: the answer is sealed, and the AI's mulligan is still pending elsewhere.
     expect(sealed.view.pending).toEqual({ forYou: false, pendingFor: "p1" });
     expect(sealed.view.mulligan).toEqual(expect.objectContaining({ youReady: true, opponentReady: false }));
     expect(sealed.legal).toEqual([{ type: "concede" }]);
@@ -517,7 +507,7 @@ describe("B35 a human action is either refused with the engine's reason or logge
     const d = driver();
     const started = snapshotOf(d.send({ type: "start", config: config({ seed: "b35-accepted", humanSeat: human }) }));
 
-    // First a refusal, so there is an error to clear: the mulligans come before anything (R265).
+    // First a refusal, so there is an error to clear (R265).
     expect(snapshotOf(d.send({ type: "act", action: { type: "endTurn" } })).error).toEqual(expect.any(String));
     const before = debugOf(d);
 
@@ -563,12 +553,12 @@ function handOf(snapshot: PracticeSnapshot): string[] {
   return Array.isArray(hand) ? hand.map((card) => card.instanceId) : [];
 }
 
-/** R345: the human turns R82's automatic turn end off for itself; the core accepts it at once and logs it. */
+/** R345: the human turns R82's automatic turn end off; the core logs it at once. */
 function holdTurns(d: Driver): void {
   expect(snapshotOf(d.send({ type: "act", action: { type: "setAutoEndTurn", enabled: false } })).error).toBeNull();
 }
 
-/** The AI-first run's two answers: the AI's step, then the human keeps its whole hand. */
+/** The AI's step, then the human keeps its whole hand. */
 function aiAnswersFirst(d: Driver, started: PracticeSnapshot): PracticeSnapshot {
   d.send({ type: "aiStep" });
   const keep = keepAll(started);
@@ -576,16 +566,16 @@ function aiAnswersFirst(d: Driver, started: PracticeSnapshot): PracticeSnapshot 
   return snapshotOf(d.send({ type: "act", action: keep }));
 }
 
-/** The human-first run's two answers: the human returns its first card, then the AI's step. */
+/** The human returns its first card, then the AI's step. */
 function humanAnswersFirst(d: Driver, started: PracticeSnapshot): PracticeSnapshot {
   d.send({ type: "act", action: { type: "mulligan", keep: handOf(started).slice(1) } });
   return snapshotOf(d.send({ type: "aiStep" }));
 }
 
 /**
- * The seed an R265 run plays. R82 ends turn 1 at once when p1 has nothing to play: seated p1, the human
- * turns that off (`holdTurns`, R345), so the run plays `prefix`; seated p2, the AI keeps R82 on, so the
- * run plays the first seed under `prefix` on which `begin` reaches turn 1 (#2569).
+ * R265's seed. R82 ends turn 1 at once when p1 has nothing to play: seated p1, the human turns that off
+ * (`holdTurns`, R345) and the run plays `prefix`; seated p2, the first seed under `prefix` on which `begin`
+ * reaches turn 1 (#2569).
  */
 function r265Seed(prefix: string, human: PlayerId, begin: (d: Driver, started: PracticeSnapshot) => PracticeSnapshot): string {
   if (human === "p1") return prefix;
@@ -623,7 +613,7 @@ describe("R265 the practice mulligan: the AI answers its own at once, and the hu
       expect(aiAnswered.view.pending, "the human's own picker, unchanged").toEqual(
         expect.objectContaining({ forYou: true, kind: "mulligan", choiceId }),
       );
-      // R266: the AI's answer is sealed; nothing is dealt until both are in.
+      // R266: nothing is dealt until both answers are in.
       expect(handOf(aiAnswered)).toEqual(handOf(started));
       expect(aiAnswered.view.opponent.hand).toEqual(started.view.opponent.hand);
 
@@ -710,7 +700,7 @@ describe("R265 the practice mulligan: the AI answers its own at once, and the hu
   });
 });
 
-// Issue #1113: the AI's test-only pool
+// #1113: the AI's test-only pool
 
 describe("the AI deck is dealt with aiBanned when set, and the live shadow ban when absent", () => {
   it("R5678004 a game started with aiBanned deals the AI that deck, from the frozen fixture pool's sets alone", () => {
@@ -770,7 +760,7 @@ describe("R187 B38 a practice game folds from (seed, decks, handicaps, log) to i
       expect(debug.decks[seatIndex(ai)]).toHaveLength(AI_DIFFICULTY[difficulty].deckSize);
       expect(debug.decks[seatIndex(human)]).toHaveLength(DECK_SIZE);
 
-      // Both seats played, and every nonce says whose it was and is spent once.
+      // Every nonce says whose it was and is spent once.
       const aiActions = debug.log.filter((action) => action.playerId === ai);
       const humanActions = debug.log.filter((action) => action.playerId === human);
       expect(aiActions.length).toBeGreaterThan(0);
@@ -860,7 +850,7 @@ describe("B39 a draw offer is declined by the AI's next step", () => {
     const d = driver();
     let main = untilHumanMain(d, human, snapshotOf(d.send({ type: "start", config: config({ seed: "r188-offer", humanSeat: human }) })));
 
-    // The first of the human's main phases that offers a draw (R36 blocks nothing yet).
+    // The first main phase that offers a draw (R36 blocks nothing yet).
     for (let turns = 0; !main.legal.some((action) => action.type === "offerDraw"); turns += 1) {
       if (turns > 10) throw new Error("offerDraw was never legal for the human");
       main = untilHumanMain(d, human, snapshotOf(d.send({ type: "act", action: { type: "endTurn" } })));
@@ -900,7 +890,7 @@ describe("B39 a draw offer is declined by the AI's next step", () => {
 // R508: the human's last practice board (R417, Classic+ #29 Portal to the Past)
 
 describe("R508 a practice game's last board", () => {
-  /** A free game walked by the random policy until the field holds a card, then conceded. */
+  /** Walked by the random policy until the field holds a card, then conceded. */
   function finishWithBoard(d: Driver, human: PlayerId, seed: string): PracticeSnapshot {
     const rng = createRng(`${seed}:walk`);
     let last = snapshotOf(d.send({ type: "start", config: config({ seed, humanSeat: human }) }));
@@ -955,7 +945,7 @@ describe("R508 a practice game's last board", () => {
   });
 });
 
-// R3100000: a lesson's snapshot carries the engine's forecast of the human's attacks, for its coach
+// R3100000: the forecast is for the lesson's coach
 describe("R3100000 a lesson's snapshot adds the engine's combat forecast", () => {
   it("R3100000 a lesson's every snapshot holds combatForecast(state, human)", () => {
     const lesson = TUTORIAL_LESSONS[0];
@@ -981,7 +971,7 @@ describe("R3100000 a lesson's snapshot adds the engine's combat forecast", () =>
   });
 });
 
-// R1705005: a lesson's human seat plays its fixed deck under TUTORIAL_HUMAN
+// R1705005: the fixed deck plays under TUTORIAL_HUMAN
 
 describe("R1705005 a lesson's fixed human deck is smaller than DECK_SIZE", () => {
   it("R1705005 a lesson seats the human under TUTORIAL_HUMAN", () => {
@@ -996,12 +986,12 @@ describe("R1705005 a lesson's fixed human deck is smaller than DECK_SIZE", () =>
       // R2533000: the opponent plays the tutorial handicap whole, its bar on.
       expect(debug.handicaps[opponentOf(human)]?.tutorialCardsOnly, lesson.id).toBe(true);
       expect(debug.decks[seatIndex(human)], lesson.id).toHaveLength(TUTORIAL_HUMAN.deckSize);
-      // The handicap is part of the game: it folds back to the same hash with it.
+      // The handicap folds back to the same hash with it.
       const replayed = fold({ seed: debug.seed, decks: debug.decks, handicaps: debug.handicaps, log: debug.log });
       expect(hashState(replayed.state), lesson.id).toBe(debug.hash);
     }
 
-    // A free game puts no handicap on the human's seat, only the difficulty's on the AI's.
+    // A free game handicaps only the AI's seat, by the difficulty.
     const free = driver();
     free.send({ type: "start", config: config({ seed: "r1705005-free", humanSeat: "p1" }) });
     expect(debugOf(free).handicaps).toEqual({ p2: AI_DIFFICULTY.easy });
@@ -1010,7 +1000,7 @@ describe("R1705005 a lesson's fixed human deck is smaller than DECK_SIZE", () =>
 
 // R433: the random deck is dealt, not built
 
-/** How many cards the human's own library list names (R310), the unknown ones aside. */
+/** The cards the human's own library list names (R310), the unknown ones aside. */
 function listedCount(snapshot: PracticeSnapshot): number {
   return (snapshot.view.you.ownLibrary?.cards ?? []).reduce((sum, entry) => sum + entry.count, 0);
 }
@@ -1024,8 +1014,7 @@ describe("R433 practice's fresh random deck lists only the cards the human has b
     expect(debug.dealt).toEqual(["p2"]);
     expect(started.view.you.libraryCount).toBeGreaterThan(0);
     expect(started.view.you.ownLibrary).toEqual({ cards: [], unknown: started.view.you.libraryCount });
-    // The AI's deck was dealt too, but its seat is not marked dealt: no view lists its own library
-    // to it, and R185's redaction hides it from the AI itself. Every card of it reads as built.
+    // The AI's dealt deck reads as built: no view lists its own library to it (R185).
     expect(stateOf(debug).players.p1.library.every((card) => card.knownAs !== undefined)).toBe(true);
   });
 
@@ -1071,16 +1060,13 @@ describe("R433 practice's fresh random deck lists only the cards the human has b
     const replayed = fold({ ...base, ...(debug.dealt === undefined ? {} : { dealt: debug.dealt }) });
     expect(replayed.errors).toEqual([]);
     expect(hashState(replayed.state)).toBe(debug.hash);
-    // Folded as if the deck had been built, the replay is a different game: every card of the
-    // human's library reads as shown going in.
+    // Folded as built, the replay is a different game: the human's library reads as shown.
     expect(hashState(fold(base).state)).not.toBe(debug.hash);
   });
 });
 
-// R1373: the Random deck, more cards from the newest set
-
 describe("R1373 practice's Random deck with more cards from the newest set", () => {
-  /** How many of `deck`'s cards are of the newest set that ships (R1371). */
+  /** How many of `deck`'s cards are of the newest set (R1371). */
   function ofNewest(deck: readonly string[]): number {
     const defs = registeredCatalog();
     return deck.filter((id) => defs[id]?.set === newestShippedSet()).length;
@@ -1099,7 +1085,7 @@ describe("R1373 practice's Random deck with more cards from the newest set", () 
       const human = seatIndex(humanSeat);
       const ai = seatIndex(opponentOf(humanSeat));
 
-      // The human's deck is the deck builder's own deal with the lean (R1370), from the same stream.
+      // The deck builder's own deal with the lean (R1370), from the same stream.
       expect(debug.decks[human]).toEqual(
         buildAiDeck(createRng(`${seed}:human-deck`), DECK_SIZE, {
           banned: [],
@@ -1109,7 +1095,7 @@ describe("R1373 practice's Random deck with more cards from the newest set", () 
       );
       expect(ofNewest(debug.decks[human])).toBeGreaterThanOrEqual(Math.ceil(DECK_SIZE * AI_DECK.leanMinShare));
       expect(debug.decks[human]).not.toEqual(plainDecks[human]);
-      // The AI deals its own deck as ever, and the dealt seat is still the human's (R433).
+      // The AI deals its own deck, and the dealt seat is still the human's (R433).
       expect(debug.decks[ai]).toEqual(plainDecks[ai]);
       expect(debug.dealt).toEqual([humanSeat]);
     }
@@ -1152,10 +1138,8 @@ describe("R1373 practice's Random deck with more cards from the newest set", () 
   });
 });
 
-// R668: a free game in progress is kept in the worker's store and folds back after a reload
-
 describe("R668 the practice save and resume", () => {
-  /** A game walked `steps` requests in, on a core that keeps its saves in `saves`. */
+  /** A game walked `steps` requests in. */
   function walked(saves: PracticeSaveStore, seed: string, steps: number): { d: Driver; last: PracticeSnapshot } {
     const human: PlayerId = "p1";
     const d = driver({ ...ENV, saves });
@@ -1180,7 +1164,7 @@ describe("R668 the practice save and resume", () => {
     expect(save?.log).toEqual(before.log);
     expect(save?.hash).toBe(before.hash);
 
-    // The reload: a fresh core on the same store, asked by the setup the page remembers.
+    // The reload: a fresh core on the same store.
     const again = driver({ ...ENV, saves });
     const resumed = again.send({ type: "resume", config: config({ seed: "r658-fold", humanSeat: "p1" }) });
     expect(resumed.type).toBe("started");
@@ -1191,10 +1175,10 @@ describe("R668 the practice save and resume", () => {
     const after = debugOf(again);
     expect(after.hash).toBe(before.hash);
     expect(after.log).toEqual(before.log);
-    // And it is the same game a replay folds (R187).
+    // The same game a replay folds (R187).
     expect(hashState(fold({ seed: after.seed, decks: after.decks, handicaps: after.handicaps, log: after.log, ...(after.dealt === undefined ? {} : { dealt: after.dealt }) }).state)).toBe(before.hash);
 
-    // The AI's stream is picked up at its cursor: both cores now play the same next moves.
+    // The AI's stream picks up at its cursor.
     const rngA = createRng("r658-next");
     const rngB = createRng("r658-next");
     let a = last;
@@ -1205,7 +1189,7 @@ describe("R668 the practice save and resume", () => {
       if (ra === null || rb === null) break;
       a = snapshotOf(ra);
       b = snapshotOf(rb);
-      // R768000: each core keeps a game that ends in the one store they share, under its own number.
+      // R768000: each core keeps its ended game in the shared store, under its own number.
       const { replay: keptB, ...playedB } = b;
       const { replay: keptA, ...playedA } = a;
       expect(playedB).toEqual(playedA);
@@ -1321,7 +1305,7 @@ describe("R923000 a practice sandbox game", () => {
 
     const cast = d.send({ type: "act", action: play });
     if (cast.type !== "snapshot") throw new Error(`expected a snapshot, got ${JSON.stringify(cast).slice(0, 300)}`);
-    // The window is the machine's, relayed with the answer as a delay (the frozen clock reads 0).
+    // The machine's window, relayed as a delay (the frozen clock reads 0).
     expect(cast.timers).toEqual([{ command: "set", key: { kind: "sequence" }, timer: expect.any(Number) as number, inMs: KY_COMPETITION_SECONDS * 1000 }]);
     expect(cast.snapshot.view.pending?.forYou && cast.snapshot.view.pending.streak).toBe(0);
 

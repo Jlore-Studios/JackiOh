@@ -1,4 +1,4 @@
-// The Pocket Pick (SPEC R639, R1583000).
+// The Pocket Pick (R639, R1583000).
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 

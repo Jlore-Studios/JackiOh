@@ -1,7 +1,6 @@
-// R4680000: the catalogs the Experimental tab's Versions view draws its old versions from, each loaded only once a row
-// on screen, or a version's drill-down, needs it: the patch history the browser carries (`patches/source.ts`, one
-// lazily loaded file per shipped version, as the Almanac's History and /patch-notes read it), and for a version that
-// history does not hold, `GET /api/catalog/:version`. Never the whole history at once.
+// R4680000: the catalogs the Versions view draws old versions from, each loaded only once a row on screen or a
+// drill-down needs it: the browser's patch history (`patches/source.ts`, one lazily loaded file per shipped
+// version), else `GET /api/catalog/:version`. Never the whole history at once.
 
 import { useCallback, useRef, useState } from "react";
 

@@ -1,9 +1,7 @@
-// Compact card statistics block for CardDetail view (SPEC §9.11, R654). It names no data source (R661). It shows
-// the five figures that read a card, Tier, Adjusted win rate, Decisiveness, Win rate and Play rate, with Games as their sample,
-// as /stats prints them, and nothing else of the server's (R3185000) but the patch they were collected on, the
-// patch before while a newer one gathers its games (R3447000). R4082000: a card no deck holds, a token, reads its
-// Created figures the same way: the seats that made one, read against the other Created cards. R4083000: such a
-// card shows its Games, Tier, Adjusted win rate and Decisiveness alone, as /stats' Created tables do: no Win rate or Play rate.
+// Card statistics block for CardDetail (§9.11, R654), naming no data source (R661): Tier, Adjusted win rate,
+// Decisiveness, Win rate and Play rate, with Games as their sample, as /stats prints them, and nothing else of the
+// server's (R3185000) but the patch they were collected on (R3447000). R4082000: a token reads its Created figures
+// the same way; R4083000: with no Win rate or Play rate, as /stats' Created tables do.
 
 import { useEffect, useState, type ReactElement } from "react";
 import { INSPECT_STATS } from "../cards/inspect/testids.ts";
@@ -26,18 +24,12 @@ export type CardStatsBlockProps = {
   cardId: string;
 };
 
-/**
- * The figures the block shows: a deck card's row, or a Created card's read the same way. `rates` are a deck card's
- * Win rate and Play rate, null for a card no deck holds (R4083000).
- */
+/** `rates` are a deck card's Win rate and Play rate, null for a card no deck holds (R4083000). */
 type ShownStat = Pick<PublicCardStat, "games" | "tier" | "adjustedWinRate" | "decisiveness" | "hasEnoughGames" | "window"> & {
   rates: Pick<PublicCardStat, "winRate" | "playRate"> | null;
 };
 
-/**
- * R4082000: a Created card's figures as the block shows a deck card's: its games are the seats that made one
- * (R2370000), and its tier and adjusted rate the server's. R4083000: no Win rate or Play rate.
- */
+/** R4082000: a Created card's figures; its games are the seats that made one (R2370000). R4083000: no Win rate or Play rate. */
 export function createdShown(card: PublicCreatedStat): ShownStat {
   return {
     games: card.games,
@@ -140,7 +132,7 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
     <div className="inspect-stats" data-testid={INSPECT_STATS}>
       <div className="inspect-stats-header">
         <span className="inspect-stats-title">{t("Statistics")}</span>
-        {/* R3447000: the patch the figures were collected on, the patch before while a newer one gathers its games */}
+        {/* R3447000: the patch the figures were collected on */}
         {collected !== null && (
           <span className="inspect-stats-sample-hint" data-testid={statsTestid.cardStatsPatch}>
             {t("Collected on patch {patch}", { patch: collected })}

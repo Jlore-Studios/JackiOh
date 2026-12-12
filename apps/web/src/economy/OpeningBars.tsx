@@ -1,11 +1,7 @@
-// The two bars of an opening (#1658, part of #1651, SPEC §14.5, R1305000, R1953000): the card token
-// bar and the cosmetic token bar, pinned across the top of the viewport (the HUD) while the opening is
-// on screen. Each slot's points (R1999000) fly from the slot into the HUD, tinted by rarity.
-// THE SERVER DECIDES (CLAUDE.md rule 7). `bars` is the server's answer, what the cosmetic bar paid
-// (R1305001), the size of each step it crosses (R2728000) and each slot's points included; nothing here
-// counts a point or picks a reward, and both bars are drawn whether or not the opening moved them.
-// REDUCED MOTION, or the effects' intensity off, flies, sweeps and pulses nothing (`still` carries
-// the intensity off to FillBar).
+// The two bars of an opening (#1658, part of #1651, §14.5, R1305000, R1953000), pinned across the top of the
+// viewport while the opening shows; each slot's points (R1999000) fly into it, tinted by rarity. Rule 7:
+// `bars` is the server's answer, what the cosmetic bar paid (R1305001) and each step's size (R2728000)
+// included; nothing here counts a point. Reduced motion, or the effects' intensity off, moves nothing.
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 
@@ -29,17 +25,15 @@ import "./economy.css";
 
 export type OpeningBarsProps = {
   bars: OpeningBarsAnswer;
-  /** The slots' points, flown in before the bars fill (`bars.ts::flightsOf`); with none they fill at once. */
+  /** Flown in before the bars fill (`bars.ts::flightsOf`); with none they fill at once. */
   flights?: readonly BarFlight[];
-  /** Whether the opening plays yet; until it does, both bars rest at their points before. */
   play?: boolean;
   testid?: string;
 };
 
-/** Where an opening is: held back, its points in flight, or its bars filling. */
 type Phase = "waiting" | "flights" | "fill";
 
-/** Where a flight takes off and how far it travels to the HUD's center, in viewport pixels. */
+/** In viewport pixels. */
 type Course = { x: number; y: number; dx: number; dy: number };
 
 function centerOf(element: Element): { x: number; y: number } {
@@ -47,7 +41,6 @@ function centerOf(element: Element): { x: number; y: number } {
   return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 }
 
-/** The bars of one opening; a new answer plays from its start, its rewards shown afresh. */
 export default function OpeningBars(props: OpeningBarsProps): ReactElement {
   return <Opening key={JSON.stringify(props.bars)} {...props} />;
 }
@@ -61,11 +54,10 @@ function Opening({ bars, flights = [], play = true, testid }: OpeningBarsProps):
   const [rewards, setRewards] = useState<readonly RevealItem[]>([]);
   const hud = useRef<HTMLDivElement | null>(null);
 
-  // Told to play, a held opening starts; motion turned off mid-flight lands every flight at once.
+  // Motion turned off mid-flight lands every flight at once.
   if (phase === "waiting" && play) setPhase(next);
   if (phase === "flights" && !moving) setPhase("fill");
 
-  // The bars fill once the last flight has landed.
   useEffect(() => {
     if (phase !== "flights" || !moving) return undefined;
     const timer = window.setTimeout(() => {
@@ -76,7 +68,7 @@ function Opening({ bars, flights = [], play = true, testid }: OpeningBarsProps):
     };
   }, [phase, moving, flights.length]);
 
-  // Each flight takes off from its slot's center (the HUD's, when the slot is not on the page) for the HUD's.
+  // From its slot's center (the HUD's, when the slot is not on the page).
   useLayoutEffect(() => {
     if (phase !== "flights" || hud.current === null) return;
     const to = centerOf(hud.current);
@@ -96,8 +88,7 @@ function Opening({ bars, flights = [], play = true, testid }: OpeningBarsProps):
   };
 
   const part = (name: string): string | undefined => (testid === undefined ? undefined : `${testid}-${name}`);
-  // Until the bars fill, each rests where the opening found it, on the bar of the step it stood at
-  // (R2728000: the cosmetic bar's `sizes`, the size of each step it crosses, the first its start's).
+  // Until the bars fill, each rests where the opening found it, on its step's bar (R2728000).
   const drawBar = (name: "card" | "cosmetic", label: string, bar: OpeningBar, sizes?: readonly number[]): ReactElement =>
     phase === "fill" ? (
       <FillBar

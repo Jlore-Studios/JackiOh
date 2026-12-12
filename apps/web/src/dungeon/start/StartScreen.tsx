@@ -1,12 +1,7 @@
-// The Dungeon run's start screen (DR1–DR3, DR8, DR9; DR14 part D, #2705): the mode, the seed, the
-// starting deck, its relics and curses, the Embers that raise its level, and the run under way that
-// can be picked up again or given up (R2972000: giving it up asks first).
-//
-// Presentation only (CLAUDE.md rule 7): the run's rules are `crates/run`'s. This screen never judges a
-// starting deck: it offers the unlocked cards, counts the picks, and asks `runCheckSetup` whether the
-// setup stands, showing its refusal word for word. The numbers it shows (the level's slots, the
-// deck's size, the relics' limits and points, a level's cost) are `runConstants()`'s and
-// `runLevelCost()`'s, never stated here (rule 9).
+// The start screen (DR1–DR3, DR8, DR9; #2705): mode, seed, starting deck, relics, curses, Embers, and the run
+// under way (R2972000: giving it up asks first). Presentation only (rule 7): it never judges a starting deck;
+// `runCheckSetup` does, its refusal shown word for word, and every number is `runConstants()`'s and
+// `runLevelCost()`'s (rule 9).
 
 import { useId, useMemo, useState, type KeyboardEvent, type ReactElement } from "react";
 
@@ -29,7 +24,7 @@ import { PresetDecks } from "./PresetDecks.tsx";
 
 export type StartScreenProps = {
   dungeon: Dungeon;
-  /** The run is under way (a started one, or the one kept on the device picked up again): the page shows it. */
+  /** A started run, or the one kept on the device picked up again: the page shows it. */
   onEnter: () => void;
 };
 
@@ -73,9 +68,8 @@ function Progress({ dungeon }: { dungeon: Dungeon }): ReactElement {
 }
 
 function SavedRun({ dungeon, onEnter }: StartScreenProps): ReactElement {
-  // R2972000: giving up a run cannot be undone, so the first press asks in place, as a token's
-  // redemption asks first (R2480000); `asked` puts the focus back on the offer when Cancel or
-  // Escape answers.
+  // R2972000: giving up cannot be undone, so the first press asks in place, as a token's redemption does
+  // (R2480000); `asked` puts the focus back on the offer when Cancel or Escape answers.
   const [asking, setAsking] = useState(false);
   const [asked, setAsked] = useState(false);
   const questionId = useId();
@@ -139,7 +133,7 @@ function Setup({ dungeon, onEnter }: StartScreenProps): ReactElement {
   const constants = useMemo(() => runConstants(), []);
   const length = useMemo(() => seedLength(), []);
 
-  // The seed: the day's (DR2), a random one, or one typed.
+  // DR2: the day's, a random one, or one typed.
   const [seedChoice, setSeedChoice] = useState<SeedChoice>("daily");
   const [random, setRandom] = useState(randomSeed);
   const [typed, setTyped] = useState("");
@@ -148,7 +142,6 @@ function Setup({ dungeon, onEnter }: StartScreenProps): ReactElement {
   const typedWrong = seedChoice === "typed" && typed !== "" && !isTypedSeed(typed);
   const seedUsable = seedChoice !== "typed" || isTypedSeed(typed);
 
-  // The starting deck's slots and the cards a deck may hold: the unlocked ones, in the pool's order.
   const slots = constants.slotLadder[unlocks.level - DUNGEON_FIRST_LEVEL] ?? [];
   const offered = useMemo(() => {
     const allowed = new Set([...content.starterAccess, ...unlocks.cards]);
@@ -190,8 +183,7 @@ function Setup({ dungeon, onEnter }: StartScreenProps): ReactElement {
   const refusal = useMemo(() => (seedUsable ? runCheckSetup(setup, unlocks, content) : null), [seedUsable, setup, unlocks, content]);
   const picked = cards.length > 0 || taken.length > 0 || curses.length > 0;
   const [startRefusal, setStartRefusal] = useState<StatusLine | null>(null);
-  // R711000: the start's refusal is worded when drawn (`say`); the live memo below is always the
-  // run's own English, so it is translated at draw instead.
+  // R711000: the start's refusal is worded when drawn (`say`); the memo below is the run's English, translated at draw.
   const shownRefusal: StatusLine | string | null = startRefusal ?? (picked ? refusal : null);
 
   function pick(change: () => void): void {

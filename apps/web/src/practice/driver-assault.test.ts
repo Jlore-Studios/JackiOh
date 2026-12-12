@@ -1,9 +1,6 @@
-// R4582000, R4582001 (issue #4582): an Infinite Assault fight in the practice driver. A config with
-// `assault` is dealt by the machine from its setup (`crates/shared`'s `deal.rs`: the seed, both decks
-// and handicaps, the enemy's marks at the AI's seat); it brings no last board and leaves none, is kept
-// in its own save slot while in progress, and once over answers `assaultReport` with what the
-// Assault reads off the machine's setup and log. The mock below stands in for part B's
-// `assaultFightReport`, as the dungeon's part tests mocked `runFightSetup`.
+// R4582000, R4582001 (#4582): an `assault` config is dealt by the machine from its setup, brings no last board
+// and leaves none, is kept in its own save slot, and once over answers `assaultReport`. The mock stands in for
+// part B's `assaultFightReport`.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -70,7 +67,7 @@ const SETUP: AssaultFightSetup = {
   level: LEVEL,
 };
 
-/** A fight whose config says otherwise everywhere the setup decides: the seed and the deck. */
+/** Differs from the setup everywhere it decides: the seed and the deck. */
 const FIGHT: PracticeStartConfig = {
   seed: SETUP.seed,
   difficulty: "easy",
@@ -168,14 +165,14 @@ describe("R4582000 assaultReport answers assaultFightReport over the finished fi
 });
 
 describe("R4582001 an Assault fight left unfinished waits where it stood", () => {
-  /** The true state behind a driver, the test's only door into it (`debugOf` reads an answer). */
+  /** The test's only door into the true state. */
   function debugDriver(d: Driver): PracticeDebug {
     const response = d.send({ type: "debug" });
     if (response.type !== "debug") throw new Error(`expected debug, got ${JSON.stringify(response).slice(0, 400)}`);
     return response.debug;
   }
 
-  /** One step of the fight: the AI's when it owes one, else the human's random policy on the true state. */
+  /** The AI's step when it owes one, else the human's random policy. */
   function fightStep(d: Driver, human: PlayerId, rng: Rng, last: PracticeSnapshot): PracticeSnapshot | null {
     if (last.view.result !== null) return null;
     if (last.aiToAct) return snapshotOf(d.send({ type: "aiStep" }));
@@ -186,7 +183,7 @@ describe("R4582001 an Assault fight left unfinished waits where it stood", () =>
 
   it("R4582001 an Assault fight played two turns is kept in its own slot and resumes on its turn", { timeout: 120_000 }, () => {
     const saves = memorySaveStore();
-    // A free game the device already holds: the fight must never touch it.
+    // The fight must never touch this free game.
     const free = driver(saves);
     snapshotOf(free.send({ type: "start", config: FREE }));
     const freeSave = saves.read();
@@ -211,7 +208,7 @@ describe("R4582001 an Assault fight left unfinished waits where it stood", () =>
     expect(fightSave?.hash).toBe(before.hash);
     expect(saves.read(), "the free game's save is untouched").toEqual(freeSave);
 
-    // The reload: a fresh driver over the same store, named by the fight's seed as the page names it.
+    // The reload, named by the fight's seed.
     const again = driver(saves);
     const resumed = again.send({ type: "resume", config: { ...FIGHT, seed: SETUP.seed } });
     expect(resumed.type).toBe("started");
@@ -233,11 +230,11 @@ describe("R4582001 an Assault fight left unfinished waits where it stood", () =>
   it("R4582001 an Assault fight resumes only from its own slot", () => {
     const saves = memorySaveStore();
     const d = driver(saves);
-    // A free game saved under the fight's seed: asked as a fight, it is refused and leaves no game running.
+    // Saved under the fight's seed: asked as a fight, it is refused and leaves no game running.
     snapshotOf(d.send({ type: "start", config: { ...FREE, seed: SETUP.seed } }));
     expect(d.send({ type: "resume", config: { ...FIGHT, seed: SETUP.seed } }).type).toBe("failed");
     expect(d.send({ type: "aiStep" }).type, "a refused resume leaves no game running").toBe("failed");
-    // A run fight is kept beside it: dealing the Assault fight leaves the run fight's slot alone.
+    // Dealing the Assault fight leaves the run fight's slot alone.
     snapshotOf(d.send({ type: "start", config: RUN_FIGHT }));
     const runSave = saves.readRunFight();
     expect(runSave).not.toBeNull();

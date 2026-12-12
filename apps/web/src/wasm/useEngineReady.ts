@@ -1,13 +1,8 @@
-// Whether the WebAssembly module is in (`loadWasm`, index.ts) and the scene tables are installed
-// (`loadSceneData`, sceneLoader.ts), for the engine-free screens that draw a card: the landing
-// page's fan and the not-found page's card. A card face is worked out by the module (jackioh-shared's
-// face model) and drawn from the scene tables (scene.ts's `sceneRecipeOf`), so they draw it once both
-// have arrived, and the rest of their screen does not wait for either (#778). A screen behind
-// `EngineGate` never needs this. #4180, R1301: the Chinese card tables load beside the module,
-// best-effort, so a flagged view's card falls back to English until the tables arrive. #4222: the
-// scene tables load beside the module too, but readiness waits for both, since a face drawn before
-// they arrive throws instead of drawing the painter's picture; a scene-chunk failure leaves the face
-// undrawn rather than wrong.
+// Whether the module is in and the scene tables are installed (`loadSceneData`), for the engine-free screens
+// that draw a card (the landing page's fan, the not-found page's card); the rest of their screen does not
+// wait (#778). A screen behind `EngineGate` never needs this. #4180, R1301: the Chinese card tables load
+// beside the module, best-effort, so a flagged view's card falls back to English until they arrive. #4222:
+// a face drawn before the scene tables arrive throws, so readiness waits for both.
 
 import { useEffect, useState } from "react";
 
@@ -22,7 +17,7 @@ export function useEngineReady(): boolean {
     let live = true;
     void Promise.all([loadWasm(), loadSceneData()]).then(
       () => {
-        // Stryker disable next-line ConditionalExpression: React 19 drops a state update on an unmounted component without a word, so setting ready after the cleanup shows nothing.
+        // Stryker disable next-line ConditionalExpression: React 19 drops an unmounted component's state update, so setting ready after the cleanup shows nothing.
         if (live) setReady(true);
       },
       () => undefined,
@@ -31,9 +26,9 @@ export function useEngineReady(): boolean {
       () => undefined,
       () => undefined,
     );
-    // Stryker disable next-line BlockStatement: React 19 drops a state update on an unmounted component without a word, so a cleanup that leaves live true shows nothing.
+    // Stryker disable next-line BlockStatement: React 19 drops an unmounted component's state update, so a cleanup that leaves live true shows nothing.
     return () => {
-      // Stryker disable next-line BooleanLiteral: React 19 drops a state update on an unmounted component without a word, so leaving live true shows nothing.
+      // Stryker disable next-line BooleanLiteral: React 19 drops an unmounted component's state update, so leaving live true shows nothing.
       live = false;
     };
   }, [ready]);

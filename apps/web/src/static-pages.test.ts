@@ -1,7 +1,5 @@
-// The build's static pages (`apps/web/static-pages.ts`), written from the data the app reads, so a card or
-// a patch added to it needs no edit here, and the public files it rewrites with the build's hosts
-// (robots.txt, security.txt, `_headers`' CSP). `writeStaticPages` runs on a temp directory with the source
-// `index.html`, so no test needs a full build.
+// The build's static pages (`apps/web/static-pages.ts`) and the public files it rewrites; `writeStaticPages` runs
+// on a temp directory, so no test needs a full build.
 
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -69,7 +67,6 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-/** The public files the build rewrites, copied into a fresh output directory as Vite copies them. */
 function publicFiles(): string {
   const outDir = mkdtempSync(join(tmpdir(), "jackioh-static-"));
   dirs.push(outDir);
@@ -81,11 +78,7 @@ function publicFiles(): string {
   return outDir;
 }
 
-/**
- * Writes every page for this data and origin, with the public files it rewrites, and returns the
- * directory: with a Supabase host, the CSP names it; with a snapshot reader, each patch's release
- * artwork is written too.
- */
+/** Writes every page and public file into a new directory. */
 function writeAll(
   cards: CardDefs,
   patches: readonly Patch[],
@@ -109,11 +102,9 @@ function writeAll(
   return outDir;
 }
 
-/** A `.env` file's value for `key`. */
 const envValue = (file: string, key: string): string | undefined =>
   new RegExp(`^${key}=(.*)$`, "mu").exec(readFileSync(join(HERE, "..", file), "utf8"))?.[1];
 
-/** One written page's HTML, as text and as a document. */
 function read(outDir: string, path: string): { html: string; doc: Document } {
   const html = readFileSync(join(outDir, path, "index.html"), "utf8");
   return { html, doc: new DOMParser().parseFromString(html, "text/html") };
@@ -128,17 +119,15 @@ function build(
   return (path) => read(outDir, path);
 }
 
-/** Rendered text with its whitespace collapsed, for comparing static copy with its route. */
 const norm = (t: string | null | undefined): string => (t ?? "").replace(/\s+/gu, " ").trim();
 
-/** The fixture catalog, with a card added to a shipped set, Glitch, and a card of a set not shipped. */
 function fixtureCatalog(): CardDefs {
   const card = fixtureDef(V3, "classic-001");
   return {
     ...(FIXTURE_SNAPSHOTS[V3] ?? {}),
     "classic-777": { ...card, id: "classic-777", index: "777", name: "Card Added Later" },
     [GLITCH_DEF_ID]: { ...card, id: GLITCH_DEF_ID, index: "T", name: "Glitch" },
-    // A set the catalog could hold before it ships (R1420): Boss is reserved and not in SHIPPED_SETS.
+    // Boss is reserved and not in SHIPPED_SETS (R1420).
     "boss-001": { ...card, id: "boss-001", index: "1", name: "Unreleased Boss", set: "Boss" },
   };
 }
@@ -247,7 +236,7 @@ describe("the static pages", () => {
     expect(version.entry).toBe(template.querySelector('script[type="module"]')?.getAttribute("src"));
     expect(version.entry).toBe(versionEntryOf(TEMPLATE));
     expect(version.entry).toBe("/src/main.tsx");
-    // Vite's build adds `crossorigin` to the entry tag (check-production-bundle.test.ts `ENTRY_TAG`).
+    // Vite adds `crossorigin` (check-production-bundle.test.ts `ENTRY_TAG`).
     expect(versionEntryOf('<script type="module" crossorigin src="/assets/index-test.js"></script>')).toBe(
       "/assets/index-test.js",
     );
@@ -410,7 +399,7 @@ describe("#2681 the release artwork beside the static pages", () => {
     expect(readdirSync(join(outDir, "release-art")).sort()).toEqual([`${V1}-still.svg`, `${V1}.svg`, `${V2}.svg`, `${V3}.svg`].sort());
     expect(existsSync(join(outDir, releaseArtPath(M1)))).toBe(false);
     expect(existsSync(join(outDir, releaseArtPath(M2)))).toBe(false);
-    // Each file is what releaseArt.ts draws for its path, and nothing in any of them moves; a major's `-still` file is its poster.
+    // Nothing in any file moves; a major's `-still` file is its poster.
     const assets = releaseArtAssets(patches, snapshot);
     expect(assets).toHaveLength(4);
     for (const asset of assets) {
@@ -419,7 +408,6 @@ describe("#2681 the release artwork beside the static pages", () => {
       expect(written, asset.path).not.toMatch(/<style|<animate|@keyframes|animation/u);
     }
     expect(readFileSync(join(outDir, releaseArtPath(V1, "still")), "utf8")).toBe(readFileSync(join(outDir, releaseArtPath(V1)), "utf8"));
-    // The pages are written as before, and a build handed no snapshots writes no artwork.
     expect(existsSync(join(outDir, "patch-notes", "index.html"))).toBe(true);
     expect(existsSync(join(writeAll(fixtureCatalog(), patches), "release-art"))).toBe(false);
   });
@@ -451,7 +439,7 @@ describe("#2681 the release artwork beside the static pages", () => {
       );
       return seen;
     };
-    // The real history: a major's file and its still companion, a patch's file, and a micro patch's file from before micros lost theirs, with a query string.
+    // The real history, with a query string.
     const poster = serve(`${releaseArtPath("v0.4.0")}?t=1`);
     expect(poster.type).toBe("image/svg+xml");
     expect(poster.body).toContain("v0.4.0");
@@ -468,13 +456,11 @@ describe("#2681 the release artwork beside the static pages", () => {
 });
 
 describe("R3127000 the 404 page", () => {
-  /** The built 404.html, as text and as a document. */
   function page(): { html: string; doc: Document } {
     const html = readFileSync(join(writeAll({}, []), NOT_FOUND_FILE), "utf8");
     return { html, doc: new DOMParser().parseFromString(html, "text/html") };
   }
 
-  /** An element as the test compares it: its tag, its attributes but `style` (sorted), its style, its own text and its children. */
   type Shape = { tag: string; attrs: string[]; style: string; text: string; children: Shape[] };
   const shapeOf = (el: Element): Shape => ({
     tag: el.tagName.toLowerCase(),
@@ -505,10 +491,9 @@ describe("R3127000 the 404 page", () => {
     expect(doc.querySelector('link[rel="canonical"]')).toBeNull();
     expect(doc.querySelector('meta[property="og:url"]')).toBeNull();
     expect(doc.querySelector('script[type="application/ld+json"]')).toBeNull();
-    // The shell it shares with every page is kept: the viewport, the fonts' preloads, the root the client mounts in.
+    // The shared shell is kept: the viewport, the fonts' preloads, the client's root.
     expect(doc.querySelectorAll("#root")).toHaveLength(1);
     expect(doc.querySelectorAll('link[rel="preload"][as="font"]')).toHaveLength(2);
-    // Every public page is still written beside it, and the page names the build's own host, as the others do.
     for (const { path } of PUBLIC_PAGES) expect(existsSync(join(outDir, path, "index.html")), path).toBe(true);
     expect(html).toContain(`${SITE_ORIGIN}/og.png`);
     const other = "https://example.test";
@@ -517,9 +502,7 @@ describe("R3127000 the 404 page", () => {
   });
 
   it("#4222 static-pages.ts installs the scene tables its faces draw through", () => {
-    // The build renders outside every gate with no test setup: without this install `writeBundle`
-    // throws instead of writing 404.html (as it did before the install). The build itself proves the
-    // render; this pins the install in place, in the style of `net/first-load.test.ts`'s source tests.
+    // Without this install `writeBundle` throws instead of writing 404.html; this pins it in place.
     const source = readFileSync(join(HERE, "../static-pages.ts"), "utf8");
     expect(source).toContain("installSceneData({ SCENE_KIT, drawFigure, SCENE_RECIPES, ALT_SCENE_RECIPES })");
     expect(source).toMatch(/from ["']\.\/src\/cards\/art\/sceneData\.ts["']/u);
@@ -544,7 +527,6 @@ describe("R3127000 the 404 page", () => {
       expect(face.querySelector('.cf-art[data-art="procedural"]')).not.toBeNull();
       expect(face.textContent).toMatch(/^\d[A-Za-z]+Spell$/u);
     }
-    // Nothing a player could mistake for a real card: no card of the catalog has these ids.
     for (const { id } of NOT_FOUND_HAND) expect(CATALOG[id], id).toBeUndefined();
   });
 
@@ -581,7 +563,6 @@ describe("R3127000 the 404 page", () => {
     const main = readFileSync(join(HERE, "main.tsx"), "utf8");
     const shellLogo = /const SHELL_LOGO = \{ src: "([^"]+)", width: (\d+), height: (\d+) \}/u.exec(main);
     expect([logo?.getAttribute("src"), logo?.getAttribute("width"), logo?.getAttribute("height")]).toEqual(shellLogo?.slice(1));
-    // The two web faces are preloaded from /fonts/, and src/fonts.css names both files.
     const fonts = readFileSync(join(HERE, "fonts.css"), "utf8");
     const preloads = [...doc.querySelectorAll('link[rel="preload"][as="font"]')].map((link) => link.getAttribute("href") ?? "");
     expect(preloads).toHaveLength(2);
@@ -589,7 +570,6 @@ describe("R3127000 the 404 page", () => {
       expect(href.startsWith("/fonts/"), href).toBe(true);
       expect(fonts, href).toContain(href);
     }
-    // The plank floor and the brass-studded board are the tavern sheet's own rules.
     const tavern = readFileSync(join(HERE, "auth/tavern.css"), "utf8");
     expect(tavern).toContain('.tavern.shell-panel[data-shown="true"]');
     expect(tavern).toContain(".panel--auth::before");
@@ -610,10 +590,8 @@ describe("R3127000 the 404 page", () => {
     expect(html).not.toContain("display:none");
     expect(html).not.toMatch(/<noscript/iu);
     expect(doc.querySelectorAll("style")).toHaveLength(0);
-    // The page is #root's fallback alone, none of the landing page's hero the template holds.
     expect(doc.querySelector("#root")?.children).toHaveLength(1);
     expect(doc.querySelector(".landing")).toBeNull();
-    // The stylesheet it relies on is the entry's, linked in the head, and the client's script replaces #root when it starts.
     expect(new DOMParser().parseFromString(TEMPLATE, "text/html").querySelector("#root .landing")).not.toBeNull();
   });
 
@@ -630,8 +608,7 @@ describe("R3127000 the 404 page", () => {
     for (const name of ["nf-hand-deal", "nf-hand-fan", "nf-hand-flip"]) {
       const frames = block(`@keyframes ${name}`);
       expect(frames, name).toContain("from {");
-      // No keyframe that rests (`to` or `00%`) outside the float (#4009: `/\bto \{|^\s*\d+% \{/mu`
-      // rescans from every position).
+      // No keyframe that rests (`to` or `00%`) outside the float (#4009).
       expect(frames, name).not.toMatch(/\bto \{/u);
       expect(
         frames
@@ -649,19 +626,17 @@ describe("R3127000 the 404 page", () => {
     expect(block(".nf-hand__slot")).toContain("nf-hand-fan");
     expect(block(".nf-hand")).toContain("nf-hand-float");
     expect(block(".nf-hand__side--back")).toContain("/brand/jackioh-card-back.svg");
-    // Reduce motion: the three moving layers stop.
     const reduced = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
     for (const selector of [".nf-hand", ".nf-hand__slot", ".nf-hand__card"]) expect(reduced, selector).toContain(selector);
     expect(reduced).toContain("animation: none;");
-    // Every nf-hand class the markup uses is styled.
     const used = new Set([...page().html.matchAll(/class="(nf-hand[^"]*)"/gu)].flatMap((match) => (match[1] ?? "").split(" ")));
     expect([...used].sort()).toEqual(["nf-hand", "nf-hand__card", "nf-hand__side", "nf-hand__side--back", "nf-hand__side--face", "nf-hand__slot"]);
     for (const name of used) expect(css, name).toContain(`.${name}`);
   });
 
   it("#6256 R3127000 the hand's rules are the entry's own: main.tsx imports hand.css, and no other sheet styles the hand", () => {
-    // 404.html runs no script when the entry fails to load, so it has only the entry's stylesheets; a rule for the
-    // hand in a sheet that only a lazy chunk imports (notfound.css rides NotFoundPlay.tsx's, #6061) never reaches it.
+    // 404.html runs no script when the entry fails to load, so a hand rule in a sheet only a lazy chunk imports
+    // never reaches it (notfound.css rides NotFoundPlay.tsx's, #6061).
     expect(readFileSync(join(HERE, "main.tsx"), "utf8")).toMatch(/^import "\.\/notfound\/hand\.css";$/mu);
     const others = cssFiles(HERE)
       .filter((path) => relative(HERE, path).replaceAll("\\", "/") !== "notfound/hand.css")

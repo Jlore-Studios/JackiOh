@@ -1,8 +1,7 @@
-// A stubbed `fetch` for the Play together tests (#936): each request is recorded and answered by the
-// test's handler, else by a 404 `not_found`; beside it, the helpers most web tests share (#1799). A
-// refusal carries its code both inside `error` (as `crates/server/src/api/http.rs` answers and
-// `net/api.ts` reads) and at the top level (SPEC S6/S7's `409 {code:"full"}`), for either reader.
-// A handler may return a promise to hold a request until the test releases it (#4846).
+// A stubbed `fetch` (#936): each request is recorded and answered by the test's handler, else a 404
+// `not_found`; beside it, helpers most web tests share (#1799). A refusal carries its code both inside
+// `error` (as `crates/server/src/api/http.rs` answers and `net/api.ts` reads) and at the top level (SPEC
+// S6/S7's `409 {code:"full"}`). A handler may return a promise to hold a request (#4846).
 
 import { vi } from "vitest";
 
@@ -13,7 +12,7 @@ export type Call = {
   method: string;
   path: string;
   query: URLSearchParams;
-  /** The parsed JSON body, or undefined when the request sent none. */
+  /** Undefined when the request sent none. */
   body: unknown;
   /** Lower-cased header names. */
   headers: Record<string, string>;
@@ -27,7 +26,7 @@ export type Handler = (call: Call) => Reply | Promise<Reply> | undefined;
 
 export type StubServer = {
   calls: Call[];
-  /** The calls made to exactly this method and path (no query). */
+  /** Exactly this method and path (no query). */
   to: (method: string, path: string) => Call[];
 };
 
@@ -107,17 +106,17 @@ export function must<T>(value: T | null | undefined, what: string): T {
   return value;
 }
 
-/** Move the page to `path` without a navigation or a history entry. */
+/** Without a navigation or a history entry. */
 export function at(path: string): void {
   window.history.replaceState(null, "", path);
 }
 
-/** Sign a test player in with the e2e session the M8 specs seed (`net/session.ts`, e2e/README.md A6). */
+/** With the e2e session the M8 specs seed (`net/session.ts`, e2e/README.md A6). */
 export function signIn(token = "e2e-token"): void {
   window.localStorage.setItem(E2E_SESSION_STORAGE_KEY, JSON.stringify({ accessToken: token }));
 }
 
-/** `GET /api/auth/me`'s answer: an active, verified player in no match, but for what `over` replaces. */
+/** `GET /api/auth/me`: an active, verified player in no match, but for what `over` replaces. */
 export function meBody(over: Partial<MeResponse> = {}): MeResponse {
   return {
     profile: { id: "profile-1", status: "active" },
@@ -129,15 +128,12 @@ export function meBody(over: Partial<MeResponse> = {}): MeResponse {
   };
 }
 
-/** `n` as a whole number somewhere in `text` ("14" in "14 / 20", not in "114"). */
+/** ("14" in "14 / 20", not in "114"). */
 export function showsNumber(text: string | null | undefined, n: number): boolean {
   return new RegExp(`(^|[^0-9])${String(n)}([^0-9]|$)`).test(text ?? "");
 }
 
-/**
- * Matches the innermost elements whose whole text holds `text`: words the page draws across elements,
- * such as a username's base and tag (`auth/Username.tsx`, R1436), which `getByText` never finds.
- */
+/** The innermost elements whose whole text holds `text`, drawn across elements (`auth/Username.tsx`, R1436), which `getByText` never finds. */
 export function wholeText(text: string): (content: string, element: Element | null) => boolean {
   return (_content, element) =>
     element !== null &&

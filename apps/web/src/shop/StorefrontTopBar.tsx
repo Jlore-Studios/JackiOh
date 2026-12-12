@@ -1,10 +1,7 @@
-// The storefront's top bar (#5818, part of #5816): the way back, the Shop's name and, beside the
-// Jlore pill the `BackLink` draws (which updates from `announceWallet` with no change needed), the
-// held-packs badge: the total unopened packs, from the one cached `GET /api/packs` read the panels
-// share (R3206000). It renders nothing until that read lands, and it redraws when a spend's answer
-// folds into the kept packs. Part 4 (#5820) opens the held-packs tray on the Card Packs category.
-// The top bar always shows the count (#5816), zero included: with none held the tray shows its
-// empty shelf.
+// The storefront's top bar (#5818, part of #5816): beside the `BackLink`'s Jlore pill (fed by `announceWallet`),
+// the held-packs badge, from the one cached `GET /api/packs` read the panels share (R3206000). It renders
+// nothing until that read lands and redraws when a spend's answer folds into the kept packs. It opens the
+// tray (#5820) and always shows the count (#5816), zero included.
 
 import { useEffect, useState, type ReactElement } from "react";
 
@@ -16,7 +13,6 @@ import { openTray } from "../packs/HeldPacksTray.tsx";
 import { shopPath } from "./storefront.ts";
 
 export const storefrontTopBarTestid = {
-  /** The held-packs badge: the total unopened packs, opening the Card Packs category. */
   badge: "storefront-held",
 } as const;
 
@@ -49,7 +45,7 @@ export default function StorefrontTopBar({ token }: { token: string }): ReactEle
         className="storefront-held"
         href={shopPath("packs")}
         onClick={(event) => {
-          // The packs panel mounts on the navigation and reads the store open, expanding the tray.
+          // The packs panel reads the store open, expanding the tray.
           followInApp(shopPath("packs"))(event);
           if (event.defaultPrevented) openTray();
         }}

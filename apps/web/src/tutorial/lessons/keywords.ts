@@ -1,7 +1,6 @@
-// Lesson 2 data (SPEC §9.10, R291, R2434001, R2533001); ../lessons.ts defines its fields and
-// ../scripts/keywords.ts is the coach: units, many with a Cry or a keyword, and no spell, Aura, Death,
-// backrow card, Legendary or Mythic, the pool hold on. Deck order fixes this seed's deal
-// (`scripts/lesson-deal.ts keywords`): reordering it changes the game, so rerun its tests.
+// Lesson 2 data (§9.10, R291, R2434001, R2533001); ../scripts/keywords.ts is the coach: units, many with a
+// Cry or a keyword, and no spell, Aura, Death, backrow card, Legendary or Mythic, the pool hold on. Deck
+// order fixes this seed's deal (`scripts/lesson-deal.ts keywords`): reordering it changes the game.
 
 import type { TutorialLesson } from "../lessons.ts";
 

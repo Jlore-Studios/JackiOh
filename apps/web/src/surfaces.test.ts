@@ -1,9 +1,6 @@
-// #2109: the board's corners, stacking and neutral shadows come from one named surface scale, surfaces.css;
-// no stylesheet gains a radius, a shadow or a layer of its own unless this file says so. Gradients stay only
-// on card faces (src/cards/), the main button (--primary-face*), the table (game/table.css and board.css's
-// `.field`) and the named texture keeps below. Every other stylesheet, the menus' included, is held to its
-// count of them in UNTOKENED_SURFACES (#3224). #5015: no stylesheet but surfaces.css writes a border-radius length,
-// the table's and the card faces' included, and the pill is held to the rules PILL_RULES lists.
+// #2109: corners, stacking and neutral shadows come from surfaces.css's one scale; gradients stay only on card faces,
+// the main button, the table and the keeps below. Other sheets are held to UNTOKENED_SURFACES (#3224); #5015: only
+// surfaces.css writes a border-radius length, and the pill is held to PILL_RULES.
 
 import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -14,7 +11,7 @@ import { files, tokenLines } from "./test/sourceFiles.ts";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 
-/** The surface scale's sizes: a new radius, shadow or layer raises its number in the same change. */
+/** A new radius, shadow or layer raises this number in the same change. */
 const SURFACE_RADII = 38;
 const SURFACE_SHADOWS = 4;
 const SURFACE_LAYERS = 21;
@@ -23,7 +20,6 @@ const SHEETS = files(SRC, ".css").map((path) => relative(SRC, path).replaceAll("
 const read = (sheet: string): string => readFileSync(join(SRC, sheet), "utf8");
 const codeOf = (sheet: string): string => read(sheet).replace(/\/\*[\s\S]*?\*\//g, " ");
 
-/** The board's stylesheets, as palette.test.ts has them. */
 const BOARD_SHEETS = SHEETS.filter(
   (sheet) =>
     sheet === "index.css" ||
@@ -31,7 +27,7 @@ const BOARD_SHEETS = SHEETS.filter(
     (sheet.startsWith("game/") && !sheet.startsWith("game/deckbuilder/") && sheet !== "game/table.css"),
 );
 
-/** Every other sheet's own shadows, layers and gradients, counted as the board's test finds them (card faces, the table and fx keep their gradients by design; #5015 keeps every radius out, so none is counted here): one that moves values onto surfaces.css lowers its number, and none gains one. */
+/** Every other sheet's own shadows, layers and gradients: none gains one. */
 const UNTOKENED_SURFACES: Record<string, number> = {
   "audio/audio.css": 1,
   "auth/code-field.css": 12,
@@ -42,7 +38,7 @@ const UNTOKENED_SURFACES: Record<string, number> = {
   "cards/cards.css": 136,
   "cards/cardstate.css": 16,
   "cards/cosmetics.css": 37,
-  // R3344000: the glare's two radial gradients, over a card face's art and its frame, where a gradient means something.
+  // R3344000: the glare's two radial gradients, over a card face's art and its frame.
   "cards/depth.css": 2,
   "cards/dormant.css": 5,
   "cards/glitch.css": 4,
@@ -93,9 +89,9 @@ const SHADOWS = tokenLines(read("surfaces.css"), /^\s*--shadow-([\w-]+):([^;]+);
 ]);
 const LAYERS = tokenLines(read("surfaces.css"), /^\s*--z-([a-z-]+):\s*(-?\d+);$/).map(([name, value]) => [name, Number(value)]);
 
-/** The background gradients the board keeps. Everything else goes flat. */
+/** The background gradients the board keeps. */
 const GRADIENT_KEEP = [
-  /^linear-gradient\(\s*to top,\s*var\(--bg-sunken\) 0%,\s*var\(--bg-sunken\) 36%,/, // B45's burn front: its sunken lower part eats the card as it climbs
+  /^linear-gradient\(\s*to top,\s*var\(--bg-sunken\) 0%,\s*var\(--bg-sunken\) 36%,/, // B45's burn front
   /repeating-(linear|radial|conic)-gradient/, // the locked-zone and facedown hatch weaves
   /var\(--countered-bubble\)/, // R667's rising bubbles
   /var\(--drag-reticle-color\)/, // the drop reticle and its tick bars
@@ -104,14 +100,10 @@ const GRADIENT_KEEP = [
   /^radial-gradient\(ellipse at center, var\(--pal-black\) 0%, var\(--pal-slate-900\) 55%/, // R3554000's Black Hole, a dark well
 ];
 
-/** The playmat and its marks: the tavern table is board.css's `.field`, and each playmat's tap marks and
- * sand cracks are its own cosmetic (SandSurface's TAP_FAMILY); these rules keep their gradients and shadows. */
+/** The playmat and its marks keep their gradients and shadows. */
 const TABLE_RULE = /^\.(field|sand-mark(--\w+)?|tap-mark--\w+)$/;
 
-/**
- * `css` without the table's own rules (#4009: `/([^{}]+)\{[^{}]*\}/g` rescans a brace-free run from
- * every position).
- */
+/** `css` without the table's own rules (#4009). */
 function withoutTable(css: string): string {
   const kept: string[] = [];
   const chunks = css.split("}");
@@ -175,7 +167,6 @@ function offShadow(css: string): string[] {
   return found;
 }
 
-/** A border-radius declaration, its longhands (the logical ones too) included; group 1 is its value. */
 const RADIUS_DECLARATION =
   /(?<![\w-])(?:border(?:-top|-bottom)?-(?:left|right)-radius|border-(?:start|end)-(?:start|end)-radius|border-radius)\s*:\s*([^;}]+)/g;
 
@@ -190,7 +181,7 @@ function rawRadii(css: string): string[] {
   return found;
 }
 
-/** `<sheet>: <selector>` for every rule that takes --radius-pill (string methods only: no regex rescans a run). */
+/** `<sheet>: <selector>` for every rule that takes --radius-pill. */
 function pillRules(): string[] {
   const rules = new Set<string>();
   for (const sheet of SHEETS) {
@@ -207,11 +198,7 @@ function pillRules(): string[] {
   return [...rules].sort();
 }
 
-/**
- * The rules allowed the pill (#5015), as `<sheet>: <selector>`: chips, badges and toggles, and the
- * effects' capsules. A new one joins the list in the same change; a control that stops being a pill
- * leaves it.
- */
+/** The rules allowed the pill (#5015), as `<sheet>: <selector>`: chips, badges, toggles and the effects' capsules. */
 const PILL_RULES: string[] = [
   "auth/tavern.css: .tavern.app-shell .account-status",
   "cards/cards.css: .cf .cf-sick",
@@ -418,7 +405,7 @@ describe("#2109 the surface scale", () => {
     ]);
     expect(LAYERS.length).toBe(SURFACE_LAYERS);
     const text = read("surfaces.css").replace(/\/\*[\s\S]*?\*\//g, "");
-    // Token lines blanked (#4009: the `/^\s*--…$/gm` patterns rescan newline runs from every line).
+    // Token lines blanked (#4009).
     const blanked = (line: string): string =>
       /^\s*--radius-[\w-]+:\s*[^\s;][^;]*;$/.test(line) ||
       /^\s*--shadow-[\w-]+:[^;]+;$/.test(line) ||
@@ -446,8 +433,8 @@ describe("#2109 the surface scale", () => {
       ...SHADOWS.map((shadow) => `--shadow-${shadow[0]}`),
       ...LAYERS.map((layer) => `--z-${layer[0]}`),
     ]);
-    // Outside board scope, and frozen: the inspect overlay's (src/cards/) own hover layer; R3221000 put its
-    // modal one on --z-dialog. No sheet gains a name of its own; one that loses its names empties its entry.
+    // Outside board scope, and frozen: the inspect overlay's own hover layer (R3221000 put its modal one on
+    // --z-dialog).
     const FOREIGN: Record<string, string[]> = {
       "cards/inspect/inspect.css": ["--z-inspect-hover"],
     };

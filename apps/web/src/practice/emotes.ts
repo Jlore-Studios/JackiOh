@@ -1,8 +1,5 @@
-// Practice's emote driver (R642–R645, R1341, R1344): the AI's persona, both portraits and both
-// hands, all on the page side, since the persona is presentation, not part of the AI's decisions
-// (issue §6: "a separate RNG outside the engine and AI search"). `useEmotes` owns what every route
-// shares (the session, the sounds, the shared gate, the mutes); this hook owns what only practice has.
-// The hands (R1341) are each seat's eight, dealt from the game's seed as a match deals them.
+// Practice's emote driver (R642–R645, R1341, R1344), all page side: the persona is presentation, not part of
+// the AI's decisions (issue §6). The hands (R1341) are dealt from the game's seed as a match deals them.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -19,9 +16,9 @@ import type { BotCall } from "../wire/generated/BotCall.ts";
 import type { PersonaStream } from "../wire/generated/PersonaStream.ts";
 import type { PracticeSnapshot, PracticeStartConfig } from "./protocol.ts";
 
-/** The portraits one game deals (R642), before seats are assigned: `[human, ai]`. */
+/** R642: before seats are assigned. */
 function dealPortraits(config: PracticeStartConfig): { human: PortraitId; ai: PortraitId } {
-  // The tutorial's rule is both `vanilla` (issue §1), whatever deck the lesson hands it.
+  // The tutorial's rule is both `vanilla` (issue §1).
   if (config.lesson !== undefined) return { human: "vanilla", ai: "vanilla" };
   const human =
     config.deck.kind === "saved"
@@ -32,36 +29,28 @@ function dealPortraits(config: PracticeStartConfig): { human: PortraitId; ai: Po
   return { human, ai: pickPortrait(Math.random) };
 }
 
-/**
- * R642, R3976000: both seats' portraits for `config`: those it was dealt with (the page deals a free
- * game's into its config, so its replay summary holds them), else a fresh deal.
- */
+/** R642, R3976000: the portraits `config` was dealt with (kept for its replay), else a fresh deal. */
 export function practicePortraits(config: PracticeStartConfig): { p1: PortraitId; p2: PortraitId } {
   if (config.portraits !== undefined) return config.portraits;
   const { human, ai } = dealPortraits(config);
   return config.humanSeat === "p1" ? { p1: human, p2: ai } : { p1: ai, p2: human };
 }
 
-/** R645, R5269000: one game's persona, `jackioh-shared`'s, held as the module last handed it back. */
+/** R645, R5269000: held as the `jackioh-shared` module last handed it back. */
 type EmotePersona = {
   onEvents: (fresh: readonly GameEvent[], prev: PlayerView | null, view: PlayerView, now: number) => AiEmote[];
-  /** Player emotes only: the AI cannot reply to a reply. */
+  /** The AI cannot reply to a reply. */
   onPlayerEmote: (emote: EmoteId, now: number) => AiEmote[];
   onPlayerTurnLong: (view: PlayerView, now: number) => AiEmote[];
 };
 
-/** The persona a `BotCall` of the persona's hands back, with what it sends. */
 function personaAnswer(request: BotCall): { persona: PersonaStream; emotes: AiEmote[] } {
   const answer = bots(request);
   if (answer.answer !== "persona") throw new Error(`the persona's ${request.call} answered ${answer.answer}`);
   return answer;
 }
 
-/**
- * R645: the tutorial is always Silent (issue §6); the persona chooses within the AI seat's own hand (R1344).
- * R5269000: it is dealt and rolled by `jackioh-shared`'s module, on a stream of its own the page seeds per
- * game, apart from the game's seed, the engine's rng and the AI's search.
- */
+/** R645: the tutorial is always Silent (issue §6); within the AI seat's hand (R1344), on its own stream (R5269000). */
 function dealPersona(config: PracticeStartConfig, seat: PlayerId, hand: readonly EmoteId[]): EmotePersona {
   const seed = `practice-persona:${Math.random()}`;
   let stream = personaAnswer({ call: "dealPersona", seed, seat, hand: [...hand], lesson: config.lesson !== undefined }).persona;
@@ -78,14 +67,7 @@ function dealPersona(config: PracticeStartConfig, seat: PlayerId, hand: readonly
   };
 }
 
-/**
- * One practice game's emote half, keyed to `config` (a new game is a new config object — the
- * controller hands `state.config` back verbatim).
- */
-/**
- * MD-D29, R1127: the page's side of the `Emote` action, the player's sends. The persona's emotes stay
- * cosmetic (R643): they are no AI decision, so they never reach the game.
- */
+/** MD-D29, R1127: the player's sends; the persona's emotes stay cosmetic (R643) and never reach the game. */
 export type PracticeEmotePort = {
   act(action: ActionBody): void;
 };
@@ -99,8 +81,7 @@ export function usePracticeEmotes(
   const globalMuteEmotes = useSetting("muteOpponentEmotes");
   const view = snapshot?.view ?? null;
 
-  // The game's deal, made once when the AI seat is first known (the render-adjust pattern `concedeFor`
-  // uses), so the first painted board already wears the dealt portraits; a ref too, for the closures.
+  // Dealt once the AI seat is known (render-adjust), so the first painted board wears the portraits.
   const [deal, setDeal] = useState<{
     config: PracticeStartConfig;
     persona: EmotePersona;
@@ -117,7 +98,7 @@ export function usePracticeEmotes(
       hands,
     });
   }
-  // Synced in a layout effect, before any passive effect or timer below reads them.
+  // Synced in a layout effect, before any passive effect or timer reads them.
   const dealRef = useRef(deal);
   const configRef = useRef(config);
   useLayoutEffect(() => {
@@ -125,9 +106,7 @@ export function usePracticeEmotes(
     configRef.current = config;
   });
 
-  // Delivery: an intent shows after its delay as a `receive`, where the AI's mute is honored like
-  // anywhere else. Each timer belongs to the deal and config it was scheduled in: it is cleared
-  // when either changes or on unmount, and checks at fire time that its game is still the current one.
+  // Each timer is cleared when its deal or config changes or on unmount, and checks its game at fire time.
   const timers = useRef<number[]>([]);
   const emotesRef = useRef<EmotesApi | null>(null);
   const portRef = useRef(port);
@@ -146,9 +125,7 @@ export function usePracticeEmotes(
     timers.current.push(timer);
   }, []);
   useEffect(() => {
-    // `held` stays the live list: `schedule` only splices and pushes it in place, never
-    // reassigns it, so capturing it here still clears whatever is pending when the game
-    // changes or the screen unmounts.
+    // `schedule` mutates `held` in place, so this capture still clears what is pending.
     const held = timers.current;
     return () => {
       for (const timer of held) window.clearTimeout(timer);
@@ -156,15 +133,14 @@ export function usePracticeEmotes(
     };
   }, [deal, config]);
 
-  // The player's own send feeds the reply table before it would leave the board — §6's replies
-  // answer the player, and "the AI never replies to a reply" is the module's own shape.
+  // §6's replies answer the player; the module never replies to a reply.
   const onPlayerEmote = useCallback(
     (emote: EmoteId) => {
-      // MD-D29, R1127: the player's emote becomes an action only while the view hears emotes.
+      // MD-D29, R1127: an action only while the view hears emotes.
       if (view?.emotesHeard === true) portRef.current?.act({ type: "emote", emote });
       const current = dealRef.current;
       if (current === null || current.config !== config) return;
-      // R677: the AI sits across from the seat the player plays now, which a Glitch swap moves off the dealt one.
+      // R677: a Glitch swap moves the player off the dealt seat.
       const seat = opponentOf(view?.viewer ?? config?.humanSeat ?? "p1");
       for (const intent of current.persona.onPlayerEmote(emote, Date.now())) {
         schedule(intent, seat);
@@ -177,7 +153,7 @@ export function usePracticeEmotes(
     portraits: deal?.portraits ?? null,
     hands: deal?.hands ?? null,
     emit: onPlayerEmote,
-    // R5633000: sound comes from the board's audio scope (Game); null shows silently.
+    // R5633000: sound comes from the board's audio scope; null shows silently.
     engine: null,
     globalMute: globalMuteEmotes,
     you: view?.viewer ?? config?.humanSeat ?? "p1",
@@ -187,8 +163,7 @@ export function usePracticeEmotes(
     emotesRef.current = emotes;
   });
 
-  // Every new snapshot's events run the table once, by the animation runner's own delta
-  // (`newEventsSince`); practice has no seat hand-over, so the views always compare.
+  // Each snapshot's new events run the table once (`newEventsSince`).
   const fed = useRef<{ config: PracticeStartConfig | null; prev: PlayerView | null }>({
     config: null,
     prev: null,
@@ -209,8 +184,7 @@ export function usePracticeEmotes(
     }
   }, [view, config, schedule]);
 
-  // §6's long-turn trigger: armed when the player's turn starts, fired once it has run
-  // AI_EMOTE.longTurnMs — the persona's own turn-number check makes a second arm harmless.
+  // §6's long-turn trigger; the persona's turn check makes a second arm harmless.
   const longTurn = useRef<{ config: PracticeStartConfig | null; turn: number; timer: number | null }>({
     config: null,
     turn: -1,

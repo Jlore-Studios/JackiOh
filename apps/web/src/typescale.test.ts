@@ -10,19 +10,18 @@ import { files } from "./test/sourceFiles.ts";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 
-/** The scale's size limit: a new step raises it in the same change. */
+/** A new step raises this in the same change. */
 const TYPE_MAX = 9;
 /** The step the page's `body` is set in (#5013), at least BODY_MIN_PX. */
 const BODY_STEP = "lg";
 /** The step `.app-shell--wide` sets the board in; every other step's em form is a fraction of it. */
 const BOARD_STEP = "md";
-/** The smallest the page's body may be set in (#5013). */
 const BODY_MIN_PX = 15;
 /** The smallest step a sheet outside cards/ may name (#5013); card faces keep the steps under it. */
 const OFF_FACE_MIN_PX = 11;
-/** The most own sizes and faces the other sheets may hold in all: half of the 432 they held before #5013. It only falls. */
+/** Half of the 432 own sizes and faces the other sheets held before #5013. It only falls. */
 const UNSCALED_MAX = 216;
-/** The faces a stylesheet may name: fonts.css's four families (R2715002: and the signature's hands), or its parent's. */
+/** The faces a stylesheet may name: fonts.css's four families (R2715002), or its parent's. */
 const FAMILIES = [
   "inherit",
   "var(--font-display)",
@@ -39,13 +38,9 @@ const FAMILIES = [
 ];
 
 const STEP = /var\(--type-[a-z0-9]+(?:-em)?\)/;
-/** Viewport and container units, in the order the pattern below tried them. */
 const FLUID_UNITS = ["vw", "vh", "vmin", "vmax", "dvh", "svh", "lvh", "cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax"];
 
-/**
- * `value` without its `<number><fluid-unit>` terms, as `/\d*\.?\d+(?:vw|…)\b/g` cut them (#4009: the
- * number plus unit alternation rescans from every position).
- */
+/** `value` without its `<number><fluid-unit>` terms (#4009). */
 function stripFluid(value: string): string {
   let out = "";
   let at = 0;
@@ -100,7 +95,6 @@ function offScale(css: string): string[] {
 const SHEETS = files(SRC, ".css").map((path) => relative(SRC, path).replaceAll("\\", "/")).sort();
 const read = (sheet: string): string => readFileSync(join(SRC, sheet), "utf8");
 
-/** The board's stylesheets, as palette.test.ts has them. */
 const BOARD_SHEETS = SHEETS.filter(
   (sheet) =>
     sheet === "index.css" ||
@@ -149,10 +143,7 @@ const UNSCALED: Record<string, number> = {
   "tutorial/tutorial.css": 1,
 };
 
-/**
- * Each line's captures (#4009: `/^\s*--…$/gm` line patterns rescan newline runs from every line
- * start); `pattern` is the line without its `m` flag.
- */
+/** Each line's captures, `pattern` being the line without its `m` flag (#4009). */
 function tokenCaptures(text: string, pattern: RegExp): string[][] {
   const out: string[][] = [];
   for (const line of text.split("\n")) {
@@ -181,7 +172,7 @@ describe("#2107 the type scale", () => {
     expect(board).toBeDefined();
     expect(EM_FORMS).toEqual(STEPS.filter((step) => step.name !== BOARD_STEP).map((step) => ({ name: step.name, px: step.px, over: board })));
     const text = read("typescale.css").replace(/\/\*[\s\S]*?\*\//g, "");
-    // Token lines blanked (#4009: the `/^\s*--…$/gm` patterns rescan newline runs from every line).
+    // Token lines blanked (#4009).
     const rest = text
       .split("\n")
       .map((line) =>

@@ -1,5 +1,4 @@
-// Every lesson's coach script, by lesson id (SPEC §9.10). The page loads these; the practice worker
-// never does (it needs only the decks, lessons.ts).
+// Every lesson's coach script by id (§9.10). The page loads these; the practice worker never does.
 
 import type { LessonScript } from "../coach.ts";
 import { script as backrow } from "./backrow.ts";

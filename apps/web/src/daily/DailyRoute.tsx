@@ -1,14 +1,10 @@
-// `/daily` (#3727): daily games, played a move every few days. The games waiting on the player first, least
-// time left first, then those waiting on the opponent, the challenges to and from friends, the seeks in the
-// daily queue and the games that ended (`order.ts`); "New daily game"; and the notifications: email on or
-// off, and push on this device (`push.ts`). The tab says "Your move (n)" while n games wait.
+// `/daily` (#3727): daily games, a move every few days, in `order.ts`'s sections; "New daily game"; and the
+// notifications: email, and push on this device (`push.ts`). The tab says "Your move (n)" while n games wait.
 //
-// Behind the gate like Play together. The list is the server's answer (`GET /api/daily`), read again after
-// each of this screen's own changes and whenever the social read's `dailyWaiting` changes (a move passed
-// to the player, a game ended), and every `DAILY_REREAD_MS` while the tab shows and when it shows again
-// (R3840000: a game can end with the count unchanged). CLAUDE.md rule 7: who holds a move, its deadline and every refusal are the
-// server's; rule 9: the numbers are the WebAssembly module's (`dailyConstants`). An opponent whose account was
-// deleted after a game ended is "a deleted account" (R4621000).
+// The list is the server's (`GET /api/daily`), read again after this screen's own changes, when `dailyWaiting`
+// changes, and every `DAILY_REREAD_MS` while the tab shows and when it shows again (R3840000: a game can end
+// with the count unchanged). Rule 7: moves, deadlines and refusals are the server's; rule 9: the numbers are
+// `dailyConstants`. A deleted opponent is "a deleted account" (R4621000).
 
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
@@ -55,7 +51,7 @@ import "./daily.css";
 
 type SectionName = keyof DailySections;
 
-/** Each section's heading, in the order the screen shows them; wrapped in `t()` where shown. */
+/** In the order the screen shows them; wrapped in `t()` where shown. */
 const SECTION_HEADINGS: readonly (readonly [SectionName, string])[] = [
   ["yourMove", "Your move"],
   ["theirMove", "Their move"],
@@ -160,7 +156,7 @@ function InviteRow({
   );
 }
 
-/** Accept a friend's challenge with a deck (Best of 1) or a lean (All random): the challenge's own mode and time. */
+/** Accept with a deck (Best of 1) or a lean (All random), at the challenge's own mode and time. */
 function AcceptDialog({ invite, onClose }: { invite: DailyInvite; onClose: () => void }): ReactElement {
   const pick = useDailyPick(invite.mode);
   const [sending, setSending] = useState(false);
@@ -214,7 +210,7 @@ function AcceptDialog({ invite, onClose }: { invite: DailyInvite; onClose: () =>
   );
 }
 
-/** The tab's title, in the reader's language: how many games wait on the player's move, or the page's own. */
+/** In the reader's language: how many games wait on the player's move, or the page's own. */
 function useDailyTitle(waiting: number): void {
   const locale = useLocale();
   useEffect(() => {
@@ -225,7 +221,7 @@ function useDailyTitle(waiting: number): void {
 export default function DailyRoute(): ReactElement {
   useLocale();
   const [list, reload] = usePolled(getDaily, DAILY_REREAD_MS);
-  // The social read's count of the games waiting on the player: a change is a move or an end to show.
+  // A change is a move or an end to show.
   const { dailyWaiting } = useSocialPoll();
   const now = useVisibleNow(DAILY_TICK_MS);
   const [creating, setCreating] = useState(false);

@@ -1,7 +1,5 @@
-// Practice setup maps difficulty and deck selection to Start (SPEC §9.9).
-// AI resource tiers derive from `AI_DIFFICULTY` (CLAUDE.md rule 9).
-// R1373, R924000: only the player's Random deck can lean toward a set; retain its pick.
-// R2882000: Play today's deal starts the UTC day's deal (todaysDeal.ts) on the picked difficulty and lean, whatever the deck.
+// Practice setup (§9.9); AI tiers derive from `AI_DIFFICULTY` (rule 9). R1373, R924000: only the Random deck can
+// lean toward a set. R2882000: Play today's deal starts the UTC day's deal.
 
 import { useId, useState, type FormEvent, type ReactElement } from "react";
 
@@ -38,24 +36,24 @@ import { practiceTestid } from "./testids.ts";
 import { DIFFICULTY_LABEL, DIFFICULTY_TAGLINE, TierCrest } from "./Tier.tsx";
 import "./practice.css";
 
-/** Selection passed to Start: the random deck's "More cards from" pick (R1373, R924000), the sandbox (R923000). */
+/** The random deck's pick (R1373, R924000), the sandbox (R923000). */
 export type PracticeSetupChoice = {
   difficulty: Difficulty;
   deck: PracticeDeckChoice;
   leanSet?: LeanPick | null;
   sandbox?: boolean;
-  /** R2882000: today's deal on `difficulty` and `leanSet`; `deck` is only remembered; never a sandbox. */
+  /** R2882000: today's deal on `difficulty` and `leanSet`; never a sandbox. */
   dailyDeal?: true;
 };
 
-/** What the account offers the deck picker, and why when nothing: a signed-in player is never told to sign in. */
+/** What the account offers the deck picker: a signed-in player is never told to sign in. */
 export type SavedDecks =
   | { kind: "anonymous" }
   | { kind: "checking" }
-  /** Signed in, but the account is not active yet (an invite code is owed) or may not play. */
+  /** Not active yet (an invite code is owed) or may not play. */
   | { kind: "inactive" }
   | { kind: "none" }
-  /** Could not be read. `retry` reads them again (#1691) after `retryAfterMs`, a rate limit's wait (R192). */
+  /** `retry` reads them again (#1691) after `retryAfterMs`, a rate limit's wait (R192). */
   | { kind: "unavailable"; retry?: () => void; retryAfterMs?: number }
   /** `GET /api/decks`'s decks, oldest first (R250). */
   | { kind: "ready"; decks: readonly PracticeSavedDeck[] };
@@ -63,10 +61,10 @@ export type SavedDecks =
 type PracticeSetupProps = {
   saved: SavedDecks;
   initial: { difficulty: Difficulty; deck: string; leanSet?: LeanPick | null };
-  /** The worker's catalog for the deck preview; null while it loads or when it could not be read. */
+  /** Null while it loads or when it could not be read. */
   defs: CardDefs | null;
   defsFailed: boolean;
-  /** #1691: asks the worker for the catalog again, offered beside a failed preview. */
+  /** #1691: asks for the catalog again. */
   onRetryDefs?: () => void;
   onStart(choice: PracticeSetupChoice): void;
 };
@@ -74,7 +72,7 @@ type PracticeSetupProps = {
 function savedHint(saved: SavedDecks): ReactElement | null {
   switch (saved.kind) {
     case "ready": {
-      // §9.9: name each complete deck the worker would refuse (listed disabled), and where to fix it.
+      // §9.9: name each complete deck the worker would refuse, and where to fix it.
       const reasons = saved.decks.map((deck) => savedDeckRefusal(deck)).filter((reason): reason is string => reason !== null);
       if (reasons.length === 0) return null;
       const [before = "", after = ""] = (
@@ -147,7 +145,7 @@ function cardCount(count: number): string {
   return count === 1 ? t("{count} card", { count: String(count) }) : t("{count} cards", { count: String(count) });
 }
 
-/** A deck option as the reader reads it; a saved deck's name is its player's own and stays as written. */
+/** A saved deck's name is its player's own and stays as written. */
 function optionLabel(value: string, label: string, saved: readonly PracticeSavedDeck[] | null): string {
   const deck = savedDeckOf(value, saved);
   if (deck === undefined) return t(label);
@@ -216,7 +214,7 @@ export function PracticeSetup({
 
   const savedDecks = saved.kind === "ready" ? saved.decks : null;
   const options = deckOptions(savedDecks);
-  // A remembered saved deck that is gone, not complete or not loaded yet falls back to random.
+  // A remembered saved deck that is gone, not complete or not loaded falls back to random.
   const selected = options.some((option) => option.value === deck && !option.disabled) ? deck : "random";
   const picked: PracticeDeckChoice = deckChoiceFromValue(selected, savedDecks) ?? { kind: "random" };
   const choice: PracticeDeckChoice = picked.kind === "random" && lean !== null ? { kind: "random", leanSet: lean } : picked;
@@ -228,7 +226,7 @@ export function PracticeSetup({
     onStart({ difficulty, deck: choice, leanSet: lean, ...(sandbox ? { sandbox: true } : {}) });
   }
 
-  /** R2882000: today's deal, on this setup's difficulty and pick; the deck picked is only remembered. */
+  /** R2882000: today's deal; the deck picked is only remembered. */
   function startDailyDeal(): void {
     onStart({ difficulty, deck: choice, leanSet: lean, dailyDeal: true });
   }

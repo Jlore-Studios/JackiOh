@@ -63,7 +63,7 @@ it("R711000 a language switch redraws the preview cards and the deck headings, k
   expect(screen.getByTestId(assaultTestid.deckDay)).toHaveTextContent("Today's Assault deck");
   expect(screen.getByRole("list", { name: /Today's Assault deck/ })).toHaveTextContent("Big D-fender");
 
-  // Picking the first preset reports key, cards and source only: no stored translated name.
+  // No stored translated name.
   fireEvent.click(screen.getByTestId(assaultTestid.option("preset", 0)));
   expect(onChange).toHaveBeenCalledWith({ key: `preset:${first.id}`, cards: first.cards, source: "preset" });
   const picked = onChange.mock.calls[0]?.[0] as AssaultDeckChoice;
@@ -73,7 +73,6 @@ it("R711000 a language switch redraws the preview cards and the deck headings, k
   await act(async () => {
     await setLocale("zh-CN");
   });
-  // The same preset stays picked; its heading, the day heading and the preview read Chinese.
   expect(screen.getByTestId(assaultTestid.option("preset", 0))).toBeChecked();
   expect(screen.getByTestId(assaultTestid.deckPreset)).toHaveTextContent("人类先锋");
   expect(screen.getByTestId(assaultTestid.deckDay)).toHaveTextContent("今日突袭牌组");

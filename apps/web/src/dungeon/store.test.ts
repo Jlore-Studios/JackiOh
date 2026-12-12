@@ -1,7 +1,5 @@
-// B15, B18–B21 (DR14 part D, #2705): the Dungeon run's device store. The run's rules are `crates/run`'s:
-// `../wasm/index.ts`'s run bindings are the fixtures' scripted ones (a Go enters a fight, an abandon or a
-// lost fight ends the run), so what is proved here is what the store does with their answers: what it
-// keeps on the device, folds back, settles and refuses.
+// B15, B18–B21 (DR14 part D, #2705): the device store. The run bindings are the fixtures' scripted ones,
+// so this proves what the store keeps, folds back, settles and refuses.
 
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -41,24 +39,22 @@ const NEXT_DAY = "2026-11-02";
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 
-/** The fake clock moves on, as time does while the page is open or closed. */
 function advance(ms: number): void {
   vi.setSystemTime(Date.now() + ms);
 }
 
-/** The page closes (or goes to the back-forward cache), as the browser tells it. */
+/** The page closes (or goes to the back-forward cache). */
 function pagehide(): void {
   act(() => {
     window.dispatchEvent(new Event("pagehide"));
   });
 }
 
-/** The time played the device holds for the run on its way, or undefined where it holds none. */
+/** Undefined where the device holds none. */
 function keptElapsed(): number | undefined {
   return (stored(DUNGEON_RUN_KEY) as { elapsedMs?: number } | null)?.elapsedMs;
 }
 
-/** A run kept as the store keeps it, with `over` laid on it. */
 function keepRun(over: Record<string, unknown> = {}): void {
   window.localStorage.setItem(
     DUNGEON_RUN_KEY,
@@ -80,14 +76,14 @@ function mount(): { current: Dungeon } {
   };
 }
 
-/** The store as a page that has just loaded finds it: nothing of the last page in memory. */
+/** As a page that has just loaded finds it: nothing of the last page in memory. */
 function reload(): { current: Dungeon } {
   cleanup();
   __resetDungeonForTests();
   return mount();
 }
 
-/** Run a verb as a handler runs it, so the hook renders what it changed. */
+/** As a handler runs it, so the hook renders what it changed. */
 function press<T>(verb: () => T): T {
   let answer: T | undefined;
   act(() => {
@@ -177,7 +173,6 @@ describe("B19 a run in progress survives a reload", () => {
     expect(dungeon.current.run?.phase).toEqual({ phase: "fight" });
     const startedAt = Date.now();
 
-    // The device holds the setup, the unlocks it began with and the actions taken.
     const file: RunFile = {
       setup: setupOf({ curses: ["heavy-hands"] }),
       unlocks: unlocks(),
@@ -194,7 +189,7 @@ describe("B19 a run in progress survives a reload", () => {
     elapsedMs: 0,
     });
 
-    // A reload folds it back, as it was. The page closes first, as a reload's does (R3502000).
+    // The page closes first, as a reload's does (R3502000).
     window.dispatchEvent(new Event("pagehide"));
     vi.setSystemTime(new Date(`${DAY}T18:00:00Z`));
     wasmBindings.runFold.mockClear();
@@ -204,11 +199,10 @@ describe("B19 a run in progress survives a reload", () => {
     expect(again.current.run).toEqual(dungeon.current.run);
     expect(again.current.run?.phase).toEqual({ phase: "fight" });
     expect(again.current.run?.row).toBe(0);
-    // The timer goes on from the time played, not from the hours the page was closed.
+    // From the time played, not the hours the page was closed.
     expect(again.current.elapsedMs).toBe(0);
     expect(again.current.resumedAt).toBe(Date.now());
 
-    // And it goes on from there, kept again.
     expect(press(() => again.current.act({ type: "fightOver", won: true, hp: 20, damageDealt: 5, healingDone: 0, cardsDrawn: 3, turns: 4 }))).toBeNull();
     expect(again.current.run?.phase).toEqual({ phase: "map" });
     expect((stored(DUNGEON_RUN_KEY) as { file: RunFile }).file.log).toHaveLength(2);
@@ -221,7 +215,6 @@ describe("B19 a run in progress survives a reload", () => {
     expect(dungeon.current.trail).toEqual([]);
     expect(press(() => dungeon.current.act({ type: "go", col: 1 }))).toBeNull();
     expect(dungeon.current.trail).toEqual([1]);
-    // A reload folds the same log, so the trail survives it.
     window.dispatchEvent(new Event("pagehide"));
     expect(reload().current.trail).toEqual([1]);
   });
@@ -238,7 +231,7 @@ describe("B19 a run in progress survives a reload", () => {
       JSON.stringify({
         v: 1,
         file,
-        // Left across a patch for a day, after five minutes played: the record holds the five.
+        // A day away after five minutes played: the record holds the five.
         startedAt: Date.now() - 24 * HOUR_MS,
         elapsedMs: 5 * MINUTE_MS,
         daily: false,
@@ -250,20 +243,19 @@ describe("B19 a run in progress survives a reload", () => {
     wasmBindings.runFold.mockReturnValue({ error: "step 0: row 0 has no node 1" });
     const dungeon = mount();
 
-    // The run is gone, and only the run: the progress stays bar what it extracted.
+    // Only the run goes: the progress stays bar what it extracted.
     expect(dungeon.current.run).toBeNull();
     expect(window.localStorage.getItem(DUNGEON_RUN_KEY)).toBeNull();
     expect(dungeon.current.progress).toEqual({ unlocks: unlocks({ level: 3, cards: [EXTRACTABLE] }), embers: 7 });
-    // Its record joins the history, lost with no row and no score: the unfoldable path never scores.
+    // Lost with no row and no score: the unfoldable path never scores.
     expect(readRunHistory()).toEqual([
       expect.objectContaining({ seed: "QWERTY", won: false, rowReached: 0, score: 0, embers: 0, timeMs: 5 * MINUTE_MS, stats: ZERO_STATS }),
     ]);
-    // ZERO_STATS is the store's own empty stats, so this holds it to its name: every counter at zero.
+    // Holds ZERO_STATS to its name: every counter at zero.
     expect(Object.values(ZERO_STATS).every((count) => count === 0)).toBe(true);
     expect(wasmBindings.runScore).not.toHaveBeenCalled();
     expect(wasmBindings.runEmbers).not.toHaveBeenCalled();
     expect(stored(DUNGEON_HISTORY_KEY)).toEqual({ v: 1, runs: readRunHistory() });
-    // The start screen says so, once.
     expect(dungeon.current.notice).toBe("patchEndedRun");
     const again = reload();
     expect(again.current.notice).toBeNull();
@@ -293,18 +285,17 @@ describe("B19 a run in progress survives a reload", () => {
     const file = (stored(DUNGEON_RUN_KEY) as { file: RunFile }).file;
     expect(stored(DUNGEON_RUN_KEY)).toEqual(expect.objectContaining({ catalog: "catalog-a" }));
 
-    // The build moves to a catalog B whose patch reshuffles the deal.
+    // Catalog B's patch reshuffles the deal.
     wasmBindings.catalogVersion.mockReturnValue("catalog-b");
     wasmBindings.runContent.mockReturnValue(CONTENT_B);
     wasmBindings.runContentAt.mockImplementation((version: string) => (version === "catalog-a" ? CONTENT : null));
     const again = reload();
 
-    // The run picks up where it was, on the map it was dealt, on A's content.
     expect(wasmBindings.runFold).toHaveBeenCalledWith(file, CONTENT);
     expect(again.current.run).toEqual(dungeon.current.run);
     expect(again.current.content).toBe(CONTENT);
     expect(again.current.run?.phase).toEqual({ phase: "fight" });
-    // And it plays on from A's content, not B's.
+    // And plays on from A's content, not B's.
     wasmBindings.runReduce.mockClear();
     expect(press(() => again.current.act({ type: "fightOver", won: true, hp: 20, damageDealt: 5, healingDone: 0, cardsDrawn: 3, turns: 4 }))).toBeNull();
     expect(wasmBindings.runReduce).toHaveBeenCalledWith(expect.anything(), CONTENT, expect.anything());
@@ -348,7 +339,6 @@ describe("B19 a run in progress survives a reload", () => {
     expect(wasmBindings.runFold).not.toHaveBeenCalled();
     expect(dungeon.current.run).toBeNull();
     expect(window.localStorage.getItem(DUNGEON_RUN_KEY)).toBeNull();
-    // Only what the current content knows is banked.
     expect(dungeon.current.progress.unlocks).toEqual(unlocks({ cards: [EXTRACTABLE], artifacts: ["locked-sigil"] }));
     expect(readRunHistory()).toEqual([
       expect.objectContaining({ seed: "QWERTY", mode: "sandbox", won: false, score: 0, embers: 0, timeMs: 2 * MINUTE_MS }),
@@ -373,7 +363,7 @@ describe("B19 a run in progress survives a reload", () => {
       extractedCards: [EXTRACTABLE],
       extractedArtifacts: [],
     };
-    // `runContentAt` throwing is transient: the run is dropped, never settled.
+    // `runContentAt` throwing is transient: dropped, never settled.
     window.localStorage.setItem(DUNGEON_RUN_KEY, JSON.stringify(kept));
     wasmBindings.runContentAt.mockImplementation(() => {
       throw new Error("the engine is not loaded");
@@ -387,7 +377,7 @@ describe("B19 a run in progress survives a reload", () => {
     expect(dropped.current.progress).toEqual({ unlocks: unlocks(), embers: 0 });
     cleanup();
 
-    // `catalogVersion` throwing drops the same way, before `runContentAt` is reached.
+    // `catalogVersion` throwing drops before `runContentAt` is reached.
     window.localStorage.setItem(DUNGEON_RUN_KEY, JSON.stringify(kept));
     __resetDungeonForTests();
     resetBindings();
@@ -456,7 +446,7 @@ describe("B20 a finished run", () => {
     press(() => dungeon.current.start(setupOf({ seed: "QWERTY", curses: ["heavy-hands", "frail"] })));
     expect(dungeon.current.timeMs).toBeNull();
 
-    // The final boss falls: the run is won on the 12th row, and it extracted a card and a relic.
+    // Won on the 12th row, having extracted a card and a relic.
     const won: RunState = runState({
       seed: "QWERTY",
       row: 11,
@@ -472,7 +462,7 @@ describe("B20 a finished run", () => {
 
     expect(press(() => dungeon.current.act({ type: "fightOver", won: true, hp: 12, damageDealt: 90, healingDone: 4, cardsDrawn: 30, turns: 6 }))).toBeNull();
 
-    // What it extracted joins the unlocks, once; its Embers join the balance; the level is kept.
+    // Once; the level is kept.
     expect(dungeon.current.progress).toEqual({
       unlocks: unlocks({ level: 2, cards: ["traininggrounds-009", EXTRACTABLE], artifacts: ["lucky-coin", "locked-sigil"] }),
       embers: 30,
@@ -483,7 +473,6 @@ describe("B20 a finished run", () => {
       embers: 30,
       daily: null,
     });
-    // Its record joins the history.
     expect(wasmBindings.runScore).toHaveBeenCalledWith(won, CONTENT);
     expect(wasmBindings.runEmbers).toHaveBeenCalledWith(250);
     const record = {
@@ -502,13 +491,12 @@ describe("B20 a finished run", () => {
     };
     expect(readRunHistory()).toEqual([record]);
     expect(stored(DUNGEON_HISTORY_KEY)).toEqual({ v: 1, runs: [record] });
-    // The run is no longer kept, but stays on the screen until it is left.
+    // No longer kept, but on the screen until it is left.
     expect(window.localStorage.getItem(DUNGEON_RUN_KEY)).toBeNull();
     expect(dungeon.current.run?.phase).toEqual({ phase: "won" });
-    // The run-over screen reads its time from the record's.
     expect(dungeon.current.timeMs).toBe(record.timeMs);
 
-    // It pays once: a finished run takes no more actions, and leaving it records nothing more.
+    // It pays once: no more actions, and leaving records nothing more.
     wasmBindings.runReduce.mockClear();
     expect(press(() => dungeon.current.act({ type: "leave" }))?.say()).toBe("The run is over.");
     expect(wasmBindings.runReduce).not.toHaveBeenCalled();
@@ -518,7 +506,6 @@ describe("B20 a finished run", () => {
     expect(dungeon.current.progress.embers).toBe(30);
     expect(readRunHistory()).toHaveLength(1);
 
-    // A reload finds the start screen, with everything kept.
     const again = reload();
     expect(again.current.run).toBeNull();
     expect(again.current.progress.embers).toBe(30);
@@ -545,15 +532,14 @@ describe("B20 a finished run", () => {
 
     press(() => dungeon.current.abandon());
 
-    // The run is sent the abandon, and is left behind: no run, no timer, nothing kept.
     expect(wasmBindings.runReduce).toHaveBeenLastCalledWith(expect.anything(), CONTENT, { type: "abandon" });
     expect(dungeon.current.run).toBeNull();
     expect(dungeon.current.elapsedMs).toBeNull();
     expect(window.localStorage.getItem(DUNGEON_RUN_KEY)).toBeNull();
-    // Before its first step the run stood on no row, but abandoning still scores and pays Embers.
+    // Abandoning before the first step still scores and pays Embers.
     expect(readRunHistory()).toEqual([expect.objectContaining({ seed: "QWERTY", won: false, rowReached: 0, score: 120, embers: 12 })]);
 
-    // With no run on, there is nothing to give up and nothing is recorded.
+    // With no run on, nothing is recorded.
     press(() => dungeon.current.abandon());
     expect(readRunHistory()).toHaveLength(1);
     expect(reload().current.run).toBeNull();
@@ -583,11 +569,10 @@ describe("B18 the starting deck's level", () => {
     expect(dungeon.current.progress).toEqual({ unlocks: unlocks({ level: 2 }), embers: 20 });
     expect(stored(DUNGEON_PROGRESS_KEY)).toEqual({ v: 1, unlocks: unlocks({ level: 2 }), embers: 20, daily: null });
 
-    // The next level costs more than the balance: refused, nothing spent.
     expect(press(() => dungeon.current.buyLevel())?.say()).toBe("You need 25 Embers to raise your starting deck.");
     expect(dungeon.current.progress).toEqual({ unlocks: unlocks({ level: 2 }), embers: 20 });
 
-    // The top of the ladder has no next level, however many Embers.
+    // The top of the ladder, however many Embers.
     window.localStorage.setItem(DUNGEON_PROGRESS_KEY, JSON.stringify({ v: 1, unlocks: unlocks({ level: 6 }), embers: 999, daily: null }));
     const top = reload();
     expect(press(() => top.current.buyLevel())?.say()).toBe("Your starting deck is at its top level.");
@@ -625,14 +610,13 @@ describe("B15 the daily run's number", () => {
     const daily = (n: number, date = DAY): string => seedFrom(`daily:${date}:${String(n)}`);
     expect(dailyRunNumber(DAY)).toBe(1);
 
-    // The day's first run is run 1; once started, the next daily run is the second.
     expect(press(() => dungeon.current.start(setupOf({ seed: daily(1) })))).toBeNull();
     expect(dailyRunNumber(DAY)).toBe(2);
     expect(stored(DUNGEON_PROGRESS_KEY)).toEqual(expect.objectContaining({ daily: { date: DAY, started: 1 } }));
     press(() => dungeon.current.abandon());
     expect(readRunHistory().map((record) => record.daily)).toEqual([true]);
 
-    // A random or a typed seed, and a start the run refuses, take no number.
+    // A random or typed seed, and a refused start, take no number.
     press(() => dungeon.current.start(setupOf({ seed: "QWERTY" })));
     press(() => dungeon.current.abandon());
     wasmBindings.runCheckSetup.mockReturnValueOnce("a starting deck holds 10 cards, not 9");
@@ -644,7 +628,7 @@ describe("B15 the daily run's number", () => {
     press(() => dungeon.current.abandon());
     expect(dailyRunNumber(DAY)).toBe(3);
 
-    // It is kept on the device, and the next day starts again from the first.
+    // Kept on the device; the next day starts again from the first.
     reload();
     expect(dailyRunNumber(DAY)).toBe(3);
     expect(dailyRunNumber(NEXT_DAY)).toBe(1);
@@ -671,8 +655,7 @@ describe("R4733000 a finished fight keeps its result when the player leaves befo
   const WON_FIGHT: RunAction = { type: "fightOver", won: true, hp: 20, damageDealt: 5, healingDone: 0, cardsDrawn: 3, turns: 4 };
   const LOST_FIGHT: RunAction = { type: "fightOver", won: false, hp: 0, damageDealt: 5, healingDone: 0, cardsDrawn: 3, turns: 4 };
 
-  // A kept run written before this change holds no report: the B19 and R3496000 reload tests above
-  // load such runs, and every one still passes with the hold key absent.
+  // Runs kept before the hold existed: the B19 and R3496000 reload tests above pass with no hold key.
 
   it("R4733000 a held won report applies on load, once", () => {
     const dungeon = mount();
@@ -683,13 +666,12 @@ describe("R4733000 a finished fight keeps its result when the player leaves befo
     press(() => dungeon.current.holdReport(WON_FIGHT));
     expect(stored(DUNGEON_HELD_KEY)).toEqual({ row: 0, col: 1, action: WON_FIGHT });
 
-    // A reload applies the held report as Continue would, and no fresh fight is dealt.
+    // As Continue would, and no fresh fight is dealt.
     const again = reload();
     expect(again.current.run?.phase).toEqual({ phase: "map" });
     expect((stored(DUNGEON_RUN_KEY) as { file: RunFile }).file.log).toEqual([{ type: "go", col: 1 }, WON_FIGHT]);
     expect(window.localStorage.getItem(DUNGEON_HELD_KEY)).toBeNull();
 
-    // A second reload applies nothing more.
     const third = reload();
     expect(third.current.run?.phase).toEqual({ phase: "map" });
     expect((stored(DUNGEON_RUN_KEY) as { file: RunFile }).file.log).toHaveLength(2);
@@ -702,13 +684,12 @@ describe("R4733000 a finished fight keeps its result when the player leaves befo
     press(() => dungeon.current.holdReport(LOST_FIGHT));
 
     const again = reload();
-    // As after Continue: the run ended lost, its record is in the history, the kept run is gone.
+    // As after Continue.
     expect(again.current.run?.phase).toEqual({ phase: "dead" });
     expect(window.localStorage.getItem(DUNGEON_RUN_KEY)).toBeNull();
     expect(window.localStorage.getItem(DUNGEON_HELD_KEY)).toBeNull();
     expect(readRunHistory()).toEqual([expect.objectContaining({ seed: "QWERTY", won: false })]);
 
-    // A further reload finds the start screen, settling nothing more.
     expect(reload().current.run).toBeNull();
     expect(readRunHistory()).toHaveLength(1);
   });
@@ -719,7 +700,7 @@ describe("R4733000 a finished fight keeps its result when the player leaves befo
     expect(press(() => dungeon.current.act({ type: "go", col: 1 }))).toBeNull();
     press(() => dungeon.current.holdReport(WON_FIGHT));
 
-    // The run refuses the held report once: the hold is dropped and the run stays on its fight.
+    // A refused hold is dropped and the run stays on its fight.
     wasmBindings.runReduce.mockReturnValueOnce({ error: "the run is not in a fight" });
     const again = reload();
     expect(again.current.run?.phase).toEqual({ phase: "fight" });
@@ -777,7 +758,7 @@ describe("the device's storage", () => {
     expect(press(() => dungeon.current.act({ type: "go", col: 0 }))).toBeNull();
     expect(press(() => dungeon.current.abandon())).toBeUndefined();
 
-    // The run was played and settled in memory, if not kept.
+    // Played and settled in memory, if not kept.
     expect(dungeon.current.run).toBeNull();
     expect(readRunHistory()).toHaveLength(1);
   });
@@ -791,7 +772,6 @@ describe("R3502000 a run's time is the time it was played", () => {
     press(() => dungeon.current.act({ type: "go", col: 0 }));
     expect(keptElapsed()).toBe(5 * MINUTE_MS);
 
-    // The page closes, and the run waits ten hours.
     pagehide();
     advance(10 * HOUR_MS);
     const again = reload();
@@ -865,7 +845,7 @@ describe("R3502000 a run's time is the time it was played", () => {
     const dungeon = mount();
     press(() => dungeon.current.start(setupOf()));
     advance(2 * MINUTE_MS);
-    // The page unmounts (Back to Play), the store stays in memory.
+    // Back to Play: the store stays in memory.
     cleanup();
     expect(keptElapsed()).toBe(2 * MINUTE_MS);
 
@@ -937,10 +917,10 @@ describe("reopening the Dungeon page", () => {
     const dungeon = mount();
     press(() => dungeon.current.start(setupOf()));
     advance(2 * MINUTE_MS);
-    // The page unmounts (Back to Play): the store stays in memory and stops listening.
+    // Back to Play: the store stays in memory and stops listening.
     cleanup();
 
-    // Another tab finishes the run: Embers, unlocks, a history record, and the run's key gone.
+    // Another tab finishes the run.
     const record = {
       seed: "TAB_A",
       daily: false,
@@ -962,13 +942,12 @@ describe("reopening the Dungeon page", () => {
     );
     window.localStorage.setItem(DUNGEON_HISTORY_KEY, JSON.stringify({ v: 1, runs: [record] }));
 
-    // The page opens again: it starts from what the device holds now.
     const back = mount();
     expect(back.current.run).toBeNull();
     expect(back.current.progress).toEqual({ unlocks: unlocks({ level: 2 }), embers: 42 });
     expect(readRunHistory()).toEqual([record]);
 
-    // Abandoning with no run records nothing and keeps the other tab's values.
+    // Keeps the other tab's values.
     press(() => back.current.abandon());
     expect(stored(DUNGEON_PROGRESS_KEY)).toEqual({ v: 1, unlocks: unlocks({ level: 2 }), embers: 42, daily: null });
     expect(stored(DUNGEON_HISTORY_KEY)).toEqual({ v: 1, runs: [record] });
@@ -982,7 +961,6 @@ describe("reopening the Dungeon page", () => {
     expect(dungeon.current.run?.phase).toEqual({ phase: "won" });
     expect(window.localStorage.getItem(DUNGEON_RUN_KEY)).toBeNull();
 
-    // The page unmounts and opens again: the run-over screen stays until it is left.
     cleanup();
     const back = mount();
     expect(back.current.run?.phase).toEqual({ phase: "won" });
@@ -992,8 +970,7 @@ describe("reopening the Dungeon page", () => {
   });
 });
 
-// The run's own refusals (`crates/run`) reach the screen through `t()`. The reducer here is the real one,
-// so this fails if the run rewords a refusal and the zh-CN table is left behind.
+// The reducer here is the real one, so this fails if the run rewords a refusal and zh-CN is left behind.
 describe("the run's refusals, in both languages", () => {
   const HAN = /\p{Script=Han}/u;
   const EVENT_ID = "test-event";
@@ -1003,7 +980,6 @@ describe("the run's refusals, in both languages", () => {
     events: [{ id: EVENT_ID, text: "A stranger asks.", options: [{ ...OPTION, ...option }] }],
   });
 
-  /** The store on a run in `state`, answering with the real reducer over `content`. */
   async function onRealRun(state: RunState, content: RunContent): Promise<{ current: Dungeon }> {
     const real = await vi.importActual<typeof import("../wasm/index.ts")>("../wasm/index.ts");
     wasmBindings.runContent.mockImplementation(() => content);
@@ -1014,7 +990,6 @@ describe("the run's refusals, in both languages", () => {
     return dungeon;
   }
 
-  /** What the run says to `action`, in the language now set. */
   function said(dungeon: { current: Dungeon }, action: RunAction): string {
     const line = press(() => dungeon.current.act(action));
     if (line === null) throw new Error("the run took an action it should have refused");

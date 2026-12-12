@@ -1,8 +1,6 @@
-// Shared lazy-glob helpers for the patch and card-table sidecars (R388, #4180).
-// Kept here, without any `import.meta.glob` of its own, so `cards/chinese.ts` can use them
-// without pulling in `patches/source.ts`'s top-level patches glob: the GitHub-releases script
-// (`scripts/github-releases.ts`, run under `tsx` where `import.meta.glob` does not exist) reads
-// `ChangeList.tsx`, which reads `cards/chinese.ts`, and must not evaluate a patches glob.
+// Lazy-glob helpers (R388, #4180), with no `import.meta.glob` of their own, so `cards/chinese.ts` can use
+// them without `patches/source.ts`'s patches glob: `scripts/github-releases.ts` runs under `tsx`, where
+// `import.meta.glob` does not exist, and reads `ChangeList.tsx`, which reads `cards/chinese.ts`.
 
 export type Loader = () => Promise<unknown>;
 

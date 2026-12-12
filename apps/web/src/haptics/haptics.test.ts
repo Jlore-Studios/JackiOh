@@ -370,7 +370,7 @@ describe("R3346000 a heavy play's buzz", () => {
     const sentinel = (player: "p1" | "p2", cost: number): GameEvent => playedFor(player, cost, { defId: HIDDEN_DEF_ID });
     expect(hapticFor(sentinel("p2", 9), view)).toBeNull();
     expect(hapticFor(sentinel("p2", 6), view)).toBeNull();
-    // The viewer's own Trap set (R227's `formerId`) is no landing: it keeps the plain drop.
+    // The viewer's own Trap set (R227's `formerId`) keeps the plain drop.
     expect(hapticFor(playedFor("p1", 9, { formerId: "h1" }), view)).toBe("drop");
     expect(hapticFor(playedFor("p2", 9, { formerId: "h1" }), view)).toBeNull();
   });

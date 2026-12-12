@@ -1,9 +1,7 @@
-// R5186000, R5219000: the server's load of the card statistics as /stats shows it while a read waits on it:
-// a bar and a line. A bar that stands still reads as a page that stopped, so this one fills on the page's own
-// clock and never stops or falls back (R5219000): it creeps on a curve that slows and never stops, three
-// quarters full at the time to expect and never full before the read answers. `GET /api/stats/loading`
-// (crates/server/src/api/stats.rs) names the step and the time to expect. A read that times out while the
-// server still reports a load asks again (`askAgain`), since the load goes on without it.
+// R5186000, R5219000: the server's load of the card statistics, as a bar and a line while a read waits on it.
+// A bar that stands still reads as a page that stopped, so this one fills on the page's own clock on a curve
+// that slows and never stops (R5219000). `GET /api/stats/loading` names the step and the time to expect. A read
+// that times out while the server still reports a load asks again (`askAgain`), since the load goes on without it.
 
 import { type ReactElement, useEffect, useState } from "react";
 
@@ -25,9 +23,8 @@ const SECONDS_PER_MINUTE = 60;
 const PERCENT = 100;
 
 /**
- * R5219000: how full the bar is after `elapsedMs`: `t / (t + τ)` of `STATS_LOADING_SHARE_MAX`, with `τ` set so
- * the bar stands at `STATS_LOADING_SHARE_AT_EXPECTED` of it at the time to expect (`expectedMs`, or
- * `STATS_LOADING_GUESS_MS` when none is known). It rises for as long as the load runs, ever slower, and never
+ * R5219000: `t / (t + τ)` of `STATS_LOADING_SHARE_MAX`, with `τ` set so the bar stands at
+ * `STATS_LOADING_SHARE_AT_EXPECTED` of it at `expectedMs` (or `STATS_LOADING_GUESS_MS`): ever slower, it never
  * reaches the end.
  */
 export function loadShare(elapsedMs: number, expectedMs: number | null): number {
@@ -49,10 +46,7 @@ function stepWords(step: number): string {
   return words[Math.min(words.length, Math.max(1, step)) - 1] ?? "";
 }
 
-/**
- * The line under the bar after `elapsedMs`: the step when the server reports a load, and the time so far
- * against the time to expect. Past the time to expect it says the load is almost done, not late (R5219000).
- */
+/** The step the server reports and the time so far against the time to expect; past it, almost done, not late (R5219000). */
 export function loadWords(loading: StatsLoading | null, elapsedMs: number): string {
   const doing =
     loading !== null && loading.loading
@@ -73,11 +67,7 @@ export function loadWords(loading: StatsLoading | null, elapsedMs: number): stri
   return `${doing} · ${time}`;
 }
 
-/**
- * Whether a card statistics read that failed should be asked again rather than shown as not loaded: it
- * found no answer in time (`ApiUnreachableError`) while the server still reports a load, which goes on
- * without the read.
- */
+/** Whether a failed read is asked again: it found no answer in time (`ApiUnreachableError`) while the server still reports a load. */
 export async function askAgain(cause: unknown, ask: () => Promise<StatsLoading> = getStatsLoading): Promise<boolean> {
   if (!(cause instanceof ApiUnreachableError)) return false;
   try {
@@ -87,35 +77,27 @@ export async function askAgain(cause: unknown, ask: () => Promise<StatsLoading> 
   }
 }
 
-/** What the bar draws: how full it is, and its line. */
 type BarView = { share: number; words: string };
 
 /**
- * R5219000: one read's wait as the bar has drawn it, kept by the page across the bar's mounts: when the page
- * began to wait (`since`) and the most the bar has drawn (`share`). The page clears it once its read stops
- * waiting, so the next read's bar starts afresh.
+ * R5219000: one read's wait, kept by the page across the bar's mounts: when it began (`since`) and the most the
+ * bar has drawn (`share`). The page clears it once its read stops waiting.
  */
 export type LoadCarry = { since: number; share: number };
 
 /**
- * The progress bar, drawn while it is mounted (the page mounts it while its read waits). From
- * `STATS_LOADING_AFTER_MS` on, whether or not the server has answered, it redraws every
- * `STATS_LOADING_TICK_MS` on the page's own clock, and asks the server every `STATS_LOADING_POLL_MS`
- * (R3205000: neither while the tab is hidden; showing the tab asks and draws at once). A
- * reported load's elapsed time is carried forward between answers; with none reported, the page's own wait
- * stands in. The bar never draws less than it drew (R5219000), mounted again or not when the page passes a
- * `carryRef`: the page's wait and the share drawn are kept there, so a bar mounted again while the same read
- * waits (the page's tab left and opened again) is timed from that read's wait and starts from the share drawn.
- * Without one, the bar is timed from its own mount.
+ * The progress bar, mounted while the page's read waits. From `STATS_LOADING_AFTER_MS` it redraws every
+ * `STATS_LOADING_TICK_MS` on the page's own clock and asks every `STATS_LOADING_POLL_MS` (R3205000: neither while
+ * the tab is hidden). A reported load's elapsed time is carried between answers; with none, the page's own wait
+ * stands in. The bar never draws less than it drew (R5219000): with a `carryRef`, a bar mounted again while the
+ * same read waits is timed from that read's wait and starts from the share drawn; without one, from its own mount.
  */
 export function StatsLoadProgress({ carryRef }: { carryRef?: { current: LoadCarry | null } }): ReactElement | null {
   const [view, setView] = useState<BarView | null>(null);
 
-  // R3205000: a hidden tab neither asks nor redraws (the bar holds no ticket), and showing the tab
-  // asks and draws the caught-up share at once. One effect, not `pollWhileVisible`: the ask and the draw
-  // share `heard` and `carry`, and the helper would also go quiet on an idle tab (R4691001), freezing a
-  // visible bar. A bare `visibilitychange` wake, not `pageWake`: an `online` wake would ask with nobody
-  // looking.
+  // R3205000: a hidden tab neither asks nor redraws; showing it asks and draws at once. Not `pollWhileVisible`:
+  // the ask and the draw share `heard` and `carry`, and it would go quiet on an idle tab (R4691001), freezing a
+  // visible bar. A bare `visibilitychange`, not `pageWake`, whose `online` wake would ask with nobody looking.
   useEffect(() => {
     const controller = new AbortController();
     const carry = carryRef?.current ?? { since: Date.now(), share: 0 };
@@ -124,8 +106,7 @@ export function StatsLoadProgress({ carryRef }: { carryRef?: { current: LoadCarr
     let timer: ReturnType<typeof setTimeout> | undefined;
     let ticker: ReturnType<typeof setInterval> | undefined;
     let started = false;
-    // One ask at a time: a wake that lands while an ask is still in flight must not start a
-    // second one, or both completions would each arm a timer and two chains would poll forever.
+    // One ask at a time: a wake during an ask must not start a second, or two chains would poll forever.
     let asking = false;
     const ask = async (): Promise<void> => {
       if (asking || controller.signal.aborted) return;
@@ -172,9 +153,8 @@ export function StatsLoadProgress({ carryRef }: { carryRef?: { current: LoadCarr
         begin();
         return;
       }
-      // Ask and draw at once, and start the ask's pace over so the wake does not bunch with its timer.
-      // When an ask is still in flight the wake's ask is a no-op (`asking` above) and the in-flight
-      // ask's completion restarts the pace, so still only one chain polls on.
+      // Ask and draw at once, starting the pace over so the wake does not bunch with its timer. With an ask in
+      // flight the wake's ask is a no-op (`asking`), so still only one chain polls on.
       void ask();
       draw();
     };

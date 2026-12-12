@@ -1,21 +1,13 @@
-// The menus' shell (#3728, https://github.com/Jlore-Studios/JackiOh/blob/420720e596f81407126e3df47373fcbf6bea4fa1/docs/polish/10-menus.md): one frame around every menu screen, so a player always
-// knows where they are, where everything else is, and what is waiting on them.
+// The menus' shell (#3728): one frame around every menu screen.
 //
-// - R3728000: every path in `paths` but a board's (`isBoardPath`), the series screen (a game's flow) and the dev
-//   screens renders inside it (`menuShellOn`, `main.tsx`). Its navigation is Home, Play, Collection, Shop and
-//   Friends: a rail with labels over `tablet` (1025 px and wider), the same rail with icons alone from 601 to
-//   1024 px, and a tab bar at the foot of a phone (600 px and under): the width decides, never the device,
-//   since an iPad's window can be any width. A board drawn on a menu path (a replay, a dungeon fight) takes the
-//   navigation away while it is up, and the screen stays mounted: the screen's column comes first, so a board
-//   appearing changes nothing before it, and Tab reaches the screen's Back before the navigation.
-// - R3728001: Friends opens the friends panel as a drawer down the right edge (`FriendsButton`'s `rail`).
-// - R3728002: the status row (`context.ts`): the live game to go back to, else this tab's queue search, which
-//   the top bar draws under itself (`routes/nav.tsx`) and Home under its corner. R3729001: the search shows on
-//   every menu screen, `/play` included, with its mode, the time waited, the expected wait and Cancel
-//   (`QueueBanner.tsx`); a pairing's reveal names the opponent and their rank (`routes/GameBanner.tsx`).
+// - R3728000: every path but a board's, the series screen and the dev screens renders inside it. Its navigation is a
+//   rail over `tablet`, icons alone from 601 to 1024 px, and a tab bar on a phone: the width decides, never the
+//   device. A board on a menu path takes the navigation away, the screen still mounted with its column first, so
+//   Tab reaches the screen's Back before the navigation.
+// - R3728001: Friends opens the friends panel as a drawer.
+// - R3728002: the status row: the live game, else this tab's queue search (R3729001, on every menu screen).
 //
-// CLAUDE.md rule 7: nothing here is a rule. The live game is what `GET /api/auth/me` said (`net/liveGame.ts`),
-// the queue what this tab remembers, and the server still refuses whatever it would.
+// Rule 7: nothing here is a rule; the server still refuses whatever it would.
 
 import type { ReactElement, ReactNode } from "react";
 
@@ -36,7 +28,6 @@ import "./menu-shell.css";
 
 export { menuShellTestid };
 
-/** The dev screens: a hotseat board, the four-seat co-op board and the motif gallery's fixture board. */
 const DEV_SCREENS: readonly string[] = [paths.hotseat, paths.duosDev, paths.fxGallery];
 
 /** R3728000: whether the screen at `path` is a menu, drawn inside the shell. */
@@ -44,7 +35,7 @@ export function menuShellOn(path: string): boolean {
   return !isBoardPath(path) && seriesIdOf(path) === null && !DEV_SCREENS.includes(path);
 }
 
-/** One destination, a real link that moves in place on a plain click (`followInApp`). */
+/** One destination, a real link that moves in place on a plain click. */
 function ShellLink({
   to,
   path,
@@ -75,7 +66,7 @@ function ShellLink({
   );
 }
 
-/** The icons, on a 24-unit square in `currentColor`, as the Friends button's figures are. */
+/** The icons, on a 24-unit square in `currentColor`. */
 function Icon({ children }: { children: ReactNode }): ReactElement {
   return (
     <svg viewBox="0 0 24 24" width="24" height="24" focusable="false">
@@ -118,7 +109,7 @@ const SHOP_ICON = (
   </Icon>
 );
 
-/** R3728000: the rail, or a phone's tab bar. Friends opens the drawer once the friends' reads answer, and is a link to Play together before. */
+/** R3728000: the rail, or a phone's tab bar. */
 function ShellNav({ path }: { path: string }): ReactElement {
   const friends = (
     <ShellLink to={paths.together} path={path} label={t("Friends")} testId={menuShellTestid.friends} icon={<FriendsIcon />} />
@@ -134,7 +125,7 @@ function ShellNav({ path }: { path: string }): ReactElement {
   );
 }
 
-/** R3728002: the live game, unless this is its own screen; else the queue search, on every menu screen (R3729001). */
+/** R3728002: the live game, unless this is its own screen; else the queue search (R3729001). */
 function ShellStatus({
   game,
   queued,
@@ -159,7 +150,7 @@ export function MenuShell({ path, children }: { path: string; children: ReactNod
   const queued = useQueued();
   const board = useBoardShown();
   const token = account.kind === "ready" ? account.token : null;
-  // A board on screen owns it: its rail's bar (the replay player's BackLink) gets no status row.
+  // A board on screen owns it: its rail's bar gets no status row.
   const status = board ? null : <ShellStatus game={game} queued={queued} token={token} path={path} />;
 
   return (

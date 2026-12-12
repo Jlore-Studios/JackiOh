@@ -1,12 +1,8 @@
-// R1584000: the stats the floor below the tavern's showcase shows, one at a time. A stat the device
-// holds no data for is left out. This module only chooses and words them; it takes the stage's types
-// and nothing else of it, so the effects layer stays off the first screen until the showcase is drawn.
-//
-// R1743000: a stat's card is never a token, nor one the catalog no longer holds (R2649000: 65 stats).
-// The order is a shuffled bag (`nextInBag`) drawn from the page's random source.
-//
-// R2648000: a stat names the right kind of card (Unbreakable, Glass Cannon and Workhorse a Unit), and
-// `animationFor` fits a lunge to the card's type. R2649000's thirty are read off `track.ts`'s counters.
+// R1584000: the stats under the tavern's showcase, one at a time; one the device holds no data for is left out.
+// This module only chooses and words them and takes only the stage's types, so the effects layer stays off the
+// first screen until the showcase is drawn. R1743000: a stat's card is never a token, nor one the catalog no
+// longer holds (R2649000: 65 stats); the order is a shuffled bag (`nextInBag`). R2648000: a stat names the
+// right kind of card, and `animationFor` fits a lunge to the card's type.
 
 import { hasKeyword, type CardDefs, type KeywordKind } from "@jackioh/shared";
 
@@ -19,10 +15,7 @@ import { NO_COUNTS, winPercent, type CardCounter, type CardCounters, type CardTa
 import type { PocketPick } from "./pocketPick.ts";
 import type { StageAnimation } from "./showcaseStage.ts";
 
-/**
- * #4180: the module's catalog (`game/currentCatalog.ts`): every read happens in a call, never at
- * import, since the showcase draws once the module is in (`PlayerStatsCard`'s `WhenEngineReady`).
- */
+/** #4180: every catalog read happens in a call, never at import, since the showcase draws once the module is in. */
 function catalog(): CardDefs {
   return currentCatalog().cards;
 }
@@ -99,7 +92,7 @@ export type ShowcaseKey = (typeof SHOWCASE_KEYS)[number];
 
 export type ShowcaseStat = {
   readonly key: ShowcaseKey;
-  /** The card the stat is about, one the catalog holds. */
+  /** One the catalog holds. */
   readonly cardId: string;
   /** The stat's name and its sentence say themselves when they are called, never at import. */
   readonly title: () => string;
@@ -135,12 +128,10 @@ function showable(id: string): boolean {
   return def !== undefined && !def.token;
 }
 
-/** R2648000: the card's catalog type is Unit. */
 function isUnit(id: string): boolean {
   return catalog()[id]?.type === "Unit";
 }
 
-/** R2649000: the card's catalog type is Spell or Field Spell. */
 function isSpell(id: string): boolean {
   const type = catalog()[id]?.type;
   return type === "Spell" || type === "Field Spell";
@@ -171,7 +162,6 @@ function ranked(counts: Readonly<Record<string, number>>): CardTally[] {
     .sort((a, b) => b.count - a.count || byId(a.id, b.id));
 }
 
-/** Each card's score by id. */
 function column(stats: PlayerStats, score: (counts: CardCounters, id: string) => number): Record<string, number> {
   return Object.fromEntries(Object.entries(stats.cards).map(([id, counts]) => [id, score(counts, id)]));
 }
@@ -246,9 +236,8 @@ export function pocketStat(stats: PlayerStats, pocket: PocketPick | null): Showc
 }
 
 /**
- * One stat for each the device has data for, none before the first finished game. The Pocket Pick
- * (R1583000) may come after the draw through `pocketStat`, so its answer redraws nothing. R1743000: each
- * stat that picks at random draws once from `random`, only with a candidate.
+ * One stat for each the device has data for. The Pocket Pick (R1583000) may come later through `pocketStat`, so
+ * its answer redraws nothing. R1743000: a stat that picks at random draws once from `random`, only with a candidate.
  */
 export function showcaseStats(stats: PlayerStats, pocket: PocketPick | null, random: RandomSource): ShowcaseStat[] {
   if (stats.games === 0) return [];

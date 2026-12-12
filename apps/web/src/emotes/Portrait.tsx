@@ -1,9 +1,7 @@
-// A hero portrait (issue §1, R641): the portrait's card drawn in `CardArt`'s `oval` shape
-// (`PortraitArt`, R1332), squashing and glinting as its menu or inspect view opens (R1331).
-// Only health and Armor badge here now (#4251): the Jade Counter and the Credits ride the oval's
-// top corners (`Hero.tsx`), R987's Luck and the Burn, Toxic and Woozy counters the tray beside it.
-// Presentation only: it lives inside the `hero-<side>` element, which keeps the testid, the
-// ClickTarget and every glow, highlight and damage shake.
+// A hero portrait (issue §1, R641): `PortraitArt`'s oval (R1332), squashing and glinting as its menu or
+// inspect view opens (R1331). Only health and Armor badge here (#4251): the Jade Counter and Credits ride
+// the oval's top corners (`Hero.tsx`), R987's Luck and the Burn, Toxic and Woozy counters the tray.
+// Presentation only: the `hero-<side>` element keeps the testid, the ClickTarget, every glow and shake.
 
 import { useEffect, useRef, useState, type CSSProperties, type DOMAttributes, type ReactElement, type ReactNode } from "react";
 
@@ -14,9 +12,8 @@ import { PORTRAIT_REACT_MS } from "./config.ts";
 import { PortraitArt } from "./PortraitArt.tsx";
 
 /**
- * Whether the portrait is reacting now (R1331): true for `PORTRAIT_REACT_MS` after `open` turns true,
- * never under Reduce Motion (`reduced`). Closing does not react, nor a menu turning into the view
- * (`open` stays true), nor one already open when the hook mounted.
+ * R1331: true for `PORTRAIT_REACT_MS` after `open` turns true, never under Reduce Motion. Not on
+ * closing, a menu turning into the view, or one already open when the hook mounted.
  */
 export function usePortraitReaction(open: boolean, reduced: boolean): boolean {
   const [reacting, setReacting] = useState(false);
@@ -46,14 +43,9 @@ export function HeroPortrait({
   /** The hero's true health; the badge draws it clamped to 0. */
   health: number;
   armor: number;
-  /** The menu or the inspect view has just opened (R1331). */
   reacting?: boolean;
-  /**
-   * R1449: the hold's pointer handlers, on the whole oval: its badges sit over the open button (the
-   * health badge covers the oval's center at some sizes), so a press on one is a press on the portrait.
-   */
+  /** R1449: the hold's pointer handlers, on the whole oval, since its badges sit over the open button. */
   press?: DOMAttributes<HTMLElement>;
-  /** The emote bubble/sticker and the portrait's open button mount here, hung off the oval. */
   children?: ReactNode;
 }): ReactElement {
   return (
@@ -66,9 +58,7 @@ export function HeroPortrait({
     >
       <PortraitArt portrait={portrait} className="hero-portrait-art" budgeted />
       {reacting === true && <span className="hero-portrait-glint" aria-hidden="true" />}
-      {/* The badges sit on the art itself (issue §1): health lower right, armor lower left. The
-          elements are the same `hero-health`/`hero-armor` the board always drew — their classes,
-          `data-health`/`data-armor` and clamps are unchanged, only their parent moved. */}
+      {/* The badges sit on the art (issue §1): health lower right, armor lower left. */}
       <span className="hero-health" data-health={health} title={t("Health")}>
         {Math.max(0, health)}
       </span>

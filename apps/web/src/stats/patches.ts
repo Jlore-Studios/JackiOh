@@ -1,12 +1,10 @@
-// R1973002: the patches `/stats` can show, as `GET /api/stats/cards` lists them, newest first. A patch is the
-// window the cards share, a major or a patch with its micros and the patches no game was played on (R1973001).
-// R3324000: each offered patch is a tab, the newest always among them, and the newest short of games is
-// collecting. R3324001: the current patch is the newest version listed. R3447000: a card's figures name the patch
-// they were collected on. R4677000: the list is the caller's patches alone; R4677001: the search groups them by line.
+// R1973002: the patches `/stats` can show, newest first: a major or a patch with its micros and the patches no
+// game was played on (R1973001). R3324000: each offered patch is a tab, the newest always among them, collecting
+// while short of games. R3324001: the current patch is the newest version listed. R3447000: a card's figures name
+// the patch they were collected on. R4677000: the list is the caller's patches alone; R4677001: grouped by line.
 
-// The client's own catalog version, without the catalog: the patch-meta virtual module holds just
-// the version and the added ids (`patch-meta.ts`), so the stats page's tabs do not bundle the
-// 848 KB catalog into the entry (`CardDetail` opens from engine-free screens, #4180).
+// The patch-meta virtual module holds just the version and the added ids, so the stats page's tabs do not
+// bundle the 848 KB catalog into the entry (#4180).
 import { PATCH_VERSION } from "#jackioh-patch-meta";
 
 import type { PublicStatsCardsResponse } from "../net/api.ts";
@@ -37,19 +35,15 @@ export function offeredPatches(patches: readonly PatchWindow[], shown: number): 
   return patches.filter((patch, index) => index === 0 || index === shown || enough.includes(patch));
 }
 
-/**
- * R3324000: whether the patch at `index` is still collecting its data: the newest patch, while it has fewer
- * than `STATS_PATCH_MIN_GAMES` games. An older patch short of games has stopped collecting.
- */
+/** R3324000: the newest patch is collecting while under `STATS_PATCH_MIN_GAMES` games; an older one short of games has stopped. */
 export function isCollecting(patches: readonly PatchWindow[], index: number): boolean {
   const patch = patches[index];
   return index === 0 && patch !== undefined && patch.games < STATS_PATCH_MIN_GAMES;
 }
 
 /**
- * R3447000: the patch a card's figures were collected on: the listed patch holding the first version they count
- * (`window.counted`, R1367000), the patch before while a newer one gathers its games, else that version itself.
- * Null with no window, as from an older server.
+ * R3447000: the listed patch holding the first version a card's figures count (`window.counted`, R1367000), the
+ * patch before while a newer one gathers its games, else that version itself; null with no window (an older server).
  */
 export function collectedOn(patches: readonly PatchWindow[], counted: readonly string[] | undefined): string | null {
   const first = counted?.[0];
@@ -74,10 +68,7 @@ function bareVersion(version: string): string {
   return version.trim().toLowerCase().replace(/^v/, "");
 }
 
-/**
- * R4677001: the patches the search lists for `query`, newest first, grouped by line: each patch one of whose
- * versions, micros included, holds what is typed (a leading `v` read as nothing), every patch for an empty query.
- */
+/** R4677001: the patches, newest first and grouped by line, one of whose versions (micros included) holds the query; all for an empty one. */
 export function patchLines(
   patches: readonly PatchWindow[],
   query: string,

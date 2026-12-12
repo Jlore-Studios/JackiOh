@@ -1,21 +1,10 @@
-// Lesson 5 data (SPEC §9.10, R291, R2205003, R2434001, R2533001); ../scripts/finale.ts is the coach. The
-// final exam: the first lesson to deal Legendary and Mythic cards, all four of Training Grounds' to the
-// player, and the only one with no pool hold, so random cards may be any card of every shipped set (TG
-// #40 draws from all of them). The AI's deck holds none Legendary or Mythic (R2533001). Deck order
-// fixes this seed's deal (`scripts/lesson-deal.ts finale`). Since #2521, whose cards change what
-// Goetzmann Game Design's random effects find, "-59" was the seed that won within the lesson's 11 turns;
-// since #3128's costs, whose deals and AI's plays moved, "-133" was; since the Stinkyscape+ release (#3596),
-// whose cards join those random effects' pools and whose Fruit pools keep to the five Grapes (R382), "-159"
-// was; since #3837's costs and stats (Legacy: Speciesist and Legacy: Jlockeed Shredder-10 among them), on
-// which Call to Chaos went unplayed there, "-175" was; since #4034, which adds Legacy: Big Felinor
-// and Legacy: The Rock to the human deck so Tribes and Tribute can be met in lessons, "-47" was; since
-// #4353's costs and keyword rules (Legacy: Speciesist (3) 7/1 in the AI's deck), on which Call to Chaos
-// went unplayed there, "-22" was; since #4783's balance (Stinkyscape+ Balance Changes VIII), whose cards
-// move what Goetzmann Game Design's random effects find and on which Call to Chaos went unplayed there,
-// "-37" was; since the Felinors vs Humans release (#5222), whose cards join those random effects' pools and
-// on which Call to Chaos went unplayed there, "-38" was; since Felinors vs Humans Balance Changes III (#5691),
-// whose Seance costs (1) and whose rarity raises move those pools, and on which the copy moment expired
-// there, "-41" is, every Legendary and Mythic played.
+// Lesson 5 data (§9.10, R291, R2205003, R2434001, R2533001); ../scripts/finale.ts is the coach. The final
+// exam: the first lesson to deal Legendary and Mythic cards, all four of Training Grounds' to the player,
+// and the only one with no pool hold, so random cards may be any card of every shipped set (TG #40 draws
+// from all of them). The AI's deck holds none Legendary or Mythic (R2533001). Deck order fixes this seed's
+// deal (`scripts/lesson-deal.ts finale`); a release or balance change that moves those random effects'
+// pools (Fruit pools keep to the five Grapes, R382) moves the seed. Since #5691, "-41" is the seed that wins
+// within the lesson's 11 turns, every Legendary and Mythic played.
 
 import type { TutorialLesson } from "../lessons.ts";
 

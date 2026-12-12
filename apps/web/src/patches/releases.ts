@@ -1,13 +1,12 @@
-// R724000: the Patch notes page groups patches by release line, from the major that brought a set (a Z)
-// up to the next major; each patch's own note (R724001) reads under fixed headings. R3944001: a major or
-// a patch that rolls micros up (`includes`: the daily patch, or a major shipped after them) holds them as
-// its snapshots, and the micros no entry has rolled up yet wait apart, for the next daily patch.
-// Presentation only, over public data (CLAUDE.md rule 7). A version is compared for equality and never
-// parsed or ordered (R105): a line starts at its major (R1369000), in patches.json's own order.
+// R724000: the Patch notes page groups patches by release line, from the major that brought a set up to
+// the next major; each patch's note (R724001) reads under fixed headings. R3944001: an entry that rolls
+// micros up (`includes`) holds them as its snapshots; micros not yet rolled up wait for the next daily
+// patch. Public data only (rule 7). A version is compared for equality, never parsed or ordered (R105):
+// a line starts at its major (R1369000), in patches.json's own order.
 
 import type { Patch, PatchChange, PlayerNote, TechnicalEntry } from "./source.ts";
 
-/** One release line: a set and the patches that came with it. Its first patch is the line's major. */
+/** Its first patch is the line's major. */
 export type Release = {
   readonly id: string;
   readonly name: string;
@@ -20,7 +19,7 @@ export type ReleaseGroup = { readonly release: Release; readonly patches: readon
 
 export type NoteSection = Exclude<keyof PlayerNote, "title">;
 
-/** R724000: a player note's headings, in the order the page shows them. */
+/** R724000: in the order the page shows them. */
 export const NOTE_SECTIONS: readonly { readonly key: NoteSection; readonly heading: string }[] = [
   { key: "new", heading: "New" },
   { key: "balance", heading: "Balance" },
@@ -29,14 +28,10 @@ export const NOTE_SECTIONS: readonly { readonly key: NoteSection; readonly headi
   { key: "fixes", heading: "Fixes" },
 ];
 
-/** R724000: the patches before every major, should there be any. */
+/** R724000: the patches before every major. */
 export const EARLIER_RELEASE: Release = { id: "earlier", name: "Earlier patches", summary: "", technical: [] };
 
-/**
- * R724000, R1369000: the release lines, oldest first, the n-th opened by the n-th major. A major
- * version that brings a set adds its line here; a set the owner wraps into a line (R2204000) renames
- * the line it joins instead.
- */
+/** R724000, R1369000: oldest first, the n-th opened by the n-th major; a set wrapped into a line (R2204000) renames it. */
 export const RELEASES: readonly Release[] = [
   {
     id: "core",
@@ -147,13 +142,10 @@ function idSet(id: string): string {
   return dash === -1 ? id : id.slice(0, dash);
 }
 
-/** R1369000, R3012000: a patch's tier, as patches.json records it: a major opens a line, a micro is a letter after a version. */
+/** R1369000, R3012000: a micro is a letter after a version. */
 export type Tier = "major" | "patch" | "micro";
 
-/**
- * R1369000: each patch's tier: its recorded `tier`, and for one with none, a major when it adds a card of
- * a set no earlier patch held and a patch otherwise (an untiered patch keeps an entry of its own).
- */
+/** R1369000: an untiered patch is a major when it adds a card of a set no earlier patch held. */
 export function tiers(patches: readonly Patch[]): Tier[] {
   const seen = new Set<string>();
   return patches.map((patch) => {
@@ -163,25 +155,22 @@ export function tiers(patches: readonly Patch[]): Tier[] {
   });
 }
 
-/** R1369000: which patches are majors, a Z's first version (`tiers`). */
+/** R1369000 */
 export function majors(patches: readonly Patch[]): boolean[] {
   return tiers(patches).map((tier) => tier === "major");
 }
 
-/** R3012000, R3944001: a major or a patch, with the micro patches it holds in patches.json's order. */
+/** R3012000, R3944001: micros in patches.json's order. */
 export type PatchNest = { readonly patch: Patch; readonly tier: Tier; readonly micros: readonly Patch[] };
 
-/** R3944001: each micro an entry's `includes` names, by the version of the entry that rolls it up. */
+/** R3944001: keyed by each micro's version. */
 export function includedBy(patches: readonly Patch[]): Map<string, string> {
   const by = new Map<string, string>();
   for (const patch of patches) for (const micro of patch.includes ?? []) by.set(micro, patch.version);
   return by;
 }
 
-/**
- * R3944001: the micros no entry has rolled up yet, oldest first: those after the newest major or patch
- * in patches.json's order, which the next daily patch rolls up. A history with no major or patch has none.
- */
+/** R3944001: the micros after the newest major or patch, oldest first, which the next daily patch rolls up. */
 export function pendingMicros(patches: readonly Patch[], tierList: readonly Tier[] = tiers(patches)): Patch[] {
   const last = tierList.findLastIndex((tier) => tier !== "micro");
   if (last === -1) return [];
@@ -190,12 +179,9 @@ export function pendingMicros(patches: readonly Patch[], tierList: readonly Tier
 }
 
 /**
- * R3012000, R3944001: a release line's patches as the page nests them. A micro an entry's `includes` names
- * sits under that entry, as one of its snapshots; any other micro sits under the nearest major or patch
- * before it in patches.json's order (R105), as micros shipped before the daily patch did, and one with
- * none before it in its line is an entry of its own. A micro in `pending` (`pendingMicros`) is in no nest:
- * the page shows it apart. Each nest's micros are oldest first. `group` is `releaseGroups`'s
- * newest-first list; the nests come newest first.
+ * R3012000, R3944001: a micro an entry's `includes` names sits under that entry; any other sits under the
+ * nearest major or patch before it (R105), or is an entry of its own when its line has none. A `pending`
+ * micro is in no nest: the page shows it apart. Micros oldest first, nests newest first.
  */
 export function nestMicros(group: readonly Patch[], tierOf: ReadonlyMap<string, Tier>, pending: ReadonlySet<string> = new Set()): PatchNest[] {
   const nests: { patch: Patch; tier: Tier; micros: Patch[] }[] = [];
@@ -209,7 +195,7 @@ export function nestMicros(group: readonly Patch[], tierOf: ReadonlyMap<string, 
     if (tier === "micro") {
       if (pending.has(patch.version)) continue;
       const includer = by.get(patch.version);
-      // Only an entry of this line after the micro takes it; any other leaves it as an older micro.
+      // Only an entry of this line after the micro takes it.
       if (includer !== undefined && (position.get(includer) ?? -1) > at && tierOf.get(includer) !== "micro") {
         rolledUp.set(includer, [...(rolledUp.get(includer) ?? []), patch]);
         continue;
@@ -219,7 +205,6 @@ export function nestMicros(group: readonly Patch[], tierOf: ReadonlyMap<string, 
         continue;
       }
     }
-    // An entry's own micros come before it in patches.json's order, so they are oldest among its nest.
     const nest = { patch, tier, micros: tier === "micro" ? [] : (rolledUp.get(patch.version) ?? []) };
     nests.push(nest);
     if (tier !== "micro") host = nest;
@@ -227,16 +212,14 @@ export function nestMicros(group: readonly Patch[], tierOf: ReadonlyMap<string, 
   return nests.reverse();
 }
 
-/** R3944002: whether an entry is a daily patch: a patch that rolls micros up, whose cards are theirs, since its own snapshot is its last micro's. */
+/** R3944002: a daily patch's own snapshot is its last micro's. */
 export function rollsUp(patch: Patch): boolean {
   return patch.tier === "patch" && (patch.includes?.length ?? 0) > 0;
 }
 
 /**
- * R3944002: the cards a daily patch stands for, from its micros' records alone: each card any of them
- * names, once, in the order they first name it, with what happened to it over the day: added when it was
- * new at its first mention and is still there at its last, removed when it was there before and gone
- * after, changed when it was there both times; a card added and removed the same day is no change.
+ * R3944002: each card any micro names, once, in first-mention order: added if new at its first mention and
+ * there at its last, removed if there before and gone after, else changed; added and removed is no change.
  */
 export function rolledUpChanges(patch: Patch, patches: readonly Patch[]): PatchChange[] {
   const byVersion = new Map(patches.map((entry) => [entry.version, entry]));
@@ -258,13 +241,10 @@ export function rolledUpChanges(patch: Patch, patches: readonly Patch[]): PatchC
   return out;
 }
 
-/** R3944002: what an entry's cards read from: the entry as its cards count it, and the version whose snapshot they are compared with (null for the first). */
+/** R3944002: `before` is the version whose snapshot the cards are compared with (null for the first). */
 export type CardsBasis = { readonly patch: Patch; readonly before: string | null };
 
-/**
- * R3944002: a daily patch's cards are its micros' (`rolledUpChanges`), against the snapshot before the
- * first of them; every other entry's are its own record's, against the snapshot before it.
- */
+/** R3944002: a daily patch's cards are its micros' (`rolledUpChanges`), against the snapshot before the first. */
 export function cardsBasis(patches: readonly Patch[], patch: Patch): CardsBasis {
   const first = rollsUp(patch) ? patch.includes?.[0] : undefined;
   const from = first ?? patch.version;
@@ -273,16 +253,13 @@ export function cardsBasis(patches: readonly Patch[], patch: Patch): CardsBasis 
   return first === undefined ? { patch, before } : { patch: { ...patch, changes: rolledUpChanges(patch, patches) }, before };
 }
 
-/** A line for a major whose line `RELEASES` does not write yet, named by its note. */
 function unwrittenRelease(patch: Patch): Release {
   return { id: patch.version, name: playerTitle(patch), summary: "", technical: [] };
 }
 
 /**
- * R724000, R1369000: the patches by release line, newest line first, each line's patches newest first.
- * Patches before every major form Earlier patches; every other patch joins the line open before it, but
- * a micro an entry's `includes` names joins that entry's line (R3944001): a major shipped after micros
- * holds them in its own line, though they came before it.
+ * R724000, R1369000: newest line first, each newest first. Patches before every major form Earlier patches;
+ * a micro an entry's `includes` names joins that entry's line (R3944001), though it came before it.
  */
 export function releaseGroups(patches: readonly Patch[], releases: readonly Release[]): ReleaseGroup[] {
   const groups: { release: Release; patches: Patch[] }[] = [];
@@ -293,7 +270,7 @@ export function releaseGroups(patches: readonly Patch[], releases: readonly Rele
   let opened = 0;
   patches.forEach((patch, at) => {
     const includer = by.get(patch.version);
-    // Only an entry after the micro takes it; one that names a micro it does not follow leaves it in place.
+    // Only an entry after the micro takes it.
     if (includer !== undefined && major[at] !== true && (position.get(includer) ?? -1) > at) {
       waiting.set(includer, [...(waiting.get(includer) ?? []), patch]);
       return;
@@ -311,10 +288,7 @@ export function releaseGroups(patches: readonly Patch[], releases: readonly Rele
   return groups.reverse().map((group) => ({ release: group.release, patches: group.patches.reverse() }));
 }
 
-/**
- * R1369000: the technical log's lines players read, by the version of the X they were logged on:
- * App and AI entries that have a player line, in the log's order. Internal entries are the record's.
- */
+/** R1369000: App and AI entries with a player line, by version, in the log's order. */
 export function technicalLines(entries: readonly TechnicalEntry[]): ReadonlyMap<string, readonly string[]> {
   const lines = new Map<string, string[]>();
   for (const entry of entries) {

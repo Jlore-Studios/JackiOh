@@ -1,7 +1,6 @@
-// The Dungeon run page's tests' fixtures (DR14 part D, #2705): the run's numbers and content as `crates/run`
-// states them, a run's state, and the browser's run bindings (part C's `wasm/index.ts`) as scripted
-// stand-ins. The tests mock `../wasm/index.ts` with `wasmBindings`, so the page's own code runs on
-// answers the test controls; the run's real rules are proved in `crates/run`.
+// The start page's fixtures (#2705): the run's numbers and content as `crates/run` states them and the run
+// bindings as scripted stand-ins, so the page's code runs on answers the test controls; the real rules are
+// proved in `crates/run`.
 
 import { vi } from "vitest";
 
@@ -18,7 +17,7 @@ import type {
 
 import { EMPTY_RUN_STATS } from "../emptyStats.ts";
 
-/** Ten starting cards of the catalog's Training Grounds, so their faces draw as the deck builder draws them. */
+/** Training Grounds cards, so their faces draw as the deck builder draws them. */
 export const STARTERS = [
   "traininggrounds-001",
   "traininggrounds-002",
@@ -32,7 +31,7 @@ export const STARTERS = [
   "traininggrounds-023",
 ];
 
-/** DR3's ladder, its 10 cards and its 3 artifacts worth 8 points, the five tiers' points, a campfire's max HP and its two cards. */
+/** DR3's ladder, 10 cards, 3 artifacts worth 8 points, the tiers' points and a campfire's numbers. */
 export const CONSTANTS: RunConstants = {
   slotLadder: [
     [5, 4, 0, 0, 0, 1],
@@ -52,10 +51,9 @@ export const CONSTANTS: RunConstants = {
     ["platinum", 4],
     ["diamond", 5],
   ],
-  // A campfire adds 5 max HP and removes two cards.
   campfireMaxHp: 5,
   campfireRemove: 2,
-  // The three named starting decks, rotations of the ten starters.
+  // Rotations of the ten starters.
   presets: [
     {
       id: "first-charge",
@@ -78,7 +76,7 @@ export const CONSTANTS: RunConstants = {
   ],
 };
 
-/** The Embers each level costs from the one before it: `LEVEL_EMBERS[0]` buys level 2. */
+/** `LEVEL_EMBERS[0]` buys level 2. */
 export const LEVEL_EMBERS = [10, 25, 45, 70, 100];
 
 /** A card in the pool a mini-boss extraction unlocks, and one that stays locked. */
@@ -89,7 +87,7 @@ function poolCard(id: string, name: string, rarity: "Common" | "Rare", cardType:
   return { id, name, rarity, set: "Training Grounds", cardType, tags: [] };
 }
 
-/** Twelve catalog cards: the ten starters, one a run could unlock and one it has not. */
+/** The ten starters, one a run could unlock and one it has not. */
 export const CONTENT: RunContent = {
   pool: [
     poolCard("traininggrounds-001", "Spikey Steven", "Common", "Unit"),
@@ -157,7 +155,7 @@ export function setupOf(over: Partial<RunSetup> = {}): RunSetup {
   return { seed: "ABCDEF", starter: STARTERS, artifacts: [], curses: [], ...over };
 }
 
-/** Six capital letters from any text: a deterministic stand-in for `runSeed`, which the Rust draws from. */
+/** A deterministic stand-in for `runSeed`. */
 export function seedFrom(text: string): string {
   let state = 7;
   for (const ch of text) state = (state * 31 + ch.charCodeAt(0)) >>> 0;
@@ -169,10 +167,7 @@ export function seedFrom(text: string): string {
   return seed;
 }
 
-/**
- * The stand-in's own rules, as little as a test needs: Go enters a fight, Abandon and a lost fight end
- * the run, anything else moves the cursor on, and "refuse" is refused.
- */
+/** Go enters a fight, Abandon and a lost fight end the run, anything else moves on, and "refuse" is refused. */
 function reduceStandIn(state: RunState, action: RunAction): { state: RunState } | { error: string } {
   if (state.phase.phase === "won" || state.phase.phase === "dead") return { error: "the run is over" };
   switch (action.type) {
@@ -203,14 +198,10 @@ function foldStandIn(file: RunFile): { state: RunState } | { error: string } {
   return { state };
 }
 
-/**
- * The browser's run bindings, scripted. A test spreads them into its `../wasm/index.ts` mock and sets
- * what it needs on each (`wasmBindings.runCheckSetup.mockReturnValue("…")`); `resetBindings` puts every
- * default back.
- */
 /** The same shape as `CONTENT`, its pool dealt in another order: a build whose patch reshuffled the deal. */
 export const CONTENT_B: RunContent = { ...CONTENT, pool: [...CONTENT.pool].reverse() };
 
+/** The run bindings, scripted, for a test's `../wasm/index.ts` mock; `resetBindings` puts every default back. */
 export const wasmBindings = {
   runContent: vi.fn((): RunContent => CONTENT),
   catalogVersion: vi.fn((): string => "test-catalog"),
@@ -231,7 +222,6 @@ export const wasmBindings = {
   runDailySeed: vi.fn((date: string, n: number): string => seedFrom(`daily:${date}:${String(n)}`)),
 };
 
-/** Every binding back to its default answer, and every call forgotten. */
 export function resetBindings(): void {
   wasmBindings.runContent.mockReset().mockImplementation(() => CONTENT);
   wasmBindings.catalogVersion.mockReset().mockImplementation(() => "test-catalog");

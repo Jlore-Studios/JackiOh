@@ -1,8 +1,6 @@
-// The deck builder's portrait picker (issue §8, R641): the deck's current portrait, and on tap a
-// grid of the portraits the account owns and the deck's own, in roster order (R1827000). Each tile's
-// Preview lists the whole pool in that portrait's voice, any of which a game may deal (R1343), and
-// plays it through the board's own pieces (`emoteShowInfo`, `playEmote`, `EmoteShow`), so a preview
-// can't drift from a match. A pick is saved through the deck store's usual upsert (D5), which the
+// The deck builder's portrait picker (issue §8, R641): the owned portraits and the deck's own, in
+// roster order (R1827000). Preview plays the whole pool in that voice (R1343) through the board's own
+// pieces, so a preview can't drift from a match. A pick is saved through the deck store (D5), which the
 // server refuses for a portrait the account does not own.
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactElement } from "react";
@@ -22,7 +20,7 @@ import { portraitDefs } from "./portraits.ts";
 import type { EmoteShow as EmoteShowState } from "./session.ts";
 import { EmoteShow, VOICE_LABEL } from "./ui.tsx";
 
-/** One portrait's tile: its vivid oval art (R1332), name and flavour, and the pick/preview controls. */
+/** One portrait's tile: its oval art (R1332) and controls. */
 function PortraitTile({
   portrait,
   selected,
@@ -34,7 +32,7 @@ function PortraitTile({
   portrait: PortraitId;
   selected: boolean;
   previewing: boolean;
-  /** The id of the picker's one preview panel, which this tile's Preview shows while `previewing`. */
+  /** The picker's one preview panel, which this tile's Preview shows while `previewing`. */
   panelId: string;
   onPick: () => void;
   onPreview: () => void;
@@ -96,9 +94,8 @@ export function PortraitPicker({
     }
   }, []);
 
-  // Outside press and Escape close the picker, like the match's emote menu does (issue §2's
-  // lifetime carried over — the picker's a menu of the same kind); an outside press leaves the focus
-  // where the press put it.
+  // Outside press and Escape close it like the match's emote menu (issue §2); an outside press leaves
+  // the focus where the press put it.
   useEffect(() => {
     if (!open) return undefined;
     const onPointerDown = (event: PointerEvent): void => {
@@ -116,8 +113,7 @@ export function PortraitPicker({
     };
   }, [open, closeMenu]);
 
-  // A preview's show expires on its own span, the same as the board's (session.expire's job
-  // there; a one-shot here).
+  // A preview's show expires on its own span, as on the board (a one-shot here).
   useEffect(() => {
     if (show === null) return undefined;
     const key = show.key;
@@ -167,8 +163,7 @@ export function PortraitPicker({
                 previewing={previewing === id}
                 panelId={panelId}
                 onPick={() => {
-                  // Issue #6601: the pressed tile is the shown portrait — nothing changed, so close
-                  // without reporting a pick: no Undo step and no save follow.
+                  // Issue #6601: the shown portrait, so close without a pick: no Undo step and no save.
                   if (id === portrait) {
                     closeMenu();
                     return;

@@ -1,4 +1,4 @@
-// Tests for CardStatsBlock (SPEC §9.11, R654, R3185000, R3447000, R4082000, R4083000).
+// CardStatsBlock (§9.11, R654, R3185000, R3447000, R4082000, R4083000).
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";

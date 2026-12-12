@@ -1,6 +1,5 @@
-// "Share as GIF" in the replay player (#513, R513000): the panel in a real player over a folded game,
-// with the export itself stubbed (its own tests are `gif/export.test.ts`'s). The state sits above the
-// board, so the jumps these tests make, each of which mounts the board afresh, keep it.
+// "Share as GIF" (#513, R513000) in a real player over a folded game, the export stubbed. The state sits
+// above the board, so the jumps here, each of which mounts the board afresh, keep it.
 
 import { CATALOG } from "@jackioh/cards";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -27,15 +26,12 @@ const steps = foldedReplaySteps();
 const lookup = lookupFromDefs(CATALOG);
 const exporting = vi.mocked(exportGif);
 
-/** The folded game's turns, each as its first and last step. */
 const TURNS = [...new Set(steps.map((step) => step.turn))].map((turn) => {
   const indices = steps.flatMap((step, index) => (step.turn === turn ? [index] : []));
   return { turn, first: indices[0] ?? 0, last: indices.at(-1) ?? 0 };
 });
-/** A turn of at least three steps, and a step inside it that is not its first. */
 const TURN = TURNS.find((turn) => turn.last - turn.first >= 2) ?? TURNS[0];
 const INSIDE = (TURN?.first ?? 0) + 1;
-/** The first step of a turn other than TURN. */
 const ELSEWHERE = TURNS.find((turn) => turn !== TURN)?.first ?? 0;
 
 const GIF_FILE = new File([Uint8Array.from([0x47, 0x49, 0x46])], "jackioh-replay-1-2.gif", { type: "image/gif" });
@@ -69,7 +65,6 @@ function click(id: string): void {
   fireEvent.click(screen.getByTestId(id));
 }
 
-/** Opens the panel and presses Make GIF; resolves once the export has been asked for. */
 async function make(): Promise<void> {
   if (screen.queryByTestId(gifTestid.make) === null) click(gifTestid.toggle);
   click(gifTestid.make);
@@ -186,7 +181,6 @@ describe("Share as GIF", () => {
     expect(screen.getByTestId(gifTestid.clip)).toHaveTextContent("Clip: steps 3 to 4");
     await jump(steps.length - 1);
     click(gifTestid.end);
-    // The start mark is still on index 3 and the end has moved to the last step.
     const [lo, hi] = clampClip(3, steps.length - 1);
     expect(hi - lo + 1).toBeLessThanOrEqual(REPLAY_GIF_MAX_STEPS);
     expect(screen.getByTestId(gifTestid.clip)).toHaveTextContent(`Clip: steps ${String(lo + 1)} to ${String(hi + 1)}`);
@@ -261,7 +255,6 @@ describe("Share as GIF", () => {
     fireEvent.click(share);
     expect(shareGif).toHaveBeenCalledWith(GIF_FILE);
 
-    // Where the device cannot share a file, the button downloads.
     vi.mocked(canShareFile).mockReturnValue(false);
     vi.mocked(shareGif).mockResolvedValue("downloaded");
     click(gifTestid.make);
@@ -269,7 +262,6 @@ describe("Share as GIF", () => {
     fireEvent.click(screen.getByTestId(gifTestid.share));
     expect(shareGif).toHaveBeenCalledTimes(2);
 
-    // A dismissed share sheet is not a failure.
     vi.mocked(canShareFile).mockReturnValue(true);
     vi.mocked(shareGif).mockRejectedValue(new DOMException("dismissed", "AbortError"));
     click(gifTestid.make);
@@ -352,8 +344,7 @@ describe("Share as GIF", () => {
   });
 
   it("a step read that fails shows its error only while the viewer stays on that step", async () => {
-    // One long turn, whose pages from the third on fail: the player holds the first two, so only the turn's
-    // extent, read to its last step, reaches the failure.
+    // One long turn whose pages from the third on fail: only reading the turn's extent reaches the failure.
     const long = steps.map((step) => ({ ...step, turn: 1 }));
     const failFrom = REPLAY_PAGE_STEPS * 2;
     expect(long.length).toBeGreaterThan(failFrom);
@@ -363,7 +354,6 @@ describe("Share as GIF", () => {
     expect(await screen.findByTestId(gifTestid.failed)).toBeInTheDocument();
     expect(exporting).not.toHaveBeenCalled();
 
-    // Still on that step: the message stays.
     expect(screen.getByTestId(gifTestid.failed)).toBeInTheDocument();
 
     await jump(5);

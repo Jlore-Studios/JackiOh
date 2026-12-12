@@ -1,5 +1,5 @@
-// Lesson 1's coach (SPEC §9.10, R2205000, R2434001): a welcome, then moments that ask rather than tell,
-// and nothing a later lesson teaches. Every pick reads the view and the legal actions (CLAUDE.md rule 7).
+// Lesson 1's coach (§9.10, R2205000, R2434001): a welcome, then moments that ask rather than tell, nothing a
+// later lesson teaches. Picks read the view and legal actions (rule 7).
 
 import { AI_TUTORIAL, HERO_HEALTH } from "@jackioh/engine/config";
 
@@ -7,7 +7,6 @@ import type { LessonScript } from "../coach.ts";
 import { info, myHand } from "../steps.ts";
 import { finishOf, hitHero, momentOf, tradeUnits, type Pick } from "./kit.ts";
 
-/** The cheapest unit the player may play now. */
 const cheapestUnit: Pick = (ctx) => {
   const units = myHand(ctx.view).filter((card) => (card.attack ?? -1) >= 0);
   units.sort((a, b) => a.cost - b.cost);

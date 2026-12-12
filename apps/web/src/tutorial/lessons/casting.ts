@@ -1,8 +1,7 @@
-// Lesson 3 data (SPEC §9.10, R291, R2434001, R2533001); ../lessons.ts defines its fields and
-// ../scripts/casting.ts is the coach: units the first two lessons taught and spells, no Aura, Death,
-// backrow card, Legendary or Mythic, the pool hold on. Deck order fixes this seed's deal
-// (`scripts/lesson-deal.ts casting`). Seed "-9" until #3128, whose costs (In a hurry's among them) took
-// the coach's line to 13 turns there; "-81" wins within 9 and shows every moment.
+// Lesson 3 data (§9.10, R291, R2434001, R2533001); ../scripts/casting.ts is the coach: units the first two
+// lessons taught and spells, no Aura, Death, backrow card, Legendary or Mythic, the pool hold on. Deck order
+// fixes this seed's deal (`scripts/lesson-deal.ts casting`). Since #3128, "-81" wins within 9 turns and
+// shows every moment.
 
 import type { TutorialLesson } from "../lessons.ts";
 

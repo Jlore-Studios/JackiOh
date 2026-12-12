@@ -1,5 +1,5 @@
-// `saveStore.ts` keeps action logs worker-side because they name hidden AI cards (SPEC §9.9, R668;
-// rule 7). R765 records Save and leave; malformed or inaccessible storage is no resume.
+// Logs stay worker-side in `saveStore.ts`: they name hidden AI cards (§9.9, R668; rule 7). R765 records Save and
+// leave; malformed or inaccessible storage is no resume.
 
 import { DIFFICULTIES } from "@jackioh/engine/config";
 import { isLeanPick, isPortraitId } from "@jackioh/shared";
@@ -14,8 +14,7 @@ function isDeck(value: unknown): value is PracticeDeckChoice {
   const deck = value as Record<string, unknown>;
   switch (deck.kind) {
     case "random":
-      // R1373, R924000: a setup kept before the lean carries none and reads as off; one kept before
-      // the picker carries `leanNewest`.
+      // R1373, R924000: kept before the lean reads as off; kept before the picker carries `leanNewest`.
       return (
         (deck.leanSet === undefined || isLeanPick(deck.leanSet)) &&
         (deck.leanNewest === undefined || typeof deck.leanNewest === "boolean")
@@ -29,7 +28,7 @@ function isDeck(value: unknown): value is PracticeDeckChoice {
   }
 }
 
-/** R3976000: the portraits a game was dealt with, each seat a known one. */
+/** R3976000: each seat a known portrait. */
 function isPortraits(value: unknown): boolean {
   if (typeof value !== "object" || value === null) return false;
   const portraits = value as Record<string, unknown>;
@@ -72,17 +71,15 @@ export function readPracticeResumeState(): PracticeResume | null {
   }
 }
 
-/** R765: lessons clear because they cannot resume. */
+/** R765: lessons cannot resume. */
 export function writePracticeResume(config: PracticeStartConfig, options: { saved?: boolean } = {}): void {
   if (config.lesson !== undefined) {
     clearPracticeResume();
     return;
   }
   const { seed, difficulty, humanSeat, deck, sandbox, earning, dailyDeal, portraits } = config;
-  // R923000: a sandbox game is picked up as a sandbox.
-  // R1303001: a game on a server seed is picked up as one, so its end is still claimed.
-  // R2882000: today's deal is picked up as one, so Play again deals it again.
-  // R3976000: a game is picked up wearing the portraits it was dealt, which its replay draws.
+  // Picked up as it was: a sandbox (R923000), on a server seed so its end is still claimed (R1303001), today's
+  // deal (R2882000), and in its dealt portraits (R3976000).
   const setup = {
     seed,
     difficulty,

@@ -1,7 +1,7 @@
-// What one patch did to one card, as both screens print it (R388, R507), a value in R432's cost style.
-// New words are bold and underlined as R277 marks a Radiant face (so the mark does not rest on color
-// alone), but teal with a double underline, never R277's gold nor R279's dotted reference line. A screen
-// reader hears "new:" and "removed:" (patches.css), since not every one announces `<ins>` and `<del>`.
+// What one patch did to one card (R388, R507), a value in R432's cost style. New words are bold and
+// underlined as R277 marks a Radiant face (not color alone), but teal with a double underline, never R277's
+// gold nor R279's dotted line. A screen reader hears "new:" and "removed:" (patches.css), since not every
+// one announces `<ins>` and `<del>`.
 
 import type { ReactElement, ReactNode } from "react";
 
@@ -42,7 +42,6 @@ export function MarkedText({
   return <>{out}</>;
 }
 
-/** A face's text as the patch left it, marked, and as it was where the patch removed words. */
 export function TextChangeView({ change }: { change: TextChange }): ReactElement {
   return (
     <span className="patch-text">
@@ -63,7 +62,7 @@ export function TextChangeView({ change }: { change: TextChange }): ReactElement
   );
 }
 
-/** "(2) Cost → (1) Cost", with the arrow spoken as "becomes". */
+/** The arrow is spoken as "becomes". */
 export function ValueFlow({ before, after }: { before: string; after: string }): ReactElement {
   return (
     <span className="patch-values">
@@ -77,7 +76,7 @@ export function ValueFlow({ before, after }: { before: string; after: string }):
   );
 }
 
-/** The plain words a value change can hold (diff.ts), which the reader's language has entries for. */
+/** The words the reader's language has entries for. */
 const VALUE_WORDS: ReadonlySet<string> = new Set([NONE, NOT_RECORDED, "yes", "no", "printed", "the base face, doubled"]);
 
 function pick(table: Readonly<Record<string, string>> | undefined, word: string): string {
@@ -92,7 +91,7 @@ function listOf(text: string, word: (item: string) => string): string {
     .join(isZhCn() ? CHINESE_COMMA : ", ");
 }
 
-/** One side of a changed value as the reader reads it: the frame's words in their language, the data as it is. */
+/** The frame's words in the reader's language, the data as it is. */
 function valueOf(field: string, text: string): string {
   const terms = readerTerms();
   switch (field) {
@@ -118,7 +117,6 @@ function valueOf(field: string, text: string): string {
   }
 }
 
-/** One change as a line of plain words, for the compact list. */
 export function changeSummary(change: FieldChange): string {
   if (change.kind === "text") return t("{label} changed", { label: t(change.label) });
   return `${t(change.label)}${isZhCn() ? "：" : ": "}${valueOf(change.field, change.before)} → ${valueOf(change.field, change.after)}`;

@@ -1,6 +1,4 @@
-// The viewer's vibration switch (R669, issue #259), kept in this browser's `localStorage` only. The
-// haptics player reads it at every buzz, so it applies at once. A storage failure falls back to the
-// default or the in-memory value; nothing here throws.
+// The vibration switch (R669, issue #259), in this browser's `localStorage` only; nothing here throws.
 
 import { useSyncExternalStore } from "react";
 import { getStored, setStored } from "../net/storage.ts";
@@ -12,7 +10,7 @@ export const HAPTICS_SETTINGS_KEY = "jackioh.haptics.v1";
 
 export const DEFAULT_HAPTICS_SETTINGS: Readonly<HapticsSettings> = Object.freeze({ vibration: true });
 
-/** Field by field: a missing or mistyped value is its default. */
+/** A missing or mistyped value is its default. */
 export function parseHapticsSettings(raw: unknown): HapticsSettings {
   if (!isRecord(raw)) return { ...DEFAULT_HAPTICS_SETTINGS };
   const vibration = raw.vibration;
@@ -31,7 +29,6 @@ function load(): HapticsSettings {
 let current: HapticsSettings | null = null;
 const listeners = new Set<() => void>();
 
-/** The current value, loaded from storage on first read. */
 export function readHapticsSettings(): HapticsSettings {
   current ??= load();
   return current;
@@ -40,7 +37,7 @@ export function readHapticsSettings(): HapticsSettings {
 export function writeHapticsSettings(patch: Partial<HapticsSettings>): HapticsSettings {
   const next = parseHapticsSettings({ ...readHapticsSettings(), ...patch });
   current = next;
-  // Quota, private mode or blocked storage: the switch still holds in memory for this page.
+  // Quota, private mode or blocked storage: it still holds in memory.
   setStored(HAPTICS_SETTINGS_KEY, JSON.stringify(next));
   for (const listener of [...listeners]) listener();
   return next;
@@ -53,12 +50,11 @@ export function subscribeHapticsSettings(listener: () => void): () => void {
   };
 }
 
-/** The current settings; re-renders on every write. */
 export function useHapticsSettings(): HapticsSettings {
   return useSyncExternalStore(subscribeHapticsSettings, readHapticsSettings, readHapticsSettings);
 }
 
-/** Test seam: drops the in-memory value and listeners so the next read reloads storage. */
+/** Test seam: the next read reloads storage. */
 export function resetHapticsSettingsForTests(): void {
   current = null;
   listeners.clear();

@@ -1,5 +1,4 @@
-// The lesson path (tutorial/TutorialPath.tsx): every lesson in order, its status and its button; and
-// R322's Hide tutorial and Show tutorial.
+// The lesson path: every lesson in order, its status and its button; and R322's Hide and Show tutorial.
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -137,7 +136,7 @@ describe("the lesson path", () => {
       expect(each).not.toHaveAttribute("disabled");
       expect(each).toHaveAttribute("type", "button");
     }
-    // Each is named for its lesson, so a screen reader hears which Start it is on.
+    // Named for its lesson, so a screen reader hears which Start it is.
     expect(buttons[0]).toHaveAccessibleName(`Start: lesson 1, ${lesson(1).title}`);
     expect(buttons[1]).toHaveAccessibleName(`Locked: lesson 2, ${lesson(2).title}`);
     buttons[0]?.focus();

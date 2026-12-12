@@ -1,5 +1,4 @@
-// Handing a made GIF over (#513, R513000): the share sheet where it takes the file, a download
-// elsewhere, and nothing sent anywhere.
+// Handing a made GIF over (#513, R513000): the share sheet where it takes the file, else a download.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

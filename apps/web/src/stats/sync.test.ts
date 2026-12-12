@@ -1,4 +1,4 @@
-// Player statistics sync tests (SPEC §9.11, R654, R1142000, R2000000).
+// Player statistics sync (§9.11, R654, R1142000, R2000000).
 
 import catalogJson from "@jackioh/cards/catalog.json";
 import { setShips, type SetName } from "@jackioh/shared";
@@ -171,7 +171,6 @@ describe("R1142000 syncPlayerStats and syncPayload", () => {
       },
     };
 
-    // Measure length with card-a and card-b only
     const twoCardsBody = {
       stats: {
         games: 10,

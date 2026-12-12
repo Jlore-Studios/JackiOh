@@ -1,14 +1,10 @@
-// The saved decks a deck picker offers, as both screens that read them settle them: the practice
-// route's (`routes/practice.tsx`) and the Assault's (`assault/AssaultPage.tsx`). Apart from
-// `PracticeSetup.tsx` so that the Assault takes no component or stylesheet of practice's setup screen.
+// The saved decks the practice and Assault deck pickers offer, apart from `PracticeSetup.tsx` so the Assault
+// takes no component or stylesheet of practice's setup screen.
 
 import type { Account } from "../net/gate.ts";
 import type { SavedDecks } from "./PracticeSetup.tsx";
 
-/**
- * What the account offers the deck picker, from the account and the decks last read for `token`
- * (`loaded`, null until a read answers): the practice route's and the Assault's. `retry` reads them again.
- */
+/** From the decks last read for `token` (`loaded`, null until a read answers); `retry` reads them again. */
 export function savedDecksFor(
   account: Account,
   token: string | null,

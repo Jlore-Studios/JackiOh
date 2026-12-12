@@ -1,6 +1,5 @@
-// R388: a raw `{…}` never reaches the screen. A v0.2.0 snapshot's texts write their tunable numbers as
-// `{key}` and their agreeing words as `{key|singular|plural}` (B3.4), and every text is filled
-// (`fillParams`) before it is drawn or diffed.
+// R388: a raw `{…}` never reaches the screen: snapshot texts write `{key}` and `{key|singular|plural}`
+// (B3.4), and every text is filled (`fillParams`) before it is drawn or diffed.
 
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -24,11 +23,9 @@ async function snapshotOf(version: string): Promise<Snapshot> {
   return snapshot;
 }
 
-/** The history's first six versions, as the brief checked them. */
 const BRIEF_VERSIONS = ["v0.1.0", "v0.1.0b", "v0.1.0c", "v0.1.0d", "v0.1.1", "v0.2.0"];
-/** How many of the newest snapshots each pull request loads through the real source (#3418). */
+/** Loaded per pull request through the real source (#3418). */
 const NEWEST_SNAPSHOTS = 3;
-/** The time a walk over every shipped snapshot gets. */
 const EVERY_SNAPSHOT_MS = 180_000;
 
 describe("R388 no raw placeholder reaches the screen", () => {
@@ -54,13 +51,11 @@ describe("R388 no raw placeholder reaches the screen", () => {
     expect(base?.before).toBe("Draw 1 card.");
     expect(base?.after).toBe("Draw 2 cards.");
     expect(base === undefined ? null : changedWords(base)).toEqual({ added: ["2 cards"], removed: ["1 card"] });
-    // The Radiant face prints "Draw 2 cards." both times: nothing to mark there.
     expect(delta.changes.some((change) => change.field === "radiant.text")).toBe(false);
   });
 
-  // daily: it renders every shipped snapshot's faces, so it slows with each `patches ship` and ran
-  // minutes on `web (unit 2/8)` (#3629). Per pull request the case below holds placeholders on the
-  // first six snapshots and the newest three.
+  // daily: slows with each `patches ship` (#3629). Per pull request the case below holds the first six
+  // snapshots and the newest three.
   daily("R388 every face of every card of every snapshot prints with its numbers and words filled in", async () => {
     const patches = await realPatchSource.patches();
     const drawn = new Set<string>();
@@ -87,8 +82,7 @@ describe("R388 no raw placeholder reaches the screen", () => {
 
   it("R388 every face of every card of the first six snapshots and the newest three prints with its numbers and words filled in", async () => {
     const patches = await realPatchSource.patches();
-    // A bounded set of snapshots, so the case does not slow as the history grows (#3629): its start and
-    // its newest end, where a promotion appends. The daily case above draws every one.
+    // Bounded so the case does not slow as the history grows (#3629): its start and its newest end.
     const read = patches.filter((patch, at) => at < BRIEF_VERSIONS.length || at >= patches.length - NEWEST_SNAPSHOTS);
     const drawn = new Set<string>();
     const raw: string[] = [];
@@ -110,13 +104,12 @@ describe("R388 no raw placeholder reaches the screen", () => {
     const newest = await snapshotOf(patches.at(-1)?.version ?? "");
     expect(faces).toBeGreaterThan(2 * Object.keys(newest).length);
     expect(raw).toEqual([]);
-  // Nine snapshots still draw thousands of faces (2730 on 2026-11-10: ~60 s on the shared bot machine),
-  // so the bounded walk shares the every-snapshot budget rather than the 60 s one (#3629).
+  // Nine snapshots still draw thousands of faces (~60 s on the shared bot machine), so this takes the
+  // every-snapshot budget (#3629).
   }, EVERY_SNAPSHOT_MS);
 
-  // daily: it walks every shipped patch's changes, so it slows with each `patches ship` and ran
-  // minutes on `web (unit 2/8)` (#3629). Per pull request the case below holds placeholders on the
-  // first six patches and the newest three.
+  // daily: slows with each `patches ship` (#3629). Per pull request the case below holds the first six
+  // patches and the newest three.
   daily("R388 every change of every card in every patch prints with its numbers and words filled in", async () => {
     const patches = await realPatchSource.patches();
     const raw: string[] = [];
@@ -144,9 +137,8 @@ describe("R388 no raw placeholder reaches the screen", () => {
 
   it("R388 every change of every card in the first six patches and the newest three prints with its numbers and words filled in", async () => {
     const patches = await realPatchSource.patches();
-    // A bounded set of patches, so the case does not slow as the history grows (#3629): its start and
-    // its newest end, where a promotion appends. The daily case above walks every one. The change's
-    // predecessor still comes from the full list, so each diff sees the snapshot before it.
+    // Bounded as above (#3629); each change's predecessor still comes from the full list, so each diff sees
+    // the snapshot before it.
     const read = patches.filter((patch, at) => at < BRIEF_VERSIONS.length || at >= patches.length - NEWEST_SNAPSHOTS);
     const raw: string[] = [];
     let changes = 0;

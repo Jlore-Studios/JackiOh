@@ -1,5 +1,5 @@
-// Device statistics (SPEC R639) are optional, untrusted localStorage: malformed data is empty and
-// failed persistence stays in memory. Re-read before writes so concurrent tabs retain both games.
+// Device statistics (R639) are optional, untrusted localStorage: malformed data is empty and failed
+// persistence stays in memory. Re-read before writes so concurrent tabs retain both games.
 
 import { useSyncExternalStore } from "react";
 

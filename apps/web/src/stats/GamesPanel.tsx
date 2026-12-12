@@ -1,8 +1,6 @@
-// The Games panel of /stats (SPEC §9.11, R1994000): how the patch's games went, for the match type
-// shown: the first player's win share of the decided games with its margin, and no draw figure
-// (R2567000); the median game's length and the share that reach fatigue, and nothing of the set traps
-// (R2446000). It names no data source and no gate (R661), and sits in the scrolling panel, never the
-// fixed top (R1646000).
+// The Games panel of /stats (§9.11, R1994000) for the match type shown: the first player's win share of the
+// decided games with its margin, no draw figure (R2567000); the median game's length and the share that reach
+// fatigue, nothing of the set traps (R2446000). No data source or gate (R661); never the fixed top (R1646000).
 
 import { useEffect, useState, type ReactElement } from "react";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
@@ -41,8 +39,7 @@ export function GamesPanel({ patch, mode }: { patch: string; mode: string }): Re
       })
       .catch((cause: unknown) => {
         if (canceled) return;
-        // R5348000: a read that found no answer in time while the server still loads the statistics asks again,
-        // as the Cards tab's does (R5186000), rather than saying the figures are unavailable.
+        // R5348000: a read that found no answer in time while the server still loads asks again (R5186000).
         void askAgain(cause).then((again) => {
           if (canceled) return;
           if (again) {

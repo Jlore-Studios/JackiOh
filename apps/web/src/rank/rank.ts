@@ -1,5 +1,5 @@
-// A visible rank in a player's words (SPEC §9.12, R612); the hidden rating never reaches the client.
-// Every screen shares these words so they cannot disagree. `RankCrest.tsx` draws them as crests (#1650).
+// A visible rank in a player's words (§9.12, R612); the hidden rating never reaches the client. Every
+// screen shares these words; `RankCrest.tsx` draws the crests (#1650).
 
 import { t } from "../i18n/i18n.ts";
 import type { GrapeTier, PeakBadge, VisibleRank } from "../net/api.ts";
@@ -23,7 +23,7 @@ export function tierName(tier: VisibleRank["tier"] | GrapeTier): string {
   }
 }
 
-/** Every tier, shortened for a phone's rank line (no "Grape"). */
+/** For a phone's rank line (no "Grape"). */
 export function tierShortName(tier: VisibleRank["tier"] | GrapeTier): string {
   switch (tier) {
     case "raisin":
@@ -43,7 +43,7 @@ export function tierShortName(tier: VisibleRank["tier"] | GrapeTier): string {
   }
 }
 
-/** A Grape division (3 at the bottom, 1 at the top) as a numeral. */
+/** 3 at the bottom, 1 at the top. */
 export function divisionNumeral(division: number): string {
   switch (division) {
     case 3:
@@ -79,13 +79,12 @@ export function rankCaption(rank: VisibleRank | PeakBadge): string {
   return `${tierName(rank.tier)} ${divisionNumeral(rank.division)}`;
 }
 
-/** `rankCaption` without "Grape", for the phone's rank line beside the crest. */
 export function rankShortWords(rank: VisibleRank): string {
   if (rank.tier === "raisin" || rank.tier === "jlorious") return tierShortName(rank.tier);
   return `${tierShortName(rank.tier)} ${divisionNumeral(rank.division)}`;
 }
 
-/** A season's best, as the profile's badge shows it (R607). */
+/** The profile's badge (R607). */
 export function badgeWords(badge: PeakBadge): string {
   if (badge.tier === "jlorious") return `${t("Jlorious #{position}", { position: String(badge.position) })} · ${badge.seasonId}`;
   return `${tierName(badge.tier)} ${divisionNumeral(badge.division)} · ${badge.seasonId}`;

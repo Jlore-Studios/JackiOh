@@ -1,7 +1,5 @@
-// B32 (DR14 part G, #2708): the device leaderboards rank the deepest row, the most curse
-// points, the top score and the fastest win, and each entry opens that run's stats. Only
-// `../store.ts`'s `readRunHistory` and `contentOf` are stubbed; part D owns that module, so its types are
-// imported, never copied.
+// B32 (#2708): the device leaderboards and each entry's run stats. Only `readRunHistory` and `contentOf` of
+// `../store.ts` are stubbed; part D owns that module, so its types are imported, never copied.
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,7 +16,7 @@ import { dungeonStatsTestid, type DungeonLeaderboard } from "./testids.ts";
 
 const historyPlan = vi.hoisted<{ records: unknown[]; calls: number }>(() => ({ records: [], calls: 0 }));
 
-/** #3501: the run content a record's curse ids are named from; only its curses are read. */
+/** #3501: only the content's curses are read. */
 const content = vi.hoisted(() => ({
   curses: [
     { id: "heavy-hands", name: "Heavy Hands", text: "Enemies start each fight with 5 more health.", points: 2 },
@@ -33,7 +31,6 @@ vi.mock("../store.ts", () => ({
   contentOf: () => ({ pool: [], starterAccess: [], enemies: [], passives: [], events: [], curses: content.curses }),
 }));
 
-/** Every `RunStats` field's player label, as the details table shows it. */
 const STAT_LABELS: Record<keyof RunStats, string> = {
   nodesVisited: "Nodes visited",
   fightsWon: "Fights won",
@@ -114,19 +111,18 @@ function recordFixture(overrides: Partial<RunRecord> & { seed: string }): RunRec
   } as RunRecord;
 }
 
-/** A board's entries in rank order; empty when the board ranks none, as the fastest may. */
+/** Empty when the board ranks none, as the fastest may. */
 function entriesOf(board: DungeonLeaderboard): HTMLElement[] {
   return within(screen.getByTestId(dungeonStatsTestid.board(board))).queryAllByRole("button");
 }
 
-/** One ranked entry; a board ranking fewer fails the test rather than clicking nothing. */
+/** A board ranking fewer fails the test rather than clicking nothing. */
 function entryAt(board: DungeonLeaderboard, at: number): HTMLElement {
   const found = entriesOf(board)[at];
   if (found === undefined) throw new Error(`board ${board} ranks no entry ${String(at)}`);
   return found;
 }
 
-/** A board's ranked seeds in order. */
 function seedsOf(board: DungeonLeaderboard): (string | null)[] {
   return entriesOf(board).map((entry) => entry.textContent?.match(/[A-Z]{6}/)?.[0] ?? null);
 }
@@ -135,7 +131,7 @@ function endedOn(record: RunRecord): string {
   return formatDateTime(new Date(record.endedAt), { dateStyle: "medium" });
 }
 
-/** The opened run's complete details: metadata, time, curses and all 27 labeled stat values. */
+/** Metadata, time, curses and all 27 labeled stat values. */
 function expectRunDetails(record: RunRecord, time: string): void {
   const dialog = screen.getByRole("dialog", { name: `Run ${record.seed}` });
   expect(dialog).toHaveAttribute("aria-modal", "true");
@@ -245,7 +241,6 @@ describe("B32 the device leaderboards and each run's stats", () => {
     // A loss, however quick, never enters the fastest board.
     expect(seedsOf("fastest")).toEqual(["BBBBBB", "AAAAAA"]);
 
-    // Every row names its seed, mode, date and daily status.
     for (const entry of entriesOf("deepest")) {
       expect(entry).toHaveTextContent("Sandbox");
     }
@@ -260,13 +255,11 @@ describe("B32 the device leaderboards and each run's stats", () => {
     expect(entryAt("fastest", 0)).toHaveTextContent("5:00");
     expect(entryAt("fastest", 1)).toHaveTextContent("1:02:03");
 
-    // The deepest run: a loss with no curses.
     fireEvent.click(entryAt("deepest", 0));
     expectRunDetails(c, "2:00");
     fireEvent.click(screen.getByTestId(dungeonStatsTestid.dialogClose));
     expect(screen.queryByTestId(dungeonStatsTestid.dialog)).toBeNull();
 
-    // The most-cursed run: a daily win, with its curses.
     fireEvent.click(entryAt("curses", 0));
     expectRunDetails(b, "5:00");
     fireEvent.click(screen.getByTestId(dungeonStatsTestid.dialogClose));

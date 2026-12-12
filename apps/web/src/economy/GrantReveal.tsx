@@ -1,17 +1,10 @@
-// R3349000 (part of #3330, blocked by #3345): every variant-level grant reveals the card wearing it.
-// A duplicate's roll (§14.3), a cosmetic pack's slot (§14.6), a token redemption (§14.5) and a Chase
-// Shard buy (§14.6) each show the card first in its previous look, then wipe into the new level with
-// its name and rarity beneath it; several grants at once play in order, the rarest last.
+// R3349000 (part of #3330, blocked by #3345): a variant-level grant (§14.3, §14.5, §14.6) reveals the card in
+// its previous look, then wipes into the new level; several grants play in order, the rarest last.
 //
-// THE SERVER DECIDES (CLAUDE.md rule 7): `items` are the grants the server's answer already named,
-// in the order the caller sorted them (`packs.ts::orderGrantsRarestLast`), and the previous look is
-// the highest level the grant carries below it (`below`, R3015003), else the highest below the level
-// in its ladder, else the normal face. The treatment follows the level's own rarity (R1333000): Rare
-// and Epic play on the panel with a sound by rarity, Legendary dims the panel and grows the card in
-// with light and its intro sting (R3332002), Mythic and a Legendary or Mythic chase take the screen in
-// the full-screen view (R3345000). Reduced motion shows each reveal as a still before and after, and
-// `bigMoments` short holds the full-screen ones briefly, off shows a still frame (R2785000). A tap,
-// Enter, Space or Escape always moves on.
+// Rule 7: `items` are the server's grants. The previous look is the highest level below (`below`, R3015003),
+// else in its ladder, else the normal face. By the level's own rarity (R1333000): Rare and Epic on the panel,
+// Legendary dims it with its sting (R3332002), Mythic and a Legendary or Mythic chase take the screen
+// (R3345000). Reduced motion shows stills; `bigMoments` short or off (R2785000). Tap or Escape moves on.
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 
@@ -41,19 +34,18 @@ import { COSMETICS, type CosmeticRarity } from "../wire/generated/cosmetics.ts";
 
 import "./grantReveal.css";
 
-/** One variant-level grant the server named: the level, the card wearing it (null for an account cosmetic), and its own rarity. */
+/** One variant-level grant the server named. */
 export type GrantItem = {
-  /** The granted level's registry id. */
   cosmeticId: string;
-  /** The card a per-card cosmetic goes on, null for an account cosmetic. */
+  /** Null for an account cosmetic. */
   cardId: string | null;
   /** The level's own rarity, never the card's (R1333000). */
   rarity: CosmeticRarity;
-  /** Whether a Chase Shard bar bought it: a Legendary or Mythic chase takes the screen. */
+  /** A Legendary or Mythic chase takes the screen. */
   chase?: boolean;
-  /** R3015003: the levels granted with it, lowest first, by an out-of-order pull; the previous look is the highest of these. */
+  /** R3015003: the levels an out-of-order pull granted with it, lowest first. */
   below?: string[];
-  /** The level's name in the reader's language, from the caller's own registry; the wire name stands in when it is missing. */
+  /** In the reader's language; the wire name stands in when it is missing. */
   name?: string;
 };
 
@@ -66,17 +58,14 @@ export const grantTestid = {
   skip: "grant-skip",
 } as const;
 
-/** The treatment an item of `rarity`, bought as `chase`, plays. */
 export function grantTreatmentOf(item: GrantItem): GrantTreatment {
   return treatmentOf(item.rarity, item.chase ?? false);
 }
 
-/** The look the card wears before the grant: the highest level below it, else the normal face. */
 export function previousLookOf(item: GrantItem): string | null {
   return item.below?.at(-1) ?? levelsBelow(item.cosmeticId).at(-1) ?? null;
 }
 
-/** The level's name in the reader's language, else its id. */
 export function grantNameOf(item: GrantItem): string {
   if (item.name !== undefined) return item.name;
   const name = COSMETICS.find((cosmetic) => cosmetic.id === item.cosmeticId)?.name;
@@ -142,7 +131,6 @@ export default function GrantReveal({ items, onDone }: { items: readonly GrantIt
   useEffect(() => {
     advanceRef.current = advance;
   });
-  // Escape moves on as a tap does.
   useModalOverlay(
     () => {
       advanceRef.current();
@@ -151,7 +139,7 @@ export default function GrantReveal({ items, onDone }: { items: readonly GrantIt
     item !== null,
   );
 
-  // One sting per grant, its own rarity's; the full-screen view plays its own intro instead.
+  // One sting per grant; the full-screen view plays its own intro instead.
   const stingKey = item === null ? null : `${item.cosmeticId}:${String(item.cardId ?? "")}`;
   useEffect(() => {
     if (item === null || takeover || stung.current === stingKey) return;
@@ -159,7 +147,7 @@ export default function GrantReveal({ items, onDone }: { items: readonly GrantIt
     playStinger(item.rarity);
   });
 
-  // The previous look holds, then wipes into the new level; a short Big moment holds the takeover briefly.
+  // A short Big moment holds the takeover briefly.
   useEffect(() => {
     if (item === null || reduced || stage !== "before") return undefined;
     if (takeover && bigMoments !== "short") return undefined;

@@ -1,6 +1,5 @@
-// R1332's vivid portraits (issue #544): each of the six has a look of its own, drawn as layers
-// over the card's oval the same wherever it draws, deterministic, and stilled by Reduce Motion.
-// The CSS is `portrait.css`, read here as text.
+// R1332's vivid portraits (issue #544): six looks, layered over the card's oval, deterministic and
+// stilled by Reduce Motion. `portrait.css` is read here as text.
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
@@ -130,8 +129,7 @@ describe("R1332 PortraitArt", () => {
     // The picture is more saturated, over a ground lit from the upper left.
     expect(css).toMatch(/\.portrait-art > \.cf-art\.cf-art--oval\s*\{[^}]*filter:\s*saturate\(1\.\d+\)/);
     expect(css).toMatch(/\.portrait-art\s*\{[^}]*radial-gradient\(circle at 32% 26%/);
-    // The idle: the breath and the motes' groups animate on the timings the component sets (R5391000: the
-    // group, not each mote, carries the animation).
+    // The breath and the motes' groups animate on the component's timings (R5391000: the group, not each mote).
     expect(css).toMatch(/\.portrait-art-breath\s*\{[^}]*animation:\s*portrait-breathe var\(--portrait-breath\)/);
     expect(css).toMatch(/\.portrait-art-mote-group\s*\{[^}]*animation:\s*portrait-mote var\(--portrait-drift\)/);
     // Reduce motion — the media query and the app's root flag — stops both, and the reaction too.

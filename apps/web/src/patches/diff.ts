@@ -1,6 +1,6 @@
 // Patch card diffs (brief B4.2; R388) compare snapshots, unknown fields included so no change is lost.
 // Text uses `fillParams` and R277 word diffs (R432; B2.7, B2.5, B3.4; R279; E36; R507). Public catalog
-// data only (CLAUDE.md rule 7).
+// data only (rule 7).
 
 import { fillParams, keywordKey, type CardCost, type CardDef, type CardDefs, type CardFace, type Param } from "@jackioh/shared";
 
@@ -44,19 +44,16 @@ export type CardDelta =
 export const NONE = "none";
 export const NOT_RECORDED = "not recorded";
 
-/** How the diff reads one `CardDef` key (#2607). A `printed` key and a `data` one (R507: no face prints
- * it) each have a `FIELD_LABEL` entry and a line of their own in `fieldChanges`, under the key's own
- * name, the name `patches ship` records (`changed_fields`, R388); a `face` is diffed field by field
- * (`base.text`, `radiant.stats`); an `ignored` key is never a change. */
+/** #2607: `printed` and `data` (R507: no face prints it) keys get a line under the name `patches ship`
+ * records (`changed_fields`, R388); a `face` is diffed field by field; an `ignored` key is never a change. */
 type KeyRole = "printed" | "data" | "face" | "ignored";
 
-/** Every `CardDef` key and its role, so a key `CardDef` gains with no entry here, or an entry for a key
- * it lost, fails the web's typecheck (#2607), as a printed or data key with no `FIELD_LABEL` does. R507:
- * fields without printed faces are listed by name. R1748001 and R1748002's flags are the Buff's data,
- * and so is the Core card a Training Grounds copy named (`snapshotOf`, in the catalogs shipped from
- * v0.5.5 to v0.5.7; R2511001). A Resource's prices print: its face prints its Credits (R2521009). */
+/** A key `CardDef` gains with no entry here, or an entry for a key it lost, fails the web's typecheck
+ * (#2607). R507: fields without printed faces are listed by name. R1748001 and R1748002's flags are the
+ * Buff's data, as is the Core card a Training Grounds copy named (v0.5.5 to v0.5.7; R2511001). A
+ * Resource's face prints its Credits (R2521009). */
 const CARD_KEYS = {
-  // The card itself: a delta's `id`, never one of its changes.
+  // A delta's `id`, never one of its changes.
   id: "ignored",
   index: "printed",
   name: "printed",
@@ -76,7 +73,7 @@ const CARD_KEYS = {
   resource: "printed",
   loc: "data",
   radiantFallback: "printed",
-  // A Fuse's and a crafter's own (R179, R882), on a transient definition no snapshot holds.
+  // A Fuse's and a crafter's (R179, R882), on a transient definition no snapshot holds.
   ingredients: "data",
   craft: "data",
   snapshotOf: "data",
@@ -85,9 +82,7 @@ const CARD_KEYS = {
 } as const satisfies Record<keyof CardDef, KeyRole>;
 
 type CardKey = keyof typeof CARD_KEYS;
-/** The keys with a line of their own: every printed and data one. */
 type LabeledKey = { [K in CardKey]: (typeof CARD_KEYS)[K] extends "printed" | "data" ? K : never }[CardKey];
-/** What `fieldChanges` diffs on each face, under `<face>.<field>`. */
 type FaceField = `${FaceKey}.${"type" | "stats" | "keywords" | "text" | "grants"}`;
 
 export const FIELD_LABEL = {
@@ -126,7 +121,7 @@ const DATA_ONLY_FIELDS: ReadonlySet<string> = new Set(Object.entries(CARD_KEYS).
 
 const KNOWN_KEYS: ReadonlySet<string> = new Set(Object.keys(CARD_KEYS));
 
-/** A price in R432's words, an embiggen card's included (R1175000), its Embiggened version by its premium (R5109001). */
+/** R432's words, an embiggen card's included (R1175000), its Embiggened version by its premium (R5109001). */
 export function costText(cost: CardCost): string {
   if (typeof cost === "number") return `(${String(cost)}) Cost`;
   if (cost === "X") return "(X) Cost";
@@ -143,10 +138,10 @@ function listText(items: readonly string[]): string {
   return items.length === 0 ? NONE : items.join(", ");
 }
 
-/** R1748000, R2261001: the `cry` mark a catalog shipped before issue #3888 carries, which R3888001's `read` replaced. */
+/** R1748000, R2261001: the mark a catalog shipped before issue #3888 carries, which R3888001's `read` replaced. */
 type LegacyParam = Param & { cry?: true | "base" | "radiant" };
 
-/** R3888001: what reads a number each `read` mark names, as a Patch notes change shows it. */
+/** R3888001 */
 const READ_WORDS: Record<NonNullable<Param["read"]>, string> = {
   cry: "read only by its Cry",
   combo: "read only by its Combo",
@@ -166,14 +161,13 @@ function paramText(param: LegacyParam): string {
   if (param.tunedOn === "radiant") parts.push("tuned on the Radiant face only");
   if (param.tunedOn === "base") parts.push("tuned on the base face only");
   if (param.power !== undefined) parts.push(`tuned only while the card has ${POWER_WORDS[param.power]?.title ?? param.power}`);
-  // R3888001: when the number is read, on the one face `readOn` names; a Buff or a Nerf reaches it only
-  // where R3888000's table calls that live.
+  // R3888001: a Buff or a Nerf reaches it only where R3888000's table calls that live.
   if (param.read !== undefined) {
     const face = param.readOn === "base" ? " on the base face" : param.readOn === "radiant" ? " on the Radiant face" : "";
     parts.push(`${READ_WORDS[param.read]}${face}`);
   }
-  // R1748000: a number only the card's Cry reads is out of a Nerf's and a Buff's reach on the field,
-  // on the one face it names (R2261001), as a catalog shipped before issue #3888 marks it.
+  // R1748000: only the card's Cry reads it, out of a Nerf's and a Buff's reach on the field, on the one
+  // face it names (R2261001).
   if (param.cry === true) parts.push("tuned only off the field");
   if (param.cry === "base") parts.push("tuned only off the field on the base face");
   if (param.cry === "radiant") parts.push("tuned only off the field on the Radiant face");
@@ -181,7 +175,7 @@ function paramText(param: LegacyParam): string {
   return parts.join(", ");
 }
 
-/** ME-GRANT: the abilities a face grants, their numbers filled in as its text's are. */
+/** ME-GRANT: numbers filled in as its text's are. */
 function grantsText(def: CardDef, face: FaceKey): string {
   const grants = Object.values(def[face].grants ?? {});
   if (grants.length === 0) return NONE;
@@ -196,13 +190,12 @@ function refsText(refs: readonly string[] | undefined, defs: CardDefs | undefine
   return listText((refs ?? []).map((id) => defs?.[id]?.name ?? id));
 }
 
-/** The Core card a Training Grounds copy named (`snapshotOf`), by its name in the snapshot, as `refs` are. */
+/** By its name in the snapshot, as `refs` are. */
 function copiedText(def: CardDef, defs: CardDefs | undefined): string {
   return refsText(def.snapshotOf === undefined ? [] : [def.snapshotOf], defs);
 }
 
-/** A Resource's rarity and each face's prices (R1840000, R1840001): what a sale fetches, the Credits
- * its face prints (R2521009), and what the Marketplace asks for it. */
+/** R1840000, R1840001: what a sale fetches, the Credits its face prints (R2521009), and the Marketplace's ask. */
 function resourceText(resource: CardDef["resource"]): string {
   if (resource === undefined) return NONE;
   const prices = (price: typeof resource.base): string =>

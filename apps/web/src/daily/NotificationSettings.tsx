@@ -1,7 +1,6 @@
-// The notification settings (#3727): email on or off, and push on this device. `/daily` shows them under its
-// games; `/account` has them as its Notifications section (#3733). R4039001: desktop notifications while JackiOh is
-// open (`inbox/desktop.ts`), this browser's own setting; and a server with no mailer (`emailAvailable` false)
-// offers no email, saying where JackiOh tells the player instead.
+// The notification settings (#3727), on `/daily` and as `/account`'s Notifications section (#3733). R4039001:
+// desktop notifications while JackiOh is open, this browser's own setting; no mailer (`emailAvailable` false)
+// offers no email.
 
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 
@@ -16,7 +15,6 @@ import { useAct } from "./useAct.ts";
 
 import "./daily.css";
 
-/** Email on or off, and push on this device. */
 export function NotificationSettings(): ReactElement {
   const [settings, setSettings] = useState<DailySettings | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -29,10 +27,9 @@ export function NotificationSettings(): ReactElement {
   const [supported] = useState(pushSupported);
   const [desktopHere] = useState(desktopSupported);
   const [desktop, setDesktop] = useState(desktopOn);
-  /** The browser said no when asked for its permission. */
   const [desktopRefused, setDesktopRefused] = useState(false);
 
-  /** #5925: re-reads just the settings; a success shows the toggles and drops the alert. */
+  /** #5925: a success shows the toggles and drops the alert. */
   const reload = useCallback((): void => {
     if (readOut.current) return;
     readOut.current = true;

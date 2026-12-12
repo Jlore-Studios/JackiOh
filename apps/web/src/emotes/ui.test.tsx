@@ -1,7 +1,4 @@
-// The emote UI (ui.tsx): what a shown emote draws (R644) and what the two menus do (issue §2, §5,
-// with R643's grey-out). The components are cosmetic — a pick reports the emote upward and the
-// session decides whether anything shows — so the tests render them bare, against a hand-read
-// `gate`, with no session and no clock but the bubble's `--emote-hold` span.
+// The emote UI (ui.tsx): what a shown emote draws (R644) and the two menus (issue §2, §5, R643's grey-out).
 
 import { StrictMode, useState, type ReactElement } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -33,7 +30,7 @@ import type { EmoteShow as EmoteShowState } from "./session.ts";
 
 const noop = (): void => undefined;
 
-/** A dealt hand (the engine's `deal_emote_hand("seed-actor", p1)`, R1341): three lines, five emoji. */
+/** A dealt hand (the engine's `deal_emote_hand("seed-actor", p1)`, R1341). */
 const HAND: readonly EmoteId[] = ["greetings", "thanks", "threaten", "laugh", "wahWah", "wave", "thumbsUp", "party"];
 
 const OPEN: EmoteGate = { ok: true, sentAt: [] };
@@ -143,7 +140,7 @@ describe("R643 R1343 the emote picker", () => {
       expect(item).toBeDisabled();
       expect(item).toHaveAttribute("data-limited", "true");
     }
-    // Each item carries the wait in seconds — ceil(2400 / 1000) — the same reading the server drops on.
+    // The wait in seconds, ceil(2400 / 1000), the same reading the server drops on.
     const waits = document.querySelectorAll(".emote-wait");
     expect(waits).toHaveLength(EMOTE_HAND_SIZE);
     expect(waits[0]).toHaveTextContent("3");
@@ -171,7 +168,7 @@ describe("R643 R1343 the emote picker", () => {
 describe("R3205000 the picker's countdown rests while the tab is hidden", () => {
   const WAIT_MS = 5_000;
 
-  /** A limited gate read off the fake clock, counting its reads: one per render of the menu. */
+  /** Counts its reads: one per render of the menu. */
   function countdown(): { gate: ReturnType<typeof vi.fn<() => EmoteGate>>; start: number } {
     const start = Date.now();
     const gate = vi.fn<() => EmoteGate>(() => ({
@@ -286,14 +283,13 @@ describe("R643 the Mute emotes menu", () => {
 });
 
 describe("R2127000 Back closes the portrait's emote menus", () => {
-  /** Reads the path: its `usePathname` installs `navigate.ts`'s `popstate` listener, where the leave guard is read. */
+  /** Its `usePathname` installs `navigate.ts`'s `popstate` listener, where the leave guard is read. */
   function Path(): ReactElement {
     return <p data-testid="path">{usePathname()}</p>;
   }
 
   type MenuKind = "picker" | "mute";
 
-  /** A menu as the hero hangs it off a portrait: open while its owner's state says so, shut by its `onClose`. */
   function MenuHost({ kind, onClose }: { kind: MenuKind; onClose: () => void }): ReactElement {
     const [open, setOpen] = useState(true);
     const close = (): void => {
@@ -313,7 +309,6 @@ describe("R2127000 Back closes the portrait's emote menus", () => {
 
   const TESTID: Record<MenuKind, string> = { picker: "emote-menu", mute: "emote-mute-menu" };
 
-  /** The match's address with the deck builder's under it, as a player arrives in a game. */
   function arrive(): void {
     at("/decks");
     window.history.pushState(null, "", paths.match("m1"));
@@ -369,7 +364,7 @@ describe("R2127000 Back closes the portrait's emote menus", () => {
         </>,
       );
       await pressBack();
-      // Back never reached a layer of theirs: it met the leave guard, and the menus stand (the inspect view owns them).
+      // Back met the leave guard, and the menus stand (the inspect view owns them).
       expect(held).toHaveLength(1);
       expect(closePicker).not.toHaveBeenCalled();
       expect(closeMute).not.toHaveBeenCalled();
@@ -382,12 +377,10 @@ describe("R2127000 Back closes the portrait's emote menus", () => {
   });
 });
 
-// #219: jsdom has no layout engine, so the slide is pinned on `menuShift` and the stylesheet's own
-// text; the measurements themselves are e2e/cypress/component/emotes-layout.cy.tsx's, in Chrome.
+// #219: jsdom has no layout engine, so this pins `menuShift` and the stylesheet's text; emotes-layout.cy.tsx measures.
 describe("#219 menuShift, the slide that keeps a menu on the screen", () => {
   it("#219 shifts right by what pokes out on the left, left by what pokes out on the right, nothing when it fits", () => {
-    // The fixture board at 360px puts your portrait at the screen's left edge: a 320px menu
-    // centered on it starts at x=-131 and must come right to the margin.
+    // At 360px your portrait is at the screen's left edge: a 320px menu centered on it starts at x=-131.
     expect(menuShift({ left: -131, right: 189 }, 360, EMOTE_MENU_EDGE_PX)).toBe(139);
     expect(menuShift({ left: 300, right: 420 }, 360, EMOTE_MENU_EDGE_PX)).toBe(-68);
     expect(menuShift({ left: 20, right: 300 }, 360, EMOTE_MENU_EDGE_PX)).toBe(0);
@@ -395,13 +388,11 @@ describe("#219 menuShift, the slide that keeps a menu on the screen", () => {
   });
 
   it("#219 a menu too wide for both edges keeps its left edge on the screen", () => {
-    // Shifting left by the whole overflow (-48) would carry the left edge off, so it stops at
-    // the margin (-12 puts left on 8).
+    // Shifting by the whole overflow (-48) would carry the left edge off, so it stops at the margin.
     expect(menuShift({ left: 20, right: 400 }, 360, EMOTE_MENU_EDGE_PX)).toBe(-12);
   });
 });
 
-/** A DOMRect-shaped answer for the getBoundingClientRect stub — only the fields the hook reads. */
 function rect(left: number, right: number, width: number): DOMRect {
   return { left, right, width, top: 0, bottom: 0, height: 0, x: left, y: 0, toJSON: () => ({}) } as DOMRect;
 }
@@ -430,9 +421,8 @@ describe("#219 an open menu measures itself and slides back on screen", () => {
   });
 
   it("#219 a StrictMode replay — dev's second layout-effect run — keeps the shift, it does not cancel it", () => {
-    // The stub plays the layout engine: the centered rect plus whatever --emote-menu-shift the
-    // element already carries. Under StrictMode (main.tsx) the hook's effect runs twice in dev, and a
-    // second run that took the slid rect for centered would write 0 back.
+    // The stub plays the layout engine: the centered rect plus the element's --emote-menu-shift. Under
+    // StrictMode the effect runs twice, and a second run that took the slid rect for centered would write 0.
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
       const applied = Number.parseFloat(this.style.getPropertyValue("--emote-menu-shift")) || 0;
       return rect(-131 + applied, 189 + applied, 320);
@@ -448,9 +438,8 @@ describe("#219 an open menu measures itself and slides back on screen", () => {
   });
 });
 
-// The sheet carries the half of #219 that is pure geometry: the classes that outrank
-// `.app-shell button` (index.css pads every shell button 9px 16px, which squeezed each emoji to a
-// dot), the shrink-to-fit widths, the two CSS variables, and the phone's flat wrap.
+// The sheet's half of #219: the classes that outrank `.app-shell button` (index.css pads every shell
+// button 9px 16px, which squeezed each emoji to a dot), shrink-to-fit widths, the two CSS variables.
 const emotesCss = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "emotes.css"), "utf8");
 
 describe("#219 emotes.css lays the menus and bubble out at readable sizes", () => {
@@ -467,7 +456,6 @@ describe("#219 emotes.css lays the menus and bubble out at readable sizes", () =
     expect(emotesCss).toMatch(/\.emote-item\.emote-emoji-pick\s*\{[^}]*width:\s*52px/);
     expect(emotesCss).toMatch(/\.emote-item\.emote-emoji-pick\s*\{[^}]*height:\s*52px/);
     expect(emotesCss).toMatch(/\.emote-item\.emote-mute\s*\{/);
-    // The single-class rules that lost the specificity fight are gone.
     expect(emotesCss).not.toMatch(/^\.emote-voice\s*\{/m);
     expect(emotesCss).not.toMatch(/^\.emote-emoji-pick\s*\{/m);
     expect(emotesCss).not.toMatch(/^\.emote-mute\s*\{/m);
@@ -512,7 +500,7 @@ describe("#219 each voice item carries its arc drop as the --emote-arc-drop the 
   });
 });
 
-// R1345: MN03's fourteen emoji are stickers: inline SVG, no words, each with its own accessible name.
+// R1345: MN03's fourteen emoji.
 describe("R1345 every emoji of the pool is an inline sticker with its own name", () => {
   it("R1345 each draws one emote-emoji-svg, hidden from the accessibility tree, with no <text> in it", () => {
     for (const emote of EMOJI_EMOTE_IDS) {
@@ -592,16 +580,13 @@ describe("R1345 every emoji of the pool is an inline sticker with its own name",
   });
 });
 
-// #257: a hero that is not a target is drawn at 0.9 opacity (board.css), which makes it a stacking
-// context, so the field painted over the opponent's bubble, sticker and Mute menu. The sheet lifts the
-// hero and its seat while a piece is up; the sheets pin the lift, and that it stays under every
-// overlay the issue keeps above an emote (what still covers a piece is emotes-layout.cy.tsx's).
+// #257: a hero that is not a target is drawn at 0.9 opacity (board.css), a stacking context, so the field
+// painted over the opponent's bubble. The sheet lifts the hero and its seat while a piece is up.
 function sheet(path: string): string {
   return readFileSync(join(dirname(fileURLToPath(import.meta.url)), path), "utf8");
 }
 
-/** The z-index of the first rule whose selector is `selector`, at the start of a line; a layer
- * token (`var(--z-…)`, #2109) reads as the number surfaces.css gives it. */
+/** The z-index of the first rule for `selector`; a `var(--z-…)` token (#2109) reads as surfaces.css's number. */
 function zIndexOf(css: string, selector: string): number {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const match = new RegExp(`^${escaped}\\s*\\{[^}]*z-index:\\s*(\\d+|var\\(--z-[\\w-]+\\))`, "m").exec(css);
@@ -613,7 +598,6 @@ function zIndexOf(css: string, selector: string): number {
   return Number(layer[1]);
 }
 
-/** The lift emotes.css gives a hero, and its seat, while a bubble, a sticker or a menu is up. */
 function emoteLift(): number {
   return zIndexOf(emotesCss, ".seat:has(.emote-show, .emote-menu),\n.hero:has(.emote-show, .emote-menu)");
 }

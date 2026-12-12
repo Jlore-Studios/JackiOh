@@ -1,7 +1,5 @@
-// The Jlore shop (#1309, #1667, #5819, SPEC §14.1, §14.3): the wallet and one tile per shipped
-// pack kind, each a `PackObject` with the server's price and the held count; tapping a tile opens
-// the pack's product detail (`PackDetail`). THE SERVER DECIDES (CLAUDE.md rule 7): the price comes
-// from `GET /api/packs` and the balance from `GET /api/wallet`.
+// The Jlore shop (#1309, #1667, #5819, §14.1, §14.3): the wallet and one tile per shipped pack kind; a tile
+// opens its `PackDetail`. THE SERVER DECIDES (rule 7): price from `GET /api/packs`, balance from `GET /api/wallet`.
 
 import { useEffect, useState, type ReactElement } from "react";
 
@@ -29,10 +27,9 @@ import "./pack-grid.css";
 import "./shop.css";
 
 /**
- * `revision` counts the page's asks to read again; `onChanged` hands the answer of a bought pack to
- * the page and the opening scene (R3211000); `bought` is the last pack the page bought, from this
- * grid or the Featured hero, whose wallet and count the grid takes with no read; and `opened` is the
- * last card pack the page opened, whose count the grid takes with no read.
+ * `revision` counts the page's asks to read again; `onChanged` hands a buy's answer to the page and the
+ * opening scene (R3211000); `bought` (from this grid or the Featured hero) and `opened` are the page's last
+ * buy and opening, whose counts the grid takes with no read.
  */
 export default function Shop({
   token,
@@ -56,11 +53,9 @@ export default function Shop({
   );
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  // The read in flight is the one for this token, revision and attempt until it answers.
   const readKey = JSON.stringify([token, revision, attempt]);
   const [readDone, setReadDone] = useState<string | null>(null);
   const reading = readDone !== readKey;
-  // The pack whose product detail stands open; none when the grid stands alone.
   const [selected, setSelected] = useState<string | null>(null);
   const spendOut = useSpendOut();
 
@@ -78,7 +73,7 @@ export default function Shop({
       (cause: unknown) => {
         if (!canceled) {
           setReadDone(readKey);
-          // R2125000: a read that fails behind kept answers leaves them and says nothing; only a first visit says why.
+          // R2125000: a failed read behind kept answers leaves them silently; only a first visit says why.
           const keptInfo = cachedRead<PacksResponse>(token, keptPaths.packs);
           const keptWallet = cachedRead<WalletResponse>(token, keptPaths.wallet);
           if (keptInfo === undefined || keptWallet === undefined) {
@@ -96,10 +91,8 @@ export default function Shop({
     };
   }, [token, readKey]);
 
-  // R3211000: the page's last buy, the hero's as much as this grid's, holds the wallet and the count it left;
-  // they are shown with no read, and folding this panel's own answer again changes nothing. React's
-  // "adjust state while rendering" pattern, once per answer: one that lands before the mount is
-  // already in the kept reads the state starts from.
+  // R3211000: the page's last buy (the hero's too) is shown with no read; folding it again changes nothing.
+  // React's "adjust state while rendering", once per answer: one before the mount is in the kept reads.
   const [foldedBought, setFoldedBought] = useState(bought);
   if (bought !== foldedBought) {
     setFoldedBought(bought);
@@ -109,8 +102,7 @@ export default function Shop({
     }
   }
 
-  // R3211000: an opening's answer holds the count it left; the grid shows it with no read.
-  // Folded in during render, once per answer (the first render's included), as the bought fold does.
+  // R3211000: an opening's count shows with no read, folded during render as the bought fold is.
   const [foldedOpened, setFoldedOpened] = useState(opened);
   if (opened !== foldedOpened) {
     setFoldedOpened(opened);
@@ -119,7 +111,7 @@ export default function Shop({
     }
   }
 
-  // R3211000: the detail's answer folds into the wallet and the held counts; nothing reads again.
+  // R3211000: nothing reads again.
   const handleBought = (bought: BoughtPackResponse): void => {
     setWallet({ jlore: bought.jlore });
     setInfo((before) => (before === null ? before : { ...before, unopened: withBought(before.unopened, bought) }));

@@ -1,9 +1,8 @@
-// R291 lesson data (SPEC §9.10): fixed decks, seed and seat make R290 practice games repeatable.
-// R2205003, R2434001: five lessons, one subject each, every deck Training Grounds cards. Lessons 1–4
-// hold no Legendary or Mythic card and set `poolHold` (R2201001) on both seats, so none is generated
-// either; lesson 5 deals them to the human alone (R2533001). Decks meet R184's sizes, respect R186 and
-// bring nothing a later lesson teaches (`lessons.test.ts`). R2434000: the ids of the lessons before
-// #2434 read as the lesson in their place on the path.
+// R291 lesson data (§9.10): fixed decks, seed and seat make R290 practice games repeatable. R2205003,
+// R2434001: five lessons, one subject each, of Training Grounds cards. Lessons 1–4 hold no Legendary or
+// Mythic card and set `poolHold` (R2201001) on both seats, so none is generated either; lesson 5 deals them
+// to the human alone (R2533001). Decks meet R184's sizes, respect R186 and bring nothing a later lesson
+// teaches (`lessons.test.ts`). R2434000: the pre-#2434 ids read as the lesson in their place.
 
 import { AI_TUTORIAL, TUTORIAL_HUMAN, type Handicap } from "@jackioh/engine/config";
 import type { PlayerId } from "@jackioh/shared";
@@ -33,10 +32,7 @@ export type TutorialLesson = {
 
 export const TUTORIAL_LESSONS: readonly TutorialLesson[] = [basics, keywords, casting, backrow, finale];
 
-/**
- * R2434000: the ids of lessons 2 to 4 before #2434 remade them, each read as the lesson now in its
- * place, so a player who won the old lesson n has won lesson n. `basics` and `finale` kept theirs.
- */
+/** R2434000: lessons 2 to 4's ids before #2434 remade them, each read as the lesson now in its place. */
 export const EARLIER_LESSON_IDS: Readonly<Record<string, string>> = { spells: "keywords", traps: "casting", advanced: "backrow" };
 
 export function currentLessonId(id: string): string {
@@ -52,7 +48,7 @@ export function nextLessonOf(id: string): TutorialLesson | undefined {
   return lesson === undefined ? undefined : TUTORIAL_LESSONS.find((candidate) => candidate.number === lesson.number + 1);
 }
 
-/** R290, R1705005, R2201000, R2201001, R2434001, R2533000: the tutorial opponent's handicap, its bar and all, and the human's, the pool hold on both when the lesson sets it. */
+/** R290, R1705005, R2201000, R2201001, R2434001, R2533000: both seats' handicaps, the AI's bar included, the pool hold on both when the lesson sets it. */
 export function lessonHandicaps(lesson: TutorialLesson): { human: Handicap; ai: Handicap } {
   const hold = lesson.poolHold ? { poolHold: true } : {};
   return { human: { ...TUTORIAL_HUMAN, ...hold }, ai: { ...AI_TUTORIAL, ...hold } };

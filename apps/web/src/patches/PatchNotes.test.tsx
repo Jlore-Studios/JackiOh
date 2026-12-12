@@ -1,8 +1,6 @@
-// R388, R507, R724000: the Patch notes page's body, from fixtures through the context, the empty and
-// failed states, then the real history through the default source. R3012000, R3012001: micro patches
-// nested under their patch, the legend on the side, and art for a major and a patch only. R3944001: a
-// daily patch holds the micros it rolls up as its snapshots, and the micros no daily patch has rolled up
-// yet wait above the lines.
+// R388, R507, R724000: the Patch notes page's body, from fixtures and the real history. R3012000, R3012001:
+// micros nested under their patch, the legend, and art for a major and a patch only. R3944001: a daily
+// patch holds the micros it rolls up; the rest wait above the lines.
 
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -46,7 +44,7 @@ import { patchTestid } from "./testids.ts";
 /** The real history's first read runs the JSON chunks through the transform. */
 const SLOW = { timeout: 10_000 } as const;
 
-/** R1369000: each line's first version in the real history, its Z's major, shipped before tiers were recorded. */
+/** R1369000: each line's first version in the real history, shipped before tiers were recorded. */
 const REAL_FIRSTS: readonly (readonly [string, string])[] = [
   ["core", "v0.1.0"],
   ["classic", "v0.2.0"],
@@ -80,7 +78,7 @@ function openEverySet(): void {
   }
 }
 
-/** The entry of a version: a major's or a patch's, or a micro patch nested inside one (R3012000). */
+/** A micro is nested inside its entry (R3012000). */
 function patchEntry(version: string): HTMLElement {
   const found = [...screen.queryAllByTestId(patchTestid.patch), ...screen.queryAllByTestId(patchTestid.micro)].find(
     (element) => element.dataset.version === version,
@@ -89,7 +87,7 @@ function patchEntry(version: string): HTMLElement {
   return found;
 }
 
-/** An entry's own control or part: it comes first in the DOM, before those of the micro patches inside it (R3012000). */
+/** An entry's own part comes first in the DOM, before its micros' (R3012000). */
 function own(entry: HTMLElement, testId: string): HTMLElement {
   const found = within(entry).getAllByTestId(testId)[0];
   if (found === undefined) throw new Error(`no ${testId} in ${entry.dataset.version ?? "the entry"}`);
@@ -333,25 +331,23 @@ describe("R388 the Patch notes page over the real history", () => {
     renderPage();
     const shipped = await realPatchSource.patches();
     await screen.findAllByTestId(patchTestid.patch, undefined, SLOW);
-    // Only the newest release line opens on load (R724000): open the others to read the whole list.
+    // Only the newest release line opens on load (R724000).
     openEverySet();
     const entries = screen.getAllByTestId(patchTestid.patch);
-    // Newest first is patches.json read backwards (R105, R388) — and promotions only append
-    // (R646), so the page's list is the file's, whatever the newest patch is called today. A micro
-    // patch is no entry of its own: it sits inside the entry of the major or patch before it (R3012000).
+    // Newest first is patches.json read backwards (R105, R388), and promotions only append (R646). A micro
+    // sits inside the entry of the major or patch before it (R3012000).
     const tierList = tiers(shipped);
     const hosts = shipped.filter((_patch, at) => tierList[at] !== "micro").map((patch) => patch.version);
     expect(entries.map((element) => element.dataset.version)).toEqual(hosts.reverse());
     expect([...entries, ...screen.getAllByTestId(patchTestid.micro)].map((element) => element.dataset.version).sort()).toEqual(
       shipped.map((patch) => patch.version).sort(),
     );
-    // Only the newest opens on load (R507), so v0.2.0, the frozen patch this test reads, is opened by
-    // hand; whichever is newest (R743's names for issues #113, #181 and #218) opens with every card it changed.
+    // Only the newest opens on load (R507), so v0.2.0 is opened by hand; whichever is newest (R743's names
+    // for issues #113, #181 and #218) opens with every card it changed.
     const newestPatch = shipped.at(-1);
     const newest = newestPatch?.version ?? "";
-    // A newest patch that changed no card has no cards to open: its entry says so instead. A daily patch
-    // records no card of its own: its cards are its micros' (R3944002), and each of its snapshots inside
-    // it keeps a cards control of its own, so only the entry's own control counts here.
+    // A daily patch's cards are its micros' (R3944002), and each snapshot keeps its own cards control, so
+    // only the entry's own control counts here.
     const newestCards = newestPatch === undefined ? [] : cardsBasis(shipped, newestPatch).patch.changes;
     if (newestCards.length === 0) {
       expect(patchEntry(newest)).toHaveTextContent("No card changed.");
@@ -377,13 +373,13 @@ describe("R388 the Patch notes page over the real history", () => {
       fireEvent.click(own(v020, patchTestid.toggle));
     }
     await within(v020).findByTestId(patchTestid.cards, undefined, SLOW);
-    // Inside v0.2.0's entry: the newest patch is open too, and a promoted one may change the Mask again (R646).
+    // A promoted patch may change the Mask again (R646).
     const mask = byCard(patchTestid.changedCard, "core-065", v020);
     expect(mask).toHaveTextContent("(2) Cost → becomes (1) Cost");
     expect(mask.querySelector(".cost-gem")).toHaveAttribute("data-cost", "1");
     const hinder = byCard(patchTestid.changedCard, "core-021", v020);
     expect(Array.from(hinder.querySelectorAll("ins.patch-mark")).map((element) => element.textContent)).toEqual(["Discard 1"]);
-    // Every card v0.2.0 records as changed is on the page once: a face, or a name in the data-only list.
+    // Each card v0.2.0 changed is on the page once: a face, or a name in the data-only list.
     const record = shipped.find((patch) => patch.version === "v0.2.0");
     const changedIds = (record?.changes ?? []).filter((change) => change.kind === "changed").map((change) => change.id);
     const shown = [...within(v020).getAllByTestId(patchTestid.changedCard), ...within(v020).getAllByTestId(patchTestid.dataOnly)].map(
@@ -407,7 +403,7 @@ describe("R724000 the Patch notes page by release line", () => {
     { id: "newer", name: "Newer line", summary: "The newer line's summary.", technical: [] },
   ];
 
-  /** The fixtures as shipped before tiers were recorded: V1 and V3 are majors by the sets they add. */
+  /** V1 and V3 are majors by the sets they add. */
   const untiered = (): PatchSource =>
     sourceFromData({
       patches: FIXTURE_PATCHES.map(({ tier: _tier, ...patch }): Patch => patch),
@@ -436,7 +432,7 @@ describe("R724000 the Patch notes page by release line", () => {
     expect(older).toHaveTextContent("The older line's summary.");
     expect(within(older).getByTestId(patchTestid.technical)).toHaveTextContent("Technical changesAn older technical change.");
     expect(within(older).getAllByTestId(patchTestid.patch).map((element) => element.dataset.version)).toEqual([V2, V1]);
-    // Opening a line opens no patch's cards: only the newest patch shows them on arrival (R507).
+    // Only the newest patch shows its cards on arrival (R507).
     expect(within(older).queryByTestId(patchTestid.cards)).toBeNull();
 
     fireEvent.click(within(releaseSet("newer")).getByTestId(patchTestid.setToggle));
@@ -444,7 +440,7 @@ describe("R724000 the Patch notes page by release line", () => {
   });
 
   it("R724000 R1369000 a patch before every major sits under Earlier patches", async () => {
-    // A recorded tier wins over the fallback: the fixtures' say micro, so none of them is a major.
+    // A recorded tier wins over the fallback.
     renderPage(fixtureSource());
     await screen.findAllByTestId(patchTestid.patch);
     const sets = screen.getAllByTestId(patchTestid.set);
@@ -491,7 +487,6 @@ describe("R724000 the Patch notes page by release line", () => {
     expect(third).not.toHaveTextContent("Fixture commit 3");
     expect(third).not.toHaveTextContent("Classic and Classic+ arrive.");
     expect(third).not.toHaveTextContent("Two new sets");
-    // A patch with no note shows its record's title, and nothing of its record's source or notes.
     const second = patchEntry(V2);
     expect(within(second).getByRole("heading", { level: 3 })).toHaveTextContent(`${V2} The knight grows`);
     expect(within(second).queryByTestId(patchTestid.note)).toBeNull();
@@ -511,14 +506,12 @@ describe("R724000 the Patch notes page by release line", () => {
     expect(screen.getAllByTestId(patchTestid.setToggle).map((toggle) => toggle.getAttribute("aria-expanded"))).toEqual(
       ids.map((_id, at) => (at === 0 ? "true" : "false")),
     );
-    // Every line opens at its Z's first version, the first patch of the history opening the first.
     const firsts = releaseGroups(shipped, RELEASES).map(({ release, patches }) => [release.id, patches.at(-1)?.version]);
     expect([...firsts].reverse().slice(0, REAL_FIRSTS.length)).toEqual(REAL_FIRSTS);
     expect(versions[0]).toBe(REAL_FIRSTS[0]?.[1]);
     openEverySet();
-    // Entries are the majors and patches, newest first. A micro an entry's `includes` names sits inside that
-    // entry; any other inside the one before it (R3012000), but one after the newest major or patch waits
-    // above the lines for the next daily patch (R3944001).
+    // A micro an entry's `includes` names sits inside that entry, any other inside the one before it
+    // (R3012000); one after the newest major or patch waits above the lines (R3944001).
     const tierList = tiers(shipped);
     const hosts = versions.filter((_version, at) => tierList[at] !== "micro");
     const entries = screen.getAllByTestId(patchTestid.patch);
@@ -537,7 +530,6 @@ describe("R724000 the Patch notes page by release line", () => {
     for (const entry of [...entries, ...micros]) {
       const patch = shipped.find((each) => each.version === entry.dataset.version);
       expect(patch?.player, entry.dataset.version).toBeDefined();
-      // A major's or patch's title is an h3; a micro patch's, under it, an h4.
       const level = entry.dataset.testid === patchTestid.micro ? 4 : 3;
       expect(within(entry).getAllByRole("heading", { level })[0]).toHaveTextContent(`${patch?.version ?? ""} ${patch?.player?.title ?? ""}`);
       expect(own(entry, patchTestid.note)).toBeInTheDocument();
@@ -605,7 +597,6 @@ describe("#2681 release artwork on the Patch notes page", () => {
     for (const image of art) {
       const version = image.dataset.version ?? "";
       const major = version === V1;
-      // One decorative, lazy image per entry, inside it and right after its heading.
       expect(within(patchEntry(version)).getAllByTestId(patchTestid.releaseArt), version).toEqual([image]);
       expect(image.tagName).toBe("IMG");
       expect(image.getAttribute("alt"), version).toBe("");
@@ -613,21 +604,18 @@ describe("#2681 release artwork on the Patch notes page", () => {
       expect(image.getAttribute("decoding"), version).toBe("async");
       expect(image.getAttribute("draggable"), version).toBe("false");
       expect(image.dataset.major, version).toBe(major ? "true" : "false");
-      // A major and a patch load their one file, a still picture: the major's `.svg` is its poster.
       expect(image.getAttribute("src"), version).toBe(releaseArtPath(version));
       expect(image.parentElement?.previousElementSibling?.tagName, version).toBe("HEADER");
       expect(image.parentElement?.getAttribute("style"), version).toBeNull();
     }
     expect(art.map((image) => image.getAttribute("src"))).toEqual(["/release-art/v5-third.svg", "/release-art/v1-second.svg", "/release-art/v9-first.svg"]);
-    // No micro patch has any art inside its entry, and none of the page's images is a `-still` file.
     for (const micro of screen.getAllByTestId(patchTestid.micro)) {
       expect(within(micro).queryByTestId(patchTestid.releaseArt), micro.dataset.version).toBeNull();
       expect(micro.querySelector(".patch__art, img")).toBeNull();
     }
     expect(art.some((image) => (image.getAttribute("src") ?? "").includes("-still"))).toBe(false);
 
-    // The art asks for no snapshot (V3's cards ask for its own and the one before it, a micro's), and the
-    // release line and the patches keep their state (R507, R724000).
+    // The art asks for no snapshot (V3's cards ask for V3 and M2), and state is kept (R507, R724000).
     expect(new Set(asked)).toEqual(new Set([V3, M2]));
     expect(screen.getAllByTestId(patchTestid.toggle).map((toggle) => toggle.getAttribute("aria-expanded"))).toEqual(["true", "false", "false"]);
     fireEvent.click(within(releaseSet("core")).getByTestId(patchTestid.setToggle));
@@ -680,7 +668,6 @@ describe("R3012000 micro patches nested under their patch", () => {
   it("R3012000 nests micros under the patch they follow, in order, with their own version, date and note", async () => {
     renderPage(tieredSource());
     await screen.findAllByTestId(patchTestid.patch);
-    // Patch B (V3) is its own entry; both micros sit inside patch A's entry (V2), and V1 holds none.
     const entries = screen.getAllByTestId(patchTestid.patch);
     expect(entries.map((entry) => entry.dataset.version)).toEqual([V3, V2, V1]);
     expect(entries.map((entry) => entry.dataset.tier)).toEqual(["patch", "patch", "major"]);
@@ -699,7 +686,6 @@ describe("R3012000 micro patches nested under their patch", () => {
     expect(within(second ?? host).getByRole("heading", { level: 4 })).toHaveTextContent(`${M2} Golem fix`);
     expect(second).toHaveTextContent("2026-02-17");
     expect(second).toHaveTextContent("Quiet Golem stays quiet.");
-    // A micro's note headings sit one level under its title, and its entry is no entry of its own.
     expect(within(first ?? host).getByRole("heading", { level: 5 })).toHaveTextContent("Card text");
     expect(micros.every((micro) => micro.closest(`[data-testid="${patchTestid.patch}"]`) === host)).toBe(true);
   });
@@ -714,7 +700,7 @@ describe("R3012000 micro patches nested under their patch", () => {
   });
 
   it("R3012000 a micro keeps its own cards control, which loads its snapshot only when opened", async () => {
-    // M1 changed the knight: its snapshot holds the knight as V1 had it, so its cards differ from V2's.
+    // M1's snapshot holds the knight as V1 had it, so its cards differ from V2's.
     const knight = FIXTURE_SNAPSHOTS[V1]?.["core-001"];
     const withCards: Patch[] = TIERED_PATCHES.map((patch) =>
       patch.version === M1 ? { ...patch, changes: [{ id: "core-001", name: "Test Knight", kind: "changed", fields: ["cost"] }] } : patch,
@@ -741,7 +727,6 @@ describe("R3012000 micro patches nested under their patch", () => {
     fireEvent.click(toggle);
     expect(await within(micro).findByTestId(patchTestid.cards)).toBeInTheDocument();
     expect(asked).toContain(M1);
-    // M2 changed no card: a note and no control.
     expect(within(patchEntry(M2)).queryByTestId(patchTestid.toggle)).toBeNull();
     expect(patchEntry(M2)).toHaveTextContent("No card changed.");
   });
@@ -762,7 +747,6 @@ describe("R3012000 micro patches nested under their patch", () => {
       [V1, "major"],
     ]);
     for (const link of links) expect(link.getAttribute("href"), link.dataset.version).toBe(`#${encodeURIComponent(link.dataset.version ?? "")}`);
-    // The micros are under V2's item, behind its button, and V3 and V1 hold none.
     const buttons = within(legend).getAllByTestId(patchTestid.legendMicros);
     expect(buttons.map((button) => [button.dataset.version, button.textContent])).toEqual([[V2, "2 snapshots"]]);
     const item = buttons[0]?.closest("li");
@@ -773,13 +757,11 @@ describe("R3012000 micro patches nested under their patch", () => {
     fireEvent.click(buttons[0] ?? legend);
     expect(buttons[0]).toHaveAttribute("aria-expanded", "true");
     expect(document.getElementById(buttons[0]?.getAttribute("aria-controls") ?? "")).toBeVisible();
-    // Every link names an entry that is on the page.
     for (const link of links) expect(document.getElementById(link.dataset.version ?? ""), link.dataset.version).not.toBeNull();
     expect(legend.getAttribute("aria-current")).toBeNull();
     expect(links.filter((link) => link.hasAttribute("aria-current"))).toEqual([]);
   });
 
-  /** The versions the legend marks as in view (`aria-current`). */
   function marked(): (string | undefined)[] {
     return within(screen.getByTestId(patchTestid.legend))
       .getAllByTestId(patchTestid.legendLink)
@@ -787,7 +769,7 @@ describe("R3012000 micro patches nested under their patch", () => {
       .map((link) => link.dataset.version);
   }
 
-  /** Records the entries a jump scrolls to, as jsdom has no `scrollIntoView`. */
+  /** jsdom has no `scrollIntoView`. */
   function recordScrolls(): string[] {
     const targets: string[] = [];
     Object.defineProperty(Element.prototype, "scrollIntoView", {
@@ -800,7 +782,7 @@ describe("R3012000 micro patches nested under their patch", () => {
     return targets;
   }
 
-  /** The history a click or a hash has to open lines for: V1 and V3 are majors, so V1 and V2 sit in the older line, closed on arrival. */
+  /** V1 and V3 are majors, so V1 and V2 sit in the older line, closed on arrival. */
   function twoLines(onSnapshot: (version: string) => void): PatchSource {
     const patches = TIERED_PATCHES.filter((patch) => patch.tier !== "micro").map((patch) => (patch.version === V3 ? { ...patch, tier: "major" as const } : patch));
     const data = sourceFromData({ patches, index: FIXTURE_INDEX, snapshots: FIXTURE_SNAPSHOTS });
@@ -822,7 +804,6 @@ describe("R3012000 micro patches nested under their patch", () => {
     const asked: string[] = [];
     renderPage(twoLines((version) => asked.push(version)), LINES);
     await screen.findByTestId(patchTestid.cards);
-    // V1 is in the older line, shut on arrival, and nothing has read its snapshot.
     expect(asked).not.toContain(V1);
     const older = releaseSet("older");
     expect(within(older).getByTestId(patchTestid.setToggle)).toHaveAttribute("aria-expanded", "false");
@@ -836,15 +817,12 @@ describe("R3012000 micro patches nested under their patch", () => {
     expect(targets).toEqual([V1]);
     expect(window.location.hash).toBe(`#${V1}`);
     expect(patchEntry(V1)).toHaveFocus();
-    // The entry just jumped to is the one marked in the legend.
     expect(marked()).toEqual([V1]);
 
-    // Another entry of the same line opens its cards too, and a line's own link opens and scrolls to the line.
     fireEvent.click(linkTo(V2));
     expect(await within(patchEntry(V2)).findByTestId(patchTestid.cards)).toBeInTheDocument();
     expect(targets).toEqual([V1, V2]);
     expect(marked()).toEqual([V2]);
-    // The same link again scrolls to its entry again.
     fireEvent.click(linkTo(V2));
     expect(targets).toEqual([V1, V2, V2]);
     fireEvent.click(within(older).getByTestId(patchTestid.setToggle));
@@ -854,7 +832,7 @@ describe("R3012000 micro patches nested under their patch", () => {
     expect(within(older).getByTestId(patchTestid.setToggle)).toHaveAttribute("aria-expanded", "true");
     expect(targets).toEqual([V1, V2, V2, "line-older"]);
     expect(window.location.hash).toBe("#line-older");
-    // A click with a modifier key is left to the browser: it opens and scrolls nothing here.
+    // A click with a modifier key is left to the browser.
     fireEvent.click(within(older).getByTestId(patchTestid.setToggle));
     fireEvent.click(line, { ctrlKey: true });
     expect(within(older).getByTestId(patchTestid.setToggle)).toHaveAttribute("aria-expanded", "false");
@@ -884,7 +862,6 @@ describe("R3012000 micro patches nested under their patch", () => {
     expect(marked()).toEqual([V1]);
     cleanup();
 
-    // A hash that names no entry, or one that is no valid escape, opens nothing and breaks nothing.
     for (const hash of ["#nobody", "#%E0%A4%A", "#"]) {
       window.history.replaceState(null, "", `/patch-notes${hash}`);
       renderPage(twoLines(() => undefined), LINES);
@@ -918,7 +895,6 @@ describe("R3012000 micro patches nested under their patch", () => {
     expect(patchEntry(M1)).toHaveFocus();
   });
 
-  /** An IntersectionObserver that records its observers, so a test can say what is in view. */
   class FakeObserver {
     static all: FakeObserver[] = [];
     readonly targets: Element[] = [];
@@ -952,14 +928,13 @@ describe("R3012000 micro patches nested under their patch", () => {
     vi.stubGlobal("IntersectionObserver", FakeObserver);
     renderPage(tieredSource());
     await screen.findAllByTestId(patchTestid.patch);
-    // The page watches its entries once they are in the document (an effect, after the paint).
+    // The page watches its entries in an effect, after the paint.
     await waitFor(() => {
       expect(FakeObserver.all.at(-1)?.targets).toHaveLength(5);
     });
     const observer = FakeObserver.all.at(-1);
     if (observer === undefined) throw new Error("the page watched nothing");
     expect(observer.rootMargin).toBe(PATCH_LEGEND_BAND_MARGIN);
-    // Every entry is watched, micros included; nothing is marked until one is in view.
     expect(observer.targets.map((target) => (target as HTMLElement).dataset.entry).sort()).toEqual([V1, V2, V3, M1, M2].sort());
     expect(marked()).toEqual([]);
 
@@ -970,12 +945,11 @@ describe("R3012000 micro patches nested under their patch", () => {
     };
     fire(seen(patchEntry(V3), true));
     expect(marked()).toEqual([V3]);
-    // V2 holds M1: both in the band, the micro is the one in view, and V2's micro list shows it.
+    // V2 holds M1: with both in the band, the micro is the one in view.
     fire(seen(patchEntry(V3), false), seen(patchEntry(V2), true), seen(patchEntry(M1), true));
     expect(marked()).toEqual([M1]);
     const link = within(screen.getByTestId(patchTestid.legend)).getAllByTestId(patchTestid.legendLink).find((each) => each.dataset.version === M1);
     expect(link?.closest("ol")).toBeVisible();
-    // Scrolling on leaves the last mark where it was until another entry is in view.
     fire(seen(patchEntry(V2), false), seen(patchEntry(M1), false));
     expect(marked()).toEqual([M1]);
     fire(seen(patchEntry(V1), true));
@@ -1002,7 +976,6 @@ describe("R3012000 micro patches nested under their patch", () => {
     restore();
     cleanup();
 
-    // On a wide screen there is no drawer button, and the legend is always shown.
     const wide = stubPatchLegendPhone(false);
     renderPage(tieredSource());
     await screen.findAllByTestId(patchTestid.patch);
@@ -1013,9 +986,8 @@ describe("R3012000 micro patches nested under their patch", () => {
 
   it("R3012000 the stylesheet keeps the phone page from scrolling sideways, and the legend sticky", () => {
     const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "patches.css"), "utf8");
-    // The legend sticks to the top of the page on a wide screen.
     expect(/\.patch-legend \{[^}]*position: sticky;/u.exec(css)).not.toBeNull();
-    // The phone block (the width `PATCH_LEGEND_PHONE_QUERY` names) is one column and wraps every long word.
+    // The phone block (`PATCH_LEGEND_PHONE_QUERY`) is one column and wraps every long word.
     const phone = /@media \(max-width: 760px\) \{([\s\S]*?)\n\}/u.exec(css)?.[1] ?? "";
     expect(phone).toContain("grid-template-columns: minmax(0, 1fr)");
     expect(phone).toContain("overflow-wrap: anywhere");
@@ -1041,7 +1013,6 @@ describe("R3944001 the daily patch on the page", () => {
   it("R3944001 a daily patch holds its micros as snapshots, says how many it rolls up, and the micros after it wait above the lines", async () => {
     renderPage(dailySource());
     await screen.findAllByTestId(patchTestid.patch);
-    // The entries are the daily patch and the major; the micros are no entry of their own.
     expect(screen.getAllByTestId(patchTestid.patch).map((entry) => [entry.dataset.version, entry.dataset.tier])).toEqual([
       [DP, "patch"],
       [V1, "major"],
@@ -1053,17 +1024,14 @@ describe("R3944001 the daily patch on the page", () => {
     expect(within(daily).getAllByRole("heading", { level: 3 })[0]).toHaveTextContent(`${DP} Knight grows, and 1 more change`);
     expect(own(daily, patchTestid.note)).toHaveTextContent("Test Knight costs (3), up from (2).");
     expect(own(daily, patchTestid.note)).toHaveTextContent("Test Bolt deals more damage.");
-    // A daily patch has its art; its micros have none, and the major rolls nothing up.
     expect(screen.getAllByTestId(patchTestid.releaseArt).map((image) => image.dataset.version)).toEqual([DP, V1]);
     expect(within(patchEntry(V1)).queryByTestId(patchTestid.rollup)).toBeNull();
-    // DM3 waits above the release lines, in no entry, under its own heading.
     const pending = screen.getByTestId(patchTestid.pending);
     expect(within(pending).getByRole("heading", { level: 2 })).toHaveTextContent("Since the last patch (1 snapshot)");
     expect(pending).toHaveTextContent("Snapshots the next daily patch rolls up.");
     expect(within(pending).getAllByTestId(patchTestid.micro).map((micro) => micro.dataset.version)).toEqual([DM3]);
     expect(patchEntry(DM3).closest(`[data-testid="${patchTestid.patch}"]`)).toBeNull();
     expect(pending.compareDocumentPosition(screen.getAllByTestId(patchTestid.set)[0] ?? pending) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // The legend lists the entries and the daily patch's snapshots, and leaves the waiting micro out.
     const legend = screen.getByTestId(patchTestid.legend);
     expect(within(legend).getAllByTestId(patchTestid.legendLink).map((link) => link.dataset.version)).toEqual([DP, DM1, DM2, V1]);
     expect(within(legend).getAllByTestId(patchTestid.legendMicros).map((button) => [button.dataset.version, button.textContent])).toEqual([[DP, "2 snapshots"]]);
@@ -1074,8 +1042,7 @@ describe("R3944001 the daily patch on the page", () => {
     renderPage(dailySource((version) => asked.push(version)));
     await screen.findAllByTestId(patchTestid.patch);
     const daily = patchEntry(DP);
-    // The day grew the knight, removed the relic and reworked the bolt. The newest micro, DM3, opens its
-    // own cards on arrival (R507), against DP's snapshot; the daily patch's stay shut until asked.
+    // The newest micro, DM3, opens its cards on arrival (R507); the daily patch's stay shut until asked.
     expect(daily).toHaveTextContent("2 cards changed · 1 card removed");
     expect(own(daily, patchTestid.toggle)).toHaveAttribute("aria-expanded", "false");
     expect(asked).not.toContain(V1);

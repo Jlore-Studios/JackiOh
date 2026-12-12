@@ -1,8 +1,6 @@
-// The dungeon run's end (DR9, DR14 part F, #2707): the score with the run's time and turns beside it
-// (§15.10), the Embers it pays, its seed (#3501), what the run extracted, the run's stats, and the ways out, a new run or the statistics page. Players read
-// "relic"; the code keeps the run's word, artifact (WRITING.md's jargon). Presentation only
-// (CLAUDE.md rule 7): the numbers come from part C's bindings, and every word goes through `t()`
-// at render, never at module scope.
+// The run's end (DR9, #2707): score, time and turns (§15.10), Embers, seed (#3501), extracts and stats. Players
+// read "relic"; the code keeps the run's word, artifact. Presentation only (rule 7): the numbers come from part
+// C's bindings, and every word goes through `t()` at render.
 
 import type { ReactElement } from "react";
 
@@ -18,10 +16,7 @@ import type { Dungeon } from "../store.ts";
 import { dungeonMapTestid } from "./testids.ts";
 import { cardName, PassiveChoice } from "./RunDisplay.tsx";
 
-/**
- * Every `RunStats` key's English label, stored untranslated and passed through `t()` while
- * rendering, never at module scope.
- */
+/** Untranslated, passed through `t()` while rendering, never at module scope. */
 export const RUN_STAT_LABELS: Readonly<Record<keyof RunStats, string>> = {
   nodesVisited: "Nodes visited",
   fightsWon: "Fights won",
@@ -52,18 +47,15 @@ export const RUN_STAT_LABELS: Readonly<Record<keyof RunStats, string>> = {
   chestsOpened: "Chests opened",
 };
 
-/** Every stat's key, in the order the screen lists them. */
 const STAT_KEYS = Object.keys(RUN_STAT_LABELS) as (keyof RunStats)[];
 
 type RunOverScreenProps = {
   dungeon: Dungeon;
   run: RunState;
   content: RunContent;
-  /** Whether the run was won; dead otherwise. */
   won: boolean;
 };
 
-/** The run's end: its score, its pay, its extracts, its stats, and its exits. */
 export function RunOverScreen({ dungeon, run, content, won }: RunOverScreenProps): ReactElement {
   const score = runScore(run, content);
   const embers = runEmbers(score);
@@ -136,7 +128,7 @@ export function RunOverScreen({ dungeon, run, content, won }: RunOverScreenProps
         <a href={paths.dungeonStats} data-testid={dungeonMapTestid.statsLink} onClick={followInApp(paths.dungeonStats)}>
           {t("Statistics")}
         </a>
-        {/* #4742, R4742000: out to the Play menu; the run stays saved, as only Start a new run abandons it. */}
+        {/* #4742, R4742000: the run stays saved, as only Start a new run abandons it. */}
         <MainMenuButton
           testid={dungeonMapTestid.mainMenu}
           onClick={() => {

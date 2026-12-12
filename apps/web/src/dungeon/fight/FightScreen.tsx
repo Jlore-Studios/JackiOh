@@ -1,20 +1,12 @@
-// A dungeon run's fight (DR5, DR14 part E, #2706): while the run stands on a fight (`RunPhase`
-// `fight`), the page plays it as a practice game against the AI (§9.9, R2706000). The run writes the
-// game's setup (`runFightSetup`: the run deck, its HP and its Radiant and buffed cards against the
-// enemy's deck and strength), the practice worker plays it with the AI as the enemy, whose name the
-// board's rail shows beside the run's timer and the chip that lists the live modifiers (B22, B24,
-// R3912000), and each side's relics sit in a tray beside its hero (B23). There is no Play again: once
-// the game is over the page asks the worker for its report, the run's `FightOver` (B25), and Continue
-// sends it to the run, which a lost fight ends (B26). A fight a Glitch voided never happened (R679,
-// R4852000): it has no report, and its panel's Deal it again deals it fresh from its seed, as Try
-// again does.
+// A dungeon run's fight (DR5, DR14 part E, #2706), played as a practice game against the AI (§9.9,
+// R2706000) from `runFightSetup`. The rail shows the enemy's name, the run's timer and the live
+// modifiers (B22, B24, R3912000); each side's relics sit beside its hero (B23). No Play again: Continue
+// sends the worker's report, the run's `FightOver` (B25), which a lost fight ends (B26). A fight a
+// Glitch voided never happened (R679, R4852000): no report, and Deal it again deals it fresh.
 //
-// The board is the practice route's (`routes/practice.tsx`): the same controller, pacing
-// (`practice/aiTable.ts`: the AI waits on `data-animating`, `data-showcase` and `data-speaking`, #2925),
-// emotes and `Game`, with no Offer draw (R188). The worker holds the game; the page holds snapshots
-// (CLAUDE.md rule 7). A fight left unfinished waits where it stood (R3476000): after a reload the
-// run, still on its fight, resumes the kept fight where it was left; Try again deals it fresh from
-// its seed instead (R2972000).
+// The board, pacing (`practice/aiTable.ts`, #2925) and emotes are practice's, with no Offer draw (R188).
+// The worker holds the game; the page holds snapshots (rule 7). A fight left unfinished resumes after a
+// reload (R3476000); Try again deals it fresh from its seed (R2972000).
 
 import {
   useCallback,
@@ -60,9 +52,9 @@ import "./fight.css";
 
 export type FightScreenProps = {
   dungeon: Dungeon;
-  /** Tests: the worker's host; default `createPracticeHost`. */
+  /** Tests: default `createPracticeHost`. */
   hostFactory?: () => PracticeHost;
-  /** Tests: the AI's pacing; default practice's, or its reduced one under reduced motion. */
+  /** Tests: default practice's, or its reduced one under reduced motion. */
   pacing?: PracticePacing;
 };
 
@@ -74,12 +66,11 @@ function defaultHostFactory(): PracticeHost {
 }
 
 export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps): ReactElement {
-  // Re-render on a live language change (R711000), so the run's refusal below follows it.
+  // Re-render on a live language change (R711000).
   useLocale();
   const run = dungeon.run;
   const content = dungeon.content;
-  // R2706000: the run writes the game; null outside a fight. Every effect keys on its seed, never on
-  // the object, which a new render of the run may build again.
+  // R2706000: null outside a fight. Effects key on its seed, never the object, which a render may rebuild.
   const setup = useMemo(() => (run === null ? null : runFightSetup(run, content)), [run, content]);
   const seed = setup?.seed ?? null;
   const setupRef = useRef(setup);
@@ -96,7 +87,7 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
     pace.current = pacing ?? (reducedMotionNow() ? PRACTICE_PACING_REDUCED : PRACTICE_PACING);
   });
 
-  /** Bumped by the failure screen's Try again: the same fight, dealt again from its seed. */
+  /** Bumped by Try again: the same fight, dealt again from its seed. */
   const [restart, setRestart] = useState(0);
   const [controller, setController] = useState<PracticeController | null>(null);
   useEffect(() => {
@@ -104,7 +95,7 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
     if (fight === null) return;
     const next = createPracticeController({ host: factory.current(), pacing: pace.current });
     setController(next);
-    // B22: the AI plays the enemy at p2; `run` replaces the deck, the difficulty's handicap and the seed.
+    // B22: the AI plays the enemy at p2.
     const config: PracticeStartConfig = {
       seed: fight.seed,
       difficulty: FIGHT_DIFFICULTY,
@@ -113,12 +104,12 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
       run: fight,
     };
     if (restart === 0) {
-      // R3476000: a kept fight is picked up where it stood; one that does not fold is dealt fresh.
+      // R3476000: a kept fight that does not fold is dealt fresh.
       void next.resume(config).then(() => {
         if (next.getState().phase === "failed" && next.getState().snapshot === null) void next.start(config);
       });
     } else {
-      // R2972000: Try again deals the same fight fresh from its seed.
+      // R2972000
       void next.start(config);
     }
     return () => {
@@ -137,11 +128,11 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
   const defs = state.defs;
   const lookup = useMemo(() => (defs === null ? null : lookupFromDefs(defs)), [defs]);
 
-  // B25: once the game is over, the worker's report of it, the run's `FightOver`.
+  // B25
   const [report, setReport] = useState<Report | null>(null);
   const [reportAttempt, setReportAttempt] = useState(0);
   const over = state.phase === "over";
-  // R4852000: a fight a Glitch voided never happened (R679): no report is asked for, and the run stays on it.
+  // R4852000: a voided fight never happened (R679): no report is asked for, and the run stays on it.
   const voided = over && state.snapshot?.view.result?.reason === "voided";
   useEffect(() => {
     if (controller === null || !over || voided) return;
@@ -161,11 +152,10 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
   const shownReport = report !== null && report.controller === controller ? report : null;
   const action = shownReport !== null && "action" in shownReport ? shownReport.action : null;
 
-  /** What the run said to the report Continue sent it: its refusal, or null once it took it. */
+  /** The run's refusal of the sent report, or null once it took it. */
   const [sent, setSent] = useState<{ controller: PracticeController; refusal: StatusLine | null } | null>(null);
   const answer = sent !== null && sent.controller === controller ? sent : null;
-  // R4733000: the report goes to the run once per fight, however the player leaves: Continue, Menu
-  // or unmount. A refusal leaves the fight unsent, so Continue may be pressed again.
+  // R4733000: sent once per fight however the player leaves; a refusal leaves it unsent, so Continue may retry.
   const sentRef = useRef<PracticeController | null>(null);
   const sendOnce = useCallback(() => {
     if (action === null || controller === null || sentRef.current === controller) return;
@@ -174,8 +164,7 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
     if (refusal !== null) sentRef.current = null;
     setSent({ controller, refusal });
   }, [action, controller]);
-  // R4733000: the report is held beside the kept run the moment it arrives, so leaving before
-  // Continue keeps the result. Holding changes no screen: the board keeps showing its end.
+  // R4733000: held the moment it arrives, so leaving before Continue keeps the result. No screen changes.
   const heldFor = useRef<PracticeController | null>(null);
   useEffect(() => {
     if (action !== null && controller !== null && heldFor.current !== controller) {
@@ -183,7 +172,7 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
       dungeonRef.current.holdReport(action);
     }
   }, [action, controller]);
-  // R4733000: leaving with a held report the screen never sent applies it, as Continue would.
+  // R4733000: leaving with an unsent held report applies it, as Continue would.
   const sendRef = useRef(sendOnce);
   useLayoutEffect(() => {
     sendRef.current = sendOnce;
@@ -208,8 +197,7 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
     },
     [controller],
   );
-  // R4733000 (amending R3932000): Menu still navigates to Play without asking once the fight has
-  // its result, but it sends the report first, so the result is kept however the player leaves.
+  // R4733000 (amending R3932000): once the fight has its result, Menu sends the report, then navigates.
   const onMenu = useCallback(() => {
     if (action !== null) sendOnce();
     navigate(paths.play);
@@ -217,13 +205,10 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
 
   const snapshot = state.snapshot;
 
-  // R2972000: while the fight is live, every in-app move off it asks first (R1754000), as every
-  // way off a live online match does (R2479000). These hooks sit before the screens below: a
-  // live-to-failed transition re-renders this same screen, and hooks after a return would change
-  // the hook count. The stopped screen holds nothing: Try again deals the same fight fresh from
-  // its seed (R3476000), so there is no kept fight to pick up. The cleanup releases the guard when the store
-  // moves screens on its own (Continue sends the report and unmounts this screen), and `!over`
-  // releases it once the fight has its result.
+  // R2972000: while live, every in-app move off it asks first (R1754000), as online matches do (R2479000).
+  // These hooks sit before the returns below so a live-to-failed re-render keeps the hook count. Try again
+  // deals afresh (R3476000), so the stopped screen guards nothing; the cleanup releases the guard when the
+  // store moves screens on its own.
   const atStake =
     setup !== null && controller !== null && snapshot !== null && !over && state.phase !== "failed";
   const [leaving, setLeaving] = useLeaveGuard(atStake);
@@ -235,13 +220,13 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
   if (controller === null || snapshot === null) return fightShuffling(fightTestid);
 
   const enemy = t(setup.enemy.name);
-  // B23: the run's relics, then its blessings, beside the player's hero; the enemy's beside its own.
+  // B23: relics, then blessings, beside each side's hero.
   const ownItems: TrayItem[] = [
     ...(run?.artifacts ?? []).map((artifact) => ({ id: artifact.id, level: artifact.level })),
     ...(run?.blessings ?? []).map((id) => ({ id, level: null })),
   ];
   const enemyItems: TrayItem[] = setup.enemy.artifacts.map((id) => ({ id, level: null }));
-  // R3586001: the enemy's tier beside its relics, an elite's named so (its own table, §15.6).
+  // R3586001: the enemy's tier, an elite's named so (§15.6).
   const node = run === null || run.row === null ? undefined : run.map[run.row]?.[run.col];
   const tier = String(setup.enemy.tier);
   const tierLabel = node?.kind === "elite" ? t("Elite, tier {tier}", { tier }) : t("Tier {tier}", { tier });
@@ -272,14 +257,14 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
           type="button"
           className="button-primary"
           data-testid={fightTestid.continue}
-          // Once the run took the report it moves on (part F's screens); a refusal may be sent again.
+          // A refusal may be sent again.
           disabled={action === null || (answer !== null && answer.refusal === null)}
           onClick={onContinue}
         >
           {t("Continue")}
         </button>
       )}
-      {/* #4742, R4742000: after Continue, which keeps the focus and the primary look: the board's Menu, once the fight is over. */}
+      {/* #4742, R4742000: the board's Menu, after Continue, once the fight is over. */}
       <MainMenuButton testid={fightTestid.resultMenu} onClick={onMenu} />
       {answer === null || answer.refusal === null ? null : (
         <p className="result-overlay__note" data-testid={fightTestid.actRefusal} role="alert">
@@ -289,8 +274,7 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
     </>
   );
 
-  // R3932000, R4733000: out to Play; mid-fight it asks first, and leaves once the fight has its
-  // result, sending the report first.
+  // R3932000, R4733000: mid-fight it asks first; once over it sends the report, then leaves.
   const menuButton = <FightMenuButton testids={fightTestid} over={over} onClick={onMenu} />;
 
   const board = (
@@ -299,22 +283,21 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
       legal={snapshot.legal}
       onAction={onAction}
       error={snapshot.error}
-      // R3477000: the practice snapshot's forecast of the human's attacks.
+      // R3477000
       forecast={snapshot.forecast}
       emotes={emotes}
-      // A fight counts in the run's own stats (DR9), not the device's (R639).
+      // The run's own stats (DR9), not the device's (R639).
       trackStats={false}
       wearCosmetics
-      // §9.9, R188: the AI declines every draw offer, so the board draws no Offer draw, as practice's.
+      // §9.9, R188: the AI declines every draw offer.
       showOfferDraw={false}
-      // R2291000: the lethal hint, as in every game against the AI, which the setting turns off.
+      // R2291000: the setting turns the lethal hint off.
       lethalHint={lethalOn && snapshot.lethal === true}
       controlExtras={menuButton}
       matchStatus={
         <>
-          {/* R3912000: every live modifier in full, as every other table's rail lists them (R169), the
-              enemy's name over its list. Beside the text, not inside it: the chip is 32px tall and the
-              text wraps, so inside it a phone's one-row control bar would grow a line taller. */}
+          {/* R3912000: every live modifier in full (R169). Beside the chip, not inside: the chip is 32px
+              tall and the text wraps, so a phone's one-row control bar would grow a line taller. */}
           <ModifierList view={snapshot.view} opponentLabel={enemy} />
           <span className="dungeon-fight__status">
             <strong className="dungeon-fight__enemy" data-testid={fightTestid.enemy}>
@@ -337,16 +320,16 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
         ),
       }}
       resultActions={resultActions}
-      // R2972000: a lost fight ends the run for good (§15.6), so the Concede dialog says so.
+      // R2972000: a lost fight ends the run for good (§15.6).
       concedeBody={t("Your opponent wins, and the whole run ends here for good.")}
     />
   );
 
   return (
     <FightShell variant="game" testids={fightTestid}>
-      {/* The board has no heading of its own; this names the screen for a screen reader, and draws nothing. */}
+      {/* Names the screen for a screen reader. */}
       <h1 className="tutorial-sr-only">{t("Fight against {enemy}", { enemy })}</h1>
-      {/* The wrapper hands the board the screen's height (practice.css) and is the root `useBoardBusy` watches. */}
+      {/* Hands the board the screen's height (practice.css); the root `useBoardBusy` watches. */}
       <div className="practice-board practice-table" ref={setBoardRoot} data-thinking={state.thinking ? "true" : "false"}>
         {lookup === null ? board : <CatalogContext.Provider value={lookup}>{board}</CatalogContext.Provider>}
       </div>

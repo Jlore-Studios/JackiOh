@@ -1,13 +1,8 @@
-// The replay player (#511, SPEC §9.3, §10.8, R768): a finished game, a step at a time. It reads a
-// `ReplaySource` and nothing else (CLAUDE.md rule 7) and draws each step with `Game` as a board to look
-// at (`replayPrompt`, R2211000: the seat's own open prompt read-only and folded). A step forward keeps
-// `Game`'s key, so its animations, effects and sound run as live play's do (R201's speed included); any
-// other move gives a fresh key, and the log, which reads a window that does not overlap the last as a
-// gap, starts over. The last step shows both hands (R434). R768000: a result screen opens it at step 0
-// or the last. #1568: Try again only for `error`, since a refusal or an expiry cannot change; failed
-// pages are not cached (`steps.ts`). R1834004: an online match's board wears both seats' frozen loadouts.
-// R3976000: each hero wears its seat's portrait as the source holds it (the default where it holds none),
-// opening no emote menu, and a GIF made from the replay draws the same pair.
+// The replay player (#511, §9.3, §10.8, R768): a step at a time from a `ReplaySource` alone (rule 7), drawn
+// with `Game` as a board to look at (R2211000: the seat's own prompt read-only). A step forward keeps `Game`'s
+// key, so it animates as live play does (R201); any other move remounts it. R434: the last step shows both
+// hands. R768000: a result screen opens it at step 0 or the last. #1568: Try again only for `error`.
+// R1834004: frozen loadouts. R3976000: each seat's portrait from the source, opening no emote menu.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
@@ -30,37 +25,30 @@ import { ShareGif, useGifExport } from "./ShareGif.tsx";
 import { createStepCache } from "./steps.ts";
 import "./replay.css";
 
-// The toolbar owns the ids; the routes, their tests and e2e read them from here.
 export { replayTestid };
 
 export type ReplayPlayerProps = {
-  /** One replay. A different replay is a different player: the route keys this by what it opens. */
   source: ReplaySource;
-  /** Back: the route's own way out. */
   onLeave: () => void;
   start?: "first" | "last";
   /** R768000: once the opening step is on the board, open "Share as GIF" and make its turn's GIF. */
   shareOnOpen?: boolean;
-  /** #936 B59: more controls under the toolbar: an online match's "Share with a friend". */
+  /** #936 B59: more controls under the toolbar. */
   actions?: ReactNode;
-  /** #3698: the other side's name on the board and in the modifier list, already translated: the list's opponent, the AI. Absent, "Opponent". */
+  /** #3698: the other side's name, already translated. Absent, "Opponent". */
   opponentLabel?: string;
 };
 
-/** The step on the board, and which mount of the board shows it (`Game`'s key). */
 type Shown = { step: ReplayStep; board: number };
 
 /** A board to look at is offered nothing, and sends nothing. */
 const NOTHING_LEGAL: readonly ActionBody[] = [];
 const IGNORE = (): void => undefined;
 
-/** What marks the board as still playing something: an animation's entry, or a voice line (R203). */
+/** Still playing: an animation's entry, or a voice line (R203). */
 const BUSY = "[data-animating], [data-speaking]";
 
-/**
- * Whether the board under `root` is animating or speaking, read off its own marks as practice's pacing
- * does (`useBoardBusy` in `practice/aiTable.ts`), so Play never starts a step over the last one's.
- */
+/** Whether the board under `root` is animating or speaking, so Play never overlaps a step. */
 export function useBoardBusy(root: HTMLElement | null): boolean {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -83,7 +71,7 @@ export function useBoardBusy(root: HTMLElement | null): boolean {
   return busy;
 }
 
-/** The control inside the player that has focus, by test id: a fresh board takes its element away. */
+/** The focused control's test id: a fresh board takes its element away. */
 function focusedControl(): string | null {
   const active = document.activeElement;
   if (!(active instanceof HTMLElement) || active.closest(`[data-testid="${replayTestid.player}"]`) === null) return null;
@@ -100,8 +88,8 @@ export default function ReplayPlayer({
 }: ReplayPlayerProps): ReactElement {
   useLocale();
   const cache = useMemo(() => createStepCache(source), [source]);
-  // R4606000: one music key per replay, so remounting steps keep the match's music; a different
-  // replay is a different key, so it moves the rotation on. The replay's step cache is that key.
+  // R4606000: one music key per replay (its step cache), so remounts keep the match's music and a
+  // different replay moves the rotation on.
   const musicKey: object = cache;
   const total = cache.total;
   const last = Math.max(0, total - 1);
@@ -109,13 +97,12 @@ export default function ReplayPlayer({
   const [failure, setFailure] = useState<ReplayFailure | null>(null);
   const [playing, setPlaying] = useState(false);
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
-  /** The newest move asked for: an answer from an older one (a slow page) is dropped. */
+  /** The newest move asked for: an older one's answer (a slow page) is dropped. */
   const wanted = useRef(0);
   /** The step on the board as the newest move left it, which a held-back answer has not reached yet. */
   const shownAt = useRef<number | null>(null);
-  /** The control that had focus when the board was mounted afresh, to give it back to the new one. */
   const refocus = useRef<string | null>(null);
-  /** The move that failed, for Try again to make once more (#1568). */
+  /** For Try again (#1568). */
   const retryMove = useRef<() => void>(IGNORE);
   const [fx] = useFxSettings();
   const busy = useBoardBusy(root);
@@ -159,7 +146,6 @@ export default function ReplayPlayer({
     if (target !== current) show(target);
   }
 
-  /** A turn move: the step is found first, which may fetch pages to see where the turn changes. */
   function goTurn(direction: 1 | -1): void {
     setPlaying(false);
     wanted.current += 1;
@@ -183,11 +169,7 @@ export default function ReplayPlayer({
     retryMove.current();
   }
 
-  /**
-   * #6598: Pause drops a step Play already asked for and has not shown yet. Bumping `wanted` makes
-   * the late answer, or its failure, read as out of date, so the board stays where it is. Playing
-   * asks for a new step, so it must not bump.
-   */
+  /** #6598: Pause bumps `wanted` so a step Play asked for arrives out of date; Play asks anew, so must not bump. */
   function handlePlaying(next: boolean): void {
     setPlaying(next);
     if (!next) wanted.current += 1;
@@ -219,7 +201,6 @@ export default function ReplayPlayer({
     show(opening);
   }, [show, opening]);
 
-  // "Share the last turn": once, when the opening step is the one on the board, the GIF of its turn.
   const shared = useRef(false);
   const onOpening = at !== null && at.step.step === opening;
   useEffect(() => {
@@ -229,7 +210,7 @@ export default function ReplayPlayer({
     gif.make();
   }, [shareOnOpen, onOpening, gif]);
 
-  // A fresh board is new elements, so the control that was pressed has gone: focus its successor.
+  // A fresh board drops the pressed control: focus its successor.
   const board = at?.board ?? 0;
   useLayoutEffect(() => {
     const id = refocus.current;
@@ -237,8 +218,7 @@ export default function ReplayPlayer({
     if (id !== null) root?.querySelector<HTMLElement>(`[data-testid="${id}"]`)?.focus({ preventScroll: true });
   }, [board, root]);
 
-  // Play: the next step comes a gap after the board has settled, the gap shortened by the table's
-  // speed (R201), and any move or a failure stops it.
+  // Play: the next step a gap after the board settles, shortened by the speed (R201); any move or failure stops it.
   useEffect(() => {
     if (!playing || busy || at === null || current >= last) return;
     const timer = window.setTimeout(() => {
@@ -301,7 +281,7 @@ export default function ReplayPlayer({
         boardRail={
           <>
             {back}
-            {/* R169: the live modifiers of the step on the board, in full, one tap away. */}
+            {/* R169: the step's live modifiers, one tap away. */}
             <ModifierList view={at.step.view} opponentLabel={opponentLabel ?? t("Opponent")} />
             <ReplayToolbar
               at={current}

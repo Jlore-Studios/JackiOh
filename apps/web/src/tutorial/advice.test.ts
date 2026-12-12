@@ -1,8 +1,7 @@
-// The coach's advice for a lesson's quiet turns (tutorial/advice.ts), on hand-built views: R292. Every
-// move it names is one `legalActions` already offered, and it never aims a play at the human's own side.
-// The attacks it ranks are the engine's own forecast of them (R3100000), so the hand-built boards below
-// are laid on a real engine state for the forecast to be asked of, and a second block holds the coach's
-// trades to what the engine's combat really does.
+// The coach's advice for a lesson's quiet turns (advice.ts): R292. Every move it names is one `legalActions`
+// offered, never aimed at the human's own side. It ranks attacks by the engine's forecast (R3100000), so the
+// hand-built boards are laid on a real engine state; a second block holds the coach's trades to what the
+// engine's combat really does.
 
 import { describe, expect, it } from "vitest";
 
@@ -19,11 +18,8 @@ const BODY = "core-008";
 const BODY_ATTACK = 4;
 const BODY_HEALTH = 4;
 
-/**
- * The engine's forecast on the board a hand-built view shows: a real game forced to the viewer's main phase,
- * each unit of the view laid in its lane as a vanilla body given the view's stats and keywords, each hero's
- * life and Armor set. Nothing is worked out here: the units are placed and the engine is asked.
- */
+/** The engine's forecast on a hand-built view's board: each unit laid in its lane as a vanilla body given the
+ * view's stats and keywords, each hero's life and Armor set. */
 function forecastOn(view: PlayerView): CombatForecast {
   const deck = devDeck("cheap20");
   const state = createGame({ seed: "r3100000-laid", decks: [deck, deck] });
@@ -151,8 +147,8 @@ describe("R292 the coach's advice", () => {
   });
 });
 
-// A real game, laid with cards of the catalog by the practice sandbox (R923000), which places them as an
-// effect does. Deft Duelist (4/3, Charge) attacks the turn it lands, so no turn has to pass.
+// A real game laid with catalog cards by the practice sandbox (R923000). Deft Duelist (4/3, Charge)
+// attacks the turn it lands, so no turn has to pass.
 const DUELIST = "core-045";
 /** Training Grounds' Chosen by the Sun: 3/3, Divine Shield. */
 const SUN = "traininggrounds-006";
@@ -203,13 +199,12 @@ function coachCtx(state: GameState): CoachCtx {
   return { view: viewFor(state, "p1"), legal: legalActions(state, "p1"), forecast: combatForecast(state, "p1"), fresh: [], aiToAct: false };
 }
 
-/** What the engine's combat did to each of two cards in the events of one action. */
 function damageTo(events: readonly GameEvent[], instanceId: string): number {
   return events.reduce((sum, event) => (event.type === "damage" && event.targetId === instanceId ? sum + event.amount : sum), 0);
 }
 
 describe("R3100000 the coach's trades are the engine's own combat", () => {
-  /** Plays the coach's trade for real and returns the damage each side took and whether the shield broke. */
+  /** Plays the coach's trade for real. */
   function played(state: GameState, attackerId: string, targetId: string) {
     const result = reduce(state, { type: "attack", attackerId, targetId, playerId: "p1", nonce: `r3100000-play-${attackerId}-${targetId}` });
     if (result.error !== undefined) throw new Error(result.error);
@@ -255,7 +250,6 @@ describe("R3100000 the coach's trades are the engine's own combat", () => {
     const lethal = laid("r3100000-lethal", { p1: [DUELIST, DUELIST], p2: [], hero: { health: 5, armor: 2 } });
     expect(lethalOnBoard(coachCtx(lethal))).toBe(true);
     expect(nextMove(coachCtx(lethal))).toMatchObject({ kind: "hero", lethal: true });
-    // Played for real, the two blows end the game.
     let state = lethal;
     for (let blow = 0; blow < 2; blow += 1) {
       const hit = legalActions(state, "p1").find((each) => each.type === "attack" && each.targetId === "hero-p2");

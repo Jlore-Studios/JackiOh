@@ -1,8 +1,6 @@
-// #3727: the Daily screen. Its sections in order, each game's time left (urgent under
-// DAILY_URGENT_HOURS), the tab's "Your move (n)", a new game from the queue, a friend's challenge
-// accepted, the notification settings, a read again when the social read's dailyWaiting changes, and (R3840000)
-// a game that ended on the opponent's move shown as ended on the slow read and when the tab shows again.
-// R5659000: an accepted Decline or Accept tells the toast's listeners the challenge was answered; a refused one does not.
+// #3727: the Daily screen: sections, time left (urgent under DAILY_URGENT_HOURS), "Your move (n)", the queue,
+// a friend's challenge, the notification settings, a read again on dailyWaiting, and (R3840000) an end on the
+// opponent's move shown on the slow read. R5659000: an accepted Decline or Accept tells the toast's listeners.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -60,7 +58,7 @@ function invite(id: string, over: Partial<DailyInvite> = {}): DailyInvite {
   };
 }
 
-/** A list with one entry in each of four sections, the times left counted from now. */
+/** One entry in each of four sections, the times left counted from now. */
 function list(): DailyList {
   const { MS_PER_DAY, MS_PER_HOUR } = dailyConstants();
   const now = Date.now();
@@ -156,7 +154,6 @@ describe("#3727 the Daily screen", () => {
     expect(within(rowOf("theirs")).getByTestId(dailyTestid.timeLeft)).toHaveTextContent("Their move · 2d 0h left");
     expect(within(rowOf("done")).getByTestId(dailyTestid.timeLeft)).toHaveTextContent("Lost on time");
 
-    // The opponent, the mode, the turn and both lives; the row opens the board.
     const row = rowOf("late");
     expect(row).toHaveTextContent("Ann#2");
     expect(row).toHaveTextContent("Best of 1 · 3 days per move · Turn 4");
@@ -213,8 +210,8 @@ describe("#3727 the Daily screen", () => {
     );
     render(<DailyRoute />);
     await screen.findAllByTestId(dailyTestid.gameRow, undefined, SLOW);
-    // The social read lands after the list and changes dailyWaiting from 0 to 2, which rereads the
-    // list. Count from after that mount-time read so it cannot satisfy or overshoot the seek's read.
+    // The social read changes dailyWaiting from 0 to 2, which rereads the list: count from after that read
+    // so it cannot satisfy or overshoot the seek's read.
     await waitFor(() => {
       expect(server.to("GET", "/api/daily")).toHaveLength(2);
     }, SLOW);
@@ -335,7 +332,7 @@ describe("#3727 the Daily screen", () => {
 });
 
 describe("R3840000 the open Daily list reads a game that ended", () => {
-  /** The list as it reads once the opponent has conceded the game "theirs", on their own move. */
+  /** The opponent has conceded the game "theirs", on their own move. */
   function ended(): DailyList {
     const open = list();
     return {
@@ -352,9 +349,8 @@ describe("R3840000 the open Daily list reads a game that ended", () => {
     const server = serve(world);
     render(<DailyRoute />);
     await screen.findAllByTestId(dailyTestid.gameRow, undefined, SLOW);
-    // The social read's dailyWaiting starts at 0 and lands as the world's, which reads the list again once
-    // (#3727): wait for that read, so a test counting reads from here never meets it late. `vi.waitFor` keeps
-    // real timers when a test fakes setInterval.
+    // The social read's dailyWaiting lands and reads the list again once (#3727): wait for it so it never
+    // lands late. `vi.waitFor` keeps real timers when a test fakes setInterval.
     await vi.waitFor(() => {
       expect(server.to("GET", "/api/daily")).toHaveLength(world.dailyWaiting === 0 ? 1 : 2);
     }, SLOW);

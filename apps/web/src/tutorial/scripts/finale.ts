@@ -1,6 +1,5 @@
-// Lesson 5's coach (SPEC §9.10, R2205000), the final exam: Goetzmann Game Design, in the opening hand,
-// finds Quickdraw, the rarest cards and a random effect at once. Picks read the view and the legal
-// actions only (CLAUDE.md rule 7).
+// Lesson 5's coach (§9.10, R2205000), the final exam: Goetzmann Game Design, in the opening hand, finds
+// Quickdraw, the rarest cards and a random effect at once. Picks read the view and legal actions only (rule 7).
 
 import type { LessonScript } from "../coach.ts";
 import { either, finishOf, momentOf, playOf } from "./kit.ts";

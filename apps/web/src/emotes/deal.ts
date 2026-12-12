@@ -1,7 +1,5 @@
-// R1341: both seats' emote hands for a practice game, dealt from the game's seed by the engine's own
-// `deal_emote_hand` over WASM, so a seat holds the eight it would hold in a match on that seed. Kept
-// apart from `./hand.ts` because it needs the WebAssembly module loaded, which the board and its
-// tests do not.
+// R1341: both seats' hands for a practice game, from its seed by the engine's `deal_emote_hand` over
+// WASM. Apart from `./hand.ts` because it needs the WebAssembly module loaded, which the board does not.
 
 import type { EmoteId } from "@jackioh/shared";
 import { dealEmoteHand } from "@jackioh/engine";

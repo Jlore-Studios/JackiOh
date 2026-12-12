@@ -1,14 +1,9 @@
-// `/duos/<matchId>` (#936 S8, B61–B64): the networked co-op board over `/ws/duos`.
-//
-// As `/match/<id>` is (routes/match.tsx), the route is intent in and views out: it renders the
-// `DuosView` and `legal` the server pushed (`socket.ts`) through `DuosBoard` and sends what the board
-// reports straight back. CLAUDE.md rule 7: nothing on screen comes from anywhere but the view.
-//
-// The catalog is the one the client ships (together/catalog.ts), so cards wear their names from the
-// first render; the provider is always rendered, so the board never remounts. "Watch the replay"
-// (#965, §13.9) swaps the board for `DuosReplay.tsx`. The route hands each renewal of the gate's
-// bearer to the socket (R194, R1115000); the gate keys the route by the provider session, so a new
-// session opens a new socket.
+// `/duos/<matchId>` (#936 S8, B61–B64): the networked co-op board over `/ws/duos`. As `/match/<id>`
+// (routes/match.tsx), intent in and views out: it renders the server's `DuosView` and `legal` (`socket.ts`)
+// through `DuosBoard` and sends what the board reports straight back (rule 7). The catalog is the shipped
+// one (together/catalog.ts), so cards wear their names from the first render; the provider always renders,
+// so the board never remounts. "Watch the replay" (#965, §13.9) swaps in `DuosReplay.tsx`. Each renewal of
+// the gate's bearer goes to the socket (R194, R1115000); the gate keys the route by provider session.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
@@ -48,7 +43,7 @@ import { messageOf } from "../net/errors.ts";
 
 const DEV_ONLY = import.meta.env.MODE !== "production";
 
-/** The connection line: the words for a player, the raw state for tests, a retry while reconnecting and Play here (R3767000) once another tab or device took the seat. */
+/** The connection line: words for a player, the raw state for tests, a retry while reconnecting, and Play here (R3767000) once another tab or device took the seat. */
 function ConnectionLine({ state, onReconnect }: { state: DuosConnection; onReconnect: () => void }): ReactElement {
   return (
     <>
@@ -75,7 +70,7 @@ function ConnectionLine({ state, onReconnect }: { state: DuosConnection; onRecon
   );
 }
 
-/** The milliseconds left on the round clock's deadline, re-read every DUOS_CLOCK_TICK_MS; null without one. */
+/** Milliseconds left on the round clock, re-read every DUOS_CLOCK_TICK_MS; null without one. */
 function useRoundLeft(clock: DuosClockReading | null): number | null {
   const [, setTick] = useState(0);
   const deadline = clock?.roundDeadline ?? null;
@@ -92,8 +87,8 @@ function useRoundLeft(clock: DuosClockReading | null): number | null {
 }
 
 /**
- * R6428000: the milliseconds left on the teammate's disconnect grace, re-read every DUOS_CLOCK_TICK_MS; null
- * without one. Only the teammate's own seat key is read (§13.8): the frame's other seats' graces draw nothing.
+ * R6428000: milliseconds left on the teammate's disconnect grace, re-read every DUOS_CLOCK_TICK_MS; null without
+ * one. Only the teammate's own seat key is read (§13.8).
  */
 function useTeammateGraceLeft(clock: DuosClockReading | null, seat: DuosSeat | null): number | null {
   const [, setTick] = useState(0);
@@ -110,10 +105,8 @@ function useTeammateGraceLeft(clock: DuosClockReading | null, seat: DuosSeat | n
   return clock === null ? null : remainingMs(deadline, clock);
 }
 
-/**
- * B38: the round clock, beside End turn, while a round is running on one. R6224000: it reads R439's last 30
- * seconds (`data-urgency`) on every seat that sees it, as the 1v1 turn clock's line does.
- */
+/** B38: the round clock beside End turn while a round runs on one. R6224000: R439's last 30 seconds read
+ * (`data-urgency`) on every seat that sees it, as 1v1's turn clock does. */
 function RoundClock({ clock }: { clock: DuosClockReading | null }): ReactElement | null {
   const left = useRoundLeft(clock);
   const reduced = useReducedMotion();
@@ -160,11 +153,10 @@ function RoundBeats({ left, waiting, running }: { left: number | null; waiting: 
 
 /**
  * R6224000: the co-op round clock's alarm (R439, R506, R4562000, R268) and buzz (R6125000). It sits above the
- * board, not inside `RoundClock`, because `DuosBoard`'s portal hands the clock to whichever duel is showing and
- * a flip remounts that `Game`; the alarm's memory here survives the flip, so no second falls twice. It owns
- * its audio scope, closed when the board leaves (R5633000). `waiting`: the game waits on the viewer's seat
- * (a mulligan owed, its running turn, a prompt held); `running`: that seat's own running round alone.
- * Renders nothing.
+ * board, not in `RoundClock`, since the portal hands the clock to the showing duel and a flip remounts that
+ * `Game`; here its memory survives the flip, so no second falls twice. Owns its audio scope (R5633000).
+ * `waiting`: the game waits on the viewer's seat (mulligan, running turn, held prompt); `running`: that
+ * seat's own running round alone. Renders nothing.
  */
 function RoundAlarm({
   clock,
@@ -190,10 +182,8 @@ function goToMatch(matchId: string): void {
 }
 
 /**
- * R2092000: this seat's Play again offer and the two seats' status, read every SERIES_POLL_SECONDS
- * while the result is up, and on while this seat's replay of it is open (#6331), as Rematch.tsx
- * reads the rematch's. The state lives above the panel, so the #1755 fold keeps it; a new path
- * remounts the route (`<Gated key={path}>`).
+ * R2092000: this seat's Play again offer and both seats' status, read every SERIES_POLL_SECONDS while the
+ * result is up or its replay open (#6331), as Rematch.tsx does. Held above the panel, so the #1755 fold keeps it.
  */
 function usePlayAgain(matchId: string, reading: boolean): DuosPlayAgain {
   const [status, setStatus] = useState<DuosAgainStatus | null>(null);
@@ -264,16 +254,15 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
   const match = useDuosMatch({ matchId, token });
   // The shipped catalog's names (§9.4); a card it lacks shows its def id, never a guessed name.
   const lookup = useCatalogLookup();
-  // #965: the result panel's replay is open. Held above the early returns, which a hook may not follow.
+  // #965: the result's replay is open. Above the early returns, which a hook may not follow.
   const [watching, setWatching] = useState(false);
-  // R6234000: one result-sting key per match id, held on the route, which stays mounted across the
-  // replay swap, so the board's remount on Back does not sound the sting twice. A new match id (Play
-  // again) gets its own. Apart from the music key: R4606000's music still restarts on Back.
+  // R6234000: one result-sting key per match id, held on the route (mounted across the replay swap), so the
+  // board's remount on Back does not sound it twice. Apart from the music key, which restarts on Back (R4606000).
   const stingKey = useMemo(() => ({ matchId }), [matchId]);
   const playAgain = usePlayAgain(matchId, match.view !== null && match.view.result !== null);
 
-  // BUILD M5-T3's `window.__jackioh` outside production: the own duel's view-derived state, which the
-  // shared Cypress commands read (`cy.keepMulligans` waits on it), and a duel move's dispatch.
+  // BUILD M5-T3's `window.__jackioh` outside production: the own duel's view-derived state, which the shared
+  // Cypress commands read, and a duel move's dispatch.
   const latest = useRef(match);
   useLayoutEffect(() => {
     latest.current = match;
@@ -306,9 +295,8 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
   const slot = view === null ? 0 : duelOf(view.seat);
   // R6224000: a clock frame older than the view's round is not read: the server pushes the view, then its clock.
   const clock = useFrameFor(match.clock, view === null || view.result !== null ? null : String(view.round));
-  // #1792: the tab says when the game waits on the seat, so a match in a background tab is found: a
-  // prompt it holds, its mulligan's included, even once it has ended its turn (§13.3); otherwise its
-  // own turn, once the round is running (round 0 is the mulligans, §13.2) and until it ends it.
+  // #1792: the tab says when the game waits on the seat: a prompt it holds (its mulligan's too), even after
+  // its turn ended (§13.3); else its own turn once the round runs (round 0 is the mulligans, §13.2).
   const ownRound =
     view !== null &&
     view.result === null &&
@@ -320,10 +308,9 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
     document.title = yourMove ? `${t("Your turn")} · ${SITE_NAME}` : documentTitleFor(paths.duos(matchId));
   }, [yourMove, matchId, locale]);
 
-  // R2973000: while the co-op game is live, every way off the board (its Back, the browser's Back, any
-  // in-app move but a forced one) asks first and names the teammate playing on and the AI taking the
-  // seat after the disconnect grace (§13.8). A finished game, or a closed or refused socket, has
-  // nothing to come back to, so it is left at once.
+  // R2973000: while the game is live, every way off the board (but a forced one) asks first, naming the
+  // teammate playing on and the AI taking the seat after the grace (§13.8). A finished game, or a closed or
+  // refused socket, is left at once.
   const atStake =
     view !== null && view.result === null && match.connection !== "closed" && match.connection !== "refused";
   const [leaving, setLeaving] = useLeaveGuard(atStake);
@@ -346,7 +333,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
   const graceMs = useTeammateGraceLeft(clock, view === null ? null : view.seat);
 
   const chrome: DuosChrome = useMemo(() => {
-    // `locale`: the words are drawn in the reader's language, and follow a switch (#711).
+    // `locale`: words follow a language switch (#711).
     void locale;
     return {
       back: <BackLink to={paths.together} label="Back to Play together" showSettings={false} />,
@@ -402,8 +389,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
         </ShellPanel>
       );
     }
-    // #1599: a socket closed for good before any view (a voided match's VOIDED_CLOSE_CODE, game/net.ts)
-    // has nothing left to wait for, so the panel says so rather than Joining.
+    // #1599: a socket closed for good before any view (VOIDED_CLOSE_CODE, game/net.ts) has nothing to wait for.
     if (match.connection === "closed") {
       return (
         <ShellPanel testId={duosTestid.connecting}>
@@ -418,8 +404,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
         </ShellPanel>
       );
     }
-    // R3767000: another tab or device took the seat before the first view; nothing is loading, and a press
-    // takes the seat back.
+    // R3767000: another tab or device took the seat before the first view; a press takes it back.
     if (match.connection === "elsewhere") {
       return (
         <ShellPanel testId={duosTestid.connecting}>

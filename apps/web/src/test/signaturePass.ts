@@ -1,8 +1,6 @@
-// R3407000: what the signature passes' tests share (fx/cards/stinkyscape/*.test.ts): a run of events planned
-// the way the board's effects layer plans it (entered, held as the queue holds it at speed 1 with Big
-// moments full, remembered, then planned, a zero-length marker remembered alone as FxLayer's `pass` does,
-// R3407002), each entry's cues at its offset from the run's start, a cue's
-// end as R200 counts it (signatures.ts's `endOf`), each card's signature ceiling, and R200 held over every entry.
+// R3407000: what the signature passes' tests share (fx/cards/stinkyscape/*.test.ts): a run planned as the
+// board's effects layer plans it (held as the queue holds it at speed 1 with Big moments full, a zero-length
+// marker remembered alone as FxLayer's `pass` does, R3407002), each card's signature ceiling, and R200.
 
 import type { GameEvent, PlayerId, PlayerView } from "@jackioh/shared";
 import { expect } from "vitest";
@@ -25,23 +23,19 @@ import { CATALOG } from "../wire/cards.ts";
 import { fullBoardView, withEvents } from "./fixtures.ts";
 import { endOf, envOf } from "./signatures.ts";
 
-/** The effects tests' shared helpers live in signatures.ts; the signature passes take them from here too. */
+/** The effects tests' shared helpers live in signatures.ts. */
 export { endOf, envOf };
 
-/** As the board resolves an entrance: the card's type and rarity, a token's the one it prints (B2.5). */
+/** A token's rarity is the one it prints (B2.5). */
 export const resolveEntrance: EntranceResolver = (defId) => {
   const def = CATALOG[defId];
   if (def === undefined) return null;
   return { type: def.type, rarity: def.printedRarity ?? def.rarity };
 };
 
-/** One entry as planned, with its offset from the run's start. */
 export type PlannedEntry = { entry: AnimationEntry; offset: number; cues: FxCue[] };
 
-/**
- * R3407000: `events` over `view` as the board plans them: each entry entered, held (a Mythic's takeover, a
- * wipe's set piece), remembered and planned in turn, with its offset.
- */
+/** R3407000: each entry entered, held (a Mythic's takeover, a wipe's set piece), remembered and planned in turn. */
 export function planWithOffsets(events: readonly GameEvent[], view: PlayerView, env: FxPlanEnv = envOf()): PlannedEntry[] {
   const shown = withEvents(view, [...events]);
   const entered = entranceEntries(planEntries(events, shown, false, undefined, hasSetPiece), resolveEntrance, { seen: new Set() });
@@ -56,17 +50,16 @@ export function planWithOffsets(events: readonly GameEvent[], view: PlayerView, 
   });
 }
 
-/** Every cue of a planned run. */
 export function cuesOfRun(run: readonly PlannedEntry[]): FxCue[] {
   return run.flatMap((planned) => planned.cues);
 }
 
-/** The latest end of any cue of `run` from its start; a pull and a conceal are the stage's (R200). */
+/** From the run's start; a pull and a conceal are the stage's (R200). */
 export function latestEnd(run: readonly PlannedEntry[]): number {
   return Math.max(0, ...run.flatMap(({ offset, cues }) => cues.filter((cue) => cue.kind !== "pull" && cue.kind !== "conceal").map((cue) => offset + endOf(cue))));
 }
 
-/** R3332000: `defId`'s signature ceiling: its rarity's (a token's printed one), a Spell's SIGNATURE_SPELL_SHARE of it. */
+/** R3332000: its rarity's (a token's printed one), a Spell's SIGNATURE_SPELL_SHARE of it. */
 export function ceilingOf(defId: string): number {
   const def = CATALOG[defId];
   const rarity = def?.printedRarity ?? def?.rarity;
@@ -85,11 +78,7 @@ export function expectR200(run: readonly PlannedEntry[], where: string): void {
   }
 }
 
-/**
- * R3407000: `defId`'s gallery play over its own board, as tiers.test.ts plans it (its play, its landing, its
- * recipe's fixture and its resolve; held as the queue holds it at speed 1 with Big moments full): the run
- * and the events it planned.
- */
+/** R3407000: `defId`'s gallery play over its own board, as tiers.test.ts plans it, and the events it planned. */
 export function galleryRun(defId: string, env: FxPlanEnv = envOf(), view: PlayerView = fullBoardView()): { run: PlannedEntry[]; events: GameEvent[] } {
   const entry = FX_CARD_TABLE.get(defId);
   const play = entry === undefined ? null : galleryPlayOf(defId, entry);
@@ -99,7 +88,7 @@ export function galleryRun(defId: string, env: FxPlanEnv = envOf(), view: Player
   return { run: planWithOffsets(events, galleryFieldView(defId, board), env), events };
 }
 
-/** R3332000, R200: `defId`'s gallery run draws, ends within its signature ceiling and keeps R200 in every entry. */
+/** R3332000, R200 */
 export function expectGalleryWithinCeiling(defId: string): void {
   const { run } = galleryRun(defId);
   expect(cuesOfRun(run).length, `${defId} draws`).toBeGreaterThan(0);
@@ -107,7 +96,7 @@ export function expectGalleryWithinCeiling(defId: string): void {
   expectR200(run, defId);
 }
 
-/** A run's entries as lines, for a failing test's message: each entry's offset, D, events and cues. */
+/** For a failing test's message: each entry's offset, D, events and cues. */
 export function describeRun(run: readonly PlannedEntry[]): string {
   return run
     .map(({ entry, offset, cues }) => `@${String(offset)} D${String(entry.durationMs)} [${entry.events.map((e) => e.type).join(",")}] ${cues.map((c) => `${c.kind}@${String(c.delayMs)}~${String(endOf(c))}`).join(" ")}`)
@@ -117,7 +106,7 @@ export function describeRun(run: readonly PlannedEntry[]): string {
 /** R202: a card id of any set; no cue may carry one. */
 export const CARD_ID = /(core|classic|meditative|stinkyscape|traininggrounds|infiniteassault|felinorsvshumans)[a-z]*-\d/;
 
-/** R202: no cue of `cues` names a card or reaches into a hand but through its pile. */
+/** R202: no cue names a card or reaches into a hand but through its pile. */
 export function expectNoCard(cues: readonly FxCue[], where: string): void {
   for (const cue of cues) {
     const json = JSON.stringify(cue);
@@ -126,10 +115,7 @@ export function expectNoCard(cues: readonly FxCue[], where: string): void {
   }
 }
 
-/**
- * R3407000: each of `events` as its own entry lasting D, `before` remembered first (the play's
- * `cardPlayed` or its hook's marker): what the card's recipe answers for it, null where it draws nothing.
- */
+/** R3407000: each event its own entry lasting D, `before` remembered first; null where the recipe draws nothing. */
 export function beatsOf(events: readonly GameEvent[], view: PlayerView, D: number, before: readonly GameEvent[] = [], env: FxPlanEnv = envOf()): (CardFxResult | null)[] {
   env.memory.remember(before);
   return events.map((event) => {
@@ -139,7 +125,7 @@ export function beatsOf(events: readonly GameEvent[], view: PlayerView, D: numbe
   });
 }
 
-/** R200: every cue of an entry lasting D starts inside it and ends within FX_MAX_TAIL_MS of its end; each shake within `maxTrauma`. */
+/** R200, each shake within `maxTrauma`. */
 export function expectCuesR200(cues: readonly FxCue[], D: number, where: string, maxTrauma = Infinity): void {
   for (const cue of cues) {
     const label = `${where} ${cue.kind} at D=${String(D)}`;
@@ -155,9 +141,8 @@ const SEATS: Readonly<Record<PlayerId, PlayerId>> = { p1: "p2", p2: "p1" };
 const SEAT_KEYS = ["player", "controller", "owner", "creator"] as const;
 
 /**
- * R202: `event` as the other seat's: its seat fields swapped, and as the server sends it to the viewer
- * (`view_for.rs` `redact_event`): an added, drawn or shuffled card's ids hidden; a prompt is never sent
- * to the other seat (`undefined`).
+ * R202: seat fields swapped, and redacted as the server sends it (`view_for.rs` `redact_event`): an added,
+ * drawn or shuffled card's ids hidden; a prompt is never sent to the other seat (`undefined`).
  */
 export function asTheirs(event: GameEvent): GameEvent | undefined {
   if (event.type === "promptOpened") return undefined;
@@ -173,7 +158,7 @@ export function asTheirs(event: GameEvent): GameEvent | undefined {
   return swapped as GameEvent;
 }
 
-/** R202: `events` as the other seat receives them, each `asTheirs`. */
+/** R202 */
 export function asTheirsAll(events: readonly GameEvent[]): GameEvent[] {
   return events.flatMap((event) => {
     const sent = asTheirs(event);

@@ -15,7 +15,6 @@ const SRC = dirname(fileURLToPath(import.meta.url));
 
 const SHEETS = cssFiles(SRC).map((path) => relative(SRC, path).replaceAll("\\", "/")).sort();
 const read = (sheet: string): string => readFileSync(join(SRC, sheet), "utf8");
-/** A sheet without its comments. */
 const code = (sheet: string): string => read(sheet).replace(/\/\*[\s\S]*?\*\//g, " ");
 
 const ROLES = ["button-primary", "button-secondary", "button-danger", "link-button"];
@@ -39,10 +38,8 @@ const ONE_OFFS = [
 /** A declaration of a background or a border's color, with its value. */
 const SKIN = /(?<![\w-])(?:background(?:-color|-image)?|border(?:-(?:top|right|bottom|left))?(?:-color)?)\s*:\s*([^;}]+)/g;
 const INK = /(?<![\w-])color\s*:\s*([^;}]+)/g;
-/** A value that draws nothing of its own. */
 const PLAIN = /^(?:none|0|inherit|initial|unset|transparent|currentcolor)$/i;
 
-/** `text` split at the `separators` that are outside parentheses. */
 function splitTop(text: string, separators: string): string[] {
   const parts: string[] = [];
   let depth = 0;
@@ -87,7 +84,6 @@ const oneOff = (compound: string): boolean =>
 const buttonish = (compound: string): boolean =>
   /(?<![\w.#-])button(?![\w-])/.test(compound) || /\.(?:[\w-]*[-_])?(?:button|btn)(?:[-_][\w-]*)?(?![\w-])/.test(compound) || oneOff(compound);
 
-/** Each innermost rule of `sheet`: its selectors' subjects and its body. */
 function rules(sheet: string): [string[], string][] {
   return rulePairs(code(sheet)).map(([selector, body]) => [
     splitTop(selector, ",")
@@ -97,31 +93,29 @@ function rules(sheet: string): [string[], string][] {
   ]);
 }
 
-/** How many of `body`'s declarations that `pattern` finds draw something. */
 const stated = (body: string, pattern: RegExp): number => [...body.matchAll(pattern)].filter((d) => !PLAIN.test((d[1] ?? "").trim())).length;
 
-/** The button skins outside buttons.css that are no role's: each sheet's count, frozen, so one only falls. */
+/** The button skins outside buttons.css that are no role's, per sheet: frozen, so one only falls. */
 const UNROLED: Record<string, number> = {
   // Google's and Roblox's own sign-in buttons, drawn to their brands' rules.
   "auth/auth.css": 7,
-  // The collection's strip and tiles: their pressed, equipped and hovered states (the tabs/segmented issue),
-  // and a variant ladder's next rung, its dashed teal edge.
+  // The collection's strip and tiles' states, and a variant ladder's dashed next rung.
   "collection/collection.css": 12,
   // The dev bar's owed and pressed toggles.
   "duos/duos.css": 2,
-  // An open modifier badge's edge (`button.modifier-badge[data-open]`).
+  // An open modifier badge's edge.
   "game/board.css": 1,
-  // The pressed filter chips (the tabs/segmented issue) and `.db-actions`' green, which no component renders now.
+  // The pressed filter chips and `.db-actions`' green, which no component renders now.
   "game/deckbuilder/deckbuilder.css": 4,
-  // A compared deck's chip, its press taking the deck out of the comparison.
+  // A compared deck's chip, which takes it out of the comparison.
   "game/deckbuilder/workshop.css": 2,
   // A reward's pick, a tile more than a button.
   "game/prompt.css": 2,
   // The dev panel's own button.
   "routes/dev-panel.css": 4,
-  // The landing's quests and news panels' wood, for their buttons that name no role.
+  // The landing's quests and news panels' wood.
   "routes/landing.css": 2,
-  // The stats page's retry and its pager (the tabs/segmented issue moved toggles to tabs.css).
+  // The stats page's retry and its pager.
   "routes/stats.css": 5,
   // The top bar's buttons (#3189), which draw themselves.
   "routes/top-bar.css": 4,
@@ -141,8 +135,7 @@ describe("#3219 the button roles", () => {
   describe("#3219 on every screen", () => {
     const styles: HTMLStyleElement[] = [];
     beforeAll(() => {
-      // The page's order: palette.css and buttons.css come in through index.css's imports, then
-      // main.tsx loads tavern.css. The imports themselves are cut: each sheet is laid in on its own.
+      // The page's order (index.css imports palette.css and buttons.css); the imports are cut.
       for (const sheet of ["src/palette.css", "src/buttons.css", "src/index.css", "src/auth/tavern.css"]) {
         const style = document.createElement("style");
         style.textContent = readSheet(sheet).replace(/^@import [^;]+;$/gm, "");

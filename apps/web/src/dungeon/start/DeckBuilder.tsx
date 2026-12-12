@@ -1,9 +1,6 @@
-// The start screen's build-your-own deck builder: the deck workshop's browse pane
-// (`game/deckbuilder/CardBrowser.tsx`: filter bar, search, sort, pool grid and a card's detail
-// view) limited to the run's unlocked cards, beside the 10-card deck and its slots meter.
-// Presentation only (CLAUDE.md rule 7): it offers the unlocked cards and draws the meter from the run's
-// own fill (`runSlotFill`, R5737000); the run still judges the setup through `runCheckSetup`, whose
-// refusal the screen shows word for word.
+// The start screen's deck builder: the workshop's browse pane (`game/deckbuilder/CardBrowser.tsx`) limited to
+// the run's unlocked cards, beside the 10-card deck and its slots meter. Presentation only (rule 7): the meter
+// is the run's own fill (`runSlotFill`, R5737000), and `runCheckSetup` judges the setup, its refusal shown word for word.
 
 import { useMemo, useState, type ReactElement } from "react";
 
@@ -26,23 +23,21 @@ import { dungeonTestid } from "../testids.ts";
 import { PoolFace } from "./PoolFace.tsx";
 
 export type DeckBuilderProps = {
-  /** Every card the run unlocks, in the pool's order. */
+  /** In the pool's order. */
   offered: readonly RunPoolCard[];
-  /** The deck's card ids now. */
   picked: readonly string[];
   onToggle: (id: string) => void;
-  /** The level's slots, from the lowest. */
+  /** From the lowest. */
   slots: readonly number[];
-  /** R5737000: `runSlotFill` of the picks: how many fill each slot, from the lowest. */
+  /** R5737000: `runSlotFill` of the picks, from the lowest. */
   filled: readonly number[];
-  /** `RUN_STARTER_SIZE`: the deck's size. */
+  /** `RUN_STARTER_SIZE` */
   starterSize: number;
 };
 
-/** DR3: the slots' ids, from the lowest, which are `RUN_SLOT_LADDER`'s columns. */
+/** DR3: from the lowest, `RUN_SLOT_LADDER`'s columns. */
 export const SLOT_IDS = ["Common", "Rare", "Epic", "Legendary", "Mythic", "Anything"] as const;
 
-/** DR3: a slot's name as the player reads it. */
 export function slotName(column: number): string {
   switch (column) {
     case 0:
@@ -65,7 +60,7 @@ export function DeckBuilder({ offered, picked, onToggle, slots, filled, starterS
   const [sort, setSort] = useState<PoolSort>(DEFAULT_SORT);
   const [detailCardId, setDetailCardId] = useState<string | null>(null);
 
-  // The bundled catalog: the browser reads the faces off it, as the Almanac route does.
+  // The bundled catalog, as the Almanac route reads it.
   const catalog = useMemo<CatalogSnapshot>(() => ({ version: "bundled", cards: CATALOG }), []);
   const pool = useMemo(() => {
     const ids = offered
@@ -83,8 +78,8 @@ export function DeckBuilder({ offered, picked, onToggle, slots, filled, starterS
     <section aria-label={t("Build your own")}>
       <h3>{t("Build your own")}</h3>
       <div className="dungeon-builder">
-        {/* The workshop's scope: its button rules are scoped `.deckbuilder.app-shell`, and the
-            dungeon's own rules below keep this wrapper off the viewport's height. */}
+        {/* Its button rules are scoped `.deckbuilder.app-shell`; the dungeon's own rules keep this
+            wrapper off the viewport's height. */}
         <div className="dungeon-browser deckbuilder app-shell">
           <CardDefsProvider defs={catalog.cards}>
             <CardBrowser

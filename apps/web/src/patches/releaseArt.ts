@@ -1,21 +1,13 @@
-// #2681, R3012001: the artwork of a release, one 1920×1080 picture per major and per patch, drawn by code
-// from the public definitions the patch added, changed or removed, as every card's own art is (CardArt).
-// A patch that changed no card is drawn with card backs instead. A major (R1369000) is a poster: its
-// line's name large, more headline cards (`RELEASE_ART_MAJOR_CARD_LIMIT`, the rarest first) and a frame;
-// a patch has the same style at a patch's scale. Nothing moves: no animation, no style sheet, so the
-// page needs no motion setting for it, and a major's `.svg` and its `-still.svg` are the same bytes
-// (the second is kept for the links published while the art drifted). A micro patch has no art of its
-// own: its notes sit under the patch that holds it, so only a micro shipped before
-// `RELEASE_ART_LEGACY_MICRO_LAST` keeps the file its published links name (CLAUDE.md rule 13). A daily
-// patch (R3944002), whose own snapshot is its last micro's, is drawn from the cards its micros changed
-// (`cardsBasis`): each as its own snapshot holds it, a removed one as the snapshot before its first
-// micro held it.
+// #2681, R3012001: a release's artwork, one 1920×1080 picture per major and per patch, drawn by code from
+// the definitions the patch added, changed or removed (card backs when it changed none). A major (R1369000)
+// is a poster: its line's name large, more headline cards (`RELEASE_ART_MAJOR_CARD_LIMIT`) and a frame.
+// Nothing moves, so a major's `.svg` and its `-still.svg` are the same bytes (the second is kept for links
+// published while the art drifted). A micro has no art: only one shipped before
+// `RELEASE_ART_LEGACY_MICRO_LAST` keeps the file its published links name (rule 13). A daily patch
+// (R3944002) is drawn from the cards its micros changed (`cardsBasis`).
 //
-// A pure function of the record and its snapshots, so every build and every run of
-// `scripts/github-releases.ts` draws the same bytes: no clock, no random source, no engine or match
-// state (CLAUDE.md rule 7). The module is loaded by Node (static-pages.ts, the releases script), so it
-// takes relative imports only and nothing browser-bound. Nothing per version is kept in the tree: the
-// next patch has its art when `patches ship` adds it to patches.json (docs/issues-and-patches.md).
+// A pure function of the record and its snapshots, so every build draws the same bytes (rule 7). Node
+// loads it (static-pages.ts, the releases script), so it takes relative imports only, nothing browser-bound.
 
 import type { CardDef } from "@jackioh/shared";
 
@@ -37,23 +29,21 @@ import type { Patch, Snapshot } from "./source.ts";
 /** R3012001: a major's poster, or a patch's art: the same style at two scales. */
 export type ReleaseArtKind = "major" | "patch";
 
-/** `main` is the version's own file; `still` is a major's `-still` companion, the same bytes (links published while the art moved name it). */
+/** `still` is a major's `-still` companion, the same bytes (links published while the art moved name it). */
 export type ReleaseArtFile = "main" | "still";
 
-/** One file of artwork: where it is served, and its SVG. */
 export type ReleaseArtAsset = { readonly path: string; readonly svg: string };
 
-/** What one patch's artwork is drawn from: `before` is the snapshot of the patch ahead of it, null for the first. */
+/** `before` is the snapshot of the patch ahead of it, null for the first. */
 export type ReleaseArtInput = {
   readonly patch: Patch;
   readonly release: Release;
-  /** R3012001: a major's poster, or a patch's art. */
+  /** R3012001 */
   readonly kind: ReleaseArtKind;
   readonly before: Snapshot | null;
   readonly after: Snapshot;
 };
 
-/** Where the artwork is served from, on both hosts: `/release-art/<version>.svg`, and `…-still.svg` for a major's companion. */
 export const RELEASE_ART_DIR = "/release-art/";
 const NORMAL_SUFFIX = ".svg";
 const STILL_SUFFIX = "-still.svg";
@@ -72,7 +62,6 @@ const SERIF = "Georgia, 'Times New Roman', serif";
 const MARGIN_X = 120;
 const CENTER_X = RELEASE_ART_WIDTH / 2;
 
-/** Where the head of a picture sits and how big it is: the line's name, the version, the player title, the site's mark, the date and a major's stat line. */
 type ArtLayout = {
   readonly lineY: number;
   readonly lineFontSize: number;
@@ -86,17 +75,15 @@ type ArtLayout = {
   readonly titleLineChars: number;
   readonly markY: number;
   readonly dateY: number;
-  /** Where a major's "n cards" line sits, under the date; null for a patch, which has none. */
+  /** null for a patch, which has no "n cards" line. */
   readonly statY: number | null;
-  /** The fan: where its middle card sits, how fast it drops to its sides, and how big a card is drawn against `CARD_WIDTH`. */
+  /** The fan: its middle card, how fast it drops to its sides, and a card's size against `CARD_WIDTH`. */
   readonly fanCenterY: number;
   readonly fanDrop: number;
   readonly cardScale: number;
-  /** A major's brass frame around the picture. */
   readonly framed: boolean;
 };
 
-/** A patch's art: the head runs along the top, the fan under it. */
 const PATCH_LAYOUT: ArtLayout = {
   lineY: 170,
   lineFontSize: 34,
@@ -117,7 +104,6 @@ const PATCH_LAYOUT: ArtLayout = {
   framed: false,
 };
 
-/** A major's poster: the line's name large over a smaller version, the site's mark, date and card count in a column at the right, and a wider fan of smaller cards. */
 const MAJOR_LAYOUT: ArtLayout = {
   lineY: 140,
   lineFontSize: 96,
@@ -144,15 +130,14 @@ const TITLE_MAX_LINES = 2;
 const MARK_FONT_SIZE = 44;
 const DATE_FONT_SIZE = 30;
 
-/** A line's name is drawn in capitals at this many ems a letter, so a long one is made smaller to fit between the margins. */
+/** A line's name is drawn in capitals at this many ems a letter, so a long one is made smaller to fit. */
 const LINE_GLYPH_EMS = 0.8;
 
-/** A major's frame: its inset from the picture's edge, its corner and its stroke. */
 const FRAME_INSET = 24;
 const FRAME_RADIUS = 28;
 const FRAME_STROKE = 4;
 
-/** A card: its frame, its art window above and its name plate below, 5:7 as every card is. */
+/** 5:7 as every card is. */
 const CARD_WIDTH = 300;
 const CARD_HEIGHT = 420;
 const CARD_RADIUS = 22;
@@ -165,7 +150,7 @@ const NAME_LINE_HEIGHT = 24;
 const NAME_LINE_CHARS = 19;
 const NAME_MAX_LINES = 3;
 
-/** The fan: the cards in an arc along the bottom, the middle one on top. It runs nearer the edges than the head does. */
+/** The fan runs nearer the edges than the head does. */
 const FAN_MARGIN_X = 60;
 const FAN_MAX_SPACING = 330;
 const FAN_STEP_DEGREES = 3.2;
@@ -176,7 +161,6 @@ const BACK_INNER_INSET = 18;
 const BACK_EMBLEM_RADII: readonly number[] = [84, 56, 28];
 const BACK_EMBLEM_DOT = 14;
 
-/** The backdrop: the first card's art, enlarged, over the dark; and the lattice that textures it. */
 const BACKDROP_SIZE = RELEASE_ART_WIDTH;
 const BACKDROP_OPACITY = 0.3;
 const LATTICE_CELL = 96;
@@ -186,7 +170,7 @@ const GLOW_RADIUS = 760;
 const escapeXml = (text: string): string =>
   text.replace(/[&<>"']/gu, (char) => `&#${String(char.codePointAt(0))};`);
 
-/** Words to lines of at most `chars` characters, at most `maxLines`; what does not fit ends the last line with "…". */
+/** What does not fit in `maxLines` ends the last line with "…". */
 function wrap(text: string, chars: number, maxLines: number): string[] {
   const fit = (line: string): string => ([...line].length > chars ? `${[...line].slice(0, chars - 1).join("")}…` : line);
   const lines: string[] = [];
@@ -212,7 +196,6 @@ function textLines(lines: readonly string[], x: number, y: number, lineHeight: n
   return `<text ${attributes}>${spans}</text>`;
 }
 
-/** One card of the fan: which it is, where it sits and how far it turns. */
 type Place = { readonly at: number; readonly x: number; readonly y: number; readonly angle: number; readonly rank: number };
 
 function fan(count: number, layout: ArtLayout): Place[] {
@@ -231,7 +214,7 @@ function fan(count: number, layout: ArtLayout): Place[] {
   });
 }
 
-/** The far cards first and the middle one last, so it lies on top; ties keep the left card first. */
+/** The middle card last, so it lies on top; ties keep the left card first. */
 function drawOrder(places: readonly Place[]): Place[] {
   return [...places].sort((a, b) => b.rank - a.rank || a.at - b.at);
 }
@@ -259,7 +242,6 @@ function cardMarkup(def: CardDef): string {
   );
 }
 
-/** The back of a card, drawn once in `<defs>` and used for each back. */
 function backMarkup(): string {
   const mid = CARD_WIDTH / 2;
   const emblem = BACK_EMBLEM_RADII.map((radius, at) =>
@@ -291,10 +273,8 @@ function defsMarkup(): string {
 }
 
 /**
- * R388, R1369000: every definition a patch's record claims, in its order and each once: each card it
- * added or changed as `after` holds it, each it removed as `before` held it. Glitch is never shown
- * (R674). A card the record claims and its snapshot lacks fails the build rather than drawing another
- * card in its place.
+ * R388, R1369000: every definition a record claims, once each: added or changed as `after` holds it,
+ * removed as `before` held it. Glitch is never shown (R674). A card its snapshot lacks fails the build.
  */
 function releaseArtChanged(patch: Patch, after: Snapshot, before: Snapshot | null): CardDef[] {
   const seen = new Set<string>();
@@ -312,11 +292,7 @@ function releaseArtChanged(patch: Patch, after: Snapshot, before: Snapshot | nul
   return cards;
 }
 
-/**
- * R388, R1369000: the definitions a patch's artwork shows, from its record alone (`releaseArtChanged`).
- * More than `RELEASE_ART_CARD_LIMIT` are sampled evenly, the first and the last among them; a record
- * with no card yields none, and the artwork draws card backs.
- */
+/** R388, R1369000: more than `RELEASE_ART_CARD_LIMIT` are sampled evenly, the first and the last among them. */
 export function releaseArtCards(patch: Patch, after: Snapshot, before: Snapshot | null): CardDef[] {
   const cards = releaseArtChanged(patch, after, before);
   if (cards.length <= RELEASE_ART_CARD_LIMIT) return cards;
@@ -329,14 +305,10 @@ export function releaseArtCards(patch: Patch, after: Snapshot, before: Snapshot 
   return picked;
 }
 
-/** R3012001: how a major's poster ranks a card for its fan: the rarest first, a token last. */
+/** R3012001: the rarest first, a token last. */
 const RARITY_RANK: Readonly<Record<CardDef["rarity"], number>> = { Mythic: 4, Legendary: 3, Epic: 2, Rare: 1, Common: 0, Token: -1 };
 
-/**
- * R3012001: the headline cards of a major's poster: the `RELEASE_ART_MAJOR_CARD_LIMIT` rarest cards of
- * its record (ties keep the record's order), laid out so the best one is the fan's middle card, on top,
- * and each next one alternates to its right and its left.
- */
+/** R3012001: the rarest cards of a record (ties keep its order), the best in the fan's middle, the rest alternating. */
 export function releaseArtHeadlines(patch: Patch, after: Snapshot, before: Snapshot | null): CardDef[] {
   const ranked = releaseArtChanged(patch, after, before)
     .map((def, at) => ({ def, at }))
@@ -350,19 +322,18 @@ export function releaseArtHeadlines(patch: Patch, after: Snapshot, before: Snaps
   return centered;
 }
 
-/** The size a line's capitals are drawn at: the layout's, or smaller when the name would run past the margins. */
 function lineFontSize(name: string, layout: ArtLayout): number {
   const room = (RELEASE_ART_WIDTH - 2 * MARGIN_X) / Math.max(1, [...name].length) - layout.lineLetterSpacing;
   return Math.min(layout.lineFontSize, Math.floor(room / LINE_GLYPH_EMS));
 }
 
-/** R3012001: how many distinct cards a record names, the figure on a major's poster; Glitch is never counted (R674). */
+/** R3012001: the figure on a major's poster; Glitch is never counted (R674). */
 function cardsNamed(patch: Patch): string | null {
   const count = new Set(patch.changes.filter((change) => change.id !== GLITCH_DEF_ID).map((change) => change.id)).size;
   return count === 0 ? null : count === 1 ? "1 card" : `${String(count)} cards`;
 }
 
-/** The artwork's SVG: self-contained, with no script, no style sheet, no remote file and no clock. Nothing in it moves. */
+/** Self-contained: no script, no style sheet, no remote file and no clock. */
 export function releaseArtSvg(input: ReleaseArtInput): string {
   const { patch, release, kind, before, after } = input;
   const layout = LAYOUTS[kind];
@@ -423,12 +394,11 @@ export function releaseArtSvg(input: ReleaseArtInput): string {
   );
 }
 
-/** Where a version's artwork is served: its own file, or a major's `-still` companion. */
 export function releaseArtPath(version: string, file: ReleaseArtFile = "main"): string {
   return `${RELEASE_ART_DIR}${encodeURIComponent(version)}${file === "still" ? STILL_SUFFIX : NORMAL_SUFFIX}`;
 }
 
-/** Each version's release line: the line `releaseGroups` seats it in (R724000). */
+/** The line `releaseGroups` seats each version in (R724000). */
 function linesOf(patches: readonly Patch[], releases: readonly Release[]): Map<string, Release> {
   const lines = new Map<string, Release>();
   for (const group of releaseGroups(patches, releases)) {
@@ -438,9 +408,8 @@ function linesOf(patches: readonly Patch[], releases: readonly Release[]): Map<s
 }
 
 /**
- * R3012001: what each version's artwork is, or null for a version with none: a major draws a poster, a
- * patch its art, and a micro nothing, except those up to `legacyMicroLast` in patches.json's order,
- * whose published links keep a file (CLAUDE.md rule 13). Versions are matched by equality (R105).
+ * R3012001: a micro has none, except those up to `legacyMicroLast` in patches.json's order, whose published
+ * links keep a file (rule 13). Versions are matched by equality (R105).
  */
 function artKinds(patches: readonly Patch[], legacyMicroLast: string): (ReleaseArtKind | null)[] {
   const legacy = patches.findIndex((patch) => patch.version === legacyMicroLast);
@@ -460,18 +429,15 @@ function inputAt(
   if (after === null) throw new Error(`release art: no snapshot of ${entry.version}`);
   const release = linesOf(patches, releases).get(entry.version);
   if (release === undefined) throw new Error(`release art: ${entry.version} sits in no release line`);
-  // R3944002: a daily patch is drawn from its micros' cards, against the snapshot before the first of them.
+  // R3944002: against the snapshot before the first of its micros.
   const { patch, before } = cardsBasis(patches, entry);
   return { patch, release, kind, before: before === null ? null : snapshot(before), after };
 }
 
 /**
- * Every file of artwork of the history, in patches.json's order (R105): each major's and patch's own
- * file, and for each major its `-still` companion after it, the same bytes. A micro has none, but one
- * up to `legacyMicroLast`. `snapshot` reads one version's catalog snapshot; the previous one is
- * carried forward, so each is read once, in order (micros' too), and a removed card is drawn as its
- * last snapshot held it. A daily patch's cards are its micros' (R3944002), so the snapshot before its
- * first micro is kept until it is drawn.
+ * In patches.json's order (R105), each major followed by its `-still` companion. The previous snapshot is
+ * carried forward, so each is read once; a daily patch's cards are its micros' (R3944002), so the snapshot
+ * before its first micro is kept until it is drawn.
  */
 export function releaseArtAssets(
   patches: readonly Patch[],
@@ -507,9 +473,8 @@ export function releaseArtAssets(
 }
 
 /**
- * One file of the history by its path, or null for any other path: the dev server's answer, drawn
- * from that patch and the one before it alone. A path is matched whole against the names
- * `releaseArtPath` gives, never parsed: the `.bak` or the upper-cased name of a file is no file.
+ * The dev server's answer. A path is matched whole against the names `releaseArtPath` gives, never parsed:
+ * the `.bak` or the upper-cased name of a file is no file.
  */
 export function releaseArtAsset(
   path: string,

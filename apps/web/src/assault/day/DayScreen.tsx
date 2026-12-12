@@ -1,5 +1,4 @@
-// The UTC day's public Assault deal, record, ladder, deck choices and history. Every transition is
-// handed to the store; the screen derives no legal move (CLAUDE.md rule 7).
+// The UTC day's public Assault deal, record, ladder, decks and history; the store decides every move (rule 7).
 
 import { useMemo, useState, type ReactElement } from "react";
 
@@ -25,7 +24,7 @@ import { DeckPicker, dayDeckChoice, type AssaultDeckChoice } from "./DeckPicker.
 type DayScreenProps = {
   assault: Assault;
   saved: SavedDecks;
-  /** R4582001: the open attempt's fight was left by its Menu; Resume picks it up where it stood. */
+  /** R4582001: Resume picks up the fight its Menu left. */
   onResume?: () => void;
 };
 
@@ -50,8 +49,7 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
   const dayDeck = useMemo(() => dayDeckChoice(day.date), [day.date]);
   const [pickedLevel, setStartLevel] = useState(checkpoint);
   const [picked, setChoice] = useState<AssaultDeckChoice>(dayDeck);
-  // R4581000: a screen the store moved on to a new day (a Start refused past UTC midnight) offers that
-  // day's deck and a start level its record holds, never the picks it made from the day before (#5005).
+  // R4581000: a screen moved on to a new day never keeps the day before's picks (#5005).
   const startLevel = starts.includes(pickedLevel) ? pickedLevel : checkpoint;
   const choice = picked.source === "dayDeck" && picked.key !== dayDeck.key ? dayDeck : picked;
   const [refusal, setRefusal] = useState<StatusLine | null>(null);

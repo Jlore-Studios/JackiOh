@@ -1,6 +1,4 @@
-// The GitHub releases (github.ts): one per shipped version, read as the Patch notes page reads it, a
-// pre-release while only staging has it, each tagged at the commit that brought it to main; none for a
-// micro a patch rolls up or the next daily patch will (R3944002).
+// The GitHub releases (github.ts): none for a micro a patch rolls up or the next daily patch will (R3944002).
 
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -34,7 +32,7 @@ import { tiers, type Release } from "./releases.ts";
 import type { Patch, TechnicalEntry } from "./source.ts";
 
 const SITES = { production: "https://prod.example", staging: "https://staging.example", patchNotes: "/patch-notes" };
-// #3601: the script's run over the whole history, in a process of its own, and what it may print.
+// #3601: the script's run over the whole history, in a process of its own.
 const SCRIPT_MS = 120_000;
 const SCRIPT_OUTPUT_BYTES = 256 * 1024 * 1024;
 const SHIPPED: readonly ShippedRecord[] = [
@@ -62,7 +60,7 @@ function fixtureReleases(options: { live?: readonly string[]; patches?: readonly
   });
 }
 
-/** R3012001: the tiered history (major V1, patch V2, micros M1 and M2, patch V3), V3 only on staging unless `live` says otherwise. */
+/** R3012001: major V1, patch V2, micros M1 and M2, patch V3; V3 only on staging unless `live` says otherwise. */
 function tieredReleases(live: readonly string[] = [V1, V2, M1, M2]) {
   return githubReleases({
     patches: TIERED_PATCHES,
@@ -115,7 +113,7 @@ describe("GitHub releases", () => {
     expect(at("### 🩹 Fixes")).toBeGreaterThan(at("### ⚖️ Balance"));
     expect(at("### ⚙️ Technical changes")).toBeGreaterThan(at("### 🩹 Fixes"));
     expect(body).toContain("- Test Bolt costs (2), up from (1).");
-    // A line a person wrote keeps its emphasis; an Internal entry is the record's alone.
+    // An Internal entry is the record's alone.
     expect(body).toContain("- Menus open **faster**.");
     expect(body).not.toContain("Nothing a player sees.");
     expect(body).not.toContain("### 🔄 Changes");
@@ -158,7 +156,6 @@ describe("GitHub releases", () => {
   });
 
   it("#2681 embeds each release's artwork from staging or production as appropriate", () => {
-    // V3 is only on staging: its image is the staging host's; V1 and V2, on production, have production's.
     const { releases } = tieredReleases();
     const image = (tag: string, site: string): string => `(${site}${releaseArtPath(tag)})`;
     expect(release(releases, V3).body).toContain(image(V3, "https://staging.example"));
@@ -167,11 +164,10 @@ describe("GitHub releases", () => {
       expect(release(releases, tag).body).toContain(image(tag, "https://prod.example"));
       expect(release(releases, tag).body).not.toContain("https://staging.example/release-art/");
     }
-    // One image per release, in the Markdown a release reads: its alt names the patch, and it comes straight after the date line.
+    // Its alt names the patch, and it comes straight after the date line.
     const body = release(releases, V3).body;
     expect(body.match(/!\[/gu)).toHaveLength(1);
     expect(body).toContain(`**2026-03-04** · Core · Patch\n\n![${V3}: Two fixture sets, release artwork]${image(V3, "https://staging.example")}\n\n`);
-    // Every level of card detail keeps it.
     for (const limit of [GITHUB_RELEASE_BODY_LIMIT, release(tieredReleases().releases, V3).body.length - 1, 1]) {
       const cut = githubReleases({
         patches: TIERED_PATCHES,
@@ -184,7 +180,6 @@ describe("GitHub releases", () => {
       });
       expect(release(cut.releases, V3).body, String(limit)).toContain(releaseArtPath(V3));
     }
-    // A title with Markdown in it cannot break the image out of its brackets.
     const odd: Patch[] = TIERED_PATCHES.map((patch) => (patch.version === V2 ? { ...patch, title: "A [b](x) *title*" } : patch));
     const written = release(
       githubReleases({ patches: odd, shipped: SHIPPED, technical: TECHNICAL, snapshot: (version) => TIERED_SNAPSHOTS[version] ?? null, live: new Set([V1, V2, M1, M2]), sites: SITES }).releases,
@@ -195,12 +190,11 @@ describe("GitHub releases", () => {
 
   it("R3012001 a major's release links its still poster, and a micro patch's release carries no image", () => {
     const { releases } = tieredReleases();
-    // A major's image is its `.svg`, which is the still poster (the `-still` file holds the same bytes).
+    // The `-still` file holds the same bytes as the `.svg`.
     const major = release(releases, V1).body;
     expect(major).toContain(`(${SITES.production}/release-art/${V1}.svg)`);
     expect(major).not.toContain("-still.svg");
     expect(major).toContain("· Major version");
-    // A micro's release carries notes and no artwork at all, whichever host holds it.
     for (const tag of [M1, M2]) {
       const body = release(releases, tag).body;
       expect(body, tag).not.toContain("![");
@@ -208,7 +202,6 @@ describe("GitHub releases", () => {
       expect(body, tag).toContain("Micro patch");
     }
     expect(release(tieredReleases([]).releases, M1).body).not.toContain("release-art");
-    // V2 follows V1 and carries its own image, as a patch does.
     expect(release(releases, V2).body).toContain(`(${SITES.production}/release-art/${V2}.svg)`);
   });
 
@@ -231,14 +224,13 @@ describe("R3944002 GitHub releases of a daily history", () => {
 
   it("R3944002 give no micro a release of its own: a daily patch's lists them as its snapshots, and its cards are theirs", () => {
     const { latest, releases } = daily([V1, DM1, DM2, DP, DM3]);
-    // DM1 and DM2 are DP's, and DM3 waits for the next daily patch.
     expect(releases.map((entry) => entry.tag)).toEqual([V1, DP]);
     expect(latest).toBe(DP);
     const body = release(releases, DP).body;
     expect(body).toContain("### 📸 Snapshots (2)");
     expect(body).toContain(`- **${markdownText(DM1)}** · 2026-04-01 · Knight grows\n- **${markdownText(DM2)}** · 2026-04-01 · Bolt rework`);
     expect(body.indexOf("Snapshots")).toBeLessThan(body.indexOf("### 🃏 Cards"));
-    // Its note is its own, merged from theirs; its cards are what the day did, against V1.
+    // Its note is merged from theirs; its cards are what the day did, against V1.
     expect(body).toContain("- Test Knight costs (3), up from (2).");
     expect(body).toContain("- Test Bolt deals more damage.");
     expect(body).toContain("**2 cards changed · 1 card removed**");
@@ -301,7 +293,7 @@ describe("GitHub releases of the real history", () => {
     for (const entry of releases) {
       expect(entry.body.length, entry.tag).toBeLessThanOrEqual(GITHUB_RELEASE_BODY_LIMIT);
       expect(entry.target, entry.tag).toMatch(/^[0-9a-f]{40}$/u);
-      // #2681, R3012001: a major or a patch names its own tag's artwork, the encoded version in its path; a micro patch has none.
+      // #2681, R3012001: the encoded version in its path; a micro patch has none.
       const art = `](${SITES.production}/release-art/${encodeURIComponent(entry.tag)}.svg)`;
       if (patches.find((patch) => patch.version === entry.tag)?.tier === "micro") expect(entry.body, entry.tag).not.toContain("release-art");
       else expect(entry.body, entry.tag).toContain(art);
@@ -326,10 +318,9 @@ describe("GitHub releases of the real history", () => {
     expect(opened).toEqual(patches.filter((patch) => patch.tier === "major").map((patch) => patch.version));
   });
 
-  // #3601: releases.yml runs the script in a process of its own, which must load the WebAssembly module
-  // itself (#3161's face model diffs a card's words); every case above shares the one test/setup.ts
-  // loaded, so none saw the script fail on every run for four days. The hosts are the script's own, so
-  // the bodies differ from these and are only held to be there.
+  // #3601: releases.yml's process must load the WebAssembly module itself (#3161's face model diffs a
+  // card's words); the cases above share test/setup.ts's, so none saw the script fail for four days. Its
+  // hosts are its own, so the bodies are only held to be there.
   it(
     "are what scripts/github-releases.ts prints when run as releases.yml runs it (#3601)",
     () => {

@@ -1,8 +1,6 @@
-// The wrapper over the WebAssembly module (`./index.ts`, docs/v0.3.0/SURFACE.md §10.3): how it loads, the
-// errors it names and what crosses it. Most of these import it afresh over a stand-in for `./pkg`
-// (`vi.doMock`), so a test starts it unloaded, says what the module answers and sees what it is sent; a
-// binding the stand-in leaves out is never reached. The engine behind it is proved by the suites that play
-// games through it; the last describe here asks the loaded module itself.
+// The wrapper over the WebAssembly module (SURFACE §10.3). Most tests import it afresh over a stand-in for
+// `./pkg` (`vi.doMock`), so each starts unloaded and sees what it is sent; the last describe asks the loaded
+// module itself.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -51,7 +49,6 @@ async function loaded(bindings: Record<string, unknown> = {}): Promise<Wasm> {
   return wasm;
 }
 
-/** `fetch`, answering every request with a response `respond` makes. */
 function stubFetch(respond: () => Response) {
   const fetch = vi.fn((_input: URL, _init?: RequestInit) => Promise.resolve(respond()));
   vi.stubGlobal("fetch", fetch);
@@ -66,7 +63,6 @@ function initFrom(take: (response: Response) => void = () => undefined) {
   });
 }
 
-/** The error `run` throws. */
 function thrown(run: () => unknown): Error {
   try {
     run();
@@ -77,7 +73,6 @@ function thrown(run: () => unknown): Error {
   throw new Error("threw nothing");
 }
 
-/** The error `pending` rejects with. */
 async function failure(pending: Promise<unknown>): Promise<Error> {
   try {
     await pending;

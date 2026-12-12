@@ -369,7 +369,7 @@ describe("R1743000 the damage, attacks, healing, draws, Radiant changes and turn
     expect(blind.biggestHit).toEqual({ "core-004": 50 });
     // A hit that did nothing (zero) leaves what its target had.
     expect(countHits(EMPTY_LOG, view, [hit("mine", "enemy", 0), hit("mine", "enemy", 5)], before).overkill).toEqual({ "core-004": 1 });
-    // A hit of the opponent's takes health off a target too, but counts for no card of the viewer's.
+    // An opponent's hit takes health off too, but counts for no card of the viewer's.
     expect(countHits(EMPTY_LOG, view, [hit("enemy", "hero-p2", 4), hit("mine", "hero-p2", 4)], before).overkill).toEqual({ "core-004": 3 });
   });
 
@@ -497,7 +497,7 @@ describe("R2648000 a death counts only when the other seat caused it", () => {
     expect(deaths([activated("p2"), destroyed("p2", "core-007")])).toBe(EMPTY_LOG);
     // A killer on the owner's own side is no cause from the other.
     expect(deaths([played("p1", "core-021"), destroyed("p1", "core-001", "bolt")])).toBe(EMPTY_LOG);
-    // No actor and no killer at all: nobody caused it.
+    // No actor and no killer: nobody caused it.
     expect(deaths([destroyed("p1", "core-001")])).toBe(EMPTY_LOG);
   });
 
@@ -514,7 +514,7 @@ describe("R2648000 a death counts only when the other seat caused it", () => {
     expect(deaths([played("p2", "core-021"), destroyed("p1", "core-001")]).destroyed).toEqual({ "core-001": 1 });
     expect(deaths([activated("p2"), destroyed("p1", "core-001")]).destroyed).toEqual({ "core-001": 1 });
     expect(deaths([fired("p2"), destroyed("p1", "core-001")]).destroyed).toEqual({ "core-001": 1 });
-    // A trade: each killer is looked up in the view before the batch, though both died in it.
+    // A trade: each killer is looked up in the view before, though both died.
     const trade = deaths(
       [attacked("mine", "enemy"), destroyed("p1", "core-004", "enemy", "mine"), destroyed("p2", "core-007", "mine", "enemy")],
       board,
@@ -699,7 +699,6 @@ describe("R2649000 the game's own mechanics", () => {
       baseView({ you: emptySide("p1", { hand: [...ids.map((id) => card({ instanceId: id, defId: "core-001" })), card({ instanceId: "new", defId: "core-009" })] }) });
     // The shuffle-in is the sentinel to the trader too (R1838001), so the card is the one the hand lost.
     expect(countTrades(EMPTY_LOG, after("h2", "h3"), [traded("p1"), shuffled("p1"), drew("p1", "core-009")], before).traded).toEqual({ "meditative-053": 1 });
-    // Two trades, two cards gone.
     const twice = countTrades(EMPTY_LOG, after("h3"), [traded("p1"), shuffled("p1"), drew("p1", "core-009"), traded("p1"), shuffled("p1"), drew("p1", "core-008")], before);
     expect(twice.traded).toEqual({ "meditative-053": 1, "stinkyscape-006": 1 });
     // No more cards than trades: one trade with both gone takes the first in hand order.
@@ -752,8 +751,7 @@ describe("R2649000 the game's own mechanics", () => {
     // A face-up backrow card of the viewer's counts, a token too (it is never shown, R1743000).
     const backrow = baseView({ you: emptySide("p1", { backrow: [faceUpBackrow("p1", { instanceId: "b9", defId: "core-t-coin", created: true }), null, null, null, null] }) });
     expect(countCreated(EMPTY_LOG, backrow).created).toEqual({ "core-t-coin": 1 });
-    // R227: a Created card set face-down, then shown again under its fresh id, is the same card and
-    // counts once; the fresh id of a card never counted proves nothing.
+    // R227: a Created card set face-down and shown again under its fresh id counts once.
     const setFaceDown: GameEvent = { type: "cardPlayed", player: "p1", instanceId: "s1", defId: "core-002", costPaid: 0, formerId: "m1" };
     const seen = countCreated(EMPTY_LOG, made("hand", "m1"));
     const set = countCreated(seen, baseView(), [setFaceDown]);

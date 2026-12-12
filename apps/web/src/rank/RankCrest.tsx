@@ -1,8 +1,6 @@
-// A rank drawn as a crest (#1650; SPEC §9.12, R605, R607, R608, R612): an inline SVG for Raisin, each
-// Grape tier at each division and Jlorious, so no raster asset ships.
-// Presentation only (CLAUDE.md rule 7): it reads nothing but its props and never sees a rating (R612).
-// The crest is an `img` named and titled with `rankWords` or `badgeWords`, so a screen reader reads
-// the same words. Its shimmer is left out under Reduce motion, panel or OS (rankCrest.css).
+// A rank drawn as a crest (#1650; §9.12, R605, R607, R608, R612): inline SVG, so no raster asset ships.
+// Presentation only (rule 7): it reads its props and never sees a rating (R612). The `img` is named with
+// `rankWords` or `badgeWords`; its shimmer is left out under Reduce motion, panel or OS (rankCrest.css).
 
 import type { ReactElement } from "react";
 
@@ -16,13 +14,13 @@ import "./rankCrest.css";
 
 export type RankCrestSize = "small" | "large";
 
-/** A crest's edge in CSS px: small for rows and the phone's rank line, large for the profile, Play and the ladder's own standing. Large stays 24 so the Play hub fits one screen (R1578000). */
+/** CSS px. Large stays 24 so the Play hub fits one screen (R1578000). */
 export const CREST_SIZE_PX: Readonly<Record<RankCrestSize, number>> = { small: 16, large: 24 };
 
 export type RankCrestProps =
   | { rank: VisibleRank; size: RankCrestSize }
   | { badge: PeakBadge; size: RankCrestSize }
-  // The ladder's headings and rows, which carry no pipsPerDivision.
+  // The ladder's headings and rows, with no pipsPerDivision.
   | { tier: GrapeTier; division?: number; size: RankCrestSize };
 
 const DIVISION_STUDS: Readonly<Record<number, number>> = { 3: 1, 2: 2, 1: 3 };
@@ -33,7 +31,7 @@ export function divisionEmbellishment(division: number | null): { studs: number;
   return { studs, frameLines: Math.max(0, studs - 1) };
 }
 
-/** The crest's drawing space: every coordinate below is in it, whatever size the crest is drawn at. */
+/** Every coordinate below is in it, whatever size the crest is drawn at. */
 const VIEW_BOX = "0 0 64 64";
 const CENTER = 32;
 const SHIELD = "M32 6 L54 14 V32 C54 46 44 54 32 58 C20 54 10 46 10 32 V14 Z";
@@ -97,7 +95,7 @@ export type TierArt = {
   dash: string | undefined;
   grape: string;
   berry: number;
-  /** How many of `BERRY_ROWS`, from the point up, the cluster fills. */
+  /** How many of `BERRY_ROWS`, from the point up. */
   rows: number;
   opacity: number;
   leaves: boolean;
@@ -111,10 +109,7 @@ export type TierArt = {
   shimmer: boolean;
 };
 
-/**
- * The tier art's one place: each tier a step up from the one below (#1650). Every outline reads at 3:1 or
- * better on the dark grounds the crest is drawn on, the account header's and the Play hub's cards (R3957000).
- */
+/** Each tier a step up from the one below (#1650); every outline reads at 3:1 on its dark grounds (R3957000). */
 export const TIER_ART: Readonly<Record<VisibleRank["tier"], TierArt>> = {
   raisin: {
     frame: "none",
@@ -259,7 +254,6 @@ type CrestFace = {
   words: string;
 };
 
-/** What a crest says: its tier, division or position, the pip bar's fill, and the words it is named with. */
 function crestFace(props: RankCrestProps): CrestFace {
   if ("rank" in props) {
     const { rank } = props;
@@ -286,8 +280,7 @@ export default function RankCrest(props: RankCrestProps): ReactElement {
   const osReduces = useOsReducedMotion();
   const reduced = panelReduces || osReduces;
   const { tier, division, position, progress, words } = crestFace(props);
-  // match.tsx only checks that a tier is a string, so an unknown tier from a newer server draws as
-  // Raisin instead of crashing.
+  // match.tsx only checks a tier is a string, so a newer server's unknown tier draws as Raisin.
   const art = TIER_ART[tier] ?? TIER_ART.raisin;
   const { studs, frameLines } = divisionEmbellishment(division);
   const berries = BERRY_ROWS.slice(0, art.rows).flat();

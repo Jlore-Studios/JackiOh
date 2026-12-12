@@ -1,7 +1,5 @@
-// The raster of a shared GIF (#513, R513000): a frame plan drawn onto a 2D canvas and handed to the
-// encoder, in `raster.worker.ts` or, where a worker cannot draw, on the main thread (`export.ts`). It
-// knows no React, no catalog and no `t()`: its faces and art arrive in `GifAssets`, made from the data
-// the board's faces use (`cards/art`), so the same plan and assets give the same bytes.
+// The raster of a shared GIF (#513, R513000), in `raster.worker.ts` or on the main thread. No React, catalog
+// or `t()`: faces and art arrive in `GifAssets`, so the same plan and assets give the same bytes.
 
 import type { CardType, PortraitId, Rarity } from "@jackioh/shared";
 
@@ -39,7 +37,6 @@ export type Ctx2D = CanvasState &
 export type GifFace = { name: string; type: CardType; rarity: Rarity | null; art: ArtSpec | null };
 
 export type GifAssets = {
-  /** By `faceKey`. */
   faces: Record<string, GifFace>;
   portraits: Partial<Record<PortraitId, { art: ArtSpec; rim: string }>>;
 };
@@ -94,7 +91,6 @@ const RIM_MIN = 2;
 const DEGREES = Math.PI / 180;
 const FULL_CIRCLE = Math.PI * 2;
 
-/** An `OffscreenCanvas`'s 2D context where there is one, else a canvas element's. */
 export function canvasContext(width: number, height: number): Ctx2D | null {
   if (typeof OffscreenCanvas === "function") {
     return new OffscreenCanvas(width, height).getContext("2d", { willReadFrequently: true });
@@ -108,7 +104,7 @@ export function canvasContext(width: number, height: number): Ctx2D | null {
 
 const HEX = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
 
-/** `hex` with an alpha, as a CSS color; anything that is not `#rrggbb` is returned as it came. */
+/** `hex` with an alpha; anything but `#rrggbb` as it came. */
 function rgba(hex: string, alpha: number): string {
   const match = HEX.exec(hex);
   if (match === null) return hex;
@@ -154,10 +150,7 @@ function mote(ctx: Ctx2D, m: ArtSpec["motes"][number], shape: ArtSpec["moteShape
   ctx.fill();
 }
 
-/**
- * A card's procedural art in the window `(x, y, w, h)`, in the order `artSvg` (cards/art/svg.ts)
- * lays its picture out, the box scaled to cover the window.
- */
+/** A card's art in the window `(x, y, w, h)`, laid out as `artSvg` (cards/art/svg.ts) does, scaled to cover. */
 export function drawArt(ctx: Ctx2D, spec: ArtSpec, x: number, y: number, w: number, h: number): void {
   ctx.save();
   ctx.beginPath();
@@ -345,15 +338,12 @@ export function drawFrame(ctx: Ctx2D, frame: GifFrame, assets: GifAssets): void 
 export type RasterOptions = {
   /** The file stops being worth finishing once it passes this many bytes. */
   maxBytes: number;
-  /** Called with the number of frames drawn so far, after each. */
   onFrame: (frames: number) => void;
-  /** Checked before each frame; true throws an `AbortError`. */
   aborted: () => boolean;
   /** Awaited after each frame, so a main-thread raster can let the page breathe. */
   between?: () => Promise<void>;
 };
 
-/** The GIF's bytes, or null when they pass `maxBytes`. */
 export async function rasterize(ctx: Ctx2D, plan: GifPlan, assets: GifAssets, options: RasterOptions): Promise<Uint8Array<ArrayBuffer> | null> {
   const encoder = createGifEncoder(plan.width, plan.height);
   for (const [index, frame] of plan.frames.entries()) {

@@ -1,6 +1,5 @@
-// Tests for the Created cards panels of /stats (SPEC §9.11, R2089000), the Tokens and the Other created cards
-// (R3324002), their sorting (R3184002), their Tier and Adjusted (R4082000), their deck table's columns and
-// rows that open the card (R4155000), and R4083000's columns, tier-fit sort, tab-held sort, Grid and ranges.
+// The Created cards panels of /stats (§9.11, R2089000), Tokens and Other (R3324002): sorting (R3184002), Tier and
+// Adjusted (R4082000), rows that open the card (R4155000), and R4083000's tier-fit sort, tab-held sort, Grid and ranges.
 
 import { useState, type ComponentProps, type ReactElement } from "react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";

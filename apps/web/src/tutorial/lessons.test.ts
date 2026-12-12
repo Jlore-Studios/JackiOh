@@ -1,7 +1,6 @@
-// R291 lessons are deterministic R187 practice games with the R290 handicap; the practice core exposes
-// only the human's view (rule 7). R2205003, R2434001, R2533001: five lessons, one subject each, of
-// Training Grounds cards, with Legendary and Mythic cards only in the last lesson's human deck and
-// the pool hold on before it.
+// R291: lessons are deterministic R187 practice games with the R290 handicap, exposing only the human's view
+// (rule 7). R2205003, R2434001, R2533001: five lessons, one subject each, of Training Grounds cards; Legendary
+// and Mythic only in the last lesson's human deck, the pool hold on before it.
 
 import { describe, expect, it } from "vitest";
 
@@ -33,10 +32,7 @@ const FINALE_SHOWPIECES: readonly string[] = ["traininggrounds-037", "traininggr
 /** The last lesson teaches everything else, so anything no earlier lesson names comes there first. */
 const EVERYTHING = 5;
 
-/**
- * R2434001 (§9.10): the lesson that teaches each ability a card can show on its face (its type, a keyword,
- * or an ability its text names), so a deck holds "nothing a later lesson teaches".
- */
+/** R2434001 (§9.10): the lesson that teaches each ability a card face can show (its type, a keyword, or a named ability). */
 const TYPE_LESSON: Readonly<Record<string, number>> = { Unit: 1, Spell: 3, Trap: 4, "Field Trap": 4, "Field Spell": 4 };
 // Trample comes only on TG #14 Explosive Trap's damage, so it is the backrow's, with its Trap.
 const KEYWORD_LESSON: Readonly<Record<string, number>> = { Rush: 1, Taunt: 2, Armor: 2, "Divine Shield": 2, Pierce: 2, Trample: 4 };
@@ -288,7 +284,6 @@ describe("R291 the tutorial's lessons", () => {
     const allHumanCards = TUTORIAL_LESSONS.flatMap((lesson) => lesson.humanDeck);
     const defs = allHumanCards.map((id) => def(id));
 
-    // Entries keyed on specific cards:
     expect(allHumanCards, "lanes needs Midlane Menace (traininggrounds-005)").toContain("traininggrounds-005");
     expect(
       allHumanCards.some((id) => ["traininggrounds-022", "traininggrounds-006", "traininggrounds-007"].includes(id)),
@@ -297,14 +292,12 @@ describe("R291 the tutorial's lessons", () => {
     expect(allHumanCards, "copying needs Seance (traininggrounds-037)").toContain("traininggrounds-037");
     expect(allHumanCards, "tribe needs Big Felinor (traininggrounds-051)").toContain("traininggrounds-051");
 
-    // Entries keyed on card text:
     expect(defs.some((card) => card.base.text.includes("Cry:")), "cry needs a Cry card").toBe(true);
     expect(defs.some((card) => card.base.text.includes("Tribute")), "tribute needs a Tribute card").toBe(true);
     expect(defs.some((card) => card.base.text.includes("Aura:")), "aura needs an Aura card").toBe(true);
     expect(defs.some((card) => card.base.text.includes("Death:")), "death needs a Death card").toBe(true);
     expect(defs.some((card) => card.base.text.includes("random")), "random needs a card with random text").toBe(true);
 
-    // Entry that reads a fact every lesson shows:
     const coin = discoveryById("the-coin");
     expect(coin, "the-coin exists").toBeDefined();
     const view = baseView({

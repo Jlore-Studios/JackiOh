@@ -1,11 +1,9 @@
-// The card bar and the ping markers (#936 B62, B64), drawn over whichever board the Duos board shows.
-// The bar's pass and Trade (`TradeControl.tsx`, R1838000) controls are live exactly when `legal` lists
-// that card's `pass` (B19) or `trade` (rule 7), else greyed. The bar stays DUOS_HOVER_GRACE_MS after the
-// pointer leaves its card, so the pointer can reach it.
-//
-// Game.tsx stays the one board: nothing here is inside it. The bar and the markers are laid over it, at
-// the box of the element it draws for the spot (`spots.ts`), re-measured every frame while any is up,
-// since cards move as the board animates (`game/cardBar.ts`, which the Trade control's bar shares).
+// The card bar and ping markers (#936 B62, B64), over whichever board the Duos board shows. The pass and
+// Trade (`TradeControl.tsx`, R1838000) controls are live exactly when `legal` lists that card's `pass` (B19)
+// or `trade` (rule 7), else greyed. The bar stays DUOS_HOVER_GRACE_MS after the pointer leaves its card, so
+// the pointer can reach it. Nothing here is inside Game.tsx: bar and markers lie over the box of the element
+// it draws for the spot (`spots.ts`), re-measured every frame while any is up, since cards move as the
+// board animates (`game/cardBar.ts`, shared with the Trade control's bar).
 
 import { useMemo, type ReactElement } from "react";
 
@@ -22,34 +20,30 @@ import { seatLabel } from "./seats.ts";
 import { spotTestid, targetOfSpot, type BoardSpot } from "./spots.ts";
 import { duosTestid } from "./testids.ts";
 
-/** What the pass control shows on the seat's own hand cards (B62). */
+/** The pass control on the seat's own hand cards (B62). */
 export type PassOffer = {
-  /** The hand cards `legal` lists a `pass` for, by instance id: only these are live. */
+  /** Hand cards `legal` lists a `pass` for, by instance id: only these are live. */
   legal: ReadonlySet<string>;
-  /** The team's `pass_cost`, in mana. */
+  /** In mana. */
   cost: number;
   /** `pass_cap` less this round's passes (B22). */
   left: number;
 };
 
-/** One ping to mark on this board. */
 export type PingMarker = { key: string; spot: BoardSpot; ping: PingKind; from: DuosSeat; mine: boolean };
 
 export type CardActionsProps = {
-  /**
-   * The element the board is drawn in, once mounted. An element, not a ref: a parent's ref is attached
-   * after its children's layout effects run, so a ping already up would wait a frame for its marker.
-   */
+  /** The board's element once mounted; not a ref, since a parent's ref attaches after its children's layout effects, delaying a ping's marker a frame. */
   container: HTMLDivElement | null;
   /** The view the board is showing, and the duel it is of. */
   view: PlayerView;
   duel: 0 | 1;
-  /** Whether the bar is offered at all: not once the game is over. */
+  /** Not once the game is over. */
   enabled: boolean;
-  /** The pass control, on the seat's own board; null on the teammate's. */
+  /** On the seat's own board; null on the teammate's. */
   pass: PassOffer | null;
   onPass: (instanceId: string) => void;
-  /** R1838000: the Trade control on the seat's own Tradable hand cards; null on the teammate's board. */
+  /** R1838000: on the seat's own Tradable hand cards; null on the teammate's board. */
   trade?: TradeOffer | null;
   onTrade?: (instanceId: string) => void;
   onPing: (ping: PingKind, target: PingTarget) => void;

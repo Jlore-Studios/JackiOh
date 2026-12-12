@@ -1,8 +1,7 @@
-// Polish task 7, B34 and B35 (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md, Surface S9): the pure drag model; the DOM half
-// is drag-layer.test.tsx. `planDrag` and `resolveDrop` only narrow the `legalActions` they are handed,
-// through the `actions.ts` reducer click-click uses, so every expected action below is a body the
-// engine listed. `resolveDrop`'s `DragPlan`s are written out by hand from S9's fields rather than built
-// by `planDrag`, so a fault in one function is never reported as a fault in the other.
+// Polish task 7, B34 and B35 (Surface S9): the pure drag model; the DOM half is drag-layer.test.tsx.
+// `planDrag` and `resolveDrop` only narrow the `legalActions` they are handed, so every expected action is
+// a body the engine listed. `resolveDrop`'s `DragPlan`s are written by hand from S9's fields, not built by
+// `planDrag`, so a fault in one function is never reported as a fault in the other.
 
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";
@@ -12,13 +11,10 @@ import type { ClickTarget } from "../../game/contract.ts";
 import { planDrag, resolveDrop, type DragPlan, type DropSpot } from "../../game/drag/model.ts";
 import { baseView, card, emptySide, unit } from "../fixtures.ts";
 
-// The board and what the engine allows on it.
-
 /**
- * Your hand: h1 a unit with two zones, z1 a card with one, s1 a one-candidate spell, t1 a targeted
- * spell, x1 an X spell, c1 a unit whose Cry also takes a target, j1 a spell that targets a card in your
- * own hand, n1 a card nothing lets you play. Your field: u1 can attack e1 or the hero, u2 can only
- * switch position, u3 can attack e2.
+ * Hand: h1 a unit with two zones, z1 one zone, s1 a one-candidate spell, t1 targeted, x1 an X spell, c1 a
+ * unit whose Cry takes a target, j1 targets a card in your hand, n1 has no play. Field: u1 can attack e1
+ * or the hero, u2 can only switch position, u3 can attack e2.
  */
 function view(): PlayerView {
   return baseView({
@@ -97,8 +93,6 @@ const LEGAL: readonly ActionBody[] = [
   { type: "concede" },
 ];
 
-// Click targets, drop spots and interactions.
-
 const hand = (instanceId: string): ClickTarget => ({ on: "hand", instanceId });
 const yourUnit = (instanceId: string, lane: number): ClickTarget => ({ on: "unit", instanceId, side: "you", lane });
 const enemyUnit = (instanceId: string, lane: number): ClickTarget => ({
@@ -114,7 +108,7 @@ const at = (target: ClickTarget, testid: string): DropSpot => ({ at: "target", t
 const BOARD: DropSpot = { at: "board" };
 const OUTSIDE: DropSpot = { at: "outside" };
 
-/** What a lift holds per S9: every candidate for the card, nothing picked, nothing settled. */
+/** Per S9: every candidate for the card, nothing picked, nothing settled. */
 function lifting(instanceId: string, candidates: ActionBody[]): Extract<Interaction, { stage: "playing" }> {
   return { stage: "playing", instanceId, candidates, picked: {} };
 }
@@ -123,7 +117,6 @@ function attackingWith(attackerId: string, candidates: ActionBody[]): Extract<In
   return { stage: "attacking", attackerId, candidates };
 }
 
-/** The interaction click-click leaves behind after a click on a hand card or a unit. */
 function clicked(target: ClickTarget, from: Interaction = IDLE): Interaction {
   return onClickTarget(view(), LEGAL, from, target).interaction;
 }
@@ -136,13 +129,10 @@ function sorted(set: ReadonlySet<string>): string[] {
   return [...set].sort();
 }
 
-/** A lift or a drop that changes nothing: back to idle, with no action. */
 function expectIdle(result: { interaction: Interaction; action?: ActionBody }): void {
   expect(result.interaction).toEqual({ stage: "idle" });
   expect(result.action).toBeUndefined();
 }
-
-// B34: planDrag
 
 describe("B34 planDrag lifts what a play or an attack names", () => {
   it("B34 a hand card with two zones gives a play plan holding both candidates, unsettled, dropped only on its zones", () => {
@@ -167,8 +157,7 @@ describe("B34 planDrag lifts what a play or an attack names", () => {
     expect(got).not.toBeNull();
     if (got === null) return;
     expect(got.kind).toBe("play");
-    // Not `{ interaction: IDLE, action }`: click-click would have sent this spell on the first
-    // click, but a lift must not.
+    // Click-click would have sent this spell on the first click, but a lift must not.
     expect(got.lifted).toEqual(lifting("s1", [S1]));
     expect(got.dropTestids.size).toBe(0);
     expect(got.freeDrop).toBe(true);
@@ -182,7 +171,6 @@ describe("B34 planDrag lifts what a play or an attack names", () => {
     if (got === null) return;
     expect(got.lifted).toEqual(lifting("z1", [Z1_BACKROW2]));
     expect(sorted(got.dropTestids)).toEqual(["zone-you-backrow-2"]);
-    // outstandingNeed(lifted) is null: nothing is left to choose.
     expect(got.freeDrop).toBe(true);
     expect(got.arrow).toBe(false);
   });
@@ -256,7 +244,6 @@ describe("B34 planDrag lifts what a play or an attack names", () => {
   });
 
   it("B34 re-lifting the card already in flight gives a fresh lift with nothing picked", () => {
-    // c1 narrowed to its zone by a click, still waiting on its Cry target.
     const narrowed = clicked(yourZone("units", 4), clicked(hand("c1")));
     expect(narrowed.stage).toBe("playing");
 
@@ -276,8 +263,6 @@ describe("B34 planDrag lifts what a play or an attack names", () => {
     expect(sorted(got.dropTestids)).toEqual(["card-e2"]);
   });
 
-  // null: nothing to lift
-
   it("B34 a hand card no play names gives null", () => {
     expect(planDrag(view(), LEGAL, IDLE, hand("n1"))).toBeNull();
   });
@@ -293,7 +278,6 @@ describe("B34 planDrag lifts what a play or an attack names", () => {
 
     expect(planDrag(view(), LEGAL, inFlight, hand("s1"))).toBeNull();
     expect(planDrag(view(), LEGAL, inFlight, hand("h1"))).toBeNull();
-    // A card that is not one of j1's targets can still be lifted instead.
     expect(planDrag(view(), LEGAL, inFlight, hand("z1"))).not.toBeNull();
   });
 
@@ -324,8 +308,6 @@ describe("B34 planDrag lifts what a play or an attack names", () => {
     expect(planDrag(view(), LEGAL, IDLE, source)).toBeNull();
   });
 });
-
-// B35: resolveDrop
 
 const PLAN_H1 = plan({
   kind: "play",
@@ -468,11 +450,8 @@ describe("B35 resolveDrop acts only on a drop the plan allows", () => {
     expect(got.interaction.instanceId).toBe("x1");
   });
 
-  // anything else: idle, nothing sent
-
   it("B35 a drop spot in the set whose click changes nothing returns idle and sends nothing", () => {
-    // The testid is in the drop set but the target it reports matches no candidate, so
-    // onClickTarget hands back plan.lifted itself with no action.
+    // The target matches no candidate, so onClickTarget hands back plan.lifted itself with no action.
     const got = resolveDrop(view(), LEGAL, PLAN_U1, at({ on: "hero", side: "you" }, "hero-opponent"));
 
     expectIdle(got);
@@ -523,7 +502,7 @@ describe("B35 resolveDrop acts only on a drop the plan allows", () => {
 // R658: a build in flight lifted again from what it has picked
 
 describe("R658 a play narrowed to its zone is dragged again from that zone to its Cry target", () => {
-  /** c1 dropped (or clicked) into units lane 4, its Cry target still to name. */
+  /** Its Cry target still to name. */
   function placed(): Interaction {
     return clicked(yourZone("units", 4), clicked(hand("c1")));
   }

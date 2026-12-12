@@ -1,6 +1,5 @@
-// The tutorial's `data-testid` vocabulary (SPEC §9.10). `e2e/support/testids.ts` carries the same
-// strings in its TUTORIAL block; keep the two files identical. Inside a lesson the board's own testids
-// (game/contract.ts) and practice's (practice/testids.ts) still apply.
+// The tutorial's `data-testid` vocabulary (§9.10); keep identical to `e2e/support/testids.ts`'s TUTORIAL
+// block. Inside a lesson the board's (game/contract.ts) and practice's (practice/testids.ts) still apply.
 
 export const tutorialTestid = {
   path: "tutorial-path",
@@ -16,7 +15,6 @@ export const tutorialTestid = {
   hide: "tutorial-hide",
   /** In the hidden path's place (R322): `data-complete` as the path's. */
   hidden: "tutorial-path-hidden",
-  /** "Show tutorial", in the hidden path's place. */
   show: "tutorial-show",
   /** The lesson's HUD above the board; `data-lesson`, `data-human-seat`, `data-ai-seat`, `data-thinking`. */
   hud: "tutorial-hud",
@@ -49,9 +47,8 @@ export const tutorialTestid = {
   playPractice: "tutorial-play-practice",
   /** After a win: the mechanics the game did not show found, each with its rule (R314). */
   stillToFind: "tutorial-still-to-find",
-  /** After the last lesson: "What's next". */
   whatsNext: "tutorial-whats-next",
   viewBoard: "tutorial-view-board",
-  /** #4742, in the result dialog: out to the main menu, after Back to lessons. */
+  /** #4742: in the result dialog, out to the main menu. */
   mainMenu: "tutorial-main-menu",
 } as const;

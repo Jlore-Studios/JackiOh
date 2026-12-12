@@ -1,8 +1,5 @@
-// The raster's worker entry (#513): draws a GIF's frame plan on an `OffscreenCanvas`, off the main
-// thread, and answers with its progress and then the bytes, or `unsupported` where it cannot draw.
-//
-// `self` is typed with a local minimal interface rather than the `WebWorker` lib, which would clash
-// with the `DOM` lib the rest of `apps/web` compiles against (as `practice.worker.ts` does).
+// The raster's worker entry (#513): progress, then the bytes, or `unsupported` where it cannot draw. `self`
+// is typed with a local interface: the `WebWorker` lib would clash with the `DOM` lib (as `practice.worker.ts` does).
 
 import { canvasContext, rasterize } from "./raster.ts";
 import type { RasterAnswer, RasterRequest } from "./raster.ts";

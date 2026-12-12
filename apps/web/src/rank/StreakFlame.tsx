@@ -1,6 +1,5 @@
-// R2101000: a ranked win streak as a flame with its count, on the profile and a ranked match's
-// line only. Presentation only (CLAUDE.md rule 7): it draws the server's count, from
-// `RANK_STREAK_FLAME_LENGTH` on.
+// R2101000: a ranked win streak as a flame, on the profile and a ranked match's line only.
+// Presentation only (rule 7): it draws the server's count.
 
 import type { ReactElement } from "react";
 
@@ -16,17 +15,16 @@ const CORE = "M8 8 C9 9.5 10.5 10.5 10.5 12 C10.5 13.4 9.4 14.2 8 14.2 C6.6 14.2
 const FLAME_COLOR = "#ff7a1a";
 const CORE_COLOR = "#ffd23f";
 
-/** The streak a flame shows, or null below `RANK_STREAK_FLAME_LENGTH` (a loss sets it to 0). */
+/** Null below `RANK_STREAK_FLAME_LENGTH` (a loss sets it to 0). */
 export function flameStreak(streak: number): number | null {
   return streak >= RANK_STREAK_FLAME_LENGTH ? streak : null;
 }
 
-/** What the flame is named and titled with. */
 export function streakWords(count: number): string {
   return t("{count} ranked wins in a row", { count });
 }
 
-/** The flame after a space, or nothing (and no stray space) below the threshold. */
+/** Nothing (and no stray space) below the threshold. */
 export default function StreakFlame({ streak, size }: { streak: number; size: RankCrestSize }): ReactElement | null {
   const count = flameStreak(streak);
   if (count === null) return null;

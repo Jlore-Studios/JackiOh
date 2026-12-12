@@ -26,7 +26,6 @@ function files(dir: string, keep: (name: string) => boolean, skipDirs: readonly 
 
 const relativeToSrc = (path: string): string => relative(SRC, path).replaceAll("\\", "/");
 const read = (file: string): string => readFileSync(join(SRC, file), "utf8");
-/** The file with its block comments cut out. */
 const code = (file: string): string => read(file).replace(/\/\*[\s\S]*?\*\//g, " ");
 
 const SHEETS = files(SRC, (name) => name.endsWith(".css"), ["test"]).map(relativeToSrc).sort();
@@ -39,10 +38,7 @@ const SCRIPTS = files(
   .map(relativeToSrc)
   .sort();
 
-/**
- * Every `@media` prelude in a sheet, its whitespace collapsed (#4009: `/@media\s+([^{;]+)\{/g`
- * rescans a brace-free run from every position).
- */
+/** Every `@media` prelude in a sheet, its whitespace collapsed (#4009). */
 function preludes(css: string): string[] {
   const out: string[] = [];
   let at = 0;
@@ -68,11 +64,7 @@ function preludes(css: string): string[] {
 
 const FEATURES = ["min-width", "max-width", "min-height", "max-height"];
 
-/**
- * Every `(min-|max-)(width|height)` feature in a query, as `(max-width: 600px)` (#4009: the
- * `/\(\s*((?:min|max)-(?:width|height))\s*:\s*([^)]*?)\s*\)/g` scan this replaces trades characters
- * between its runs super-linearly).
- */
+/** Every `(min-|max-)(width|height)` feature in a query, as `(max-width: 600px)` (#4009). */
 function sizes(query: string): string[] {
   const out: string[] = [];
   let at = 0;
@@ -107,23 +99,23 @@ const KEEP: Record<string, string[]> = {
   // Tightens on 360 and 375 px phones; 390 to 430 keep the phone's spacing.
   "auth/code-field.css": ["(max-width: 400px)", "(max-width: 400px)"],
   "auth/tavern.css": ["(max-width: 400px)"],
-  // 900: up to 900 px tall (1280x900 too) the info column stands beside the faces (B29). 480: a phone upright, never on its side (568+).
+  // 900: the info column stands beside the faces up to 900 px tall (B29). 480: a phone upright.
   "cards/inspect/inspect.css": ["(max-height: 900px)", "(max-width: 480px)"],
-  // 840: a phone 390x844 and taller has height to spare in its lanes, so the field keeps a strip above and below for the corner props (R3348001); 390x664 and 360x640 have none.
+  // 840: a phone 390x844 and taller keeps a strip above and below the field for the corner props (R3348001).
   "game/arena/arena.css": ["(min-height: 840px)"],
-  // The control bar tightens where it ran off 360 and 375 px phones (B29); 390 keeps its gaps.
+  // The control bar ran off 360 and 375 px phones (B29).
   "game/board.css": ["(max-width: 380px)"],
   // The filters fold under about 860 px tall, where three chip rows left one row of cards.
   "game/deckbuilder/deckbuilder.css": ["(max-height: 860px)"],
   // A dialog's answers stack on the narrowest phones only (R3220000).
   "game/dialog.css": ["(max-width: 360px)"],
-  // 480: 21vh cards two by two suit a phone upright; at 600 a 568x320 phone draws them 67 px wide. 701: 224 px Discover cards.
+  // 480: 21vh cards two by two suit a phone upright. 701: 224 px Discover cards.
   "game/prompt.css": ["(max-width: 480px)", "(max-width: 480px)", "(min-height: 701px)"],
-  // 820: Start sat on a laptop's fold up to 820 px tall. 420: buttons stack up to 412 px; 430 keeps a row.
+  // 820: Start sat on a laptop's fold. 420: buttons stack up to 412 px.
   "practice/practice.css": ["(max-height: 820px)", "(max-width: 420px)"],
-  // #1577: the hero shrinks up to 800 px tall (1280x720, 1280x800); 390x844 keeps it whole.
+  // #1577: the hero shrinks up to 800 px tall; 390x844 keeps it whole.
   "routes/landing.css": ["(max-height: 800px)", "(max-height: 800px)"],
-  // #3958: the Play hub's cards tighten up to 800 px tall (1280x720, 1280x800), as the landing's hero does.
+  // #3958: the Play hub's cards tighten as the landing's hero does.
   "routes/play-hub.css": ["(max-height: 800px)"],
   // A row stacks up to 412 px; 430 keeps it.
   "routes/replays.css": ["(max-width: 420px)"],
@@ -131,7 +123,6 @@ const KEEP: Record<string, string[]> = {
   "tutorial/tutorial.css": ["(max-height: 679px)", "(max-height: 655px)"],
 };
 
-/** The scripts' size queries, each built from breakpoints.ts. */
 const SCRIPT_QUERIES: Record<string, string> = {
   PHONE_BAR_QUERY,
   PHONE_PORTRAIT_QUERY,
@@ -143,8 +134,7 @@ const SCRIPT_QUERIES: Record<string, string> = {
   TOUCH_ONLY_QUERY,
 };
 
-/** The scripts that spell a size query of their own: none. The workshop's split (R3734001) needs no exception: its
- *  turn-taking is the named phone breakpoint, `upTo("phone")`. */
+/** None: R3734001's split is `upTo("phone")`. */
 const SCRIPT_KEEP: Record<string, number> = {};
 
 describe("#3227 the named breakpoints", () => {
@@ -209,7 +199,7 @@ describe("#3227 the named breakpoints", () => {
     expect(SCRIPTS.length).toBeGreaterThan(0);
     const spelled: Record<string, number> = {};
     for (const script of SCRIPTS) {
-      // Full-line comments cut (#4009: `/^\s*\/\/.*$/gm` rescans newline runs from every line).
+      // Full-line comments cut (#4009).
       const text = code(script)
         .split("\n")
         .map((line) => (/^\s*\/\/.*$/.test(line) ? "" : line))

@@ -1,5 +1,4 @@
-// R2119000: the undo hold and its toast, on a manual clock. Each screen's own tests check what its
-// request and its Undo do (the workshop, Play together).
+// R2119000: the undo hold and its toast, on a manual clock. Each screen's tests check its own request and Undo.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -16,7 +15,7 @@ import { resetVisibility, setReducedMotion, setVisibility } from "../test/setup.
 import { UNDO_REPEAT_MS, UNDO_WINDOW_MS, useUndoHold, type HeldDeletion, type UndoTimer } from "./hold.ts";
 import { UNDO_TOAST, UNDO_TOAST_UNDO, UndoToast } from "./UndoToast.tsx";
 
-/** Two deletions to hold and a "now" that sends the held one at once, each logging what it does. */
+/** Two deletions to hold and a "now" that sends the held one, each logging what it does. */
 function Harness({ timer, log }: { timer: UndoTimer; log: string[] }): ReactElement {
   const { held, hold, undo, sendNow } = useUndoHold(timer);
   const deletion = (name: string): HeldDeletion => ({

@@ -1,7 +1,6 @@
-// R4677001: /stats' patch search, the dialog the patch bar's Find a patch button opens. It lists the patches
-// `GET /api/stats/cards` sends, which are the caller's alone (R4677000), newest first and grouped by line, and a
-// text box filters them by version, micros included. Picking one is the page's (`onPick`): it decides nothing
-// (CLAUDE.md rule 7). For anyone but a dev account it ends with one line saying older patches are theirs.
+// R4677001: /stats' patch search, the dialog the Find a patch button opens: the caller's patches (R4677000), newest
+// first and grouped by line, which a text box filters by version, micros included. Picking one is the page's
+// (`onPick`, rule 7). For anyone but a dev account it ends with one line saying older patches are theirs.
 
 import { useRef, useState, type ReactElement } from "react";
 
@@ -32,7 +31,6 @@ export function PatchSearch({
   onPick,
   onClose,
 }: {
-  /** Every patch the caller may read, newest first. */
   patches: readonly PatchWindow[];
   /** The index in `patches` of the patch the page shows, -1 for none. */
   shown: number;

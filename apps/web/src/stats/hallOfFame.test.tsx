@@ -1,6 +1,5 @@
-// /stats' Experimental tab's Hall of Fame view (SPEC §9.11, R4681000, R4681001): the four all-time lists,
-// each entry its rank, its before/after faces with the arrow, versions, dates, Adjusted, tiers and balance
-// line, opening X2's drill-down on its before version.
+// /stats' Hall of Fame view (§9.11, R4681000, R4681001): the four all-time lists and their entries, each opening
+// X2's drill-down on its before version.
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { CATALOG } from "@jackioh/cards";

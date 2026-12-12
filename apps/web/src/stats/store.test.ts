@@ -1,5 +1,4 @@
-// The device's copy of the statistics (SPEC R639): kept like the tutorial's progress, tolerant of
-// anything in storage, and never throwing.
+// The device's copy of the statistics (R639): tolerant of anything in storage, and never throwing.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

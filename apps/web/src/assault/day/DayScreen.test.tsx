@@ -130,7 +130,7 @@ it("R711000 a language switch redraws the picked deck's heading and keeps the pi
 });
 
 it("R711000 a language switch re-words a refused Assault start", async () => {
-  // The store words refusals when drawn; the fake does the same, so the switch re-words it.
+  // The fake words refusals when drawn, as the store does.
   const start = vi.fn(() => ({ say: () => t("A new day's Assault has begun. Look it over and start again.") }));
   render(<DayScreen assault={assault({ start })} saved={NO_SAVED} />);
 
@@ -149,8 +149,7 @@ it("R711000 a language switch re-words a refused Assault start", async () => {
   expect(screen.getByTestId(assaultTestid.startRefusal)).toHaveTextContent("A new day's Assault has begun.");
 });
 
-// #5005 (docs/implicit-states.md §16, H2): the store refuses a Start sent past UTC midnight and moves the
-// screen on to the new day; the screen's own picks follow it.
+// #5005 (docs/implicit-states.md §16, H2): the screen's picks follow the store to the new day.
 it("R4581000 a day screen moved on to a new day offers that day's deck and a start level its record holds", () => {
   bindingFixtures.assaultDayDeck.mockImplementation((date: string) => [`deck-of-${date}`]);
   const start = vi.fn(() => null);

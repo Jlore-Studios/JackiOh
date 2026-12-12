@@ -1,7 +1,5 @@
-// The dungeon run's Your run panel (#3501): the HUD's button, and the Dialog it opens with the run's
-// seed (copyable, since seeds are shared, §15.2), its deck, its relics, its blessings and its curses.
-// Presentation only (CLAUDE.md rule 7): it reads the run and its content and sends nothing to either.
-// `run.css`, which `RunScreen` loads, supplies the card and passive classes it reuses.
+// The run's Your run panel (#3501): its seed (copyable, since seeds are shared, §15.2), deck, relics, blessings
+// and curses. Presentation only (rule 7): it sends nothing. It reuses the classes of `run.css`, which `RunScreen` loads.
 
 import { useRef, useState, type ReactElement } from "react";
 
@@ -14,7 +12,6 @@ import { CurseChoice, PassiveChoice, RunCardFace } from "./RunDisplay.tsx";
 import { dungeonMapTestid } from "./testids.ts";
 import "./run-panel.css";
 
-/** The seed, which a person shares so a friend can play the same run, and the button that copies it. */
 function SeedRow({ seed }: { seed: string }): ReactElement {
   const [copied, setCopied] = useState(false);
   const copy = (): void => {
@@ -50,11 +47,10 @@ type PassiveListProps = {
   title: string;
   empty: string;
   testid: string;
-  /** Each entry's `<li>`, drawn by the caller: the relics carry a level, the blessings and curses do not. */
+  /** Drawn by the caller: the relics carry a level, the blessings and curses do not. */
   children: ReactElement[];
 };
 
-/** A heading over a list of passives, or over the line saying there are none. */
 function PassiveList({ title, empty, testid, children }: PassiveListProps): ReactElement {
   return (
     <section className="dungeon-run-panel__section">
@@ -70,10 +66,7 @@ function PassiveList({ title, empty, testid, children }: PassiveListProps): Reac
   );
 }
 
-/**
- * The HUD's Your run button, and the panel it opens: the seed first, so a long deck cannot push it out of
- * view on a phone, then the deck, the relics, the blessings and the curses.
- */
+/** The seed first, so a long deck cannot push it out of view on a phone. */
 export function RunPanel({ run, content }: { run: RunState; content: RunContent }): ReactElement {
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);

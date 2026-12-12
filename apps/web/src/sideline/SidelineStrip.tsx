@@ -1,8 +1,7 @@
-// The sideline strip (R2990000, R2990004): the watchers' emotes at the screen's inline end, along its
-// top on a phone (`usePhoneBar`), each a sticker with its watcher's name, the sender's own reading You.
-// A watcher's strip offers its dealt hand through the seat's own menu (`EmoteMenu`, R2990002 greying
-// it from the gate); a player's appears once a watcher's emote has. Mute silences the other watchers
-// for the session. Cosmetic: it never reaches the game, and decides nothing (CLAUDE.md rule 7).
+// The sideline strip (R2990000, R2990004): the watchers' emote stickers with their names (the sender's
+// own reading You), at the inline end or along a phone's top (`usePhoneBar`). A watcher's strip offers its
+// dealt hand through `EmoteMenu` (R2990002); a player's appears once a watcher's emote has. Mute silences
+// the other watchers for the session. Cosmetic: it decides nothing (rule 7).
 
 import { useCallback, useState, type ReactElement } from "react";
 

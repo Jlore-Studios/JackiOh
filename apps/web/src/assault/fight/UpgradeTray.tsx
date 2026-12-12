@@ -1,11 +1,7 @@
-// R4582002 (issue #4582): the enemy's upgrades beside its hero in an Infinite Assault fight. One
-// entry per upgrade the level holds (`AssaultLevel.upgrades`), on a button that opens the list of
-// their names, stacks and effects. The view's modifiers carry no handicap or deck mark, so the
-// upgrades are listed from the level the setup names, which the Assault states openly:
-// presentation only (CLAUDE.md rule 7).
-//
-// It is a route's slot (`Game`'s `heroAside`), as `boardRail` is: it reads the level, never a game,
-// so it can show nothing the view does not (CLAUDE.md rule 7).
+// R4582002 (#4582): the enemy's upgrades beside its hero, on a button that opens their names, stacks
+// and effects. The view's modifiers carry no handicap or deck mark, so the list reads the level the
+// setup names, which the Assault states openly; as `Game`'s `heroAside` slot it reads no game, so it
+// shows nothing the view does not (rule 7).
 
 import type { ReactElement } from "react";
 
@@ -17,7 +13,7 @@ import { BackLayer } from "../../net/backLayers.ts";
 import { assaultFightTestid } from "./testids.ts";
 import "./fight.css";
 
-/** R4582002: the enemy's upgrade by its kind, through `t()`; no amount is stated (CLAUDE.md rule 9). */
+/** R4582002: no amount is stated (rule 9). */
 export function upgradeName(kind: AssaultUpgradeKind): string {
   switch (kind) {
     case "openingCards":
@@ -41,7 +37,7 @@ export function upgradeName(kind: AssaultUpgradeKind): string {
   }
 }
 
-/** R4582002: what the upgrade does, through `t()`; no amount is stated (CLAUDE.md rule 9). */
+/** No amount is stated (rule 9). */
 function upgradeLine(kind: AssaultUpgradeKind): string {
   switch (kind) {
     case "openingCards":
@@ -66,11 +62,10 @@ function upgradeLine(kind: AssaultUpgradeKind): string {
 }
 
 type UpgradeTrayProps = {
-  /** The level's upgrades (`AssaultLevel.upgrades`), each with its stacks. */
   upgrades: readonly AssaultUpgrade[];
 };
 
-/** The enemy's tray; nothing when the level holds no upgrade. */
+/** Nothing when the level holds no upgrade. */
 export function UpgradeTray({ upgrades }: UpgradeTrayProps): ReactElement | null {
   const { open, setOpen, listId, root, button, close } = useAsideList();
 
@@ -107,7 +102,7 @@ export function UpgradeTray({ upgrades }: UpgradeTrayProps): ReactElement | null
       </button>
       {open ? (
         <ul className="assault-boost-tray__list" id={listId} data-testid={assaultFightTestid.upgradesList} aria-label={label}>
-          {/* R2127000: Back closes the list, as Escape does. */}
+          {/* R2127000 */}
           <BackLayer onClose={close} />
           {upgrades.map((upgrade, index) => (
             <li key={`${String(index)}-${upgrade.kind}`} className="assault-boost-tray__item" data-testid={assaultFightTestid.upgrade(upgrade.kind)}>

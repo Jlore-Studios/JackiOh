@@ -1,11 +1,8 @@
-// The Card Packs product detail (#5819, part of #5816, SPEC §14.3): a pack's large `PackObject`,
-// its name, what's inside in plain words, a link to "Odds & pity" on `/purchases`, a quantity
-// capped by the server's `PACKS_BUY_MAX` and by what the wallet covers, and a Buy that asks first
-// in an `alertdialog` (R2683000's question pattern). THE SERVER DECIDES (CLAUDE.md rule 7): the price
-// and the wallet are the caller's reads, and a refusal shows the server's words through `t()`
-// (R711000) with nothing moved. ONE SPEND AT A TIME (R2378000): while any spend of the tab is out
-// (`net/spending.ts`) Buy and Confirm wait, and a press sends nothing. The answer folds nowhere
-// here: `onBought` hands it to the caller (R3211000), which moves the wallet and the held counts.
+// The Card Packs product detail (#5819, part of #5816, §14.3): a link to "Odds & pity" on `/purchases`, a
+// quantity capped by `PACKS_BUY_MAX` and the wallet, and a Buy that asks first (R2683000's pattern). THE
+// SERVER DECIDES (rule 7): a refusal shows the server's words through `t()` (R711000) with nothing moved.
+// ONE SPEND AT A TIME (R2378000): while any spend of the tab is out, a press sends nothing. `onBought` hands
+// the answer to the caller (R3211000), which moves the wallet and the held counts.
 
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactElement } from "react";
 
@@ -30,14 +27,13 @@ import { shopPath } from "./storefront.ts";
 import { storefrontTopBarTestid } from "./StorefrontTopBar.tsx";
 import "./pack-grid.css";
 
-/** The quick picks beside the stepper: always drawn, waiting past the cap. */
 const QUICK_PICKS: readonly number[] = [1, 5, 10];
 
 function subscribeSheet(onChange: () => void): () => void {
   return subscribeTo(PHONE_SHEET_QUERY, onChange);
 }
 
-/** Whether the detail draws as a sheet; a host with no `matchMedia` (a test's jsdom) takes the dialog. */
+/** A host with no `matchMedia` (a test's jsdom) takes the dialog. */
 function readSheet(): boolean {
   return queryList(PHONE_SHEET_QUERY)?.matches === true;
 }
@@ -52,38 +48,31 @@ export default function PackDetail({
 }: {
   token: string;
   pack: string;
-  /** The server's price of one pack, the caller's read. */
   price: number;
-  /** The wallet's Jlore, the caller's read. */
   walletJlore: number;
-  /** The buy's answer, to fold into the wallet and the held packs (R3211000). */
+  /** Folds into the wallet and the held packs (R3211000). */
   onBought: (bought: BoughtPackResponse) => void;
   onClose: () => void;
 }): ReactElement {
   const cap = buyCap(walletJlore, price);
-  // The wanted count; the wallet may cover less, so what the detail sells is the want pinned in the cap.
+  // The wallet may cover less, so the detail sells the want pinned in the cap.
   const [wanted, setWanted] = useState(1);
   const qty = clampCount(wanted, cap);
-  // `detail` draws the pack, `ask` the question over it, `bought` what the answer left.
   const [phase, setPhase] = useState<"detail" | "ask" | "bought">("detail");
   const [busy, setBusy] = useState(false);
-  // The count the last Confirm sent: the answer lowers the wallet, and with it `qty`, before the
-  // confirmation draws, so the confirmation names what was bought, not what the wallet now covers.
+  // The answer lowers the wallet, and `qty`, before the confirmation draws, so this names what was bought.
   const [boughtCount, setBoughtCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  // How many buys this mounting answered: a new count mounts a new flying copy.
   const [flights, setFlights] = useState(0);
   const spendOut = useSpendOut();
   const reduced = useReducedMotion();
   const sheet = useSyncExternalStore(subscribeSheet, readSheet, () => false);
-  // Cancel and Escape hand the question back to Buy, wherever the focus has moved since.
+  // Cancel and Escape hand the focus back to Buy, wherever it has moved since.
   const buyRef = useRef<HTMLButtonElement | null>(null);
-  // The flying copy, aimed at the top bar's held-packs badge once it is drawn.
   const flyRef = useRef<HTMLSpanElement | null>(null);
 
-  // #5816: the bought pack flies into the top bar's held-packs counter. The badge is measured when
-  // the copy mounts (the answer has just drawn it); with no badge on screen the stylesheet's own
-  // path up and to the right stands.
+  // #5816: the badge is measured when the copy mounts (the answer has just drawn it); with no badge the
+  // stylesheet's own path up and to the right stands.
   useLayoutEffect(() => {
     const copy = flyRef.current;
     const badge = document.querySelector(`[data-testid="${storefrontTopBarTestid.badge}"]`);
@@ -108,7 +97,7 @@ export default function PackDetail({
     buyRef.current?.focus();
   };
 
-  // The spend is checked before the question closes, so a Confirm met by a spend out keeps the question.
+  // Checked before the question closes, so a Confirm met by a spend out keeps the question.
   const confirm = (): void => {
     if (busy || spendOutNow()) return;
     setBusy(true);
@@ -131,10 +120,7 @@ export default function PackDetail({
 
   const openNow = (): void => {
     onClose();
-    // The held-packs tray (#5820) lives in the Card Packs category, so a buy from the Featured hero
-    // goes there first (a no-op already there); the tray brings the bought pack forward with its
-    // Open button, and the focus follows to that Open, else the tray's entry, falling back to the
-    // tile when no tray is mounted.
+    // The held-packs tray (#5820) lives in Card Packs; the focus follows to the bought pack's Open, else the tile.
     navigate(shopPath("packs"), { replace: true });
     openTray(pack);
     window.setTimeout(() => {

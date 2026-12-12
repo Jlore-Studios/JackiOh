@@ -1,7 +1,6 @@
-// "Your table" (SPEC R639), below the homescreen's first screen: the device's own totals (store.ts), no card
-// the player was not shown (track.ts). R1584000: one stat at a time (StatShowcase.tsx), loaded only when there
-// is one, so the first screen stays light. R1743000: 35 stats, none about a token. Its one request is
-// R1583000's, for the Pocket Pick's play rates; it sends nothing of the tally.
+// "Your table" (R639): the device's own totals, no card the player was not shown. R1584000: one stat at a time,
+// loaded only when there is one, so the first screen stays light. R1743000: 35 stats, none about a token. Its one
+// request is R1583000's, for the Pocket Pick's play rates; it sends nothing of the tally.
 
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactElement } from "react";
 

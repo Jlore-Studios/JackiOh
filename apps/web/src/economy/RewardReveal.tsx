@@ -1,9 +1,6 @@
-// The reward reveal (#1658, part of #1651, SPEC §14.5): what a bar, a pack or a level paid, flying
-// out one by one, each with the pack opening's sting (`packs.ts::playStinger`; no new sound).
-// THE SERVER DECIDES (CLAUDE.md rule 7): the items are what the server's answer says was paid.
-// `items` may grow while it plays (a bar's fill adds its reward as it bursts): a key already shown
-// never flies out again, and `onDone` is called again after later items. REDUCED MOTION shows every
-// item at once with the strongest one's sting, as `PackScene` does for a skip-all.
+// The reward reveal (#1658, part of #1651, §14.5): what was paid, flying out one by one with the pack's sting
+// (`packs.ts::playStinger`). Rule 7: the items are the server's answer. `items` may grow while it plays: a key
+// shown never flies again, and `onDone` is called again. Reduced motion shows all at once, the strongest sting.
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 
@@ -15,7 +12,6 @@ import "./economy.css";
 export type RewardRevealProps = {
   items: readonly RevealItem[];
   testid?: string;
-  /** Called when every item given so far has flown out. */
   onDone?: () => void;
 };
 
@@ -41,7 +37,7 @@ export default function RewardReveal({ items, testid, onDone }: RewardRevealProp
     callbacks.current.onDone?.();
   }, [reduced, items]);
 
-  // Keyed to the next item's key and sting, never to the item object a render builds again.
+  // Never keyed to the item object a render builds again.
   const nextKey = next?.key;
   const nextSting = next === undefined ? undefined : stingOf(next);
   useEffect(() => {

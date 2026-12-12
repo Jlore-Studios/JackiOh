@@ -1,5 +1,4 @@
-// The tutorial's progress store (tutorial/progress.ts): R294 and R321. This module sends nothing
-// anywhere (the account's copy is accountSync.ts's, tested there).
+// tutorial/progress.ts: R294 and R321. It sends nothing (the account's copy is accountSync.ts's, tested there).
 
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -52,7 +51,7 @@ describe("R294 tutorial progress is kept on this device", () => {
     markLessonComplete(first.id);
     expect(stored()).toEqual({ v: 1, completed: [first.id] });
 
-    // A reload: the module forgets its snapshot and reads storage again.
+    // A reload: the module reads storage again.
     __resetTutorialProgressForTests();
     expect(readTutorialProgress().completed).toEqual([first.id]);
   });
@@ -131,8 +130,7 @@ describe("R294 tutorial progress is kept on this device", () => {
     ]);
     expect(nextLessonToPlay(progress)?.id).toBe(two.id);
 
-    // Winning lesson 3 by URL (it was never unlocked) completes it, and opens lesson 4; lesson 2 is
-    // still merely open, since only its own win completes it.
+    // Winning lesson 3 by URL (never unlocked) completes it and opens lesson 4; lesson 2 stays merely open.
     progress = markLessonComplete(three.id);
     expect([one, two, three, four].map((each) => lessonStatus(progress, each))).toEqual([
       "completed",
@@ -141,7 +139,7 @@ describe("R294 tutorial progress is kept on this device", () => {
       "unlocked",
     ]);
 
-    // Winning a completed lesson again changes nothing; nothing ever un-completes one.
+    // Winning a completed lesson again changes nothing.
     const again = markLessonComplete(one.id);
     expect(again).toBe(progress);
     expect(lessonStatus(again, one)).toBe("completed");

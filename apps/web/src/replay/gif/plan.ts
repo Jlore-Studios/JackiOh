@@ -1,7 +1,6 @@
-// The frame plan of a shared GIF (#513, R513000, decision D5): a pure function from a clip's steps to
-// frames, each a display list. It reads nothing but their views (CLAUDE.md rule 7), so a card the
-// step's view hides is a back, each hand is a count, and no account name can reach a frame. Its clock
-// is its options' frame rate, never the device's settings or locale: the text is plain English, never `t()`'s.
+// The frame plan of a shared GIF (#513, R513000, decision D5): a pure function from steps to display lists,
+// reading only views (rule 7), so no hidden card or account name reaches a frame. Its text is plain English,
+// never `t()`'s.
 
 import type { ReplayStep } from "@jackioh/engine";
 import type { PlayerId, PlayerView, PortraitId, Row } from "@jackioh/shared";
@@ -19,7 +18,7 @@ export type GifItem =
   | { kind: "back"; x: number; y: number; w: number; h: number }
   | { kind: "portrait"; x: number; y: number; w: number; h: number; portrait: PortraitId };
 
-/** One image of the GIF: the step whose board it shows, how long it stays (centiseconds) and what it draws. */
+/** One image: its step, how long it stays (centiseconds) and what it draws. */
 export type GifFrame = { step: number; delayCs: number; items: readonly GifItem[] };
 
 export type GifPlan = { width: number; height: number; fps: number; frames: readonly GifFrame[] };
@@ -28,13 +27,11 @@ export type GifPlanOptions = {
   width: number;
   height: number;
   fps: number;
-  /** The corner mark's version line. */
   catalogVersion: string;
   /** Each seat's portrait (R641): the seats are drawn as these, never named. */
   portraits: Readonly<Record<PlayerId, PortraitId>>;
 };
 
-/** The small JackiOh mark in the top band's corner. */
 export const GIF_MARK = "JackiOh";
 
 export { faceKey } from "./face.ts";
@@ -63,7 +60,6 @@ const FIELD_ROWS: readonly { side: Side; row: Row }[] = [
 ];
 const FIELD_ROW_COUNT = FIELD_ROWS.length;
 
-// The frame clock's units: a GIF's delays are centiseconds.
 const CS_PER_SECOND = 100;
 const MS_PER_CS = 10;
 const MS_PER_SECOND = 1000;
@@ -107,7 +103,7 @@ function bannerText(view: PlayerView): string | null {
   return outcome === "win" ? "You win" : "You lose";
 }
 
-/** One step's board as a display list, and where each element a ring may mark stands (by the board's own test ids). */
+/** One step's board as a display list, and where each element a ring may mark stands (by test id). */
 function boardItems(view: PlayerView, opts: GifPlanOptions): { items: GifItem[]; spots: Map<string, Rect> } {
   const { width: W, height: H } = opts;
   const items: GifItem[] = [rect({ x: 0, y: 0, w: W, h: H }, BACKGROUND, null, 0)];
@@ -191,17 +187,13 @@ function boardItems(view: PlayerView, opts: GifPlanOptions): { items: GifItem[];
   return { items, spots };
 }
 
-/** The ring that marks `spot` on one tick of an entry's pulse. */
 function ring(spot: Rect, tick: number): GifItem {
   const line = tick % 2 === 0 ? RING_BOLD : RING_THIN;
   return rect({ x: spot.x - RING_PAD, y: spot.y - RING_PAD, w: spot.w + 2 * RING_PAD, h: spot.h + 2 * RING_PAD }, null, GOLD, line);
 }
 
-/**
- * The frames of `clip`: before each step after the first, a few ticks of its animation entries (each
- * ringing what it marks on the board as it stood before the step), then the step's own board held.
- * The clip is cut at `REPLAY_GIF_MAX_STEPS` steps and the plan at `REPLAY_GIF_MAX_SECONDS`.
- */
+/** Before each later step, a few ticks ringing its entries; then the step's board held. Capped at
+ * `REPLAY_GIF_MAX_STEPS` steps and `REPLAY_GIF_MAX_SECONDS`. */
 export function planFrames(clip: readonly ReplayStep[], opts: GifPlanOptions): GifPlan {
   const steps = clip.slice(0, REPLAY_GIF_MAX_STEPS);
   const tickCs = Math.round(CS_PER_SECOND / opts.fps);
@@ -210,7 +202,6 @@ export function planFrames(clip: readonly ReplayStep[], opts: GifPlanOptions): G
   const limitCs = REPLAY_GIF_MAX_SECONDS * CS_PER_SECOND;
   const frames: GifFrame[] = [];
   let total = 0;
-  /** Adds a frame unless it would run the plan past its time cap. */
   const push = (frame: GifFrame): boolean => {
     if (total + frame.delayCs > limitCs) return false;
     total += frame.delayCs;

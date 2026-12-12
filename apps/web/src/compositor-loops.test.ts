@@ -1,13 +1,8 @@
-// #3608, R3608000: a loop that never ends sets none of the paint properties listed in PAINT_PROPS; the
-// loops that did now move only `transform` and `opacity` (and the individual `translate`, `scale` and
-// `rotate` that compose with them), so the compositor runs them. Other properties (outline, border-radius,
-// z-index) are not guarded. A keyframe that sets a paint property (a shadow, a filter, a gradient's
-// position, a dash offset, a clip, a text shadow) makes the browser repaint the element every frame, and
-// a loop never stops doing it. The sheets are read as text, the way motion.test.ts and fx/css.test.ts
-// read them: every stylesheet under src/, every `@keyframes`, every `animation` that repeats forever.
+// #3608, R3608000: a loop that never ends sets none of PAINT_PROPS, so the compositor runs it: a paint property in a
+// keyframe repaints the element every frame, forever. Every stylesheet under src/ is read as text.
 //
-// What it cannot see: an `animation-iteration-count` set in another rule than its `animation-name`, and
-// an animation set from a style attribute. The sheets set both in one declaration block.
+// What it cannot see: an `animation-iteration-count` set in another rule than its `animation-name`, and an animation
+// set from a style attribute.
 
 import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -22,7 +17,6 @@ const SHEETS = files(SRC, ".css").map((path) => relative(SRC, path).replaceAll("
 const read = (sheet: string): string => readFileSync(join(SRC, sheet), "utf8");
 const codeOf = (sheet: string): string => read(sheet).replace(/\/\*[\s\S]*?\*\//g, " ");
 
-/** The properties whose animation repaints the element each frame. */
 const PAINT_PROPS: readonly string[] = [
   "box-shadow",
   "filter",
@@ -35,10 +29,9 @@ const PAINT_PROPS: readonly string[] = [
   "text-shadow",
 ];
 
-/** A loop that must keep a paint property, by its keyframes' name, with the reason it must. Empty: every loop has a compositor form. */
+/** A loop that must keep a paint property, with its reason. Empty: every loop has a compositor form. */
 const ALLOWED_PAINT_LOOPS: Record<string, string> = {};
 
-/** `value` split at its top-level commas. */
 function layers(value: string): string[] {
   const out: string[] = [];
   let depth = 0;
@@ -76,7 +69,6 @@ function declarations(body: string): string[] {
   return out;
 }
 
-/** The name and the body of every `@keyframes`, its braces matched. */
 function keyframesOf(css: string): { name: string; body: string }[] {
   const found: { name: string; body: string }[] = [];
   for (const head of css.matchAll(/@(?:-webkit-)?keyframes\s+([\w-]+)\s*\{/g)) {
@@ -104,7 +96,7 @@ function propsOf(body: string): Set<string> {
   return props;
 }
 
-/** `layer` without its function calls: what is left are its words, and one of them is the keyframes' name. */
+/** `layer` without its function calls: its words, the keyframes' name among them. */
 function wordsOf(layer: string): string[] {
   let bare = layer;
   for (let before = ""; before !== bare; ) {
@@ -114,7 +106,7 @@ function wordsOf(layer: string): string[] {
   return bare.match(/[A-Za-z_][\w-]*/g) ?? [];
 }
 
-/** Every word in the sheet's `animation` layers and `animation-name` lists that repeats forever, among them every keyframes' name that does. */
+/** Every word in the `animation` layers and `animation-name` lists that repeat forever, keyframes' names among them. */
 function infiniteWords(css: string): Set<string> {
   const words = new Set<string>();
   for (const rule of css.matchAll(/\{([^{}]*)\}/g)) {
@@ -138,13 +130,12 @@ function infiniteWords(css: string): Set<string> {
   return words;
 }
 
-/** The keyframes in `css` that loop forever. */
 function infiniteLoops(css: string): string[] {
   const infinite = infiniteWords(css);
   return [...new Set(keyframesOf(css).map((frames) => frames.name))].filter((name) => infinite.has(name)).sort();
 }
 
-/** `"<keyframes>: <property>"` for every loop in `css` that sets a paint property and is no entry of `allowed`. */
+/** `"<keyframes>: <property>"` for every loop in `css` that sets a paint property, `allowed` aside. */
 function paintLoops(css: string, allowed: Record<string, string> = ALLOWED_PAINT_LOOPS): string[] {
   const code = css.replace(/\/\*[\s\S]*?\*\//g, " ");
   const loops = new Set(infiniteLoops(code));
@@ -156,7 +147,7 @@ function paintLoops(css: string, allowed: Record<string, string> = ALLOWED_PAINT
   return [...found].sort();
 }
 
-/** Every stylesheet's code, in one text: a keyframes' name is global, so a sheet may loop what another one declares. */
+/** Every stylesheet's code in one text: a keyframes' name is global. */
 const ALL_CSS = SHEETS.map(codeOf).join("\n");
 
 describe("R3608000 an infinite animation moves only what the compositor moves", () => {

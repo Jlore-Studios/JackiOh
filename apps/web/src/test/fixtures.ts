@@ -1,6 +1,5 @@
-// Fixture `PlayerView`s. Every web test renders one of these and nothing else, which is the
-// point: if a component needs something that is not in a `PlayerView`, the fixture cannot give
-// it and the gap is a finding against SPEC §10.8.
+// Fixture `PlayerView`s. Every web test renders one of these and nothing else, which is the point: a
+// component needing something a `PlayerView` lacks is a finding against §10.8.
 
 import type {
   BackrowView,
@@ -116,9 +115,8 @@ export function emptySide(player: PlayerId, over: Partial<SideView> = {}): SideV
 }
 
 /**
- * The keyword kinds that carry a number, the `Keyword` variants whose `n` is required. A `Record`, so a numbered kind
- * the engine adds, or one that stops being numbered, is a compile error here rather than a test that builds `{ kind }`
- * and the engine's `face` call refusing it ("missing field `n`": Crit in keyword-visuals.cy.tsx, #6181).
+ * A `Record`, so a kind the engine numbers or stops numbering is a compile error here rather than the engine's
+ * `face` call refusing a `{ kind }` ("missing field `n`": Crit in keyword-visuals.cy.tsx, #6181).
  */
 const NUMBERED_KEYWORD_KINDS: Readonly<Record<Extract<Keyword, { n: number }>["kind"], true>> = {
   Armor: true,
@@ -133,7 +131,7 @@ const NUMBERED_KEYWORD_KINDS: Readonly<Record<Extract<Keyword, { n: number }>["k
   Crit: true,
 };
 
-/** A keyword of `kind`, with `n` where the kind carries a number: the one builder the web's tests and the component specs share (#6181). */
+/** `n` where the kind carries a number: the one builder the web's tests and the component specs share (#6181). */
 export function keywordOf(kind: KeywordKind, n = 2): Keyword {
   return (Object.hasOwn(NUMBERED_KEYWORD_KINDS, kind) ? { kind, n } : { kind }) as Keyword;
 }
@@ -171,30 +169,30 @@ const ALL_KEYWORDS: Keyword[] = [
   { kind: "Untributable" },
   // R1086.
   { kind: "Equip" },
-  // #783's keywords (R783000, R783002, R783004, R783010, R783012).
+  // #783 (R783000, R783002, R783004, R783010, R783012).
   { kind: "Ranged" },
   { kind: "Flying" },
   { kind: "Cloaked" },
   { kind: "Crater" },
   { kind: "Flashback" },
-  // #1838's keyword (R1838000).
+  // #1838 (R1838000).
   { kind: "Tradable" },
-  // Stinkyscape's Starship keywords (R1852000, R1852003).
+  // R1852000, R1852003.
   { kind: "Starship Piece" },
   { kind: "Starship" },
-  // Issue #2657's keyword (R2657000).
+  // #2657 (R2657000).
   { kind: "Can't Defend" },
-  // Stinkyscape+'s printed kinds (R3535002, R3548000, R3572000): the Unprinted ones (Evolve, Burn, Toxic) are not here.
+  // R3535002, R3548000, R3572000: the Unprinted ones (Evolve, Burn, Toxic) are not here.
   { kind: "GIGA" },
   { kind: "Flexible" },
   { kind: "Frenzy" },
   { kind: "Evasive" },
   { kind: "Woozy", n: 2 },
-  // The Felinors vs Humans kinds (R5236031, R5264500).
+  // R5236031, R5264500.
   { kind: "Durability", n: 2 },
   { kind: "Fragile" },
   { kind: "Unlucky", n: 1 },
-  // Vainglorious's Crit (R5865000).
+  // R5865000.
   { kind: "Crit", n: 10 },
 ];
 
@@ -215,19 +213,19 @@ export function baseView(over: Partial<PlayerView> = {}): PlayerView {
 }
 
 /**
- * R169's badge list: what `viewFor` hands the hero panel for #77 Professor Curvature (still
- * dormant, R48) and #78 /fullsend's Combo rider. The captions are the engine's own, copied, so a
- * drift in `viewFor.modifierLabel` shows up as a fixture that no longer matches the engine's test.
+ * R169: what `viewFor` hands the hero panel for #77 Professor Curvature (still dormant, R48) and #78
+ * /fullsend's Combo rider. The captions are copied from the engine, so a drift in `viewFor.modifierLabel`
+ * shows up as a fixture that no longer matches the engine's test.
  */
 export const yourModifiers: ModifierView[] = [
   { id: "m1", label: "(4)+ Cost cards cost (1) less (next turn)" },
   { id: "m2", label: 'Your cards gain "Combo: draw 1"' },
 ];
 
-/** The opponent's side of the same list — §10.8 gives a seat no privacy over its own badges. */
+/** §10.8 gives a seat no privacy over its own badges. */
 export const opponentModifiers: ModifierView[] = [{ id: "m3", label: "Next Spell gains Echo +1" }];
 
-/** §8 #98: a Heroic Power the viewer controls, with the instance its `activate` needs (R752). */
+/** §8 #98: with the instance its `activate` needs (R752). */
 export const heroPower: HeroPowerView = {
   instanceId: "power-1",
   defId: "core-098",
@@ -238,9 +236,9 @@ export const heroPower: HeroPowerView = {
 };
 
 /**
- * The M5-T1 acceptance fixture: a full board — 10 units, 10 backrow cards, a Stack pile, every keyword,
- * radiant cards, plague and grade counters, locks, a reserved zone (R64), a card mid-resolution, a hero
- * power, and an opponent hand that is a count only (SPEC §10.8).
+ * The M5-T1 acceptance fixture: 10 units, 10 backrow cards, a Stack pile, every keyword, radiant cards,
+ * counters, locks, a reserved zone (R64), a card mid-resolution, a hero power, and an opponent hand that is
+ * a count only (§10.8).
  */
 export function fullBoardView(over: Partial<PlayerView> = {}): PlayerView {
   resetIds();
@@ -258,7 +256,7 @@ export function fullBoardView(over: Partial<PlayerView> = {}): PlayerView {
       counters: { plague: 2, grade: 3 },
     }),
     unit("p1", { defId: "core-017", position: "DEF", attack: 1, maxHealth: 6, health: 6 }),
-    // A Stack pile: three cards buried under the top one (§3.2), face-down beneath it.
+      // Three cards buried face-down under the top one (§3.2).
     unit("p1", { defId: "core-034", keywords: [{ kind: "Stack" }], buried: 3, attack: 5, maxHealth: 5, health: 4 }),
     unit("p1", { defId: "core-051", attack: 0, maxHealth: 1, health: 1, canAct: false, cost: 0 }),
   ];
@@ -308,8 +306,8 @@ export function fullBoardView(over: Partial<PlayerView> = {}): PlayerView {
       graveyard: [card({ defId: "core-009" })],
       exile: [],
       units: enemyUnits.map((u) => u),
-      // The opponent's traps are face-down; their Field Spells are public (SPEC §10.8). All five lanes
-      // are filled for the 10 backrow cards BUILD M5-T1 asks for; `baseView`/`emptySide` are all-null.
+      // The opponent's traps are face-down; their Field Spells are public (§10.8). All five lanes are
+      // filled for BUILD M5-T1's 10 backrow cards; `baseView`/`emptySide` are all-null.
       backrow: [
         faceDownBackrow,
         faceDownBackrow,
@@ -323,10 +321,7 @@ export function fullBoardView(over: Partial<PlayerView> = {}): PlayerView {
   });
 }
 
-/**
- * R504's outline case: neither seat holds a card. The opponent's empty hand is a count of zero,
- * as §10.8 sends it, so the hand keeps its element, its count and one card-sized outline.
- */
+/** R504's outline case: the opponent's empty hand is a count of zero (§10.8), so the hand keeps one outline. */
 export function emptyHandView(over: Partial<PlayerView> = {}): PlayerView {
   return baseView({
     you: emptySide("p1", { hand: [] }),
@@ -335,10 +330,7 @@ export function emptyHandView(over: Partial<PlayerView> = {}): PlayerView {
   });
 }
 
-/**
- * Hidden cards (§10.8): the opponent's hand as a count of backs and their backrow face-down, beside
- * one of the viewer's own hand cards. What the viewer may not read has no identity in the view.
- */
+/** Hidden cards (§10.8): what the viewer may not read has no identity in the view. */
 export function hiddenCardsView(over: Partial<PlayerView> = {}): PlayerView {
   return baseView({
     you: emptySide("p1", { hand: [card({ defId: "core-002", cost: 1 })] }),
@@ -369,9 +361,8 @@ export function withEvents(view: PlayerView, events: GameEvent[]): PlayerView {
   return { ...view, events };
 }
 
-// A co-op replay's steps (R1242000): the seat's `DuosView`s, drawn from the server's answer alone
+// A co-op replay's steps (R1242000), drawn from the server's answer alone
 
-/** One team's life as a co-op replay shows it: its pool and both seats' own HP. */
 export function duosTeamView(team: Team): DuosTeamView {
   return {
     team,
@@ -387,7 +378,7 @@ export function duosTeamView(team: Team): DuosTeamView {
   };
 }
 
-/** One step of a co-op replay: the seat's own duel and its teammate's, at `round`. */
+/** The seat's own duel and its teammate's, at `round`. */
 export function duosView(round: number, result: DuosView["result"] = null): DuosView {
   return {
     seat: "a1",
@@ -426,13 +417,12 @@ function fusedFaceOf(faces: readonly CardFace[]): CardFace {
 }
 
 /**
- * A fused definition shaped as the engine's Fuse builds one (R77, R102, R179; the Token tag only when every
- * ingredient is a token, R1177000). The game runs the engine's builder; hidden-information.test.ts pins
- * what the view carries of it. The order is the engine's: an Equip played onto its host is `[equip, host]`
- * (play_steps.rs `fuse_equip`), a piece fused into a Starship `[ship, piece]` (starship.rs). Its type is the
- * first ingredient's here, where the engine's is the target's. R3045000: an ingredient that is itself a
- * fusion goes in parentheses in the id, as the engine writes it (R179), so a fusion of fusions reads back:
- * `fusedDef([equip, fusedDef([equip, host])], 2)` is a host equipped twice.
+ * Shaped as the engine's Fuse builds one (R77, R102, R179; the Token tag only when every ingredient is a
+ * token, R1177000); hidden-information.test.ts pins what the view carries. The order is the engine's: an
+ * Equip onto its host is `[equip, host]` (play_steps.rs `fuse_equip`), a piece into a Starship `[ship,
+ * piece]` (starship.rs). Its type is the first ingredient's here, where the engine's is the target's.
+ * R3045000: a fused ingredient goes in parentheses in the id (R179), so `fusedDef([equip, fusedDef([equip,
+ * host])], 2)` is a host equipped twice.
  */
 export function fusedDef(ingredients: readonly CardDef[], n = 1): CardDef {
   const first = ingredients[0];
@@ -458,18 +448,16 @@ export function fusedDef(ingredients: readonly CardDef[], n = 1): CardDef {
     rarity,
     token,
     cost,
-    // R179, R468: the list the id names, which a Chinese face reads its ingredients' words by (R1301).
+    // R179, R468: a Chinese face reads its ingredients' words by this list (R1301).
     ingredients: ingredients.map((def) => ({ defId: def.id })),
     base: fusedFaceOf(ingredients.map((def) => def.base)),
     radiant: fusedFaceOf(ingredients.map((def) => def.radiant)),
   };
 }
 
-// ---------------------------------------------------------------------------------------------
 // A practice core's answer, as the practice tests read it (#2160)
-// ---------------------------------------------------------------------------------------------
 
-/** The snapshot a practice core's answer carries; any other answer fails the test, saying what came. */
+/** Any other answer fails the test, saying what came. */
 export function snapshotOf(response: PracticeResponse): PracticeSnapshot {
   if (response.type === "started" || response.type === "snapshot") return response.snapshot;
   throw new Error(`expected a snapshot, got ${JSON.stringify(response).slice(0, 400)}`);

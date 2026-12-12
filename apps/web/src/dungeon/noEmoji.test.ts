@@ -1,7 +1,5 @@
-// #3229: nothing under dungeon/ draws a system emoji. They look different on every platform, ignore
-// the palette and have no accessible name of their own; the map's node icons are SVGs
-// (map/NodeIcon.tsx) and a new one adds a glyph there, never a character. The pattern is written
-// in escapes so this file holds none either.
+// #3229: no system emoji under dungeon/: they differ by platform, ignore the palette and have no
+// accessible name; icons are SVGs (map/NodeIcon.tsx). The pattern is in escapes so this file holds none.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -11,7 +9,6 @@ import { describe, expect, it } from "vitest";
 
 const DUNGEON = dirname(fileURLToPath(import.meta.url));
 
-/** A pictograph, an emoji presentation, a flag's regional indicator, or a variation selector, joiner or keycap mark. */
 const EMOJI = /\p{Extended_Pictographic}|\p{Emoji_Presentation}|\p{Regional_Indicator}|\u{FE0F}|\u{200D}|\u{20E3}/u;
 
 function sources(dir: string): string[] {

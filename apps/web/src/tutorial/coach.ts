@@ -1,7 +1,6 @@
-// Tutorial coach tracks lesson steps and tips without deciding legality (SPEC §9.10, R292;
-// CLAUDE.md rule 7). There is no skip: only ackable `info` steps or tips may hold AI (R314), non-final
-// steps expire, and the HUD always offers exit. R2205000: the coach recognizes each Field guide entry
-// (discoveries.ts) from the view alone and names its rule in a bubble.
+// Tutorial coach: tracks lesson steps and tips, never decides legality (§9.10, R292; rule 7). No skip: only
+// ackable `info` steps or tips may hold AI (R314), non-final steps expire, and the HUD always offers exit.
+// R2205000: it recognizes each Field guide entry (discoveries.ts) from the view alone and names its rule.
 
 import type { ActionBody, CardDef, CombatForecast, GameEvent, PlayerView, Row } from "@jackioh/shared";
 
@@ -16,9 +15,9 @@ export type CoachCtx = {
   view: PlayerView;
   /** legalActions(state, human). */
   legal: readonly ActionBody[];
-  /** R3100000: what each of `legal`'s attacks would do (combatForecast(state, human)); absent outside a lesson's game. */
+  /** R3100000: combatForecast(state, human) of `legal`'s attacks; absent outside a lesson's game. */
   forecast?: CombatForecast;
-  /** Events new since the previously observed view. */
+  /** New since the previously observed view. */
   fresh: readonly GameEvent[];
   aiToAct: boolean;
   /** Public catalog lookup (§5.1); absent without a catalog in tests. */
@@ -56,7 +55,7 @@ export type CoachStep = {
   /** Values for `{name}` tokens in `title` and `text`, filled where shown. */
   params?: Params;
   anchor?: AnchorOf;
-  /** `info`: "Got it" completes it. `moment`: finding what it `discovers`, or its `done`. R4702004: there is no act step. */
+  /** `info`: "Got it" completes it. `moment`: finding what it `discovers`, or its `done`. R4702004: no act step. */
   kind: "info" | "moment";
   when?: (ctx: CoachCtx) => boolean;
   /** Completes the step once the view shows it; receives the activation view. */
@@ -82,7 +81,6 @@ export type CoachTip = {
   id: string;
   title: Text;
   text: Text;
-  /** Values for `{name}` tokens in `title` and `text`, filled where shown. */
   params?: Params;
   anchor?: AnchorOf;
   when: (ctx: CoachCtx) => boolean;
@@ -170,10 +168,7 @@ function stepAt(script: LessonScript, state: CoachState): CoachStep | undefined 
   return script.steps[state.order[state.index] ?? state.index];
 }
 
-/**
- * R2205000: a moment waits for its board; the first later moment in its run (to the next other step or
- * the final one) that can show now swaps places with it.
- */
+/** R2205000: a moment waits for its board; the first later moment in its run that can show now swaps with it. */
 function bringForward(script: LessonScript, state: CoachState, ctx: CoachCtx): CoachState | null {
   const order = state.order.length === 0 ? script.steps.map((_step, at) => at) : [...state.order];
   for (let at = state.index + 1; at < order.length; at += 1) {
@@ -257,8 +252,8 @@ function settleSteps(script: LessonScript, start: CoachState, ctx: CoachCtx): Co
       state = retire(state, step, "moot");
       continue;
     }
-    // A shown moment whose board has gone (its card spent, its Trap set and waiting) steps back for a
-    // later moment whose board is here; it shows again when its own comes back, its find counted as ever.
+    // A shown moment whose board has gone (card spent, Trap set) steps back for a later moment whose board
+    // is here; it shows again when its own comes back.
     if (step.kind === "moment" && step.final !== true && step.when !== undefined && !safely(() => step.when?.(ctx) === true)) {
       const ahead = bringForward(script, { ...state, since: null, shownAt: 0, hintsAsked: 0 }, ctx);
       if (ahead !== null) {
@@ -306,8 +301,8 @@ function playerMoved(ctx: CoachCtx): boolean {
 
 /**
  * R2205000: a bubble for each new find the lesson lists or the player has not met, at most
- * `TUTORIAL_BUBBLES_PER_MOVE_MAX` "Got it"s (tips and a shown `info` step counted) between two of the player's moves.
- * R2434001: an entry a later lesson holds never bubbles, so no lesson teaches what a later one does.
+ * `TUTORIAL_BUBBLES_PER_MOVE_MAX` "Got it"s (tips and a shown `info` step counted) between two own moves.
+ * R2434001: an entry a later lesson holds never bubbles.
  */
 function discover(script: LessonScript, current: CoachState, ctx: CoachCtx): CoachState {
   const state = playerMoved(ctx) && current.bubblesSinceMove > 0 ? { ...current, bubblesSinceMove: 0 } : current;
@@ -330,7 +325,7 @@ function discover(script: LessonScript, current: CoachState, ctx: CoachCtx): Coa
   };
 }
 
-/** Read every page snapshot in order, including the first. */
+/** Read every page snapshot in order, the first included. */
 export function coachObserve(script: LessonScript, current: CoachState, ctx: CoachCtx): CoachState {
   if (current.finished) return current;
   let state: CoachState = discover(script, current, ctx);
@@ -379,7 +374,7 @@ export function hintLevel(script: LessonScript, state: CoachState): number {
   return Math.min(stalled + state.hintsAsked, step.hints?.length ?? 0);
 }
 
-/** The player asked for a hint: the shown moment's next one, if it has one left. */
+/** The shown moment's next hint, if it has one left. */
 export function coachHint(script: LessonScript, state: CoachState): CoachState {
   if (state.finished || state.discoveryQueue.length > 0 || state.tipQueue.length > 0) return state;
   const step = stepAt(script, state);
@@ -482,7 +477,7 @@ export function coachDisplay(script: LessonScript, state: CoachState, ctx: Coach
   };
 }
 
-/** The displayed step for lesson tests. */
+/** For lesson tests. */
 export function activeStep(script: LessonScript, state: CoachState): CoachStep | null {
   if (state.finished || state.since === null || state.tipQueue.length > 0 || state.discoveryQueue.length > 0) return null;
   return stepAt(script, state) ?? null;

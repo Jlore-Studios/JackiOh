@@ -1,6 +1,5 @@
-// R711000: a refused Assault action or try-again is worded when the page draws it, so a
-// language switch re-words it while it shows. The store is faked (its own behavior is
-// `store.test.ts`'s); the fakes word refusals when drawn, as the store does.
+// R711000: a refusal is worded when drawn, so a language switch re-words it. The store is faked
+// (`store.test.ts` tests it); the fakes word refusals when drawn too.
 
 import { act as flush, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

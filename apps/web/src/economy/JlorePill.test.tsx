@@ -1,5 +1,4 @@
-// The Jlore pill (#1659, part of #1651; SPEC §14.1). The balance is the server's (CLAUDE.md rule 7):
-// no test here sums anything.
+// The Jlore pill (#1659, part of #1651; §14.1). The balance is the server's (rule 7): no test sums anything.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -19,9 +18,7 @@ import { __resetWalletForTests, announceWallet } from "./wallet.ts";
 
 const TOKEN = "token-1";
 
-/** The balance the stubbed server holds; a test moves it to say what the next read answers. */
 let balance = 120;
-/** The status the stubbed wallet answers with: 200, or a refusal's. */
 let walletStatus = 200;
 
 function serve(): StubServer {
@@ -51,7 +48,6 @@ function serve(): StubServer {
   });
 }
 
-/** The pill, once the wallet's answer has put it on screen. */
 async function pill(): Promise<HTMLElement> {
   return screen.findByTestId(jlorePillTestid);
 }
@@ -74,7 +70,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** R3206000: what the clock reads when a test moves it, and the whole window of it. */
+/** R3206000: what the clock reads when a test moves it. */
 const T0 = 1_800_000_000_000;
 
 /** Only `Date` is faked, so the pill's own promises and testing-library's waits run on. */
@@ -148,7 +144,7 @@ describe("the Jlore pill", () => {
   it("reads the wallet again on a navigation and when the page becomes visible again", async () => {
     signIn(TOKEN);
     setReducedMotion(true);
-    // R3206000: past the window, as it is when the player has been away from the last answer a while.
+    // R3206000: past the window.
     startClock();
     const server = serve();
     render(<JlorePill />);
@@ -205,7 +201,7 @@ describe("the Jlore pill", () => {
     expect(server.to("GET", "/api/wallet"), "the last answer is fresh: no read behind a navigation").toHaveLength(1);
     expect(screen.getByTestId(jlorePillTestid)).toHaveTextContent("120");
 
-    // A paid result moved the balance: the kept answer goes and the pill reads at once, inside the window.
+    // A paid result: the kept answer goes and the pill reads at once, inside the window.
     act(() => {
       announceWallet();
     });
@@ -287,7 +283,6 @@ describe("the Jlore pill", () => {
 });
 
 describe("the pill counts to a new balance", () => {
-  /** `requestAnimationFrame` held until the test says when each frame runs. */
   function holdFrames(): (at: number) => void {
     const frames: FrameRequestCallback[] = [];
     vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => frames.push(callback));

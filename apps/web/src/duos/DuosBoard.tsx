@@ -1,20 +1,10 @@
-// The Duos co-op board (#936 S8, B61–B64; R2095000): Game.tsx for the seat's own duel, around it the life and
-// teammate strips, the portal, the Both boards toggle, the pass control and the pings. Game.tsx stays the one
-// board: the own duel is `<Game view={view.own}>`, its moves wrapped in `{kind: "duel"}`.
-// The portal flips it to the teammate's view (B23) as `replay` with no legal action: read-only (B63). Each has
-// its own key, so neither animates the other duel's events; the wide `duos-both` toggle shows both, `silent`
-// so two mounted boards play one duel's cues.
-// CLAUDE.md rule 7: nothing here decides a rule. Pass is live exactly when `legal` lists that card's `pass`
-// (B19), the concede offer when it lists `concede` (B11); the board's Concede is the team's (B10). Game's R345
-// preference is pinned off (B9); draw offers are refused (B10).
-// PASSING (B62; R2095000, #2619): only the pass control on the seat's own hand card passes; a drop on the
-// portal or the teammate's board passes nothing. The Trade control (R1838000) rides the same bar.
-// PINGS (B64): a ping marks its place for PING_SHOW_MS on the board showing its duel; one on the other
-// flashes the portal. REPLAY (#965): `replay` draws a finished game's step for `DuosReplay.tsx`, both Games
-// read-only. #1755: "View the board" folds the team's result panel to the rail's "Result". R2092000: the
-// panel draws the chrome's `playAgain` and decides nothing. R3731002: every part reads the seat, its team
-// and its teammate off `view.seat`, so a 2v2's team B person sees their own duel as its Player 2, their
-// team first.
+// The Duos co-op board (#936 S8, B61–B64; R2095000): Game.tsx for the own duel, moves wrapped in
+// `{kind: "duel"}`; the portal flips to the teammate's as read-only `replay` (B23, B63). Rule 7: pass and
+// concede are live when `legal` lists them (B19, B11); the board's Concede is the team's (B10); Game's R345 is
+// pinned off (B9); draw offers are refused (B10). Only the own hand card's pass control passes (B62; R2095000,
+// #2619), the Trade control (R1838000) beside it. Pings (B64) mark the board showing their duel, else flash
+// the portal. #965: replay mode. #1755: the result folds to the rail. R2092000: the panel decides nothing.
+// R3731002: every part reads the seat off `view.seat`, so team B sees its own duel as its Player 2.
 
 import {
   useCallback,
@@ -65,40 +55,27 @@ export type DuosBoardProps = {
   pings: readonly ReceivedPing[];
   onPing: (ping: PingKind, target: PingTarget) => void;
   error?: string | null;
-  /** R1483000: the server's per-seat flag for whether the daily cap held this seat's pay back. */
+  /** R1483000: the daily cap held this seat's pay back. */
   jloreCapped: boolean;
-  /** #1664: what the result paid this seat's person, from the server's last view; none when it paid nothing. */
+  /** #1664: what the result paid this seat's person; none when it paid nothing. */
   economy?: GameEconomy | null;
-  /**
-   * R3477000: the engine's forecast of the attacks the seat is offered, from the server's last view; drawn
-   * on the own board while it aims one, never on the teammate's or a replay's. Absent or null, none.
-   */
+  /** R3477000: the engine's forecast of the seat's offered attacks, drawn only on the own board while it aims. */
   forecast?: CombatForecast | null;
-  /** #965: a finished game's step to look at (`DuosReplay.tsx`): nothing is offered, and nothing is sent. */
+  /** #965: a finished game's step: nothing offered or sent. */
   replay?: boolean;
-  /**
-   * R4606000: one object per match; remounts under the same key keep the match's music. Absent, the
-   * board mints one per mount (a live co-op match, where only the inner `Game` remounts).
-   */
+  /** R4606000: one object per match, so remounts keep its music; absent, the board mints one per mount. */
   musicKey?: object;
-  /**
-   * R6234000: the key the result sting's once-guard reads, apart from the music key: a live route keeps
-   * one per match id, so the board's remount (Watch the replay, then Back) does not sound it again
-   * while the music still restarts on its own key (R4606000). Absent, the guard reads the music key.
-   */
+  /** R6234000: the sting's once-guard key, one per match id so a remount does not sound it again; absent, the music key (R4606000). */
   stingKey?: object;
-  /**
-   * R3497000: a live co-op board drains its animation queue while the page is hidden, as the 1v1
-   * board does. The teammate's `silent` board and replay boards never drain.
-   */
+  /** R3497000: drain while the page is hidden, as 1v1 does; `silent` and replay boards never drain. */
   drainWhenHidden?: boolean;
-  /** R2990004: the watchers' emotes, drawn on one board: the own one, or the teammate's while the portal shows it alone. */
+  /** R2990004: the watchers' emotes, on the own board or the teammate's while the portal shows it alone. */
   sideline?: GameSideline;
 };
 
 type Showing = "own" | "teammate";
 
-/** What the teammate's board is offered: nothing (B63). */
+/** Nothing (B63). */
 const NOTHING: readonly ActionBody[] = [];
 
 function ignore(): void {}
@@ -114,10 +91,7 @@ function storeBoth(both: boolean): void {
   else removeStored(DUOS_BOTH_KEY);
 }
 
-/**
- * The time the pings are judged at: read as the board mounts and again as each shown ping's PING_SHOW_MS
- * runs out, so each goes on time (one already out when it arrives goes at once).
- */
+/** Re-read at mount and as each shown ping's PING_SHOW_MS runs out. */
 function usePingNow(pings: readonly ReceivedPing[]): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -133,7 +107,7 @@ function usePingNow(pings: readonly ReceivedPing[]): number {
   return now;
 }
 
-/** The teammate's pings play their sound once each, as they land (B64); the seat's own are silent. */
+/** The teammate's pings sound once each as they land (B64); the seat's own are silent. */
 function usePingSounds(pings: readonly ReceivedPing[], seat: DuosSeat): void {
   const heard = useRef(new Set<ReceivedPing>());
   useEffect(() => {
@@ -151,16 +125,13 @@ function usePingSounds(pings: readonly ReceivedPing[], seat: DuosSeat): void {
 
 type DuelResult = NonNullable<PlayerView["result"]>;
 
-/** The first letter in lower case, so a sentence reads after "On your board:"; a script with no case is unchanged. */
+/** The first letter in lower case, to read after "On your board:". */
 function lowerFirst(text: string): string {
   return text.charAt(0).toLowerCase() + text.slice(1);
 }
 
-/**
- * #3697: how the teammate's duel ended, in the teammate's seat's words ("you" there is the teammate); `outcome` is the
- * teammate's own (`outcomeFor`, R1843004). Only the endings a duel hands the game by `duelResult` and the issue lists
- * have words (R850, R1843000, R1843001, R1843002); null for the rest, so the caller keeps its old line.
- */
+/** #3697: the teammate's duel's end in their words (`outcomeFor`, R1843004); only the endings the issue lists
+ * have words (R850, R1843000, R1843001, R1843002), null for the rest. */
 function teammateReason(outcome: ResultOutcome, result: DuelResult): string | null {
   switch (result.reason) {
     case "alt-win":
@@ -200,11 +171,7 @@ function duelReason(view: DuosView): string {
   return said === null ? t("One of the duels decided the game.") : t("On your teammate's board: {reason}", { reason: lowerFirst(said) });
 }
 
-/**
- * R6234000: the team reason behind a folded duel result, as a real `GameOverReason`, so the
- * board's `data-reason` stays meaningful. `duelResult` is decided by a duel, so a fold there reads
- * the deciding duel's own reason; every other team reason has its own stand-in.
- */
+/** R6234000: a folded result's `GameOverReason`: the deciding duel's own for a `duelResult`. */
 function foldedReason(teamResult: DuosResult, view: DuosView): GameOverReason {
   switch (teamResult.reason) {
     case "concede":
@@ -222,12 +189,7 @@ function foldedReason(teamResult: DuosResult, view: DuosView): GameOverReason {
   }
 }
 
-/**
- * R6234000: the duel view the board shows once the team game is over. A duel that decided the
- * game keeps its own result; any other shown duel reads the team result folded in, won or lost
- * from the seat's side, a draw staying a draw. The fed music, crowd and chip then end the game as
- * in 1v1, while the words stay the team panel's (`resultWords`), never the folded reason's.
- */
+/** R6234000: the shown duel once the team game is over: the team result folded in unless this duel decided it. */
 function foldedDuel(view: DuosView, duel: PlayerView): PlayerView {
   const teamResult = view.result;
   if (teamResult === null || duel.result !== null) return duel;
@@ -236,7 +198,7 @@ function foldedDuel(view: DuosView, duel: PlayerView): PlayerView {
   return { ...duel, result: { winner, reason: foldedReason(teamResult, view) } };
 }
 
-/** R6234000: the match keys whose team-result sting has played, so portal flips and remounts play it once. */
+/** R6234000: the match keys whose sting has played. */
 const playedStingKeys = new WeakSet<object>();
 
 function resultWords(result: DuosResult, view: DuosView): { outcome: "win" | "loss" | "draw"; heading: string; reason: string } {
@@ -270,7 +232,7 @@ function resultWords(result: DuosResult, view: DuosView): { outcome: "win" | "lo
   }
 }
 
-/** R2092000: the Play again line, from the route's last read and the last offer's refusal; none for a 2v2 (R3731003). */
+/** R2092000: the Play again line; none for a 2v2 (R3731003). */
 function againLine(again: DuosPlayAgain | undefined): { words: string; alert: boolean } | null {
   if (again === undefined) return null;
   const status = again.status;
@@ -285,8 +247,7 @@ function againLine(again: DuosPlayAgain | undefined): { words: string; alert: bo
 
 /** B11: the team's concede, offered by one seat and agreed by the other; agreeing asks twice. */
 function ConcedeControl({ view, live, onConcede }: { view: DuosView; live: boolean; onConcede: () => void }): ReactElement | null {
-  // The first click answers one offer: the seat that made it and the round it stands in (an offer lapses
-  // with its round and cannot be withdrawn), so a later offer from the same seat starts at the first click.
+  // A first click answers one offer (its seat and round; an offer lapses with its round), so a later one starts over.
   const [armedFor, setArmedFor] = useState<{ seat: DuosSeat; round: number } | null>(null);
   if (view.result !== null) return null;
   const offeredBy = view.concedeOfferedBy;
@@ -365,7 +326,7 @@ function ResultPanel({
           {t("Daily Jlore reached")}
         </p>
       ) : null}
-      {/* #1664: the tracks the game moved, level by level with their rewards, and the quests it completed. */}
+      {/* #1664: the tracks moved, rewards and quests completed. */}
       {economy === null ? null : <XpReveal economy={economy} />}
       <div className="row duos-result__actions" ref={actions}>
         <button type="button" data-testid={duosTestid.resultBoard} onClick={onShowBoard}>
@@ -394,7 +355,7 @@ function ResultPanel({
             {t("Back to Play together")}
           </button>
         )}
-        {/* #4742, R4742000: after the way back to the hub, out to the Play menu; /dev/duos has no route to leave for. */}
+        {/* #4742, R4742000: out to the Play menu. */}
         {onMenu === undefined ? null : <MainMenuButton testid={duosTestid.resultMenu} onClick={onMenu} />}
       </div>
       {line === null ? null : (
@@ -423,17 +384,15 @@ export function DuosBoard({
   drainWhenHidden,
 }: DuosBoardProps): ReactElement {
   useLocale();
-  // #1664: the result paid this seat's person, so the pill reads the wallet again, once however many views say so.
+  // #1664: the pill reads the wallet again, once.
   const paid = economy !== null;
   useEffect(() => {
     if (paid) announceWallet();
   }, [paid]);
   const chrome = useContext(DuosChromeContext);
-  // The board's element as state, for the card bar: set as it mounts, so a ping already up is marked
-  // on the first render rather than a frame later (CardActions.tsx).
+  // The board's element as state, so a ping already up is marked on the first render (CardActions.tsx).
   const [host, setHost] = useState<HTMLDivElement | null>(null);
-  // R2095000: the teammate board's own host, a copy of the one above, so its card bar and ping
-  // markers are laid over its own board, not the seat's.
+  // R2095000: the teammate board's own host, so its card bar and ping markers lay over its own board.
   const [mateHost, setMateHost] = useState<HTMLDivElement | null>(null);
   // The team's result waits for the duel's last burst to play, as the 1v1 result does (Game.tsx).
   const boardBusy = useBoardBusy(host);
@@ -441,15 +400,13 @@ export function DuosBoard({
   const [both, setBoth] = useState<boolean>(readBoth);
   const showBoth = both && !replay;
   const [boardAfterResult, setBoardAfterResult] = useState(false);
-  // #1755: "View the board" folds the result to the rail's "Result", which takes the focus the panel
-  // had and opens it again, as the 1v1 result's chip does (Result.tsx).
+  // #1755: the rail's "Result" takes the focus and opens the panel again (Result.tsx).
   const reopen = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (boardAfterResult) reopen.current?.focus({ preventScroll: true });
   }, [boardAfterResult]);
 
-  // R4606000: one music key per mounted co-op match, so portal flips keep the match's music. A
-  // co-op replay passes its own key down, outliving this board's remounts on every backward step.
+  // R4606000: one music key per mounted match; a replay passes its own.
   const ownMusicKey = useMemo(() => ({}), []);
   const musicKey = musicKeyProp ?? ownMusicKey;
   const stingKey = stingKeyProp ?? musicKey;
@@ -462,9 +419,9 @@ export function DuosBoard({
   // R6234000: each shown duel reads the team result folded in where its own duel ended nothing.
   const foldedOwn = foldedDuel(view, view.own);
   const foldedMate = foldedDuel(view, view.teammate);
-  // R6234000: the chip names the team's ending in the team panel's words, never the folded reason's.
+  // R6234000: in the team panel's words.
   const teamReason = view.result === null ? undefined : resultWords(view.result, view).reason;
-  // R6234000: the chip reopens the team's result panel; a replay has no panel to reopen.
+  // R6234000: a replay has no panel to reopen.
   const openTeamResult = replay
     ? undefined
     : (): void => {
@@ -472,9 +429,7 @@ export function DuosBoard({
       };
   const openTeamResultTestId = replay ? undefined : duosTestid.resultOpen;
 
-  // R6234000: the seat's win, lose or draw sting when the team result arrives on a shown duel its
-  // own duel never ended. These endings send no duel `gameOver` event, so nothing else sounds it;
-  // a duel that decided the game sounds its own through its board. Once per match key.
+  // R6234000: the sting for a team result its own duel never sounded (no duel `gameOver`); once per match key.
   useEffect(() => {
     if (view.result === null || shownView.result !== null) return;
     if (playedStingKeys.has(stingKey)) return;
@@ -488,7 +443,7 @@ export function DuosBoard({
     [legal],
   );
   const concedeLegal = legal.some((body) => body.kind === "concede");
-  // R3477000: the own duel's forecast; a replay's board, which is offered nothing, shows none.
+  // R3477000: a replay shows no forecast.
   const ownForecast = replay || forecast === null ? undefined : forecast;
 
   const sendDuel = useCallback(
@@ -518,7 +473,7 @@ export function DuosBoard({
     [duelLegal, sendDuel],
   );
 
-  // B64: the pings still up, marked on the board that shows their duel.
+  // B64: the pings still up.
   usePingSounds(pings, seat);
   const now = usePingNow(pings);
   const livePings = pings.filter((ping) => now - ping.at < PING_SHOW_MS);
@@ -532,8 +487,7 @@ export function DuosBoard({
   const markersOwn = markersFor(view.own, slot);
   const markersMate = markersFor(view.teammate, duelOf(mate));
   const markers = showing === "own" ? markersOwn : markersMate;
-  // R2095000: the portal flashes for a ping on the duel it does not show (unseen on a wide screen,
-  // where CSS hides the portal).
+  // R2095000: the portal flashes for a ping on the duel it does not show (CSS hides it on a wide screen).
   const flash = livePings.some((ping) => ping.from !== seat && ping.target.duel !== shownDuel);
   const heard = [...livePings].reverse().find((ping) => ping.from !== seat);
 
@@ -609,8 +563,7 @@ export function DuosBoard({
     </div>
   );
 
-  // The seat's own board, the same whether it is drawn alone or beside the teammate's; `chromed`
-  // when it carries the rail, with the clock and the status (R2095000).
+  // `chromed` when it carries the rail (R2095000).
   const ownBoard = (chromed: boolean): ReactElement => (
     <Game
       key="board-own"
@@ -646,9 +599,8 @@ export function DuosBoard({
       data-duel={shownDuel}
       data-both={showBoth}
     >
-      {/* R2095000: the rail, with the clock and the status, rides the board `showing` names, as
-          the single board's does, so a narrowed screen, which draws only that board, keeps the
-          portal to flip back. */}
+      {/* R2095000: the rail rides the board `showing` names, so a narrowed screen, which draws only that
+          board, keeps the portal to flip back. */}
       {showBoth ? (
         <div className="duos-both">
           <div className="duos-board-own" data-testid={duosTestid.boardOwn} ref={setHost}>

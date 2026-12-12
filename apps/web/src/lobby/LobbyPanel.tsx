@@ -1,8 +1,6 @@
-// The way into a private lobby (R3730000), where "Play a friend" stood on `/play` and the co-op panel on
-// `/together`: Create a lobby in this screen's format, Join one by its code, and the player's own lobbies
-// not started, so a reload finds its lobby again (R3730004). A co-op panel also makes a 2v2 lobby and lists
-// the player's (R3731000), and offers the way back to a live co-op game (B42). CLAUDE.md rule 7: the server
-// makes the lobby and refuses what it refuses.
+// The way into a private lobby (R3730000) on `/play` and `/together`: Create, Join by code, and the
+// player's own lobbies not started, so a reload finds its lobby again (R3730004). A co-op panel also makes
+// and lists 2v2 lobbies (R3731000) and offers the way back to a live co-op game (B42).
 
 import { useEffect, useId, useState, type FormEvent, type ReactElement } from "react";
 
@@ -20,7 +18,6 @@ import { createLobby, getMyLobbies, type LobbySettings, type MyLobby } from "./a
 import { lobbyTestid } from "./testids.ts";
 import "./lobby.css";
 
-/** What a lobby of the list is, in words. */
 function lobbyWords(lobby: MyLobby): string {
   if (lobby.settings.format === "duel") return t("1v1 · {mode}", { mode: t(MODE_LABEL[lobby.settings.mode]) });
   return lobby.settings.format === "2v2" ? t("2v2") : t("Co-op");

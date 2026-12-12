@@ -1,9 +1,8 @@
-// Downloading a finished co-op replay as JSON (issue #1242, R1242000): the caller's seat's
-// already-authorized `DuosView`s and the build's catalog version. Nothing else leaves: no seed, log,
-// state, deck, match id, account id or name, and no ping. The file does carry what the team shares
-// (§13.6), the teammate's duel and hand as the seat saw them, though nothing in it names the teammate.
-// Its format is versioned apart from R1141000's 1v1 file and packed as it is (`replay/pack.ts`, R5124000); it is
-// made in the page, never uploaded or kept.
+// A finished co-op replay as JSON (#1242, R1242000): the caller's seat's already-authorized `DuosView`s and
+// the build's catalog version. No seed, log, state, deck, match id, account id, name or ping leaves; it does
+// carry what the team shares (§13.6), the teammate's duel and hand as the seat saw them, naming no teammate.
+// Versioned apart from R1141000's 1v1 file and packed as it is (`replay/pack.ts`, R5124000); made in the
+// page, never uploaded or kept.
 
 import { CATALOG_VERSION } from "@jackioh/cards";
 
@@ -52,10 +51,7 @@ export function duosReplayJsonFile(steps: DuosReplaySteps): Promise<File> {
   return replayFile(duosReplayJson(steps), "jackioh-duos-replay");
 }
 
-/**
- * The views of a file `duosReplayJsonFile` wrote, under the 1v1 file's caps and sentences. A view is
- * checked only for its seat and round, never for rules (CLAUDE.md rule 7).
- */
+/** The views of a file `duosReplayJsonFile` wrote, under the 1v1 file's caps and sentences; checked only for seat and round, never rules (rule 7). */
 export function parseDuosReplayJson(json: Record<string, unknown>): DuosReplaySteps {
   checkReplayHeader(json, DUOS_REPLAY_JSON_FORMAT, DUOS_REPLAY_JSON_UNMARKED_VERSION, DUOS_REPLAY_JSON_VERSION);
   const { seat, steps } = json;

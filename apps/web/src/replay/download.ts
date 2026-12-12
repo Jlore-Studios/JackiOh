@@ -1,7 +1,6 @@
-// Downloading a replay as JSON (#1141, R1141000): every step of a replay, as its seat saw it, in one
-// file a player attaches to a bug report, packed and gzipped where the browser can (`pack.ts`, R5124000). Nothing but each step's view leaves (R768, CLAUDE.md rule 7)
-// and no account (as a GIF names none, R513000), and nothing is uploaded or kept. A file the page wrote
-// opens again (#1160); a co-op replay's file is another shape, `duos/download.ts`'s (R1242000).
+// Downloading a replay as JSON (#1141, R1141000) for a bug report, packed where the browser can (R5124000).
+// Only views leave (R768, rule 7), no account (R513000), and nothing is uploaded. It opens again (#1160); a
+// co-op file is `duos/download.ts`'s (R1242000).
 
 import { CATALOG_VERSION, versionNameFrom } from "@jackioh/cards";
 import type { ReplayStep } from "@jackioh/engine";
@@ -16,7 +15,6 @@ import type { ReplaySource } from "./source.ts";
 import { createStepCache, loadClip } from "./steps.ts";
 import { isRecord } from "../wire/json.ts";
 
-/** What a reader of the file checks first: what it is, and which shape of it. */
 export const REPLAY_JSON_FORMAT = "jackioh-replay";
 /** R2532000: 3 since the v0.5 retcon (#2532), its versions named by `VERSIONS_SCHEME`; R3631001: 4 since the v0.5.13 retcon (#3631). */
 export const REPLAY_JSON_VERSION = 4;
@@ -30,9 +28,8 @@ export type ReplayJsonGame = Pick<PracticeReplaySummary, "endedAt" | "result" | 
 export type ReplayJson = {
   format: typeof REPLAY_JSON_FORMAT;
   version: typeof REPLAY_JSON_VERSION;
-  /** The catalog version of the build that made the file. */
   catalogVersion: string;
-  /** When the file was made, in milliseconds since the epoch. */
+  /** Epoch ms. */
   savedAt: number;
   game: ReplayJsonGame;
   steps: ReplayStep[];
@@ -50,7 +47,7 @@ export function onlineGame(row: OnlineReplayListing): ReplayJsonGame {
   return { kind: "online", matchId, mode, seat, endedAt, result, turns, steps, portraits };
 }
 
-/** Every step of `source`, a page at a time; rejects with the first page's `ReplayFailure`. */
+/** Every step of `source`; rejects with the first page's `ReplayFailure`. */
 export function allSteps(source: ReplaySource): Promise<ReplayStep[]> {
   return loadClip(createStepCache(source), 0, source.total - 1);
 }
@@ -67,11 +64,7 @@ export async function replayJsonFile(game: ReplayJsonGame, source: ReplaySource,
   return replayFile(json, game.kind === "practice" ? `jackioh-replay-practice-${String(game.game)}` : `jackioh-replay-${game.matchId}`);
 }
 
-/**
- * A replay file of `json` named `name`: its steps packed and gzipped, `.json.gz`, where the browser
- * can gzip, and plain JSON, `.json`, where it cannot or the gzip fails. Either opens again
- * (`readReplayJsonFile`), and the promise never rejects.
- */
+/** The file: packed and gzipped (`.json.gz`) where the browser can, else plain `.json`; never rejects. */
 export function replayFile(json: { steps: readonly unknown[] }, name: string): Promise<File> {
   const plain = (): File => new File([JSON.stringify(json)], `${name}.json`, { type: "application/json" });
   if (!canPack()) return Promise.resolve(plain());
@@ -92,11 +85,7 @@ export function downloadFile(file: File): void {
 export { NOT_A_REPLAY, TOO_BIG, UNSUPPORTED };
 export const OTHER_PATCH = "This replay file is from another patch and cannot be opened here.";
 
-/**
- * The JSON object a replay file holds, a packed file's steps rebuilt under `steps` (`pack.ts`), so a
- * packed file and a plain one read alike from here on. Held to `REPLAY_JSON_MAX_BYTES` before it is
- * read and again once unzipped.
- */
+/** The file's JSON object, packed steps rebuilt under `steps`, held to the cap before and after unzip. */
 export async function readReplayJsonFile(file: File): Promise<Record<string, unknown>> {
   if (file.size > REPLAY_JSON_MAX_BYTES) throw new ReplayFailure("error", TOO_BIG);
   const text = await replayText(new Uint8Array(await file.arrayBuffer()));
@@ -111,11 +100,7 @@ export async function readReplayJsonFile(file: File): Promise<Record<string, unk
   return unpackedReplay(json);
 }
 
-/**
- * A replay file's header, the 1v1 file's and the Duos file's alike: refused as `UNSUPPORTED` unless
- * it names `format` and a version from `unmarked` to `current`, and as `OTHER_PATCH` unless its
- * catalog is this build's.
- */
+/** A 1v1 or Duos header: `UNSUPPORTED` unless `format` and a known version, `OTHER_PATCH` unless this catalog. */
 export function checkReplayHeader(json: Record<string, unknown>, format: string, unmarked: number, current: number): void {
   // R2532000: the file's version is the scheme its catalog is named by, read through `aliases.json`.
   const scheme = json.version;
@@ -127,12 +112,8 @@ export function checkReplayHeader(json: Record<string, unknown>, format: string,
 }
 
 /**
- * The steps of a file `replayJsonFile` wrote (#1160), or a `ReplayFailure` saying why it is refused:
- * too big, not JSON of the documented shape, another format or version, or another catalog version
- * (a file from a newer build is refused as a stale one is, since its views may differ). The file is
- * untrusted, so it is held to the caps before its text is read and again before its steps are kept.
- * A step is checked for its index, a turn that never goes back and a view that is an object; the
- * catalog gate is what makes that enough, and the page never enforces rules on a view (rule 7).
+ * A file's steps (#1160), or a `ReplayFailure` saying why not. A step is checked only for its index, a turn
+ * that never goes back and an object view: the catalog gate makes that enough, and the page enforces no rules (rule 7).
  */
 export function replayStepsOf(json: Record<string, unknown>): ReplayStep[] {
   checkReplayHeader(json, REPLAY_JSON_FORMAT, REPLAY_JSON_UNMARKED_VERSION, REPLAY_JSON_VERSION);
@@ -150,10 +131,7 @@ export function replayStepsOf(json: Record<string, unknown>): ReplayStep[] {
   return checked;
 }
 
-/**
- * R3976000: the seats' portraits a file `replayJsonFile` wrote holds (its `game.portraits`), read as
- * untrusted: null for a file without them or naming one this build does not know, which draws the default.
- */
+/** R3976000: the file's `game.portraits`, untrusted: null when absent or unknown. */
 export function replayPortraitsOf(json: Record<string, unknown>): SeatPortraits | null {
   return isRecord(json.game) ? seatPortraitsOf(json.game.portraits) : null;
 }

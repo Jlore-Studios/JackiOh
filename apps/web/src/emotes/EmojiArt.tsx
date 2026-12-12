@@ -1,12 +1,11 @@
-// The emoji emotes (issue §4, R1345, #545): original animated stickers, inline SVG, no borrowed art
-// and no `<text>`, each drawn the same for every portrait. The motion lives in emotes.css
-// (`data-emoji`), which Reduce Motion flattens to a fade and whose few moving parts it stills.
+// The emoji emotes (issue §4, R1345, #545): original animated stickers, inline SVG, no `<text>`. The
+// motion lives in emotes.css (`data-emoji`), which Reduce Motion flattens to a fade.
 
 import type { ReactElement } from "react";
 
 import type { EmojiEmoteId } from "@jackioh/shared";
 
-/** A shared face: the sticker's head, eyes and mouth as one drawing per id. */
+/** A shared face: the sticker's head, eyes and mouth. */
 function Face({ children }: { children: ReactElement }): ReactElement {
   return (
     <svg viewBox="0 0 48 48" className="emote-emoji-svg" aria-hidden="true">
@@ -18,12 +17,12 @@ function Face({ children }: { children: ReactElement }): ReactElement {
 
 const INK = "#3a2a12";
 const EYE = { fill: INK } as const;
-/** A stroke in the faces' ink, round-capped, as every mouth and brow is drawn. */
+/** As every mouth and brow is drawn. */
 const LINE = { fill: "none", stroke: INK, strokeWidth: 2.5, strokeLinecap: "round" } as const;
 /** A hand or an arm. */
 const HAND = { fill: "#f7d77e", stroke: "#5a3d1a", strokeWidth: 1.3 } as const;
 
-/** A sticker that is not a face (a heart, a flame, a skull, a popper): the same frame, no head. */
+/** A sticker that is not a face: the same frame, no head. */
 function Sticker({ children }: { children: ReactElement }): ReactElement {
   return (
     <svg viewBox="0 0 48 48" className="emote-emoji-svg" aria-hidden="true">

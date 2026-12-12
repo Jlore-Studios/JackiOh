@@ -1,5 +1,5 @@
-// A card's balance tier chip and adjusted win rate as /stats prints them (SPEC §9.11, R2777000, R3022000), shared
-// by /stats' Cards tab and the card detail's Statistics panel (R3185000), so both read the same.
+// A card's tier chip and adjusted win rate as /stats prints them (§9.11, R2777000, R3022000), shared with the card
+// detail's Statistics panel (R3185000).
 
 import type { ReactElement } from "react";
 import type { CardTier } from "../wire/generated/CardTier.ts";

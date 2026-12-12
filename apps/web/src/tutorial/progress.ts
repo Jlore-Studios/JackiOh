@@ -1,8 +1,8 @@
-// Device-local tutorial progress (SPEC §9.9, §9.10; R294, R320, R321, R322); `accountSync.ts` merges the
-// account's copy in through `adoptTutorialProgress`. R2205002: the Field guide's found entries ride in the
-// same record, never the account's, and a lesson won anywhere counts its entries found.
-// R2434000: an id of the lessons before #2434 reads as the lesson in its place on the path, so nothing
-// won is un-won. R2434002: a conceded lesson is kept as lost, on the device only, until it is won.
+// Device-local tutorial progress (§9.9, §9.10; R294, R320, R321, R322); `accountSync.ts` merges the account's
+// copy in through `adoptTutorialProgress`. R2205002: found Field guide entries ride in this record, never the
+// account's; a lesson won anywhere counts its entries found. R2434000: an id of the lessons before #2434
+// reads as the lesson in its place, so nothing won is un-won. R2434002: a conceded lesson is kept as lost,
+// on the device only, until it is won.
 
 import { useSyncExternalStore } from "react";
 
@@ -80,7 +80,7 @@ function normalize(
   return Object.freeze({ completed: Object.freeze(completed), hiddenChoice, found: Object.freeze(found), lost: Object.freeze(lost) });
 }
 
-/** Untrusted stored data must parse to the current shape or become no progress. */
+/** Untrusted stored data parses to the current shape or to no progress. */
 export function parseTutorialProgress(raw: unknown): TutorialProgress {
   try {
     let value: unknown = raw;
@@ -116,7 +116,7 @@ function persist(progress: TutorialProgress): void {
     JSON.stringify({
       v: TUTORIAL_PROGRESS_VERSION,
       completed: progress.completed,
-      // Omit an unmade choice to keep R294's stored shape.
+      // R294's stored shape omits an unmade choice.
       ...(progress.hiddenChoice === null ? {} : { hiddenChoice: progress.hiddenChoice }),
       ...(progress.found.length === 0 ? {} : { found: progress.found }),
       ...(progress.lost.length === 0 ? {} : { lost: progress.lost }),
@@ -175,10 +175,7 @@ export function markFound(ids: readonly string[]): TutorialProgress {
   return commit(normalize(current.completed, current.hiddenChoice, [...current.found, ...ids], current.lost));
 }
 
-/**
- * R2205002: what the Field guide shows as met: the entries found on this device and every entry of a
- * lesson won (on any device), since a win names whatever its game did not show found (R314).
- */
+/** R2205002: met entries are those found on this device plus every entry of a lesson won anywhere (R314). */
 export function fieldGuideOf(progress: TutorialProgressLike, lessons: readonly TutorialLesson[] = TUTORIAL_LESSONS): readonly string[] {
   const met = new Set(progress.found ?? []);
   for (const lesson of lessons) {
@@ -203,7 +200,7 @@ export type TutorialProgressLike = {
   readonly hiddenChoice: TutorialHiddenChoice | null;
   /** The device's alone: the account's copy never carries it (R2205002). */
   readonly found?: readonly string[];
-  /** The device's alone, as `found` is (R2434002). */
+  /** As `found` is (R2434002). */
   readonly lost?: readonly string[];
 };
 

@@ -1,10 +1,8 @@
-// What a daily game is made or accepted with (#3727): the mode (Best of 1 with a saved deck, or All random
-// with the live queue's "More cards from" lean, R924000), the deck, and the time per move. The New daily
-// game dialog, a friend's Challenge (`together/ChallengeDialog.tsx`) and a challenge's Accept share it.
+// What a daily game is made or accepted with (#3727): the mode (the lean is R924000's), the deck and the time per
+// move, shared by New daily game, a friend's Challenge and an Accept.
 //
-// CLAUDE.md rule 7: whether a deck may be played is the server's, when the game is made. Rule 9: the times
-// per move are `crates/shared`'s (`DAILY_TIME_PER_MOVE_DAYS`), read from the WebAssembly module, so a
-// screen that may paint before the module is in (the shell's challenge dialog) waits for it here.
+// Rule 7: whether a deck may be played is the server's. Rule 9: the times per move (`DAILY_TIME_PER_MOVE_DAYS`)
+// come from the WebAssembly module, so a screen that may paint before it is in waits for it here.
 
 import { useEffect, useState, type ReactElement } from "react";
 
@@ -27,10 +25,7 @@ import { dailyConstants, loadWasm, wasmLoaded } from "../wasm/index.ts";
 import { perMoveText } from "./order.ts";
 import { dailyModeTestid, dailyPerMoveTestid, dailyTestid } from "./testids.ts";
 
-/**
- * The engine's module is in: the times per move can be read. A failed load shows no times, and no send.
- * `active` false asks for nothing yet (the shell's challenge dialog, until Daily is picked).
- */
+/** A failed load shows no times, and no send. `active` false asks for nothing yet. */
 export function useDailyReady(active = true): boolean {
   const [ready, setReady] = useState(wasmLoaded);
   useEffect(() => {
@@ -49,7 +44,7 @@ export function useDailyReady(active = true): boolean {
   return ready;
 }
 
-/** The times per move a game may be played at, shortest first; none until the module is in. */
+/** Shortest first; none until the module is in. */
 export function perMoveOptions(ready: boolean): readonly number[] {
   return ready ? dailyConstants().DAILY_TIME_PER_MOVE_DAYS : [];
 }
@@ -57,14 +52,13 @@ export function perMoveOptions(ready: boolean): readonly number[] {
 export type DailyPick = {
   mode: DailyMode;
   setMode: (mode: DailyMode) => void;
-  /** Null until the module is in. */
   perMoveDays: number | null;
   setPerMoveDays: (days: number) => void;
   deckId: string | null;
   setDeckId: (id: string) => void;
   lean: LeanPick | null;
   setLean: (pick: LeanPick | null) => void;
-  /** The saved decks, null while they are read. */
+  /** Null while they are read. */
   decks: readonly SavedDeck[] | null;
   decksError: string | null;
   retryDecks: () => void;
@@ -78,9 +72,8 @@ function initialMode(fixed: DailyMode | undefined): DailyMode {
 }
 
 /**
- * `fixed`: the mode is not the player's to choose (an accepted challenge plays the challenge's). `active`
- * false reads no decks and loads no module yet (a challenge dialog open on Live). `initialDays`: the time
- * per move picked to begin with (a rematch's, its game's).
+ * `fixed`: an accepted challenge plays the challenge's mode. `active` false reads no decks and loads no module
+ * yet. `initialDays`: a rematch's time per move.
  */
 export function useDailyPick(fixed?: DailyMode, active = true, initialDays: number | null = null): DailyPick {
   const ready = useDailyReady(active);
@@ -134,7 +127,7 @@ export function useDailyPick(fixed?: DailyMode, active = true, initialDays: numb
   };
 }
 
-/** What the server is sent, or null while a pick is missing (a deck for Best of 1, the time). */
+/** Null while a pick is missing (a deck for Best of 1, the time). */
 export function dailyChoiceOf(pick: Pick<DailyPick, "mode" | "deckId" | "lean" | "perMoveDays">): DailyChoice | null {
   if (pick.perMoveDays === null) return null;
   if (pick.mode === "bo1") return pick.deckId === null ? null : { mode: "bo1", deckId: pick.deckId, perMoveDays: pick.perMoveDays };
@@ -143,16 +136,13 @@ export function dailyChoiceOf(pick: Pick<DailyPick, "mode" | "deckId" | "lean" |
     : { mode: "random", leanSet: pick.lean, perMoveDays: pick.perMoveDays };
 }
 
-/** An accept's body: the challenge's mode, with this player's own deck or lean. */
+/** The challenge's mode, with this player's own deck or lean. */
 export function acceptBodyOf(pick: DailyPick): { mode: DailyMode; deckId?: string; leanSet?: LeanPick } | null {
   if (pick.mode === "bo1") return pick.deckId === null ? null : { mode: "bo1", deckId: pick.deckId };
   return pick.lean === null ? { mode: "random" } : { mode: "random", leanSet: pick.lean };
 }
 
-/**
- * The fields: the mode (unless `fixedMode`), its deck or lean, and the time per move (unless `withTime`
- * is false: an accepted challenge plays at the challenge's time).
- */
+/** `withTime` false: an accepted challenge plays at the challenge's time. */
 export function DailyFields({
   pick,
   fixedMode = false,

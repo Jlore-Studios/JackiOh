@@ -1,6 +1,5 @@
-// #965, SPEC §13.9, B41: a finished co-op game's replay, read once, stepped with the replay player's
-// controls (a round standing for a turn) and refused in a 1v1 replay's words (R768). The views are
-// fixtures: the screen computes nothing from them (CLAUDE.md rule 7).
+// #965, §13.9, B41: a co-op replay, read once, stepped with the replay player's controls (a round for a turn)
+// and refused in a 1v1 replay's words (R768). The views are fixtures the screen computes nothing from (rule 7).
 
 import { CATALOG } from "@jackioh/cards";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -15,7 +14,6 @@ import { resetFxSettingsForTests } from "../fx/settings.ts";
 // The sound tables load lazily; the music assertions read the shipped ones.
 await loadSoundTables();
 
-/** A player that records what it is asked for and plays nothing. */
 function recordingPlayer(): MusicPlayer & { requests: MusicRequest[] } {
   const requests: MusicRequest[] = [];
   return {
@@ -132,7 +130,7 @@ function shownStep(): number {
   return Number(screen.getByTestId(duosTestid.replay).getAttribute("data-step"));
 }
 
-/** Which mount of the board shows it: it changes when the board is mounted afresh. */
+/** Which mount shows it: it changes on a fresh mount. */
 function shownBoard(): number {
   return Number(screen.getByTestId(duosTestid.replay).getAttribute("data-board"));
 }
@@ -313,7 +311,7 @@ describe("the co-op replay screen", () => {
     expect(document.activeElement).toBe(forward);
     await press(replayTestid.backStep);
     expect(shownStep()).toBe(0);
-    // The toolbar sits outside the remounted board: the point is that focus stays on the pressed control.
+    // The toolbar sits outside the remounted board, so focus stays on the pressed control.
     expect(forward).toBe(screen.getByTestId(replayTestid.backStep));
     expect(document.activeElement).toBe(screen.getByTestId(replayTestid.backStep));
   });
@@ -489,8 +487,8 @@ describe("the co-op replay screen", () => {
       checkKept();
       await press(replayTestid.forwardTurn);
       expect(shownStep()).toBe(6);
-      // R6234000: the last step is the team game-over folded onto the shown duel, so the
-      // rotation stays but the board wants the defeat track, as a 1v1 replay's last step does.
+      // R6234000: the last step is the team game-over folded onto the shown duel: the rotation stays,
+      // the defeat track plays, as a 1v1 replay's last step does.
       expect(rotation(), "the rotation on the game-over step").toBe(baseline);
       expect(player.wanted(), "the game-over step wants the defeat track").toBe("defeat");
       const firstGame = player.requests.findIndex((r) => r.track !== null && r.track !== "menu");
@@ -600,7 +598,7 @@ describe("R1242000 Download JSON", () => {
     const button = within(toolbar).getByTestId(duosTestid.replayDownload);
     expect(button).toHaveTextContent("Download JSON");
     fireEvent.click(button);
-    // This file uses fake timers, so the clock goes back to real ones before the file is made and read.
+    // Real timers back before the file is made and read.
     vi.useRealTimers();
     await waitFor(() => expect(saved).toHaveLength(1));
     const file = saved[0];

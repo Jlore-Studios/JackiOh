@@ -1,20 +1,17 @@
-// Web push for daily games (#3727): this device's subscription, made from the server's public key
-// (`GET /api/daily/settings`'s `vapidPublicKey`; null, the server sends no push) and kept at the server
-// (`POST /api/daily/push`), which pushes `{title, body, url}` when a game waits on the player.
-// `public/sw.js` shows it and opens the game when it is clicked.
+// Web push for daily games (#3727): this device's subscription, made from the server's `vapidPublicKey` (null:
+// no push) and kept at the server, which pushes when a game waits on the player; `public/sw.js` shows it.
 //
-// The subscription's address is also kept in this browser (`DAILY_PUSH_ENDPOINT_KEY`), so sign-out can
-// drop it at the server with the session's own token before the token goes (`forgetPushOnSignOut`).
-// CLAUDE.md rule 7: when to push, and to which device, is the server's.
+// The address is also kept here (`DAILY_PUSH_ENDPOINT_KEY`), so sign-out can drop it at the server with the
+// session's own token before the token goes. Rule 7: when to push, and to which device, is the server's.
 
 import { deletePushSubscription, deletePushSubscriptionAs, addPushSubscription } from "../net/daily.ts";
 import { getStored, removeStored, setStored } from "../net/storage.ts";
 import { DAILY_PUSH_ENDPOINT_KEY, DAILY_SERVICE_WORKER_PATH } from "./config.ts";
 
-/** A refusal of the browser's, in a player's words: shown as it is. */
+/** Shown as it is. */
 export class PushRefused extends Error {}
 
-/** The browser can subscribe to push here (a service worker, the Push API and notifications). */
+/** A service worker, the Push API and notifications. */
 export function pushSupported(): boolean {
   return (
     typeof navigator !== "undefined" &&
@@ -25,14 +22,13 @@ export function pushSupported(): boolean {
   );
 }
 
-/** An iPhone's or an iPad's browser; iPadOS names itself a Mac with a touch screen. */
+/** iPadOS names itself a Mac with a touch screen. */
 function appleMobile(): boolean {
   if (typeof navigator === "undefined") return false;
   if (/\b(iPhone|iPad|iPod)\b/u.test(navigator.userAgent)) return true;
   return /\bMacintosh\b/u.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
 }
 
-/** Opened from the Home Screen (or as an installed app). */
 function standalone(): boolean {
   if ((navigator as Navigator & { standalone?: boolean }).standalone === true) return true;
   return typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches;
@@ -43,7 +39,7 @@ export function needsHomeScreen(): boolean {
   return appleMobile() && !standalone();
 }
 
-/** The server's VAPID key, base64url, as `applicationServerKey` takes it. */
+/** Base64url, as `applicationServerKey` takes it. */
 export function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
   const padded = base64url.replace(/-/gu, "+").replace(/_/gu, "/").padEnd(Math.ceil(base64url.length / 4) * 4, "=");
   const raw = atob(padded);
@@ -57,20 +53,19 @@ async function registration(): Promise<ServiceWorkerRegistration> {
   return navigator.serviceWorker.ready;
 }
 
-/** This device's subscription as the browser holds it, or null (none, or no push here). */
+/** Null: none, or no push here. */
 export async function currentSubscription(): Promise<PushSubscription | null> {
   if (!pushSupported()) return null;
   const found = await navigator.serviceWorker.getRegistration(DAILY_SERVICE_WORKER_PATH);
   return (await found?.pushManager.getSubscription()) ?? null;
 }
 
-/** Whether this device has push on: the browser holds a subscription this browser sent the server. */
+/** The browser holds a subscription this browser sent the server. */
 export async function pushOnHere(): Promise<boolean> {
   const subscription = await currentSubscription();
   return subscription !== null && subscription.endpoint === getStored(DAILY_PUSH_ENDPOINT_KEY);
 }
 
-/** Asks for notifications, subscribes with the server's key and sends the subscription. */
 export async function enablePush(vapidPublicKey: string): Promise<void> {
   const permission = await Notification.requestPermission();
   if (permission !== "granted") {
@@ -90,7 +85,6 @@ export async function enablePush(vapidPublicKey: string): Promise<void> {
   setStored(DAILY_PUSH_ENDPOINT_KEY, endpoint);
 }
 
-/** Drops this device's subscription at the server and in the browser. */
 export async function disablePush(): Promise<void> {
   const subscription = await currentSubscription();
   const endpoint = subscription?.endpoint ?? getStored(DAILY_PUSH_ENDPOINT_KEY);
@@ -100,9 +94,8 @@ export async function disablePush(): Promise<void> {
 }
 
 /**
- * At sign-out, before the session goes: the browser drops this device's subscription, and the returned
- * sender has the server forget it with the token sign-out is about to revoke (renewed first when expired,
- * R194), outliving the page. A failure changes nothing: the server also drops one its push service says is gone.
+ * At sign-out: the browser drops the subscription, and the returned sender has the server forget it with the
+ * token about to be revoked (renewed first when expired, R194), outliving the page. A failure changes nothing.
  */
 export function forgetPushOnSignOut(): (token: string) => void {
   const endpoint = getStored(DAILY_PUSH_ENDPOINT_KEY);

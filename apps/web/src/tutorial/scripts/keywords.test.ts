@@ -1,4 +1,4 @@
-// Lesson "keywords" (SPEC §9.10; R293, R2205000, R2205001, R2205003, R2434001): testkit.ts's lessonSuite.
+// §9.10; R293, R2205000, R2205001, R2205003, R2434001: lessonSuite.
 
 import { describe } from "vitest";
 

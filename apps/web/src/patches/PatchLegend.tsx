@@ -1,10 +1,7 @@
-// R3012000: the legend on the side of the Patch notes page: a navigation bar of the release lines and,
-// under each, its majors and patches, each patch's micro patches (its snapshots, R3944001) listed under
-// it; the micros no daily patch has rolled up yet are in no entry, so the legend leaves them out. A
-// link jumps to its entry and opens it (PatchNotes.tsx does the opening); the entry in view is marked
-// `aria-current`.
-// On a phone the legend collapses into a drawer (`usePatchLegendCollapsed`). It reads only what the
-// page hands it and decides nothing (CLAUDE.md rule 7).
+// R3012000: the Patch notes page's legend: release lines, their majors and patches, each patch's micros
+// (its snapshots, R3944001); micros no daily patch has rolled up yet are left out. A link jumps to its
+// entry (PatchNotes.tsx does the opening); the entry in view is marked `aria-current`. On a phone it
+// collapses into a drawer (`usePatchLegendCollapsed`). It decides nothing (rule 7).
 
 import { useId, useState, type MouseEvent, type ReactElement } from "react";
 
@@ -13,23 +10,22 @@ import type { Tier } from "./releases.ts";
 import { patchTestid } from "./testids.ts";
 import { usePatchLegendCollapsed } from "./usePatchLegendCollapsed.ts";
 
-/** A major or a patch in the legend, with the versions of the micro patches it holds, oldest first. */
+/** Micros oldest first. */
 export type LegendEntry = { readonly version: string; readonly tier: Tier; readonly micros: readonly string[] };
 
-/** A release line in the legend: `anchor` is its heading's id, `name` its name as `RELEASES` writes it. */
+/** `anchor` is its heading's id, `name` as `RELEASES` writes it. */
 export type LegendLine = { readonly id: string; readonly anchor: string; readonly name: string; readonly entries: readonly LegendEntry[] };
 
 type Props = {
   readonly lines: readonly LegendLine[];
-  /** The version of the entry in view, or null. */
   readonly current: string | null;
   readonly onJump: (anchor: string) => void;
 };
 
-/** The address a link carries, so a copied or middle-clicked link opens the same entry (PatchNotes.tsx reads it back). */
+/** So a copied or middle-clicked link opens the same entry (PatchNotes.tsx reads it back). */
 export const legendHref = (anchor: string): string => `#${encodeURIComponent(anchor)}`;
 
-/** R3944001: an entry's micro patches, as the page calls them: its snapshots. */
+/** R3944001 */
 function microCount(count: number): string {
   return count === 1 ? t("1 snapshot") : t("{n} snapshots", { n: count });
 }

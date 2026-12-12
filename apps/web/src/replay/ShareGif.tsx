@@ -1,8 +1,5 @@
-// "Share as GIF" in the replay player (#513, R513000): the shown turn, or the range marked with the
-// scrubber, drawn as a GIF from its steps' views alone and handed to the share sheet or downloaded.
-// The state lives in `useGifExport`, which the player calls above its board so a fresh board keeps it.
-// The export, the raster and the encoder load on demand, with `import()`, out of the main bundle.
-// R3976000: the GIF draws each seat as the portrait the replay's source holds, the default for none.
+// "Share as GIF" (#513, R513000): the shown turn, or the marked clip, drawn from views alone. The state
+// lives above the board so a fresh board keeps it. R3976000: seats drawn as the source's portraits.
 
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
@@ -34,7 +31,6 @@ export const gifTestid = {
   retry: "replay-gif-retry",
 } as const;
 
-/** A made GIF, and whether the device can hand it to the share sheet (else Share downloads it). */
 type GifReady = { kind: "ready"; file: File; share: boolean };
 
 export type GifPhase =
@@ -42,8 +38,7 @@ export type GifPhase =
   | { kind: "working"; frame: number; frames: number; attempt: number; attempts: number }
   | GifReady
   | { kind: "tooBig" }
-  // `ready`: the made GIF whose share failed, which Try again shares again without drawing it anew;
-  // null when the export itself failed, where Make GIF is the way on.
+  // `ready`: the GIF whose share failed, for Try again; null when the export failed.
   | { kind: "failed"; message: string; ready: GifReady | null };
 
 export type GifExport = {
@@ -66,7 +61,6 @@ export type GifExport = {
 
 const IDLE: GifPhase = { kind: "idle" };
 
-/** The clip marked on the scrubber, clamped to its cap, or null while nothing is marked. */
 export function markedClip(from: number | null, to: number | null): [number, number] | null {
   if (from === null && to === null) return null;
   const a = from ?? to ?? 0;
@@ -80,11 +74,10 @@ export function useGifExport(cache: StepCache, current: number, portraits: SeatP
   const [to, setTo] = useState<number | null>(null);
   const [preset, setPresetState] = useState<ReplayGifPreset>("landscape");
   const [phase, setPhase] = useState<GifPhase>(IDLE);
-  /** The steps the GIF in hand is drawn from, null before they are known and once it is forgotten. */
   const [drawn, setDrawn] = useState<[number, number] | null>(null);
   /** The export in flight, which Cancel and a leaving player abort. */
   const running = useRef<AbortController | null>(null);
-  /** The export module once a GIF has been made: Share calls it without waiting, inside the click's gesture. */
+  /** The export module once loaded: Share calls it without waiting, inside the click's gesture. */
   const loaded = useRef<typeof Gif | null>(null);
 
   useEffect(
@@ -99,9 +92,8 @@ export function useGifExport(cache: StepCache, current: number, portraits: SeatP
     setDrawn(null);
   }, []);
 
-  // With nothing marked the GIF is the turn that was shown when it was made: a move to a step outside the
-  // steps it was drawn from forgets it, and aborts one still drawing, so the panel offers only the turn on
-  // screen (a marked clip's label names its own steps, so it stays).
+  // Unmarked, the GIF is the turn shown when it was made: a move outside its steps forgets it and aborts
+  // one still drawing (a marked clip's label names its own steps, so it stays).
   if (markedClip(from, to) === null && drawn !== null && (current < drawn[0] || current > drawn[1])) {
     // State adjusted while rendering, React's way to reset it when an input changes; the abort follows below.
     setDrawn(null);
@@ -126,8 +118,7 @@ export function useGifExport(cache: StepCache, current: number, portraits: SeatP
       let extentKnown = false;
       try {
         const marked = markedClip(from, to);
-        // The turn's whole extent is what the move check reads: a turn past the cap is drawn from its first
-        // steps only, yet the viewer anywhere in it is still on the turn the GIF shows.
+        // A turn past the cap is drawn from its first steps, yet the viewer anywhere in it is still on its turn.
         const extent = marked ?? (await turnExtent(cache, current));
         const [first, last] = marked ?? clampClip(extent[0], extent[1]);
         extentKnown = true;
@@ -149,8 +140,7 @@ export function useGifExport(cache: StepCache, current: number, portraits: SeatP
         setPhase(result.kind === "ready" ? { kind: "ready", file: result.file, share: gif.canShareFile(result.file) } : { kind: "tooBig" });
       } catch (cause) {
         if (controller.signal.aborted || isAbort(cause)) return;
-        // A failure before the extent was known (the turn's steps could not be read) is about the step the viewer
-        // was on: recording it as the drawn range lets the move check above clear the message once they leave it.
+        // A failure before the extent was known clears once the viewer leaves their step.
         if (!extentKnown && markedClip(from, to) === null) setDrawn([current, current]);
         setPhase({ kind: "failed", message: messageOf(cause), ready: null });
       }
@@ -192,12 +182,11 @@ export function useGifExport(cache: StepCache, current: number, portraits: SeatP
       setDrawn(null);
     },
     send: () => {
-      // Share, or Try again after a share that failed: the made GIF either way, never drawn again.
+      // The made GIF, never drawn again.
       const ready = phase.kind === "ready" ? phase : phase.kind === "failed" ? phase.ready : null;
       if (ready === null || loaded.current === null) return;
       setPhase(ready);
       loaded.current.shareGif(ready.file).catch((cause: unknown) => {
-        // A dismissed share sheet is the viewer's answer, not a failure.
         if (!isAbort(cause)) setPhase({ kind: "failed", message: messageOf(cause), ready });
       });
     },

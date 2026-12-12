@@ -1,6 +1,5 @@
-// Card history (brief B4.2 item 5; R388, R507) is public, read-only data (CLAUDE.md rule 7; §5.1).
-// Old printings do not make card references interactive (R279). An entry names its patch by its
-// player note's title (R724000).
+// Card history (brief B4.2 item 5; R388, R507): public, read-only data (rule 7; §5.1). Old printings do
+// not make card references interactive (R279). An entry is named by its player note's title (R724000).
 
 import { useId, useState, type ReactElement } from "react";
 

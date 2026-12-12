@@ -1,6 +1,5 @@
-// R4582000–R4582002 (issue #4582), R5125000 (issue #5125): an Infinite Assault fight's screen. The Assault's setup comes
-// from a mocked `assaultFightSetup` (part B's binding), the worker is a scripted host as in
-// `routes/practice.test.tsx`, and the attempt's `onAction` records what the screen sends it.
+// R4582000–R4582002 (#4582), R5125000 (#5125): an Infinite Assault fight's screen, with a mocked
+// `assaultFightSetup`, a scripted worker as in `routes/practice.test.tsx`, and `onAction` recording.
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -81,13 +80,12 @@ const DAY = {
 const WON: AssaultAction = { kind: "fightOver", won: true, turns: 7 };
 const LOST: AssaultAction = { kind: "fightOver", won: false, turns: 3 };
 
-/** The level's enemy is its commander: its name is on its hero. */
 const COMMANDER_SETUP: AssaultFightSetup = {
   ...SETUP,
   level: { ...LEVEL, enemy: "Commander Vex", commander: "Commander Vex" },
 };
 
-/** The modifiers each side's view lists (R169). */
+/** R169 */
 type SideModifiers = { you?: ModifierView[]; opponent?: ModifierView[] };
 
 function snapshotFor(
@@ -122,12 +120,10 @@ type AssaultFightHost = {
 };
 
 /**
- * The worker, scripted: a conceded game ends with `ending` (a loss by default), an `endTurn` act
- * ends it won; `assaultReport` answers each of `reports` in turn with an error, then the action
- * matching how the game ended. `resume` answers `started` only when asked, else `failed`; the
- * first `startFails` starts fail. Every snapshot lists `modifiers` on its sides' views (R169),
- * and `lethal` lights the lethal hint on each (R2102000). With `kept`, a conceded game is kept as
- * game 3, of two steps, whose replay the worker answers (R5125000).
+ * A conceded game ends with `ending` (a loss by default), an `endTurn` ends it won; `assaultReport`
+ * answers `reports` errors, then the action. `resume` answers `started` only when asked; the first
+ * `startFails` starts fail. Snapshots list `modifiers` (R169); `lethal` lights the hint (R2102000).
+ * With `kept`, a conceded game is kept as game 3, of two steps (R5125000).
  */
 function fightHost(
   reports: ("action" | "error")[] = [],
@@ -213,7 +209,6 @@ function renderFight(
   );
 }
 
-/** Only the confirmation dialog's Concede sends the action. */
 function concedeOnBoard(): void {
   fireEvent.click(screen.getByTestId("concede"));
   fireEvent.click(screen.getByTestId("concede-confirm"));
@@ -333,7 +328,7 @@ describe("R4582000 the fight's end goes to the attempt", () => {
     renderFight(host);
     await screen.findByTestId(assaultFightTestid.screen);
 
-    // Asking sends nothing; the question says what a lost fight costs, not the usual game-only body.
+    // The question says what a lost fight costs, not the usual body.
     fireEvent.click(screen.getByTestId("concede"));
     const dialog = screen.getByTestId("concede-dialog");
     expect(dialog).toHaveAccessibleDescription("Your opponent wins, and this attempt ends here.");
@@ -419,7 +414,7 @@ describe("R4582001 a kept fight is picked up, and Menu asks before leaving", () 
     const host = fightHost([], "failed", 1);
     renderFight(host);
 
-    // The kept fight misses and the first deal fails: the stopped screen, with no game running.
+    // The kept fight misses and the first deal fails.
     expect(await screen.findByTestId(assaultFightTestid.failed)).toBeInTheDocument();
     expect(host.resumes()).toHaveLength(1);
     expect(host.starts()).toHaveLength(1);
@@ -442,7 +437,6 @@ describe("R4582001 a kept fight is picked up, and Menu asks before leaving", () 
     expect(dialog).toHaveTextContent("It waits here and picks up where you left it.");
     expect(screen.getByTestId(assaultFightTestid.leaveStay)).toHaveFocus();
 
-    // Stay keeps the fight: still no report asked for, and the same game carries on.
     fireEvent.click(screen.getByTestId(assaultFightTestid.leaveStay));
     expect(screen.queryByTestId(assaultFightTestid.leaveDialog)).toBeNull();
     expect(screen.getByTestId(assaultFightTestid.screen)).toBeInTheDocument();
@@ -525,7 +519,7 @@ describe("R4733000 a finished fight keeps its result when the player leaves befo
       expect(proceed).toBeEnabled();
     });
 
-    // Held the moment it arrived, sent to nothing yet: the board's end stays until Continue.
+    // Held, sent to nothing yet: the board's end stays until Continue.
     expect(onHold).toHaveBeenCalledTimes(1);
     expect(onHold).toHaveBeenCalledWith(LOST);
     expect(onAction).not.toHaveBeenCalled();
@@ -568,7 +562,6 @@ describe("R4733000 a finished fight keeps its result when the player leaves befo
 });
 
 describe("R4742000 the Assault fight's result panel offers Main menu", () => {
-  /** A finished fight, its Continue enabled: the panel the Main menu sits in. */
   async function finished(onAction: Mock<(action: AssaultAction) => void>, onLeave?: () => void): Promise<HTMLElement> {
     renderFight(fightHost(), onAction, onLeave);
     await screen.findByTestId(assaultFightTestid.screen);
@@ -617,7 +610,7 @@ describe("R4742000 the Assault fight's result panel offers Main menu", () => {
 });
 
 describe("R5125000 a finished fight's result offers its replay", () => {
-  /** A conceded fight, its Continue enabled; `kept`, the worker kept it. */
+  /** `kept`: the worker kept the conceded fight. */
   async function conceded(kept: boolean, onAction: Mock<(action: AssaultAction) => void> = vi.fn()): Promise<AssaultFightHost> {
     const host = fightHost([], "failed", 0, {}, false, kept);
     renderFight(host, onAction);
@@ -635,7 +628,7 @@ describe("R5125000 a finished fight's result offers its replay", () => {
     const host = await conceded(true, onAction);
     const watch = screen.getByTestId(assaultFightTestid.watchReplay);
     expect(watch).toHaveTextContent("Watch the replay");
-    // After Continue and Main menu, which keep their places (R4742000).
+    // R4742000
     expect(screen.getByTestId(assaultFightTestid.resultMenu).compareDocumentPosition(watch) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     fireEvent.click(watch);
@@ -645,7 +638,6 @@ describe("R5125000 a finished fight's result offers its replay", () => {
     });
     expect(host.requests.filter((body) => body.type === "replay")[0]).toMatchObject({ type: "replay", game: 3, from: 0 });
     expect(screen.getByTestId("hero-opponent").querySelector(".hero-seat")).toHaveTextContent("Rogue Model");
-    // Watching sends nothing to the attempt.
     expect(onAction).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByTestId(replayTestid.back));

@@ -1,6 +1,5 @@
-// #6125, R6125000: a phone buzzes once as the viewer's own turn clock enters its last seconds, beside the
-// alarm's beats (R439, R506), so a muted player still feels the rope coming. It reads only the clock readout
-// the Clock already renders (CLAUDE.md rule 7), and the threshold is the alarm's own sharp phase.
+// #6125, R6125000: one buzz as the viewer's own clock enters its last seconds, beside the alarm (R439, R506),
+// so a muted player feels the rope. It reads only the Clock's readout (rule 7).
 
 import { useEffect, useRef } from "react";
 
@@ -14,10 +13,7 @@ export const ROPE_IDLE: RopeMemory = { buzzed: false };
 
 export type RopeInput = { remainingMs: number | null; own: boolean };
 
-/**
- * Whether this reading buzzes. A clock that is not the viewer's own, is absent or unparsable, or has moved back
- * above the threshold arms the buzz again (the alarm's `lastSecond` pattern); an expired one has nothing to warn of.
- */
+/** A clock not the viewer's own, absent, unparsable or back above the threshold re-arms; an expired one never buzzes. */
 export function planRopeBuzz(memory: RopeMemory, input: RopeInput): { memory: RopeMemory; buzz: boolean } {
   const { remainingMs, own } = input;
   if (!own || remainingMs === null || !Number.isFinite(remainingMs)) return { memory: ROPE_IDLE, buzz: false };
@@ -31,10 +27,7 @@ function touchDevice(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(COARSE_POINTER_QUERY).matches;
 }
 
-/**
- * Buzz the `rope` moment once per turn. The memory is spent on a non-touch device too: the planner decides once,
- * and the touch check and the shared player's gates (the Vibration switch, reduced motion, `vibrate`) only gate the buzz.
- */
+/** Once per turn; the memory is spent on a non-touch device too. */
 export function useRopeBuzz(remainingMs: number | null, own: boolean): void {
   const memory = useRef<RopeMemory>(ROPE_IDLE);
   useEffect(() => {

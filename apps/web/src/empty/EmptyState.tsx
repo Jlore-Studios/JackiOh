@@ -1,5 +1,5 @@
 // #2108, R2108000: one empty state for every menu panel, a tankard beside the words and the next step
-// where there is one. Nothing moves. Presentation only (CLAUDE.md rule 7).
+// where there is one. Nothing moves.
 
 import type { ReactElement } from "react";
 
@@ -13,7 +13,7 @@ export const emptyStateTestid = { root: "empty-state", mark: "empty-state-mark",
 export type EmptyStateAction = { label: string; testId?: string } & ({ to: string } | { onPress: () => void });
 
 export type EmptyStateProps = {
-  /** What is empty, already through `t()`. */
+  /** Already through `t()`. */
   text: string;
   /** The words' testid: the one the panel's empty line had. */
   testId?: string;

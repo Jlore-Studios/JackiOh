@@ -1,5 +1,5 @@
-// #1650: the rank crest. One drawing per rank and badge, one division rule for every Grape tier, the
-// words a screen reader reads unchanged, and a Jlorious shimmer that stops under reduced motion.
+// #1650: one drawing per rank and badge, one division rule for every Grape tier, the screen reader's
+// words unchanged, and a Jlorious shimmer that stops under reduced motion.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -18,7 +18,7 @@ import { badgeWords, rankWords } from "./rank.ts";
 const GRAPE_TIERS: readonly GrapeTier[] = ["rotten", "normal", "large", "golden", "mythic"];
 const DIVISIONS = [3, 2, 1] as const;
 
-/** WCAG's floor for a graphic that carries meaning: the crest's outline against the ground it is drawn on (R3957000). */
+/** WCAG's floor for a graphic that carries meaning: the crest's outline against its ground (R3957000). */
 const MIN_CREST_CONTRAST = 3;
 
 type Rgb = readonly [number, number, number];
@@ -28,7 +28,6 @@ function rgb(hex: string): Rgb {
   return [channel(1), channel(3), channel(5)];
 }
 
-/** `fg` drawn at `alpha` over `bg`. */
 function over(fg: Rgb, bg: Rgb, alpha: number): Rgb {
   return [0, 1, 2].map((i) => (fg[i] ?? 0) * alpha + (bg[i] ?? 0) * (1 - alpha)) as unknown as Rgb;
 }
@@ -46,7 +45,7 @@ function contrast(a: Rgb, b: Rgb): number {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
-/** The Play hub's Online card ground: the palette's `--pal-wood-800`. */
+/** The Play hub's Online card ground, `--pal-wood-800`. */
 function woodGround(): string {
   const palette = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "palette.css"), "utf8");
   const found = /--pal-wood-800:\s*(#[0-9a-f]{6})/i.exec(palette);
@@ -54,7 +53,7 @@ function woodGround(): string {
   return found[1];
 }
 
-/** The lightest stop of the account panel's gradient, `.panel--auth` in `auth/tavern.css`: rgb(52 30 16). */
+/** The lightest stop of `.panel--auth` in `auth/tavern.css`: rgb(52 30 16). */
 const ACCOUNT_PANEL_GROUND = "#341e10";
 
 const RAISIN: VisibleRank = { tier: "raisin", placementsPlayed: 2, placementGames: 5 };
@@ -137,7 +136,7 @@ describe("#1650 the rank crest", () => {
   });
 
   it("#1650 one division rule: each step from III to I adds the same embellishment in every Grape tier", () => {
-    /** The studs and frame lines of one tier's crest at III, II and I, drawn by `draw`. */
+    /** Studs and frame lines at III, II and I. */
     function counts(draw: (tier: GrapeTier, division: number) => { name: string; crest: ReactElement }, tier: GrapeTier): number[] {
       return DIVISIONS.map((division) => {
         const { name, crest } = draw(tier, division);

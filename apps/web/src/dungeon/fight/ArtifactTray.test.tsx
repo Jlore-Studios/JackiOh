@@ -1,6 +1,4 @@
-// B23 (DR14 part E, #2706): a side's relics in a tray beside its hero, one icon each in its tier's
-// color, and a button, reachable by keyboard and named for a screen reader, that opens their names,
-// tiers, levels and texts.
+// B23 (DR14 part E, #2706): one icon per relic in its tier's color, and a keyboard-reachable, named button.
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";

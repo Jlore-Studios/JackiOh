@@ -1,5 +1,4 @@
-// #936 S8 B61–B64: `DuosBoard`, the co-op board. The fixtures are `DuosView`s built from the repo's own
-// `PlayerView` fixtures (`test/fixtures.ts`); the client renders them and decides nothing (CLAUDE.md rule 7).
+// #936 S8 B61–B64: `DuosBoard`, on `DuosView`s built from `test/fixtures.ts`'s `PlayerView`s; it decides nothing (rule 7).
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi, type Mock } from "vitest";
@@ -14,7 +13,6 @@ import { loadSoundTables } from "../audio/soundTablesLoader.ts";
 // The sound tables load lazily; the music assertions read the shipped ones.
 await loadSoundTables();
 
-/** A player that records what it is asked for and plays nothing. */
 function recordingPlayer(): MusicPlayer & { requests: MusicRequest[] } {
   const requests: MusicRequest[] = [];
   return {
@@ -102,15 +100,13 @@ const TEAMMATE_HAND = 3;
 const PASSES_LEFT = 8;
 const PASS_COST = 1;
 
-// fixtures
-
 type Life = { pool: number; poolCap: number; spent: boolean };
 
 function hero(health: number, duos: Life) {
   return { health, armor: 0, powers: [], power: null, duos };
 }
 
-/** A1's own duel (duel 0) from A1's seat: two hand cards, B1's unit in lane index 2. */
+/** A1's own duel (duel 0): two hand cards, B1's unit in lane index 2. */
 function ownDuel(over: Partial<PlayerView> = {}, spent = false): PlayerView {
   return baseView({
     viewer: "p1",
@@ -131,7 +127,7 @@ function ownDuel(over: Partial<PlayerView> = {}, spent = false): PlayerView {
   });
 }
 
-/** A2's duel (duel 1) from A2's own seat: their three hand cards, B2's unit in lane index 0. */
+/** A2's duel (duel 1) from A2's seat: three hand cards, B2's unit in lane index 0. */
 function teammateDuel(): PlayerView {
   return baseView({
     viewer: "p1",
@@ -211,8 +207,6 @@ const CONCEDED: DuosView["result"] = { outcome: "win", winner: "b", reason: "con
 const END_TURN: DuosActionBody = { kind: "duel", body: { type: "endTurn" } };
 const PASS_H1: DuosActionBody = { kind: "pass", instanceId: "h1" };
 
-// rendering and reading the board
-
 type Board = {
   onAction: Mock<(body: DuosActionBody) => void>;
   onPing: Mock<(ping: PingKind, target: PingTarget) => void>;
@@ -278,8 +272,8 @@ function toggleBoth(): void {
   });
 }
 
-/** jsdom has no `document.elementFromPoint`, which the drop reads on release to find its target:
- * stand one in that always answers `target`, and give back what restores the document. */
+/** jsdom has no `document.elementFromPoint`, which the drop reads on release: stand one in answering
+ * `target`, and return what restores the document. */
 function pointAt(target: Element): () => void {
   const own = Object.getOwnPropertyDescriptor(document, "elementFromPoint");
   Object.defineProperty(document, "elementFromPoint", { configurable: true, value: () => target });
@@ -289,7 +283,7 @@ function pointAt(target: Element): () => void {
   };
 }
 
-/** Bring up a control that lives "on a hovered/inspected card", by whichever gesture shows it first. */
+/** Bring up a hovered/inspected card's control by whichever gesture shows it first. */
 function reveal(target: HTMLElement, id: string): HTMLElement | null {
   const now = (): HTMLElement | null => screen.queryAllByTestId(id)[0] ?? null;
   if (now() !== null) return now();
@@ -564,8 +558,7 @@ describe("B63 the portal", () => {
   });
 
   it("R1168001 the round line and the waiting notice follow the round seats, not the duel's active player", () => {
-    // A1's round turn ended as it began: duel 0 is already on B1's turn, a turn ahead of the round,
-    // while A1 is still the round seat there, ended.
+    // A1's round turn ended as it began: duel 0 is on B1's turn, a turn ahead, A1 still its ended round seat.
     const ahead = duosView({ ended: [true, false] });
     renderDuosBoard({ view: { ...ahead, own: { ...ahead.own, active: "p2" } } });
     expect(screen.getByTestId(ID.round)).toHaveTextContent(/your team's turn/i);
@@ -573,8 +566,7 @@ describe("B63 the portal", () => {
   });
 
   it("R1168001 the teammate strip says the teammate is playing only while the round is theirs", () => {
-    // An extra-turn round: A1 plays on in duel 0 while duel 1's round is B2's, though A2 is that
-    // duel's active player for nothing it may do.
+    // An extra-turn round: A1 plays on in duel 0 while duel 1's round is B2's, A2 its idle active player.
     renderDuosBoard({ view: duosView({ roundSeats: ["a1", "b2"] }) });
     expect(screen.getByTestId(ID.teammateStrip).querySelector(".duos-teammate__turn")).toHaveAttribute(
       "data-state",
@@ -1250,8 +1242,7 @@ describe("R2095000 the portal hides while both boards show", () => {
     renderDuosBoard();
     expect(screen.getByTestId(ID.portal)).toBeInTheDocument();
     toggleBoth();
-    // The portal stays mounted while both boards show: CSS hides it on a wide screen and shows it
-    // again on a narrowed one, where it is the only flip control.
+    // The portal stays mounted while both show: CSS hides it wide and shows it narrowed, as the only flip.
     expect(screen.getByTestId(ID.portal)).toBeInTheDocument();
     expect(screen.getAllByTestId("game")).toHaveLength(2);
     toggleBoth();
@@ -1263,13 +1254,12 @@ describe("R2095000 the portal hides while both boards show", () => {
     renderDuosBoard({ legal: [END_TURN, { kind: "concede" }] });
     toggleBoth();
     expect(screen.getByTestId("duos-board")).toHaveAttribute("data-showing", "own");
-    // A narrowed screen draws only the showing board (duos.css), so the rail, the portal in it,
-    // must ride that board: the own board's while it shows...
+    // A narrowed screen draws only the showing board (duos.css), so the rail and its portal ride it: the own...
     expect(within(screen.getByTestId(ID.boardOwn)).getByTestId(ID.portal)).toBeInTheDocument();
     flipPortal();
     expect(screen.getByTestId("duos-board")).toHaveAttribute("data-showing", "teammate");
     expect(screen.getAllByTestId("game")).toHaveLength(2);
-    // ...and the teammate's once the portal flips to it, none of it left on the hidden own board.
+    // ...and the teammate's once flipped, none left on the hidden own board.
     const own = screen.getByTestId(ID.boardOwn);
     const mate = screen.getByTestId(ID.boardTeammate);
     const back = within(mate).getByTestId(ID.portal);
@@ -1351,7 +1341,7 @@ describe("#3697 the result panel names the board whose duel decided a duelResult
     };
   }
 
-  /** The panel's reason line; the board's own 1v1 chip prints sentences too, so the line alone is read. */
+  /** The panel's reason line alone; the board's 1v1 chip prints sentences too. */
   async function reasonLine(view: DuosView): Promise<string | null> {
     renderDuosBoard({ view });
     await act(async () => {}); // the board's MutationObserver reports before the panel mounts
@@ -1428,7 +1418,7 @@ describe("#3697 the result panel names the board whose duel decided a duelResult
 
 // R3731002, R3731003: a 2v2's team B played by people
 describe("R3731002 a team B person's board in a 2v2", () => {
-  /** B1's own duel (duel 0) from B1's seat, its Player 2: two hand cards, A1's unit in lane index 2. */
+  /** B1's own duel (duel 0), as its Player 2: two hand cards, A1's unit in lane index 2. */
   function teamBOwnDuel(): PlayerView {
     return baseView({
       viewer: "p2",
@@ -1448,7 +1438,7 @@ describe("R3731002 a team B person's board in a 2v2", () => {
     });
   }
 
-  /** B2's duel (duel 1) from B2's own seat: their three hand cards, A2's unit in lane index 0. */
+  /** B2's duel (duel 1): three hand cards, A2's unit in lane index 0. */
   function teamBTeammateDuel(): PlayerView {
     return baseView({
       viewer: "p2",
@@ -1515,7 +1505,6 @@ describe("R3731002 a team B person's board in a 2v2", () => {
     const board = renderDuosBoard({ view: teamBView() });
     expect(screen.getByTestId("duos-board")).toHaveAttribute("data-seat", "b1");
     expect(screen.getByTestId("duos-board")).toHaveAttribute("data-duel", "0");
-    // Its own duel: its own hand, not the teammate's.
     expect(screen.getByTestId(testid.handCard("h1"))).toBeInTheDocument();
     expect(screen.queryByTestId(testid.handCard("t1"))).toBeNull();
 
@@ -1553,7 +1542,6 @@ describe("R3731002 a team B person's board in a 2v2", () => {
     expect(screen.getByTestId(ID.pingMarker)).toBeInTheDocument();
     cleanup();
 
-    // Team B's win is the seat's team's.
     renderDuosBoard({ view: { ...teamBView(), result: { outcome: "win", winner: "b", reason: "concede" } } });
     expect(screen.getByTestId("duos-result")).toHaveAttribute("data-outcome", "win");
     expect(screen.getByTestId("duos-result")).toHaveTextContent("Your team won");

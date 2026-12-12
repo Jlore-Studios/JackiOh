@@ -1,7 +1,6 @@
-// #3260 (follows #2015): a phone highlights nothing but the chat. The page draws no tap flash at any
-// pointer; under a coarse pointer it selects no text and opens no long-press callout, while a field
-// keeps its text (iOS will not type into one that cannot be selected) and the chat panel gives all
-// three back. jsdom matches no media query, so these read the stylesheets as text.
+// #3260 (follows #2015): a phone highlights nothing but the chat. No tap flash at any pointer; under a coarse
+// pointer no text selection or long-press callout, but a field keeps its text (iOS will not type into one that
+// cannot be selected) and the chat panel gives all three back. jsdom matches no media query: sheets are read as text.
 
 import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -17,7 +16,6 @@ const CHAT_SHEET = "together/together.css";
 
 type Rule = { selector: string; body: string };
 
-/** A stylesheet's code (path from src/), its comments gone. */
 function code(sheet: string): string {
   return readFileSync(join(SRC, sheet), "utf8").replace(/\/\*[\s\S]*?\*\//g, " ");
 }
@@ -49,7 +47,6 @@ function split(css: string, query: string): { inside: string[]; outside: string 
   return { inside, outside: outside + css.slice(from) };
 }
 
-/** The flat rules of a piece of CSS, selectors with their whitespace collapsed. */
 function rulesIn(css: string): Rule[] {
   return rulePairs(css).map(([selector, body]) => ({
     selector: selector.replace(/\s+/g, " ").trim(),
@@ -57,7 +54,6 @@ function rulesIn(css: string): Rule[] {
   }));
 }
 
-/** The declarations of every rule whose selector is exactly `selector`, joined. */
 function bodyOf(rules: Rule[], selector: string): string {
   return rules
     .filter((rule) => rule.selector === selector)

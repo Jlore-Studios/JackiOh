@@ -1,6 +1,5 @@
-// The raster of a shared GIF (#513, R513000), over a recording stand-in for the 2D context, since
-// jsdom draws nothing. What the pixels look like is the component spec's
-// (`e2e/cypress/component/replay-gif.cy.tsx`).
+// The raster of a shared GIF (#513, R513000) over a recording 2D context, since jsdom draws nothing; the
+// pixels are the component spec's (`e2e/cypress/component/replay-gif.cy.tsx`).
 
 import { CATALOG } from "@jackioh/cards";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

@@ -8,14 +8,14 @@ export const statsTestid = {
   tabSets: "stats-tab-sets",
   /** R4279001: the Tokens tab, the cards made during a game. */
   tabTokens: "stats-tab-tokens",
-  /** R4678000: the Experimental tab, the line above its panel, and R4678001 its Running table, grid and Since; R5035000 its Iteration. */
+  /** R4678000: the Experimental tab and R4678001 its Running view; R5035000 its Iteration. */
   tabExperimental: "stats-tab-experimental",
   experimentalLine: "stats-experimental-line",
   runningTable: "stats-running-table",
   runningGrid: "stats-running-grid",
   runningSince: "stats-running-since",
   runningIteration: "stats-running-iteration",
-  /** R4680000: the tab's Segmented of views (R5040000: Major patch running, Historical, Versions), Versions' table, grid, span and Past versions only; R5035000 its Iteration. */
+  /** R4680000: the tab's views (R5040000: Major patch running, Historical, Versions) and Versions'; R5035000 its Iteration. */
   experimentalRunning: "stats-experimental-running",
   experimentalHistorical: "stats-experimental-historical",
   experimentalVersions: "stats-experimental-versions",
@@ -31,7 +31,7 @@ export const statsTestid = {
   hallBefore: "stats-hall-before",
   hallAfter: "stats-hall-after",
   hallBalance: "stats-hall-balance",
-  /** R4680001: an old version's drill-down: its faces, figures, the versions before and after it and a neighbour's open button. */
+  /** R4680001: an old version's drill-down. */
   versionDrillDown: "stats-version-drilldown",
   versionFaces: "stats-version-faces",
   versionFigures: "stats-version-figures",
@@ -55,7 +55,7 @@ export const statsTestid = {
   patchNext: "stats-patch-next",
   patchCollecting: "stats-patch-collecting",
   patchCollectingBack: "stats-patch-collecting-back",
-  /** R4677001: the patch bar's Find a patch button, its dialog, the dialog's box, lines, patches and closing words. */
+  /** R4677001: the patch bar's Find a patch button and its dialog. */
   patchSearch: "stats-patch-search",
   patchSearchDialog: "stats-patch-search-dialog",
   patchSearchInput: "stats-patch-search-input",
@@ -75,7 +75,7 @@ export const statsTestid = {
   searchInput: "stats-search-input",
   cardsTable: "stats-cards-table",
   cardsGrid: "stats-cards-grid",
-  /** R2089000, R3324002: the Created cards that are no token, and the Tokens, two sections that share no row. */
+  /** R2089000, R3324002: the Created cards that are no token, and the Tokens. */
   createdPanel: "stats-created-panel",
   createdTable: "stats-created-table",
   tokensPanel: "stats-tokens-panel",
@@ -133,7 +133,7 @@ export const statsTestid = {
   drillDownRadiantFace: "stats-drill-down-radiant-face",
   drillDownAlmanac: "stats-drill-down-almanac",
   drillDownTokens: "stats-drill-down-tokens",
-  /** R4673001: the drill-down's Normal, Radiant and gap line, its three parts, and the face its details read. */
+  /** R4673001: the drill-down's Normal, Radiant and gap line, and the face its details read. */
   drillDownFaceLine: "stats-drill-down-face-line",
   drillDownFaceNormal: "stats-drill-down-face-normal",
   drillDownFaceRadiant: "stats-drill-down-face-radiant",
@@ -156,7 +156,7 @@ export const statsTestid = {
   extendedOutcomesTab: "stats-extended-outcomes-tab",
   extendedOutputs: "stats-extended-outputs",
   extendedOutputRow: "stats-extended-output-row",
-  // R5697000: the Relevant only and All switch, the hidden rows' line and its Show all, and the message when it hid every row.
+  // R5697000: the Relevant only and All switch, its hidden rows' line and the message when it hid every row.
   extendedRelevantOnly: "stats-extended-relevant-only",
   extendedAllRows: "stats-extended-all-rows",
   extendedHiddenRows: "stats-extended-hidden-rows",
@@ -165,7 +165,7 @@ export const statsTestid = {
   // R4707002: the Outputs segment's rolled outcomes: a table per kind (its `data-kind`) and each row.
   extendedRolled: "stats-extended-rolled",
   extendedRolledRow: "stats-extended-rolled-row",
-  /** R3887000: the Cards tab's Plain text button, a card as plain text, and the breakdown's plain text and Reference cards. */
+  /** R3887000: the Cards tab's Plain text button and the plain text it shows. */
   plainTextToggle: "stats-plain-text-toggle",
   plainCard: "stats-plain-card",
   drillDownPlain: "stats-drill-down-plain",

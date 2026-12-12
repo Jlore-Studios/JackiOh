@@ -1,11 +1,8 @@
-// R6516000: every repeating timer in the client either is the one clock hook (`game/visibleNow.ts`), is
-// `pollWhileVisible` (`game/net.ts`), or has a row in KEEPS_RUNNING saying in one line why a hidden tab
-// still runs it. A display-only redraw that is none of these would draw with nobody looking (the six
-// clocks #6392, #6449, #6450 and #6451 fixed one at a time). The sources are read as text, as
-// compositor-loops.test.ts reads the sheets: every non-test file under src/, every `setInterval(`.
+// R6516000: every repeating timer is the one clock hook (`game/visibleNow.ts`), `pollWhileVisible` (`game/net.ts`),
+// or a KEEPS_RUNNING row saying why a hidden tab still runs it (the six clocks #6392, #6449, #6450 and #6451 fixed).
 //
-// What it cannot see: a `setTimeout` that re-arms itself, and `requestAnimationFrame` loops (browsers
-// already pause those in a hidden tab).
+// What it cannot see: a `setTimeout` that re-arms itself, and `requestAnimationFrame` loops (browsers already pause
+// those in a hidden tab).
 
 import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -16,10 +13,10 @@ import { files } from "./test/sourceFiles.ts";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 
-/** The files whose intervals are the guard itself: the clock hook and the paced poll. */
+/** The guard itself: the clock hook and the paced poll. */
 const GUARDS: readonly string[] = ["game/visibleNow.ts", "game/net.ts"];
 
-/** A file that keeps an interval running in a hidden tab, with how many it holds and why, naming the ruling. */
+/** A file that keeps intervals running in a hidden tab: how many and why, naming the ruling. */
 const KEEPS_RUNNING: Readonly<Record<string, { count: number; why: string }>> = {
   "net/liveGame.ts": { count: 1, why: "the queue follow's read keeps its ticket alive, which the server expires (R897000, R3205000)" },
   "routes/play.tsx": { count: 2, why: "the queue wait's read keeps its ticket alive (R897000, R3205000); the population read is not paused (R3207000)" },
@@ -39,7 +36,6 @@ const KEEPS_RUNNING: Readonly<Record<string, { count: number; why: string }>> = 
 /** A line of code that opens an interval: not a comment's mention of one. */
 const INTERVAL = /\bsetInterval\(/;
 
-/** The 1-based lines of `text` that open an interval. */
 export function intervalLines(text: string): number[] {
   const lines: number[] = [];
   text.split("\n").forEach((line, index) => {
@@ -50,7 +46,7 @@ export function intervalLines(text: string): number[] {
   return lines;
 }
 
-/** What is wrong with the intervals of `sources` (path from src/ to text) against `table`, one sentence each, naming file and line. */
+/** What is wrong with `sources` (path from src/ to text) against `table`, one sentence each. */
 export function findings(
   sources: Readonly<Record<string, string>>,
   table: Readonly<Record<string, { count: number; why: string }>>,

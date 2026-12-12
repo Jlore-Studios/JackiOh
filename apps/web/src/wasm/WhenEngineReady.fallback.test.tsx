@@ -1,9 +1,5 @@
-// The fallback branch of `WhenEngineReady` (`./WhenEngineReady.tsx`, #778): while the
-// WebAssembly module is out, the fallback stands in and the children are never worked out.
-// The ready branch lives in `WhenEngineReady.test.tsx` (the module is already loaded by
-// `test/setup.ts`); the full arrive-then-draw flow lives in `routes/engine-gate.test.tsx`.
-// This file holds the module back with a mocked `useEngineReady`, so Stryker's `related`
-// runs the unready branch colocated with the source.
+// The fallback branch of `WhenEngineReady` (#778): a mocked `useEngineReady` holds the module back, so the
+// fallback stands in and the children are never worked out. It lives here so Stryker's `related` runs it.
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";

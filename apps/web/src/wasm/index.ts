@@ -1,18 +1,12 @@
-// The wrapper over the WebAssembly module (docs/v0.3.0/SURFACE.md §10.3), the one file in apps/web that
-// touches `./pkg` (`scripts/build-wasm.sh` builds it from `crates/wasm`). Every rule the client runs goes
-// through here, as JSON strings in and out (SURFACE §10.1); the client keeps the state behind its opaque
-// `EngineState` brand and never reads it (CLAUDE.md rule 7, SPEC §10.8).
+// The wrapper over the WebAssembly module (SURFACE §10.3), the one file in apps/web that touches `./pkg`.
+// Every rule the client runs crosses here as JSON strings (SURFACE §10.1); the client keeps the state behind
+// its opaque `EngineState` brand and never reads it (rule 7, §10.8).
 //
-// LOADING. Nothing works until `loadWasm()` (which `main.tsx`'s `EngineGate` awaits before any screen
-// that calls the engine, #778, as the deck builder calls the validator synchronously) or `loadWasmSync`
-// has run the module's `init()`, which registers the catalog and the card scripts. #3183: the page
-// fetches the module brotli-compressed (`jackioh_wasm_bg.wasm.br`, scripts/build-wasm.sh), which the site
-// Worker serves with `Content-Encoding: br` (apps/edge), so the browser decodes it as it arrives, the
-// built site holds no uncompressed module, and the module compiles while it downloads.
+// LOADING. Nothing works until the module's `init()` has run (`EngineGate` awaits it, #778). #3183: the
+// module is fetched brotli-compressed with `Content-Encoding: br`, so it compiles while it downloads.
 //
-// ERRORS. A refused deck or a malformed argument throws the engine's message; `reduce` and `beginGame`
-// answer an illegal action with `error` on the result. A panic (an engine invariant broken) is printed
-// on the console by the panic hook, and the call throws "the engine panicked".
+// ERRORS. A refused deck or a malformed argument throws the engine's message; `reduce` and `beginGame` answer
+// an illegal action with `error`. A panic is printed by the panic hook and the call throws "the engine panicked".
 
 import initWasm, { initSync } from "./pkg/jackioh_wasm.js";
 import * as normal from "./pkg/jackioh_wasm.js";
@@ -79,11 +73,9 @@ import type { LogCall } from "../wire/generated/LogCall.ts";
 // loading
 
 /**
- * #3183: the module as `instantiateStreaming` takes it, decoded by the browser as it arrives. The site
- * Worker answers with `Content-Type: application/wasm` and `Content-Encoding: br`, and is handed on as it
- * is. A static server that labels the .br by its extension alone (Vite's dev and preview servers send
- * `Content-Encoding: br` with no type) is given the type. A body that arrives still compressed (no
- * `Content-Encoding`: the request missed the Worker) cannot be compiled, and says why.
+ * #3183: the module as `instantiateStreaming` takes it. A server that sends `Content-Encoding: br` with no type
+ * (Vite's dev and preview servers) is given the type. A body still compressed (the request missed the Worker)
+ * cannot be compiled, and says why.
  */
 async function moduleResponse(url: URL, priority: RequestPriority): Promise<Response> {
   const fetched = await fetch(url, { priority });
@@ -105,7 +97,7 @@ let loading: Promise<void> | null = null;
 const onLoad: (() => void)[] = [];
 let compiled: WebAssembly.Module | null = null;
 
-/** #6128: the download compiled as it arrives, as the module's own `init` did, so the page keeps the compiled module. */
+/** #6128: compiled as it arrives, so the page keeps the compiled module. */
 function compileFrom(response: Promise<Response>): Promise<WebAssembly.Module> {
   if (typeof WebAssembly.compileStreaming === "function") return WebAssembly.compileStreaming(response);
   return response.then((answer) => answer.arrayBuffer()).then((bytes) => WebAssembly.compile(bytes));
@@ -119,32 +111,26 @@ function ready(): void {
 }
 
 /**
- * Run `run` once the module is loaded: now, if it is. For a module that must not touch the engine
- * while it is being imported (the practice worker imports everything before its first message
- * awaits `loadWasm`), but exports values the engine states (`wire/ai.ts`'s budgets).
+ * Run `run` once the module is loaded: now, if it is. For a module that must not touch the engine while it is
+ * being imported (the practice worker) but exports values the engine states (`wire/ai.ts`'s budgets).
  */
 export function whenWasmLoaded(run: () => void): void {
   if (loaded) run();
   else onLoad.push(run);
 }
 
-/**
- * #4714: the Fetch Priority the boot's download of the module asks for (`startWasmLoad`): low, so the route's own
- * chunks, which draw its first screen, come first.
- */
+/** #4714: low, so the route's own chunks, which draw its first screen, come first. */
 export const BOOT_MODULE_FETCH_PRIORITY: RequestPriority = "low";
 
 /**
- * Idempotent: a second call, or a call after `loadWasmSync`, resolves at once. A failed fetch is not
- * cached; the next call tries again. `priority` is the download's Fetch Priority, which only the call that
- * starts the download sets: a call while the module is already on its way waits on that download, at the
- * priority it was asked at, and never fetches it twice (#4714).
+ * Idempotent; a failed fetch is not cached. Only the call that starts the download sets `priority`: a later
+ * call waits on that download and never fetches it twice (#4714).
  */
 export function loadWasm(priority: RequestPriority = "auto"): Promise<void> {
   if (loaded) return Promise.resolve();
   if (loading === null) {
-    // The literal `new URL(…, import.meta.url)` is what Vite recognizes and emits as an asset, in
-    // the page's bundle and in the practice worker's alike: the .br, and no .wasm (#3183).
+    // Vite emits the literal `new URL(…, import.meta.url)` as an asset, in the page and the worker alike:
+    // the .br, and no .wasm (#3183).
     loading = compileFrom(moduleResponse(new URL("./pkg/jackioh_wasm_bg.wasm.br", import.meta.url), priority))
       .then(async (module) => {
         await initWasm({ module_or_path: module });
@@ -160,19 +146,14 @@ export function loadWasm(priority: RequestPriority = "auto"): Promise<void> {
 }
 
 /**
- * #778, #4714: the boot's start of the module's download (`main.tsx`), on every route, at BOOT_MODULE_FETCH_PRIORITY.
- * A priority orders the downloads in flight and holds none back, so a screen that waits on the engine (`EngineGate`,
- * `useEngineReady`) waits on this one download, never a second one asked louder, and has it once the bytes ahead of
- * it, its own code first, are in. A failed download is forgotten, so the next `loadWasm()` asks again, at its own priority.
+ * #778, #4714: the boot's download (`main.tsx`), on every route. A priority holds no download back, so a screen
+ * that waits on the engine waits on this one download, never a second. A failed download is forgotten.
  */
 export function startWasmLoad(): void {
   void loadWasm(BOOT_MODULE_FETCH_PRIORITY).catch(() => undefined);
 }
 
-/**
- * #6128: the practice worker's load: the page's compiled module, instantiated, so the worker neither downloads nor
- * compiles it again. With none, or one that fails to instantiate, it is `loadWasm()`'s download.
- */
+/** #6128: the practice worker's load from the page's compiled module; with none, or one that fails, a download. */
 export function loadWasmFrom(module: WebAssembly.Module | null): Promise<void> {
   if (loaded) return Promise.resolve();
   if (module === null || loading !== null) return loadWasm();
@@ -212,7 +193,7 @@ function call<T>(name: string, run: () => T): T {
   try {
     return run();
   } catch (cause) {
-    // Stryker disable next-line ConditionalExpression,StringLiteral: the catch runs only once the module is loaded, which takes WebAssembly, so `typeof WebAssembly !== "undefined"` is always true here (and typeof never answers ""); the panic tests in index.test.ts hold the rest of the condition.
+    // Stryker disable next-line ConditionalExpression,StringLiteral: the catch runs only once the module is loaded, so `typeof WebAssembly !== "undefined"` is always true here; the panic tests in index.test.ts hold the rest.
     if (typeof WebAssembly !== "undefined" && cause instanceof WebAssembly.RuntimeError) {
       throw new Error(`the engine panicked in ${name} (the console has its message): ${cause.message}`, { cause });
     }
@@ -227,10 +208,9 @@ function json(value: unknown): string {
 const STATE_MARK = "\u00A0";
 
 /**
- * A state as it crosses: `["\u00A0",<the state's JSON>]`, which `crates/wasm`'s `state_of` unwraps.
- * wasm-bindgen's glue copies a string in one character at a time up to its first non-ASCII one, which
- * cost an all-ASCII state 0.18 ms of a 0.24 ms crossing (Node); the mark, third, sends the rest through
- * `TextEncoder.encodeInto`. A mark outside Latin-1, or one added with `+`, cost more than it saved.
+ * A state as it crosses: `["\u00A0",<the state's JSON>]`, which `crates/wasm`'s `state_of` unwraps. The
+ * non-ASCII mark, third, sends the rest through `TextEncoder.encodeInto` instead of wasm-bindgen's copy of one
+ * character at a time (0.18 ms of a 0.24 ms crossing).
  */
 function stateJson(state: GameState): string {
   return JSON.stringify([STATE_MARK, state]);
@@ -245,10 +225,9 @@ function parsed<T>(text: string): T {
 /** R417, R508: one card of a seat's last board, as `createGame` takes it and `lastBoardFor` gives it. */
 export type LastBoardCard = { defId: string; radiant: boolean };
 
-/** `createGame`'s options (the engine's `CreateGameOptions`). */
 export type CreateGameArgs = {
   seed: string;
-  /** Two decks of card ids, in library order; the engine shuffles them with the match rng. */
+  /** Library order; the engine shuffles them with the match rng. */
   decks: readonly [readonly string[], readonly string[]];
   /** Deal from these definitions instead of the registered catalog (tests). */
   catalog?: CardDefs;
@@ -262,9 +241,9 @@ export type CreateGameArgs = {
   glitchBoards?: readonly [readonly LastBoardCard[], readonly LastBoardCard[]];
   /** R923000: a practice sandbox, whose dev tools (`sandbox` actions) only it accepts. */
   sandbox?: boolean;
-  /** R2702000: each seat's deck marks, cards of its list dealt Radiant or Buffed at setup. Omitted, nothing is marked or stored. */
+  /** R2702000: cards of each seat's list dealt Radiant or Buffed at setup; omitted, none. */
   deckMarks?: Partial<Record<PlayerId, readonly DeckMark[]>>;
-  /** R3049000: the win-rate snapshot CN Tech and NA Tech read (the public `/api/stats/cards` figures); omitted, the game reads none and the cards fall back. */
+  /** R3049000: the win-rate snapshot CN Tech and NA Tech read (`/api/stats/cards`); omitted, the cards fall back. */
   winRates?: WinRateTable;
 };
 
@@ -283,7 +262,7 @@ export type FoldResult = { state: GameState; errors: { nonce: string; error: str
 function reduceResult(text: string, input: GameState): ReduceResult {
   const result = parsed<{ state: GameState; events: GameEvent[]; error?: string | null }>(text);
   if (result.error === undefined || result.error === null) return { state: result.state, events: result.events };
-  // A refusal leaves the state as it was: hand back the caller's own object.
+  // A refusal hands back the caller's own object.
   return { state: input, events: [], error: result.error };
 }
 
@@ -309,7 +288,6 @@ export function viewFor(state: GameState, player: PlayerId): PlayerView {
   return call("viewFor", () => parsed<PlayerView>(normal.view_for(stateJson(state), player)));
 }
 
-/** The seat that owes the next action, or null when none does. */
 export function seatToAct(state: GameState): PlayerId | null {
   return call("seatToAct", () => {
     const seat = normal.seat_to_act(stateJson(state));
@@ -348,9 +326,8 @@ export function seatPlayedBy(state: GameState, home: PlayerId): PlayerId {
 }
 
 /**
- * R3100000: what each attack `seat` may declare would do, as the board shows it, and whether the attackers
- * that may reach the enemy hero finish it (`engine::combat_forecast`). The tutorial's coach names its
- * attacks by it.
+ * R3100000: what each attack `seat` may declare would do, and whether the attackers that may reach the enemy
+ * hero finish it. The tutorial's coach names its attacks by it.
  */
 export function combatForecast(state: GameState, seat: PlayerId): CombatForecast {
   return call("combatForecast", () => parsed<CombatForecast>(normal.combat_forecast(stateJson(state), seat)));
@@ -361,11 +338,7 @@ export function dealEmoteHand(seed: string, seat: PlayerId): EmoteId[] {
   return call("dealEmoteHand", () => parsed<EmoteId[]>(normal.deal_emote_hand(seed, seat)));
 }
 
-/**
- * R1420: from now on the module treats `sets` as sets that ship. Only a module built with crates/wasm's
- * `preview` feature can (scripts/build-wasm.sh; the production bundle's throws). The hotseat route
- * calls it for its E2E injection's `preview` alone.
- */
+/** R1420: treat `sets` as sets that ship; only a `preview` build can. For the hotseat's E2E injection. */
 export function previewSets(sets: readonly SetName[]): void {
   call("previewSets", () => {
     normal.preview_sets(json(sets));
@@ -390,9 +363,8 @@ export function catalogVersion(): string {
 let carriedCache: readonly string[] | null = null;
 
 /**
- * R767000: the older shipped versions the module carries, oldest first, so a practice game played on
- * one of them replays under its own cards: those from `crates/cards/build.rs`'s `BROWSER_CARRIED_FROM`
- * on. The same array on every call.
+ * R767000: the older shipped versions the module carries (`BROWSER_CARRIED_FROM` on), oldest first, so a
+ * practice game replays under its own cards. The same array on every call.
  */
 export function carriedVersions(): readonly string[] {
   return call("carriedVersions", () => {
@@ -403,10 +375,7 @@ export function carriedVersions(): readonly string[] {
 
 // The dungeon run (docs/dungeon-run.md DR14 part C)
 
-/**
- * `runCreate`, `runReduce` and `runFold`'s answer: the run, or the run's refusal, never thrown
- * (only malformed JSON throws, as everywhere else here).
- */
+/** The run or its refusal, never thrown (only malformed JSON throws). */
 export type RunResult = { state: RunState } | { error: string };
 
 /** `RunContent`: `run_catalog_content` over the compiled-in catalog. */
@@ -433,14 +402,12 @@ export function runSlotFill(starter: readonly string[], level: number, content: 
   );
 }
 
-/** Start a run: its state, or the setup's refusal. */
 export function runCreate(setup: RunSetup, unlocks: RunUnlocks, content: RunContent): RunResult {
   return call("runCreate", () =>
     parsed<RunResult>(normal.run_create(json(setup), json(unlocks), json(content))),
   );
 }
 
-/** The run after one action, or the action's refusal. */
 export function runReduce(state: RunState, content: RunContent, action: RunAction): RunResult {
   return call("runReduce", () =>
     parsed<RunResult>(normal.run_reduce(json(state), json(content), json(action))),
@@ -459,7 +426,6 @@ export function runFightSetup(state: RunState, content: RunContent): RunFightSet
   );
 }
 
-/** The run's score so far. */
 export function runScore(state: RunState, content: RunContent): number {
   return call("runScore", () => parsed<number>(normal.run_score(json(state), json(content))));
 }
@@ -475,9 +441,8 @@ export function runMaxHp(state: RunState, content: RunContent): number {
 }
 
 /**
- * What a shop's services cost this run, as the run spends them: the remove price after the shop
- * discount, the Radiant and buff Tickets, each held relic's next level (null at its top) and each
- * stock item's Coins after the discount.
+ * What a shop's services cost this run, after the shop discount: the remove price, the Radiant and buff
+ * Tickets, each held relic's next level (null at its top) and each stock item's Coins.
  */
 export function runShopPrices(state: RunState, content: RunContent): RunShopPrices {
   return call("runShopPrices", () => parsed<RunShopPrices>(normal.run_shop_prices(json(state), json(content))));
@@ -488,7 +453,7 @@ export function runLevelCost(level: number): number | null {
   return call("runLevelCost", () => parsed<number | null>(normal.run_level_cost(json(level))));
 }
 
-/** The run's numbers the screens show, so the client states none (CLAUDE.md rule 9). */
+/** The run's numbers the screens show, so the client states none (rule 9). */
 export function runConstants(): RunConstants {
   return call("runConstants", () => parsed<RunConstants>(normal.run_constants()));
 }
@@ -505,10 +470,7 @@ export function runDailySeed(date: string, n: number): string {
 
 // The Infinite Assault (docs/infinite-assault.md IA1, IA5, IA9)
 
-/**
- * `assaultCreate`, `assaultReduce` and `assaultFold`'s answer: the state, or the refusal, never thrown
- * (only malformed JSON throws, as everywhere else here).
- */
+/** The state or its refusal, never thrown (only malformed JSON throws). */
 export type AssaultResult = { state: AssaultState } | { error: string };
 
 /** "2026-11-23" -> "assault-2026-11-23", or throws if invalid date. */
@@ -549,7 +511,6 @@ export function assaultDay(date: string, content: AssaultContent): AssaultDay {
   );
 }
 
-/** Start an attempt: its state, or the setup's refusal. */
 export function assaultCreate(
   setup: AssaultSetup,
   record: AssaultRecord,
@@ -560,7 +521,6 @@ export function assaultCreate(
   );
 }
 
-/** The attempt after one action, or the action's refusal. */
 export function assaultReduce(
   state: AssaultState,
   day: AssaultDay,
@@ -613,7 +573,7 @@ export function assaultFold(
   );
 }
 
-/** The Assault's numbers the screens show, so the client states none (CLAUDE.md rule 9). */
+/** The Assault's numbers the screens show, so the client states none (rule 9). */
 export function assaultConstants(): AssaultConstants {
   return call("assaultConstants", () =>
     parsed<AssaultConstants>(normal.assault_constants()),
@@ -631,13 +591,9 @@ export function assaultDayDeck(date: string): string[] {
 
 declare const duosStateBrand: unique symbol;
 
-/**
- * The engine's `DuosState`, opaque: it holds all four hands and libraries, so the client passes it back
- * and never reads it (CLAUDE.md rule 7). It crosses in the same envelope as a `GameState` (`stateJson`).
- */
+/** The engine's `DuosState`, opaque: it holds all four hands and libraries, so the client never reads it (rule 7). */
 export type DuosState = { readonly [duosStateBrand]: never };
 
-/** `duosCreate`'s options (the engine's `DuosCreateOptions`). */
 export type DuosCreateArgs = {
   seed: string;
   decks: { a1: readonly string[]; a2: readonly string[]; b1: readonly string[]; b2: readonly string[] };
@@ -662,8 +618,7 @@ function duosReduceResult(text: string, input: DuosState): DuosReduceResult {
   return { state: input, events: [], error: result.error };
 }
 
-// The Duos bindings are in the module only when `crates/wasm`'s `duos` feature is on, which only the
-// dev server's build turns on.
+// The Duos bindings are in the module only in the dev server's build (`crates/wasm`'s `duos` feature).
 
 /** A begun-able Duos game: two duels, seeded `<seed>:duel0` and `<seed>:duel1`. Throws on a deck it refuses. */
 export function duosCreate(args: DuosCreateArgs): DuosState {
@@ -693,21 +648,20 @@ export function duosViewFor(state: DuosState, seat: DuosSeat): DuosView {
 // the practice session (#3099)
 
 /**
- * One call of the practice session, `jackioh-shared`'s machine behind `host(call)` (the host contract,
- * `crates/shared/README.md`): a game against the AI seat as a `PracticeHost` the caller holds as JSON and
- * hands back on every call, and the outputs to carry out. A refusal of a start or a resume is the
- * returned `refused`, never thrown; only a call that does not parse is.
+ * One call of the practice session (`jackioh-shared`'s machine, the host contract): the caller holds the
+ * `PracticeHost` as JSON and hands it back on every call. A refused start or resume is the returned `refused`;
+ * only a call that does not parse throws.
  */
 export function practiceCall(practice: PracticeCall): PracticeAnswer {
   return call("host", () => parsed<PracticeAnswer>(normal.host(json({ call: "practice", ...practice }))));
 }
 
-/** The practice session's numbers (`crates/shared/src/config.rs`, #3099): the caps its asks carry and the games it keeps. */
+/** The practice session's numbers (`crates/shared/src/config.rs`, #3099). */
 export type PracticeConstants = {
   PRACTICE_AI_CLOCK_MS: number;
   PRACTICE_LETHAL_HINT_CLOCK_MS: number;
   PRACTICE_REPLAYS_KEPT: number;
-  /** R645: the persona's numbers; the page reads only how long a player's turn runs before `playerTurnLong` rolls. */
+  /** R645: the page reads only how long a player's turn runs before `playerTurnLong` rolls. */
   AI_EMOTE: { longTurnMs: number };
 };
 
@@ -720,11 +674,11 @@ export function practiceConstants(): PracticeConstants {
   });
 }
 
-/** Daily games' numbers (`crates/shared/src/config.rs`, #3727): the times per move, the urgent color's hours, the lists' sizes. */
+/** Daily games' numbers (`crates/shared/src/config.rs`, #3727). */
 export type DailyConstants = {
   MS_PER_HOUR: number;
   MS_PER_DAY: number;
-  /** The times per move a daily game may be played at, in days, shortest first. */
+  /** In days, shortest first. */
   DAILY_TIME_PER_MOVE_DAYS: readonly number[];
   DAILY_CHALLENGE_TTL_DAYS: number;
   DAILY_SEEK_TTL_DAYS: number;
@@ -747,7 +701,7 @@ export function dailyConstants(): DailyConstants {
 
 let keywordLineOrderCache: readonly KeywordKind[] | null = null;
 
-/** SPEC §6.1 R4747000: the keyword line's one display order (`crates/shared/src/config.rs`'s `KEYWORD_LINE_ORDER`), first to last. */
+/** §6.1 R4747000: the keyword line's one display order (`KEYWORD_LINE_ORDER`), first to last. */
 export function keywordLineOrder(): readonly KeywordKind[] {
   return call("constants", () => {
     keywordLineOrderCache ??= parsed<{ KEYWORD_LINE_ORDER: readonly KeywordKind[] }>(normal.constants()).KEYWORD_LINE_ORDER;
@@ -813,10 +767,7 @@ export function chooseAction(state: GameState, seat: PlayerId, stream: StreamAt)
   );
 }
 
-/**
- * ME-CRAFT (Meditative #17, R880): the engine's own verdict on a recipe at the chosen cost, so the block
- * editor shows what the reducer will say and the client decides nothing (CLAUDE.md rule 7).
- */
+/** ME-CRAFT (Meditative #17, R880): the engine's verdict on a recipe, so the client decides nothing (rule 7). */
 export function craftPreview(
   recipe: CraftRecipe,
   cost: number,
@@ -827,7 +778,7 @@ export function craftPreview(
   return call("craftPreview", () => parsed<CraftPreview>(normal.craft_preview(json(recipe), cost, json(slice))));
 }
 
-/** The deck builder's numbers (`crates/ai/src/deck.rs`'s `AI_DECK`, SPEC §9.9, R1370), as it states them. */
+/** The deck builder's numbers (`AI_DECK`, §9.9, R1370). */
 export type AiDeckConstants = {
   curve: Record<"0-1" | "2" | "3" | "4+", number>;
   curveShiftPerMana: number;
@@ -855,7 +806,7 @@ export type AiConstants = {
   AI_BUDGET: SearchBudget;
   AI_GATE_BUDGET: SearchBudget;
   SHADOW_BAN_IDS: readonly string[];
-  /** Issue #1113: the frozen fixture pool, a copy of SHADOW_BAN_IDS as it stood when the fixtures were dealt. */
+  /** #1113: SHADOW_BAN_IDS as it stood when the fixtures were dealt. */
   FIXTURE_BANNED_IDS: readonly string[];
   /** R5678004: the sets the frozen fixture pool never deals from, whatever the live gate. */
   FIXTURE_GATED_SETS: readonly SetName[];
@@ -899,7 +850,6 @@ export function engineTables(): EngineTables {
 
 // the validator (SPEC §9.4: one module, client and server)
 
-/** The validator's calls, by their TypeScript names. */
 export type ValidatorCall =
   | "validateDeck"
   | "validateTrio"
@@ -917,11 +867,7 @@ export function validator<T>(name: ValidatorCall, input: unknown): T {
 
 // the ladder bots' decisions, and the practice AI's persona (#3103, R5269000: `jackioh-shared`'s bots)
 
-/**
- * One call of `jackioh-shared`'s bot boundary (`crates/shared/src/bots/boundary.rs`): a `BotCall` in, a
- * `BotAnswer` out, both the generated wire types. The practice page deals and rolls its AI's persona
- * through it (R5269000), holding the `PersonaStream` each answer hands back.
- */
+/** `jackioh-shared`'s bot boundary: `BotCall` in, `BotAnswer` out. The practice page rolls its AI's persona through it (R5269000). */
 export function bots(request: BotCall): BotAnswer {
   return call("bots", () => parsed<BotAnswer>(normal.bots(json(request))));
 }
@@ -929,10 +875,8 @@ export function bots(request: BotCall): BotAnswer {
 // what a card face prints (#3106: `jackioh-shared`'s face model, in the reader's words)
 
 /**
- * One call of the face model (`crates/shared/src/face`): a `FaceCall` in, a `FaceAnswer` out, both the
- * generated wire types. The catalog is the module's own and the locale is an argument, so the answer is
- * final text as spans for the reader's language (`cards/model.ts` wraps the calls components make).
- * It runs on the normal module whichever one the engine calls go through, since a face holds no custom card.
+ * One call of the face model (`crates/shared/src/face`): the locale is an argument, so the answer is final text
+ * for the reader's language. It runs on the normal module whichever the engine calls use: a face holds no custom card.
  */
 export function face(request: FaceCall): FaceAnswer {
   return call("face", () => parsed<FaceAnswer>(normal.face(json(request))));
@@ -940,11 +884,7 @@ export function face(request: FaceCall): FaceAnswer {
 
 // the game log's lines (#3108: `jackioh-shared`'s log, in the reader's words)
 
-/**
- * One call of the game log (`crates/shared/src/log`): a `LogCall` in, a `LogAnswer` out, both the generated
- * wire types. The catalog is the module's own and the locale is an argument, so each line is final text as
- * spans for the reader's language (`game/logLines.ts` wraps the calls the log makes).
- */
+/** One call of the game log (`crates/shared/src/log`): each line is final text as spans for the reader's language. */
 export function gameLog(request: LogCall): LogAnswer {
   return call("gameLog", () => parsed<LogAnswer>(normal.game_log(json(request))));
 }

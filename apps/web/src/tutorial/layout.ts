@@ -1,6 +1,6 @@
-// Coach placement (R2434003): the floating bubble docks to a corner of the viewport, never the middle
-// of the board, and never over its anchor or the HUD when a corner is clear of them. The ring, not the
-// bubble, points at the target. Phones use Coach.tsx's page panel: their boards leave no safe floating position.
+// Coach placement (R2434003): the floating bubble docks to a viewport corner, never mid-board, and never over
+// its anchor or the HUD when a corner is clear of them; the ring points. Phones use Coach.tsx's page panel:
+// their boards leave no safe floating position.
 
 export type Rect = { left: number; top: number; width: number; height: number };
 export type Size = { width: number; height: number };
@@ -53,7 +53,7 @@ export function padRect(rect: Rect, pad: number): Rect {
 
 type Spot = { side: BubbleSide; left: number; top: number; maxHeight: number | null };
 
-/** The four corners, under the HUD: the bottom ones first, beside the heroes' rows, the right (over the log) before the left. */
+/** The four corners under the HUD: bottom first, beside the heroes' rows, right (over the log) before left. */
 function spots(input: PlaceInput): Spot[] {
   const { viewport, bubble, margin, minHeight } = input;
   const topEdge = input.insetTop + margin;

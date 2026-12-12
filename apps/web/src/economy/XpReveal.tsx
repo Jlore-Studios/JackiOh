@@ -1,9 +1,6 @@
-// The XP reveal (#1664, part of #1651, SPEC §14.7–§14.9): what a finished game did to the set tracks,
-// shown after every game that paid. A quest only ever completes inside a game's payout (§14.9), so
-// this is where it shows.
-// THE SERVER DECIDES (CLAUDE.md rule 7): the tracks and quests are the answer's (`xp.ts`). Levels span
-// different XP, so a track plays as one bar per level it passes through (`stagesOf`), each the size
-// the answer gives. REDUCED MOTION draws every end state and reward at once, with one sting.
+// The XP reveal (#1664, part of #1651, §14.7–§14.9) after every game that paid; quests complete only inside a
+// game's payout (§14.9), so they show here. Rule 7: tracks and quests are the answer's (`xp.ts`). A track plays
+// one bar per level it passes (`stagesOf`). Reduced motion draws every end state and reward at once, one sting.
 
 import { useState, type CSSProperties, type ReactElement } from "react";
 
@@ -21,7 +18,6 @@ import "./economy.css";
 import "./xp.css";
 
 export type XpRevealProps = {
-  /** The tracks a game moved and the quests it completed; a game's whole answer is accepted. */
   economy: { tracks: readonly TrackGain[]; quests: readonly QuestPaid[] };
   testid?: string;
 };
@@ -32,7 +28,7 @@ const REWARD_PARTS: readonly (readonly [RevealKind, keyof TrackRewards])[] = [
   ["cardToken", "cardTokens"],
 ];
 
-/** What a level paid as the reveal's items, one for each part above 0, in `rewardWords`' words. */
+/** One item for each part above 0, in `rewardWords`' words. */
 function rewardItems({ level, rewards }: LevelReached, setId: SetName): RevealItem[] {
   return REWARD_PARTS.flatMap(([kind, field]) =>
     rewards[field] > 0
@@ -50,7 +46,6 @@ function rewardItems({ level, rewards }: LevelReached, setId: SetName): RevealIt
 const levelWords = (level: number): string =>
   t("Level {level} of {levels}", { level: formatNumber(level), levels: formatNumber(SET_TRACK_LEVELS) });
 
-/** The tracks a game moved and the quests it completed, played; nothing when it moved and completed none. */
 export default function XpReveal({ economy, testid = "xp-reveal" }: XpRevealProps): ReactElement | null {
   const { tracks, quests } = economy;
   if (tracks.length === 0 && quests.length === 0) return null;
@@ -77,7 +72,7 @@ function TrackReveal({ gain, testid }: { gain: TrackGain; testid: string }): Rea
   const [reached, setReached] = useState(before.level);
   const [done, setDone] = useState(false);
 
-  // Motion off: the end state at once, whatever the bars have played, and kept if motion comes back.
+  // Motion off: the end state at once, kept if motion comes back.
   if (reduced && (at !== stages.length - 1 || reached !== after.level || !done)) {
     setAt(stages.length - 1);
     setReached(after.level);
@@ -89,8 +84,7 @@ function TrackReveal({ gain, testid }: { gain: TrackGain; testid: string }): Rea
   const final = index === stages.length - 1;
   // A bar that does not move (a track already on its last level) is at rest from the start.
   const settled = reduced || done || (final && stage.from === null);
-  // The levels the track stood past before the game (a track the game unlocked pays the one it starts
-  // on) show at once; each other level shows as its bar bursts.
+  // Levels passed before the game (an unlocked track pays its first) show at once; each other as its bar bursts.
   const items = levels.filter((paid) => settled || paid.level <= level).flatMap((paid) => rewardItems(paid, setId));
   const part = (name: string): string => `${testid}-${name}-${setId}`;
 

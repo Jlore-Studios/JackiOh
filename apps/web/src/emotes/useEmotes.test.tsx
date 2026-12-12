@@ -1,7 +1,5 @@
-// useEmotes: the React half of the emote session (R643, R644), the dealt hand's R1342 and R1343
-// included; the pure half is proved in session.test.ts. The engine seam is SoundSink's two methods,
-// so it is a pair of spies. `useEmotes` injects no clock of its own, so the faked `Date.now` drives
-// both the session's `until` and the expiry timeout's delay.
+// useEmotes, the React half of the emote session (R643, R644, R1342, R1343; the pure half is session.test.ts's).
+// The engine is a pair of spies, and the faked `Date.now` drives both `until` and the expiry timeout.
 
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -88,7 +86,7 @@ describe("R643 a local send", () => {
       emote: "greetings",
       text: "Hey there, friend! Feeling lucky?",
     });
-    // The voice channel got the portrait's own defId before the wire ever could have relayed.
+      // The portrait's own defId played before the wire could have relayed.
     expect(engine.playVoice).toHaveBeenCalledWith("emote-gary", "greetings", 0, VOICE_PRIORITY.react);
     expect(engine.playSfx).not.toHaveBeenCalled();
     expect(emit).toHaveBeenCalledTimes(1);
@@ -273,7 +271,7 @@ describe("R643 an opponent's emote", () => {
       expect(result.current.send("p1", "greetings")).toBe(true);
     });
     expect(result.current.visible("p1")?.emote).toBe("greetings");
-    expect(engine.playVoice).toHaveBeenCalledTimes(2); // p2's own line, then yours — the muted one never played
+    expect(engine.playVoice).toHaveBeenCalledTimes(2); // p2's own line, then yours
   });
 
   it("R643 in a hotseat the seat on move is the one the setting spares", () => {
@@ -373,7 +371,6 @@ describe("R643 one session per match", () => {
     expect(result.current.visible("p1")).toBeNull();
     expect(result.current.visible("p2")).toBeNull();
 
-    // And muting works again in the new game.
     act(() => {
       result.current.mute("p2");
       expect(result.current.receive("p2", "greetings")).toBe(false);

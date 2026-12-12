@@ -1,12 +1,7 @@
-// A friend's lobby invite (R3730005), mounted once beside the challenge toast (`main.tsx`): the social
-// socket's `lobbyInvite` frame shows a toast with Open, which opens the lobby, and Dismiss. R3729002: the tab
-// keeps each invite in `inbox/invites.ts`, so Dismiss only sends the toast away and the bell's inbox
-// still lists the invite (Join, Dismiss there) until `INBOX_INVITE_KEEP_MS` has passed; Open is a join, so it
-// drops the invite as the inbox's Join does (and only hides the toast when a leave guard holds the move); the
-// server sends the frame once, so a tab with no socket open still misses it. CLAUDE.md rule 7: Open only goes
-// to the lobby; the lobby's own screen enters it, and the server decides. R5476000: a
-// `lobbyInviteGone` frame drops the held invite at once, toast and inbox row alike, since both
-// read the same `useInvites` store.
+// A friend's lobby invite (R3730005) as a toast with Open and Dismiss. R3729002: `inbox/invites.ts` keeps
+// each invite, so Dismiss only sends the toast away and the bell's inbox lists it until `INBOX_INVITE_KEEP_MS`;
+// Open is a join, so it drops the invite. The server sends the frame once, so a tab with no socket misses
+// it. Rule 7: Open only goes to the lobby. R5476000: `lobbyInviteGone` drops the invite, toast and row alike.
 
 import { useEffect, type ReactElement } from "react";
 

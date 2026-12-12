@@ -1,5 +1,5 @@
-// R3220000: the practice result draws through Dialog.tsx, a layer of its own (amends R2127000), where its
-// ✕, Escape, Back and a click outside the panel mean View the board.
+// R3220000: the practice result draws through Dialog.tsx (amends R2127000): its ✕, Escape, Back and a click
+// outside mean View the board.
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";

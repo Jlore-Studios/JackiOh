@@ -1,6 +1,4 @@
-// The deck builder's portrait picker (issue §8, R641, R644). `setAudioEngineForTests` installs the
-// recording fake, so "played on the voice channel" is a `playVoice` call and "on the effects channel"
-// a `playSfx` one.
+// The deck builder's portrait picker (issue §8, R641, R644), against the recording fake engine.
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
@@ -65,7 +63,6 @@ describe("the deck's portrait button (R641)", () => {
     render(picker("dfender"));
     const current = screen.getByTestId("portrait-current");
     expect(current).toHaveAttribute("title", `Hero portrait: ${portraitDefs().dfender.def.name}`);
-    // CardArt's oval, the same element the hero's portrait uses.
     expect(current.querySelector(".cf-art--oval")).not.toBeNull();
     // Root + button is all the deck editor's row has to fit.
     const root = screen.getByTestId("portrait-picker");
@@ -84,7 +81,6 @@ describe("the deck's portrait button (R641)", () => {
       expect(tile).toHaveAttribute("data-portrait", portrait);
       const pick = within(tile).getByTestId(`portrait-pick-${portrait}`);
       expect(pick.querySelector(".cf-art--oval")).not.toBeNull();
-      // The tile names the card it draws — the roster is looked up by name, never by number.
       const def = portraitDefs()[portrait].def;
       expect(pick.title.startsWith(`${def.name} — `)).toBe(true);
       expect(within(tile).getByTestId(`portrait-preview-${portrait}`).textContent).toBe("Preview");
@@ -133,7 +129,6 @@ describe("the deck's portrait button (R641)", () => {
 });
 
 describe("the portraits an account owns (R1827000)", () => {
-  /** The open menu's tiles, by portrait, in the order they show. */
   function tiles(): (string | null)[] {
     const grid = within(openPicker()).getByRole("listbox", { name: "Portraits" });
     return [...grid.querySelectorAll<HTMLElement>(".portrait-tile")].map((tile) => tile.getAttribute("data-portrait"));
@@ -266,11 +261,10 @@ describe("the emote previews (R644)", () => {
   it("R644 a voice preview speaks the previewed portrait's own line and shows its bubble", () => {
     render(picker("gary"));
     openPicker();
-    // Preview a portrait that is not the deck's: the previewed one owns the line (R644).
+    // The previewed portrait, not the deck's, owns the line (R644).
     fireEvent.click(screen.getByTestId("portrait-preview-shredder"));
     fireEvent.click(screen.getByTestId("emote-preview-greetings"));
 
-    // The voice channel, at react priority — the same call a match's emote makes.
     expect(engine.playVoice).toHaveBeenCalledWith(
       "emote-shredder",
       "greetings",
@@ -306,7 +300,7 @@ describe("the emote previews (R644)", () => {
 
     expect(engine.playSfx).toHaveBeenNthCalledWith(1, "emoteSob");
     expect(engine.playSfx).toHaveBeenNthCalledWith(2, "emoteWahWah");
-    // The newest emote's sticker replaced the first — one show at a time, as in a match.
+    // The newest emote's sticker replaced the first, as in a match.
     expect(screen.getByTestId("emote-bubble")).toHaveAttribute("data-emoji", "wahWah");
   });
 });
@@ -316,8 +310,7 @@ describe("the picker's place in the deck editor (R641)", () => {
     render(picker("gary"));
     const menu = openPicker();
     const root = screen.getByTestId("portrait-picker");
-    // Structural containment: the menu is the root's own child, so it fits wherever the
-    // deck editor drops the control, and the CSS pins the bounds it must keep.
+    // The menu is the root's own child, so it fits wherever the deck editor drops the control.
     expect(root.contains(menu)).toBe(true);
     expect(menu).toHaveClass("portrait-menu");
     expect(menu.querySelector(".portrait-grid")).not.toBeNull();
@@ -332,13 +325,12 @@ describe("the picker's place in the deck editor (R641)", () => {
   });
 });
 
-// The picker where the player meets it: in the open deck's editor (issue §8, R641, D5)
+// The picker in the open deck's editor (issue §8, R641, D5)
 
 const catalog = fixtureCatalog();
 const collection = fixtureCollection();
 const [ONE = []] = legalDecks();
 
-/** The workshop with `decks` already the server's, opened straight into deck `id`'s editor. */
 function mountWorkshop(decks: readonly SavedDeck[], id: string) {
   const server = fakeDeckServer();
   const data = decksResponse([...decks], [], catalog.version);
@@ -370,8 +362,7 @@ describe("the picker in the deck editor (R641)", () => {
     expect(current).toHaveAttribute("title", `Hero portrait: ${portraitDefs().gary.def.name}`);
     expect(current.querySelector(".cf-art--oval")).not.toBeNull();
 
-    // A pick writes through the deck store like any edit — `updateDeck(id, { portrait })` —
-    // which the local mirror shows at once and the debounced PUT then carries (sync.test.ts).
+    // A pick writes through the deck store, `updateDeck(id, { portrait })`, like any edit (sync.test.ts).
     fireEvent.click(current);
     fireEvent.click(screen.getByTestId("portrait-pick-shredder"));
     expect(screen.getByTestId("portrait-current")).toHaveAttribute(

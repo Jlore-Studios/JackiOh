@@ -1,5 +1,4 @@
-// B36: a scripted host and fake clock prove serial AI requests and exact pacing gaps.
-// The human is p1 and the AI p2 throughout.
+// B36: a scripted host and fake clock prove serial AI requests and exact pacing gaps. The human is p1 throughout.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -27,15 +26,13 @@ const LONGEST_GAP = 700;
 
 const CONFIG: PracticeStartConfig = { seed: "ctl-seed", difficulty: "medium", humanSeat: "p1", deck: { kind: "random" } };
 
-/** The global timers, looked up at call time so they are vitest's fake ones. */
+/** Looked up at call time so they are vitest's fake ones. */
 const TIMERS: PracticeTimers = {
   setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms),
   clearTimeout: (handle) => {
     globalThis.clearTimeout(handle as ReturnType<typeof setTimeout>);
   },
 };
-
-// The scripted host
 
 type Held = {
   id: number;
@@ -123,7 +120,7 @@ function humanTurn(turn: number): PracticeSnapshot {
   return snap({ turn, active: "p1", phase: "main", pending: null }, false, [{ type: "endTurn" }]);
 }
 
-/** Let every promise callback the controller chained run, without moving the fake clock. */
+/** Runs every promise callback the controller chained, without moving the fake clock. */
 async function flush(): Promise<void> {
   for (let i = 0; i < 20; i += 1) await Promise.resolve();
 }
@@ -484,8 +481,6 @@ describe("R265 the mulligans: the AI answers its own at once and never waits on 
   });
 });
 
-// The board gate
-
 describe("the AI's next step waits for the board to catch up", () => {
   it("no step is sent while the board is busy, and the gap is timed from the moment it idles", async () => {
     const fake = fakeHost();
@@ -635,8 +630,6 @@ describe("B36 debug() rides the same queue", () => {
   });
 });
 
-// R508: carry the human's final practice board through the controller.
-
 describe("R508 the controller carries the human's last practice board", () => {
   afterEach(() => {
     window.localStorage.clear();
@@ -701,7 +694,7 @@ describe("R508 the controller carries the human's last practice board", () => {
   });
 });
 
-// R2706000, B25: a dungeon run's fight through the controller (DR14 part E, #2706).
+// B25 (DR14 part E, #2706)
 
 describe("R2706000 a dungeon run's fight through the controller", () => {
   const SETUP: RunFightSetup = {
@@ -729,7 +722,7 @@ describe("R2706000 a dungeon run's fight through the controller", () => {
     const controller = controllerFor(fake);
     const started = controller.start(FIGHT);
     await flush();
-    // No last board rides along (R508's is the free game's), and the config goes as given.
+    // No last board rides along (R508's is the free game's).
     expect(fake.requests.at(-1)?.body).toEqual({ type: "start", config: FIGHT });
     fake.respond({ type: "started", snapshot: humanTurn(1), defs: {}, aiSeat: "p2" });
     await started;
@@ -740,7 +733,7 @@ describe("R2706000 a dungeon run's fight through the controller", () => {
     fake.respond({ type: "snapshot", snapshot: OVER });
     await flush();
     expect(controller.getState().phase).toBe("over");
-    // The free game the page remembers is still there to resume, and its last board is the one it had.
+    // The free game the page remembers is still there, with the last board it had.
     expect(readPracticeResumeState()?.config ?? null).toEqual(CONFIG);
     expect(readLastBoard()).toEqual(board);
   });
@@ -751,7 +744,7 @@ describe("R2706000 a dungeon run's fight through the controller", () => {
     writePracticeResume(CONFIG);
     const fake = fakeHost();
     const controller = controllerFor(fake);
-    // The free game the page remembers is named, and the fight asks for its own kept game.
+    // The fight asks for its own kept game.
     const resumed = controller.resume(FIGHT);
     await flush();
     expect(fake.requests.at(-1)?.body).toEqual({ type: "resume", config: FIGHT });
@@ -759,11 +752,10 @@ describe("R2706000 a dungeon run's fight through the controller", () => {
     await resumed;
     await flush();
     expect(controller.getState().phase).toBe("failed");
-    // The miss clears nothing: the free game is still there to resume, board and all.
+    // The miss clears nothing.
     expect(readPracticeResumeState()?.config ?? null, "the free game is still remembered").toEqual(CONFIG);
     expect(readLastBoard(), "its last board is untouched").toEqual(board);
 
-    // And dealing the fight remembers nothing new either.
     const started = controller.start(FIGHT);
     await flush();
     expect(fake.requests.at(-1)?.body).toEqual({ type: "start", config: FIGHT });
@@ -800,8 +792,6 @@ describe("R2706000 a dungeon run's fight through the controller", () => {
     expect(fake.maxInFlight()).toBe(1);
   });
 });
-
-// R4582000: an Infinite Assault fight through the controller (issue #4582).
 
 describe("R4582000 an Infinite Assault fight through the controller", () => {
   const LEVEL: AssaultLevel = {
@@ -842,7 +832,7 @@ describe("R4582000 an Infinite Assault fight through the controller", () => {
     const controller = controllerFor(fake);
     const started = controller.start(FIGHT);
     await flush();
-    // No last board rides along (R508's is the free game's), and the config goes as given.
+    // No last board rides along (R508's is the free game's).
     expect(fake.requests.at(-1)?.body).toEqual({ type: "start", config: FIGHT });
     fake.respond({ type: "started", snapshot: humanTurn(1), defs: {}, aiSeat: "p2" });
     await started;
@@ -853,7 +843,7 @@ describe("R4582000 an Infinite Assault fight through the controller", () => {
     fake.respond({ type: "snapshot", snapshot: OVER });
     await flush();
     expect(controller.getState().phase).toBe("over");
-    // The free game the page remembers is still there to resume, and its last board is the one it had.
+    // The free game the page remembers is still there, with the last board it had.
     expect(readPracticeResumeState()?.config ?? null).toEqual(CONFIG);
     expect(readLastBoard()).toEqual(board);
   });
@@ -864,7 +854,7 @@ describe("R4582000 an Infinite Assault fight through the controller", () => {
     writePracticeResume(CONFIG);
     const fake = fakeHost();
     const controller = controllerFor(fake);
-    // The free game the page remembers is named, and the fight asks for its own kept game.
+    // The fight asks for its own kept game.
     const resumed = controller.resume(FIGHT);
     await flush();
     expect(fake.requests.at(-1)?.body).toEqual({ type: "resume", config: FIGHT });
@@ -872,11 +862,10 @@ describe("R4582000 an Infinite Assault fight through the controller", () => {
     await resumed;
     await flush();
     expect(controller.getState().phase).toBe("failed");
-    // The miss clears nothing: the free game is still there to resume, board and all.
+    // The miss clears nothing.
     expect(readPracticeResumeState()?.config ?? null, "the free game is still remembered").toEqual(CONFIG);
     expect(readLastBoard(), "its last board is untouched").toEqual(board);
 
-    // And dealing the fight remembers nothing new either.
     const started = controller.start(FIGHT);
     await flush();
     expect(fake.requests.at(-1)?.body).toEqual({ type: "start", config: FIGHT });
@@ -914,9 +903,8 @@ describe("R4582000 an Infinite Assault fight through the controller", () => {
   });
 });
 
-// R1563006: KY's Competition's question sequence clock. The practice machine (`crates/shared`, tested
-// natively in tests/practice.rs) states the window as a timer and answers Stop when it lapses; the controller
-// only keeps the timer it is told of and fires it back, and decides nothing.
+// R1563006: the practice machine states KY's Competition's window as a timer and answers Stop when it lapses;
+// the controller only keeps the timer and fires it back.
 
 describe("R1563006 the controller keeps the practice machine's sequence timer and decides nothing", () => {
   const SEQUENCE = { kind: "sequence" } as const;
@@ -947,7 +935,7 @@ describe("R1563006 the controller keeps the practice machine's sequence timer an
     });
     await started;
     await vi.advanceTimersByTimeAsync(30_000);
-    // A right answer asks the next question; the machine keeps the window and sets nothing more.
+    // A right answer asks the next question and sets nothing more.
     controller.act({ type: "answer", choiceId: "q1", selection: [{ pick: "mode", option: "A" }] });
     await flush();
     fake.respond({ type: "snapshot", snapshot: question("q2", 1) });

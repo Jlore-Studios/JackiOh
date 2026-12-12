@@ -1,7 +1,6 @@
-// The Jlore shop and the cosmetic packs (#1309, #1667), from fixture responses: a spent slot's points fly
-// into both bars (R1953000), and Buy waits with a wheel while another spend of the tab is out (R2378000).
-// The tier filters are pure tests over crafted registries: the shipped registry holds no Legendary or Mythic a
-// token could reach.
+// The Jlore shop and cosmetic packs (#1309, #1667): a spent slot's points fly into both bars (R1953000), and Buy
+// waits while another spend of the tab is out (R2378000). The tier filters use crafted registries: the shipped
+// one holds no Legendary or Mythic a token could reach.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { existsSync, readFileSync } from "node:fs";
@@ -59,7 +58,6 @@ import {
   type RegistryCosmetic,
 } from "./shop.ts";
 
-// The wallet's announcement is the real one, watched: `announceWallet` is what the shop calls.
 vi.mock("../economy/wallet.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../economy/wallet.ts")>();
   return { ...actual, announceWallet: vi.fn(actual.announceWallet) };
@@ -116,7 +114,7 @@ describe("#1309 the shop model", () => {
   });
 
   it("R3015004 a level is a chase only on a card where every level below it is owned", () => {
-    // The fixture account holds Gary's retired full art on core-004: Full art's first level there (R3015006).
+    // Gary's retired full art on core-004: Full art's first level there (R3015006).
     const quantities = quantitiesOf(collectionOf());
     const owned = ownedCosmeticsOf();
     expect(buyableThere("version-full-art-animated", "core-004", owned), "the next level").toBe(true);
@@ -185,7 +183,6 @@ describe("#1309 the shop model", () => {
     const nothing = ownedCosmeticsOf({ cards: [], account: [] });
     const shipped = chaseCandidates(nothing, quantities).map((entry) => entry.id);
     expect(shipped).not.toContain("card-back-jlorious");
-    // The shipped Mythic card back that drops is still offered beside it.
     expect(shipped).toContain("card-back-nebula");
   });
 
@@ -193,7 +190,6 @@ describe("#1309 the shop model", () => {
     const quantities = quantitiesOf(collectionOf());
     const nothing = ownedCosmeticsOf({ cards: [], account: [] });
     const shipped = chaseCandidates(nothing, quantities).map((entry) => entry.id);
-    // Not one of the thirty Fleet rewards, the Legendary and Mythic ones among them, nor the Jlorious hull.
     const earned = REGISTRY.filter((entry) => entry.track !== undefined || entry.jlorious === true);
     expect(earned.filter((entry) => entry.rarity === "Legendary" || entry.rarity === "Mythic").length).toBeGreaterThan(0);
     expect(earned.map((entry) => entry.id)).toContain("starship-hull-jlorious");
@@ -209,7 +205,6 @@ describe("#1309 the shop model", () => {
   });
 });
 
-/** The shop's reads, answered from the fixtures unless a test says otherwise. */
 function shopServer(answers: { wallet?: Reply; buy?: Reply | Promise<Reply> } = {}): ReturnType<typeof stubServer> {
   return stubServer((call) => {
     if (call.method === "GET" && call.path === "/api/packs") return { status: 200, body: packsInfo() };
@@ -231,13 +226,11 @@ function shopServer(answers: { wallet?: Reply; buy?: Reply | Promise<Reply> } = 
 const TOKEN = "token-1";
 const text = (id: string): string => screen.getByTestId(id).textContent ?? "";
 
-/** The tray store's state as text, beside the Shop that has no tray mounted. */
 function TrayProbe(): ReactElement {
   const tray = useTray();
   return <span data-testid="tray-probe">{tray.open ? `open:${tray.pack ?? ""}` : "closed"}</span>;
 }
 
-/** The packs tab read, with the detail of `pack` open. */
 async function openDetail(pack: string): Promise<void> {
   fireEvent.click(await screen.findByTestId(T.tile(pack)));
   expect(await screen.findByTestId(T.detail)).toBeInTheDocument();
@@ -247,7 +240,6 @@ describe("#1309 the Jlore shop", () => {
   it("R711000 grouped Shop wallet and ten-pack total", async () => {
     shopServer({ wallet: { status: 200, body: { jlore: 2500 } } });
     render(<Shop token={TOKEN} />);
-    // The wallet reads as the Jlore pill does: grouped.
     expect(await screen.findByTestId(T.wallet)).toHaveTextContent(`${formatNumber(2500)} Jlore`);
 
     await openDetail("Core");
@@ -353,7 +345,6 @@ describe("#1309 the Jlore shop", () => {
     await screen.findByTestId(T.wallet);
 
     await openDetail("Core");
-    // Five packs at the fixture price: the question names the count, the pack and the total.
     fireEvent.click(screen.getByTestId(T.quick(5)));
     expect(screen.getByTestId(T.qty)).toHaveTextContent("5");
     expect(screen.getByTestId(T.total)).toHaveTextContent("500 Jlore");
@@ -362,7 +353,7 @@ describe("#1309 the Jlore shop", () => {
     expect(screen.getByRole("alertdialog")).toHaveTextContent("Buy 5 × Core pack for 500 Jlore?");
     fireEvent.click(screen.getByTestId(T.confirm));
 
-    // The confirmation names the count bought, not the one the lowered wallet now covers.
+    // The count bought, not the one the lowered wallet now covers.
     expect(await screen.findByTestId(T.bought)).toHaveTextContent("5 × Core pack added to your unopened packs.");
     expect(server.to("POST", "/api/packs/buy")).toHaveLength(1);
     expect(server.to("POST", "/api/packs/buy")[0]?.body).toEqual({ pack: "Core", count: 5 });
@@ -370,7 +361,6 @@ describe("#1309 the Jlore shop", () => {
     expect(server.to("GET", "/api/wallet"), "no wallet read follows").toHaveLength(1);
     expect(text(T.wallet)).toBe("50 Jlore");
     expect(text(T.held("Core"))).toBe("7 owned");
-    // The answered wallet pins the count to one pack, which it no longer covers: the detail says so.
     expect(screen.getByTestId(T.shortfall("Core"))).toHaveTextContent("Short by 50 Jlore");
     expect(screen.queryByTestId(T.detailError)).toBeNull();
     expect(onChanged).toHaveBeenCalledTimes(1);
@@ -409,7 +399,6 @@ describe("#1309 the Jlore shop", () => {
     await screen.findByTestId(T.wallet);
     await openDetail("Core");
 
-    // The fixture price is the server's: a rich wallet takes the server's cap of twenty.
     for (const pick of [1, 5, 10]) expect(screen.getByTestId(T.quick(pick))).toBeEnabled();
     fireEvent.click(screen.getByTestId(T.quick(10)));
     expect(screen.getByTestId(T.qty)).toHaveTextContent("10");
@@ -425,7 +414,6 @@ describe("#1309 the Jlore shop", () => {
     // The rich wallet stays kept under the token: forget it, or the next visit opens on it.
     clearReadCache();
 
-    // A wallet covering three packs: the 5 and 10 picks wait, and the stepper stops at three.
     shopServer({ wallet: { status: 200, body: { jlore: 3 * PACK_PRICE_JLORE + 50 } } });
     render(<Shop token={TOKEN} />);
     await screen.findByTestId(T.wallet);
@@ -547,7 +535,7 @@ describe("#1309 the Jlore shop", () => {
 
   it("#5816 the bought pack flies into the top bar's held-packs badge", async () => {
     shopServer({ wallet: { status: 200, body: { jlore: 250 } } });
-    // The top bar's badge, where the storefront draws it: 300 px right of and 200 px above the copy.
+    // The top bar's badge: 300 px right of and 200 px above the copy.
     const badge = document.createElement("a");
     badge.dataset["testid"] = storefrontTopBarTestid.badge;
     document.body.append(badge);
@@ -669,7 +657,6 @@ describe("#1309 the Jlore shop", () => {
   });
 
   it("the page's next revision reads the wallet and the packs again", async () => {
-    // The wallet moves at the server after the first read: the second read must show it.
     let jlore = walletInfo().jlore;
     const server = stubServer((call) => {
       if (call.method === "GET" && call.path === "/api/packs") return { status: 200, body: packsInfo() };
@@ -774,7 +761,6 @@ describe("#1309 the Jlore shop", () => {
   });
 });
 
-/** The cosmetic packs' reads, answered from the fixtures unless a test says otherwise. */
 function cosmeticServer(answers: { packs?: Reply; open?: Reply } = {}): ReturnType<typeof stubServer> {
   return stubServer((call) => {
     if (call.method === "GET" && call.path === "/api/cosmetic-packs") {
@@ -790,7 +776,6 @@ function cosmeticServer(answers: { packs?: Reply; open?: Reply } = {}): ReturnTy
 }
 
 describe("R2378000 one spend at a time", () => {
-  /** The server's words for a spend sent past the ones waiting their turn. */
   const BUSY = "your last purchase or opening is still going through; try again in a moment";
 
   let release: () => void = () => undefined;
@@ -945,8 +930,7 @@ describe("#1309 the cosmetic packs", () => {
     // R2125000: the second visit is a first one, not a revisit that opens on the kept 19 / 20.
     clearReadCache();
 
-    // Full, every Legendary and Mythic owned (every chase a starter, as before R1833000): the empty
-    // sentence, still no choice.
+    // Full, every Legendary and Mythic owned (every chase a starter, R1833000): still no choice.
     cosmeticServer({ packs: { status: 200, body: cosmeticPacksFull() } });
     render(<CosmeticPacks token={TOKEN} registry={REGISTRY.filter((cosmetic) => !cosmetic.chase || cosmetic.starter)} />);
     expect(await screen.findByTestId(T.shardBar)).toHaveTextContent("20 / 20");
@@ -974,7 +958,7 @@ describe("#1309 the cosmetic packs", () => {
     expect(pack).toHaveAttribute("data-size", "shelf");
     expect(pack.compareDocumentPosition(screen.getByTestId(T.open)) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
     cleanup();
-    // R3206000: another server, another visit: nothing the first one kept is fresh for it.
+    // R3206000: another server: nothing the first one kept is fresh for it.
     clearReadCache();
 
     cosmeticServer({ packs: { status: 200, body: { ...cosmeticPacksInfo(), unopened: 0 } } });
@@ -1017,7 +1001,7 @@ describe("#1309 the cosmetic packs", () => {
     expect(bars).toContainElement(card());
     expect(card()).toHaveTextContent("Card token bar");
     expect(cosmetic()).toHaveTextContent("Cosmetic token bar");
-    // The spent slot's points, the server's, fly from it; the bars wait where the opening found them.
+    // The bars wait where the opening found them.
     const flight = screen.getByTestId(`${T.openingBars}-flight-2`);
     expect(flight).toHaveTextContent("+4");
     expect(flight).toHaveAttribute("data-rarity", "Rare");
@@ -1032,7 +1016,6 @@ describe("#1309 the cosmetic packs", () => {
     expect(cosmetic()).toHaveTextContent("9 / 30");
     cleanup();
 
-    // An opening that spent no slot still shows both bars, at rest, with nothing to fly.
     const still = { card: { before: 3, after: 3, size: 12, pays: 0 }, cosmetic: { before: 5, after: 5, size: 30, pays: 0 } };
     const opened = openedCosmeticPack();
     cosmeticServer({
@@ -1112,7 +1095,6 @@ describe("#1309 the cosmetic packs", () => {
 
     const slot = screen.getByTestId(T.slot(0));
     expect(slot).toHaveTextContent("New cosmetic: Tempo Timmy portrait");
-    // An account cosmetic: on no card, so no card line.
     expect(slot).not.toHaveTextContent("On ");
     const art = slot.querySelector('[data-portrait-art="timmy"]');
     expect(art).not.toBeNull();
@@ -1148,7 +1130,7 @@ describe("#1309 the cosmetic packs", () => {
     fireEvent.click(screen.getByTestId(T.open));
     await screen.findByTestId(T.reveal);
 
-    // A Mythic backdrop, on the account: a mini board on the default playmat, after the outcome's words.
+    // A Mythic backdrop: a mini board on the default playmat, after the outcome's words.
     const drift = screen.getByTestId(T.slot(0));
     expect(drift).toHaveAttribute("data-rarity", "Mythic");
     expect(drift).toHaveTextContent("New cosmetic: Cosmic drift");
@@ -1156,7 +1138,6 @@ describe("#1309 the cosmetic packs", () => {
     const look = drift.querySelector(".cosmetic-look");
     expect(drift.querySelector(".pack-slot__outcome")?.nextElementSibling).toBe(look);
     expect(look?.querySelector(".board-backdrop")).toHaveAttribute("data-backdrop", "field-cosmic-drift");
-    // A Legendary border, on its card's face.
     const filigree = screen.getByTestId(T.slot(1));
     expect(filigree).toHaveAttribute("data-rarity", "Legendary");
     expect(filigree).toHaveTextContent("New cosmetic: Filigree");
@@ -1168,7 +1149,6 @@ describe("#1309 the cosmetic packs", () => {
     cosmeticServer({ packs: { status: 200, body: cosmeticPacksFull() } });
     render(<CosmeticPacks token={TOKEN} />);
     await screen.findByTestId(T.shardChoice);
-    // The shipped registry's chases the fixture account does not own, a per-card one for a card it owns.
     const astral = screen.getByTestId(T.chasePick("table-astral")).closest(".chase-tile");
     expect(astral).toHaveAttribute("data-rarity", "Mythic");
     expect(astral).toHaveTextContent("Astral · Mythic · Chase");
@@ -1177,7 +1157,6 @@ describe("#1309 the cosmetic packs", () => {
     expect(molten).toHaveTextContent("Molten gold · Legendary · Chase");
     expect(screen.getByTestId(T.chasePreview("foil-molten-gold")).querySelector(".cf")).toHaveAttribute("data-cosmetic-foil", "foil-molten-gold");
     expect(screen.getByTestId(T.chasePreview("card-back-nebula")).querySelector(".cf-back")).toHaveAttribute("data-card-back", "card-back-nebula");
-    // A starter chase is owned by every account already: not offered.
     expect(screen.queryByTestId(T.chasePick("foil-cracked-ice"))).toBeNull();
   });
 
@@ -1213,7 +1192,6 @@ describe("#1309 the cosmetic packs", () => {
     fireEvent.click(screen.getByTestId(T.open));
     await screen.findByTestId(T.reveal);
 
-    // The Rare sketch first, the Legendary full art last: rarest last, on the card wearing it.
     const scene = await screen.findByTestId(G.scene);
     expect(scene).toHaveAttribute("data-treatment", "panel");
     expect(scene).toHaveAttribute("data-stage", "before");
@@ -1234,7 +1212,6 @@ describe("#1309 the cosmetic packs", () => {
     await waitFor(() => {
       expect(screen.queryByTestId(G.scene)).toBeNull();
     });
-    // The reveal list stands as the server answered it.
     expect(screen.getByTestId(T.reveal)).toBeInTheDocument();
     expect(screen.getByTestId(T.slot(0))).toHaveTextContent("New cosmetic: Sketch");
   });
@@ -1278,7 +1255,7 @@ describe("#1309 the cosmetic packs", () => {
     fireEvent.click(screen.getByTestId(T.open));
     await screen.findByTestId(T.reveal);
 
-    // Only the card line is asserted here: the slot's outcome line holds the cosmetic's Chinese name (R711000).
+    // Only the card line: the outcome line holds the cosmetic's Chinese name (R711000).
     const card = screen.getByTestId(T.slot(0)).querySelector(".pack-slot__card");
     expect(card).toHaveTextContent(`用于${CHINESE["core-008"]!.name}`);
     expect(card).not.toHaveTextContent(CATALOG["core-008"]!.name);
@@ -1336,7 +1313,7 @@ describe("#1309 the cosmetic packs", () => {
   });
 });
 
-/** The registry's one chase: a Legendary account cosmetic the fixture's account lacks. */
+/** A Legendary account cosmetic the fixture's account lacks. */
 const AURORA: RegistryCosmetic = {
   id: "table-aurora",
   kind: "table",
@@ -1358,7 +1335,7 @@ const FOIL: RegistryCosmetic = {
   chase: true,
 };
 
-/** Lets the stubbed requests answer and React render them, without moving a timer. */
+/** Without moving a timer. */
 async function flush(): Promise<void> {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0);
@@ -1380,7 +1357,7 @@ describe("#1667 the Chase Shard bar", () => {
     vi.useFakeTimers();
   });
 
-  /** The panel read (19 of 20), then the opening pressed: the answer is in and the bar is at its start. */
+  /** The panel read (19 of 20), then the opening pressed. */
   async function opened(over: { packs?: Reply; open?: Reply } = {}): Promise<void> {
     cosmeticServer(over);
     render(<CosmeticPacks token={TOKEN} registry={[AURORA]} />);
@@ -1406,7 +1383,6 @@ describe("#1667 the Chase Shard bar", () => {
   it("fills from the points read before the opening to the answer's, and at full bursts and reveals the chase choice", async () => {
     await opened();
 
-    // The answer is in: the bar starts where the panel read it and sweeps to where the answer left it.
     expect(shardBar()).toHaveAttribute("data-state", "filling");
     expect(shardFill()).toBe("scaleX(0.95)");
     expect(shardBar().querySelector("progress")).toHaveAttribute("value", "20");
@@ -1417,7 +1393,6 @@ describe("#1667 the Chase Shard bar", () => {
 
     advance(segmentMs({ from: 19, to: 20, burst: false }, 20));
 
-    // Full: it holds there, bursts, and the choice is on its way as a moment of its own.
     expect(shardBar()).toHaveAttribute("data-state", "resting");
     expect(shardFill()).toBe("scaleX(1)");
     expect(screen.getByTestId(T.shardBurst)).toHaveAttribute("aria-hidden", "true");
@@ -1491,7 +1466,6 @@ describe("#1667 the Chase Shard bar", () => {
     expect(screen.getByTestId(T.shardChoice)).toBeInTheDocument();
   });
 
-  /** A full bar read, a chase buy answered with the emptied bar: the stub the chase's tests share. */
   function chaseServer(): ReturnType<typeof stubServer> {
     return stubServer((call) => {
       if (call.method === "GET" && call.path === "/api/cosmetic-packs") return { status: 200, body: cosmeticPacksFull() };
@@ -1504,7 +1478,6 @@ describe("#1667 the Chase Shard bar", () => {
     });
   }
 
-  /** A full bar read with the given collection and owned cosmetics: the chase card list's stub. */
   function chaseCardServer(collection: CollectionResponse, owned: OwnedCosmeticsResponse): ReturnType<typeof stubServer> {
     return stubServer((call) => {
       if (call.method === "GET" && call.path === "/api/cosmetic-packs") return { status: 200, body: cosmeticPacksFull() };
@@ -1535,7 +1508,7 @@ describe("#1667 the Chase Shard bar", () => {
     expect(server.to("POST", "/api/cosmetic-packs/chase")).toHaveLength(1);
     expect(server.to("POST", "/api/cosmetic-packs/chase")[0]?.body).toEqual({ cosmeticId: AURORA.id });
 
-    // The account chase reveals on the panel: a playmat sits on no card, so it grows in instead.
+    // A playmat sits on no card, so it grows in instead.
     const reveal = screen.getByTestId(G.scene);
     expect(reveal).toHaveAttribute("data-treatment", "grow");
     expect(screen.getByTestId(G.name(0))).toHaveTextContent("Aurora table · Legendary · Chase");
@@ -1559,7 +1532,6 @@ describe("#1667 the Chase Shard bar", () => {
     render(<CosmeticPacks token={TOKEN} registry={[FOIL]} />);
     await flush();
 
-    // The tile defaults to the second card, the first one the bar can buy the foil for.
     expect(screen.getByTestId(T.chasePick(FOIL.id))).toBeInTheDocument();
     const select = screen.getByTestId(T.chaseCards(FOIL.id)) as HTMLSelectElement;
     expect(select.value).toBe("core-004");
@@ -1575,9 +1547,8 @@ describe("#1667 the Chase Shard bar", () => {
   });
 
   it("R3015004 with one buyable card the chase hides its card select and buys that card", async () => {
-    // NOTE (plan step 7): the plan assumed the default fixture's `core-051-1` token is skipped by the
-    // `CATALOG` check, but `CATALOG` holds it ("KY's Empty Notebook"), so it is offered. The collection
-    // is pinned to two cards instead.
+    // `CATALOG` holds the default fixture's `core-051-1` token ("KY's Empty Notebook"), so the collection
+    // is pinned to two cards.
     const collection = collectionOf({
       entries: [
         { cardId: "core-001", quantity: 1 },
@@ -1620,7 +1591,7 @@ describe("#1667 the Chase Shard bar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     await flush();
 
-    // A Legendary chase on a card takes the screen in the full-screen view; a tap moves on.
+    // A Legendary chase on a card takes the screen; a tap moves on.
     const scene = screen.getByTestId(G.scene);
     expect(scene).toHaveAttribute("data-treatment", "takeover");
     expect(scene.querySelector('[data-testid="fullscreen-art"]')).not.toBeNull();
@@ -1711,7 +1682,6 @@ describe("#1667 the Chase Shard bar", () => {
     writeSettings({ reduceMotion: true });
     await opened();
 
-    // No timer has moved.
     expect(shardBar()).toHaveAttribute("data-state", "resting");
     expect(shardFill()).toBe("scaleX(1)");
     expect(shardBar()).toHaveTextContent("20 / 20");
@@ -1728,7 +1698,6 @@ describe("#1667 the Chase Shard bar", () => {
 
 type Block = { prelude: string; body: string };
 
-/** The top-level `prelude { body }` blocks of a stylesheet's comment-free text. */
 function blocks(text: string): Block[] {
   const out: Block[] = [];
   let depth = 0;
@@ -1757,7 +1726,7 @@ function properties(body: string): string[] {
     .filter((name) => name !== "");
 }
 
-/** `pack-grid.css` as text: vitest stubs CSS imports, so the file is read from the test's working directory. */
+/** vitest stubs CSS imports, so the file is read from the test's working directory. */
 const sheet: string = (() => {
   for (const candidate of ["src/shop/pack-grid.css", "apps/web/src/shop/pack-grid.css"]) {
     const path = resolve(process.cwd(), candidate);
@@ -1786,7 +1755,6 @@ describe("#5819 pack-grid.css", () => {
         expect(name, `${rule.prelude}: ${name}`).not.toMatch(/^(animation|transition)/);
       }
     }
-    // The phone gate narrows the columns and moves nothing.
     const phone = gates.filter((gate) => gate.prelude.includes("max-width"));
     expect(phone).toHaveLength(1);
     for (const rule of blocks(phone[0]!.body)) {
@@ -1841,7 +1809,6 @@ describe("R1955000 a cosmetic pack's new cosmetic is equipped from its reveal", 
     grant: { kind: "cosmetic", cosmeticId, cosmeticRarity: "Epic", cardId, cardGranted: false },
   });
 
-  /** The panel opened to a reveal of `open`'s answer, the default fixture's when none. */
   async function opened(slots?: Slot[]): Promise<void> {
     cosmeticServer({ open: { status: 200, body: { ...openedCosmeticPack(), ...(slots === undefined ? {} : { slots }) } } });
     render(<CosmeticPacks token={TOKEN} />);
@@ -1864,8 +1831,8 @@ describe("R1955000 a cosmetic pack's new cosmetic is equipped from its reveal", 
     expect(screen.getByTestId(T.equip(0))).toHaveTextContent("Equipped");
     expect(screen.getByTestId(T.equip(0))).toBeDisabled();
 
-    // A full art goes on the card it was granted on, which is not the first slot's: a retired one, from an opening
-    // before #3015, as the level it maps to (R3015005).
+    // A full art goes on the card it was granted on, not the first slot's: a retired one, from before #3015,
+    // as the level it maps to (R3015005).
     fireEvent.click(screen.getByTestId(T.equip(1)));
     expect(readCardPicks("core-008").fullArt).toBe("version-full-art");
     expect(readCardPicks("core-004").fullArt).toBeUndefined();
@@ -1972,7 +1939,7 @@ describe("R3211000 the panels fold the page's answers and read once what they le
   });
 
   it("R3211000 a cosmetic opening reads the chase choice's inputs only when it leaves the bar full", async () => {
-    // Short of full: nothing on screen prices a chase, so neither the collection nor the cosmetics are read.
+    // Short of full: neither the collection nor the cosmetics are read.
     const short = cosmeticServer({
       open: { status: 200, body: { ...openedCosmeticPack(), shardBefore: 5, shardBar: { points: 6, size: 20 } } },
     });
@@ -1994,7 +1961,7 @@ describe("R3211000 the panels fold the page's answers and read once what they le
     cleanup();
     clearReadCache();
 
-    // Full: the choice is shown, so the account's cards and cosmetics are read back, once each.
+    // Full: both are read once each.
     const full = cosmeticServer();
     render(<CosmeticPacks token={TOKEN} />);
     fireEvent.click(await screen.findByTestId(T.open));
@@ -2013,7 +1980,7 @@ describe("R3211000 the panels fold the page's answers and read once what they le
     const reads = (path: string): number => server.to("GET", path).length;
     expect([reads("/api/cosmetic-packs"), reads("/api/collection"), reads("/api/cosmetics")]).toEqual([1, 1, 1]);
 
-    // A card pack's scene closed, and its opening paid a cosmetic pack: the bar is short, so only the packs are read.
+    // A card pack's opening paid a cosmetic pack: the bar is short, so only the packs are read.
     answers.packs = { status: 200, body: { ...cosmeticPacksInfo(), unopened: 3 } };
     expireRead(TOKEN, keptPaths.cosmeticPacks);
     rerender(<CosmeticPacks token={TOKEN} settled={1} />);
@@ -2022,8 +1989,7 @@ describe("R3211000 the panels fold the page's answers and read once what they le
     });
     expect([reads("/api/cosmetic-packs"), reads("/api/collection"), reads("/api/cosmetics")]).toEqual([2, 1, 1]);
 
-    // Another one, which filled the bar: the choice is shown, so its inputs are read too (an opening has
-    // the kept answers of the account forgotten, R3206000, so these are as old as a past visit's).
+    // One that filled the bar: its inputs are read too (an opening forgets the kept answers, R3206000).
     answers.packs = { status: 200, body: cosmeticPacksFull() };
     expireRead(TOKEN, keptPaths.cosmeticPacks);
     expireRead(TOKEN, keptPaths.collection);
@@ -2037,7 +2003,6 @@ describe("R3211000 the panels fold the page's answers and read once what they le
     });
     expect(reads("/api/cosmetic-packs")).toBe(3);
 
-    // A settle read that fails says why and keeps the panel as it was.
     answers.packs = refusal(503, "unavailable", "the cosmetic packs are not reachable");
     expireRead(TOKEN, keptPaths.cosmeticPacks);
     rerender(<CosmeticPacks token={TOKEN} settled={3} />);

@@ -1,6 +1,5 @@
-// What the chosen deck is, before Start. The card
-// data is the catalog the worker sends (§5.1: the catalog is public), so this page imports none of its own;
-// until it arrives, or when it cannot be read, the preview says so and Start still works.
+// The chosen deck, before Start, from the catalog the worker sends (§5.1: the catalog is public); until it
+// arrives, or when it cannot be read, Start still works.
 
 import { useMemo, type ReactElement } from "react";
 
@@ -15,7 +14,7 @@ import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { practiceTestid } from "./testids.ts";
 import { printedPrice } from "../game/deckbuilder/filters.ts";
 
-/** The curve's columns, Hearthstone's way: one per cost up to the last, which holds the rest. */
+/** One column per cost up to the last, which holds the rest. */
 const CURVE_COLUMNS = ["0", "1", "2", "3", "4", "5+"] as const;
 type CurveColumn = (typeof CURVE_COLUMNS)[number] | "X";
 
@@ -41,13 +40,12 @@ function previewCards(ids: readonly string[], defs: CardDefs): PreviewCard[] {
 export type DeckPreviewProps = {
   title: string;
   identity: string;
-  /** The deck's card ids; null for the random deck, which is dealt only when the game starts. */
+  /** Null for the random deck, dealt only when the game starts. */
   cards: readonly string[] | null;
-  /** The worker's catalog; null while it loads or when it could not be read. */
+  /** Null while it loads or when it could not be read. */
   defs: CardDefs | null;
-  /** The catalog could not be read, so there is nothing to wait for. */
   defsFailed: boolean;
-  /** #1691: asks for the catalog again; offered beside the failure when given. */
+  /** #1691: asks for the catalog again. */
   onRetry?: () => void;
 };
 
@@ -107,7 +105,7 @@ export function DeckPreview({ title, identity, cards, defs, defsFailed, onRetry 
   );
 }
 
-/** One card of the list: hover and long-press inspect it as the deck builder's list does (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md). */
+/** Hover and long-press inspect a card as the deck builder's list does. */
 function PreviewRow({ card }: { card: PreviewCard }): ReactElement {
   const def = card.def;
   const locale = useLocale();

@@ -1,13 +1,10 @@
-// R1584000: the floor's showcase, one stat at a time, its card playing the board's own animation for it on
-// a one-card stage (showcaseStage.ts) that carries the board's testids, so the board's keyframes and effects
-// run on it unchanged. It steps every `SHOWCASE_INTERVAL_MS` or by hand (a click, a tap, Enter or Space), and
-// holds like the home hand (R639) under reduced motion, a pointer or focus on it, or a hidden page. It reads
-// only what the device logged and the Pocket Pick's public rates (CLAUDE.md rule 7).
-// R1743000: the stats come in a shuffled bag (`nextInBag`), each once before any repeats. No arrow and no
-// dot (a dot each would give away how many there are): the showcase is itself the one control.
-// R2649000: a script's `aura` (Brittle's or Temporary's last count) is drawn on the card from its way in
-// until the first beat, which waits a beat's gap more so the warning reads first. Each step draws the
-// card afresh, so a beat played twice in a row (`stamp`, `windfury`, `thaw`) starts its keyframe again.
+// R1584000: the floor's showcase, one stat at a time, its card playing the board's own animation on a one-card
+// stage that carries the board's testids, so the board's keyframes and effects run on it unchanged. It steps every
+// `SHOWCASE_INTERVAL_MS` or by hand (a click, a tap, Enter or Space), and holds like the home hand (R639) under
+// reduced motion, a pointer or focus on it, or a hidden page. It reads only what the device logged and the Pocket
+// Pick's public rates (rule 7). R1743000: a shuffled bag (`nextInBag`); no arrow and no dot (a dot each would give
+// away how many there are). R2649000: a script's `aura` is drawn until the first beat, which waits a beat's gap
+// more so the warning reads first. Each step draws the card afresh, so a beat played twice starts its keyframe again.
 
 import {
   useEffect,
@@ -47,10 +44,8 @@ import "../fx/fx.css";
 const NO_SHAKE: FxShakeSink = { apply: () => undefined, clear: () => undefined };
 
 /**
- * R1584000: the section's clip makes the section the fixed `.fx-layer`'s containing block,
- * so the layer fills the section, not the viewport. Translate a viewport-measured box into the
- * layer's box by the layer's own origin (fresh each cue, so scrolling stays exact). Widths and
- * heights pass through untouched, so pixel sizes never change.
+ * R1584000: the section's clip makes it the fixed `.fx-layer`'s containing block, so a viewport box is translated
+ * by the layer's own origin (fresh each cue, so scrolling stays exact). Widths and heights pass through untouched.
  */
 export function toLayerBox(box: FxBox, origin: { x: number; y: number }): FxBox {
   return { x: box.x - origin.x, y: box.y - origin.y, width: box.width, height: box.height };
@@ -188,8 +183,7 @@ function StatStage({ stat, still, fxOn, intensity }: StatStageProps): ReactEleme
       now: defaultNow,
       frames: pointerFrames(),
       visibility: defaultVisibility(),
-      // R1584000: the clipped section contains the fixed layer, so measure in the
-      // layer's box: viewport boxes translated by the layer's own fresh origin.
+      // R1584000: the clipped section contains the fixed layer, so measure in the layer's box.
       measure: (anchor: FxAnchor): FxBox | null => {
         const box = resolveAnchor(anchor);
         if (box === null || domRef.current === null) return box;

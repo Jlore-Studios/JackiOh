@@ -1,9 +1,6 @@
-// The dungeon run's climbing-path map (#3587): one tall graph read bottom to top. Round
-// kind-colored badges sit at their grid columns with a deterministic jitter, one SVG line joins
-// each node to each of the next row's it leads to, the walked path draws bold, the current node's
-// outgoing edges highlight, and only the nodes the one stood on leads to are live buttons.
-// Presentation only (CLAUDE.md rule 7): the run answers every step, the screen only reads its
-// `next` edges, and every word goes through `t()` at render, never at module scope.
+// The run's climbing-path map (#3587), read bottom to top: jittered badges on grid columns, one SVG line per
+// edge, the walked path bold. Presentation only (rule 7): the run answers every step, the screen only reads its
+// `next` edges, and every word goes through `t()` at render.
 
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
@@ -15,23 +12,20 @@ import { dungeonMapTestid } from "./testids.ts";
 import { NODE_LABELS, nextCols } from "./MapScreen.tsx";
 import { passiveName, type SendRunAction } from "./RunDisplay.tsx";
 
-/** One grid column's width, so a 7-wide map spans 322 px and fits a 360 px phone. */
+/** px: a 7-wide map spans 322 px and fits a 360 px phone. */
 export const MAP_COL_W = 46;
-/** One map row's height: a badge with its captions stacked under it. */
+/** px: a badge with its captions stacked under it. */
 export const MAP_ROW_H = 140;
-/** A badge's diameter; the button around it is never smaller, so every tap target clears 44 px. */
+/** px; the button around it is never smaller, so every tap target clears 44 px. */
 export const MAP_BADGE = 44;
-/** Bosses' badges draw larger, for the emblem at the top and the two mini-bosses. */
+/** px, for the emblem at the top and the two mini-bosses. */
 export const MAP_BADGE_BOSS = 64;
-/** The jitter's reach each way: the map reads as drawn paths, never a spreadsheet. */
+/** px each way: the map reads as drawn paths, never a spreadsheet. */
 export const MAP_JITTER = 5;
-/** The walked path's line width, bold against the thin lines around it. */
+/** px, bold against the thin lines around it. */
 export const MAP_WALKED_W = 3;
 
-/**
- * A node's jitter from its row and column: an integer hash inside ±`MAP_JITTER`, never
- * `Math.random`, so the map holds still across renders.
- */
+/** An integer hash inside ±`MAP_JITTER`, never `Math.random`, so the map holds still across renders. */
 export function mapJitter(row: number, column: number): { x: number; y: number } {
   const span = MAP_JITTER * 2 + 1;
   const x = (((row * 7 + column * 13 + 3) % span) + span) % span - MAP_JITTER;
@@ -39,15 +33,11 @@ export function mapJitter(row: number, column: number): { x: number; y: number }
   return { x, y };
 }
 
-/** A badge's diameter: bosses draw larger than every other kind. */
 export function mapBadge(kind: RunNodeKind): number {
   return kind === "boss" || kind === "miniBoss" ? MAP_BADGE_BOSS : MAP_BADGE;
 }
 
-/**
- * A node's badge center in the graph: its grid column across, row 0 at the bottom. The badge's
- * top sits at `y - badge / 2`; the captions stack under it inside the same button.
- */
+/** Row 0 at the bottom; the badge's top sits at `y - badge / 2`, the captions under it in the same button. */
 export function mapCenter(
   rowCount: number,
   row: number,
@@ -60,10 +50,10 @@ export function mapCenter(
   return { x, y, top: y - badge / 2 };
 }
 
-/** One edge of the run's map: the node at (`fromRow`, `fromCol`) leads to `to`, an index of the next row. */
+/** `to` is an index of the next row. */
 export type MapEdge = { fromRow: number; fromCol: number; to: number };
 
-/** Every edge of the run's map, as each node's own `next` names it (R3583000). */
+/** As each node's own `next` names it (R3583000). */
 export function mapEdges(run: RunState): MapEdge[] {
   return run.map.flatMap((nodes, fromRow) =>
     nodes.flatMap((node, fromCol) => node.next.map((to) => ({ fromRow, fromCol, to }))),
@@ -73,16 +63,14 @@ export function mapEdges(run: RunState): MapEdge[] {
 type MapGraphProps = {
   run: RunState;
   content: RunContent;
-  /** The columns stepped onto, one per `go`, in order; a short trail simply marks what lines up. */
+  /** The columns stepped onto, one per `go`; a short trail simply marks what lines up. */
   trail: readonly number[];
   send: SendRunAction;
 };
 
 /**
- * The whole map as one graph: the lines under the badges, every node focusable in climbing
- * order (row 0 first), the current node scrolled into view. Only the nodes the one stood on
- * leads to are live; the rest keep `aria-disabled` and tap open their details instead of
- * sending anything.
+ * Every node focusable in climbing order. Only the nodes the one stood on leads to are live; the rest keep
+ * `aria-disabled` and tap open their details instead of sending anything.
  */
 export function MapGraph({ run, content, trail, send }: MapGraphProps): ReactElement {
   const next = (run.row ?? -1) + 1;
@@ -97,12 +85,11 @@ export function MapGraph({ run, content, trail, send }: MapGraphProps): ReactEle
     const column = node?.column ?? col;
     return mapCenter(rowCount, row, column, MAP_BADGE);
   };
-  // The tapped node's details, held open until another node is tapped (`hover` and focus show
-  // theirs through CSS alone).
+  // Held open until another node is tapped (`hover` and focus show theirs through CSS alone).
   const [openKey, setOpenKey] = useState<string | null>(null);
   const currentRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
-    // jsdom (the unit tests) draws no layout, so the scroll call stays optional.
+    // jsdom draws no layout, so the scroll call stays optional.
     currentRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [run.row, run.col]);
   return (

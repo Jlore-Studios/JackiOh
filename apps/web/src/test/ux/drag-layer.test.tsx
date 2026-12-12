@@ -1,6 +1,6 @@
-// Polish task 7, B36 to B39 and B42 (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md, Surface S9 and S10): pointer-driven drag through `<Game/>`.
-// jsdom's `elementsFromPoint` is stubbed; presses target elements and moves/releases target `window`.
-// S9 must not need `isPrimary` or `pointerType`; expected bodies from `legal` are compared with click-click.
+// Polish task 7, B36 to B39 and B42 (Surface S9 and S10): pointer-driven drag through `<Game/>`. jsdom's
+// `elementsFromPoint` is stubbed; presses target elements and moves/releases target `window`. S9 must not
+// need `isPrimary` or `pointerType`; expected bodies from `legal` are compared with click-click.
 
 import type { ActionBody, GameEvent, PlayerView } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -226,7 +226,6 @@ describe("B36 dragging a hand card onto a glowing zone plays it", () => {
   });
 });
 
-// B37: dragging an attacker onto the enemy hero
 describe("B37 dragging an attacker shows the arrow and attacks where it is released", () => {
   it("B37 an attacker lifted past the threshold shows the arrow from its card and no ghost", () => {
     const { onAction } = renderGame();
@@ -234,7 +233,7 @@ describe("B37 dragging an attacker shows the arrow and attacks where it is relea
 
     expect(el("drag-layer")).toHaveAttribute("data-kind", "attack");
     expect(el("drag-arrow")).toHaveAttribute("data-from", "card-u1");
-    // The marching dots are four copies of one shaft, each shown for a quarter of the loop (drag.css).
+    // Four copies of one shaft, each shown for a quarter of the loop (drag.css).
     const pulses = [...el("drag-arrow").querySelectorAll(".drag-arrow-pulse")];
     expect(pulses.map((pulse) => pulse.getAttribute("data-phase"))).toEqual(["0", "1", "2", "3"]);
     expect(new Set(pulses.map((pulse) => pulse.getAttribute("d"))).size).toBe(1);
@@ -287,7 +286,7 @@ describe("B37 dragging an attacker shows the arrow and attacks where it is relea
       return under;
     }) as Document["elementsFromPoint"];
 
-    // The drag layer and the aim hover both read the move: one hit test between them.
+    // The drag layer and the aim hover share one hit test.
     over(el("hero-you"));
     move(600, 700);
     expect(points).toEqual(["600,700"]);
@@ -296,7 +295,7 @@ describe("B37 dragging an attacker shows the arrow and attacks where it is relea
     expect(points).toEqual(["600,700", "600,60"]);
     expect(el("drag-reticle")).toHaveAttribute("data-target", "hero-opponent");
 
-    // A release over nothing it attacks reads its drop and its refused zone off one hit test, at its own point.
+    // A release reads its drop and its refused zone off one hit test, at its own point.
     over(el("hero-you"));
     release(610, 710);
     expect(points).toEqual(["600,700", "600,60", "610,710"]);
@@ -327,7 +326,6 @@ describe("B37 dragging an attacker shows the arrow and attacks where it is relea
   });
 });
 
-// B38: every way a drag is canceled
 describe("B38 a canceled drag goes back to idle, sends nothing, and swallows the click after the release", () => {
   const CANCELS: [string, () => void][] = [
     ["Escape", () => fireEvent.keyDown(window, { key: "Escape" })],
@@ -691,7 +689,6 @@ describe("B42 a dropped play stays where it landed until the board shows the pla
   });
 });
 
-// #3347: cards that move like cards: the ghost leans with its speed, a miss springs home, each step has its sound
 describe("#3347 a drag with weight", () => {
   let clock = 0;
   let playSfx: ReturnType<typeof vi.spyOn>;
@@ -730,7 +727,7 @@ describe("#3347 a drag with weight", () => {
     expect(tiltOf()).toBe(0);
 
     clock += 10;
-    move(START.x + 40, START.y - 20); // 4000 px/s to the right: past the cap
+    move(START.x + 40, START.y - 20); // 4000 px/s: past the cap
     expect(tiltOf()).toBe(DRAG_TILT_MAX_DEG);
 
     clock += 10;
@@ -738,7 +735,7 @@ describe("#3347 a drag with weight", () => {
     expect(tiltOf()).toBeCloseTo(DRAG_TILT_MAX_DEG / 2, 1);
 
     clock += 10;
-    move(START.x + 40 + 9 - 20, START.y - 20); // back to the left
+    move(START.x + 40 + 9 - 20, START.y - 20);
     expect(tiltOf()).toBeLessThan(0);
     expect(tiltOf()).toBeGreaterThanOrEqual(-DRAG_TILT_MAX_DEG);
 
@@ -758,8 +755,8 @@ describe("#3347 a drag with weight", () => {
 
     cleanup();
     renderGame();
-    // R5390000: the board's effects director holds a steady-state timer of its own while it is mounted, so the
-    // drag's timers are counted from what the board holds before it.
+    // R5390000: the board's effects director holds a timer of its own while mounted, so the drag's are
+    // counted from what the board holds before it.
     const board = vi.getTimerCount();
     lift(el("hand-card-h1"));
     clock += 10;
@@ -947,11 +944,10 @@ describe("#3347 a drag with weight", () => {
 });
 
 // #3899 (`docs/implicit-states.md`, state 6): a drag held while the board's view, its burst or a prompt
-// moves under it. Each burst is built as Game.test.tsx's "the board's moves wait for the board" builds
-// one: a view whose window adds an event the runner animates.
+// moves under it. Each burst is built as Game.test.tsx's "the board's moves wait for the board" builds one.
 describe("layer states 3899", () => {
   const OPENING: GameEvent[] = [{ type: "turnStarted", player: "p1", turn: 3 }];
-  /** A hit on the viewer's hero: the runner animates it, so it holds the newest view back. */
+  /** The runner animates it, so it holds the newest view back. */
   const HIT: GameEvent = { type: "damage", sourceId: null, targetId: "hero-p1", amount: 3, combat: false };
   const ANSWER: ActionBody = { type: "answer", choiceId: "ch1", selection: [{ pick: "mode", option: "A" }] };
   const asking = (): PlayerView => ({
@@ -959,7 +955,6 @@ describe("layer states 3899", () => {
     pending: pendingFor("answer", [{ key: "mode:A", label: "A" }], { prompt: "Pick one" }),
   });
 
-  /** Drags u1 onto the enemy hero and lets go there. */
   function releaseOnHero(): void {
     over(el("hero-opponent"));
     move(600, 60);
@@ -1034,9 +1029,8 @@ describe("layer states 3899", () => {
     expect(onAction).not.toHaveBeenCalled();
   });
 
-  // Unspecified (named for a person): a move the shown board offered, released while a burst holds the
-  // newest view back. The board lights nothing then (`legal` is empty until it catches up), so a click
-  // on the hero lands on nothing; the drop, which reads the targets it was lifted with, still attacks.
+  // Unspecified (named for a person): while a burst holds the newest view back, `legal` is empty, so a click
+  // on the hero lands on nothing; the drop reads the targets it was lifted with, and still attacks.
   it("a drag released while a burst holds the board still sends its attack, where a click then sends nothing", () => {
     vi.useFakeTimers();
     const clicks = vi.fn();
@@ -1059,9 +1053,8 @@ describe("layer states 3899", () => {
     expect(onAction).toHaveBeenCalledWith(U1_HERO);
   });
 
-  // Unspecified (named for a person): a prompt that opens in the same turn while an attack is being
-  // built. The selection is kept (#2924 keys on the turn), so the drag does what the click does: both
-  // still send the attack the board lit.
+  // Unspecified (named for a person): the selection is kept across a same-turn prompt (#2924 keys on the
+  // turn), so the drag does what the click does.
   it("a drag released after a prompt opened in the same turn sends its attack, as a click does then", () => {
     const clicks = vi.fn();
     const first = render(<Game view={dragView()} legal={LEGAL} onAction={clicks} />);
@@ -1074,10 +1067,8 @@ describe("layer states 3899", () => {
 
     const onAction = vi.fn();
     const { rerender } = render(<Game view={dragView()} legal={LEGAL} onAction={onAction} />);
-    // The prompt takes the focus as it opens. With the focus on the document, as the last board's
-    // prompt left it, jsdom then fires a blur on the window, which a browser does not for a move inside
-    // the page, and the drag layer reads that blur as the tab losing the pointer: so the focus starts
-    // on the board.
+    // With the focus on the document, jsdom fires a blur on the window as the prompt takes the focus, which
+    // a browser does not, and the drag layer reads it as the tab losing the pointer: so start on the board.
     el("end-turn").focus();
     lift(el("card-u1"));
     rerender(<Game view={asking()} legal={[ANSWER]} onAction={onAction} />);

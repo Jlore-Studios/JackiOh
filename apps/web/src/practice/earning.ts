@@ -1,6 +1,5 @@
-// Earning in practice, as the page sees it (SPEC §14.8, R1303000): which games ask the server for a
-// seed, and what the result dialog says about a claim. Page-safe: it never imports `driver.ts`, and it
-// decides no rule (CLAUDE.md rule 7); whether a game pays is the server's to say (R2560000).
+// Earning in practice as the page sees it (§14.8, R1303000). Page-safe: it never imports `driver.ts` and decides
+// no rule (rule 7); whether a game pays is the server's to say (R2560000).
 
 import { CATALOG_VERSION } from "@jackioh/cards";
 
@@ -10,13 +9,10 @@ import type { PracticeSeedRequest } from "../net/practice.ts";
 import { presetById } from "./decks.ts";
 import { randomDeckLean, type PracticeStartConfig } from "./protocol.ts";
 
-/**
- * R1303000: the seed request for a free game on the setup's own deck, or null for a game that never
- * earns, such as one whose AI deck is dealt from the e2e fixture pool (`aiBanned`), which the server never deals.
- */
+/** R1303000: a free game's seed request, or null for a game that never earns (as an `aiBanned` fixture deck). */
 export function seedRequestOf(config: PracticeStartConfig): PracticeSeedRequest | null {
   if (config.lesson !== undefined || config.sandbox === true || config.aiBanned !== undefined) return null;
-  // R2882000: today's deal plays its day's own seed, which no server issues.
+  // R2882000: today's deal plays its day's own seed.
   if (config.dailyDeal !== undefined) return null;
   const base = { difficulty: config.difficulty, humanSeat: config.humanSeat, catalog: CATALOG_VERSION };
   const deck = config.deck;
@@ -32,10 +28,7 @@ export function seedRequestOf(config: PracticeStartConfig): PracticeSeedRequest 
   }
 }
 
-/**
- * What the result dialog says about a game on a server seed. #1664: a paid game's `tracks` and `quests`
- * are played by the dialog's XP reveal; a paid one without either shows no bar.
- */
+/** #1664: a paid game's `tracks` and `quests` play the dialog's XP reveal; without either, no bar. */
 export type PracticeEarning =
   | { kind: "pending" }
   | { kind: "paid"; jlore: number; xp: number; jloreCapped: boolean; tracks?: readonly TrackGain[]; quests?: readonly QuestPaid[] }
@@ -43,7 +36,7 @@ export type PracticeEarning =
   | { kind: "unreachable" }
   | { kind: "unearned"; /** R2379000: the server's reason for issuing no seed, or the page's unreachable sentence; null when neither. */ reason: string | null };
 
-/** `economy::practice`'s `ClaimRefusal` by its wire name, in words; a name this build does not know as it came. */
+/** `ClaimRefusal` in words; a name this build does not know as it came. */
 function refusalText(reason: string): string {
   switch (reason) {
     case "economy_off":
@@ -73,7 +66,7 @@ export function earningText(earning: PracticeEarning): string {
       return t("Checking this game on the server…");
     case "paid": {
       const paid = t("+{jlore} Jlore, +{xp} XP", { jlore: formatNumber(earning.jlore), xp: formatNumber(earning.xp) });
-      // R1483000: what was paid stays in the line; the cap's holdback follows it.
+      // R1483000: the cap's holdback follows what was paid.
       return earning.jloreCapped ? `${paid} · ${t("Daily Jlore reached")}` : paid;
     }
     case "refused":

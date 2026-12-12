@@ -1,7 +1,6 @@
-// How a lesson starts: the practice start config that plays it (SPEC §9.10, R291). The worker's core
-// plays the lesson's own decks with `AI_TUTORIAL` (R290) and `TUTORIAL_HUMAN` (R1705005) and ignores
-// `deck` and `difficulty`'s handicap, so those carry placeholders here. The seed and the seat are the
-// lesson's own, so it deals the same hands every time; the page never lets `?seed=` override them.
+// The practice start config that plays a lesson (§9.10, R291). The worker plays the lesson's own decks with
+// `AI_TUTORIAL` (R290) and `TUTORIAL_HUMAN` (R1705005), ignoring `deck` and `difficulty`'s handicap, which
+// carry placeholders. The lesson's own seed and seat deal the same hands every time; `?seed=` never overrides them.
 
 import type { PracticeStartConfig } from "../practice/protocol.ts";
 import type { TutorialLesson } from "./lessons.ts";

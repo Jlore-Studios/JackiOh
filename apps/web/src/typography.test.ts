@@ -1,6 +1,5 @@
-// #2123 (part of #2036): tabular numbers and balanced headlines across the menus. The sheets are read
-// as text (Vitest stubs CSS imports) and parsed with `fx/css.test.ts`'s parser, copied below. Card
-// faces get neither: `cards/fit.ts` fits their text.
+// #2123 (part of #2036): tabular numbers and balanced headlines in the menus. Sheets are read as text with
+// `fx/css.test.ts`'s parser, copied below.
 
 import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -102,10 +101,7 @@ function parseSheet(css: string): Sheet {
   return sheet;
 }
 
-/**
- * Whitespace collapsed to one space; the operator and bracket shapes are tightened below (#4009:
- * the adjacent quantifiers rescan from every position).
- */
+/** Whitespace collapsed to one space (#4009: adjacent quantifiers rescan). */
 function collapseSpaces(value: string): string {
   let out = "";
   let i = 0;
@@ -122,10 +118,7 @@ function collapseSpaces(value: string): string {
   return out;
 }
 
-/**
- * Whitespace touching any of `chars` dropped, as the `\s*([>,+~=])\s*` to `"$1"` rewrite does
- * (#4009).
- */
+/** Whitespace touching any of `chars` dropped (#4009). */
 function tightenAround(value: string, chars: string): string {
   let out = "";
   let i = 0;
@@ -146,9 +139,7 @@ function tightenAround(value: string, chars: string): string {
   return out;
 }
 
-/**
- * Whitespace directly before any of `chars` dropped, as `/\s+\)/g` with `")"` does (#4009).
- */
+/** Whitespace directly before any of `chars` dropped (#4009). */
 function dropWsBefore(value: string, chars: string): string {
   let out = "";
   let i = 0;
@@ -217,7 +208,6 @@ const BALANCED = [
   "h1", "h2", "h3", ".prompt-title", ".hero-inspect-title", ".challenge-toast__text", ".draw-toast__line", ".result-overlay__word",
 ];
 
-/** A card face's selectors: the face `.cf` and its parts `.cf-*` (cards/CardFace.tsx). */
 const CARD_FACE = /\.cf(?![\w-])|\.cf-[\w-]/;
 
 /** The card-face rules that set font-variant-numeric before #2123 (sorted). */
@@ -228,9 +218,8 @@ const FACE_NUMERIC = [
   "cards/cardstate.css: .cf .cf-state-text",
 ];
 
-/** #5013: the selectors each sheet sets in capitals; a sheet that drops one lowers its number, and none gains one. */
+/** #5013: the selectors each sheet sets in capitals; none gains one. */
 const UPPERCASE: Readonly<Record<string, number>> = { "cards/cards.css": 6, "index.css": 11 };
-/** #5013: the most selectors set in capitals, in all. */
 const UPPERCASE_MAX = 20;
 /** #5013: the one letter-spacing of index.css's small-caps labels. */
 const CAPS_TRACKING = "0.08em";
@@ -338,11 +327,7 @@ describe("#5013 the game's words in the display face", () => {
   }
 });
 
-/**
- * #5748, #5759: iOS Safari zooms into a focused field under 16 px and stays zoomed, so the fields a phone or a finger
- * meets are --type-lg there: the searches (#5748), then the chat's box, the challenge and daily dialogs' menus, Join by
- * code, the sandbox's fields, the dungeon's seed and the other filter, picker and report menus (#5759).
- */
+/** #5748, #5759: iOS Safari zooms into a focused field under 16 px and stays zoomed, so phone fields are --type-lg. */
 const NO_ZOOM_FIELDS: Readonly<Record<string, readonly string[]>> = {
   "game/deckbuilder/deckbuilder.css": [".db-search", ".db-sort-select"],
   "routes/stats.css": [".stats-search-input"],
@@ -364,7 +349,7 @@ const NO_ZOOM_FIELDS: Readonly<Record<string, readonly string[]>> = {
   "audio/audio.css": [".audio-controls__row select"],
   "replay/replay.css": [".replay-gif-panel select"],
   "shop/cosmetics-tokens.css": [".chase-tile__cards select"],
-  // #6541: the card view's Voice menu, True Craft a Card's menus and code box, and the fields #5759 left out.
+  // #6541: the fields #5759 left out.
   "cards/inspect/inspect.css": [".voice-preview select"],
   "game/craft/craft.css": [".craft-editor select", ".craft-editor .craft-code-text"],
   "game/deckbuilder/workshop.css": [".ws-select", ".ws-import-input", ".ws-code-input"],
@@ -387,16 +372,10 @@ describe("#5748 #5759 the fields a touch screen focuses are 16 px, the size unde
   }
 });
 
-/**
- * #6541: `NO_ZOOM_FIELDS` is kept by hand, so a field nobody listed got through (the card view's Voice menu, True Craft a
- * Card's menus). This scan reads every `.tsx` under `src/` with the TypeScript AST and holds each file that draws a
- * `<select>`, a `<textarea>` or a text-like `<input>` to `FIELD_FILES`: either the `NO_ZOOM_FIELDS` selectors that size
- * its fields, or an exemption with its reason. A file missing from the table fails, naming its file and line, and so does
- * an entry for a file that draws no field.
- */
+/** #6541: `NO_ZOOM_FIELDS` is kept by hand, so every `.tsx` that draws a field is held to `FIELD_FILES`. */
 const TEXT_INPUT_TYPES: ReadonlySet<string> = new Set(["text", "search", "email", "number", "password", "tel", "url"]);
 
-/** The 1-based lines at which `source` opens a field iOS would zoom into: a select, a textarea, or an input that takes text. */
+/** The 1-based lines at which `source` opens a field iOS would zoom into. */
 function fieldLines(path: string, source: string): { line: number; tag: string }[] {
   const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX);
   const found: { line: number; tag: string }[] = [];
@@ -430,7 +409,7 @@ const FORM_CARD = "`.form-card input` is `font: inherit` and no ancestor sets a 
 const WS_ALL = [".ws-select", ".ws-code-input"] as const;
 const LOBBY_SELECTS = [".lobby .lobby-select", ".tavern.play-screen .lobby-select"] as const;
 
-/** Each source file (from `src/`) that draws a field: the `NO_ZOOM_FIELDS` selectors that size it, or why none is needed. */
+/** Each `src/` file that draws a field: the `NO_ZOOM_FIELDS` selectors that size it, or why none is needed. */
 const FIELD_FILES: Readonly<Record<string, FieldEntry>> = {
   "audio/AudioControls.tsx": { sizedBy: [".audio-controls__row select"] },
   "auth/CodeField.tsx": { exempt: "`.code-field__input` is 16 px at its base (auth/code-field.css)" },

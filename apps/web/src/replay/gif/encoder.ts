@@ -1,7 +1,5 @@
-// A GIF89a encoder for a shared replay (#513, R513000): RGBA frames in, the same bytes for the same
-// frames on every run. Written by hand, not a dependency: a fixed 6x7x6 color cube for the palette (no
-// per-frame palette search and no dithering, so nothing can differ between runs). It loads on demand
-// (export.ts).
+// A GIF89a encoder (#513, R513000): the same bytes for the same frames, with a fixed 6x7x6 color cube and no
+// dithering. It loads on demand.
 
 const RED_LEVELS = 6;
 const GREEN_LEVELS = 7;
@@ -23,7 +21,6 @@ export const GIF_PALETTE: Uint8Array<ArrayBuffer> = (() => {
   return palette;
 })();
 
-/** Each channel value's nearest level on its axis. */
 function levels(count: number): Uint8Array {
   return Uint8Array.from({ length: CHANNEL_MAX + 1 }, (_, value) => Math.round((value * (count - 1)) / CHANNEL_MAX));
 }
@@ -31,7 +28,6 @@ const RED_LEVEL = levels(RED_LEVELS);
 const GREEN_LEVEL = levels(GREEN_LEVELS);
 const BLUE_LEVEL = levels(BLUE_LEVELS);
 
-/** The palette entry nearest a color: each channel snaps to its own axis. */
 export function paletteIndex(r: number, g: number, b: number): number {
   return (RED_LEVEL[r] ?? 0) * RED_STRIDE + (GREEN_LEVEL[g] ?? 0) * BLUE_LEVELS + (BLUE_LEVEL[b] ?? 0);
 }
@@ -48,9 +44,8 @@ const MAX_DIMENSION = 0xffff;
 const INITIAL_CAPACITY = 1 << 16;
 
 export type GifEncoder = {
-  /** Appends a frame shown for `delayCs` centiseconds; throws a `RangeError` for pixels of the wrong length or a delay out of range. */
+  /** Appends a frame shown for `delayCs` centiseconds; throws a `RangeError` on a wrong length or delay. */
   add(rgba: Uint8ClampedArray, delayCs: number): void;
-  /** The bytes written so far, the header included. */
   readonly size: number;
   /** Closes the file and returns its bytes; the encoder is spent after it. */
   finish(): Uint8Array<ArrayBuffer>;

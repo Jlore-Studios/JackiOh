@@ -242,9 +242,8 @@ function boardSources(dir = SRC): string[] {
 }
 
 /**
- * Text that every key handler `keyHandlerCount` counts holds: `addEventListener` or `onKey` as written, or a `\u`
- * escape that could spell either. #5491: a source without any is not parsed, since parsing every board source
- * ran past the test's time limit on a loaded machine; the count is the same.
+ * Text every key handler `keyHandlerCount` counts holds: `addEventListener`, `onKey` or a `\u` escape. #5491: a
+ * source without any is not parsed, since parsing every board source ran past the test's time limit.
  */
 const KEY_HANDLER_TEXT = /addEventListener|onKey|\\u/u;
 

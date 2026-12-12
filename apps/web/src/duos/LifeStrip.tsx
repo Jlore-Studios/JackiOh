@@ -1,9 +1,8 @@
-// The life strip and the teammate strip (#936 B61, B63), on the Duos board's rail, read from the
-// `DuosView` alone (CLAUDE.md rule 7): life is public (B23), and the teammate's mana, hand and ended
-// flag are the team's own. A seat whose own HP is spent (B13) reads "On the pool", and the pool, which
-// now takes its hits, is marked as carrying it. Within a row the seat in this board's duel comes first,
-// so the first `duos-own-hp` is the viewer's. The teammate strip also shows whether their socket is up
-// and the AI is playing for them meanwhile (B37).
+// The life and teammate strips (#936 B61, B63) on the Duos board's rail, from the `DuosView` alone (rule 7):
+// life is public (B23); the teammate's mana, hand and ended flag are the team's own. A seat whose HP is spent
+// (B13) reads "On the pool", the pool marked as carrying it. In a row this duel's seat comes first, so the
+// first `duos-own-hp` is the viewer's. The teammate strip shows whether their socket is up and the AI plays
+// for them meanwhile (B37).
 
 import type { ReactElement } from "react";
 
@@ -19,7 +18,7 @@ import { t, useLocale } from "../i18n/i18n.ts";
 import { acrossOf, duelOf, seatLabel, teammateOf } from "./seats.ts";
 import { duosTestid } from "./testids.ts";
 
-/** A bar's fill, as a share of `cap`, kept inside the bar. */
+/** A bar's fill as a share of `cap`, kept inside the bar. */
 function fill(value: number, cap: number): string {
   const share = cap <= 0 ? 0 : (value / cap) * PERCENT;
   return `${String(Math.max(0, Math.min(PERCENT, share)))}%`;
@@ -73,7 +72,7 @@ function TeamLife({
 }: {
   label: string;
   team: DuosTeamView;
-  /** The team's two seats, the one in the viewer's duel first. */
+  /** The viewer's duel's seat first. */
   seats: readonly [DuosSeat, DuosSeat];
   you: DuosSeat;
   own: boolean;
@@ -135,10 +134,9 @@ export function TeammateStrip({ view, link }: { view: DuosView; link: TeammateLi
   const ended = view.team.ended[slot] === true;
   const side = view.teammate.you;
   const hand = Array.isArray(side.hand) ? side.hand.length : side.hand.count;
-  // B4, R1168001: the round's turn in the teammate's duel, not the duel's active player, which may be
-  // a turn ahead of the round there.
+  // B4, R1168001: the round's turn in the teammate's duel, not its active player, which may be a turn ahead.
   const theirTurn = view.result === null && view.roundSeats[slot] === seat;
-  // A finished game has no turn to wait for, as the round line beside it: no word, `data-state="over"`.
+  // A finished game has no turn to wait for: no word, `data-state="over"`.
   const over = view.result !== null;
   const turnState = over ? "over" : ended ? "ended" : theirTurn ? "playing" : "waiting";
   const turnWord = over ? null : ended ? t("Ended their turn") : theirTurn ? t("Playing") : t("Waiting");
@@ -156,8 +154,7 @@ export function TeammateStrip({ view, link }: { view: DuosView; link: TeammateLi
       <span className="duos-teammate__name">
         {t("Teammate")} · {seatLabel(seat)}
       </span>{" "}
-      {/* The spaces between the strip's parts are for its text (a screen reader's, a copy's); its flex
-          layout draws none of them. */}
+      {/* The spaces between parts are for its text (screen reader, copy); the flex layout draws none. */}
       <span className="duos-teammate__hp">
         {life === undefined ? null : life.spent ? t("On the pool") : t("{health} health", { health: life.own })}
       </span>{" "}
@@ -175,8 +172,8 @@ export function TeammateStrip({ view, link }: { view: DuosView; link: TeammateLi
           {link.aiPlaying ? (
             t("Disconnected: the AI is playing for them")
           ) : link.graceMs !== undefined && link.graceMs !== null && link.graceMs > 0 ? (
-            // R6428000: one sentence in one key, so a language orders the time as it likes; the timer role
-            // keeps the ticking digits from being read out every second (the status line announces the change).
+            // R6428000: one sentence in one key, so a language orders the time as it likes; the timer role keeps
+            // the ticking digits from being read every second.
             <span
               role="timer"
               data-testid={duosTestid.teammateGrace}

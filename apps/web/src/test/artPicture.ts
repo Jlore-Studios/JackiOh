@@ -1,24 +1,16 @@
-// R3344000 (#3344): the picture a card face draws, however it is cut. A face with depth draws its picture as four planes
-// (CardFace, art/pictures.ts `ART_PLANES`), each the painter's layers of its roles, so no one window holds the picture any
-// more; a face without depth draws it whole in its one window. `facePicture` is the picture either way, so a test that
-// asks whether two faces draw the same picture, or two different ones, asks it of a Common's one window and an Epic's
-// four alike: a plane's layers are the whole picture's, each in one plane (depth.test.tsx's partition test), so the planes' layers
-// together, in any order, are the whole's.
+// R3344000 (#3344): the picture a card face draws, however it is cut. A face with depth draws it as four planes
+// (art/pictures.ts `ART_PLANES`), each holding some of its layers (depth.test.tsx's partition test); one without
+// depth draws it whole in one window. `facePicture` is the picture either way, so a Common's one window and an
+// Epic's four compare alike.
 //
-// R3350000 (#3350): a Mythic's diorama cuts its picture in slices (art/dioramas/), each a window of its own (`data-art-slice`:
-// the base window, its planes', and a board face's `.cf-art-slice` layers), whose subject group may hold only some of the
-// subject's elements and whose loop wraps its pieces in `<g class="dio">`. So `facePicture` and `wholePicture` compare
-// flattened layers (`flatLayers`): each loop's wrapper replaced by what it holds, every element that is no group a layer of
-// its own inside every group it stands in (each group's attributes kept), and a loop's style left out, its slices' pieces
-// being the picture's whatever loop moves them. `layersOf` stays the picture's own top-level layers.
+// R3350000 (#3350): a Mythic's diorama cuts its picture in slices (art/dioramas/), each a window of its own
+// (`data-art-slice`), whose subject group may hold only some of the subject's elements and whose loop wraps its
+// pieces in `<g class="dio">`. So `facePicture` and `wholePicture` compare flattened layers (`flatLayers`), a
+// loop's style left out. `layersOf` stays the picture's own top-level layers.
 //
-// #3674: a board face's lifted slice draws its still picture, the slice less its motion style, on its innermost lift layer
-// (art/dioramas/lift.ts), which is where `facePicture` reads it.
+// #3674: a board face's lifted slice draws its still picture on its innermost lift layer (art/dioramas/lift.ts).
 
-/**
- * A picture's CSS background, decoded to the SVG document it holds (or what is there when it is not one). #3674: a lifted
- * slice (CardArt `liftChain`) draws its still picture on the innermost of its lift layers.
- */
+/** Decoded to the SVG document it holds (or what is there). #3674: a lifted slice (CardArt `liftChain`) draws on its innermost lift layer. */
 function decoded(art: HTMLElement | null | undefined): string {
   let drawn = art;
   let lift = art?.querySelector<HTMLElement>(":scope > .cf-art-lift") ?? null;
@@ -29,17 +21,14 @@ function decoded(art: HTMLElement | null | undefined): string {
   return decodeURIComponent(drawn?.style.backgroundImage ?? "");
 }
 
-/** The SVG of a decoded CSS background, between its first `<svg` and its last `</svg>`; null when there is none. */
+/** Null when there is none. */
 function documentOf(background: string): string | null {
   const from = background.indexOf("<svg");
   const to = background.lastIndexOf("</svg>");
   return from < 0 || to < 0 ? null : background.slice(from, to + "</svg>".length);
 }
 
-/**
- * The layers of an SVG picture: the markup of each of its drawn elements, each its own string, in the order it draws
- * them, and its definitions and style apart.
- */
+/** Each drawn element's markup, in draw order, and its definitions and style apart. */
 export function layersOf(svg: string): { defs: string; style: string; layers: string[] } {
   const root = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
   const serializer = new XMLSerializer();
@@ -55,24 +44,18 @@ export function layersOf(svg: string): { defs: string; style: string; layers: st
   return { defs, style, layers };
 }
 
-/**
- * The windows a face draws its picture in: its depth planes' pictures after its base window's, or the base window alone.
- * R3350000: a board face's diorama slices over its base window (`.cf-art-slice`) too.
- */
+/** Its depth planes' after its base window, or the base window alone. R3350000: a board face's slices (`.cf-art-slice`) too. */
 export function pictureWindows(cf: HTMLElement): HTMLElement[] {
   const base = cf.querySelector<HTMLElement>(".cf-art");
   if (base === null) return [];
   return [base, ...base.querySelectorAll<HTMLElement>(":scope > .cf-art-slice"), ...cf.querySelectorAll<HTMLElement>(".cf-planes .cf-art")];
 }
 
-/** The class a diorama slice's loop wraps its pieces in, and what its style's rule starts with (art/dioramas/index.ts). */
+/** And what its style's rule starts with (art/dioramas/index.ts). */
 const DIORAMA_LOOP = "dio";
 const DIORAMA_LOOP_RULE = `.${DIORAMA_LOOP}{`;
 
-/**
- * Each element below `node` that is no group, written inside every group it stands in (each group's own tag and
- * attributes), one string a leaf, pushed to `out`; `open` is the groups' tags it stands in so far.
- */
+/** Each leaf below `node`, written inside every group it stands in (tag and attributes); `open` is those so far. */
 function leaves(node: Element, serializer: XMLSerializer, open: string, close: string, out: string[]): void {
   if (node.localName !== "g") {
     out.push(`${open}${serializer.serializeToString(node)}${close}`);
@@ -83,9 +66,8 @@ function leaves(node: Element, serializer: XMLSerializer, open: string, close: s
 }
 
 /**
- * R3350000: the layers of an SVG picture as `facePicture` compares them: with each diorama loop's wrapper replaced by what it
- * holds, every drawn element that is no group a layer of its own inside every group it stands in (their attributes kept),
- * and a loop's style left out; its definitions and its own style apart, as `layersOf` gives them.
+ * R3350000: each loop's wrapper replaced by what it holds, every leaf a layer inside every group it stands in,
+ * and a loop's style left out (its slices' pieces are the picture whatever loop moves them).
  */
 function flatLayers(svg: string): { defs: string; style: string; layers: string[] } {
   const root = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
@@ -109,11 +91,9 @@ function flatLayers(svg: string): { defs: string; style: string; layers: string[
 }
 
 /**
- * The picture `cf` draws in its art window, decoded and written as `wholePicture` writes one: its definitions, its style
- * and every layer of it, sorted. A face with depth draws one picture in four windows, so its picture is the planes' layers
- * together (their one set of definitions and style, and every layer of every plane), which equals the same card's picture
- * drawn whole exactly when the planes hold every layer of it, once. A window that holds no SVG (a lazy face's gradient
- * before its picture draws) is returned as its CSS background reads.
+ * Written as `wholePicture` writes one, layers sorted. A face with depth gives its planes' layers together, which
+ * equals the card drawn whole exactly when the planes hold every layer once. A window with no SVG (a lazy face's
+ * gradient before its picture draws) is returned as its CSS background reads.
  */
 export function facePicture(cf: HTMLElement): string {
   const windows = pictureWindows(cf);
@@ -124,12 +104,11 @@ export function facePicture(cf: HTMLElement): string {
   return canonical(planes[0]?.defs ?? "", planes[0]?.style ?? "", planes.flatMap((plane) => plane.layers));
 }
 
-/** A picture's definitions, its style and its layers sorted, one string. */
 function canonical(defs: string, style: string, layers: readonly string[]): string {
   return `${defs}${style}${[...layers].sort().join("")}`;
 }
 
-/** The same for a picture drawn whole, from its decoded CSS background (`proceduralArtUri`): `facePicture`'s form. */
+/** From a decoded CSS background (`proceduralArtUri`), in `facePicture`'s form. */
 export function wholePicture(background: string): string {
   const svg = documentOf(background);
   if (svg === null) return background;

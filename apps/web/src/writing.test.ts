@@ -15,10 +15,7 @@ import zhCN from "./i18n/zh-CN.json";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 
-/**
- * `text` with each `{placeholder}` (no `}` inside counts) blanked, as `/\{[^}]+\}/g` with `" "` does
- * (#4009: the class rescans a brace run from every position).
- */
+/** `text` with each `{placeholder}` blanked (#4009). */
 function stripPlaceholders(text: string): string {
   let out = "";
   let at = 0;
@@ -37,10 +34,7 @@ function stripPlaceholders(text: string): string {
   }
 }
 
-/**
- * `word` without its edge non-alphanumerics, as `/^[^a-zA-Z0-9]+|[^a-zA-Z0-9]+$/g` cuts them (#4009:
- * the edge classes rescan from every position).
- */
+/** `word` without its edge non-alphanumerics (#4009). */
 function trimWord(word: string): string {
   let start = 0;
   while (start < word.length && !/[a-zA-Z0-9]/.test(word.charAt(start))) start++;
@@ -52,20 +46,16 @@ function trimWord(word: string): string {
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
-    // ts-rs's generated wire types hold registry literals verbatim (the card's own straight
-    // quotes in `"Miss" Mrow`'s full arts), not developer-written player prose: not walked,
-    // as `i18n.test.ts`'s `sources()` already holds.
+    // ts-rs's generated wire types hold registry literals verbatim, not player prose.
     if (statSync(path).isDirectory()) return name === "test" || relative(SRC, path) === join("wire", "generated") ? [] : sources(path);
     return /\.(ts|tsx)$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
   });
 }
 
-/** The literals in `path` a player reads, the ones `zh-CN.json` has an entry for, each with its `file:line`. */
+/** The literals in `path` that `zh-CN.json` has an entry for, each with its `file:line`. */
 function wordsIn(path: string): { at: string; text: string }[] {
   const text = readFileSync(path, "utf8");
-  // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
-  // handed the file), as `i18n.test.ts` parses, and a literal's line is found only once it is kept: the same
-  // words in less time (#5280's CI timed this file's setup out at 10 s on a loaded runner).
+  // No doc comments or parent pointers, and a literal's line is found only once it is kept (#5280 timed out at 10 s).
   const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
   const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const out: { at: string; text: string }[] = [];
@@ -128,8 +118,6 @@ function marksIn(text: string): string[] {
 }
 
 describe("WRITING.md the client's words for players", () => {
-  // The one pass over every source is setup, not an assertion: it runs here, once, so a loaded runner
-  // does not spend the first test's own budget on it.
   beforeAll(() => {
     playerTexts();
   });
@@ -266,9 +254,7 @@ describe("WRITING.md the client's words for players", () => {
 });
 
 const cardNames = Object.values(CATALOG).map((c) => c.name);
-// #4115: proper names the client shows that are no catalog card — Heroic Power's powers, Profe
-// Yates's old-replay choices, and the Anomaly boards. Each is removed whole, like "Play together",
-// so its ordinary words stay flagged in any other label.
+// #4115: proper names that are no catalog card, each removed whole so its ordinary words stay flagged elsewhere.
 const PROPER_NAMES = [
   "Expedition Map",
   "Life Tap",
@@ -290,7 +276,7 @@ const PROPER_NAMES = [
   "Infinite Assault",
   // Stinkyscape's tribe, in "Discover an Automa Unit".
   "Automa Unit",
-  // The Infinite Assault's upgrades, by the names players see (docs/infinite-assault.md IA3).
+  // The Infinite Assault's upgrades, by the names players see.
   "Expanded Context",
   "Bigger Dataset",
   "Fine-Tuned",
@@ -299,8 +285,7 @@ const PROPER_NAMES = [
   "Hardened Shell",
   "Parallel Inference",
 ];
-// The Infinite Assault's enemies and Commanders, by the names its day screen and briefing show
-// (`crates/run/src/assault.json`, read through the module).
+// The Infinite Assault's enemies and Commanders.
 const ASSAULT_NAMES = ((content) => [
   ...content.doctrines.flatMap((doctrine) => doctrine.enemies),
   ...content.commanders.map((commander) => commander.name),

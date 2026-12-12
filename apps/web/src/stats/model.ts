@@ -1,5 +1,5 @@
-// Device statistics (SPEC R639) use redacted PlayerViews (SPEC §10.8, R97; CLAUDE.md rule 7).
-// `track.ts` turns views into a `GameLog`; `store.ts` keeps totals on the device.
+// Device statistics (R639) use redacted PlayerViews (§10.8, R97; rule 7). `track.ts` turns views into a
+// `GameLog`; `store.ts` keeps totals on the device.
 
 import type { GameOverReason, PlayerId } from "@jackioh/shared";
 
@@ -163,7 +163,6 @@ export type PlayerStats = {
   readonly wins: number;
   readonly losses: number;
   readonly draws: number;
-  /** By catalog definition id. */
   readonly cards: Readonly<Record<string, CardCounters>>;
   /** R1743000: the games won in a row now; a loss or a draw resets it. */
   readonly streak: number;
@@ -230,19 +229,14 @@ export type GameLog = {
   readonly tradeDrawn: Readonly<Record<string, number>>;
   /** the player's Created cards (R943), each instance once. */
   readonly created: Readonly<Record<string, number>>;
-  /** the opponent's cards the player's cards killed. */
   readonly kills: Readonly<Record<string, number>>;
   /** the largest `maxHealth` of a card each of the player's cards killed. */
   readonly biggestKill: Readonly<Record<string, number>>;
-  /** the player's Reborn Units that came back. */
   readonly reborn: Readonly<Record<string, number>>;
-  /** the Divine Shields the player's Units lost. */
   readonly shieldsLost: Readonly<Record<string, number>>;
   /** the damage Armor took off the player's Units (R1360, R1361). */
   readonly armorAbsorbed: Readonly<Record<string, number>>;
-  /** the damage the player's Units took. */
   readonly damageTaken: Readonly<Record<string, number>>;
-  /** the player's Units' second attack in one turn. */
   readonly doubleAttacks: Readonly<Record<string, number>>;
   /** the healing the player's Lifesteal cards drained. */
   readonly lifesteal: Readonly<Record<string, number>>;
@@ -250,7 +244,6 @@ export type GameLog = {
   readonly sacrificed: Readonly<Record<string, number>>;
   /** the opponent's Units the player's cards froze. */
   readonly froze: Readonly<Record<string, number>>;
-  /** the player's Units frozen. */
   readonly frozen: Readonly<Record<string, number>>;
   /** the player's Units that thawed on the field. */
   readonly thawed: Readonly<Record<string, number>>;
@@ -260,13 +253,11 @@ export type GameLog = {
   readonly flashback: Readonly<Record<string, number>>;
   /** the mana the player's plays cost under their printed cost. */
   readonly manaSaved: Readonly<Record<string, number>>;
-  /** the player's plays countered. */
   readonly countered: Readonly<Record<string, number>>;
   /** the opponent's plays the player's cards countered. */
   readonly counterspells: Readonly<Record<string, number>>;
   /** the player's cards burned from a full hand (R4). */
   readonly burned: Readonly<Record<string, number>>;
-  /** the player's cards bounced back to the hand. */
   readonly bounced: Readonly<Record<string, number>>;
   /** the player's Starship pieces launched in a Starship (R1852003). */
   readonly launched: Readonly<Record<string, number>>;

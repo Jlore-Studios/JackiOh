@@ -1,6 +1,6 @@
-// The coach machine (tutorial/coach.ts), on hand-built views: R292, R314 on the real lessons' scripts
-// too, and R4702004. The coach reads the human's view, their legal actions and whether the AI owes a move,
-// and nothing else (CLAUDE.md rule 7); with no Skip step to fall back on (R314), nothing may strand a player.
+// The coach machine (coach.ts) on hand-built views: R292, R314 (on the real lessons' scripts too) and
+// R4702004. It reads only the human's view, legal actions and whether the AI owes a move (rule 7); with no
+// Skip step (R314), nothing may strand a player.
 
 import { describe, expect, it } from "vitest";
 
@@ -196,7 +196,6 @@ describe("R292 the coach", () => {
     const shown = coachDisplay(script, state, ctx(myTurn(3), legal, [coin]));
     expect(shown.mode).toBe("tip");
     expect(shown.mode === "tip" && shown.holdAi && shown.ack).toBe(true);
-    // No step is "active" for the tests while a tip is up.
     expect(activeStep(script, state)).toBeNull();
 
     state = coachObserve(script, state, ctx(myTurn(3, []), [{ type: "endTurn" }], [coin, PLAYED]));
@@ -283,7 +282,7 @@ describe("R292 the coach", () => {
 });
 
 describe("R314 no Skip step, and nothing strands the player", () => {
-  /** A step's display with it showing (or a tip's, first in the queue), on the player's own turn. */
+  /** A step's display while showing (or the first queued tip's), on the player's own turn. */
   function shownDisplay(script: LessonScript, state: Partial<CoachState>): CoachDisplay {
     const view = myTurn(3);
     return coachDisplay(script, { ...COACH_START, ...state }, ctx(view, [{ type: "endTurn" }]));

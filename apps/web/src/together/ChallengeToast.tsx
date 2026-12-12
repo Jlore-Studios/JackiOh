@@ -1,22 +1,16 @@
-// The challenge toast (#936, B57; #1831): mounted once in the shell (`main.tsx`), it reads the open
-// challenges every `SOCIAL_POLL_MS` while the tab holds a session (`socialPoll.ts`, the one read the
-// Friends button's badge and Play together share).
+// The challenge toast (#936, B57; #1831), mounted once in the shell (`main.tsx`), reads the open challenges
+// every `SOCIAL_POLL_MS` (`socialPoll.ts`, the read the Friends button and Play together share).
 //
-// AN INCOMING CHALLENGE is a toast with its mode and a picker of the player's deck (or trio), starting on the
-// last one used (`challengeChoice.ts`); for All random, "More cards from" (R924000) on the device's online
-// pick (R2031000), shown once the engine is in (#778). Accept joins the room by its code, which accepts the
-// challenge (B49), in one press (R1831000). A screen holding unsaved work asks first (R1754000). A
-// refused join is shown in the server's words, with "Open in lobby", which opens the room's `/lobby/:code` (R3730006).
-// R3729002: "Later" hides the toast alone; the challenge stays in the bell's inbox (`inbox/`) until it is
-// answered or lapses, and the toast comes back for a challenge only when it is a new one.
+// AN INCOMING CHALLENGE is a toast with its mode and a deck (or trio) picker on the last one used
+// (`challengeChoice.ts`); for All random, "More cards from" (R924000) on the device's online pick (R2031000),
+// once the engine is in (#778). Accept joins the room by its code, which accepts the challenge (B49), in one
+// press (R1831000); unsaved work asks first (R1754000). A refused join shows the server's words and "Open in
+// lobby" (R3730006). R3729002: "Later" hides the toast alone; the challenge stays in the inbox (`inbox/`).
 //
-// AN OUTGOING CHALLENGE is followed: a challenge is a room, so the challenger's game starts when the
-// friend joins it, wherever the challenger is. While one is open (`follow.ts`), each read also asks
-// `/api/auth/me` for a live game, and the toast announces it as a pairing is announced (R765).
+// AN OUTGOING CHALLENGE is followed: the challenger's game starts when the friend joins, wherever the
+// challenger is, so while one is open (`follow.ts`) each read asks `/api/auth/me` for a live game (R765).
 //
-// Nothing here is a rule (CLAUDE.md rule 7): whom a player may challenge, whether a deck may be played,
-// and when a challenge lapses are the server's. A session the server refuses outright is not asked again
-// until the tab holds another one.
+// Nothing here is a rule (rule 7): whom one may challenge, which decks, and lapsing are the server's.
 
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
@@ -50,7 +44,7 @@ import { messageOf } from "../net/errors.ts";
 
 import "./together.css";
 
-/** Adds `id` to a set without changing the one React holds. */
+/** Without changing the set React holds. */
 function including(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
   const next = new Set(ids);
   next.add(id);
@@ -60,21 +54,20 @@ function including(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
 export function ChallengeToast(): ReactElement {
   useLocale();
   const social = useSocialPoll();
-  /** Challenges this tab has answered: gone from the toast before the server's next read says so. */
+  /** Gone from the toast before the server's next read says so. */
   const [answered, setAnswered] = useState<ReadonlySet<string>>(() => new Set());
-  /** R3729002: challenges whose toast the player sent away with Later; the inbox still lists them. */
+  /** R3729002: sent away with Later; the inbox still lists them. */
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
   const [declining, setDeclining] = useState<string | null>(null);
   const [joining, setJoining] = useState<string | null>(null);
-  /** The challenge whose join the server refused, whose `error` it is. */
+  /** The challenge whose refused join `error` is. */
   const [refusedId, setRefusedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [found, setFound] = useState<LiveGame | null>(null);
-  /** The player's decks and trios; null until read. */
   const [saved, setSaved] = useState<SavedPicks | "failed" | null>(null);
-  /** The deck or trio picked in a toast, by challenge; until then the one last used. */
+  /** By challenge; until picked, the one last used. */
   const [picks, setPicks] = useState<Readonly<Record<string, string>>>({});
-  /** R2031000: the "More cards from" pick made in a toast, by challenge; until then the device's online pick. */
+  /** R2031000: by challenge; until picked, the device's online pick. */
   const [leans, setLeans] = useState<Readonly<Record<string, LeanPick | null>>>({});
   /** The last read held an open challenge of the player's own. */
   const hadOutgoing = useRef(false);
@@ -82,8 +75,7 @@ export function ChallengeToast(): ReactElement {
   const shown = social.incoming.filter((challenge) => !answered.has(challenge.challengeId) && !hidden.has(challenge.challengeId));
   const needsDecks = shown.some((challenge) => challenge.mode !== "random");
 
-  // A toast that needs a deck reads the player's decks as it appears, and again for the next one:
-  // gone, it drops what it read.
+  // Decks are read as a toast that needs one appears, and dropped when it goes.
   if (!needsDecks && saved !== null) setSaved(null);
   useEffect(() => {
     if (!needsDecks) return;
@@ -101,9 +93,8 @@ export function ChallengeToast(): ReactElement {
     };
   }, [needsDecks]);
 
-  // Each read of the challenges, while one of the player's own is open (or was just sent), asks for a
-  // game the friend's join may have started. An accepted challenge is no longer open, so the read after
-  // the join no longer lists it; one sent since the last read is not listed yet either (`follow.ts`).
+  // While a challenge of the player's own is open or just sent, each read asks for a game the friend's join
+  // may have started: an accepted challenge, or one sent since the last read, is not listed (`follow.ts`).
   useEffect(() => {
     if (social.challengeReads === 0 || social.refused) {
       hadOutgoing.current = false;
@@ -141,7 +132,7 @@ export function ChallengeToast(): ReactElement {
     };
   }, [found]);
 
-  /** The id of the deck (Best of 1) or trio (Conquest) picked for `challenge`, null while there is none to pick. */
+  /** Deck (Best of 1) or trio (Conquest); null while there is none to pick. */
   const pickedFor = (challenge: Challenge): string | null => {
     if (saved === null || saved === "failed" || challenge.mode === "random") return null;
     const remembered = readChallengeChoice();
@@ -150,13 +141,13 @@ export function ChallengeToast(): ReactElement {
     return pickDeck(saved.decks, chosen ?? remembered.deckId)?.id ?? null;
   };
 
-  /** R2031000: the pick an All random `challenge` joins with, read afresh until one is made in its toast. */
+  /** R2031000: read afresh until one is made in its toast. */
   const leanFor = (challenge: Challenge): LeanPick | null => {
     const chosen = leans[challenge.challengeId];
     return chosen === undefined ? readPlayLean() : chosen;
   };
 
-  /** Joins with `choice` and takes the player to its game (R1831000). */
+  /** R1831000: joins and takes the player to its game. */
   const join = (challenge: Challenge, choice: ModeChoice): void => {
     if (joining !== null) return;
     setJoining(challenge.challengeId);
@@ -168,7 +159,7 @@ export function ChallengeToast(): ReactElement {
           rememberChallengeChoice(choice, false);
           setAnswered((ids) => including(ids, challenge.challengeId));
           reloadSocial();
-          // The player let any unsaved work go before the join (`leaveFirst`).
+          // The player let unsaved work go before the join (`leaveFirst`).
           navigate(gameAfterJoin(answer), { force: true });
         },
         (cause: unknown) => {
@@ -181,12 +172,12 @@ export function ChallengeToast(): ReactElement {
       });
   };
 
-  /** The way in when the toast cannot join: the room's lobby screen, which joins it with a pick (R3730006). */
+  /** When the toast cannot join: the room's lobby screen joins with a pick (R3730006). */
   const openInLobby = (challenge: Challenge): void => {
     setError(null);
     setRefusedId(null);
     const target = lobbyLinkPath(challenge.roomCode);
-    // R1754000: a page holding unsaved work may hold the move; until the player goes, the toast stays to be accepted again.
+    // R1754000: unsaved work may hold the move; until the player goes, the toast stays.
     if (navigate(target)) setAnswered((ids) => including(ids, challenge.challengeId));
   };
 

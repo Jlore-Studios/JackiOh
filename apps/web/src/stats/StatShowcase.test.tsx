@@ -1,6 +1,5 @@
-// R1584000: the floor's stat showcase: the cycle and its holds, reduced motion, and the board's
-// animation each stat's card plays. R1743000: the order is a shuffled bag drawn from the page's random
-// source, and the showcase itself, not an arrow or a dot, is the control. R2649000: Brittle's and
+// R1584000: the stat showcase's cycle and holds, reduced motion, and each card's board animation. R1743000: a
+// shuffled bag, and the showcase itself, not an arrow or a dot, is the control. R2649000: Brittle's and
 // Temporary's aura is on the card before the beat it warns of, and a beat played twice starts again.
 
 import { readFileSync } from "node:fs";
@@ -437,9 +436,8 @@ describe("R1584000 the showcase stays below the gold line", () => {
 
   it("R1584000 the stats section clips its painting at the gold rule", () => {
     const stats = ruleOf(landingCss, ".landing .landing-stats");
-    // inset(0) clips at the border box's outer edge: the 1px gold border-top stays
-    // visible and everything above it is cut, fixed-position descendants included
-    // (overflow: hidden would not cut those).
+    // inset(0) clips at the border box's outer edge: the 1px gold border-top stays and fixed-position
+    // descendants are cut too (overflow: hidden would not cut those).
     expect(stats).toMatch(/clip-path:\s*inset\(0\)/);
     expect(ruleOf(landingCss, ".landing .landing-hero")).not.toMatch(/clip-path|overflow/);
   });
@@ -467,8 +465,7 @@ describe("R1584000 the showcase stays below the gold line", () => {
   });
 
   it("R2035000 the quests' and news' parchment still hangs over the stats", () => {
-    // The panels belong to the hero and unroll over the floor: no clip-path on them, and the
-    // lists' own pre-existing `overflow-y: auto` untouched (it scrolls their rows, not the section).
+    // The panels unroll over the floor: no clip-path on them, and their lists' own `overflow-y: auto` untouched.
     for (const selector of [".landing .landing-quests-panel", ".landing .landing-news-panel"]) {
       const panel = ruleOf(landingCss, selector);
       expect(panel).not.toMatch(/clip-path/);

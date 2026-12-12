@@ -1,7 +1,6 @@
-// The practice core's fallback for an AI step (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md §Surface, core contract): when decide
-// returns null or throws, or reduce refuses, `endTurn` when legal, else the first legal action reduce
-// accepts, and never an action R188 forbids. The real `decide` never does any of this, so it is mocked
-// with one that is the real one until a test tells it to misbehave; everything else is the real core.
+// The practice core's fallback for an AI step (docs/polish/3-ai §Surface): when decide returns null or throws,
+// or reduce refuses, `endTurn` when legal, else the first legal action reduce accepts, never an action R188
+// forbids. The mocked `decide` is the real one until a test tells it to misbehave.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -84,7 +83,7 @@ function start(d: Driver, seed: string): PracticeSnapshot {
   );
 }
 
-/** The last logged action, as the body the AI chose (no seat, no nonce), plus its seat and nonce. */
+/** The last logged action's body (no seat, no nonce), plus its seat and nonce. */
 function lastLogged(d: Driver): { body: ActionBody; playerId: PlayerId; nonce: string } {
   const last = debugOf(d).log.at(-1);
   if (last === undefined) throw new Error("the log is empty");
@@ -92,7 +91,7 @@ function lastLogged(d: Driver): { body: ActionBody; playerId: PlayerId; nonce: s
   return { body: body as ActionBody, playerId, nonce };
 }
 
-/** Plays on until the AI stands in its own main phase with no prompt open. */
+/** Until the AI stands in its own main phase with no prompt open. */
 function untilAiMain(d: Driver, from: PracticeSnapshot): PracticeSnapshot {
   let last = from;
   for (let n = 0; n < 100; n += 1) {
@@ -127,7 +126,7 @@ describe("Surface: the core's fallback when decide gives nothing usable", () => 
     const started = start(d, "fallback-mulligan");
     expect(started.aiToAct).toBe(true);
     const before = debugOf(d).state as GameState;
-    // R188: the fallback never concedes, offers a draw or accepts one, whatever legalActions lists.
+    // R188: never concede, offer a draw or accept one, whatever legalActions lists.
     const legal = legalActions(before, AI).filter(
       (action) =>
         action.type !== "concede" && action.type !== "offerDraw" && !(action.type === "answerDraw" && action.accept),

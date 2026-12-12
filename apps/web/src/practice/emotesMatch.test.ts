@@ -1,9 +1,7 @@
-// R643: a practice game's mutes belong to that game. Play again hands `usePracticeEmotes`
-// a new config object on the same mount, which the hook passes as `useEmotes`' `match`, so
-// every seat starts unmuted — or muted only while the device setting is on. The persona is
-// stubbed silent through `bots`, so every bubble here is one the test received itself; unlike
-// `emotes.test.ts` this file must not mock `../emotes/useEmotes`, since the real session is
-// what is under test.
+// R643: a practice game's mutes belong to that game. Play again hands the hook a new config object on the same
+// mount (`useEmotes`' `match`), so every seat starts unmuted, or muted only while the device setting is on. The
+// persona is stubbed silent through `bots`; this file must not mock `../emotes/useEmotes`, since the real
+// session is what is under test.
 
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,7 +18,7 @@ import type { PersonaStream } from "../wire/generated/PersonaStream.ts";
 import { usePracticeEmotes } from "./emotes.ts";
 import type { PracticeSnapshot, PracticeStartConfig } from "./protocol.ts";
 
-/** What the stubbed persona answers a player's emote with: empty unless a test scripts a reply. */
+/** Empty unless a test scripts a reply. */
 const plan = vi.hoisted(() => ({ replies: [] as AiEmote[] }));
 
 vi.mock("../wasm/index.ts", async (importOriginal) => {
@@ -66,13 +64,13 @@ function renderPractice(initial: HookProps) {
   });
 }
 
-/** A game dealt with the human at p1 and played on from p2 after one Glitch swap (R677): the AI is at p1 now. */
+/** Dealt at p1, played on from p2 after one Glitch swap (R677): the AI is at p1 now. */
 function renderSwapped() {
   plan.replies = [{ emote: "greetings", delayMs: 1000 }];
   return renderPractice({ config: configFor("swap-a", "p1"), snapshot: snapshotFor("p2"), aiSeat: "p2" });
 }
 
-/** The player (p2) sends a card of its hand; returns the bubble that send shows at p2. */
+/** Returns the bubble the p2 send shows. */
 function sendFromP2(hooked: ReturnType<typeof renderSwapped>): EmoteShow | null {
   const [own] = hooked.result.current.handOf("p2");
   if (own === undefined) throw new Error("p2's dealt hand is empty");
@@ -129,7 +127,7 @@ describe("R643 a practice game's mutes belong to that game", () => {
     });
     expect(hooked.result.current.muted("p2")).toBe(true);
 
-    // The next game swaps the seats: the old mute marks neither the new AI seat nor the human's.
+    // The next game swaps the seats: the old mute marks neither new seat.
     act(() => {
       hooked.rerender({ config: configFor("match-c", "p2"), snapshot: snapshotFor("p2"), aiSeat: "p1" });
     });
@@ -167,7 +165,7 @@ describe("R643 a practice game's mutes belong to that game", () => {
   it("R677 after a Glitch swap the device's mute silences the answer to the player's emote", () => {
     writeSettings({ muteOpponentEmotes: true });
     const hooked = renderSwapped();
-    // The device mute spares `you`, the seat played now (p2), and silences the AI across from it.
+    // The device mute spares the seat played now (p2).
     expect(hooked.result.current.muted("p1")).toBe(true);
     expect(hooked.result.current.muted("p2")).toBe(false);
 
@@ -177,13 +175,13 @@ describe("R643 a practice game's mutes belong to that game", () => {
       vi.advanceTimersByTime(1500);
     });
     expect(hooked.result.current.visible("p1")).toBeNull();
-    // The same bubble: the answer neither replaced the player's own nor showed anywhere else.
+    // The answer neither replaced the player's own bubble nor showed anywhere else.
     expect(hooked.result.current.visible("p2")).toBe(own);
   });
 
   it("R677 after a Glitch swap muting the AI from the menu silences the answer to the player's emote", () => {
     const hooked = renderSwapped();
-    // The menu's mute item on the AI's portrait, which a swap moves to p1.
+    // The mute item on the AI's portrait, which a swap moves to p1.
     act(() => {
       hooked.result.current.mute("p1");
     });

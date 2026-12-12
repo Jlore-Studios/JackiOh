@@ -1,5 +1,4 @@
-// `/dungeon/stats` (DR14 part D, #2705): the Sandbox's stats and leaderboards, which part G draws
-// (`stats/DungeonStats.tsx`); this is the route chunk's default export, so the page loads as the others do.
+// `/dungeon/stats` (DR14 part D, #2705): the route chunk's default export for part G's stats.
 
 import type { ReactElement } from "react";
 

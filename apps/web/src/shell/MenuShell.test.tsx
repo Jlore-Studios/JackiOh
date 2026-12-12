@@ -1,6 +1,5 @@
-// R3728000–R3728002 (#3728): the menus' shell. The route table is driven through `App` with a stubbed server
-// (`test/stubServer.ts`), as FriendsButton.test.tsx drives it; jsdom ignores the cascade, so the sheet's
-// widths and insets are read from shell/menu-shell.css, and e2e specs 46, 47, 51 and 38 measure the drawn shell.
+// R3728000–R3728002 (#3728): the menus' shell, driven through `App` with a stubbed server. jsdom ignores the cascade,
+// so widths and insets are read from shell/menu-shell.css; e2e specs 46, 47, 51 and 38 measure the drawn shell.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -35,17 +34,13 @@ const TEST_MS = 15_000;
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
 const sheet = (file: string): string => readFileSync(join(SRC, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, " ");
 
-/** The body of the first rule for `selector` at or after `from` in `css`. */
 function block(css: string, selector: string, from = 0): string {
   const start = css.indexOf(`${selector} {`, from);
   expect(start, selector).toBeGreaterThanOrEqual(0);
   return css.slice(css.indexOf("{", start) + 1, css.indexOf("}", start));
 }
 
-/**
- * The `@media` queries of a sheet, in order, as `/@media\s*([^{]+)\{/g` names them (#4009: the
- * class plus whitespace rescans a brace-free run).
- */
+/** A sheet's `@media` queries, in order (#4009: the class plus whitespace rescans a brace-free run). */
 function mediaQueries(css: string): string[] {
   const out: string[] = [];
   let at = 0;
@@ -65,7 +60,6 @@ function mediaQueries(css: string): string[] {
   }
 }
 
-/** The paths the shell leaves out, each with its reason: a board's, a game's flow, or a dev screen. */
 const OUTSIDE_SHELL: Readonly<Record<string, string>> = {
   practice: "practice's setup shares its game's path, a board (isBoardPath)",
   hotseat: "a dev screen, a hotseat board",
@@ -113,7 +107,7 @@ describe("R3728000 which screens the shell holds", () => {
       const entries = Object.entries(paths);
       expect(entries.length).toBeGreaterThan(30);
       for (const [name, value] of entries) {
-        // One argument every path that takes one accepts: an id, or a Collection section.
+        // One argument every path accepts: an id, or a Collection section.
         const path = typeof value === "function" ? value("cards") : value;
         at(path);
         render(<App />);
@@ -162,7 +156,7 @@ describe("R3728000 which screens the shell holds", () => {
       expect(root.firstElementChild).toHaveClass("menu-shell__main");
       expect(root.lastElementChild).toBe(nav);
 
-      // A plain click moves in place, and the new screen's item is the current one.
+      // A plain click moves in place.
       fireEvent.click(screen.getByTestId(menuShellTestid.shop));
       expect(currentPath()).toBe(paths.shop);
       expect(screen.getByTestId(menuShellTestid.shop)).toHaveAttribute("aria-current", "page");
@@ -178,7 +172,6 @@ describe("R3728000 which screens the shell holds", () => {
       return null;
     }
     function Screen({ board }: { board: boolean }): ReactElement {
-      // What a bar inside the screen would draw as its status row (routes/nav.tsx).
       const shell = useMenuShell();
       return (
         <div data-testid="screen" data-status={shell?.status === null ? "none" : "row"}>
@@ -230,7 +223,6 @@ describe("R3728000 the shell's widths and insets", () => {
     expect(block(css, ".menu-shell .menu-shell__label", icons)).toContain("clip-path: inset(50%);");
     const phone = css.indexOf(`@media ${upTo("phone")} {`);
     expect(block(css, ".menu-shell__nav", phone)).toContain("position: fixed;");
-    // Every item is a finger's target.
     expect(block(css, ".menu-shell .menu-shell__item")).toContain("min-height: var(--hit-min);");
     expect(block(css, ".menu-shell .menu-shell__item")).toContain("min-width: var(--hit-min);");
   });
@@ -238,7 +230,7 @@ describe("R3728000 the shell's widths and insets", () => {
   it("R3728000 the rail, the tab bar and the main column keep inside the safe-area insets", () => {
     expect(block(css, ".menu-shell:not([data-board])")).toContain("--shell-top: env(safe-area-inset-top, 0px);");
     expect(block(css, ".menu-shell:not([data-board]) > .menu-shell__main")).toContain("padding-top: var(--shell-top);");
-    // The height a one-screen menu fills is the window less the top inset and the tab bar.
+    // A one-screen menu fills the window less the top inset and the tab bar.
     expect(block(css, ".menu-shell")).toContain("--shell-screen-h: calc(100dvh - var(--shell-top) - var(--shell-bottom));");
 
     const rail = css.indexOf(`@media ${over("phone")} {`);
@@ -266,23 +258,22 @@ describe("R3728000 the shell's widths and insets", () => {
   });
 
   it("R3728000 R3734001 a toast fixed at the column's foot sits above a phone's tab bar and centers on the column beside the rail", () => {
-    // The room the navigation takes beside the column: none outside the shell or under a board, else the rail's width.
+    // The room beside the column: none outside the shell or under a board, else the rail's width.
     expect(block(css, ".menu-shell")).toContain("--shell-start: 0px;");
     expect(block(css, ".menu-shell:not([data-board])", css.indexOf(`@media ${over("phone")} {`))).toContain("--shell-start: var(--shell-rail-w);");
     expect(block(css, ".menu-shell:not([data-board])", css.indexOf(`@media ${over("phone")} and ${upTo("tablet")} {`))).toContain(
       "--shell-start: var(--shell-rail-icons-w);",
     );
-    // Above the bar (`--shell-bottom`, 0px off a phone), and still above the bottom inset when there is no bar.
+    // Above the bar (`--shell-bottom`, 0px off a phone) and the bottom inset.
     const aboveTheBar = "bottom: max(16px, env(safe-area-inset-bottom), calc(var(--shell-bottom, 0px) + 16px));";
 
-    // The deck builder's status toast is under the bar's layer, so the bar hid it outright.
+    // The deck builder's status toast is under the bar's layer, so the bar hid it.
     const deckbuilder = sheet("game/deckbuilder/deckbuilder.css");
     const status = block(deckbuilder, ".db-deck-status");
     expect(Number(/z-index:\s*(\d+);/.exec(status)?.[1])).toBeLessThan(Number(/--z-banner:\s*(\d+);/.exec(sheet("surfaces.css"))?.[1]));
     expect(status).toContain(aboveTheBar);
     expect(status).toContain("translate: calc(var(--shell-start, 0px) / 2 - 50%) 0;");
-    // Each width it takes, in the editor and the workshop, leaves the rail out, so it never lies over the rail or the sidebar.
-    // Rule scans as character loops (#4009: the class-heavy patterns rescan brace-free runs).
+    // Each width it takes, in the editor and the workshop, leaves the rail out (#4009: rule scans as character loops).
     const widths: string[] = [];
     for (const code of [deckbuilder, sheet("game/deckbuilder/workshop.css")]) {
       const chunks = code.split("}");
@@ -317,7 +308,7 @@ describe("R3728000 the shell's widths and insets", () => {
     expect(widths).toHaveLength(6);
     for (const width of widths) expect(width).toMatch(/^calc\(100vw - var\(--shell-start, 0px\) - \d+px\)$/);
 
-    // The undo toast (R2119000, on the workshop and Play together) is over the bar's layer, so it took the middle tabs' taps.
+    // The undo toast (R2119000) is over the bar's layer, so it took the middle tabs' taps.
     expect(block(sheet("undo/undo.css"), ".undo-toast-region")).toContain(aboveTheBar);
   });
 });
@@ -339,7 +330,7 @@ describe("R3728002 the status row", () => {
       render(<App />);
       const onBar = await screen.findByTestId(gameBannerTestid.live, undefined, SLOW);
       const row = must(onBar.closest<HTMLElement>(".screen-nav__status"), "the status row");
-      // The bar's last slot, under the rest (routes/top-bar.css's slot 5).
+      // The bar's last slot, under the rest.
       expect(row.parentElement).toHaveClass("screen-nav");
       expect(row.parentElement?.lastElementChild).toBe(row);
       expect(screen.getAllByTestId(gameBannerTestid.live)).toHaveLength(1);
@@ -363,7 +354,7 @@ describe("R3728002 the status row", () => {
       expect(banner.closest(".screen-nav__status")).not.toBeNull();
       expect(within(banner).getByTestId(menuShellTestid.queueLeave)).toHaveTextContent("Cancel");
 
-      // R3729001: /play shows the same search in the same row, one banner and no second one.
+      // R3729001: /play shows the same search in the same row, one banner.
       fireEvent.click(screen.getByTestId(menuShellTestid.play));
       expect(currentPath()).toBe(paths.play);
       const onPlay = await screen.findByTestId(menuShellTestid.queue, undefined, SLOW);
@@ -395,14 +386,13 @@ describe("R3728002 the status row", () => {
     expect(block(css, shelled, css.indexOf(`@media ${over("phone")} and ${upTo("tablet")} {`))).toContain(
       "left: calc(var(--shell-rail-icons-w) +",
     );
-    // Above the bar and the bottom inset under it, a gap clear of both.
     expect(block(css, shelled, css.indexOf(`@media ${upTo("phone")} {`))).toContain(
       "bottom: calc(var(--shell-tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--space-7));",
     );
   });
 });
 
-/** What a screen's bar draws: the shell's status row, as `routes/nav.tsx` does. */
+/** What a screen's bar draws: the shell's status row. */
 function StatusRow(): ReactElement {
   return <div data-testid="status-row">{useMenuShell()?.status}</div>;
 }
@@ -494,7 +484,6 @@ describe("R3729001 the queue banner", () => {
     expect(queueClock(-4_000)).toBe("0:00");
   });
 
-  /** Let what a timer set off settle, inside `act`. */
   async function advance(ms: number): Promise<void> {
     await act(async () => {
       vi.advanceTimersByTime(ms);
@@ -506,7 +495,7 @@ describe("R3729001 the queue banner", () => {
     vi.useFakeTimers();
     vi.setSystemTime(1_800_000_000_000);
     serveQueue();
-    // Queued 65 seconds ago, as a tab that went to another screen and came back would find it.
+    // Queued 65 seconds ago, as a tab that came back would find it.
     rememberQueued("bo1", Date.now() - 65_000);
     render(<QueueBanner mode="bo1" token="tok-clock" />);
     await advance(0);
@@ -526,7 +515,7 @@ describe("R3729001 the queue banner", () => {
     vi.useFakeTimers();
     vi.setSystemTime(1_800_000_000_000);
     serveQueue();
-    // Queued 65 seconds ago; the clock reads 1:05 and would read 1:06, 1:07, 1:08 ticking on.
+    // Queued 65 seconds ago: the clock reads 1:05, ticking on.
     rememberQueued("bo1", Date.now() - 65_000);
     render(<QueueBanner mode="bo1" token="tok-hidden-clock" />);
     await advance(0);
@@ -588,7 +577,7 @@ describe("R3728001 the friends drawer beside the screen", () => {
     expect(block(dialog, ".dialog-scrim[data-drawer] > .dialog", dialog.indexOf(`@media ${upTo("phone")} {`, dialog.indexOf("[data-drawer]")))).toContain(
       "width: 100%;",
     );
-    // The panel is the shell's: no drawer opens from the top bar or a board (FriendsButton.test.tsx).
+    // The panel is the shell's: no drawer opens from the top bar or a board.
     expect(friendsTestid.panel).toBe("friends-panel");
   });
 });
