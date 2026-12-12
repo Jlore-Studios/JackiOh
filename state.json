@@ -27412,7 +27412,7 @@
       "verdict_rounds": 1
     },
     "6719": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 2,
@@ -27468,7 +27468,7 @@
           "where": "apps/web/src/practice/PracticeSetup.tsx:1"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
@@ -27476,7 +27476,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "49028513366",
+      "run_id": "pending:df790538-1797112453",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -27496,7 +27496,7 @@
         "run": "49013984494"
       },
       "source": "cross-review",
-      "started_at": "2026-12-12T21:28:29Z",
+      "started_at": "2026-12-12T21:55:00Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -34780,9 +34780,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T21:49:48Z",
+    "at": "2026-12-12T21:55:00Z",
     "url": "",
-    "what": "build #6854 on claude-4"
+    "what": "revise #6719 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-12T21:19:26Z",
