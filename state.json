@@ -30225,7 +30225,8 @@
     "6768": {
       "owner": "muse-2",
       "owner_since": "2026-12-12T12:38:25Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6769": {
       "owner": "muse-2",
@@ -56072,13 +56073,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T01:41:05Z",
-        "number": 6290,
-        "title": "Patch: the sweep notebook ranks a card by the turns it could be played, as the sweep's neverPlayed flag does, and stops saying the ban table is filled by hand",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T01:41:12Z",
         "number": 6291,
         "title": "Patch: a forced-card comparison counts the games its change decided and calls itself inconclusive under twenty, as the deal and fork screens do",
@@ -57475,6 +57469,13 @@
         "at": "2026-12-12T12:38:38Z",
         "number": 6767,
         "title": "Patch: a CLI test holds classify --json to what CI reads",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T12:38:46Z",
+        "number": 6768,
+        "title": "Patch: a CLI test speaks the agent protocol to the built binary",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
