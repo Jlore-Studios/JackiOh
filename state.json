@@ -29534,6 +29534,7 @@
           }
         ],
         "head": "8389b64b1fe8606f44c783aaacad39ae6d78d27d",
+        "interruptions": 0,
         "kind": "build",
         "model": "sonnet",
         "provider": "claude-4",
