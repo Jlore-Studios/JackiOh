@@ -30804,15 +30804,8 @@
       "taken_asks": []
     },
     "6873": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49041009381",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-12T23:40:35Z",
-        "until": "2026-12-13T00:10:35Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T23:40:24Z",
         "difficulty": "medium",
@@ -30831,10 +30824,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6873/crates/tools/tests/replay_check.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6873/crates/tools/src/replay.rs\", \"limit\": 130}\n- Grep: {\"pattern\": \"HOTSEAT_HASH|DUOS_HASH\", \"path\": \"/home/runner/work/_temp/work/item-6873/crates/tools\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6873/crates/tools && sed -n 45,60p src/golden.rs; sed -n 10,20p tests/acceptance.rs; sed -n 1625,1645p tests/acceptance.rs; ls tests; grep -rn \\\"repl\u2026\n- Bash: {\"command\": \"ls src | head -50; grep -n \\\"^\\\\[\\\\[bin\\\\]\\\\]\\\\|^\\\\[lib\\\\]\\\\|autotests\\\" Cargo.toml; grep -n \\\"a6017df9\\\" -r . ../../docs ../../spec 2>/dev/null | head; grep -n \\\"duos\\\" tests/golden.rs \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6873/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **New file, not an extension.** Put the pins in a new `crates/tools/tests/replay.rs`, modelled on `c\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"A test-only addition of one new file under crates/tools/tests/ that pins the existing CLI output. No engine, AI, cross-crate, migration or 40-file change.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-12T23:35:44Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -30847,9 +30839,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-12T23:32:14Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49041009381",
+      "run_id": "pending:d9df2c0c-1797118980",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T23:35:44Z",
+      "started_at": "2026-12-12T23:43:54Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -30908,9 +30900,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T23:36:47Z",
+    "at": "2026-12-12T23:43:54Z",
     "url": "",
-    "what": "plan #6874 on claude-3"
+    "what": "build #6873 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-12T23:27:16Z",
