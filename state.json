@@ -53523,7 +53523,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6722": {
+        "at": "2026-12-12T08:05:37Z",
+        "why": "Confirmed on main: check_run_step waves won fights through at invariants.rs:99 while fight_won mutates stats, HP, coins and phase at lib.rs:1728-1771, and the map fuzz already calls the step check after every step at map_fuzz_tests.rs:122-123, so keep the check to the deterministic skeleton."
+      }
+    },
     "auto_approved": [
       "2026-12-11T08:43:15Z",
       "2026-12-11T08:43:15Z",
