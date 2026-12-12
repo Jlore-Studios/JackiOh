@@ -34,7 +34,7 @@ use jackioh_shared::economy::rewards::utc_day_bounds;
 use jackioh_shared::notify::{NotifyInput, NotifyPlan, WaitingGame, decide_notify, next_notify_at};
 
 use crate::api::collection::caller_profile;
-use crate::api::http::{ApiError, ApiResult, Req, bad_request, bool as body_bool, lock, log_warn, ok, str};
+use crate::api::http::{ApiError, ApiResult, Req, bad_request, bool as body_bool, lock, log_warn, ok};
 use crate::api::queue::new_uuid;
 use crate::app::App;
 use crate::config::{
@@ -643,7 +643,7 @@ pub async fn add_push(app: &Arc<App>, req: Req) -> ApiResult {
 
 pub async fn remove_push(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
-    let endpoint = str(&req.body, "endpoint")?;
+    let endpoint = field(req.body.get("endpoint"), "endpoint")?;
     let mut tx = app.db.begin(None).await?;
     tx.push_subs_delete(&endpoint, Some(&me)).await?;
     tx.commit().await?;

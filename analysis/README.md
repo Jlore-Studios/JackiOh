@@ -117,13 +117,19 @@ its `[gate duos] ` prefix or without, into two tables. `duos.games` is one row p
 `subject` (the AI team), `won`, `drawn`, `reason` ("" unfinished), `actions`, `rejected`, `ai_rejected`, `fallbacks`,
 `sim_panics`, `decisions_cut`, the AI team's decisions past the cap the line leaves out, and `first_panic_seat` and
 `first_panic_message`, the game's first caught search panic as the line writes it, "" for both when there is none;
-display only, no gate verdict reads them). `duos.decisions` is one
+`pool_panics` and `replay_errors`, the other two counts the gate's verdict fails on, 0 on a line that predates them;
+and `slowest_decision_ms`, `slowest_decision_at` and `slowest_decision_ordinal`, the game's slowest AI-team decision
+as R6654000's timing writes it, NaN and NA on a game with no timed decision and on a line that predates it; the
+panic and timing columns are display only, no gate verdict reads them). `duos.decisions` is one
 row per AI-team decision the line keeps, joined to the game by `seed`: `at` (the game's action number), `seat`,
 `sent` (the duel action's `type`, else `pass` or `concede`), `pass_card` (the passed card, else ""), `decided` and
 `reason` (the 1v1 decision's action `type` and reason, "" when it answered nothing), `fallback`, `sim_panics`, the
 search's `nodes`, `determinizations`, `lines`, `sim_errors`, `replied`, `worlds_scored` and `replays_cut` (NA
 likewise), `stopped_by` ("" likewise), `score` (NaN likewise), and `body` and `action` as written. Its fallback rows
 and `sim_panics` sum to the game's counts. It skips report lines and refuses a seed it has already read.
+`duos_win_floors()` returns the gate's two win floors by opponent (`random`, `greedy`), read off
+`crates/ai/src/config.rs`; a matchup passes when its wins (a draw counts for nothing) reach the floor's share of the
+games in the file.
 
 ## The notebooks
 
@@ -135,7 +141,7 @@ one; `test_notebooks.py` fails on a notebook that holds any), and `test_notebook
 |---|---|
 | `01-card-win-rates.ipynb` | R377's breakdowns for every card beside their games, by set and rarity, the 15 best and worst cards by in-deck win rate and by drawn delta, one patch against the one before it, and a development run against live games of the same patch (R378) |
 | `02-decks-and-play.ipynb` | Mana curves by mode and pilot, play rate and the cards most often drawn and not played, the turn cards are first played on, and the first player's win rate, how games end and the length of a game by mode and patch |
-| `03-ai-sweep-and-generations.ipynb` | A shadow-ban sweep's pass-1 lines per card, tier and face with its flags, its pass-2 verdicts (banned, watched, cleared, unswept), and the AI's generations against random play and their parents, per lane |
+| `03-ai-sweep-and-generations.ipynb` | A shadow-ban sweep's pass-1 lines per card, tier and face with its flags, its pass-2 verdicts (banned, watched, cleared, unswept), the AI's generations against random play and their parents, per lane, and a triage of the Duos gate's lines (each matchup's wins against its floor, the fallback, panic and replay-error games with the decisions that fell back, and the slowest AI-team decisions by seed; it decides nothing) |
 
 Each one's first cell reads its inputs from the environment and defaults to the fixtures, saying so when it does:
 
@@ -144,6 +150,7 @@ Each one's first cell reads its inputs from the environment and defaults to the 
 | `JACKIOH_RECORDS` | 01, 02 | record files, comma-separated | `fixtures/dev-40.jsonl`, `fixtures/live-40.jsonl` |
 | `JACKIOH_CATALOG` | all | the catalog | `crates/cards/catalog.json` |
 | `JACKIOH_SWEEP` | 03 | sweep lines (pass 1's and pass 2's), comma-separated files | `fixtures/sweep-small.jsonl` |
+| `JACKIOH_DUOS` | 03 | the Duos gate's lines (`cargo jackioh gate --duos`), comma-separated files | `fixtures/duos-gate-small.jsonl` |
 | `JACKIOH_REPO` | 03 | a repository root, for `crates/ai/generation.json` and `training/history/` | `fixtures/repo` |
 | `JACKIOH_SOURCE` | 01, 02 | `live`, `dev` or `all`: the games the figures read (R378: live unless asked) | `live` |
 | `JACKIOH_PATCH` | 01, 02 | the patch to read | the newest patch among the games read |
