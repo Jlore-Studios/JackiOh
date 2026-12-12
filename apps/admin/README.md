@@ -166,6 +166,10 @@ single-page-application`). `/api/*` runs the Worker (`run_worker_first`), which 
 - any method under `/api/dev/`
 - `GET /api/quests`, `GET /api/wallet`
 
+`worker/routes.test.ts` holds the exact entries that reach the server to the server's route table
+(`apps/edge/src/serverRoutes.ts`, R6003000), leaving out the two paths a Worker answers itself and
+the two prefixes, which forward by prefix and need no such check.
+
 (`GET /api/admin/pipeline` is under that prefix and is not forwarded: see below.) It answers everything else under `/api/` 404 `{ "error": { "code": "not_found", … } }` without
 forwarding it. `SITE` binds the site Worker's `Admin` entrypoint (`entrypoint: "Admin"`), which hands the
 request to the game server as the site's own entrypoint does, and answers the awake route itself, so the
