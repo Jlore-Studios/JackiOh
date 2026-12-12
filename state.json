@@ -29128,7 +29128,8 @@
     "6746": {
       "owner": "muse-3",
       "owner_since": "2026-12-12T09:55:42Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -54861,13 +54862,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T20:40:54Z",
-        "number": 6262,
-        "title": "Patch: the dev dashboard's audit names a deleted account as gone, and a refused action reads every section again",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T23:24:45Z",
         "number": 6272,
         "title": "Patch: the dungeon fight timer and the run stats read one elapsed-time formatter, so a run past the hour reads the same on both screens",
@@ -56265,6 +56259,13 @@
         "at": "2026-12-12T09:51:52Z",
         "number": 6745,
         "title": "Patch: the public players list refuses a page past what its offset can hold",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T09:55:50Z",
+        "number": 6746,
+        "title": "Patch: card looks follow the other tab",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
