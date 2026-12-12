@@ -32388,9 +32388,11 @@
         "by": "`muse` (medium)",
         "sha": "e7ee3ceba60ed86c25dc4f3ee58359043e042a02"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T16:16:47Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T17:00:07Z",
         "family": "muse",
@@ -32400,6 +32402,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Full `jackioh-tools` suite still running in the background; will confirm its result when it lands before writing the final report.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: 1v1 think's --json is held to its text, as --duos already is\"} -->\n- Changed [crates/tools/src/think.rs](/home/runner/work/_temp/work/item-6798/crates/tools/src/think.rs): `Inspection` now derives `Deserialize` (every nested type already did), and a new `think_json_mirrors_text` unit test holds the 1v1 `--json` output to the text report, mirroring `duos_think_json_m\u2026\n- How tested (all observed, all green): `cargo test -p jackioh-tools think_json_mirrors_text` passes (new test plus the Duos mirror it name-matches); all 14 `think::` tests pass; full `cargo test -p jackioh-tools` passes with no failures; `cargo fmt --check` is clean; `cargo clippy -p jackioh-tools -\u2026\n- Decisions the issue left open, all following the plan: mirror at `MID_GAME` only, no new fixtures (mulligan and finished-game shapes stay covered by `think_at_zero_is_the_opening_and_past_the_end_is_an_error`; a second `decide` per shape would double the test's cost for optional coverage). Compared\u2026\n- Reviewer look-twice: an early drift probe mutated a literal shared by `render` and the test itself (sed hit both call sites), which passed vacuously \u2014 the two reported probes were redone render-only and struct-only and both fail as required. `git status` shows only `crates/tools/src/think.rs` modif\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6798 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6798/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6798,
       "kind": "review",
       "live": "reviewing",
