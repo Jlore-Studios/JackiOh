@@ -24077,6 +24077,13 @@
     "6658": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T00:51:39Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard line holds: a server-only retry loop plus tests and a ruling, about five files, touching no engine rules, AI, migration, or cross-crate design."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
