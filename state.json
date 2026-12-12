@@ -58458,16 +58458,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6809": {
-        "at": "2026-12-12T17:14:01Z",
-        "why": "Confirmed on main: play_pairs loops with a bare par_iter (fused_pairs.rs:481) and play_eras likewise (carried.rs:496), while waves and golden check run under seed_watch::watched; keep daily sweeps untouched and measure throughput."
-      },
-      "6810": {
-        "at": "2026-12-12T17:14:07Z",
-        "why": "Confirmed on main: replay-check prints one JSON object (replay.rs:117) that replay.ts:59-82 parses strictly, with unit tests only and no binary test in crates/tools/tests/; keep it to one small file mirroring fuzz_json.rs."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T18:08:18Z",
       "2026-12-11T18:08:18Z",
@@ -58560,7 +58551,9 @@
       "2026-12-12T15:57:25Z",
       "2026-12-12T15:57:25Z",
       "2026-12-12T16:21:22Z",
-      "2026-12-12T16:21:22Z"
+      "2026-12-12T16:21:22Z",
+      "2026-12-12T17:14:09Z",
+      "2026-12-12T17:14:09Z"
     ],
     "decided": [
       {
