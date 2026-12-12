@@ -27418,9 +27418,11 @@
         "by": "`muse` (medium)",
         "sha": "61d861408729e361f3eefd45e864bc2ea03d88bb"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T06:31:01Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T07:03:09Z",
         "family": "muse",
@@ -27430,6 +27432,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Gates running; will report when fmt and spec check complete.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the home screen's game totals and the dungeon's run history show what another tab recorded, and the totals keep counting when the browser refuses to save\"} -->\n- What changed and why: the home screen's `Your table` card and the dungeon stats page could show stale data, and blocked storage reset the tally to 1 every game.\n- - [stats/store.ts](/home/runner/work/_temp/work/item-6708/apps/web/src/stats/store.ts): the last `subscribePlayerStats` unsubscribe now drops the cached snapshot, so the next `readPlayerStats` loads from storage instead of serving the pre-leave copy. `persist` returns `setStored`'s result into a `l\u2026\n- - [dungeon/store.ts](/home/runner/work/_temp/work/item-6708/apps/web/src/dungeon/store.ts): `writeJson` returns its result and `persistHistory` records a history-only `lastHistoryPersistOk`. `readRunHistory` re-reads the stored history when no Dungeon page is listening, storage yielded a value, and\u2026\n- Tests, all green: `pnpm --dir apps/web test src/stats src/dungeon` (32 files, 544 tests), `pnpm --dir apps/web typecheck`, eslint on the four touched files, `cargo fmt --check`, `cargo jackioh spec check` (3252 rulings, 7600 proofs, ok). New tests cite the existing ids, no new ruling: R639 keeps-co\u2026\n- Decisions the issue left open: none \u2014 built exactly per the plan section. `dropPlayerStatsCache` (test-only) also resets `lastPersistOk` so the new flag can't leak between tests; `resetPlayerStats` shares `persist` so it records the flag too, without any other behavior change. `DungeonStats.tsx`, `\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6708 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6708/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6708,
       "kind": "review",
       "live": "reviewing",
