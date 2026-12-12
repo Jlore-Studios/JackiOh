@@ -30266,7 +30266,8 @@
     "6770": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T12:51:04Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6771": {
       "owner": "muse-1",
@@ -56125,13 +56126,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T02:30:05Z",
-        "number": 6295,
-        "title": "Patch: `jackioh-server match-export` writes an unreproducible match's replay file as the server folds it, win-rate snapshot and All Random deal included, in place of the README's SQL that drops them",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T02:45:48Z",
         "number": 6298,
         "title": "Patch: the repository's shell scripts pass shellcheck, held by a test, so the fuzz slice's Duos seed guard runs",
@@ -57528,6 +57522,13 @@
         "at": "2026-12-12T12:38:54Z",
         "number": 6769,
         "title": "Patch: golden check runs under the seed watch",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T12:51:16Z",
+        "number": 6770,
+        "title": "Patch: a test holds every shipped two-faced Activate to the AI's activation-line list or a named waiver",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
