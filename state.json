@@ -27250,6 +27250,8 @@
       "taken_asks": []
     },
     "6715": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T06:31:01Z",
@@ -27263,8 +27265,11 @@
         "trail": "- Gates running; will report when fmt and spec check complete.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the home screen's game totals and the dungeon's run history show what another tab recorded, and the totals keep counting when the browser refuses to save\"} -->\n- What changed and why: the home screen's `Your table` card and the dungeon stats page could show stale data, and blocked storage reset the tally to 1 every game.\n- - [stats/store.ts](/home/runner/work/_temp/work/item-6708/apps/web/src/stats/store.ts): the last `subscribePlayerStats` unsubscribe now drops the cached snapshot, so the next `readPlayerStats` loads from storage instead of serving the pre-leave copy. `persist` returns `setStored`'s result into a `l\u2026\n- - [dungeon/store.ts](/home/runner/work/_temp/work/item-6708/apps/web/src/dungeon/store.ts): `writeJson` returns its result and `persistHistory` records a history-only `lastHistoryPersistOk`. `readRunHistory` re-reads the stored history when no Dungeon page is listening, storage yielded a value, and\u2026\n- Tests, all green: `pnpm --dir apps/web test src/stats src/dungeon` (32 files, 544 tests), `pnpm --dir apps/web typecheck`, eslint on the four touched files, `cargo fmt --check`, `cargo jackioh spec check` (3252 rulings, 7600 proofs, ok). New tests cite the existing ids, no new ruling: R639 keeps-co\u2026\n- Decisions the issue left open: none \u2014 built exactly per the plan section. `dropPlayerStatsCache` (test-only) also resets `lastPersistOk` so the new flag can't leak between tests; `resetPlayerStats` shares `persist` so it records the flag too, without any other behavior change. `DungeonStats.tsx`, `\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6708 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6708/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6708,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T07:09:43Z",
         "from_run": "48941972075",
         "gates": [
           {
@@ -27375,7 +27380,14 @@
         "source": "build",
         "until": "2026-12-12T07:38:29Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-12T07:08:29Z",
+      "run_id": "pending:0e53ccd6-1797059346",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T07:09:43Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -27389,9 +27401,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T07:06:49Z",
+    "at": "2026-12-12T07:09:43Z",
     "url": "",
-    "what": "suggestions (tests) on claude-7"
+    "what": "review #6715 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-12T07:01:41Z",
