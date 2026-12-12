@@ -23057,7 +23057,7 @@
       "taken_asks": []
     },
     "6643": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-11T23:48:22Z",
@@ -23092,25 +23092,24 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"seconds\\\\(|ago|sinceLastActionMs|MS_PER_SECOND\", \"path\": \"/home/runner/work/_temp/work/item-6643/apps/admin/src\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6643/apps/admin/src/Live.test.tsx\", \"offset\": 50, \"limit\": 60}\n- Grep: {\"pattern\": \"800|s ago\", \"path\": \"/home/runner/work/_temp/work/item-6643/apps/admin\", \"glob\": \"*.{ts,tsx,md}\", \"output_mode\": \"content\", \"head_limit\": 30}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6643/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Scope is the match row only.** `seconds()` (`apps/admin/src/Live.tsx:36`) also formats the queue's\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines hold: this is a one-branch wording change in apps/admin/src/Live.tsx plus a test, in two files, with no engine, AI, migration or cross-crate contract.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "",
-      "owner_since": "2026-12-12T01:30:56Z",
-      "owner_why": "released from its hold: `claude-4` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-3",
+      "owner_since": "2026-12-12T02:14:54Z",
+      "owner_why": "it took it up; released from its hold: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-11T23:48:25Z",
       "planned_by": "`claude-4` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-4",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-4",
+      "provider": "muse-3",
       "queued_at": "2026-12-11T23:42:42Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48900557920",
+      "run_id": "pending:880a44e4-1797041648",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-11T23:45:58Z",
+      "started_at": "2026-12-12T02:14:54Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -25062,9 +25061,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T02:11:04Z",
+    "at": "2026-12-12T02:14:54Z",
     "url": "",
-    "what": "build #6642 on muse-4"
+    "what": "build #6643 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-12T01:57:22Z",
