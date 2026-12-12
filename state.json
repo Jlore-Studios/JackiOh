@@ -27638,12 +27638,16 @@
       "taken_asks": [],
       "votes": {
         "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-4",
-        "rejections": [],
+        "builder": "",
+        "built_by": "",
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
-        "sha": "7f3452753224e51d1bcf0e613c66dfeee06b0450",
-        "tiers": {}
+        "sha": "924812be78e3e110e14db20fa85fdc4440e80a8f",
+        "tiers": {
+          "claude": "strong"
+        }
       },
       "waiting_comment": 7649089053
     },
