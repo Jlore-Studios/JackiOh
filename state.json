@@ -51769,14 +51769,18 @@
         {
           "at": "2026-12-12T12:50:11Z",
           "minutes": 3.3
+        },
+        {
+          "at": "2026-12-12T13:30:12Z",
+          "minutes": 8.8
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-12T14:35:00Z",
-          "utilization": 0.07
+          "utilization": 0.08
         },
-        "observed_at": "2026-12-12T12:50:11Z",
+        "observed_at": "2026-12-12T13:30:12Z",
         "seven_day": {
           "resets_at": "2026-12-14T00:00:00Z",
           "utilization": 0.24
@@ -59343,7 +59347,9 @@
   "usage_spool": {
     "readings": [
       "2026-12-12T13:17:59Z,claude-3,stream,call,48978737664,13,2026-12-12T16:30:00Z,,,allowed,,,",
-      "2026-12-12T13:16:46Z,muse-4,usage-command,before,48978648510,8,2026-12-12T14:35:00Z,24,2026-12-14T00:00:00Z,allowed,100,100,"
+      "2026-12-12T13:16:46Z,muse-4,usage-command,before,48978648510,8,2026-12-12T14:35:00Z,24,2026-12-14T00:00:00Z,allowed,100,100,",
+      "2026-12-12T12:54:14Z,muse-2,usage-command,before,48976530683,7,2026-12-12T14:35:00Z,24,2026-12-14T00:00:00Z,allowed,100,100,",
+      "2026-12-12T13:03:21Z,muse-2,usage-command,after,48976530683,8,2026-12-12T14:35:00Z,24,2026-12-14T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
       "2026-12-12T13:18:00Z,48978737664,claude-3,opus,plan,6777,medium,planned,,0.3,8,1728,93766,0.0871,13,13,,,3.4,,fresh,other,1,,,",
