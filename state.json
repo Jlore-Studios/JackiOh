@@ -27125,6 +27125,11 @@
     "6711": {
       "action": "review",
       "asks": [],
+      "ci_early": false,
+      "ci_fixes": 1,
+      "ci_on_head": false,
+      "ci_run_id": 48945456634,
+      "ci_sha": "9e005e1bff1265a217c7286abecd294e16ffeb7c",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -27145,12 +27150,13 @@
       "forced": false,
       "interruptions": 0,
       "issue": 6703,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
-      "queued_at": "2026-12-12T06:51:28Z",
+      "queued_at": "2026-12-12T07:26:33Z",
+      "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "run_id": "48944370104",
@@ -27172,6 +27178,7 @@
         "provider": "claude-4",
         "run": "48939860180"
       },
+      "source": "ci",
       "started_at": "2026-12-12T06:57:52Z",
       "stop_requested": false,
       "taken_asks": [],
