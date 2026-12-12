@@ -1,5 +1,5 @@
 //! C #88 Siphon Squad (SPEC §8.6 row 88; §2.5, §3.2, §10.4, §10.8, R13, R280, R403, R686, R1149000, R2197005,
-//! R2500000, R767000).
+//! R2500000, R767000, R1431, R33, R63, R386).
 //! A layer-5 aura (§10.4), attack floored at 0; Radiant's 0 is set last, after every other layer. Dormant
 //! until revealed: set and unrevealed, the aura and the preview show nothing (R1149000); revealed by its
 //! own start of turn or anything else (R686), or face-up, it works. The self-Tribute is a condition at

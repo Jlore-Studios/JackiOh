@@ -1,4 +1,4 @@
-//! #97 Zephrys (SPEC §8.5, §10.7's scorer bullet, §6.3 Discover and Exile, §8, R29, R1446).
+//! #97 Zephrys (SPEC §8.5, §10.7's scorer bullet, §6.3 Discover and Exile, §8, R29, R1446, R380, R33, R101, R222, R360, R2511001).
 //! `subsystems/scorer.rs` owns every weight and filter (§10.7); this card asks it for three `defId`s
 //! (§5.1), passing `{ radiant }` so the radiant face ranks radiant faces (§5.2). Tokens and #97 are
 //! out already (R29, B2.6, R387). The exile is the second effect: `apply_resumable` parks it on

@@ -1,5 +1,5 @@
 //! C #18 Glitch in the System (SPEC §8.6 row 18, §6.3 Exile, §10.6; R13, R65, R66, R81, R113, R135,
-//! R396).
+//! R396, R673).
 //! A `number` choice (§10.6) declared with the play (R81) from a fixed list, so the options reveal nothing.
 //! Costs read per R65 at resolution: a hand card at its hand cost, a deck or field card at its own (as R66
 //! reads #94's); an X-cost card counts its X on the field and 0 anywhere else (R396). The sweep is C #25's:

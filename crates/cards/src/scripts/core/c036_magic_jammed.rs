@@ -1,4 +1,4 @@
-//! #36 Magic Jammed (SPEC §8.2), R3777000, R3777001; §8 Conventions: the radiant cell restates both clauses.
+//! #36 Magic Jammed (SPEC §8.2), R3777000, R3777001, R1081000; §8 Conventions: the radiant cell restates both clauses.
 //! The target is declared in the `play` action; resolution never pauses (R81).
 //! Unnarrowed: an ALLY backrow card is legal (unlike #49); `steal` refuses it (R76), the Lock lands (§3.2).
 //! The lock runs FIRST: `lock` reads the zone the card sits in now and `steal` MOVES it (R15). `destroy`

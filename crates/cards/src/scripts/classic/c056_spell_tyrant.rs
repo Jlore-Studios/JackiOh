@@ -1,4 +1,4 @@
-//! C #56 Spell Tyrant (SPEC §8.6 row 56; §6.3 Cast, §10.6; R70, R386).
+//! C #56 Spell Tyrant (SPEC §8.6 row 56; §6.3 Cast, §10.6; R70, R386, R1431, R221).
 //! `castEach` from the graveyard, each free, counted as played, with your choices, exiled after it resolves. Base: a `pick` prompt at resolution (budget `spells`). Radiant: casts the Spells there as the Cry begins, oldest first, so a Spell a cast puts in the graveyard is not cast.
 
 use jackioh_engine::effects::{CastEachArgs, cast_each, choose_pick};

@@ -1,10 +1,10 @@
 //! C #9 Income Tax (SPEC §8.6 row 9, §6.3 Steal, §10.6; R12, R33, R58, R61, R78, R97, R99, R317,
-//! R386, R521, R1279000, R4814000).
-//! The condition (R99, a trap's `when`) is the engine's draw count per player per turn (§10.1, B5 E4),
+//! R386, R521, R1279000, R4814000, R457, R466, R767000, R2476000, R5710000).
+//! The condition (R99, a trap's `when`) is the engine's draw count per player per turn (§10.1),
 //! on either turn, riding each `drawn` as `turnDraw`: it counts the start-of-turn draw and a burned or
 //! cast-on-draw card, not a draw a limit stops (§2.4); an empty-deck draw counts but fires nothing
 //! (R521). A card cast on it goes first (R58). The opponent keeps one hand card, its options theirs
-//! alone (R177); `giveFromHand` (B5 E16) gives you the rest as yours (R12, §3.2), your cap burning the
+//! alone (R177); `giveFromHand` gives you the rest as yours (R12, §3.2), your cap burning the
 //! overflow (R317), unread by them (R97); one card or none asks nothing (R61). The Radiant `costMod`
 //! (R78) is read at firing and carried, the trap being in the graveyard by the answer. R1279000: off the
 //! drawer's turn the keep is `delay`ed to their next turn's start, the discount carried as the prompt's

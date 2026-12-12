@@ -1,4 +1,4 @@
-//! #21 Hinder (SPEC §8.2).
+//! #21 Hinder (SPEC §8.2; R682, R90, R386, R635, R767000).
 //! Only the base face discards (R431); `mana` tunes up, `discards` down (R1431, R1748003). `castOnDraw`
 //! casts it on draw up to CAST_ON_DRAW_CHAIN_CAP (R58), no card played (R40, R2179002, R70, R81), and it
 //! lowers the opponent's `nextTurnMod` (§2.3).

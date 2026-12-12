@@ -245,7 +245,6 @@ mod tests {
             assert!(plays_in(&after.state, P1, &s.card(VANILLA).id).is_empty());
         }
 
-        /// R831015 the arming ends with the turn
         #[test]
         fn r831015_the_arming_ends_with_the_turn() {
             let mut s = standing(2, &[MENACE], None);
