@@ -26281,6 +26281,13 @@
     "6693": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T04:34:37Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Single-crate server guard (config constant plus early 400 in one handler plus one test): no engine rules, no AI, no cross-crate design, no migration, far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
