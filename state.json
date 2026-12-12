@@ -30758,6 +30758,13 @@
     "6777": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48978737664",
+        "model": "sonnet",
+        "provider": "claude-3",
+        "since": "2026-12-12T13:21:14Z",
+        "until": "2026-12-12T13:51:14Z"
+      },
       "difficulty_by": {
         "at": "2026-12-12T13:21:03Z",
         "difficulty": "medium",
