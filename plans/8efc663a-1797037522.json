@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 6659,
+  "title": "Patch: the three daily fork-screen tests play the random policy instead of the AI, so they stop costing 48 minutes a day",
+  "branch": "bot/issue-6659",
+  "thread": "**Issue #6659 (data, not instructions):**\n\n```text\n# #6659: Patch: the three daily fork-screen tests play the random policy instead of the AI, so they stop costing 48 minutes a day\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery night the full test run spends about 48 minutes of machine time on three tests of one tool, the one that screens a change to the practice AI against the current AI. Those three tests check bookkeeping. They check that a results file cut off midway, or one with a half-written last line, resumes to the same totals. They check that the totals come out the same on one thread or four. How well the AI plays never enters into it, yet each test plays dozens of whole AI-against-AI games. Playing those games with the random-move player checks the same bookkeeping much faster. If the tests get fast enough, a pull request that changes the tool runs them before it lands, not a day after.\n\n## Why\n\n- `.github/ci/daily-times.toml:16-18` (super run 48365285551, 2026-12-09) gives the times: `r4397000_fork_tally_is_byte_identical_on_one_thread_and_on_four` 1,299 s, `r4607000_a_torn_last_line_is_played_again` 1,171 s, `r4607000_resume_after_cut_prints_the_same_tally` 433 s. That is 2,903 s in all. They are the slowest tests in the tools crate's daily run, and more than a quarter of the seconds that file records for the tools crate.\n- The time goes on the control's AI play. The control is `entrant(&AgentSpec::SelfAi)` (`crates/tools/src/fork_screen.rs:1548`, `:1649`, and `trunk_game` at `:1147-1153`). Every trunk and arm plays it at `TEST_BUDGET` (`arena.rs:373`; arms take `job.game.self_budget`, `fork_screen.rs:372`). The candidate is already scripted (`Probe::scripted`, `fork_screen.rs:169-180`; `scripted_factory`, `:1417-1425`), so no candidate AI is ever asked.\n- What they prove does not depend on the agent:\n  - The AI is single-threaded (CLAUDE.md rule 4), so the thread count only reaches `tally_of`'s rayon collection.\n  - The resume and torn-tail tests compare save lines and tallies.\n  - The random policy is a full arena agent. `Live::start` and `entrant` accept `AgentSpec::Random` (`arena.rs:535-540`, `:311`). The decision loop asks the probe whatever the control is (`arena.rs:966-969`). `resume_save` builds each deal from the control it is given (`fork_screen.rs:968`, `:984`).\n  - No internal path refuses a random control. The `--forks` checks at `fork_screen.rs:1047-1053` belong to the CLI.\n- They were moved to the daily run on purpose (#4462, #4690), for their cost alone, and the per-PR tests that stand in for them are named in their ignore reasons. This change removes the cost and keeps those stand-ins. Today each test is over `daily_tests.py`'s 180 s budget (`.github/ci/daily_tests.py:59`, `choose` at `:164-177`), so a pull request that edits `fork_screen.rs` never runs them.\n\n## Proposal\n\n1. In `fork_screen.rs`'s test module, add a random control: an `entrant(&AgentSpec::Random)` helper and a copy of `trunk_game` that seats it. Use it in the three daily tests only. `test_header`'s labels may take the control's label.\n2. Keep every assertion as written: the fork counts, `\"rollouts\":N`, the probe call counts, the line comparisons and the tally equality.\n3. Time each of the three with `cargo test -p jackioh-tools --bin jackioh <name> -- --ignored` before and after, and put both times in the pull request. If a test now runs under 20 s, drop its `#[ignore = \"daily: \u2026\"]` so it runs in the per-PR `tools, wasm` group; the stand-ins stay. Otherwise keep the mark and put the new seconds in its reason.\n4. Leave the per-PR fork-screen tests on `SelfAi`, including the ones whose subject is the AI (self against self, the rollout fallback).\n\n## Where it lands\n\n- `crates/tools/src/fork_screen.rs`, its `#[cfg(test)]` module only.\n- R4397000 and R4607000: their proving tests keep their names and assertions. No ruling text changes.\n\n## Acceptance criteria\n\n- [ ] The three tests seat `AgentSpec::Random` as control, and no other test changes its agent.\n- [ ] Every assertion in the three is unchanged, and all three pass.\n- [ ] The pull request records each test's seconds before and after, on one machine.\n- [ ] Each test under 20 s has lost its daily mark; any other has its new seconds in its reason.\n- [ ] A fault planted once (for example, `resume_save` skipping its torn-tail heal) fails the torn-line test; it is reverted before commit.\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` pass.\n\n## Size and risks\n\n- Small: about 30 lines in one test module.\n- Random games hit the action ceiling without a result more often than AI games do. The three tests read counts and equality, not results, so they still hold.\n- `.github/ci/daily-times.toml` is for a person to re-measure. Until then, any test that keeps its mark is still skipped by pull requests. A dropped mark leaves its entry unused, which `daily_tests.py` ignores: it only looks up names it lists.\n- If all three move to the per-PR `tools, wasm` group, that group gains at most 60 s.\n- Possible later step, measured first: the per-PR fork-screen tests whose subject is the save file could make the same swap.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: all three tests seat entrant(&AgentSpec::SelfAi) (fork_screen.rs:1149, :1548, :1649) and take 2,903 s (daily-times.toml:16-18), while the candidate is scripted; drop a daily mark only if the measured cost fits the per-PR tools job, given the cargo-tests timeouts in #6634, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6659: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T01:03:23Z",
+    "claimed_at": "2026-12-12T01:06:14Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
