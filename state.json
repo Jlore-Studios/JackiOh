@@ -24312,15 +24312,8 @@
       "taken_asks": []
     },
     "6664": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48914345389",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-12T01:43:47Z",
-        "until": "2026-12-12T02:13:47Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T01:43:37Z",
         "difficulty": "medium",
@@ -24339,10 +24332,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6664/apps/web/src/replay/ShareGif.tsx\", \"offset\": 60, \"limit\": 150}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6664/apps/web/src/replay/ShareGif.test.tsx\", \"offset\": 1, \"limit\": 120}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6664/apps/web/src/replay/ShareGif.test.tsx\", \"offset\": 200, \"limit\": 160}\n- Grep: {\"pattern\": \"fakeReplaySource|export function|export async function\", \"path\": \"/home/runner/work/_temp/work/item-6664/apps/web/src/test/replay.ts\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6664/apps/web/src/replay/steps.ts\", \"offset\": 60, \"limit\": 110}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6664/apps/web/src/test/replay.ts\", \"offset\": 105, \"limit\": 50}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6664/apps/web/src/replay/steps.ts\", \"offset\": 1, \"limit\": 62}\n- Bash: {\"command\": \"grep -rn \\\"REPLAY_PAGE_STEPS\\\\|REPLAY_PREFETCH_STEPS\\\" apps/web/src/wire/engineConfig.ts apps/web/src/replay/config.ts | head; grep -n \\\"failFrom\\\" -r apps/web/src --include=*.test.* | h\u2026\n- Write: {\"path\": \"/home/runner/work/_temp/work/item-6664/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Where the range is recorded.** In `make`'s catch (`ShareGif.tsx:147-149`), set `drawn` to `[current, cu\u2026\n- said: Medium: the change is one catch block in `apps/web/src/replay/ShareGif.tsx` plus tests in its test file. No engine, AI, cross-crate or migration work, and it touches two files. <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only change to ShareGif.tsx's make catch and its tests (2 files); none o\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-12T01:40:25Z",
       "owner_why": "it plans it",
@@ -24355,9 +24347,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-12T01:04:50Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48914345389",
+      "run_id": "pending:bc22bc66-1797039970",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T01:40:25Z",
+      "started_at": "2026-12-12T01:47:02Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -24793,9 +24785,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T01:45:57Z",
+    "at": "2026-12-12T01:47:02Z",
     "url": "",
-    "what": "review #6669 on claude-6"
+    "what": "build #6664 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-12T01:38:43Z",
