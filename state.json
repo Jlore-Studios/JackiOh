@@ -28860,7 +28860,8 @@
     "6741": {
       "owner": "muse-4",
       "owner_since": "2026-12-12T09:44:03Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6742": {
       "owner": "muse-4",
@@ -54600,13 +54601,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T20:28:50Z",
-        "number": 6259,
-        "title": "Patch: the Hard AI prices a Starship launch, so it plays Splicing Matrix",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T20:40:30Z",
         "number": 6263,
         "reason": "Already in flight: branch claude/busy-newton-i02mbc, commit 4884193f82 (#6076, 'the Server object ends every answer it asks its container for'), moves sweepDaily onto a new ask() that ends every body, plus fetchIfAwake, the image check and /readyz",
@@ -56005,6 +55999,13 @@
         "at": "2026-12-12T08:43:13Z",
         "number": 6729,
         "title": "Patch: think's CLI test covers --duos --json",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T09:44:19Z",
+        "number": 6741,
+        "title": "Patch: think's 1v1 smoke position and the AI pinned fixtures cover a Stinkyscape++ position",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
