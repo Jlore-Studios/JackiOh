@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #110 Dagger (R1420, R3535000, R5382004, R767000).
+//! SPEC §8.12 S+ #110 Dagger (R1420, R3535000, R5382004, R767000, R783000).
 //! Keywords are catalog data (Ranged; Radiant adds Rush).
 
 use jackioh_engine::prelude::*;

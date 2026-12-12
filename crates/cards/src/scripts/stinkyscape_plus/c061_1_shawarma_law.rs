@@ -1,10 +1,10 @@
-//! SPEC §8.12 S+ #61.1 Shawarma Law (R1420, R3535000; R3566006, R62, R78, R386, R4154302, R5347003, R638, R384, R403, R767000).
-//! At its controller's end of turn (R62) every non-Dormant Unit of both sides eats a Shawarma. The
-//! count lives in the Unit's `memory` (`shawarmasEaten`, `remember_onto`), shared by every Law; R78
-//! clears it when the Unit leaves. Counts are read before the first effect. Radiant: the controller's
-//! Units that ate one eat no more. R4154302: a Unit that ate three eats no more; `script_v0_6_6h`
-//! (R767000) froze it on every one after. R5347003: both faces print Brittle 4 (R638, catalog); the
-//! Radiant "Activate: Tribute this." (R384, no cost) sacrifices it from its zone (R403);
+//! SPEC §8.12 S+ #61.1 Shawarma Law (R1420, R3535000; R3566006, R62, R78, R386, R4154302, R5347003, R638,
+//! R384, R403, R767000, R385, R5691005, R1352). At its controller's end of turn (R62) every non-Dormant Unit
+//! of both sides eats a Shawarma. The count lives in the Unit's `memory` (`shawarmasEaten`, `remember_onto`),
+//! shared by every Law; R78 clears it when the Unit leaves. Counts are read before the first effect. Radiant:
+//! the controller's Units that ate one eat no more. R4154302: a Unit that ate three eats no more;
+//! `script_v0_6_6h` (R767000) froze it on every one after. R5347003: both faces print Brittle 4 (R638,
+//! catalog); the Radiant "Activate: Tribute this." (R384, no cost) sacrifices it from its zone (R403);
 //! `script_kept_5347` keeps the Radiant face without it.
 
 use jackioh_engine::effects::sacrifice;
@@ -112,7 +112,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before #5347 the Radiant face had no Activate; `KEPT_SCRIPTS` folds those replays. Its Brittle 4 is catalog data the replays' catalogs lack.
+/// R767000: before #5347 the Radiant face had no Activate. Its Brittle 4 is catalog data the replays'
+/// catalogs lack.
 pub fn script_kept_5347() -> CardScripts {
     CardScripts {
         base: law(false, false, false),

@@ -41,7 +41,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.6.8d it Buffed the hand at its controller's end of turn, with no Activate; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.8d it Buffed the hand at its controller's end of turn, with no Activate.
 pub fn script_v0_6_8b() -> CardScripts {
     let base = Script {
         end_of_turn: Some(hook(|ctx| buff_the_hand(ctx))),

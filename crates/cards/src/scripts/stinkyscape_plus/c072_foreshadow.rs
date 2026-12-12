@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #72 Foreshadow (R1420, R3535000).
+//! SPEC §8.12 S+ #72 Foreshadow (R1420, R3535000, R5382015, R53, R3543002, R5888009, R783005).
 //! Tribute 5 is `tribute` (R101); each of its owner's Floats lowers it 1 in hand, never below 0
 //! (`float_lowers_tribute`, R1841003, R5382006). An enemy summon is answered at once (R3550000) by one
 //! trigger's two effects: a forced attack on the arrival, then 1 less mana next turn, each doing what it

@@ -1,9 +1,9 @@
-//! SPEC §8.10 Stinkyscape 116 Megabase (§4.1, §6.2, R81, R384, R386, R640, R1220, R1840005, R1853000, R2657000).
-//! Quickdraw (`StaticFlags.quickdraw`): it starts in the opening hand. Immutable, so nothing tunes it
-//! and its numbers are printed constants here (R386); Untributable (R1220). Can't Defend keeps it out
-//! of Defense Position. Activate, once a turn, three declared modes: each player `gain_market_credits`
-//! the chosen 5, 10 or 15, the first gain opening the Marketplace. Death: each gains 100. Radiant:
-//! Activate gives its controller N and the opponent N - 5; Death 200 each.
+//! SPEC §8.10 Stinkyscape 116 Megabase (§4.1, §6.2, R81, R384, R386, R640, R1220, R1840005, R1853000,
+//! R2657000, R767000, R5113000). Quickdraw (`StaticFlags.quickdraw`): it starts in the opening hand.
+//! Immutable, so nothing tunes it and its numbers are printed constants here (R386); Untributable (R1220).
+//! Can't Defend keeps it out of Defense Position. Activate, once a turn, three declared modes: each player
+//! `gain_market_credits` the chosen 5, 10 or 15, the first gain opening the Marketplace. Death: each gains
+//! 100. Radiant: Activate gives its controller N and the opponent N - 5; Death 200 each.
 
 use jackioh_engine::effects::gain_market_credits;
 use jackioh_engine::prelude::*;
@@ -82,7 +82,7 @@ pub fn script() -> CardScripts {
 }
 
 /// R767000: through v0.5.9f "Can't be in Defense Position" was the static flag `never_defense`, before
-/// R2657000's keyword Can't Defend; `KEPT_SCRIPTS` folds those replays under it.
+/// R2657000's keyword Can't Defend.
 pub fn script_v0_5_9f() -> CardScripts {
     crate::never_defense_kept(script(), true, true)
 }

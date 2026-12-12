@@ -1,4 +1,4 @@
-//! S+ #80 The Last Voyage (SPEC §8.12 row S+ #80; §6.1, §6.3; R3539000–R3539002, R6216004).
+//! S+ #80 The Last Voyage (SPEC §8.12 row S+ #80; §6.1, §6.3; R3539000–R3539002, R6216004, R1).
 //! Since #6216 the blueprints are twenty and each launch takes the weakest Dormant one (R6216004);
 //! `script_before_6216` keeps the ten and the random launch.
 //! The board exile reaches Dormant cards (`exile_board`, R3539002) and spares only a card no effect
@@ -691,7 +691,6 @@ mod tests {
         }
     }
 
-    /// R3539001, R6216004: the ten summoned are ten different Starships of the twenty.
     #[test]
     fn r3539001_r6216004_the_ten_are_ten_different_starships_of_the_twenty() {
         let (mut s, _, _, _, _, _, _) = voyaging(false);

@@ -1,5 +1,5 @@
-//! SPEC §8.12 S+ #74 Galaxia (§6.2, §10.5 step 7; R83, R119, R174, R1420, R2179002, R3568000, R4826000).
-//! A trigger on her controller's resolved plays (§10.5 step 7, like #11 Double Header): the first Unit
+//! SPEC §8.12 S+ #74 Galaxia (§6.2, §10.5 step 7; R83, R119, R174, R1420, R2179002, R3568000, R4826000,
+//! R826). A trigger on her controller's resolved plays (§10.5 step 7, like #11 Double Header): the first Unit
 //! played while she stands each turn gets a permanent buff (§10.4 layer 4) once its play resolves, its Cry
 //! included (R3568000). "First" is the first play she hears, so a Unit played before she arrived this turn
 //! does not count (the designer's note). She ignores her own play (R119) and a play that resolved as she

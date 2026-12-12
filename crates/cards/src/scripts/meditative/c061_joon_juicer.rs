@@ -1,4 +1,4 @@
-//! M #61 Joon Juicer (SPEC §8.8 row 61, R386).
+//! M #61 Joon Juicer (SPEC §8.8 row 61, R386, R23, R3546001, R1081000).
 //! At its controller's end of turn, separate Buffs (Upgrade, R386) on the acting Unit in the next lane
 //! on its own side (MD-D16, R1060); none or Immutable neighbour: nothing (R129).
 

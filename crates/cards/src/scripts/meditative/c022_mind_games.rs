@@ -1,4 +1,4 @@
-//! Meditative #22 Mind Games (SPEC §8.8 row 22, R81, R860, R861, R865).
+//! Meditative #22 Mind Games (SPEC §8.8 row 22, R81, R860, R861, R865, R185, R3772000, R62, R59, R275).
 //! The mode is declared with the play and kept secret: filed as a secret record on the caster by
 //! `keep_secret`, never carried on an event. The reward is the caster's `next` start-of-turn delayed
 //! effect: after the refresh, before the triggers and the draw.

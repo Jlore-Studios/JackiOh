@@ -1,8 +1,9 @@
-//! Stinkyscape #127 Jlockeed's Siege Tank (SPEC §8.10 row 127; §4.2, R53, R60, R62, R783002, R831013, R1852000, R1878001).
-//! End of turn: a forced attack (`forced_attack_random`) on one enemy, hero or Unit, drawn from the match
-//! rng among those it may attack under §4.2 step 2 (Flying holds); position, summoning sickness and Taunt
-//! are not read, no exertion is spent, the target strikes back. The Embiggened Starship Piece is a keyword
-//! its text lends the card stamped embiggened (`conditionalKeywords`, as Core #56's Equip).
+//! Stinkyscape #127 Jlockeed's Siege Tank (SPEC §8.10 row 127; §4.2, R53, R60, R62, R783002, R831013,
+//! R1852000, R1878001, R1175000, R81, R1852001). End of turn: a forced attack (`forced_attack_random`) on one
+//! enemy, hero or Unit, drawn from the match rng among those it may attack under §4.2 step 2 (Flying holds);
+//! position, summoning sickness and Taunt are not read, no exertion is spent, the target strikes back. The
+//! Embiggened Starship Piece is a keyword its text lends the card stamped embiggened (`conditionalKeywords`,
+//! as Core #56's Equip).
 
 use jackioh_engine::effects::forced_attack_random;
 use jackioh_engine::prelude::*;

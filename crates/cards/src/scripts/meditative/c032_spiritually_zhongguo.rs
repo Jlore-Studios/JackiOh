@@ -1,6 +1,6 @@
-//! M #32 Spiritually 中国 (SPEC §8.8 row 32; MD-B9, R920; MD-B10, R921; R440, R387, R31, R671, R35, R673, R60, R64, R129).
-//! The hand cards cost their printed prices; `script_v0_5_11o` (cost 1) and `script_v0_5_9f` (cost 0) are
-//! kept for replays (R767000).
+//! M #32 Spiritually 中国 (SPEC §8.8 row 32; MD-B9, R920; MD-B10, R921; R440, R387, R31, R671, R35, R673, R60,
+//! R64, R129, R1176000, R1302, R660). The hand cards cost their printed prices; `script_v0_5_11o` (cost 1)
+//! and `script_v0_5_9f` (cost 0) are kept for replays (R767000).
 //! - All three effects, in order: the learning, the hand, the summon. Through v0.5.2 it was one uniform pick
 //!   of the three by the match rng (MD-B9, R920), which `script_v0_5_2` keeps (R767000).
 //! - "Get ready to learn Chinese" (ME-CN) sets `chinese` on every card in both hands and both libraries,
@@ -85,7 +85,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.5.11r the hand cards cost (1); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.11r the hand cards cost (1).
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: spiritually(false, Some(CN_CARD_COST_V0_5_11O)),
@@ -93,7 +93,7 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.9f they cost (0); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.9f they cost (0).
 pub fn script_v0_5_9f() -> CardScripts {
     CardScripts {
         base: spiritually(false, Some(CN_CARD_COST_V0_5_9E)),
@@ -101,7 +101,7 @@ pub fn script_v0_5_9f() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.2 it did one of the three at random; `KEPT_SCRIPTS` folds those replays.
+/// R767000: through v0.5.2 it did one of the three at random.
 pub fn script_v0_5_2() -> CardScripts {
     CardScripts {
         base: spiritually_v0_5_2(false),

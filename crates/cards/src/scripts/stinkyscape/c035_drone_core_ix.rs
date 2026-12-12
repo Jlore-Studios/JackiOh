@@ -37,8 +37,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.9f a Float lowered its cost in the deck too (before R2657002); `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: through v0.5.9f a Float lowered its cost in the deck too (before R2657002).
 pub fn script_v0_5_9f() -> CardScripts {
     CardScripts {
         base: face(false, true),

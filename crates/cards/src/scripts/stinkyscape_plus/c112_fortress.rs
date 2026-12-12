@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #112 Fortress (R1420, R3535000, R5382004, R3540002, R386, R767000, R101).
+//! SPEC §8.12 S+ #112 Fortress (R1420, R3535000, R5382004, R3540002, R386, R767000, R101, R783000, R4353021).
 //! The Burns are the rider (R3540002), N declared as `burns` (R386); the Cry is `crate::automa`'s Overload,
 //! which a card with no Overload (S+ #129) does not pay. `script_before_5382` replays Tribute 1 (R101) with
 //! no Burns or Overload (R767000).
@@ -20,7 +20,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0 (Tribute 1, no Burns or Overload); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 1, no Burns or Overload).
 pub fn script_before_5382() -> CardScripts {
     before_5382(Some(TRIBUTE_BEFORE_5382), None)
 }
@@ -99,7 +99,6 @@ mod tests {
         assert_eq!(s.stats(ID).health, HEALTH[0] - (4 - ARMOR[0]).max(0));
     }
 
-    /// Armor takes its hit, and the Burns still ride it.
     #[test]
     fn r5382004_armor_takes_its_hit_and_it_burns() {
         for radiant in [false, true] {

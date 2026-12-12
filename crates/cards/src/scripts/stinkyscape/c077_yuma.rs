@@ -1,10 +1,10 @@
-//! Stinkyscape #77 Yuma (SPEC §8.10 row 77, §6.1, R1, R1845002, R76, R12, R1877001, R1438, R1852000).
-//! Cry: `trade_offer` (R1845002): a delayed effect due at the start of the opponent's next turn, a
-//! countdown badge on its side, that comes whatever becomes of Yuma (R76); with a card in each hand its
-//! controller gives one of theirs, drawn (R5710000), to the opponent's hand as theirs (R12), then the opponent
-//! Discovers one of their other hand cards and it comes to its controller's; either hand empty, nothing
-//! is asked. R1877001: the offer carries the Lucky Yuma has as it is made, so Radiant's Lucky 1 draws the
-//! Discover's options twice and keeps the set whose cheapest card costs most. Declares no numbers.
+//! Stinkyscape #77 Yuma (SPEC §8.10 row 77, §6.1, R1, R1845002, R76, R12, R1877001, R1438, R1852000,
+//! R1878000, R6216000). Cry: `trade_offer` (R1845002): a delayed effect due at the start of the opponent's
+//! next turn, a countdown badge on its side, that comes whatever becomes of Yuma (R76); with a card in each
+//! hand its controller gives one of theirs, drawn (R5710000), to the opponent's hand as theirs (R12), then
+//! the opponent Discovers one of their other hand cards and it comes to its controller's; either hand empty,
+//! nothing is asked. R1877001: the offer carries the Lucky Yuma has as it is made, so Radiant's Lucky 1 draws
+//! the Discover's options twice and keeps the set whose cheapest card costs most. Declares no numbers.
 
 use jackioh_engine::prelude::*;
 

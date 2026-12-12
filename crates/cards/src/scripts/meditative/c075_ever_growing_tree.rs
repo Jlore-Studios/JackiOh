@@ -1,4 +1,4 @@
-//! M #75 Ever Growing Tree (SPEC §8.8 row 75, R1087, R468).
+//! M #75 Ever Growing Tree (SPEC §8.8 row 75, R1087, R468, R77, R102, R387, R469).
 //! Activate (R384, once a turn): a Discover of three (`discover_from_catalog`, R831012) over the
 //! non-token Field Spells of every set; with none, nothing happens. A Cry never runs, auras and turn
 //! lines run, each fused Activate keeps its own per-turn count (R1751000), a fused keyword applies at

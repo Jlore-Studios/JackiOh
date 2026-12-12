@@ -1,8 +1,8 @@
-//! S T-AI-4 Predictive Shield (SPEC §7, §8.10 row T-AI-4; §4.2 step 4, R44, R61, R482, R1174000, R1881002).
-//! Trap window on `attackDeclared`: an enemy Unit's declared attack on its controller's Unit (Radiant: or
-//! hero). Every condition is in `when`, so any other attack leaves it set (R61); a forced attack springs
-//! nothing (R1881002). Then `cancel_attack` (R44), the exertion spent anyway, and a Freeze of the attacker,
-//! thawing at its controller's next cleanup (R1174000). Declares no numbers (R482).
+//! S T-AI-4 Predictive Shield (SPEC §7, §8.10 row T-AI-4; §4.2 step 4, R44, R61, R482, R1174000, R1881002,
+//! R1881006, R1421). Trap window on `attackDeclared`: an enemy Unit's declared attack on its controller's
+//! Unit (Radiant: or hero). Every condition is in `when`, so any other attack leaves it set (R61); a forced
+//! attack springs nothing (R1881002). Then `cancel_attack` (R44), the exertion spent anyway, and a Freeze of
+//! the attacker, thawing at its controller's next cleanup (R1174000). Declares no numbers (R482).
 
 use jackioh_engine::damage::DamageTarget;
 use jackioh_engine::prelude::*;

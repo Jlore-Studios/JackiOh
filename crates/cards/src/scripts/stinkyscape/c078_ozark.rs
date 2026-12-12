@@ -1,9 +1,10 @@
-//! Stinkyscape #78 Ozark (SPEC §8.10 row 78, R1872001, R1841002, R3869002, R1086, R77, R1751000, R469, R129, R1852001, R1852000).
-//! `equip_picks`: a random pick from the Miners (`query::miners`; named by id through v0.6.2b): a
-//! fresh copy fused straight into this, with no hand, play or Cry, its Activate with it. Radiant picks
-//! twice, each on its Radiant face, the second from the Miners it does not hold yet. Off the field,
-//! Immutable, or holding every Miner, nothing. No Starship Piece, and its Miners, each a piece, leave
-//! it none (a Fuse keeps the keyword only from the card it keeps), so its death fuses nothing.
+//! Stinkyscape #78 Ozark (SPEC §8.10 row 78, R1872001, R1841002, R3869002, R1086, R77, R1751000, R469, R129,
+//! R1852001, R1852000, R1878000, R1, R5680001, R5677000, R6510000). `equip_picks`: a random pick from the
+//! Miners (`query::miners`; named by id through v0.6.2b): a fresh copy fused straight into this, with no
+//! hand, play or Cry, its Activate with it. Radiant picks twice, each on its Radiant face, the second from
+//! the Miners it does not hold yet. Off the field, Immutable, or holding every Miner, nothing. No Starship
+//! Piece, and its Miners, each a piece, leave it none (a Fuse keeps the keyword only from the card it keeps),
+//! so its death fuses nothing.
 
 use jackioh_engine::effects::equip_picks;
 use jackioh_engine::prelude::*;

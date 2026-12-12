@@ -1,4 +1,4 @@
-//! M #25 Blue-Eyes White Felinor (SPEC §8.8 row 25).
+//! M #25 Blue-Eyes White Felinor (SPEC §8.8 row 25, R1424).
 //! - Tribute 2 is `static_flags.tribute: 2`, paid through the play validator (§6.3); R391 lets the emptied
 //!   zone take the card.
 //! - Tribal immunity is the ME-TRIBAL ability (MD-B1, R940), only on the field: a harmful effect whose card
