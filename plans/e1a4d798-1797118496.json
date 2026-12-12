@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6873,
+  "title": "Patch: a CLI test holds replay's answer to one line and its two shapes",
+  "branch": "bot/issue-6873",
+  "thread": "**Issue #6873 (data, not instructions):**\n\n```text\n# #6873: Patch: a CLI test holds replay's answer to one line and its two shapes\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\n`jackioh replay` folds a recorded game and prints the result the log checks read. This pins what it prints: exactly one line, with exactly the expected fields, for both kinds of games (head-to-head and co-op). A stray debug print or a renamed field then fails the pull request instead of a Cypress spec.\n\n## Why\n\n`replay_json` (crates/tools/src/replay.rs:60) answers `{hash, errors}` for 1v1 games and `{hash, refusedAt}` for co-op games (via `duos_json` at :52); `replay_check_json` (:98) refuses co-op input outright, so the two commands need separate pins. The sibling `replay-check` already pins its stdout to one line with exactly three typed fields in crates/tools/tests/replay_check.rs:65 (`answer()`), proven against the pinned hashes. `replay` has no such bytes test: only in-function unit tests guard the folder, while the acceptance suite merely keeps e2e scoped to replay.rs (crates/tools/tests/acceptance.rs:15-16, 1635-1641). A stray `println` or a renamed key in `replay_json` would reach the e2e specs that check the browser hash (01, 13, 40 per the command table) before any Rust test notices. Precedent: #6819 did exactly this pin for `replay-check`.\n\n## Proposal\n\nAdd a CLI test driving the built binary (new `crates/tools/tests/replay.rs` or an extension of `replay_check.rs`): pipe the hotseat fixture (crates/engine/tests/golden/01-hotseat-full-game.json) to `replay` and require one stdout line parsing to exactly `{hash, errors}` with `hash` equal to `HOTSEAT_HASH` and `errors` empty; pipe the Duos fixture (crates/tools/tests/fixtures/duos-golden.json) and require exactly `{hash, refusedAt}` with `hash` equal to `DUOS_HASH` (crates/tools/src/golden.rs:56) and `refusedAt` null. Assert garbage stdin exits nonzero, mirroring `replay_check_garbage_stdin_exits_nonzero`.\n\n## Where it lands\n\nNew CLI test under crates/tools/tests/; crates/tools/src/replay.rs:52-88 (both shapes), :98-110 (why `replay-check` needs its own pin). SPEC \u00a79.2, \u00a79.3; SURFACE \u00a712; R767000 (catalog-versioned folds).\n\n## Acceptance criteria\n\n- `replay` on the hotseat fixture prints one line with exactly the keys `hash` and `errors`, folding to `HOTSEAT_HASH` with no errors\n- `replay` on the Duos fixture prints one line with exactly `hash` and `refusedAt`, folding to `DUOS_HASH` with null refusal\n- garbage stdin exits nonzero; any extra stdout line or key fails the test\n- `cargo test -p jackioh-tools --test replay` passes (or the named extended file)\n\n## Size and risks\n\nSmall: two folds of checked-in fixtures, well under a second, no behavior change. Risk: none beyond the pin itself.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed replay_json answers two shapes (crates/tools/src/replay.rs:60) with no stdout bytes test unlike replay-checks one-line three-field pin (crates/tools/tests/replay_check.rs:65), so the two-fixture CLI test stays sub-second, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6873: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#6873: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T23:32:14Z",
+    "claimed_at": "2026-12-12T23:35:44Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
