@@ -428,6 +428,36 @@ describe("RematchButtons in the result panel (#477)", () => {
     expect(alert).toHaveClass("rematch-status");
     expect(screen.getByTestId(rematchTestid.offer)).toHaveTextContent("Rematch");
   });
+
+  it("a refused offer's alert clears once the lean changes, without sending another offer", async () => {
+    window.localStorage.setItem(PLAY_LEAN_SET_KEY, "Classic");
+    try {
+      vi.mocked(rematchStatus).mockResolvedValue(statusOf({ mode: "random" }));
+      vi.mocked(rematchOffer).mockRejectedValue(new Error("finish your current match first"));
+      renderButtons();
+      fireEvent.click(await screen.findByTestId(rematchTestid.offer));
+      expect(await screen.findByRole("alert")).toHaveTextContent("finish your current match first");
+
+      fireEvent.change(screen.getByTestId(rematchTestid.leanNewest), { target: { value: "" } });
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(vi.mocked(rematchOffer)).toHaveBeenCalledTimes(1);
+    } finally {
+      window.localStorage.removeItem(PLAY_LEAN_SET_KEY);
+    }
+  });
+
+  it("pressing Rematch again after a refusal clears the alert while the retry is out", async () => {
+    vi.mocked(rematchOffer)
+      .mockRejectedValueOnce(new Error("finish your current match first"))
+      .mockReturnValueOnce(new Promise(() => undefined));
+    renderButtons();
+    fireEvent.click(await screen.findByTestId(rematchTestid.offer));
+    await screen.findByRole("alert");
+
+    fireEvent.click(screen.getByTestId(rematchTestid.offer));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(vi.mocked(rematchOffer)).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("RematchWatcher", () => {
