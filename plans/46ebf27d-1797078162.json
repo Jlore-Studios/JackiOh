@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6766,
+  "title": "Patch: the Assault day screen reads its dates in the reader's language",
+  "branch": "bot/issue-6766",
+  "thread": "**Issue #6766 (data, not instructions):**\n\n```text\n# #6766: Patch: the Assault day screen reads its dates in the reader's language\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe Assault day screen's heading (\"Today's Assault \u00b7 2026-11-24\") and its History rows show the raw ISO date even for a Chinese reader, while every other calendar day in the client (patch dates, privacy/terms/copyright \"Last updated\") reads in the reader's language (\"2026\u5e7411\u670824\u65e5\"). After this change the Assault dates use the same formatting, so Chinese readers see the same dates as everywhere else; English readers see no change.\n\n## Why\n`apps/web/src/assault/day/DayScreen.tsx:70` fills `{date}` with the raw `day.date`, and `:176-185` fill `{date}` with the raw `past.date`. The client's own day formatter, `formatDay` (`apps/web/src/i18n/i18n.ts:359-365`), returns the ISO string for English (no `day` format in `LOCALES`, `:54`) and the localized long date for Chinese, and it is what the patch history (`patches/CardHistory.tsx:28`, `patches/PatchNotes.tsx:370,406`) and the legal pages (`routes/privacy.tsx:42`, `routes/terms.tsx:40`, `routes/copyright.tsx:37`) already use. The zh-CN entries (`i18n/zh-CN.json:4770` and the history rows) keep their `{date}` token, so only the filled value changes. Existing English tests are unaffected because `formatDay` is the identity in English (e.g. `DayScreen.test.tsx:89,191-194` assert raw ISO rows, which still hold).\n\n## Proposal\nPass `formatDay(day.date)` / `formatDay(past.date)` into the existing `{date}` params at `DayScreen.tsx:70,176-185`, importing `formatDay` from `i18n.ts`. No new strings, no dictionary changes, no new columns or controls.\n\n## Where it lands\n`apps/web/src/assault/day/DayScreen.tsx` (two call sites); tests in `apps/web/src/assault/day/DayScreen.test.tsx` gain a Chinese-locale case asserting the localized heading/history dates. SPEC unchanged (presentation; the `day` format already exists in `LOCALES`).\n\n## Acceptance criteria\n- [ ] In Chinese, the Assault heading and History rows show `formatDay` dates (e.g. 2026\u5e7411\u670824\u65e5), matching the patch-notes style.\n- [ ] In English, the heading and History rows read exactly as today (ISO dates).\n- [ ] All existing Assault day tests stay green.\n\n## Size and risks\nTiny: two call sites plus one locale test. Risk is minimal since English output is byte-identical and the zh entries already accept any `{date}` value. Alternative rejected: leaving ISO everywhere for uniformity with the Hall of Fame's pinned \"v0.5.8 (2026-09-18)\" spans (R4681001 pins that format, so those stay as they are).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed DayScreen.tsx:70,176-185 fills raw ISO dates while formatDay (i18n.ts:359-365) localizes them as patch and legal pages already do, English unchanged, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6766: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model",
+    "#6766: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T12:19:15Z",
+    "claimed_at": "2026-12-12T12:23:29Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
