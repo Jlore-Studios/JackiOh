@@ -59063,7 +59063,8 @@
     ],
     "runs": [
       "2026-12-12T13:01:20Z,48977178368,claude-1,opus,review,6773,hard,interrupted,5-hour cap,0,0,0,0,,51,51,,,1.6,,none,,0,,,",
-      "2026-12-12T12:57:53Z,48976819928,claude-3,opus,plan,6771,medium,planned,,0.7,12,4723,177203,0.172,6,6,,,4.6,,fresh,other,1,,,"
+      "2026-12-12T12:57:53Z,48976819928,claude-3,opus,plan,6771,medium,planned,,0.7,12,4723,177203,0.172,6,6,,,4.6,,fresh,other,1,,,",
+      "2026-12-12T13:03:09Z,48975344834,claude-1,opus,build,6742,hard,interrupted,5-hour cap,21.3,0,0,0,,47,51,,,175.8,claude-1,fresh,,1,,,"
     ]
   },
   "version": 1
