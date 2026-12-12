@@ -31970,24 +31970,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "48994819137",
-            "tier": "strong"
-          }
-        ],
-        "sha": "9be30e238eb932a2151e494836fe4696bee94f04",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "205af2eaf8649b3f5d06155e9497f2fe79d975bd",
+        "tiers": {}
       }
     },
     "6801": {
