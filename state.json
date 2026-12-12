@@ -54917,12 +54917,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6752": {
-        "at": "2026-12-12T10:50:01Z",
-        "why": "The silent-fallback contract is real and unpinned: e2e/scripts/shard-specs.mjs:292-297 falls back to SMOKE on bad JSON while crates/tools/src/changed.rs:131 renders it with unit tests only."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T12:11:55Z",
       "2026-12-11T12:12:46Z",
@@ -55014,7 +55009,9 @@
       "2026-12-12T09:44:17Z",
       "2026-12-12T09:51:48Z",
       "2026-12-12T09:55:46Z",
-      "2026-12-12T10:49:59Z"
+      "2026-12-12T10:49:59Z",
+      "2026-12-12T10:50:03Z",
+      "2026-12-12T10:50:03Z"
     ],
     "decided": [
       {
