@@ -29582,7 +29582,8 @@
     "6755": {
       "owner": "muse-4",
       "owner_since": "2026-12-12T11:16:27Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -55362,13 +55363,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T23:34:47Z",
-        "number": 6276,
-        "title": "Patch: the wasm export parity test also holds the bindings' logical signatures",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T00:04:09Z",
         "number": 6277,
         "title": "Patch: a Defense Position card stays sideways while it shakes when it is hit",
@@ -56765,6 +56759,13 @@
         "at": "2026-12-12T10:50:18Z",
         "number": 6752,
         "title": "Patch: a CLI test holds changed-cards --json to what the smoke selection reads",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T11:16:33Z",
+        "number": 6755,
+        "title": "Patch: the stats edge-cache list is held to the server's route table",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
