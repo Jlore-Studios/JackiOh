@@ -33302,7 +33302,8 @@
     "6829": {
       "owner": "muse-4",
       "owner_since": "2026-12-12T18:51:57Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6830": {
       "owner": "muse-4",
@@ -59416,13 +59417,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T08:52:26Z",
-        "number": 6344,
-        "title": "Patch: the changed component specs' job fails when it cannot read the pull request's diff, as the new specs' job does",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T15:07:58Z",
         "number": 6377,
         "title": "Patch: the lobby panel words its create and join refusals when it draws them",
@@ -60819,6 +60813,13 @@
         "at": "2026-12-12T18:43:09Z",
         "number": 6826,
         "title": "Patch: a CLI test holds think's answer on a pinned run-start position",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T18:52:10Z",
+        "number": 6829,
+        "title": "Patch: the run step check holds each accepted deterministic step to its exact transition",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
