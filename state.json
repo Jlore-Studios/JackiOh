@@ -60254,6 +60254,10 @@
       "6844": {
         "at": "2026-12-12T20:12:29Z",
         "why": "Confirmed on main: queueClock builds m:ss with String/padStart (QueueBanner.tsx:31-35) beside a formatNumber wait (queueReadout.ts:19-22), plus raw leaderboard lines (leaderboard.tsx:165,175,188) outside the t()-param scan (locale-format.test.ts:1-5); keep the scan extension to the fixed shapes."
+      },
+      "6845": {
+        "at": "2026-12-12T20:12:34Z",
+        "why": "Confirmed on main: a failed rematchOffer sets the alert (Rematch.tsx:246-247) and retry clears it (:230) but the lean onChange only stores the pick (:298-301), unlike the room-join fix in #6822; no open issue covers this screen."
       }
     },
     "auto_approved": [
