@@ -58786,7 +58786,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6816": {
+        "at": "2026-12-12T18:00:07Z",
+        "why": "Confirmed to_placeholder in crates/ai/src/observe.rs:253 omits fixed_x, stats_override, armor_override, temporary, times_played and vanilla while determinize_on in crates/ai/src/determinize.rs:369 only resamples def_id, so hidden marks reach AI simulation."
+      }
+    },
     "auto_approved": [
       "2026-12-11T18:08:18Z",
       "2026-12-11T18:08:18Z",
