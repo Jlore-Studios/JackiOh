@@ -24436,6 +24436,13 @@
     "6666": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T03:21:41Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "Only crates/tools/src/gate.rs changes (one tracked entry, one printed line, tests), so none of the five hard lines hold: not the engine, not crates/ai/src, no cross-crate design, no migration, far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
