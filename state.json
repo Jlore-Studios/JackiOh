@@ -27320,7 +27320,7 @@
       "started_at": "2026-12-12T09:24:05Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 2,
       "votes": {
         "approvals": [],
         "builder": "claude",
