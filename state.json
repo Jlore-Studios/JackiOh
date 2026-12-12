@@ -30434,19 +30434,12 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- run 3: rule-11 cites applied (119 files, 163 ids); spec check ok; acceptance row tests ok\\\" >> .bot-notes.md; cargo jackioh comments report --paths 'crates/cards/**' 2>&1 | tail\u2026\n- Bash: {\"command\": \"cd /tmp/cite && python3 restate.py 0.5 400 | awk 'NR>1' > cand.txt; head -1 <(python3 restate.py 0.5 0); python3 restate.py 0.6 0 | head -n 1; sed -n 120,400p cand.txt\"}\n- Bash: {\"command\": \"cd /tmp/cite && python3 - <<'EOF'\\nimport os,collections\\nR='/home/runner/work/_temp/work/item-6726/crates/cards/src/scripts/'\\nc=collections.Counter()\\nfor s in ['meditative','stinkysca\u2026\n- Bash: {\"command\": \"cd crates/cards/src/scripts && grep -n -A1 \\\"KEPT_SCRIPTS\\\\` folds\\\\|folds those$\\\\|folds those replays\\\" meditative stinkyscape stinkyscape_plus -r | head -80; grep -rc \\\"KEPT_SCRIPTS\\\\\u2026\n- Bash: {\"command\": \"cd /tmp/cite && cat > kept.py <<'EOF'\\nimport os,re,sys\\nR='/home/runner/work/_temp/work/item-6726/crates/cards/src/scripts/'\\nW=110\\nPH=re.compile(r'(?P<lead>[;,] |^)`KEPT_SCRIPTS` fold\u2026\n- Bash: {\"command\": \"cd /tmp/cite && python3 - <<'EOF'\\ns=open('kept.py').read()\\ns=s.replace(\\\"\\\"\\\" if 'KEPT_SCRIPTS` folds' in new: skipped\\\"\\\"\\\",\\\"\\\"\\\" new=re.sub(r', for the replays `KEPT_SCRIPTS` folds \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6726; grep -rn \\\"KEPT_SCRIPTS\\\" crates/cards/src/scripts/meditative/c001_disruptive_disruptor.rs crates/cards/src/*.rs | head; grep -rln \\\"KEPT_SCRIP\u2026\n- Bash: {\"command\": \"grep -n \\\"KEPT_SCRIPTS\\\" docs/ADDING_CARDS.md crates/cards/README.md | head; head -c 600 spec/rulings/R767000.md; echo; grep -rc \\\"KEPT_SCRIPTS\\\\` folds\\\" crates/cards/src/scripts | awk \u2026\n- Bash: {\"command\": \"cd /tmp/cite && python3 - <<'EOF'\\ns=open('kept.py').read()\\ns=s.replace(\\\"\\\"\\\" nb=wrap(m.group(1)+' ',new)\\\"\\\"\\\",\\\"\\\"\\\" if 'R767000' not in new: print('NO767', p.split('scripts/')[1], i\u2026\n- Bash: {\"command\": \"cd /tmp/cite && python3 - <<'EOF'\\ns=open('kept.py').read()\\ns=s.replace(\\\"\\\"\\\" if 'R767000' not in new: print('NO767', p.split('scripts/')[1], i+1, new)\\\"\\\"\\\",\\\"\\\"\\\" if 'R767000' not in\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- run 3: density was 1649126/16219474 (101676 ppm > 101190; need ~8.8KB less comment). /tmp/cite/kept.py removed\\n the boilerplate clause \\\"; `KEPT_SCRIPTS`\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6726/4bbbbb91-017c-4730-9949-ff713060678a/tasks/bjqjveewi.output | tail -n 3\"}\n- Bash: {\"command\": \"cat > /tmp/cite/testdocs.py <<'EOF'\\nimport re,sys\\nR='/home/runner/work/_temp/work/item-6726/crates/cards/src/scripts/'\\n# (file, fn name) whose preceding /// doc only restates the test\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6726/4bbbbb91-017c-4730-9949-ff713060678a/tasks/bjqjveewi.output | tail -n 3\"}\n- Bash: {\"command\": \"python3 /tmp/cite/testdocs.py --apply | tail -n 1\"}\n- Bash: {\"command\": \"until grep -q \\\"crates/cards\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6726/4bbbbb91-017c-4730-9949-ff713060678a/tasks/bjqjveewi.output; do sleep 5; done; tail -n 3 /tmp/claud\u2026\n- said: Density is now 101,158 ppm against the 101,190 ceiling, so it passes. Next I'm re-running `spec check` and the report on the final tree.\n- Bash: {\"command\": \"cargo build --release -p jackioh-tools 2>&1 | tail -n 1; target=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; $target comments report --paths 'crates/cards/**' | tail -n 1; $\u2026\n- Bash: {\"command\": \"cd /tmp/cite && grep -v \\\"is named for\\\" spec2.txt; python3 - <<'EOF'\\nimport re,json,collections\\nR='/home/runner/work/_temp/work/item-6726/'\\ng=collections.OrderedDict()\\nfor l in open\u2026\n- Bash: {\"command\": \"python3 /tmp/cite/insert.py /tmp/cite/rule11b.json && python3 /tmp/cite/gaps.py && target=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; $target spec check 2>&1 | tail -n 2; $\u2026\n- Bash: {\"command\": \"echo \\\"- run 3: 33 test docs restating their fn names removed (/tmp/cite/testdocs.py, 1.7KB); rule-11 second pass 11 files; spec check ok; density 101163 <= 101190\\\" >> .bot-notes.md; ta\u2026\n- Bash: {\"command\": \"git diff --stat | tail -n 1; git diff -U0 | grep '^+' | grep -v '^+++' | awk 'length>111' | head; cargo test -p jackioh-tools --test acceptance -- row_audited the_row_scan comments_densi\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance 2>&1 | grep -E \\\"FAILED|failed|panicked|test result\\\" | head -20\", \"timeout\": 600000}\n- said: All 110 acceptance tests pass. Now clippy on the tools crate and the three sets' card tests.\n- Bash: {\"command\": \"cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -n 3\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo test -p jackioh-cards --lib -- scripts::meditative:: scripts::stinkyscape:: scripts::stinkyscape_plus:: 2>&1 | grep -E \\\"FAILED|panicked|test result\\\" | head\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo clippy -p jackioh-cards --all-targets -- -D warnings 2>&1 | tail -n 5\", \"timeout\": 600000}\n- said: Clippy is clean on both crates. Now a visual spot-check of the diff.\n- Bash: {\"command\": \"git diff crates/cards/src/scripts/meditative/c065_keymaster_keenus.rs crates/cards/src/scripts/meditative/c030_fickle_e_kitten.rs crates/cards/src/scripts/stinkyscape/c004_olivian_expans\u2026\n- Bash: {\"command\": \"timeout 600 /home/runner/work/JackiOh/JackiOh/target/release/jackioh classify --base origin/main --claims 2>&1 | tail -n 15\", \"timeout\": 620000}\n- Bash: {\"command\": \"git diff crates/tools/tests/acceptance.rs | grep '^[-+]' | head -60\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\na=s.index('## State'); b=s.index('## Log')\\ns=s[:a]+\\\"\\\"\\\"## State\\n\\n- DONE (run 3): scan change + 3 sets in ROW_AUDITED_SETS + n\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Meditative, Stinkyscape and Stinkyscape+ join the row-citation scan\"} --> ## What changed Meditative, Stinkyscape and Stinkyscape+ now join the row-citation scan. `ROW_AUDITED_SETS` lists eight sets, and every script in the three new folders cites each \u2026"
       },
-      "hold": {
-        "ends": "2026-12-12T15:08:07Z",
-        "lifted": "2026-12-12T14:00:22Z",
-        "owner": "claude-1",
-        "since": "2026-12-12T13:08:07Z",
-        "until": "2026-12-12T14:00:00Z",
-        "why": "5-hour usage is 51%, too close to its 40% cap outside its hours to start a long run (it starts under 35%)"
-      },
       "issue": 6726,
       "kind": "review",
       "live": "reviewing",
       "own_review": {
-        "claimed_at": "2026-12-12T13:00:02Z",
+        "claimed": true,
+        "claimed_at": "2026-12-12T14:00:51Z",
         "from_run": "48970061881",
         "gates": [
           {
@@ -30569,7 +30562,7 @@
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-12T12:58:25Z",
-      "run_id": "48977178368",
+      "run_id": "pending:ab19f569-1797083984",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -30588,7 +30581,7 @@
         "provider": "claude-1",
         "run": "48970061881"
       },
-      "started_at": "2026-12-12T13:00:02Z",
+      "started_at": "2026-12-12T14:00:51Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -31228,9 +31221,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T13:59:30Z",
+    "at": "2026-12-12T14:00:51Z",
     "url": "",
-    "what": "plan #6782 on muse-2"
+    "what": "review #6773 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-12T13:39:58Z",
