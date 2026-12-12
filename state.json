@@ -53267,41 +53267,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-15T08:12:54Z",
-        "every": 5,
-        "findings": 0,
-        "head": "d6f5e6bc7e7895310bea5066e1a5f8a1ee7cd54a",
-        "issue": 3909,
-        "merged_at": "2026-11-15T08:00:04Z",
-        "n": 265,
-        "pr": 3930,
-        "queued_at": "2026-11-15T08:00:04Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/43692923250",
-        "sha": "68f1c3dd29554cecdfdded2fc29ea954363fbc93",
-        "started_at": "2026-11-15T08:06:04Z",
-        "status": "done",
-        "title": "Patch: the AI's count of next turn's damage to its hero leaves out Scorch's swings, which can never hit a hero, and lets no Taunt wall Toxopid",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-7",
           "tier": "strong"
         },
@@ -56779,7 +56744,9 @@
           "provider": "claude-4"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-12T22:35:51Z",
         "every": 5,
+        "findings": 0,
         "head": "b2843ef62dbd10de3355f8f354452aca2651b758",
         "issue": 6854,
         "merged_at": "2026-12-12T22:15:52Z",
@@ -56792,12 +56759,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:a9bdefb3-1797113983",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49033702566",
         "sha": "85b9ca851dbaa9d3c906f5a8414b9190689d4fb4",
         "started_at": "2026-12-12T22:20:27Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the analysis notebook triages Duos gate verdicts, not only 1v1 sweeps",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 766
