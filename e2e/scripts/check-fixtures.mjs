@@ -3,7 +3,8 @@
 // MAX_COPIES = 1, no Token cards, no card only a rule makes: RULE_MADE_DEF_IDS, read off the same
 // generated config, R674/R1857001), run without a browser or a built client so a bad fixture is
 // caught before the suite ever starts. e2e's `typecheck` runs it too, so CI's web job does on every
-// pull request it runs for (#2049).
+// pull request it runs for (#2049). Its `spec` field must name a real file of cypress/e2e (with or
+// without the `.cy.ts` suffix): existence, not quotation, is what is held.
 //
 // A fixture may carry a `handicap` (R180), the seat's resources when a scenario needs other than
 // SPEC's own (spec 25: a 5-card library, a 9-card opening hand, a 60-card library). It is checked as
@@ -21,6 +22,7 @@ const here = path.dirname(new URL(import.meta.url).pathname);
 const decksDir = process.argv[2] === undefined ? path.join(here, "..", "fixtures", "decks") : path.resolve(process.argv[2]);
 const catalogPath = path.join(here, "..", "..", "crates", "cards", "catalog.json");
 const engineConfigPath = path.join(here, "..", "..", "apps", "web", "src", "wire", "engineConfig.ts");
+const specsDir = path.join(here, "..", "cypress", "e2e");
 
 const engineConfig = readFileSync(engineConfigPath, "utf8");
 
@@ -90,6 +92,12 @@ if (!existsSync(decksDir)) {
   process.exit(1);
 }
 
+if (!existsSync(specsDir)) {
+  console.error(`no specs at ${specsDir}`);
+  process.exit(1);
+}
+const specFiles = new Set(readdirSync(specsDir).filter((name) => name.endsWith(".cy.ts")));
+
 let catalog = null;
 if (existsSync(catalogPath)) {
   catalog = JSON.parse(readFileSync(catalogPath, "utf8"));
@@ -113,6 +121,9 @@ for (const file of files) {
 
   if (deck.id !== id) problems.push(`${where}: "id" is "${deck.id}", expected "${id}"`);
   if (typeof deck.spec !== "string" || deck.spec.length === 0) problems.push(`${where}: missing "spec"`);
+  else if (!specFiles.has(deck.spec) && !specFiles.has(`${deck.spec}.cy.ts`)) {
+    problems.push(`${where}: unknown spec "${deck.spec}"`);
+  }
   if (typeof deck.description !== "string" || deck.description.length === 0) {
     problems.push(`${where}: missing "description" (say why these cards)`);
   }
