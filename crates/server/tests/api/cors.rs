@@ -129,15 +129,8 @@ fn method_drift<'a>(
     (advertised.difference(&expected).cloned().collect(), expected.difference(&advertised).cloned().collect())
 }
 
-/// `apps/web/src/net/api.ts`, whose `send()` is the only `fetch` onto the API that sets custom
-/// headers (the version check, Supabase auth, and wasm and audio assets send none of their own).
-/// Read live so a new header there fails the hold below instead of dying only in browsers.
 const WEB_API_TS: &str = include_str!("../../../../apps/web/src/net/api.ts");
 
-/// The header names `send()` sets on its request, lowercased: the preflight advertises lowercase
-/// names, so the hold compares case-insensitively. Scoped to `send()`'s body and to its two
-/// assignment spellings (`headers.authorization` and `headers["content-type"]`), so an unrelated
-/// literal elsewhere in the file cannot drift the set.
 fn web_send_headers(source: &str) -> BTreeSet<String> {
     let after_send = source.split_once("async function send<").map_or(source, |(_, rest)| rest);
     let body = after_send.split_once("const controller").map_or(after_send, |(head, _)| head);
@@ -161,8 +154,6 @@ fn web_send_headers(source: &str) -> BTreeSet<String> {
     names
 }
 
-/// (advertised but the web never sends, sent by the web but the preflight omits); both empty when
-/// they agree. Lowercased on the advertised side, since the preflight already advertises lowercase.
 fn header_drift(advertised: &str, web: &BTreeSet<String>) -> (BTreeSet<String>, BTreeSet<String>) {
     let advertised: BTreeSet<String> = advertised
         .split(',')
