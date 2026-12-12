@@ -58681,15 +58681,6 @@
         "run_id": "48974617979",
         "taken_asks": []
       },
-      "2": {
-        "area": "tests",
-        "count": 4,
-        "last_run": "2026-12-12T12:16:00Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "48973090111",
-        "taken_asks": []
-      },
       "3": {
         "area": "ai",
         "count": 4,
