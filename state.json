@@ -31974,7 +31974,8 @@
     "6799": {
       "owner": "muse-3",
       "owner_since": "2026-12-12T15:57:21Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -57950,13 +57951,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T08:23:18Z",
-        "number": 6331,
-        "title": "Patch: a co-op seat watching the finished game's replay is still taken to the game Play again made, as a 1v1 seat is to its rematch",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T08:23:27Z",
         "number": 6332,
         "title": "Patch: the Shop's balance, prices and shortfalls, the dungeon's score and Embers and a practice game's pay group their digits, as the Jlore pill and the run's end screen do",
@@ -59353,6 +59347,13 @@
         "at": "2026-12-12T15:57:27Z",
         "number": 6798,
         "title": "Patch: 1v1 think's --json is held to its text, as --duos already is",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T15:57:36Z",
+        "number": 6799,
+        "title": "Patch: a CLI test runs 1v1 think at its full budget",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
