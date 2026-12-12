@@ -109,13 +109,16 @@ pub fn opening_state(pinned: Pinned, match_row: &MatchRow, dealt: Option<Vec<Pla
     engine::fold(
         pinned,
         &engine::fold_args(
-            &match_row.seed,
-            &match_row.decks,
+            engine::create_game_args(
+                &match_row.seed,
+                &match_row.decks,
+                last_boards,
+                glitch_boards,
+                dealt,
+                match_row.win_rates.clone(),
+                match_row.format,
+            ),
             Vec::new(),
-            last_boards,
-            glitch_boards,
-            dealt,
-            match_row.win_rates.clone(),
         ),
     )
     .state
@@ -851,6 +854,7 @@ impl MatchActor {
             self.shared.portraits.0,
             self.shared.portraits.1,
             &self.shared.emote_hands[home],
+            self.shared.match_row.format,
         )
     }
 

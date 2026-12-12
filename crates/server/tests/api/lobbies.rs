@@ -1413,3 +1413,87 @@ mod r5296000_a_start_outlives_its_request {
         assert!(started["matchId"].is_string(), "{started}");
     }
 }
+
+// R6370000 — an All Random 1v1 lobby's card format
+
+#[tokio::test]
+async fn r6370000_the_host_s_card_format_is_seen_and_a_change_takes_every_ready_off() {
+    let t = three().await;
+    let code =
+        create(&t.app, &t.host, json!({ "format": "duel", "mode": "random", "cardFormat": "core" })).await;
+    ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
+    for who in [&t.host, &t.guest] {
+        ok_act(&t.app, who, &code, "pick", json!({ "mode": "random" })).await;
+        ok_act(&t.app, who, &code, "ready", json!({ "ready": true })).await;
+    }
+    // The host's setting is everyone's to see.
+    let seen = view(&t.app, &t.guest, &code).await;
+    assert_eq!(seen["settings"], json!({ "format": "duel", "mode": "random", "cardFormat": "core" }));
+    assert_eq!(states(&seen), ["ready", "ready"]);
+    // Setting what is set changes nothing.
+    ok_act(&t.app, &t.host, &code, "settings", json!({ "mode": "random", "cardFormat": "core" })).await;
+    assert_eq!(states(&view(&t.app, &t.host, &code).await), ["ready", "ready"]);
+    // Only the host sets it.
+    let (status, body) =
+        act(&t.app, &t.guest, &code, "settings", json!({ "mode": "random", "cardFormat": "classic" })).await;
+    assert!(status == 409 && refused_for(&body, "not_host"), "{status} {body}");
+    // A new card format takes every Ready off and keeps the picks.
+    ok_act(&t.app, &t.host, &code, "settings", json!({ "mode": "random", "cardFormat": "random" })).await;
+    let seen = view(&t.app, &t.guest, &code).await;
+    assert_eq!(seen["settings"]["cardFormat"], "random");
+    assert_eq!(states(&seen), ["chosen", "chosen"]);
+    assert_eq!(seen["yourPick"], json!({ "mode": "random" }));
+    ok_act(&t.app, &t.host, &code, "settings", json!({ "mode": "random" })).await;
+    assert_eq!(view(&t.app, &t.host, &code).await["settings"], json!({ "format": "duel", "mode": "random" }));
+}
+
+#[tokio::test]
+async fn r6370000_a_start_deals_in_the_lobby_s_card_format() {
+    let t = three().await;
+    let code =
+        create(&t.app, &t.host, json!({ "format": "duel", "mode": "random", "cardFormat": "stinkyscape" }))
+            .await;
+    ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
+    // Each pick names another format, or none: the lobby's setting decides.
+    for (who, pick) in
+        [(&t.host, json!({ "mode": "random", "format": "core" })), (&t.guest, json!({ "mode": "random" }))]
+    {
+        ok_act(&t.app, who, &code, "pick", pick).await;
+        ok_act(&t.app, who, &code, "ready", json!({ "ready": true })).await;
+    }
+    let (status, started) = act(&t.app, &t.host, &code, "start", Value::Null).await;
+    assert_eq!(status, 200, "{started}");
+    let match_id = started["matchId"].as_str().expect("a match id").to_string();
+    let row =
+        store!(t.app, t => t.matches_get(&match_id).await.expect("matches.get")).expect("the match row");
+    assert_eq!(row.format, Some(jackioh_engine::Format::Stinkyscape));
+    for deck in [&row.decks.0, &row.decks.1] {
+        for id in deck {
+            let set = jackioh_cards::CATALOG.get(id).expect("a catalog card").set;
+            assert!(jackioh_engine::Format::Stinkyscape.holds(set), "{id} is of {set}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn r6370000_a_card_format_outside_all_random_is_refused() {
+    let t = three().await;
+    for body in [
+        json!({ "format": "duel", "mode": "bo1", "cardFormat": "core" }),
+        json!({ "format": "duel", "mode": "bo3", "cardFormat": "all" }),
+        json!({ "format": "duel", "mode": "random", "cardFormat": "nope" }),
+        json!({ "format": "coop", "difficulty": "easy", "cardFormat": "core" }),
+        json!({ "format": "2v2", "cardFormat": "random" }),
+    ] {
+        let (status, refused) = api(&t.app, "POST", "/api/lobbies", &t.host.token, body.clone()).await;
+        assert_eq!(status, 400, "{body}: {refused}");
+    }
+    let code = duel(&t.app, &t.host, "bo1").await;
+    let (status, refused) =
+        act(&t.app, &t.host, &code, "settings", json!({ "mode": "bo1", "cardFormat": "core" })).await;
+    assert_eq!(status, 400, "{refused}");
+    let code = coop(&t.app, &t.host).await;
+    let (status, refused) =
+        act(&t.app, &t.host, &code, "settings", json!({ "difficulty": "hard", "cardFormat": "core" })).await;
+    assert_eq!(status, 400, "{refused}");
+}

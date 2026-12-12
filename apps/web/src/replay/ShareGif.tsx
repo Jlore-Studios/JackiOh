@@ -122,12 +122,15 @@ export function useGifExport(cache: StepCache, current: number, portraits: SeatP
     setDrawn(null);
     setPhase({ kind: "working", frame: 0, frames: 0, attempt: 1, attempts: 1 });
     void (async () => {
+      // Whether `drawn` holds the export's extent yet: a step read that fails before that leaves it null.
+      let extentKnown = false;
       try {
         const marked = markedClip(from, to);
         // The turn's whole extent is what the move check reads: a turn past the cap is drawn from its first
         // steps only, yet the viewer anywhere in it is still on the turn the GIF shows.
         const extent = marked ?? (await turnExtent(cache, current));
         const [first, last] = marked ?? clampClip(extent[0], extent[1]);
+        extentKnown = true;
         if (!controller.signal.aborted) setDrawn(extent);
         const clip = await loadClip(cache, first, last);
         const gif = await import("./gif/export.ts");
@@ -146,6 +149,9 @@ export function useGifExport(cache: StepCache, current: number, portraits: SeatP
         setPhase(result.kind === "ready" ? { kind: "ready", file: result.file, share: gif.canShareFile(result.file) } : { kind: "tooBig" });
       } catch (cause) {
         if (controller.signal.aborted || isAbort(cause)) return;
+        // A failure before the extent was known (the turn's steps could not be read) is about the step the viewer
+        // was on: recording it as the drawn range lets the move check above clear the message once they leave it.
+        if (!extentKnown && markedClip(from, to) === null) setDrawn([current, current]);
         setPhase({ kind: "failed", message: messageOf(cause), ready: null });
       }
     })();

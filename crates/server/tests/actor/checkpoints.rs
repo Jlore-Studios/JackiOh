@@ -7,7 +7,7 @@ use jackioh_engine::subsystems::ai_policy::choose_action;
 use jackioh_engine::{Action, ActionBody, PerPlayer, PlayerId, Rng, fnv1a32_utf16, reduce, seat_to_act};
 use jackioh_server::actor::checkpoint::{CheckpointBody, RULES_FINGERPRINT, checkpoint_row, verify};
 use jackioh_server::actor::clock::initial_clocks;
-use jackioh_server::actor::engine::{EngineState, Pinned, fold, fold_args, hash_state};
+use jackioh_server::actor::engine::{EngineState, Pinned, create_game_args, fold, fold_args, hash_state};
 use jackioh_server::actor::match_actor::{MatchActor, bot_moved_turns, bot_moved_turns_from};
 use jackioh_server::actor::protocol::SERVER_NONCE_PREFIX;
 use jackioh_server::actor::telemetry::{LIVE_PILOTS, Recorder, replay, replay_from};
@@ -163,7 +163,10 @@ async fn seen(actor: &MatchActor) -> Seen {
 fn folded(row: &MatchRow, actions: &[Action]) -> EngineState {
     fold(
         Pinned::default(),
-        &fold_args(&row.seed, &row.decks, actions.to_vec(), None, None, None, row.win_rates.clone()),
+        &fold_args(
+            create_game_args(&row.seed, &row.decks, None, None, None, row.win_rates.clone(), row.format),
+            actions.to_vec(),
+        ),
     )
     .state
 }

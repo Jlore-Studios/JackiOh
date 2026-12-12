@@ -1013,6 +1013,7 @@ mod tests {
                 seats: PerPlayer::new(p1, p2),
             },
             build: None,
+            format: None,
         }
     }
 

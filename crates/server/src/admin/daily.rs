@@ -21,6 +21,8 @@ use serde_json::{Map, Value, json};
 use time::format_description::well_known::Iso8601;
 use time::{Date, OffsetDateTime};
 
+use jackioh_shared::economy::rewards::utc_day_bounds;
+
 use crate::api::http::log_warn;
 use crate::app::{App, now_ms};
 use crate::config::{
@@ -43,11 +45,6 @@ pub fn day_of(at: i64) -> String {
         .to_string()
 }
 
-/// The first millisecond of the UTC day of `at`.
-pub fn day_start(at: i64) -> i64 {
-    at.div_euclid(MS_PER_DAY) * MS_PER_DAY
-}
-
 /// The first millisecond of `text`, a UTC day written `YYYY-MM-DD` and nothing else.
 pub fn parse_day(text: &str) -> Option<i64> {
     let date = Date::parse(text, &Iso8601::DATE).ok()?;
@@ -56,7 +53,7 @@ pub fn parse_day(text: &str) -> Option<i64> {
 
 /// Whether the day starting at `start` is final at `now`: older than every day a pass rebuilds.
 pub fn is_final(start: i64, now: i64) -> bool {
-    start < day_start(now) - (ADMIN_DAILY_OPEN_DAYS - 1) * MS_PER_DAY
+    start < utc_day_bounds(now).0 - (ADMIN_DAILY_OPEN_DAYS - 1) * MS_PER_DAY
 }
 
 /// One row of `public.admin_daily`.
@@ -292,7 +289,7 @@ pub async fn build_day(
 pub async fn build_pass(app: &App, now: i64) -> StoreResult<Vec<String>> {
     let mut built = Vec::new();
     for back in 0..ADMIN_DAILY_OPEN_DAYS {
-        let start = day_start(now) - back * MS_PER_DAY;
+        let start = utc_day_bounds(now).0 - back * MS_PER_DAY;
         let mut tx = app.db.begin(None).await?;
         let (_, row) = build_day(&mut tx, start, now).await?;
         tx.commit().await?;
@@ -904,7 +901,7 @@ mod tests {
     fn r6026000_a_day_is_its_utc_text_and_only_that_text_parses() {
         let start = parse_day("2026-12-08").expect("a day");
         assert_eq!(day_of(start), "2026-12-08");
-        assert_eq!(day_start(start + MS_PER_DAY - 1), start);
+        assert_eq!(utc_day_bounds(start + MS_PER_DAY - 1).0, start);
         for bad in [
             "2026-12-8",
             "20261208",
