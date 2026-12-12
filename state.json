@@ -30730,6 +30730,13 @@
     "6775": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T13:24:31Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard line holds: it is one test file (not engine rules, AI, multi-crate design, a migration, or ~40 files), so the rest rule rates it medium."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
