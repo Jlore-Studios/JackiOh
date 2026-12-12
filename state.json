@@ -30938,6 +30938,8 @@
     "6781": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "ef2b8439db0bec393e900d3c6aabe7df3de9edf2",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T13:26:09Z",
