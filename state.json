@@ -30724,7 +30724,8 @@
     "6775": {
       "owner": "muse-4",
       "owner_since": "2026-12-12T13:12:36Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6776": {
       "owner": "muse-4",
@@ -56603,13 +56604,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T02:59:21Z",
-        "number": 6300,
-        "title": "Patch: a Dormant Starship never grows in the Black Hole's lane, as a made Starship already doesn't",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T02:59:30Z",
         "number": 6301,
         "title": "Patch: the spec's token totals count the ten Terminus Starships that Stinkyscape++ Balance Changes I added, and a test holds them to the census",
@@ -58009,6 +58003,13 @@
         "title": "Patch: the sleep tests share the Worker SLEEP_AFTER deadline",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-12T13:12:54Z",
+        "number": 6775,
+        "title": "Patch: the Traffic tab container math is held to the spend workflow",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
