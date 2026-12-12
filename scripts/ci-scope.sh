@@ -450,6 +450,8 @@ for file in $files; do
     crates/server/src/env.rs | crates/server/src/main.rs | crates/server/src/app.rs | crates/server/src/cli/seed_catalog.rs | \
       crates/server/src/api/catalog.rs | crates/server/Dockerfile | wrangler.jsonc | crates/server/.env.example | \
       crates/server/tests/deploy/*) on db_deploy ;;
+    # The three db jobs' `pre-pull postgres` (#6611).
+    scripts/pull-image.sh) on db_sql db_store db_deploy ;;
   esac
 
   case "$file" in
@@ -563,7 +565,7 @@ for file in $files; do
     crates/server/Dockerfile | wrangler.jsonc | apps/edge/* | apps/admin/* | eslint.config.js | eslint-suppressions.json | vitest.config.ts) ;;
     scripts/browse.sh | scripts/patches-ship.sh | scripts/promote-production.sh | scripts/promote-staging.sh | scripts/staging-fix.sh | \
       scripts/server-image.sh | scripts/deploy-rollback.sh | scripts/worktree.sh | scripts/pool-probe.sh) ;;
-    scripts/fuzz-slice.sh | scripts/comments-go.go) ;;
+    scripts/fuzz-slice.sh | scripts/comments-go.go | scripts/pull-image.sh) ;;
     crates/tools/src/main.rs | crates/tools/src/replay.rs | crates/tools/src/catalog.rs | crates/tools/src/patches.rs) on e2e ;;
     crates/tools/src/* | crates/tools/fuzz-corpus/* | crates/tools/perf-corpus/*) ;;
     *) on e2e ;;

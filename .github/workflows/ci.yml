@@ -1979,7 +1979,7 @@ jobs:
         with:
           node: "false"
       - name: pre-pull postgres
-        run: docker pull postgres:16
+        run: sh scripts/pull-image.sh postgres:16
       - name: ${{ matrix.suite }}
         env:
           SCRIPT: ${{ matrix.script }}
@@ -2084,7 +2084,7 @@ jobs:
           name: deploy-image
           path: ${{ runner.temp }}
       - name: pre-pull postgres
-        run: docker pull postgres:16
+        run: sh scripts/pull-image.sh postgres:16
       - name: deploy rehearsal (${{ matrix.boot }})
         env:
           REHEARSAL_LOAD_IMAGE: ${{ runner.temp }}/deploy-image.tar
