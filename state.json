@@ -27765,6 +27765,13 @@
       "queued_at": "2026-12-12T07:33:12Z",
       "requested_by": "MaxGoetzmann",
       "stop_requested": false
+    },
+    "6719": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-12T06:24:45Z",
+      "issue": 5318,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
