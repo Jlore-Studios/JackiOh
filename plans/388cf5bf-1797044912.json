@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6665,
+  "title": "Patch: the AI's SPEC \u00a79.9 literals are held by a test, as the gates' wins and counts are",
+  "branch": "bot/issue-6665",
+  "thread": "**Issue #6665 (data, not instructions):**\n\n```text\n# #6665: Patch: the AI's SPEC \u00a79.9 literals are held by a test, as the gates' wins and counts are\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOnce built, one unit test asserts that the practice AI's numbers are exactly what the spec prints: the reply's step caps, the wrap-up share, the practice clock, the slowest allowed decision, the mulligan bound and the fat-state floors. A player notices nothing. The maintainer notices a retune that forgot the spec the day it lands, instead of months later, because the test fails until both move together.\n\n## Why\n\nSPEC \u00a79.9 states each literal: the reply's `max_steps` (12), `play_steps` (6) and `close_steps` (3), `visible_activations` (4), the wrap-up at `AI_WRAP_UP_SHARE` (60%), `PRACTICE_AI_CLOCK_MS` (3 s), one decision under 1.5 s, the mulligan returning cards costing more than 3, a Tribute card costing the larger of its cost and X plus one, and the fat-state floors of 150 nodes with 60 for the lethal solver. The code matches today: `AI_REPLY` 12/6/3 with `visible_activations` 4 (`crates/ai/src/config.rs:1465-1473`), `AI_WRAP_UP_SHARE` 0.6 (`crates/ai/src/config.rs:100`), `PRACTICE_AI_CLOCK_MS` 3000 (`crates/shared/src/config.rs:1857`), `AI_GATE.max_decision_ms` 1500.0 (`crates/ai/src/gate.rs`), `AI_MULLIGAN.keep_max_cost` 3 and `AI_MULLIGAN_TRIBUTE_ALLOWANCE` 1 (`crates/ai/src/config.rs:1501,1541`), `fat_min_nodes` 150 and `fat_min_lethal` 60 (`crates/ai/src/config.rs:420-421`). No test holds any of these literals: `budget.rs` pins only the budgets, `reply.rs` tests read the constants (e.g. `AI_REPLY.play_steps`) so a retune passes them, and #6549 (commit `82ab555aa`) pinned only the gates' wins and game counts, explicitly leaving these out. It is the same drift class #6539 just fixed (specs redeclaring engine numbers) and the same guard shape #6549 shipped.\n\n## Proposal\n\nExtend the #6534 test module in `crates/ai/src/gate.rs` with hard-coded literal asserts for the AI-side numbers (hard-coded, per #6549's rationale: deriving a floor from the constant under test would still pass when the floor is lowered), each naming its spec sentence; add the 3000 ms clock assert beside the practice host's tests in `crates/shared`, since `crates/ai` may not take `jackioh-shared` (CLAUDE.md rule 4). No spec change: the spec already states every number.\n\n## Where it lands\n\n- `crates/ai/src/gate.rs` (extend the `gate_counts_and_floors_match_spec_9_9_and_13_7` module)\n- `crates/shared/tests/practice.rs` (clock pin) or the shared config test beside it\n- `spec/09-architecture/9.9-practice-ai.md` (reference only, unchanged)\n\n## Acceptance criteria\n\n- [ ] One test asserts `AI_REPLY.max_steps == 12`, `play_steps == 6`, `close_steps == 3`, `visible_activations == 4`\n- [ ] One test asserts `AI_WRAP_UP_SHARE == 0.6`, `AI_MULLIGAN.keep_max_cost == 3`, `AI_MULLIGAN_TRIBUTE_ALLOWANCE == 1`, `fat_min_nodes == 150`, `fat_min_lethal == 60`\n- [ ] One test asserts `AI_GATE.max_decision_ms == 1500.0`\n- [ ] One test in `crates/shared` asserts `PRACTICE_AI_CLOCK_MS == 3000`\n- [ ] Each assert names its SPEC \u00a79.9 sentence, and moving any constant without the spec fails the suite\n- [ ] `cargo test -p jackioh-ai`, `cargo test -p jackioh-shared`, `cargo fmt --check` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass\n\n## Size and risks\n\nSmall: one test module extended plus one clock assert. Cost to each later change is the same as #6549's: update the constant and the spec sentence together. No behavior changes, so no arena screen is needed.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: The \u00a79.9 literals match the code (AI_REPLY 12/6/3 with 4 visible activations at crates/ai/src/config.rs:1464-1473, 0.6 wrap-up at :100, 1500.0 max decision at crates/ai/src/gate.rs:120) and no test pins them as literals, so extending the #6534 module closes a real drift gap, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6665: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model",
+    "#6665: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T01:11:12Z",
+    "claimed_at": "2026-12-12T03:09:15Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first",
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
