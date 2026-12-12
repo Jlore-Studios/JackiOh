@@ -31656,24 +31656,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-3",
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-3",
-            "run": "48991151723",
-            "tier": "medium"
-          }
-        ],
-        "sha": "216de5cc19751381a6664a57d333ebf2a4334e62",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "489a18fa7dfd37603cf6da5b86d358026866cb1f",
+        "tiers": {}
       }
     },
     "6794": {
