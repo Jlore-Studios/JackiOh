@@ -27506,7 +27506,16 @@
       "failures": 0,
       "feedback_since": "2026-12-12T06:41:59Z",
       "issue": 6693,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "7392df7c8b6d2352fb037c09a2c58616ef14068e",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
