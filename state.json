@@ -32316,6 +32316,13 @@
     "6802": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T16:30:18Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "A single dashboard-side test in apps/admin/worker with no engine, AI, migration or cross-crate change, so none of rules 1-5 holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
