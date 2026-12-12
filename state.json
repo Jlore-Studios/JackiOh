@@ -54909,25 +54909,12 @@
   "suggest": {
     "asks": [],
     "auto": {
-      "6750": {
-        "at": "2026-12-12T10:49:51Z",
-        "why": "The duplicate is real and unpinned: scripts/build-wasm.sh:57 and Cargo.toml:33 both pin 0.2.129 with a must-match header, and no test reads either literal."
-      },
-      "6751": {
-        "at": "2026-12-12T10:49:56Z",
-        "why": "The queue contract is real and unpinned: scripts/fuzz-slice.sh:81 reads .failures[].seed and .signature while crates/tools/src/fuzz.rs:277 prints the wave object with no binary test under crates/tools/tests/."
-      },
       "6752": {
         "at": "2026-12-12T10:50:01Z",
         "why": "The silent-fallback contract is real and unpinned: e2e/scripts/shard-specs.mjs:292-297 falls back to SMOKE on bad JSON while crates/tools/src/changed.rs:131 renders it with unit tests only."
       }
     },
     "auto_approved": [
-      "2026-12-11T09:56:01Z",
-      "2026-12-11T10:23:19Z",
-      "2026-12-11T10:29:35Z",
-      "2026-12-11T10:29:35Z",
-      "2026-12-11T10:29:35Z",
       "2026-12-11T12:11:55Z",
       "2026-12-11T12:12:46Z",
       "2026-12-11T12:34:40Z",
@@ -55017,7 +55004,8 @@
       "2026-12-12T09:44:17Z",
       "2026-12-12T09:44:17Z",
       "2026-12-12T09:51:48Z",
-      "2026-12-12T09:55:46Z"
+      "2026-12-12T09:55:46Z",
+      "2026-12-12T10:49:59Z"
     ],
     "decided": [
       {
