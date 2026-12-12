@@ -52927,7 +52927,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6716": {
+        "at": "2026-12-12T07:18:46Z",
+        "why": "Confirmed: ROW_AUDITED_SETS (acceptance.rs:546-555) leaves out classic and core. c002_the_trickster.rs:1 omits R455 and R1431, which its row links. c006_mana_well.rs:1 omits R6216000. Five classic files hold fn b5_ tests. Keep scope to Classic and Core."
+      }
+    },
     "auto_approved": [
       "2026-12-11T06:05:33Z",
       "2026-12-11T06:05:33Z",
