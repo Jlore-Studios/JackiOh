@@ -1,7 +1,7 @@
 //! `golden record` then `golden check` on the built `jackioh` (#1641, #2578): five recorded games replay
 //! clean, and a state hash doctored in the first is named by seed, step, hash and action, with exit 1;
 //! `--force` puts the cards named in both decks of every game recorded (#559); `golden check` with no file
-//! folds the hotseat fixture alone; and `golden bless`, retired, fails pointing to `golden record`.
+//! folds the hotseat and co-op fixtures alone; and `golden bless`, retired, fails pointing to `golden record`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -236,7 +236,7 @@ fn golden_check_names_a_record_outside_the_golden_seed_range_and_exits_1() {
 }
 
 #[test]
-fn golden_check_with_no_file_folds_the_hotseat_fixture_alone_and_exits_0() {
+fn golden_check_with_no_file_folds_the_hotseat_and_duos_fixtures_alone_and_exits_0() {
     let output = jackioh(&["golden", "check"]);
     let out = stdout(&output);
     assert!(output.status.success(), "{out}{}", stderr(&output));
@@ -244,6 +244,7 @@ fn golden_check_with_no_file_folds_the_hotseat_fixture_alone_and_exits_0() {
         out.contains(&format!("hotseat fixture: folds to {HOTSEAT_HASH}")),
         "{out}"
     );
+    assert!(out.contains("duos fixture: folds to a6017df9"), "{out}");
     assert!(!out.contains("games replayed"), "{out}");
 }
 
