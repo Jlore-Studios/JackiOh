@@ -28880,7 +28880,8 @@
     "6743": {
       "owner": "muse-4",
       "owner_since": "2026-12-12T09:44:13Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -54610,13 +54611,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T20:40:36Z",
-        "number": 6260,
-        "title": "Patch: the ladder-bot calibration notes say generation 14's run already dealt Stinkyscape++, so lifting the AI's gate needs no new run",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T20:40:44Z",
         "number": 6261,
         "title": "Patch: the server titles a match it cannot reproduce `Patch: match \u2026`, not with the retired `Patch v0.3.Y:` prefix",
@@ -56014,6 +56008,13 @@
         "at": "2026-12-12T09:44:25Z",
         "number": 6742,
         "title": "Patch: screen whether Hard underplays Psy Op's symmetric Brittle",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T09:44:28Z",
+        "number": 6743,
+        "title": "Patch: the arena deals format games so AI screens can use formats",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
