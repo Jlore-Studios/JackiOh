@@ -508,7 +508,7 @@ async fn r4317000_the_issue_refuses_what_its_claim_would_refuse_and_nothing_else
     assert_unpaid(&app).await;
 }
 
-/// R6372000: a Random deck's Format pick rides on the seed's setup, so its claim deals the game the page played.
+/// R6372000: the seed's setup carries the format pick.
 #[test]
 fn r6372000_the_seed_setup_carries_the_format_pick_and_one_issued_before_reads_all_sets() {
     let format = FormatPick::Format(Format::Classic);
@@ -521,7 +521,6 @@ fn r6372000_the_seed_setup_carries_the_format_pick_and_one_issued_before_reads_a
     assert_eq!(practice::deal_refusal(pinned(), "r6372000-seed", &asked), None);
     let wire = serde_json::to_value(&asked.deck).expect("a deck is JSON");
     assert_eq!(wire, json!({ "kind": "random", "lean": null, "format": "classic" }));
-    // All sets is left off, and a setup stored before formats carries no field and reads as it.
     let plain = serde_json::to_value(&setup(Difficulty::Easy, Vec::new()).deck).expect("a deck is JSON");
     assert_eq!(plain, json!({ "kind": "random", "lean": null }));
     let old: PracticeDeck = serde_json::from_value(plain).expect("an older setup reads");

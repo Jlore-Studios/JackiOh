@@ -174,7 +174,6 @@ pub fn config_of(seed: &str, setup: &PracticeSetup) -> PracticeConfig {
         },
     };
     let mut config = PracticeConfig::free(seed, setup.difficulty, setup.human_seat, deck);
-    // R6372000: the Random deck's format pick, which the seed resolves as the page's game did.
     if let PracticeDeck::Random { format, .. } = &setup.deck {
         config.format = *format;
     }

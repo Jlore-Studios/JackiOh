@@ -117,7 +117,7 @@ pub use jackioh_shared::loadout::CardPicks;
 pub use jackioh_shared::bots::cosmetics::CosmeticOwners;
 
 /// The human's deck of a practice game (§9.9) as its seed was issued: a list of card ids (a preset's or
-/// a saved deck's), or the random deck dealt from its seed, leaning on `lean` (R1372), in `format` (R6372000).
+/// a saved deck's), or the random deck dealt from its seed, leaning on `lean` (R1372).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum PracticeDeck {
@@ -126,7 +126,7 @@ pub enum PracticeDeck {
     },
     Random {
         lean: Option<LeanPick>,
-        /// R6372000: the Format pick both decks are dealt in; absent, All sets, as a seed issued before.
+        /// R6372000: absent, All sets.
         #[serde(default, skip_serializing_if = "FormatPick::is_all")]
         format: FormatPick,
     },
