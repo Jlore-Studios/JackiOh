@@ -33316,7 +33316,8 @@
     "6830": {
       "owner": "muse-4",
       "owner_since": "2026-12-12T18:52:03Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -59425,13 +59426,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T15:07:58Z",
-        "number": 6377,
-        "title": "Patch: the lobby panel words its create and join refusals when it draws them",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T15:08:08Z",
         "number": 6378,
         "title": "Patch: quests and Infinite Assault share one countdown helper",
@@ -60828,6 +60822,13 @@
         "at": "2026-12-12T18:52:10Z",
         "number": 6829,
         "title": "Patch: the run step check holds each accepted deterministic step to its exact transition",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T18:52:18Z",
+        "number": 6830,
+        "title": "Patch: the GIGA-fit scan holds card scripts' live unit-room gates too",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
