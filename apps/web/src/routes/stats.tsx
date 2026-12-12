@@ -94,7 +94,7 @@ import { HallPanel } from "../stats/HallPanel.tsx";
 import { FetchLive } from "../stats/FetchLive.tsx";
 import { LastUpdated } from "../stats/LastUpdated.tsx";
 import { askAgain, type LoadCarry, StatsLoadProgress } from "../stats/LoadProgress.tsx";
-import { FindPatchIcon, PatchSearch, olderPatchesLine } from "../stats/PatchSearch.tsx";
+import { FindPatchIcon, PatchSearch, olderPatchesLine, patchGamesLabel } from "../stats/PatchSearch.tsx";
 import {
   currentVersion,
   isCollecting,
@@ -1992,9 +1992,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                   <>
                     <span className="stats-patch-tab-name">{patchName(window)}</span>
                     <span className="stats-patch-tab-games">
-                      {isCollecting(patchList, patchList.indexOf(window))
-                        ? t("Collecting data")
-                        : t("{games} games", { games: formatNumber(window.games) })}
+                      {patchGamesLabel(window.games, isCollecting(patchList, patchList.indexOf(window)))}
                     </span>
                   </>
                 ),

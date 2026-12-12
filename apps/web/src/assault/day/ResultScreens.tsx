@@ -64,7 +64,11 @@ export function RepelledScreen({ record, turns, onBack }: { record: AssaultRecor
   return (
     <ResultFrame>
       <h2>{t("Assault repelled")}</h2>
-      <p>{t("You cleared today's Infinite Assault in {turns} turns.", { turns: String(turns) })}</p>
+      <p>
+        {turns === 1
+          ? t("You cleared today's Infinite Assault in 1 turn.")
+          : t("You cleared today's Infinite Assault in {turns} turns.", { turns: String(turns) })}
+      </p>
       <RecordLine record={record} />
       <button type="button" className="button-primary" onClick={onBack}>{t("Back to today")}</button>
     </ResultFrame>

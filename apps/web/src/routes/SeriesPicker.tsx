@@ -162,7 +162,11 @@ export default function SeriesPicker({ view, secondsLeft, busy, onLockIn }: Seri
               <DeckIcon />
               <span className="lobby-mode__text">
                 <span className="lobby-mode__name">{deck.name}</span>
-                <span className="lobby-mode__hint">{t("{count} cards", { count: String(deck.cards.length) })}</span>
+                <span className="lobby-mode__hint">
+                  {deck.cards.length === 1
+                    ? t("{count} card", { count: String(deck.cards.length) })
+                    : t("{count} cards", { count: String(deck.cards.length) })}
+                </span>
               </span>
               <span className="play-mode-tile__waiting series-picker__standing" data-won={deck.won ? "true" : "false"}>
                 {deckStanding(deck)}
