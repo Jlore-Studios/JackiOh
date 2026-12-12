@@ -32821,9 +32821,11 @@
         "by": "`muse` (medium)",
         "sha": "d60facd192b319f168f7a25fc03ab6ccb0aefaaa"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T17:30:00Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T18:04:27Z",
         "family": "muse",
@@ -32833,6 +32835,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a CLI test holds replay-check's answer to what the browser specs parse\"} -->\n- Added [`crates/tools/tests/replay_check.rs`](/home/runner/work/_temp/work/item-6810/crates/tools/tests/replay_check.rs): a boundary test that pipes the hotseat fixture (plus its in-process folded `state`, via the engine testkit) through the built `jackioh replay-check` binary, exactly as `e2e/suppo\u2026\n- What it holds: stdout is one line parsing to an object with exactly the keys `replayHash`, `browserHash`, `errors` (typed string/string/array), so a stray `println!` or a renamed, retyped, or dropped field fails the pull request instead of failing inside Cypress. Four cases mirror the `replay.rs` u\u2026\n- How it was tested:\n- - `cargo test -p jackioh-tools --test replay_check`: 4 passed.\n- - Reviewer check: a temporary `println!` in `run_replay_check` turned the clean test red; `replay.rs` was reverted afterward (worktree holds only the new test file).\n- - `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings`: clean.\n- Decisions not settled by the issue: none beyond the plan, which was followed exactly (SPEC \u00a79.2/\u00a79.3 + SURFACE \u00a712 header citation, `spawn` + piped stdin with no shell, hash pinned via `HOTSEAT_HASH`, exact key-set assertion, stderr unconstrained). No `src/`, spec, or ruling changes.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6810 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6810/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6810,
       "kind": "review",
       "live": "reviewing",
