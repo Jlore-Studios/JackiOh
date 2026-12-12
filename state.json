@@ -25143,11 +25143,11 @@
     "what": "review #6674 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-12T02:18:50Z",
+    "at": "2026-12-12T02:28:46Z",
     "notes": [
-      "delivered review #6673 on claude-3 (run 48917492753): approved",
-      "started build #6647 on claude-3 (run 48918692319)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6653 behind #6671 (`crates/tools/README.md`), until 20:49 at most; #6654 behind #6671 (`crates/tools/README.md`), until 20:45 at most; #6657 behind #6359 and #6644 (being built now) (`apps/admin/README.md`), until 20:46 at most; #6658 behind #6359 (`crates/server/src/config.rs`), until 20:54 at most; #6660 behind #6661 (being built now) and #6671 (`crates/tools/README.md`, `crates/tools/tests/acceptance.rs`), until 21:38 at most"
+      "#6671: closed, so `bot:merging` is off",
+      "#6670: closed, so `bot:merging` is off",
+      "#6650: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -25853,7 +25853,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T02:18:50Z",
+  "loop_tick": "2026-12-12T02:28:46Z",
   "machine_disk": {
     "issue": null,
     "reading": {
