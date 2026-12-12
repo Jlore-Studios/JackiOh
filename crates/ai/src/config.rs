@@ -471,7 +471,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "classic-042",
         "Hard plays it: sweep-2026-12-08.md pass 2, 17 plays in 57 playable turns",
     ),
-    ("classic-064", CLEARED_2026_10_07),
+    (
+        "classic-064",
+        "unjudged: its Activate came in #1217 (2026-10-18), after its last sweep (sweep-2026-10-07.md), so no sweep flag lists it yet",
+    ),
     (
         "classic-074",
         "Hard plays it: sweep-2026-12-08.md pass 2, 13 plays in 62 playable turns",
