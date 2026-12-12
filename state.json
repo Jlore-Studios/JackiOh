@@ -27995,13 +27995,6 @@
     "6726": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48955586891",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-12T09:37:54Z",
-        "until": "2026-12-12T10:07:54Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T09:37:44Z",
         "difficulty": "hard",
@@ -28010,6 +28003,19 @@
         "why": "Big: joining the three sets means editing ~370 scripts (1,070 missing row cites plus ~200 that spec check rule 11 requires) and the scan in acceptance.rs, far past 40 files"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6728
+        ],
+        "building": [
+          6728
+        ],
+        "ends": "2026-12-12T11:40:15Z",
+        "paths": [
+          "crates/tools/tests/acceptance.rs"
+        ],
+        "since": "2026-12-12T09:40:15Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T09:30:34Z",
