@@ -62,6 +62,7 @@
 //!  - Ranges (#6524): no tracked file but `BUILD.md` and `spec/history/` names a stale invariant
 //!    range (an `I1`-to-`I<n>` range in either dash); the fuzz's help, READMEs and headers point at
 //!    the list `testkit::invariants` keeps instead.
+//!  - Fuzz row (#6660): `crates/tools/README.md`'s `fuzz` row names every check `testkit::invariants` lists, by id.
 //!  - GIGA fit (#6477, R5966000): every `first_free_zone` gate on the unit row goes through
 //!    the fit-aware path, the scorer's one-zone read the named exception.
 
@@ -6017,6 +6018,76 @@ fn no_tracked_file_names_an_invariant_range() {
     assert!(
         offenders.is_empty(),
         "these tracked files name a stale invariant range (#6524): an `I1`-to-`I<n>` range in either dash. Reword each to the invariants `testkit::invariants` lists (crates/engine/src/testkit/invariants.rs), never to a new last number: {offenders:?}"
+    );
+}
+
+/// Whether `text` names invariant `id` (`I29`) as a whole word (#6660): no digit follows it, so
+/// `I2` is not read out of `I29`, and no letter or digit precedes it.
+fn names_invariant_id(text: &str, id: &str) -> bool {
+    text.match_indices(id).any(|(at, _)| {
+        let before = text[..at].chars().next_back();
+        let after = text[at + id.len()..].chars().next();
+        !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(|c| c.is_ascii_digit())
+    })
+}
+
+/// The ids of `//!   I<n> ` lines (the list head, three spaces) of the invariants module doc.
+fn listed_invariant_ids(source: &str) -> Vec<String> {
+    let mut ids: Vec<String> = Vec::new();
+    for line in source.lines() {
+        let Some(rest) = line.strip_prefix("//!   ") else {
+            continue;
+        };
+        let Some(token) = rest.split(' ').next() else {
+            continue;
+        };
+        let digits = token.strip_prefix('I').unwrap_or("");
+        if rest.len() > token.len()
+            && !digits.is_empty()
+            && digits.chars().all(|c| c.is_ascii_digit())
+            && !ids.iter().any(|id| id == token)
+        {
+            ids.push(token.to_string());
+        }
+    }
+    ids
+}
+
+#[test]
+fn the_invariant_id_matcher_finds_a_missing_id_and_reads_no_id_inside_another() {
+    assert!(names_invariant_id("I29 holds, and I2 holds", "I2"));
+    assert!(!names_invariant_id("only I29 and I12 hold", "I2"));
+    assert!(!names_invariant_id("only I11 and I14 hold", "I1"));
+    assert!(!names_invariant_id("the MI2 thing", "I2"));
+    assert!(names_invariant_id("I14's branch, (I2), `I2`; I2.", "I2"));
+    assert!(names_invariant_id("I14's branch", "I14"));
+    let source = "//!   I1 no sick attack (R83).\n//!      continued I9 text\n//!   I2 one attack.\n//!   I14's prose\n//!   I2 again\n//!   Ix nope\n//!   I3\n";
+    assert_eq!(listed_invariant_ids(source), ["I1", "I2"]);
+}
+
+#[test]
+fn readme_the_fuzz_row_names_every_invariant() {
+    let root = repo();
+    let source = fs::read_to_string(root.join("crates/engine/src/testkit/invariants.rs"))
+        .expect("invariants.rs reads");
+    let ids = listed_invariant_ids(&source);
+    assert!(
+        !ids.is_empty(),
+        "invariants.rs lists no `//!   I<n> ` line: its list was reworded (#6660)"
+    );
+    assert!(
+        ids.iter().any(|id| id == "I1") && ids.iter().any(|id| id == "I29"),
+        "invariants.rs's list lost I1 or I29: {ids:?}"
+    );
+    let readme = fs::read_to_string(root.join("crates/tools/README.md")).expect("README reads");
+    let row = readme
+        .lines()
+        .find(|line| line.starts_with("| `fuzz"))
+        .expect("crates/tools/README.md has a table row whose first cell starts with `fuzz");
+    let missing: Vec<&String> = ids.iter().filter(|id| !names_invariant_id(row, id)).collect();
+    assert!(
+        missing.is_empty(),
+        "crates/tools/README.md's `fuzz` row names none of {missing:?} (#6660): add a clause for each, in the pull request that adds the check, by its id (never as a range)"
     );
 }
 
