@@ -24219,6 +24219,13 @@
     "6663": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T01:22:59Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "CLAUDE.md rule 11: not engine rules, AI, cross-crate design, migration, or ~40 files; two web files, so medium."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
