@@ -34341,11 +34341,14 @@
     "what": "review #6848 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-12T20:06:55Z",
+    "at": "2026-12-12T20:19:24Z",
     "notes": [
-      "delivered build #6830 on muse-2 (run 49015200347): built",
-      "started review #6843 on muse-2 (run 49020645765)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-12T21:30:00Z; it can start a build or a plan again in 18m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6816 behind #6835 (`crates/ai/src/observe.rs`), until 14:24 at most; #6833 behind #6714 (being built now) and #6839 (`spec/13-duos.md`, `crates/ai/src/config.rs`), until 15:20 at most"
+      "delivered plan #6844 on muse-3 (run 49021002779): planned",
+      "delivered review #6842 on muse-4 (run 49020301901): approved",
+      "delivered build #6826 on claude-1 (run 49014204836): built",
+      "started review #6848 on claude-1 (run 49022656874)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6833 behind #6714 (being built now) (`crates/ai/src/config.rs`), until 15:20 at most; #6844 behind #6719 (`apps/web/src/inbox/InboxBell.tsx`, `apps/web/src/inbox/InboxBell.test.tsx`), until 16:31 at most",
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (59 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -35049,7 +35052,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T20:06:55Z",
+  "loop_tick": "2026-12-12T20:19:24Z",
   "machine_disk": {
     "issue": null,
     "reading": {
