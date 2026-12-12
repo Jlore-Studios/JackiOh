@@ -34691,6 +34691,13 @@
         "sha": "504618b23d3e2023c4b1a3aff3beb625b8b792db",
         "tiers": {}
       }
+    },
+    "6856": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-12T18:26:50Z",
+      "issue": 6714,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
