@@ -30,7 +30,7 @@ use jackioh_ai::{
     SearchBudget, SimPanic, build_ai_deck, plays_best, random_action, redact, skill_miss_action,
 };
 use jackioh_engine::{
-    AI_DIFFICULTY, Action, ActionBody, CreateGameOptions, DEV_RECORD_ID_PREFIX, FoldArgs, GameRecord,
+    AI_DIFFICULTY, Action, ActionBody, CreateGameOptions, DEV_RECORD_ID_PREFIX, FoldArgs, Format, GameRecord,
     GameResult, GameState, PerPlayer, PlayerId, RecordBuild, Rng, STATS_INTERVAL_Z, Winner, begin_game,
     create_game, fold, hash_state, legal_actions, reduce, seat_to_act, subsystems, summarize_game,
 };
@@ -128,6 +128,10 @@ pub struct Args {
     /// R850001: a fixed seed set to screen on, played paired.
     #[arg(long, value_enum)]
     pub set: Option<SeedSet>,
+    /// R6368000: deal each game's decks from this format's sets, on `--seed`'s games; refused with
+    /// `--set`, whose dev-set deals stay all-shipped.
+    #[arg(long, value_parser = format_name, conflicts_with = "set")]
+    pub format: Option<Format>,
     /// R850000: play each deal twice with the seats swapped (an even number of games).
     #[arg(long)]
     pub paired: bool,
@@ -256,6 +260,16 @@ fn expand_home(path: &str) -> PathBuf {
     }
 }
 
+/// `cargo jackioh arena --format <name>`: one of the formats `Format::ALL` names, as `stats.rs`'s
+/// `one_of` reads its filters (R6368000).
+fn format_name(raw: &str) -> Result<Format, String> {
+    if let Some(found) = Format::ALL.iter().find(|format| format.as_str() == raw) {
+        return Ok(*found);
+    }
+    let names: Vec<&str> = Format::ALL.iter().map(|format| format.as_str()).collect();
+    Err(format!("must be one of {}", names.join(", ")))
+}
+
 /// An agent ready to play, with the label its records carry and the shadow ban (R186) its seats' decks omit.
 #[derive(Clone, Debug)]
 pub(crate) struct Entrant {
@@ -356,6 +370,8 @@ pub(crate) struct ArenaGame {
     pub labels: (String, String),
     /// R850000: whether the game is one of a deal's two, which share its seed.
     pub paired: bool,
+    /// R6368000: the format the decks were dealt from; `None` deals from every shipped set.
+    pub format: Option<Format>,
     /// R1006005: the most actions one turn may take before the game ends without a result; `None` for
     /// only `ARENA_MAX_ACTIONS` (the arena's and the gates').
     pub turn_actions: Option<usize>,
@@ -459,11 +475,12 @@ pub(crate) fn setups(
     games: i32,
     paired: bool,
     seed_of: impl Fn(i32) -> String,
+    format: Option<Format>,
 ) -> anyhow::Result<Vec<ArenaGame>> {
     let mut out = Vec::new();
     for n in 1..=games {
         let seed = seed_of(if paired { deal_of(n) } else { n });
-        out.push(game_setup(seed, n, paired, a, b)?);
+        out.push(game_setup(seed, n, paired, a, b, format)?);
     }
     Ok(out)
 }
@@ -475,12 +492,13 @@ pub(crate) fn game_setup(
     paired: bool,
     a: &Entrant,
     b: &Entrant,
+    format: Option<Format>,
 ) -> anyhow::Result<ArenaGame> {
     let a_seat = if n % 2 == 1 { PlayerId::P1 } else { PlayerId::P2 };
     let (p1, p2) = if a_seat == PlayerId::P1 { (a, b) } else { (b, a) };
     let decks = (
-        deck_for(&seed, PlayerId::P1, p1)?,
-        deck_for(&seed, PlayerId::P2, p2)?,
+        deck_for(&seed, PlayerId::P1, p1, format)?,
+        deck_for(&seed, PlayerId::P2, p2, format)?,
     );
     Ok(ArenaGame {
         n,
@@ -491,6 +509,7 @@ pub(crate) fn game_setup(
         a_seat,
         labels: (a.label.clone(), b.label.clone()),
         paired,
+        format,
         turn_actions: None,
         stop_unsettled: false,
         self_budget: AI_GATE_BUDGET,
@@ -498,13 +517,20 @@ pub(crate) fn game_setup(
 }
 
 /// A seat's deck: `buildAiDeck` seeded `<seed>:deck:<seat>` at Easy's resources (R180: no handicap), over
-/// all three sets (R184, R380), minus the entrant's shadow ban; both seats by one rule (R976000).
-fn deck_for(seed: &str, seat: PlayerId, entrant: &Entrant) -> anyhow::Result<Vec<String>> {
+/// all three sets (R184, R380), or the format's when one is named (R6368000), minus the entrant's shadow
+/// ban; both seats by one rule (R976000).
+fn deck_for(
+    seed: &str,
+    seat: PlayerId,
+    entrant: &Entrant,
+    format: Option<Format>,
+) -> anyhow::Result<Vec<String>> {
     let handicap = AI_DIFFICULTY.easy;
     let mut rng = Rng::new(&format!("{seed}:deck:{}", seat.as_str()), 0);
     let options = AiDeckOptions {
         banned: Some(entrant.shadow_ban.clone()),
         mana_cap: Some(handicap.mana_cap),
+        format,
         ..Default::default()
     };
     catch_unwind(AssertUnwindSafe(|| {
@@ -1147,6 +1173,8 @@ pub(crate) fn game_record(outcome: &ArenaOutcome) -> anyhow::Result<Option<GameR
         jackioh_ai::ai_generation(),
         &record.pilots,
     );
+    // R6370000: the format the decks were dealt from; absent for all-shipped runs, as in older rows.
+    record.format = outcome.game.format;
     Ok(Some(record))
 }
 
@@ -1498,9 +1526,14 @@ pub fn run(args: Args) -> anyhow::Result<()> {
         } else {
             (SCREEN_MAX_GAMES - games_done).min(SCREEN_EXTEND_DEALS * 2)
         };
-        let mut batch = setups(&a, &b, batch_games, paired, |d| {
-            format!("{base}:{}", deals_done + d)
-        })?;
+        let mut batch = setups(
+            &a,
+            &b,
+            batch_games,
+            paired,
+            |d| format!("{base}:{}", deals_done + d),
+            args.format,
+        )?;
         for game in &mut batch {
             game.n += games_done;
         }
@@ -1554,7 +1587,7 @@ mod tests {
         jackioh_cards::register_all();
         let a = self_entrant();
         let b = entrant(&AgentSpec::Random).unwrap();
-        let games = setups(&a, &b, 4, false, |n| format!("arena-test:{n}")).unwrap();
+        let games = setups(&a, &b, 4, false, |n| format!("arena-test:{n}"), None).unwrap();
         let seats: Vec<PlayerId> = games.iter().map(|game| game.a_seat).collect();
         assert_eq!(
             seats,
@@ -1571,7 +1604,7 @@ mod tests {
         jackioh_cards::register_all();
         let a = self_entrant();
         let b = self_entrant();
-        let games = setups(&a, &b, 4, false, |n| format!("arena-determinism:{n}")).unwrap();
+        let games = setups(&a, &b, 4, false, |n| format!("arena-determinism:{n}"), None).unwrap();
         let first = play_games(&games).unwrap();
         let second = play_games(&games).unwrap();
         let hashes = |outcomes: &[ArenaOutcome]| {
@@ -1644,6 +1677,7 @@ mod tests {
             a_seat: PlayerId::P1,
             labels: ("self".to_string(), "random".to_string()),
             paired: false,
+            format: None,
             turn_actions: None,
             stop_unsettled: false,
             self_budget: AI_GATE_BUDGET,
@@ -1659,7 +1693,7 @@ mod tests {
         jackioh_cards::register_all();
         let a = self_entrant();
         let b = entrant(&AgentSpec::Random).unwrap();
-        let games = setups(&a, &b, 4, true, |d| format!("t:{d}")).unwrap();
+        let games = setups(&a, &b, 4, true, |d| format!("t:{d}"), None).unwrap();
         let seeds: Vec<&str> = games.iter().map(|game| game.seed.as_str()).collect();
         assert_eq!(seeds, vec!["t:1", "t:1", "t:2", "t:2"]);
         let seats: Vec<PlayerId> = games.iter().map(|game| game.a_seat).collect();
@@ -1687,7 +1721,7 @@ mod tests {
         jackioh_cards::register_all();
         let a = self_entrant();
         let b = self_entrant();
-        let mut games = setups(&a, &b, 2, true, |d| format!("r850000-split:{d}")).unwrap();
+        let mut games = setups(&a, &b, 2, true, |d| format!("r850000-split:{d}"), None).unwrap();
         for game in &mut games {
             game.self_budget = TEST_BUDGET;
         }
@@ -1773,6 +1807,7 @@ mod tests {
             games,
             seed: seed.map(str::to_string),
             set,
+            format: None,
             paired,
             extend,
             forks: false,
@@ -1854,6 +1889,7 @@ mod tests {
                 a_seat,
                 labels: ("self".to_string(), "random".to_string()),
                 paired: true,
+                format: None,
                 turn_actions: None,
                 stop_unsettled: false,
                 self_budget: TEST_BUDGET,
@@ -1984,7 +2020,7 @@ mod tests {
         assert_eq!(entrant_at(&AgentSpec::Random, 1.0).unwrap().label, "random");
 
         // The label is in the record's id, so a skilled run's records are not the full-skill run's.
-        let games = setups(&skilled, &full, 1, false, |n| format!("r747000-label:{n}")).unwrap();
+        let games = setups(&skilled, &full, 1, false, |n| format!("r747000-label:{n}"), None).unwrap();
         assert_eq!(
             record_id("0.2.0", &games[0]),
             "dev:0.2.0:arena:self-s0.5-vs-self:r747000-label:1"
@@ -1996,7 +2032,7 @@ mod tests {
         jackioh_cards::register_all();
         let a = entrant_at(&AgentSpec::SelfAi, 0.25).unwrap();
         let b = entrant_at(&AgentSpec::SelfAi, 0.75).unwrap();
-        let games = setups(&a, &b, 4, false, |n| format!("r747000-seats:{n}")).unwrap();
+        let games = setups(&a, &b, 4, false, |n| format!("r747000-seats:{n}"), None).unwrap();
         for game in &games {
             assert_eq!(game.skills[game.a_seat], 0.25, "game {}", game.n);
             assert_eq!(game.skills[game.a_seat.opponent()], 0.75, "game {}", game.n);
@@ -2005,7 +2041,7 @@ mod tests {
         assert_eq!(games[1].skills, PerPlayer::new(0.75, 0.25));
 
         let random = entrant(&AgentSpec::Random).unwrap();
-        let games = setups(&a, &random, 2, false, |n| format!("r747000-seats:{n}")).unwrap();
+        let games = setups(&a, &random, 2, false, |n| format!("r747000-seats:{n}"), None).unwrap();
         assert_eq!(games[0].skills, PerPlayer::new(0.25, AI_SKILL_MAX));
         assert_eq!(games[1].skills, PerPlayer::new(AI_SKILL_MAX, 0.25));
     }
@@ -2015,8 +2051,8 @@ mod tests {
         jackioh_cards::register_all();
         let zero = entrant_at(&AgentSpec::SelfAi, 0.0).unwrap();
         let random = entrant(&AgentSpec::Random).unwrap();
-        let skilled = setups(&zero, &random, 2, false, |n| format!("r2214000-zero:{n}")).unwrap();
-        let plain = setups(&random, &random, 2, false, |n| format!("r2214000-zero:{n}")).unwrap();
+        let skilled = setups(&zero, &random, 2, false, |n| format!("r2214000-zero:{n}"), None).unwrap();
+        let plain = setups(&random, &random, 2, false, |n| format!("r2214000-zero:{n}"), None).unwrap();
         let first = play_games(&skilled).unwrap();
         let second = play_games(&skilled).unwrap();
         let plain = play_games(&plain).unwrap();
@@ -2035,7 +2071,7 @@ mod tests {
         jackioh_cards::register_all();
         let a = entrant_at(&AgentSpec::SelfAi, 0.5).unwrap();
         let b = entrant(&AgentSpec::Random).unwrap();
-        let mut games = setups(&a, &b, 2, false, |n| format!("r747000-mid:{n}")).unwrap();
+        let mut games = setups(&a, &b, 2, false, |n| format!("r747000-mid:{n}"), None).unwrap();
         for game in &mut games {
             game.self_budget = TEST_BUDGET;
         }
@@ -2072,7 +2108,7 @@ mod tests {
                 },
             )
         };
-        let games = setups(&candidate, &parent, 8, false, |n| format!("r976000:{n}")).unwrap();
+        let games = setups(&candidate, &parent, 8, false, |n| format!("r976000:{n}"), None).unwrap();
         for game in &games {
             let deck_at = |seat: PlayerId| {
                 if seat == PlayerId::P1 {
@@ -2115,6 +2151,7 @@ mod tests {
             1,
             false,
             |n| format!("r1489000-starved:{n}"),
+            None,
         )
         .unwrap()
         .remove(0);
@@ -2163,5 +2200,127 @@ mod tests {
             ),
             (false, 0)
         );
+    }
+
+    #[test]
+    fn format_conflicts_with_set() {
+        use clap::Parser;
+        #[derive(Parser)]
+        struct Cli {
+            #[command(flatten)]
+            args: Args,
+        }
+        let parse = |words: &[&str]| {
+            Cli::try_parse_from(std::iter::once("arena").chain(words.iter().copied())).map(|cli| cli.args)
+        };
+        assert!(
+            parse(&[
+                "--a",
+                "self",
+                "--b",
+                "random",
+                "--format",
+                "core",
+                "--set",
+                "improve-dev",
+            ])
+            .is_err(),
+            "--format with --set is refused"
+        );
+        let args = parse(&[
+            "--a", "self", "--b", "random", "--format", "core", "--seed", "x", "--games", "2",
+        ])
+        .unwrap();
+        assert_eq!(args.format, Some(Format::Core));
+        assert!(
+            parse(&[
+                "--a", "self", "--b", "random", "--format", "bogus", "--seed", "x", "--games", "2",
+            ])
+            .is_err(),
+            "an unknown format names none of core, classic, meditative, stinkyscape"
+        );
+    }
+
+    #[test]
+    fn format_core_deals_only_core_cards() {
+        jackioh_cards::register_all();
+        let sets_of: std::collections::HashMap<&str, jackioh_engine::SetName> =
+            jackioh_engine::query(&jackioh_engine::CatalogQueryArgs::default())
+                .into_iter()
+                .map(|def| (def.id.as_str(), def.set))
+                .collect();
+        let a = self_entrant();
+        let b = entrant(&AgentSpec::Random).unwrap();
+        let games = setups(
+            &a,
+            &b,
+            4,
+            true,
+            |d| format!("format-core:{d}"),
+            Some(Format::Core),
+        )
+        .unwrap();
+        for game in &games {
+            assert_eq!(game.format, Some(Format::Core));
+            for deck in [&game.decks.0, &game.decks.1] {
+                assert!(!deck.is_empty());
+                for id in deck {
+                    let set = sets_of
+                        .get(id.as_str())
+                        .copied()
+                        .unwrap_or_else(|| panic!("{id} is no catalog card"));
+                    assert!(Format::Core.holds(set), "{id} is of {set}, outside Core");
+                }
+            }
+        }
+        // A paired deal shares its decks across the seats' swap, and the two deals differ.
+        assert_eq!(games[0].decks, games[1].decks);
+        assert_eq!(games[2].decks, games[3].decks);
+        assert_ne!(games[0].decks, games[2].decks);
+        // The default path is unchanged: no format on the game.
+        let plain = setups(&a, &b, 2, false, |n| format!("format-plain:{n}"), None).unwrap();
+        assert!(plain.iter().all(|game| game.format.is_none()));
+    }
+
+    #[test]
+    fn format_games_file_their_format() {
+        jackioh_cards::register_all();
+        let a = self_entrant();
+        let b = entrant(&AgentSpec::Random).unwrap();
+        let mut games = setups(
+            &a,
+            &b,
+            1,
+            false,
+            |n| format!("format-record:{n}"),
+            Some(Format::Core),
+        )
+        .unwrap();
+        games.extend(setups(&a, &b, 1, false, |n| format!("plain-record:{n}"), None).unwrap());
+        for game in &mut games {
+            game.self_budget = TEST_BUDGET;
+        }
+        let outcomes = play_games(&games).unwrap();
+        for outcome in &outcomes {
+            assert!(outcome.result.is_some(), "{} has no result", outcome.game.seed);
+        }
+        let records = records_of(&outcomes).unwrap();
+        assert_eq!(records.len(), 2);
+        assert_eq!(records[0].format, Some(Format::Core));
+        assert_eq!(records[1].format, None);
+        let text = records
+            .iter()
+            .map(jackioh_cards::versions::game_record_line)
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n";
+        let rows: Vec<Value> = text
+            .lines()
+            .map(|line| serde_json::from_str(line).expect("a filed row parses"))
+            .collect();
+        assert_eq!(rows[0].get("format"), Some(&json!("core")));
+        assert!(rows[1].get("format").is_none());
+        let back = jackioh_cards::versions::read_game_record_lines(&text).expect("a mixed file reads");
+        assert_eq!(back, records);
     }
 }
