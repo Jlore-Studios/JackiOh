@@ -57135,7 +57135,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6872": {
+        "at": "2026-12-12T23:31:46Z",
+        "why": "Confirmed is_pass2 splits lines only on forced (crates/tools/src/sweep.rs:1286) with only a hand-made JSON test at :1460 and no serialization of SweepResult/SweepPass2 (crates/ai/src/sweep.rs:244/290), so the millisecond unit test stays cheap"
+      }
+    },
     "auto_approved": [
       "2026-12-11T23:42:27Z",
       "2026-12-11T23:42:27Z",
