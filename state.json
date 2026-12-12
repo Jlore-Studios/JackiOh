@@ -34533,6 +34533,13 @@
     "6859": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T21:33:28Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Touches only crates/server (webpush.rs, notify.rs, one API test) plus two spec lines; no engine, AI, migration or cross-crate agreement, and about 5 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
