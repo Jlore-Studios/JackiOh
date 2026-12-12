@@ -27422,6 +27422,9 @@
         "sha": "2ed2f7133ff600ac6078cfb4b1ff86e18044635f",
         "tiers": {}
       }
+    },
+    "6716": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -53040,14 +53043,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:08:42Z",
-        "number": 6241,
-        "reason": "It guards against a drift these 13 specs have never had: git log -G finds each count literal only in the commit that created it (2026-11-08 to 11-11). The one set still gaining cards is already on scenePass.ts (#6230), and no open branch adds a card or Alt art to their sets",
-        "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-09T18:08:49Z",
         "number": 6242,
         "reason": "No helper fix has ever had to land in eleven copies: since 2026-11-11 the only change to these specs is #6230, a census fix in one file. So the 1,500-line fold of daily-only specs is a refactor with no bug behind it, as #5860 was, and a slip in it shows only as a red daily run",
@@ -54449,6 +54444,13 @@
         "at": "2026-12-12T06:05:19Z",
         "number": 6708,
         "title": "Patch: the home screen's game totals and the dungeon's run history show what another tab recorded, and the totals keep counting when the browser refuses to save",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T07:18:49Z",
+        "number": 6716,
+        "title": "Patch: Classic and Core join the row-citation scan, and a token whose row is in \u00a77 pairs with it",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
