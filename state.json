@@ -55449,12 +55449,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6757": {
-        "at": "2026-12-12T11:22:03Z",
-        "why": "Confirmed on main: load_sweep_pass2 rows carry errors, draw_cast_games, capped_games and winning_plays (analysis/jackioh_records/__init__.py:583) with the unswept and-condition (:649), yet the pass-2 table omits all four and three headings omit R6622000's draw-cast half."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T12:11:55Z",
       "2026-12-11T12:12:46Z",
@@ -55549,7 +55544,8 @@
       "2026-12-12T10:49:59Z",
       "2026-12-12T10:50:03Z",
       "2026-12-12T10:50:03Z",
-      "2026-12-12T11:16:31Z"
+      "2026-12-12T11:16:31Z",
+      "2026-12-12T11:22:05Z"
     ],
     "decided": [
       {
