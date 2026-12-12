@@ -31003,9 +31003,11 @@
         "by": "`muse` (medium)",
         "sha": "4127364409d9c8d1a74b745a286e7fd5ba70f50b"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T13:03:01Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T13:34:42Z",
         "family": "muse",
@@ -31015,6 +31017,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a test holds build-wasm.sh's wasm-bindgen version to the workspace pin\"} -->\n- Added the pin test to [crates/tools/tests/acceptance.rs](/home/runner/work/_temp/work/item-6750/crates/tools/tests/acceptance.rs) (105 insertions, nothing else touched): a pure `wasm_bindgen_version_drift(script, manifest)` helper, the file-reading `wasm_the_bindgen_version_is_the_workspace_pin`, t\u2026\n- How I tested it (all observed, all green):\n- - `cargo test -p jackioh-tools --test acceptance` \u2014 113 passed, 0 failed (includes the 2 new tests).\n- - `cargo fmt --check` \u2014 clean (after one `cargo fmt` reflow of my own lines; `git status` shows only `acceptance.rs` modified).\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings` \u2014 clean.\n- - No `cargo jackioh spec check` impact: no ruling, no `spec/` change \u2014 this pins two literals to each other and decides no game behavior.\n- Decisions the issue did not settle:\n- - The probe's bump mutations replace the full assignment lines (`WASM_BINDGEN_VERSION=\"0.2.129\"`, `wasm-bindgen = { version = \"=0.2.129\" }`), not the bare version string \u2014 rejected the bare form because the script's header comment (line 11) also names `0.2.129`, so a bare replace hit the comment an\u2026\n- - No `scripts/ci-scope.sh` change: the scope-holding test skips `acceptance.rs` itself, so the two new out-of-crate reads need no map entry (verified against the skip at the `ci_scope_runs_a_crates_groups\u2026` test).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6750 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6750/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6750,
       "kind": "review",
       "live": "reviewing",
