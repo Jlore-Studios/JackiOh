@@ -26855,6 +26855,8 @@
       "suggestion": true
     },
     "6709": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T05:31:45Z",
@@ -26868,8 +26870,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a CLI smoke test holds think and think --duos to a decision on pinned positions\"} -->\n- Added [crates/tools/tests/think.rs](/home/runner/work/_temp/work/item-6700/crates/tools/tests/think.rs), a binary-driven smoke test for `think` mirroring `trace.rs`'s style. Four tests, all gate-budget, all on the existing pinned fixtures with no fixture or source changes:\n- - `think_hotseat_at_11_reports_position_and_decision`: `think --file <hotseat> --at 11` exits 0, first line starts with `at 11/`, and `seatToAct`/`legal`/`decision search:` lines are present.\n- - `think_duos_at_16_reports_both_seats`: `think --duos --file <duos fixture> --at 16` exits 0 with `seatToAct b1, b2`, both per-seat `--- bN duel \u2026 ---` headers, `legal`/`poolLoss`, and `decision search:` lines.\n- - `think_duos_full_budget_is_refused`: `think --duos --budget full` exits nonzero with stderr naming the 1v1-only refusal.\n- - `think_json_parses`: one `--json` pass (1v1 at 11) parses as JSON with deterministic fields `at: 11`, `seat: \"p2\"`.\n- How I tested it: `cargo test -p jackioh-tools --test think` is green (4 passed in ~0.3s, so the test adds only seconds); `cargo fmt --check` is clean; `cargo clippy -p jackioh-tools --all-targets -- -D warnings` is clean. `git status` shows only the new file. No `spec check` run: no ruling was adde\u2026\n- Decisions the issue did not settle: none beyond the plan, which I followed exactly \u2014 pinned positions (`--at 11` / `--at 16`, since whole-log folds are finished games with `decision none`), shape-only assertions (no exact `eval`/`stats`/scores, so AI retunes cannot redden it), default gate budget e\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6700 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6700/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6700,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T06:14:35Z",
         "from_run": "48936692576",
         "gates": [
           {
@@ -26977,7 +26982,14 @@
         "source": "build",
         "until": "2026-12-12T06:42:21Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-12T06:12:21Z",
+      "run_id": "pending:7030f1f5-1797056036",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T06:14:35Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -26991,9 +27003,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T06:09:58Z",
+    "at": "2026-12-12T06:14:35Z",
     "url": "",
-    "what": "plan #6707 on claude-1"
+    "what": "review #6709 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-12T06:01:40Z",
