@@ -31990,7 +31990,16 @@
       "failures": 0,
       "feedback_since": "2026-12-12T15:16:09Z",
       "issue": 6770,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "63b7db27690ed7f4bab083b5b8e036da2bfda3bb",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
