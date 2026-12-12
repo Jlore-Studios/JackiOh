@@ -31851,12 +31851,16 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6800
+          6800,
+          6796
         ],
-        "building": [],
+        "building": [
+          6796
+        ],
         "ends": "2026-12-12T18:07:53Z",
         "paths": [
-          "docs/ADDING_CARDS.md"
+          "docs/ADDING_CARDS.md",
+          "crates/tools/tests/acceptance.rs"
         ],
         "since": "2026-12-12T16:07:53Z"
       },
