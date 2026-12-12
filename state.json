@@ -23742,7 +23742,8 @@
     "6653": {
       "owner": "muse-3",
       "owner_since": "2026-12-12T00:25:50Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6654": {
       "owner": "muse-3",
@@ -49126,14 +49127,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T08:22:36Z",
-        "number": 6185,
-        "reason": "Its collision claim is wrong: a sync pass sends only dirty decks/trios (sync.ts:531-533; R3212001 sends every unsaved deck), not every deck the profile holds, so an idle second tab overwrites nothing; no incident shows a same-deck race, and R2100000 History already keeps the overwritten copy",
-        "title": "Patch: deck and trio saves refuse a write based on a stale copy",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-09T09:04:59Z",
         "number": 6190,
         "title": "Patch: the site Worker keeps the public players list for the minute the server sets, not six hours",
@@ -50540,6 +50533,13 @@
         "at": "2026-12-12T00:26:01Z",
         "number": 6652,
         "title": "Patch: think prints a Duos position through the AI team's eyes",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T00:26:08Z",
+        "number": 6653,
+        "title": "Patch: the Duos gate counts a pool-loss panic and fails on it",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
