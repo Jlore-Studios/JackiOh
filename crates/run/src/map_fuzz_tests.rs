@@ -119,7 +119,7 @@ fn drive(content: &RunContent, tag: &str, n: usize) {
         });
         check_run_invariants(&state, content)
             .unwrap_or_else(|e| panic!("mapfuzz {tag} {n} after {:?}: {e}", prior.phase));
-        check_run_step(&prior, &action, &state)
+        check_run_step(&prior, content, &action, &state)
             .unwrap_or_else(|e| panic!("mapfuzz {tag} {n} step at {:?}: {e}", prior.phase));
         log.push(action);
         let folded = run_fold(
@@ -162,7 +162,7 @@ fn abandon_walk(content: &RunContent, tag: &str, n: usize, seen: &mut Vec<&'stat
             let probe = illegal_action(&state, content, &mut rng);
             let gone = run_reduce(&state, content, &RunAction::Abandon)
                 .unwrap_or_else(|e| panic!("abandon {tag} {n}: refused at {name}: {e}"));
-            check_run_step(&state, &RunAction::Abandon, &gone)
+            check_run_step(&state, content, &RunAction::Abandon, &gone)
                 .unwrap_or_else(|e| panic!("abandon {tag} {n} at {name}: {e}"));
             check_run_invariants(&gone, content)
                 .unwrap_or_else(|e| panic!("abandon {tag} {n} after {name}: {e}"));
@@ -198,7 +198,7 @@ fn abandon_walk(content: &RunContent, tag: &str, n: usize, seen: &mut Vec<&'stat
         });
         check_run_invariants(&state, content)
             .unwrap_or_else(|e| panic!("abandon {tag} {n} after {:?}: {e}", prior.phase));
-        check_run_step(&prior, &action, &state)
+        check_run_step(&prior, content, &action, &state)
             .unwrap_or_else(|e| panic!("abandon {tag} {n} step at {:?}: {e}", prior.phase));
         log.push(action);
     }
