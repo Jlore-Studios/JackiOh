@@ -23430,6 +23430,13 @@
     "6649": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T00:09:33Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "None of the five hard lines holds: the change is one directory read and a membership test in e2e/scripts/check-fixtures.mjs, plus a README line, so about 2 files and no engine, AI, cross-crate or migration work."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
