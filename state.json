@@ -58751,15 +58751,6 @@
         "rejudge": [],
         "run_id": "48976071775",
         "taken_asks": []
-      },
-      "3": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2026-12-12T12:33:29Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "48974714361",
-        "taken_asks": []
       }
     },
     "survey_on_at": "2026-12-12T12:47:58Z",
