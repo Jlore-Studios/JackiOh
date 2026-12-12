@@ -28100,6 +28100,8 @@
       "suggestion": true
     },
     "6730": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T08:07:06Z",
@@ -28113,8 +28115,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Classic and Classic+ cards keep one play voice line, their original\"} -->\n- All eleven Classic/Classic+ `play` pools are back to their single original lines, with ruling R6718000 and its checks.\n- **What changed**\n- - `crates/cards/card-text.yaml`: each of the 11 cards' `voice.play` collapsed from a list to the Keep-column string; `apps/web/src/audio/voice-text.json` regenerated via the export test (diff is exactly the 11 pools out, 11 strings in, no other card touched).\n- - Deleted the 12 orphaned `*-play2.m4a` / `*-play3.m4a` files and their `voice-manifest.json` entries; original `*-play` files and keys untouched.\n- - New `spec/rulings/R6718000.md` (amends R5188000: Classic/Classic+ `play` is always the single shipped line; every other hook and set keeps pools), `spec/pending/6718.md`, and a \u00a710.11 exception sentence linking the ruling.\n- - Proving tests: `r6718000_\u2026` in `crates/tools/tests/export_card_text.rs` fails if any `classic-*`/`classicplus-*` entry (tokens included) gives `play` as a list in the YAML or the JSON; new `R6718000` toy case in `sound-space.test.ts`.\n- - Census: `census()` gained an optional per-card `floorRebate`; the floor test passes `R6718000_REMOVED_PLAY_LINES` (1 per card, 2 for classicplus-037). Ceilings and all other sets unchanged.\n- **How tested** (commands run, results seen)\n- - `cargo test -p jackioh-tools --test export_card_text`: 10/10 pass; temporarily restoring classic-033's pool makes the new test fail naming the card, then reverted.\n- - `pnpm --dir apps/web test src/audio/sound-space.test.ts`: 18/18 pass (pre-fix run showed exactly the 7 predicted floor failures, six at 4 and -037 at 3 vs the Legendary floor of 5).\n- - `voice-lines` + `voiceData` + `voice-assets`: 121/121 pass; `node apps/web/scripts/gen-voice.mjs --check`: ok (3683 files).\n- - `cargo jackioh spec check`: ok (3268 rulings); `spec next 6718` now returns R6718001, confirming the note registered. `catalog check`, `patches check`, `cargo fmt --check`, `cargo clippy -p jackioh-tools --all-targets -- -D warnings` all clean. Classifier says Internal, so no patches fragment.\n- **Decisions the issue did not settle**\n- - The plan's census mechanism (baseline = BASELINE plus pool units present in `soundsNow()`) is a no-op once the pools are deleted, since those units no longer exist in `soundsNow()`; used a floor rebate instead, which holds each card to floor-minus-removed-lines with identical pass/fail math. Reje\u2026\n- - The issue table quotes classicplus-013's removed line with `!`; the file has `?` \u2014 removed the actual line.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6718 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6718/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6718,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T08:59:30Z",
         "from_run": "48950520661",
         "gates": [
           {
@@ -28233,7 +28238,14 @@
         "source": "build",
         "until": "2026-12-12T09:27:00Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-12T08:57:00Z",
+      "run_id": "pending:ef68ed9c-1797065922",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T08:59:30Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -28408,9 +28420,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T08:54:23Z",
+    "at": "2026-12-12T08:59:30Z",
     "url": "",
-    "what": "build #6727 on muse-1"
+    "what": "review #6730 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-12T08:39:17Z",
