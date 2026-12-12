@@ -22,7 +22,7 @@ fn swarm(radiant: bool) -> Script {
         cry: Some(hook(move |ctx| {
             let least = param_or(&*ctx, "least", param_or(&*ctx, "stratos", 0));
             let spread = (param_or(&*ctx, "most", least) - least).max(0);
-            let count = least + (spread > 0).then(|| ctx.rng.int(spread + 1)).unwrap_or(0);
+            let count = least + if spread > 0 { ctx.rng.int(spread + 1) } else { 0 };
             (0..count)
                 .map(|_| summon(json_as(json!({ "defId": STRATOS, "radiant": radiant }))))
                 .collect()

@@ -184,8 +184,12 @@ mod r275_the_radiant_power_standard_spec_5_2 {
         }
         assert_eq!(
             STAT_EXCEPTIONS.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
-            [vec!["stinkyscape-083"], FELINORS_VS_HUMANS_EXCEPTIONS.to_vec(), vec![WEAKENED_SHRINKING_FELINOR]]
-                .concat()
+            [
+                vec!["stinkyscape-083"],
+                FELINORS_VS_HUMANS_EXCEPTIONS.to_vec(),
+                vec![WEAKENED_SHRINKING_FELINOR]
+            ]
+            .concat()
         );
     }
 
