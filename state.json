@@ -29086,7 +29086,8 @@
     "6745": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T09:51:44Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -54813,13 +54814,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T20:40:44Z",
-        "number": 6261,
-        "title": "Patch: the server titles a match it cannot reproduce `Patch: match \u2026`, not with the retired `Patch v0.3.Y:` prefix",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T20:40:54Z",
         "number": 6262,
         "title": "Patch: the dev dashboard's audit names a deleted account as gone, and a refused action reads every section again",
@@ -56217,6 +56211,13 @@
         "at": "2026-12-12T09:44:28Z",
         "number": 6743,
         "title": "Patch: the arena deals format games so AI screens can use formats",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T09:51:52Z",
+        "number": 6745,
+        "title": "Patch: the public players list refuses a page past what its offset can hold",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
