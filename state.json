@@ -29467,9 +29467,11 @@
         "by": "`claude` (strong)",
         "sha": "318f0b4b60a4e7aa9c455ca8aa6dfff7757bd052"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T10:37:27Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T11:11:10Z",
         "family": "claude",
@@ -29479,6 +29481,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -60; git status --short; cat crates/tools/tests/think.rs\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/tools/tests/think.rs'\\ns=open(p).read()\\ns=s.replace(\\\"full-budget refusal fails, and one `--json` pass parses.\\\",\\\"full-budget refusal fails, and one 1v1 and \u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6729/49ec684e-ab1a-4c3b-b16f-89ee2ad455ee/tasks/bev7y59h7.output; do sleep 5; done; tail -15 /tmp\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmtok; timeout 110 cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -5\", \"timeout\": 130000}\n- Bash: {\"command\": \"cargo jackioh patches check 2>&1 | tail -5\", \"timeout\": 590000}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'E'\\n\\n## State (updated)\\nDone: added `think_duos_json_parses` + header tweak in crates/tools/tests/think.rs. think tests 5/5 green, fmt, clippy -p jackioh-tools,\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: think's CLI test covers --duos --json\"} --> I added `think_duos_json_parses` to `crates/tools/tests/think.rs`. It runs `think --duos --file <DUOS_GAME> --at 16 --json` and checks that the command prints one JSON object naming the AI-team seats. There is\u2026"
       },
+      "interruptions": 0,
       "issue": 6729,
       "kind": "review",
       "live": "reviewing",
