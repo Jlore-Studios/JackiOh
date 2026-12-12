@@ -29611,6 +29611,15 @@
       "failures": 0,
       "feedback_since": "2026-12-12T11:53:43Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-12T12:23:56Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "Revision (CI): acceptance `comments_density_stays_under_each_ceiling` failed because the test file's comments pushed crates/tools over its ppm ceiling; trimmed the file's comments to a 2-line header + short doc lines; the check passes locally, tests/fmt/clippy green.\n",
+        "provider": "claude-3",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"git status --short | head; sed -n 5740,5830p crates/tools/tests/acceptance.rs\"}\n- Bash: {\"command\": \"grep -n \\\"^\\\\s*//\\\" crates/tools/tests/changed_cards.rs\"}\n- said: Trim the comments to well under the budget.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/tests/changed_cards.rs'\\nL=open(p).read().split('\\\\n')\\nhead=[\\\"//! `jackioh changed-cards --json` on the built binary (#6752): the object `shard-specs\u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|error\\\\[\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6759/27541516-0bd4-42a1-b616-6d3271e41c9a/tasks/bc9kc9lnf.output; do sleep 10; done; tail -15 \u2026\n- said: Density passes. Quick check the new test and fmt/clippy still pass.\n- Bash: {\"command\": \"cargo fmt --check && echo FMT_OK; cargo test -p jackioh-tools --test changed_cards 2>&1 | grep \\\"test result\\\"; cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -3\\\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a CLI test holds changed-cards --json to what the smoke selection reads\"} --> The CI failure was real, and I fixed it. `comments_density_stays_under_each_ceiling` failed because the comments in my new `crates/tools/tests/changed_cards.rs` pushed `crates\u2026"
+      },
       "interruptions": 0,
       "issue": 6752,
       "kind": "revise",
