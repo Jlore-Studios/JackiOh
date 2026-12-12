@@ -25211,15 +25211,6 @@
       "failures": 0,
       "feedback_since": "2026-12-12T03:26:53Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-12T03:45:27Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n\n- CI revision for #6675 (ci): only failure was `web (unit 1/6)` in `src/routes/match.test.tsx` (one R672 rematch test); branch touches only `apps/admin/*` header files.\n- Done: ran the failing test locally (single test and full file, after `sh scripts/build-wasm.sh`): green. Ran `--project admin --project edge`: 26 files, 583 tests green. No branch change needed.\n- Next: harness re-runs CI on this head with no commit.\n\n## Log\n\n- Ran failing web test locally with wasm built: single test passed, full file 87 passed; admin+edge suites green; changed nothing.\n",
-        "provider": "claude-1",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; git diff 8fbf8ac9c...HEAD; grep -n \\\"comments_density_stays_under_each_ceiling\\\" -n crates/tools/tests/acceptance.rs\"}\n- Bash: {\"command\": \"sed -n 5560,5700p crates/tools/tests/acceptance.rs\"}\n- Bash: {\"command\": \"ls target/release/jackioh 2>&1; (cargo run --release -p jackioh-tools -- comments report --json 2>&1 | tail -c 3000 | grep -A3 -B1 'apps/admin\\\"'); grep admin crates/tools/comment-densit\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/admin/worker/headers.ts'\\ns=open(p).read()\\na=s.index('/**\\\\n * #4297')\\nb=s.index('*/',a)+2\\nnew='''/**\\n * #4297: the site Worker's four static headers (apps/e\u2026\n- Bash: {\"command\": \"sed -n 1,16p apps/admin/worker/headers.ts\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/admin/worker/headers.ts'\\ns=open(p).read()\\na=s.index('/**\\\\n * #4297')\\nb=s.index('*/',a)+2\\nnew='''/** #4297: the site Worker's four (apps/edge/src/routing.ts)\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/admin/worker/headers.ts'\\ns=open(p).read()\\ns=s.replace(\\\"/** #4297: the site Worker's four (apps/edge/src/routing.ts), minus its cross-origin pair (#2629); `hea\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project admin 2>&1 | grep -E \\\"Tests|Test Files\\\"; cargo test -p jackioh-tools --test acceptance comments_density 2>&1 | tail -4\", \"timeout\": 900000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the two static security-header tables are held to one stated rule\"} --> The failing check was `comments_density_stays_under_each_ceiling` (`apps/admin` over its 75992 ppm comment ceiling), and I fixed it. The earlier run looked at a different failure, `\u2026"
-      },
       "interruptions": 0,
       "issue": 6644,
       "kind": "review",
