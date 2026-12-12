@@ -30592,6 +30592,8 @@
     "6774": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "362e1ea14414fa95c3bcd5d5a1dc33200c75f288",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T12:17:05Z",
