@@ -49331,24 +49331,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6654": {
-        "at": "2026-12-12T00:25:56Z",
-        "why": "Confirmed: SearchStats has no wall time (types.rs:135-161) and no clock in duos.rs/duos_gate.rs, while 1v1 has max_decision_ms (gate.rs:85); report-only with no threshold, plan must keep the pure crate clock-free."
-      },
-      "6657": {
-        "at": "2026-12-12T00:35:05Z",
-        "why": "Confirmed: three exact entries in FORWARDED (apps/admin/worker/routes.ts:16,23,24) only reach the server through apps/edge/src/index.ts:467's isRoutedRequest gate, and nothing under apps/admin reads SERVER_ROUTE_TABLE. This is the part #6641's judge said was worth building on its own."
-      },
-      "6658": {
-        "at": "2026-12-12T00:35:08Z",
-        "why": "Confirmed: load's block-drop write at crates/server/src/lobby/mod.rs:318 passes write's 409 changed out with ?. The catalog move at :342-356 catches the same error and reads again (R4072000). No ruling chose 409 for the drop. Keep the re-read to the drop write."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-11T00:34:54Z",
-      "2026-12-11T00:34:54Z",
-      "2026-12-11T00:34:54Z",
       "2026-12-11T00:36:33Z",
       "2026-12-11T00:36:33Z",
       "2026-12-11T00:37:30Z",
@@ -49436,7 +49420,10 @@
       "2026-12-11T23:56:09Z",
       "2026-12-12T00:15:48Z",
       "2026-12-12T00:25:58Z",
-      "2026-12-12T00:25:58Z"
+      "2026-12-12T00:25:58Z",
+      "2026-12-12T00:35:10Z",
+      "2026-12-12T00:35:10Z",
+      "2026-12-12T00:35:10Z"
     ],
     "decided": [
       {
