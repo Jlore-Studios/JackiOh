@@ -29552,7 +29552,7 @@
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
-      "ci_fixed_head": "24312c3415a0efdc89c9592e2ac8c369d74c09d8",
+      "ci_fixed_head": "2bf7608fd1e4ce7f4fbd4236697f8d1e8d4fa213",
       "ci_fixes": 2,
       "ci_on_head": true,
       "ci_reruns": {
@@ -29575,7 +29575,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-12T22:00:42Z",
+      "feedback_since": "2026-12-12T22:32:08Z",
       "forced": false,
       "handoff": {
         "at": "2026-12-12T22:09:49Z",
@@ -29620,7 +29620,7 @@
         "provider": "claude-1",
         "run": "49031715927"
       },
-      "source": "ci",
+      "source": "",
       "started_at": "2026-12-12T22:32:08Z",
       "stop_requested": false,
       "taken_asks": [],
