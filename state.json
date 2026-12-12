@@ -24047,15 +24047,11 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6671,
-          6661
+          6674
         ],
-        "building": [
-          6661
-        ],
+        "building": [],
         "ends": "2026-12-12T03:38:26Z",
         "paths": [
-          "crates/tools/README.md",
           "crates/tools/tests/acceptance.rs"
         ],
         "since": "2026-12-12T01:38:26Z"
