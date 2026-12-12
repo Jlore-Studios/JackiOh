@@ -32187,15 +32187,24 @@
     "what": "plan #6799 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-12T15:29:04Z",
+    "at": "2026-12-12T15:46:59Z",
     "notes": [
-      "#6719 is held for `claude-4` until 09:30 (5-hour usage is 71%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "delivered review #6793 on muse-3 (run 48991151723): approved",
-      "started suggest on muse-3 (run 48992610125)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6782 behind #6719 (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`), until 10:07 at most",
-      "#6790: closed, so `bot:merging` is off",
-      "#6788: closed, so `bot:merging` is off",
-      "#6773: closed, so `bot:merging` is off"
+      "#6781: approved and green, so its strikes are cleared",
+      "delivered plan #6796 on muse-4 (run 48994176916): planned",
+      "delivered suggest on muse-3 (run 48992610125): suggested",
+      "delivered build #6770 on claude-3 (run 48990370023): built",
+      "started review #6800 on claude-3 (run 48994819137)",
+      "started plan #6796 on claude-1 (run 48994946868)",
+      "started plan #6798 on muse-3 (run 48995059901)",
+      "started plan #6799 on muse-4 (run 48995169769)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6782 behind #6719 (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`), until 10:07 at most",
+      "#6799: typed it Task",
+      "#6798: typed it Task",
+      "#6797: typed it Task",
+      "#6796: typed it Task",
+      "#6792: closed, so `bot:merging` is off",
+      "#6791: closed, so `bot:merging` is off",
+      "#6781: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -32899,7 +32908,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T15:29:04Z",
+  "loop_tick": "2026-12-12T15:46:59Z",
   "machine_disk": {
     "issue": null,
     "reading": {
