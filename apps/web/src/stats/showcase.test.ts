@@ -10,7 +10,7 @@ import { formatNumber, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { shippedPool, type RandomSource } from "../routes/landingFan.ts";
 import { seeded } from "../test/random.ts";
 import { SHOWCASE_MIN_PLAYS } from "./config.ts";
-import { EMPTY_STATS, NO_COUNTS, type CardCounter, type CardCounters, type PlayerStats } from "./model.ts";
+import { CARD_COUNTERS, EMPTY_STATS, NO_COUNTS, type CardCounter, type CardCounters, type PlayerStats } from "./model.ts";
 import type { PocketPick } from "./pocketPick.ts";
 import {
   EMPTY_BAG,
@@ -902,6 +902,42 @@ describe("R2649000 the game's own mechanics", () => {
     await setLocale("zh-CN");
     expect([many?.title(), many?.line(), one?.line()]).toEqual(["刽子手", "击败 11 个敌人", "击败 1 个敌人"]);
     expect(statOf(RICH, "brick")?.line()).toBe("被抽到 19 次，打出 12 次");
+  });
+});
+
+describe("every showcase line groups its counts", () => {
+  /** Every counter of one card at a count past 999. */
+  const BIG = 12_345;
+  const everyCounter = (over: Partial<CardCounters> = {}): CardCounters => ({
+    ...NO_COUNTS,
+    ...Object.fromEntries(CARD_COUNTERS.map((counter) => [counter, BIG])),
+    ...over,
+  });
+
+  it("R1743000 a record at 12,345 games reads with its numbers grouped, and under 1,000 as before", () => {
+    const big = tally({}, 12_345, { wins: 7000, losses: 5000, draws: 345 });
+    expect(recordLine(big)).toBe(`${formatNumber(12_345)} games: ${formatNumber(7000)} won, ${formatNumber(5000)} lost, 345 drawn (57% won)`);
+    expect(recordLine(tally({}))).toBe("12 games: 7 won, 4 lost, 1 drawn (58% won)");
+  });
+
+  it("R1743000 no line of any stat holds four digits in a row when every counter is 12,345", () => {
+    // One card topping every counter; a second one played and never destroyed, a third faced and never played, two more for the played ranks.
+    const stats = tally(
+      {
+        "core-001": everyCounter(),
+        "core-002": everyCounter({ destroyed: 0, defeated: 0, playedAgainst: 0, played: BIG - 1 }),
+        "core-003": everyCounter({ played: 0, drawn: 12_346 }),
+        "core-004": { ...NO_COUNTS, played: BIG - 2 },
+        "core-005": { ...NO_COUNTS, played: 1 },
+      },
+      BIG,
+      { wins: BIG, losses: BIG, draws: BIG, bestStreak: BIG, longestGame: BIG, longestGamePlayed: { "core-001": BIG } },
+    );
+    const pick: PocketPick = { id: "core-001", playerRate: 0.9, baseRate: 0.0001 };
+    const all = [...showcaseStats(stats, pick, seeded(1)), ...pocketStat(stats, pick)];
+    expect(new Set(all.map((one) => one.key))).toEqual(new Set(SHOWCASE_KEYS));
+    for (const one of all.filter((stat) => stat.key === "pocketPick")) expect(one.line()).toBe(`you play it ${formatNumber(9000)}× as often as everyone else`);
+    for (const one of all) expect(one.line(), one.key).not.toMatch(/\d{4}/);
   });
 });
 

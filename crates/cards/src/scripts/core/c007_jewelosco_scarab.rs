@@ -170,13 +170,14 @@ mod tests {
         fn radiant_cry(seed: &str) -> (Scenario, CardInstance) {
             let mut s = scenario(json!({
                 "seed": seed,
-                // #26 makes a hand card Radiant: `SideSetup.hand` takes def ids only.
-                "p1": { "hand": ["core-026", "core-007"], "mana": 8, "library": ["core-020"] },
+                // TG #50 makes a hand card Radiant, Buffing nothing as #26 does since #6510:
+                // `SideSetup.hand` takes def ids only.
+                "p1": { "hand": ["traininggrounds-050", "core-007"], "mana": 8, "library": ["core-020"] },
                 "p2": { "field": ["core-020"] }
             }));
             let scarab = s.card("core-007").clone();
 
-            s.play("core-026", json!({ "targets": [{ "pick": "instance", "instanceId": scarab.id }] }));
+            s.play("traininggrounds-050", json!({ "targets": [{ "pick": "instance", "instanceId": scarab.id }] }));
             s.play(&scarab, json!({}));
             (s, scarab)
         }

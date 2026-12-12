@@ -1579,7 +1579,7 @@ describe("card statistics requests", () => {
     expect(within(modal).queryByText("Details unavailable.")).not.toBeInTheDocument();
   });
 
-  it("a drill-down row says 1 game at one game and 2 games at two, on the patch, turn and co-played lists", async () => {
+  it("a drill-down row says 1 game at one game, 2 games at two and 1,200 games grouped, on the patch, turn and co-played lists", async () => {
     const body = (games: number) => ({
       ...MOCK_DRILL_DOWN,
       patches: [{ patch: "0.1.0", games, winRate: 0.5 }],
@@ -1589,6 +1589,7 @@ describe("card statistics requests", () => {
     for (const [games, text] of [
       [1, "(1 game)"],
       [2, "(2 games)"],
+      [1200, `(${formatNumber(1200)} games)`],
     ] as const) {
       vi.stubGlobal(
         "fetch",
@@ -6043,6 +6044,64 @@ describe("R5694000 R5694001 R5694002 the Traits filter and an X cost", () => {
     fireEvent.change(screen.getByLabelText("Filter by cost"), { target: { value: "0" } });
     await waitFor(() => expect(requested("/api/stats/cards").some((url) => url.searchParams.get("cost") === "0")).toBe(true), SLOW);
     await waitFor(() => expect(new URLSearchParams(window.location.search).get("cost")).toBe("0"), SLOW);
+  });
+
+  it("R5694000 the Running table badges an X-cost card X", async () => {
+    clearReadCache();
+    /** A live play version as `GET /api/stats/versions` sends it. */
+    const live = (card: string, name: string) => ({
+      id: `${card}~v0.2.0`,
+      card,
+      name,
+      first: "v0.2.0",
+      last: "v0.2.0",
+      live: true,
+      patches: 1,
+      firstShipped: 0,
+      iteration: "v1",
+      iterationSort: [1, 0, ""],
+      games: 10,
+      adjustedWinRate: 0.5,
+      adjustedLow: 0.4,
+      adjustedHigh: 0.6,
+      tier: null,
+      hasEnoughGames: false,
+      winRate: null,
+      playRate: null,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        if (url.pathname === "/api/stats/versions") {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                pilot: "merged",
+                mode: "all",
+                field: { center: 0, spread: 0.05, cards: 2, baseline: 0.5, drawnFloor: 20 },
+                bandLow: 0.47,
+                bandHigh: 0.53,
+                minSample: 20,
+                versions: [live("classic-087", "Plague Chalice"), live("core-001", "Spark Pup")],
+              }),
+              { status: 200 },
+            ),
+          );
+        }
+        if (url.pathname === "/api/stats/hall-of-fame") return Promise.resolve(new Response("{}", { status: 500 }));
+        if (url.pathname.startsWith("/api/stats/cards/")) {
+          return Promise.resolve(new Response(JSON.stringify(MOCK_DRILL_DOWN), { status: 200 }));
+        }
+        if (url.pathname !== "/api/stats/cards") return Promise.resolve(new Response(JSON.stringify({}), { status: 200 }));
+        return Promise.resolve(new Response(JSON.stringify({ ...MOCK_CARD_STATS_PROVISIONAL, cards: CARDS }), { status: 200 }));
+      }),
+    );
+    at("/stats?tab=experimental");
+    render(<StatsRoute />);
+    const table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+    expect(table.querySelector('tr[data-card-id="classic-087"] .stats-card-thumb-badge')).toHaveTextContent(/^X$/);
+    expect(table.querySelector('tr[data-card-id="core-001"] .stats-card-thumb-badge')).toHaveTextContent(/^1$/);
   });
 
   it("R5694002 with no trait on every card is listed; Embiggen and X cost list the cards with either, kept as traits=", async () => {

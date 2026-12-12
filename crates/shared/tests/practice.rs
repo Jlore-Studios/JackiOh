@@ -1367,6 +1367,14 @@ fn r2575000_r2560000_every_decision_the_machine_asks_for_carries_the_practice_cl
     }
 }
 
+#[test]
+fn practice_ai_clock_ms_is_3000() {
+    assert_eq!(
+        PRACTICE_AI_CLOCK_MS, 3000,
+        "SPEC §9.9: the browser's wall-clock cap on a practice game is 3 s; move the spec with it"
+    );
+}
+
 // R1563006: KY's Competition sequence has `KY_COMPETITION_SECONDS`, a host timer (`host::clock`); at its
 // lapse the machine answers Stop for the human.
 

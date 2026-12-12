@@ -22,6 +22,7 @@ import { ADJUSTED_RANGE_DIGITS } from "./config.ts";
 import { SortHeader, pressedSort, sortCreated, type CreatedColumn, type CreatedSort, type SortedRow } from "./CreatedPanel.tsx";
 import { RangeText, TierFitText } from "./RangeText.tsx";
 import { TableScroll } from "./TableScroll.tsx";
+import { costBadge } from "./traits.ts";
 import { statsTestid } from "./testids.ts";
 import { TierChip, adjustedText, decisivenessText } from "./TierChip.tsx";
 import { cardTierFit } from "./tierFit.ts";
@@ -84,7 +85,7 @@ export type RunningRow = SortedRow & {
  * (`GET /api/stats/cards`), so the two tabs list the same cards and no filter is read twice.
  */
 export function runningRows(
-  cards: readonly Pick<PublicCardStat, "id" | "cost" | "rarity">[],
+  cards: readonly Pick<PublicCardStat, "id" | "cost" | "rarity" | "traits">[],
   versions: readonly PublicPlayVersion[],
 ): RunningRow[] {
   const live = new Map(versions.filter((version) => version.live).map((version) => [version.card, version]));
@@ -96,7 +97,7 @@ export function runningRows(
         id: card.id,
         card: card.id,
         name: version.name,
-        cost: card.cost,
+        cost: costBadge(card),
         rarity: card.rarity,
         games: version.games,
         adjustedWinRate: version.adjustedWinRate,
@@ -129,7 +130,7 @@ function badgeCost(cost: CardCost): number | "X" {
  * could be read), and until it has one the row names the version whose catalog it needs.
  */
 export function versionRows(
-  cards: readonly Pick<PublicCardStat, "id" | "cost" | "rarity">[],
+  cards: readonly Pick<PublicCardStat, "id" | "cost" | "rarity" | "traits">[],
   versions: readonly PublicPlayVersion[],
   pastOnly: boolean,
   defOf: (version: PublicPlayVersion) => CardDef | null | undefined,
@@ -146,7 +147,7 @@ export function versionRows(
         id: version.id,
         card: card.id,
         name: version.name,
-        cost: version.live ? card.cost : def ? badgeCost(def.cost) : undefined,
+        cost: version.live ? costBadge(card) : def ? badgeCost(def.cost) : undefined,
         rarity: version.live ? card.rarity : def?.rarity,
         games: version.games,
         adjustedWinRate: version.adjustedWinRate,

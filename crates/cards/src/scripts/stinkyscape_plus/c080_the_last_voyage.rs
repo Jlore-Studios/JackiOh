@@ -77,7 +77,9 @@ use crate::scripts::stinkyscape_plus::t_terminus_starship_vacuum_psalm::{
 pub const ID: &str = "stinkyscapeplus-080";
 
 /// R3539001, R6216004: the twenty Terminus Starships, each hull with its fixed loadout, weakest first: five of
-/// (4) mana of Pieces, five of (5), five of (6) and five of (7).
+/// (4) mana of Pieces, five of (5), five of (6) and five of (7). R6510000: since issue #6510's (3) Chancemaker,
+/// Cold Sun holds (6), so six are of (6) and four of (7); the list keeps its order for replays, and the launch
+/// reads the mana each hull holds (`weakest`).
 pub const TERMINUS_STARSHIPS: [(&str, &[&str]); 20] = [
     (LIGHT_ID, LIGHT_PIECES),
     (SKIFF_ID, SKIFF_PIECES),
@@ -625,26 +627,28 @@ mod tests {
         }
     }
 
-    /// R3539001, R6216004: the twenty loadouts are five each of (4), (5), (6) and (7) mana, weakest first, of
-    /// shipped Stinkyscape and Stinkyscape++ Starship Pieces, and the ten new ones hold some of Stinkyscape++'s.
+    /// R3539001, R6216004: the twenty loadouts are of (4) to (7) mana of shipped Stinkyscape and Stinkyscape++
+    /// Starship Pieces, and the ten new ones hold some of Stinkyscape++'s. Five each until issue #6510; since
+    /// then Cold Sun's (3) Chancemaker makes it a (6) (R6510000): five, five, six and four.
     #[test]
-    fn r3539001_r6216004_the_twenty_loadouts_are_five_each_of_4_to_7_mana_of_shipped_starship_pieces() {
-        const LADDER: [i32; 4] = [4, 5, 6, 7];
-        const EACH: usize = 5;
+    fn r3539001_r6216004_the_twenty_loadouts_hold_4_to_7_mana_of_shipped_starship_pieces() {
+        const LADDER: [(i32, usize); 4] = [(4, 5), (5, 5), (6, 6), (7, 4)];
         let totals: Vec<i32> = TERMINUS_STARSHIPS
             .iter()
             .map(|(_, pieces)| loadout_mana(pieces))
             .collect();
-        let mut sorted = totals.clone();
-        sorted.sort_unstable();
-        assert_eq!(totals, sorted, "weakest first");
-        for mana in LADDER {
+        for (mana, count) in LADDER {
             assert_eq!(
                 totals.iter().filter(|total| **total == mana).count(),
-                EACH,
-                "{EACH} of ({mana})"
+                count,
+                "{count} of ({mana})"
             );
         }
+        let sun = TERMINUS_STARSHIPS
+            .iter()
+            .position(|(id, _)| *id == crate::scripts::stinkyscape_plus::t_terminus_starship_cold_sun::ID)
+            .expect("Cold Sun");
+        assert_eq!(totals[sun], 6, "Cold Sun, Chancemaker (3) and Beam mk4 (3)");
         for (id, pieces) in TERMINUS_STARSHIPS {
             for piece in pieces {
                 let def = crate::card_def(piece);

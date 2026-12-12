@@ -46,7 +46,14 @@ const STAT_EXCEPTIONS: &[(&str, &str)] = &[
         "felinorsvshumans-112",
         "R5263000, R5262001: FvH #112 Jilliax Deluxe's 0/1 body on both faces, so it lives to its Cry; its Radiant Modules carry the face",
     ),
+    (
+        WEAKENED_SHRINKING_FELINOR,
+        "R6510008: FvH #82.1 Weakened Shrinking Felinor's Radiant 13/13 on its 8/8, the designer's numbers (issue #6510)",
+    ),
 ];
+
+/// R6510008: FvH #82.1 Weakened Shrinking Felinor, The Last Meow's token since issue #6510.
+const WEAKENED_SHRINKING_FELINOR: &str = "felinorsvshumans-082-1";
 
 /// R5263000: the Felinors vs Humans Units that are exceptions to R275's stat half.
 const FELINORS_VS_HUMANS_EXCEPTIONS: [&str; 6] = [
@@ -177,7 +184,12 @@ mod r275_the_radiant_power_standard_spec_5_2 {
         }
         assert_eq!(
             STAT_EXCEPTIONS.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
-            [vec!["stinkyscape-083"], FELINORS_VS_HUMANS_EXCEPTIONS.to_vec()].concat()
+            [
+                vec!["stinkyscape-083"],
+                FELINORS_VS_HUMANS_EXCEPTIONS.to_vec(),
+                vec![WEAKENED_SHRINKING_FELINOR]
+            ]
+            .concat()
         );
     }
 
@@ -232,6 +244,17 @@ mod r275_the_radiant_power_standard_spec_5_2 {
         assert_eq!(
             (card.base.attack, card.base.health, card.radiant.attack, card.radiant.health),
             (Some(3), Some(1), Some(6), Some(1))
+        );
+        assert!(is_exception(&card.id));
+    }
+
+    /// R6510008: The Last Meow's token is 8/8 and Radiant 13/13, the numbers issue #6510 prints.
+    #[test]
+    fn r6510008_weakened_shrinking_felinor_is_the_named_exception_a_13_13_on_an_8_8() {
+        let card = CATALOG.get(WEAKENED_SHRINKING_FELINOR).expect("Weakened Shrinking Felinor");
+        assert_eq!(
+            (card.base.attack, card.base.health, card.radiant.attack, card.radiant.health),
+            (Some(8), Some(8), Some(13), Some(13))
         );
         assert!(is_exception(&card.id));
     }

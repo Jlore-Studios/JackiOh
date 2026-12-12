@@ -627,6 +627,17 @@
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
+    "61-formats.cy.ts": [
+      "apps/web/src/game/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/routes/",
+      "apps/web/src/wire/",
+      "e2e/support/cards.ts",
+      "e2e/support/config.ts",
+      "e2e/support/play.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
+    ],
     "60-dungeon-run.cy.ts": [
       "apps/web/src/dungeon/",
       "apps/web/src/dungeon/fight/",

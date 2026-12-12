@@ -1152,6 +1152,15 @@ mod tests {
         game
     }
 
+    /// A trunk game whose control plays the random policy, for tests that read counts, not play.
+    fn random_trunk_game(seed: &str, n: i32) -> ArenaGame {
+        jackioh_cards::register_all();
+        let control = entrant(&AgentSpec::Random).unwrap();
+        let mut game = game_setup(seed.to_string(), n, false, &control, &control).unwrap();
+        game.self_budget = TEST_BUDGET;
+        game
+    }
+
     fn flip(_deal: i32, _at_move: usize, control: &ActionBody) -> Option<ActionBody> {
         Some(match control {
             ActionBody::EndTurn => ActionBody::Mulligan { keep: Vec::new() },
@@ -1229,13 +1238,10 @@ mod tests {
         assert_ne!(fork_key(&fork.candidate), fork_key(&fork.control));
     }
 
-    /// R4397000's tally over one fork, identical on one and four threads: several minutes, so the daily
-    /// run holds it (#4462) while `r4397000_an_always_differing_candidate_forks_every_game_at_the_cap`
-    /// keeps the cap per pull request.
+    /// R4397000's one-fork tally matches on one and four threads; the control is random (#4462).
     #[test]
-    #[ignore = "daily: one fork's 16 arms on one thread and on four, several minutes; r4397000_an_always_differing_candidate_forks_every_game_at_the_cap keeps the trunk cap and the pair determinism per pull request"]
     fn r4397000_fork_tally_is_byte_identical_on_one_thread_and_on_four() {
-        let games = vec![trunk_game("r4397000-tally:1", 1)];
+        let games = vec![random_trunk_game("r4397000-tally:1", 1)];
         let played: Vec<(ArenaOutcome, Vec<ForkPoint>, Vec<String>)> = games
             .par_iter()
             .map(|game| {
@@ -1492,8 +1498,7 @@ mod tests {
         }
     }
 
-    /// R4607000's tally from saved lines is the live tally over them: the daily run holds
-    /// `r4607000_resume_after_cut_prints_the_same_tally` while this keeps the wiring per pull request.
+    /// R4607000's saved-lines tally matches the live tally; no game is played here.
     #[test]
     fn r4607000_a_hand_written_save_reprints_its_tally_without_playing() {
         jackioh_cards::register_all();
@@ -1539,13 +1544,11 @@ mod tests {
         let _ = std::fs::remove_file(&path);
     }
 
-    /// R4607000's tally over a cut file resumed: several minutes, so the daily run holds it (#4690) while
-    /// `r4607000_a_hand_written_save_reprints_its_tally_without_playing` keeps the wiring per pull request.
+    /// R4607000's tally over a cut file resumed; the control is random (#4690).
     #[test]
-    #[ignore = "daily: a live two-deal run plus the identity game and the replayed deal, 810 s on two threads here; r4607000_a_hand_written_save_reprints_its_tally_without_playing keeps the saved-lines-to-tally wiring per pull request"]
     fn r4607000_resume_after_cut_prints_the_same_tally() {
         jackioh_cards::register_all();
-        let control = entrant(&AgentSpec::SelfAi).unwrap();
+        let control = entrant(&AgentSpec::Random).unwrap();
         let header = test_header(2);
         let base = "r4607000-cut";
         let full = save_path("cut-full");
@@ -1599,8 +1602,7 @@ mod tests {
         let _ = std::fs::remove_file(&cut);
     }
 
-    /// R4607000 drops a torn tail and heals the file; the daily run holds
-    /// `r4607000_a_torn_last_line_is_played_again` while this keeps it per pull request.
+    /// R4607000 drops a torn tail and heals the file; no game is played here.
     #[test]
     fn r4607000_a_hand_written_torn_tail_is_dropped_and_reprinted() {
         jackioh_cards::register_all();
@@ -1640,13 +1642,11 @@ mod tests {
         let _ = std::fs::remove_file(&path);
     }
 
-    /// R4607000's torn tail replayed: several minutes, so the daily run holds it (#4690) while
-    /// `r4607000_a_hand_written_torn_tail_is_dropped_and_reprinted` keeps it per pull request.
+    /// R4607000's torn tail replayed; the control is random (#4690).
     #[test]
-    #[ignore = "daily: a live two-deal run plus the identity game and the replayed torn deal, 517 s on two threads here; r4607000_a_hand_written_torn_tail_is_dropped_and_reprinted keeps the torn-tail drop and heal per pull request"]
     fn r4607000_a_torn_last_line_is_played_again() {
         jackioh_cards::register_all();
-        let control = entrant(&AgentSpec::SelfAi).unwrap();
+        let control = entrant(&AgentSpec::Random).unwrap();
         let header = test_header(2);
         let base = "r4607000-torn";
         let full = save_path("torn-full");

@@ -10,7 +10,20 @@ import { useId, type ReactElement } from "react";
 
 import { AI_DECK } from "@jackioh/ai";
 import { DECK_SIZE } from "@jackioh/engine/config";
-import { LEAN_NEWEST, isLeanPick, leanPicks, leanSetOf, newestShippedSet, type LeanPick } from "@jackioh/shared";
+import {
+  FORMAT_ALL,
+  FORMAT_RANDOM,
+  LEAN_NEWEST,
+  formatSets,
+  isLeanPick,
+  leanInFormat,
+  leanPicks,
+  leanSetOf,
+  newestInFormat,
+  newestShippedSet,
+  type FormatPick,
+  type LeanPick,
+} from "@jackioh/shared";
 
 import { t } from "../i18n/i18n.ts";
 import { NO_LEAN } from "./playLean.ts";
@@ -23,11 +36,17 @@ export function leanLabel(): string {
   return t("More cards from");
 }
 
-/** R924000: "newest" names the set it is now. */
-export function leanChoiceLabel(pick: LeanPick | null): string {
+/** R924000: "newest" names the set it is now; R6371000: in a format, the newest set the format holds. */
+export function leanChoiceLabel(pick: LeanPick | null, format: FormatPick = FORMAT_ALL): string {
   if (pick === null) return t("No set in particular");
-  if (pick === LEAN_NEWEST) return t("The newest set ({set})", { set: t(newestShippedSet()) });
+  if (pick === LEAN_NEWEST) return t("The newest set ({set})", { set: t(newestInFormat(format) ?? newestShippedSet()) });
   return t(pick);
+}
+
+/** R6371000: the choices after "none": every shipped set, or only the chosen format's sets. */
+export function leanChoices(format: FormatPick = FORMAT_ALL): LeanPick[] {
+  const sets = formatSets(format);
+  return leanPicks().filter((pick) => pick === LEAN_NEWEST || sets === null || (sets as readonly string[]).includes(pick));
 }
 
 /** The cards a deck of `size` holds from the set at least (R1370: rounded up, as the deck builder rounds). */
@@ -36,7 +55,16 @@ export function leanFloor(size: number = DECK_SIZE): number {
 }
 
 /** The line under the picker when it holds a pick: what it asks of the deal. */
-export function leanNote(pick: LeanPick, size: number = DECK_SIZE): string {
+export function leanNote(pick: LeanPick, size: number = DECK_SIZE, format: FormatPick = FORMAT_ALL): string {
+  const newest = newestInFormat(format);
+  if (pick === LEAN_NEWEST && newest !== null) return leanNote(newest, size);
+  // R6371000: a Random format's draw is not known when the pick is made, so the share is conditional.
+  if (format === FORMAT_RANDOM) {
+    return t("At least {floor} of the cards in your deck come from {set}, if the format drawn holds it.", {
+      floor: leanFloor(size),
+      set: t(leanSetOf(pick)),
+    });
+  }
   return t("At least {floor} of your {size} cards come from {set}.", {
     floor: leanFloor(size),
     size,
@@ -50,10 +78,20 @@ export type LeanSetPickerProps = {
   /** On the `<select>` itself, as the lobby's mode radios carry theirs. */
   testid: string;
   disabled?: boolean;
+  /** R6371000: the format the game is dealt in: the choices are its sets and "newest" its newest. */
+  format?: FormatPick;
 };
 
-export function LeanSetPicker({ value, onChange, testid, disabled = false }: LeanSetPickerProps): ReactElement {
+export function LeanSetPicker({
+  value: kept,
+  onChange,
+  testid,
+  disabled = false,
+  format = FORMAT_ALL,
+}: LeanSetPickerProps): ReactElement {
   const noteId = useId();
+  // R6371000: a remembered lean outside the format reads as none; the one kept is left alone.
+  const value = leanInFormat(kept, format);
   return (
     <label className="lean-newest" data-pick={value ?? "none"}>
       <span className="lean-newest__text">
@@ -70,15 +108,15 @@ export function LeanSetPicker({ value, onChange, testid, disabled = false }: Lea
           }}
         >
           <option value={NO_LEAN}>{leanChoiceLabel(null)}</option>
-          {leanPicks().map((pick) => (
+          {leanChoices(format).map((pick) => (
             <option key={pick} value={pick}>
-              {leanChoiceLabel(pick)}
+              {leanChoiceLabel(pick, format)}
             </option>
           ))}
         </select>
         {value === null ? null : (
           <span className="lean-newest__note" id={noteId}>
-            {leanNote(value)}
+            {leanNote(value, DECK_SIZE, format)}
           </span>
         )}
       </span>
