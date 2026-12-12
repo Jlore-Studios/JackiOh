@@ -30307,12 +30307,13 @@
       "merge_owner": "muse-1",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-1",
+      "provider": "claude-4",
       "queued_at": "2026-12-12T22:07:28Z",
-      "run_id": "49032562914",
+      "run_id": "pending:350c77f0-1797119114",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 770,
-      "started_at": "2026-12-12T22:09:10Z",
+      "started_at": "2026-12-12T23:45:59Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -30892,9 +30893,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T23:44:59Z",
+    "at": "2026-12-12T23:45:59Z",
     "url": "",
-    "what": "build #6874 on claude-3"
+    "what": "spot-check #6863 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-12T23:27:16Z",
@@ -57062,7 +57063,15 @@
         "n": 770,
         "pr": 6863,
         "queued_at": "2026-12-12T23:37:54Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:350c77f0-1797119114",
         "sha": "c5c0b49457ca325c70feb694757edb12fb20ecbd",
+        "started_at": "2026-12-12T23:45:59Z",
         "status": "queued",
         "title": "Patch: a username saved unchanged answers the unchanged verdict, not a changed-since-preview conflict",
         "tries": 0
