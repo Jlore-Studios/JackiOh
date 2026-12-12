@@ -31808,6 +31808,8 @@
       }
     },
     "6795": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T15:24:57Z",
@@ -31821,8 +31823,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 10,22p apps/admin/src/Traffic.tsx; sed -n 136,158p apps/admin/src/Traffic.tsx; sed -n 970,1000p apps/admin/src/Dashboard.test.tsx\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/admin/src/Traffic.tsx'\\ns=open(p).read()\\ns=s.replace('''const DAY_NAMES: Readonly<Record<TrafficDays, string>> = { 1: \\\"Day\\\", 7: \\\"7 days\\\", 30: \\\"30 days\\\" };\u2026\n- Bash: {\"command\": \"pnpm --dir apps/admin typecheck 2>&1 | tail -5; pnpm exec eslint apps/admin 2>&1 | tail -10; pnpm exec prettier --check apps/admin/src/Traffic.tsx apps/admin/src/Dashboard.test.tsx 2>&1 \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Traffic tab names its one-day window\"} --> The Traffic tab caption for the one-day window now reads \"What Cloudflare counted in the last day, \u2026\" instead of \"in day\". The 7-day and 30-day captions and all three button labels are unchanged. - **`apps/\u2026"
       },
       "issue": 6777,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T15:42:47Z",
         "from_run": "48991264562",
         "gates": [
           {
@@ -31933,7 +31938,11 @@
         "source": "build",
         "until": "2026-12-12T16:10:05Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-12T15:40:05Z",
+      "run_id": "pending:9b00305a-1797090117",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16624615929,
@@ -31951,6 +31960,9 @@
         "provider": "claude-3",
         "run": "48991264562"
       },
+      "started_at": "2026-12-12T15:42:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -31964,9 +31976,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T15:38:09Z",
+    "at": "2026-12-12T15:42:47Z",
     "url": "",
-    "what": "suggestions (ai) on muse-3"
+    "what": "review #6795 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-12T15:29:04Z",
