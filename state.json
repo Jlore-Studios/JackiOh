@@ -24106,13 +24106,6 @@
     "6660": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48913383756",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-12T01:37:08Z",
-        "until": "2026-12-12T02:07:08Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T01:36:59Z",
         "difficulty": "medium",
@@ -24121,6 +24114,21 @@
         "why": "Only crates/tools/README.md and crates/tools/tests/acceptance.rs change (2 files). No engine rules, AI, cross-crate design or migration is involved, so none of the five hard lines holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6667,
+          6652
+        ],
+        "building": [
+          6652
+        ],
+        "ends": "2026-12-12T03:38:26Z",
+        "paths": [
+          "crates/tools/tests/acceptance.rs",
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-12T01:38:26Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T01:33:11Z",
