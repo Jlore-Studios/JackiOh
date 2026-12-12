@@ -49456,16 +49456,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6665": {
-        "at": "2026-12-12T01:10:59Z",
-        "why": "The \u00a79.9 literals match the code (AI_REPLY 12/6/3 with 4 visible activations at crates/ai/src/config.rs:1464-1473, 0.6 wrap-up at :100, 1500.0 max decision at crates/ai/src/gate.rs:120) and no test pins them as literals, so extending the #6534 module closes a real drift gap."
-      },
-      "6666": {
-        "at": "2026-12-12T01:11:04Z",
-        "why": "The perf gate's slowest line carries only game and turn (Timed at crates/tools/src/gate.rs:911-917) while the timed states are dropped after, so the slowest decision cannot become a pinned fixture without a hook rerun; keep it to the one printed line with no file writes."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T06:04:02Z",
       "2026-12-11T06:04:46Z",
@@ -49559,7 +49550,9 @@
       "2026-12-12T01:03:18Z",
       "2026-12-12T01:04:25Z",
       "2026-12-12T01:04:25Z",
-      "2026-12-12T01:04:25Z"
+      "2026-12-12T01:04:25Z",
+      "2026-12-12T01:11:06Z",
+      "2026-12-12T01:11:06Z"
     ],
     "decided": [
       {
