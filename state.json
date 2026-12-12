@@ -27262,13 +27262,16 @@
       "asks": [],
       "file_wait": {
         "behind": [
+          6372,
           6554
         ],
         "building": [
+          6372,
           6554
         ],
         "ends": "2026-12-12T09:24:27Z",
         "paths": [
+          "spec/09-architecture/9.9-practice-ai.md",
           "crates/engine/src/query.rs"
         ],
         "since": "2026-12-12T07:24:27Z"
