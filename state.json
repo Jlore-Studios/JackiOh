@@ -19545,14 +19545,6 @@
         "reason": "planned on opus",
         "trail": "mport json,sys; d=json.load(open(sys.argv[1])); print(sys.argv[1].split('/'\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6554/.bot-plan.md\", \"content\": \"# Plan draft for #6554 (in progress)\\n\\nFindings so far:\\n- next ruling: R6554000 (`cargo jackioh spec next 6554`).\\n-\u2026\n- Bash: {\"command\": \"grep -n 'fn tune_once_with' -A 40 crates/engine/src/effects/tune.rs | head -60; grep -rn 'pub fn gain_keyword_for_good' crates/engine/src; sed -n 95,130p crates/engine/src/effects/add_to\u2026\n- Bash: {\"command\": \"grep -n 'card_keywords\\\\|unit_view\\\\|keywords_of' crates/engine/src/instance_view.rs crates/engine/src/view_for.rs | head -12\", \"description\": \"Check how view_for reads keywords\"}\n- Bash: {\"command\": \"grep -n 'Unlucky' crates/engine/tests/rules/fuse_numbers.rs crates/engine/tests/rules/fvh_keywords.rs crates/engine/tests/rules/mb22.rs crates/cards/tests/cross/fused_hooks.rs | head -30\u2026\n- Bash: {\"command\": \"sed -n 440,475p crates/engine/tests/rules/mb22.rs; sed -n 995,1012p crates/engine/tests/rules/fvh_keywords.rs\", \"description\": \"Read mb22 Mayor test and fvh shown test\"}\n- Bash: {\"command\": \"sed -n 786,860p crates/engine/tests/rules/fvh_keywords.rs\", \"description\": \"Read R5236021 Nerf/Buff tests\"}\n- Bash: {\"command\": \"grep -rn 'pub struct Tuning\\\\b' -A 40 crates/engine/src/wire/*.rs | grep -n 'pub \\\\|struct' | head -20\", \"description\": \"Locate the Tuning struct and its fields\"}\n- Bash: {\"command\": \"sed -n 1,40p crates/engine/src/effects/secret_grant.rs | head -45; grep -n 'SECRET' crates/engine/src/config.rs | head\", \"description\": \"Check secret grant keyword sources\"}\n- Bash: {\"command\": \"ls spec/10-engine-guide/; grep -c 'Unlucky' spec/10-engine-guide/10.4*.md spec/06-keywords/6.3*.md spec/08-catalog/8.2-core-21-50.md spec/08-catalog/8.11-training-grounds.md 2>/dev/null\"\u2026\n- Bash: {\"command\": \"grep -n 'Unlucky' spec/06-keywords/6.3-actions-and-verbs.md | cut -c1-600; grep -n 'Unlucky' spec/08-catalog/8.2-core-21-50.md spec/08-catalog/8.11-training-grounds.md | cut -c1-200\", \"d\u2026\n- Bash: {\"command\": \"grep -n 'pub fn\\\\|live.radiant = true' crates/engine/src/effects/radiant.rs | head; grep -n 'hole_standing_findings\\\\|void_standing_findings' crates/engine/src/testkit/invariants.rs | he\u2026\n- Bash: {\"command\": \"sed -n 55,80p crates/engine/src/effects/radiant.rs; sed -n 840,860p crates/engine/src/testkit/invariants.rs\", \"description\": \"Read radiant flip helper and state findings wiring\"}\n- Bash: {\"command\": \"grep -n 'lucky_on\\\\|given_lucky' crates/cards/README.md crates/engine/README.md | cut -c1-300\", \"description\": \"Check README docs of lucky_on helpers\"}\n- Bash: {\"command\": \"sed -n 222,232p crates/engine/README.md\", \"description\": \"Read engine README Unlucky paragraph\"}\n- Bash: {\"command\": \"ls crates/engine/tests/rules/fixtures/ | head -30; grep -rn 'feng_shui' crates/engine/tests/rules/*.rs | head -3\", \"description\": \"Check Feng Shui fixture for Luck tests\"}\n- Bash: {\"command\": \"sed -n 1862,1880p crates/engine/src/play_steps.rs; sed -n 78,92p crates/engine/src/effects/draw.rs; grep -n '^pub mod\\\\|^mod ' crates/engine/src/lib.rs | grep -n 'tuning\\\\|query\\\\|layers\u2026\n- Bash: {\"command\": \"grep -rn 'given_lucky_on' crates/engine/src/*.rs | grep -v 'query.rs' | head\", \"description\": \"Find prelude export of given_lucky_on\"}\n- Bash: {\"command\": \"grep -rn 'query::\\\\*\\\\|pub use crate::query' crates/engine/src/ | head -5\", \"description\": \"Check how query items reach the prelude\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6554/.bot-plan.md\", \"content\": \"## Goal\\n\\nTwo corrections to the issue. **Tuning does not reset when a card leaves the field**: R78 and R386 keep it \u2026\n- Bash: {\"command\": \"grep -rn 'export_bindings\\\\|fn export_' crates/engine/tests/export_config.rs | head -5; grep -n 'ts-rs\\\\|^ts' crates/engine/Cargo.toml\", \"description\": \"Check how ts-rs bindings are expo\u2026\n- Bash: {\"command\": \"grep -n 'mod luck\\\\|mod lucky' crates/engine/src/lib.rs; ls crates/engine/src | grep -i luck\", \"description\": \"Confirm no existing luck module\"}\n- Bash: {\"command\": \"sed -n 565,600p crates/engine/src/subsystems/scorer.rs\", \"description\": \"Check scorer.rs granted keyword clear\"}\n- Bash: {\"command\": \"grep -n 'fn to_placeholder' -A 30 crates/ai/src/observe.rs | head -45\", \"description\": \"Check AI placeholder redaction of hidden cards\"}\n- Bash: {\"command\": \"sed -n 283,289p crates/ai/src/observe.rs; sed -n 303,340p crates/ai/src/observe.rs; grep -rn 'to_placeholder\\\\|redact' crates/ai/tests/ai/*.rs | grep -i 'fn \\\\|every field\\\\|all fields' \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6554/.bot-plan.md\", \"old_string\": \"- **No event, no wire event and no client change.**\", \"new_string\": \"- **Hidden information: \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6554/.bot-plan.md\", \"old_string\": \"| crates/engine/src/subsystems/scorer.rs | change | clear the field with granted keywords |\",\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6554/.bot-plan.md\", \"old_string\": \"- **The AI needs no change.** Its worth\", \"new_string\": \"- **The AI's evaluation needs no cha\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6554/.bot-plan.md\", \"old_string\": \"- Generated types: `cargo test -p jackioh-engine --features testkit,ts`.\", \"new_string\": \"- G\u2026\n- Bash: {\"command\": \"ls crates/ai/tests/ | head; wc -w .bot-plan.md\", \"description\": \"Confirm AI test binary name and plan length\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6554/.bot-plan.md\", \"limit\": 40}\n- Bash: {\"command\": \"sed -n 700,725p crates/engine/tests/rules/fvh_keywords.rs; grep -n 'JINXED\\\\|CURSED\\\\|BLESSED' crates/engine/tests/rules/fvh_keywords.rs | sed -n 1,40p | cut -c1-140\", \"description\": \"Ve\u2026\n- Bash: {\"command\": \"sed -n 276,300p crates/engine/tests/rules/fvh_keywords.rs; grep -n 'fn r5236020' crates/engine/tests/rules/fvh_keywords.rs\", \"description\": \"Check fixture loop at line 282\"}\n- said: Planned."
       },
-      "hold": {
-        "ends": "2026-12-12T07:31:18Z",
-        "lifted": "2026-12-12T06:20:22Z",
-        "owner": "claude-8",
-        "since": "2026-12-12T05:31:18Z",
-        "until": "2026-12-12T06:20:00Z",
-        "why": "5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -19575,9 +19567,9 @@
       "queued_at": "2026-12-11T14:37:27Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "",
-      "run_id": "48935877633",
+      "run_id": "pending:5714d0b6-1797056459",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T05:22:40Z",
+      "started_at": "2026-12-12T06:21:44Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -27066,9 +27058,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T06:20:46Z",
+    "at": "2026-12-12T06:21:44Z",
     "url": "",
-    "what": "revise #6417 on claude-8"
+    "what": "build #6554 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-12T06:01:40Z",
