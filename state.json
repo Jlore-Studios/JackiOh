@@ -30252,6 +30252,13 @@
     "6770": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T12:57:29Z",
+        "difficulty": "hard",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Rule 2 (The AI: its decisions or its search, crates/ai/src/) decides it because the change audits and extends activation_line_def_ids in crates/ai/src/config.rs, which governs AI activation search."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
