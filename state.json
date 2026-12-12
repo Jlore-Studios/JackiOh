@@ -29324,17 +29324,17 @@
     "what": "review #6749 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-12T10:15:20Z",
+    "at": "2026-12-12T10:31:48Z",
     "notes": [
-      "#6719 is held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "#6729 is held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "delivered review #6739 on claude-6 (run 48962231138): reviewed",
-      "delivered plan #6743 on muse-2 (run 48961266679): planned",
-      "delivered revise #6738 on muse-1 (run 48960133302): built",
-      "started review #6738 on muse-1 (run 48962850876)",
-      "started build #6743 on muse-2 (run 48962948008)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-12T11:30:00Z; it can start a build or a plan again in 4m; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6719 held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)); #6729 held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)); not built yet, as work ahead of them edits the same files: #6726 behind #6716 (being built now) and #6744 (`crates/tools/tests/acceptance.rs`), until 05:40 at most; #6745 behind #6359 (`crates/server/src/config.rs`), until 06:16 at most",
-      "#6736: closed, so `bot:merging` is off"
+      "CI on #6739: #6739: queued a CI fix",
+      "#6719: `claude-4` can start again, so its hold is lifted",
+      "#6729: `claude-4` can start again, so its hold is lifted",
+      "delivered build #6741 on claude-8 (run 48960476972): built",
+      "started review #6749 on claude-8 (run 48964536867)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6726 behind #6716 (being built now) (`crates/tools/tests/acceptance.rs`), until 05:40 at most; #6742 behind #6714 (being built now) and #6731 (`spec/09-architecture/9.9-practice-ai.md`, `crates/ai/src/evaluate.rs`, `crates/ai/src/config.rs` and 2 more), until 06:37 at most; #6745 behind #6359 (`crates/server/src/config.rs`), until 06:16 at most",
+      "#6744: closed, so `bot:merging` is off",
+      "#6732: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (66 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -30038,7 +30038,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T10:15:20Z",
+  "loop_tick": "2026-12-12T10:31:48Z",
   "machine_disk": {
     "issue": null,
     "reading": {
