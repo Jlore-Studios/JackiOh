@@ -31253,9 +31253,11 @@
         "by": "`claude` (strong)",
         "sha": "cc0561424c3a15cde64a81cd6ab939c73734a790"
       },
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-12T14:02:00Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T14:38:34Z",
         "family": "claude",
@@ -31265,6 +31267,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; sed -n '/## State/,/## Log/p' .bot-notes.md | head -30; git status --short; git diff HEAD~0 --stat; git log --oneline -3\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; cat training/history/screen-6742-psy-op.md; git diff 491ae891c -- crates/ai/tests/ai/brittle.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; tail -c 3000 .bot-journal.md; nproc; free -g\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State'); j=s.index('## Log')\\nnew='''## State\\n\\n- Run 4 (opus, 2026-12-1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; timeout 3000 cargo test -p jackioh-ai --test ai brittle:: 2>&1 | tail -25\", \"timeout\": 3100000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; echo \\\"- run 4: brittle:: 14/14 ok, fmt ok; running full ai suite\\\" >> .bot-notes.md; timeout 3400 cargo test -p jackioh-ai 2>&1 | grep -E \\\"te\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; echo \\\"- run 4: full ai suite green (112/1368/145+15 daily ignored/0). running clippy -j2\\\" >> .bot-notes.md; timeout 3400 cargo clippy -j 2 -p\u2026\n- said: Clippy is clean. One last check is `spec check`. The change adds no ruling, so this only confirms that no stray R-id is cited.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; echo \\\"- run 4: clippy clean; running spec check\\\" >> .bot-notes.md; timeout 3000 cargo jackioh spec check 2>&1 | tail -3\", \"timeout\": 3100000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; grep -n \\\"training\\\" scripts/ci-scope.sh | head; grep -rln \\\"training/history\\\" crates/tools/tests crates/tools/src | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; sed -n 318,330p scripts/ci-scope.sh; grep -n \\\"training/history\\\" crates/tools/src/gate.rs crates/tools/src/arena.rs | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- Run 3's clippy was killed (exit 137, likely OOM/time). Run 4: re-runnin\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: screen whether Hard underplays Psy Op's symmetric Brittle\"} --> ## What changed **Verdict: drop, no candidate.** The diagnosis found nothing wrong to fix, so no change was built and no forced-card screen ran. Nothing under `crates/ai/src/` changes, and \u2026"
       },
+      "interruptions": 0,
       "issue": 6742,
       "kind": "review",
       "live": "reviewing",
