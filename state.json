@@ -24131,6 +24131,13 @@
     "6661": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T01:17:43Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "Rule 5 and rules 1-4 do not hold: the change is one test in crates/tools/tests/acceptance.rs (about 25 lines), with no engine, AI, cross-crate or migration work."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
