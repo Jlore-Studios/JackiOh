@@ -30758,6 +30758,13 @@
     "6777": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T13:21:03Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Only apps/admin copy and one test assertion change, with no engine, AI, cross-crate, migration or 40-file work, so none of the hard lines holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
