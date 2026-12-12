@@ -30132,13 +30132,6 @@
     "6768": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48975532980",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-12T12:45:03Z",
-        "until": "2026-12-12T13:15:03Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T12:44:52Z",
         "difficulty": "medium",
@@ -30147,6 +30140,17 @@
         "why": "One new test file under crates/tools/tests driving the built binary; no engine rules, AI decisions, cross-crate design, migration or large change (rules 1-5 do not hold)."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6756
+        ],
+        "building": [],
+        "ends": "2026-12-12T14:47:44Z",
+        "paths": [
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-12T12:47:44Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T12:44:14Z",
