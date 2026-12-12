@@ -54648,14 +54648,18 @@
         {
           "at": "2026-12-12T16:12:06Z",
           "minutes": 1.4
+        },
+        {
+          "at": "2026-12-12T16:49:02Z",
+          "minutes": 4.9
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-12T19:42:00Z",
-          "utilization": 0.0
+          "utilization": 0.01
         },
-        "observed_at": "2026-12-12T16:12:06Z",
+        "observed_at": "2026-12-12T16:49:02Z",
         "seven_day": {
           "resets_at": "2026-12-14T00:00:00Z",
           "utilization": 0.25
@@ -60953,6 +60957,11 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-12T16:19:07Z,muse-4,usage-command,before,48996646974,1,2026-12-12T19:42:00Z,25,2026-12-14T00:00:00Z,allowed,100,100,"
+    ]
   },
   "version": 1
 }
