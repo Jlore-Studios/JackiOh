@@ -143,8 +143,9 @@ export function subscribePlayerStats(listener: () => void): () => void {
       window.removeEventListener("storage", onStorage);
       storageListening = false;
       // Nothing hears other tabs' writes now: drop the copy so the next read loads
-      // what the device holds instead of serving what this tab last saw.
-      snapshot = null;
+      // what the device holds instead of serving what this tab last saw. While the
+      // last write never reached storage, the in-memory copy is the newer one, so keep it.
+      if (lastPersistOk) snapshot = null;
     }
   };
 }

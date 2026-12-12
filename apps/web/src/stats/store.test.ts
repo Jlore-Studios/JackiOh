@@ -265,10 +265,15 @@ describe("R639 a tolerant reader", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("blocked");
     });
+    const stop = subscribePlayerStats(vi.fn());
     recordGame(log, "win");
+    // The home screen unmounts between games: nothing listens for a while, then it listens again.
+    stop();
+    const stopAgain = subscribePlayerStats(vi.fn());
     recordGame(log, "loss");
     expect(readPlayerStats().games).toBe(2);
     expect(readPlayerStats()).toMatchObject({ wins: 1, losses: 1 });
+    stopAgain();
   });
 
   it("R639 a resubscriber reads what another tab wrote while none listened", () => {
