@@ -1,11 +1,4 @@
-//! `jackioh fuzz --json` on the built binary (#6751): one seed of each wave the
-//! merge queue plays (`scripts/fuzz-slice.sh`'s plain, handicap and Duos
-//! waves) prints exactly one JSON object carrying the fields the queue reads
-//! (`.failures[].seed`, `.signature`, the `message` it shows). The slice's jq
-//! reads that stdout and its `judge` step compares signatures across builds,
-//! and the in-process `wave.json()` unit tests cannot catch a stray printed
-//! line or a flag that stopped selecting the wave. Assertions hold the shape
-//! only, never a timing or a score, so card-content drift cannot flake them.
+//! `jackioh fuzz --json` on the built binary (#6751): one seed per wave `scripts/fuzz-slice.sh` plays.
 
 use std::process::{Command, Output};
 
@@ -13,9 +6,6 @@ use serde_json::Value;
 
 const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
 
-/// Plays seed 1 of the wave `flags` select, as `fuzz-slice.sh` does (`--from`
-/// and `--json` both set, so no "changed by this pull request" lines print),
-/// and returns the report parsed from the whole of stdout.
 fn play(flags: &[&str]) -> Value {
     let mut args = vec!["fuzz"];
     args.extend_from_slice(flags);
@@ -31,8 +21,6 @@ fn play(flags: &[&str]) -> Value {
     let failures = report["failures"]
         .as_array()
         .unwrap_or_else(|| panic!("`failures` is not an array:\n{out}{err}"));
-    // The slice branches on the exit status and on a failure to read: a clean
-    // exit carries no failure, a failed exit names the seed it failed on.
     assert_eq!(
         output.status.success(),
         failures.is_empty(),
