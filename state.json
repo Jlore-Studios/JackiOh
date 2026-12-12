@@ -33960,6 +33960,11 @@
     "6843": {
       "action": "review",
       "asks": [],
+      "ci_early": true,
+      "ci_fixes": 1,
+      "ci_on_head": false,
+      "ci_run_id": 49021983871,
+      "ci_sha": "e72ef3ddc62611d1c2c505def6e5382648f7a472",
       "cleared": {
         "approver": {
           "family": "muse",
@@ -33979,17 +33984,19 @@
       "forced": false,
       "interruptions": 0,
       "issue": 6830,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "muse-2",
       "pending_request": false,
       "provider": "muse-2",
-      "queued_at": "2026-12-12T20:09:16Z",
+      "queued_at": "2026-12-12T20:35:41Z",
+      "requested_by": "jgoetzmann-bot",
       "requeued": {
         "e72ef3ddc62611d1c2c505def6e5382648f7a472": "ce654b6668ceea391d3654ac4ed3292d89828d90"
       },
       "run_id": "49020645765",
       "runs_on": "ubuntu-latest",
+      "source": "ci",
       "started_at": "2026-12-12T20:10:48Z",
       "stop_requested": false,
       "taken_asks": [],
