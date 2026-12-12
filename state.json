@@ -52182,7 +52182,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6700": {
+        "at": "2026-12-12T05:11:23Z",
+        "why": "Confirmed on main: zero think mentions in any crates/tools/tests/*.rs while the binary, fixtures and render shape it names exist (crates/tools/src/think.rs:774)."
+      }
+    },
     "auto_approved": [
       "2026-12-11T06:04:02Z",
       "2026-12-11T06:04:46Z",
