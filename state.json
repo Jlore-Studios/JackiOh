@@ -57488,17 +57488,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "3": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-12T09:41:29Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "48959066962",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-12T09:41:29Z",
     "taken_asks": []
   },
