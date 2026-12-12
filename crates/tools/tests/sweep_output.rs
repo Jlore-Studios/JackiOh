@@ -1,10 +1,4 @@
-//! `jackioh sweep --due` on the built binary (#6849): the object
-//! `.github/workflows/sweep.yml`'s `due` job reads with `jq` (`.ids`,
-//! `.generation`, `.baseGeneration`, `.newSets`). The unit tests in `sweep.rs`
-//! guard the `due_ids`/`due_since` logic; this file guards the bytes the
-//! workflow reads, so a renamed, added or dropped key fails here, not in the
-//! nightly run. Keys and types only, never ids or generations: those drift as
-//! the AI and the catalog move.
+//! #6849: `sweep --due` shape the workflow reads with `jq`.
 
 use std::process::{Command, Output};
 
@@ -12,8 +6,6 @@ use serde_json::{Map, Value};
 
 const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
 
-/// `sweep --due ""` (empty base: no git history, no games) exits 0 and prints
-/// exactly one JSON object on one line, and nothing else.
 fn due_empty_base() -> Map<String, Value> {
     let output: Output = Command::new(BIN)
         .args(["sweep", "--due", ""])
@@ -37,7 +29,6 @@ fn due_empty_base() -> Map<String, Value> {
     }
 }
 
-/// A value that is null or an integer, the shape `jq -r .generation` needs.
 fn assert_null_or_integer(object: &Map<String, Value>, key: &str) {
     match object.get(key) {
         Some(Value::Null) => {}
@@ -46,7 +37,6 @@ fn assert_null_or_integer(object: &Map<String, Value>, key: &str) {
     }
 }
 
-/// The array of strings under `key`.
 fn strings<'a>(object: &'a Map<String, Value>, key: &str) -> Vec<&'a str> {
     let Some(Value::Array(items)) = object.get(key) else {
         panic!("`{key}` is no array in {object:?}");
