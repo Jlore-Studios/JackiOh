@@ -27836,13 +27836,6 @@
     "6723": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48951467392",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-2",
-        "since": "2026-12-12T08:25:51Z",
-        "until": "2026-12-12T08:55:51Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T08:25:42Z",
         "difficulty": "medium",
@@ -27851,6 +27844,18 @@
         "why": "None of the hard-rule lines holds: 2 files in apps/admin, no engine/AI/cross-crate/migration/40-file scope"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6359
+        ],
+        "building": [],
+        "ends": "2026-12-12T10:28:52Z",
+        "paths": [
+          "apps/admin/src/Live.tsx",
+          "apps/admin/src/Live.test.tsx"
+        ],
+        "since": "2026-12-12T08:28:52Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T08:20:31Z",
