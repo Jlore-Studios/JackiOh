@@ -29587,6 +29587,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6756": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-12T10:24:13Z",
+      "issue": 6743,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
