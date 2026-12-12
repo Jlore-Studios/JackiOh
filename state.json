@@ -33783,6 +33783,15 @@
       "failures": 0,
       "feedback_since": "2026-12-12T20:36:19Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-12T21:25:04Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "",
+        "provider": "muse-4",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the GIGA-fit scan holds card scripts' live unit-room gates too\"} -->\n- CI's only failed job was `comments_density_stays_under_each_ceiling`: `crates/tools` sat at 366839 comment bytes of 2876065, above the 127522 ppm ceiling. I reproduced it locally, then fixed it the way the check prescribes.\n- What I did: tightened the four doc-comment blocks the branch added in [acceptance.rs](/home/runner/work/_temp/work/item-6843/crates/tools/tests/acceptance.rs) (9 insertions, 12 deletions, comments only, no code touched). All `R5966000 (#6830)` citations stay, and the load-bearing notes stay: the ex\u2026\n- Decisions the task did not settle: trimmed prose rather than deleting any comment block (rejected: each block explains a non-obvious exclusion a future reader could \"simplify\" into a false positive); never considered raising the ceiling (the check forbids it).\n- How I proved it: `comments_density_stays_under_each_ceiling` passes, `giga_fit` 6/6 passes, full `cargo test -p jackioh-tools --test acceptance` 119/119 passes, `cargo fmt --check` clean, `cargo clippy -p jackioh-tools --all-targets -- -D warnings` clean, `cargo jackioh spec check` ok (3275 rulings\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6843 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6843/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "issue": 6830,
       "kind": "revise",
