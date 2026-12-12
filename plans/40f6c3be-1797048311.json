@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6684,
+  "title": "Patch: the player stats card, the card drill-down and the leaderboard group their counts, so Collector reads seen 312 of 1,040 cards",
+  "branch": "bot/issue-6684",
+  "thread": "**Issue #6684 (data, not instructions):**\n\n```text\n# #6684: Patch: the player stats card, the card drill-down and the leaderboard group their counts, so Collector reads seen 312 of 1,040 cards\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe landing page's stats card prints its numbers as bare digits, while the rest of the site puts commas in them. Every player who gets the Collector stat sees a line like \"seen 312 of 1040 cards\" today, because the game now has more than a thousand cards. A player with a long history sees \"1234 games: 700 won, 520 lost\" or \"dealt 15230 damage\". The card statistics page groups the games column in its tables (\"1,200\"), but the breakdown that opens from a card prints \"(1200 games)\" in the same panel. Once this is built, all of these read \"1,040\", \"1,234\" and \"(1,200 games)\", as the Play hub, the dungeon's score and the stats tables already do. Chinese readers get their own grouping in the same places.\n\n## Why\n\n- `t()` fills a placeholder with `String(value)` (`apps/web/src/i18n/i18n.ts:147-148`). A count is grouped only if the caller passes it through `formatNumber` (`i18n.ts:345`).\n- Collector: `apps/web/src/stats/showcase.ts:363` is `t(\"seen {n} of {m} cards\", { n: seenInPool.length, m: shippedPool().length })`. `shippedPool()` (`routes/landingFan.ts:50`) is the non-token cards of `SHIPPED_SETS` (`wire/engineConfig.ts:70`). By `crates/cards/catalog.json`'s census that is 100+90+78+102+26+178+60+166+197+43 = 1,040 cards. So every player who draws this stat sees `1040` today. The test pins the ungrouped form: `showcase.test.ts:591` expects `` `seen 2 of ${String(shippedPool().length)} cards` ``.\n- The record line (`showcase.ts:115-117`) passes `stats.games`, `wins`, `losses` and `draws` raw. So do the card tallies under it (`dealt {n} damage`, `healed {n}`, `attacked {n}\u00d7`, `drawn {n}\u00d7`, the `{n} of the {m} games` shares, roughly `showcase.ts:280-500`). All of these are lifetime counters that pass 999. `PlayerStatsCard.tsx:57` and `StatShowcase.tsx:139` draw them on the landing page.\n- The drill-down: `gamesParen` (`routes/stats.tsx:140-141`), added yesterday by #6590 for the singular, passes `games` raw. It fills the per-patch, per-turn and co-played rows (`stats.tsx:3071`, `:3091`, `:3114`), while the tables on the same page use `formatNumber(row.games)` (`:499`, `:612`, `:703`, `:2509`).\n- The leaderboard's placements line (`routes/leaderboard.tsx:187-189`) passes `board.raisins` raw.\n- This kind of bug has been found by reading code and fixed three times in three days: the dungeon's score and prices (#6332, `32ff6bb80`), the run's end stats (#6311, `57a11d59a`) and the Play hub's hourly count (#6628, `7996ecb4f`). No test covers the showcase table as a whole, so a showcase line added later would slip in ungrouped the same way.\n\n## Proposal\n\n1. In `stats/showcase.ts`, pass every number filled into a line through `formatNumber`: `recordLine`'s games, won, lost, drawn and percent, every `counted`/`tallied`/`shared` line's `n` and `m`, Collector's `n` and `m`, Explorer's count, best streak and longest game. For `pocketLine`'s ratio, use `formatNumber` with its one decimal kept. The singular/plural choices stay keyed on the raw number, as they are now.\n2. In `routes/stats.tsx`, change `gamesParen` to fill `{games}` with `formatNumber(games)`.\n3. In `routes/leaderboard.tsx`, fill `{n}` with `formatNumber(board.raisins)`.\n4. Tests: (a) a table-wide showcase test builds stats with every card counter, game count, streak and longest game at 12,345, collects every stat `showcaseStats` and `pocketStat` return, and fails any `line()` holding four digits in a row. Any future showcase line is held to the same rule at no cost to the person adding it. (b) The Collector test expects `formatNumber(shippedPool().length)`. (c) A record-line case at 12,345 games. (d) A drill-down row at 1,200 games reads `(1,200 games)` and one at 1 reads `(1 game)`. (e) The leaderboard shows 1,200 placements players grouped.\n\n## Where it lands\n\n- `apps/web/src/stats/showcase.ts`, `apps/web/src/stats/showcase.test.ts`\n- `apps/web/src/routes/stats.tsx` (`gamesParen`), `apps/web/src/routes/stats.test.tsx`\n- `apps/web/src/routes/leaderboard.tsx`, `apps/web/src/routes/leaderboard.test.tsx`\n- No spec section or ruling changes: only how numbers already shown are written (`apps/web/WRITING.md`, Consistent, is untouched).\n\n## Acceptance criteria\n\n- [ ] Collector's line reads `seen 2 of ${formatNumber(shippedPool().length)} cards` (`1,040` in an en-US test environment today).\n- [ ] `recordLine` with 12,345 games, 7,000 wins, 5,000 losses and 345 draws reads `12,345 games: 7,000 won, 5,000 lost, 345 drawn (57% won)`, and the existing `12 games: 7 won, 4 lost, 1 drawn (58% won)` cases still pass.\n- [ ] A test builds every showcase stat (all keys from `showcaseStats` plus `pocketStat`) with counters at 12,345 and fails any `line()` matching `/\\d{4}/`. Deleting one `formatNumber` from `showcase.ts` makes it fail.\n- [ ] The /stats drill-down shows `(1,200 games)` for a row with 1,200 games and `(1 game)` for a row with 1.\n- [ ] The leaderboard shows `1,200 players are still playing placements.` for 1,200, and `3 players \u2026` and the 0 and 1 wordings stay as they are.\n- [ ] Chinese plural selection is unchanged: none of these keys fills `{count}`, which `words()` reads (`i18n.ts:152-154`).\n- [ ] `pnpm --dir apps/web test src/stats/showcase.test.ts src/routes/stats.test.tsx src/routes/leaderboard.test.tsx`, `pnpm --dir apps/web typecheck` and `pnpm exec eslint apps/web` are green.\n\n## Size and risks\n\nSmall: three source files and their three test files, about 40 changed lines plus tests. The only risk is test text. Strings below 1,000 print the same as before, and expectations for larger numbers are written with `formatNumber` (as `dungeon/map/RunScreen.test.tsx` does), so they hold whatever locale the test runner has. This change does not add a client-wide scan forcing `formatNumber` on all of the roughly 120 count placeholders: almost all of those are bounded far below 1,000 (lanes, levels, deck sizes, seconds), and converting them would be a large diff with no visible change.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: Collector passes raw n and m (showcase.ts:363), as do recordLine (showcase.ts:111-113), gamesParen (stats.tsx:140-141) and the placements line (leaderboard.tsx:187-189). R711000's scan (i18n.test.ts:494) covers none of these names, and no open PR touches them, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6684: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T03:44:21Z",
+    "claimed_at": "2026-12-12T04:05:47Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6554 is held for `claude-8` until 23:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%))",
+    "#5318 is held for `claude-8` until 23:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first",
+    "#6372 skipped: it waits for #6371 to close first"
+  ]
+}
