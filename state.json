@@ -28889,6 +28889,13 @@
     "6741": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T09:54:51Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "Test data and test lines only (crates/ai/tests, crates/tools/tests), with no change under crates/ai/src or the engine, so none of rules 1-5 holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
