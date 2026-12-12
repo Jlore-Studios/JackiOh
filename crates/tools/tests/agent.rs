@@ -1,17 +1,4 @@
-//! `cargo jackioh agent` speaks the agent protocol on the built `jackioh` (#6768): it
-//! starts the binary's `agent` subcommand with piped stdio, asks for its `info`, answers a
-//! malformed and a non-JSON line with an error while the child stays alive, decides once on the
-//! pinned hotseat position (the unit test's entry-11 seat-p2 spot, as `tests/think.rs` decides it
-//! at the gate budget) and checks the answer names an `action` and the `rngCursor`, then quits
-//! and checks the exit is clean. The point is the wiring: unit tests on `agent.rs`'s logic cannot
-//! catch a renamed protocol field on the command surface, while the arena only ever spawns release
-//! builds in long promotion matches.
-//!
-//! Every request line and every asserted answer key is hand-typed here, never imported from
-//! `agent.rs`'s types (they are private to the binary and would rename along with the code,
-//! hiding the break). Known limit: `arena.rs`'s `DecideRequest` is private to the binary too, so
-//! a rename of a request field on the arena side alone is not caught here, only a rename on the
-//! agent's side or in the answers the arena reads.
+//! Agent protocol on the built binary (#6768): arena-side request renames are not caught here.
 
 use std::io::{BufRead, BufReader};
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -25,22 +12,15 @@ use serde_json::{Value, json};
 
 const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
 
-/// The hotseat game e2e spec 01 recorded, read by the `agent.rs` unit tests.
 const HOTSEAT: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../engine/tests/golden/01-hotseat-full-game.json"
 );
 
-/// How long one answer, and the child's exit after `quit`, may take before the test fails
-/// instead of hanging the job.
 const READ_DEADLINE: Duration = Duration::from_secs(60);
 
 static SESSION_COUNTER: AtomicU64 = AtomicU64::new(0);
 
-/// A running `jackioh agent` child: its stdin, and its stdout lines arriving on a channel (the
-/// standard library has no pipe read timeout, so a reader thread forwards each line and every
-/// read below applies `READ_DEADLINE`). Dropping it kills and reaps the child, so a failed
-/// assertion cannot leak a stray process.
 struct Session {
     child: Child,
     stdin: Option<ChildStdin>,
@@ -56,8 +36,6 @@ impl Drop for Session {
     }
 }
 
-/// Start the built binary as the arena does (`<path> agent`, `arena.rs`'s `BinAgent::spawn`),
-/// with its working directory on a fresh temp dir so nothing relies on the repo checkout.
 fn spawn_agent() -> Session {
     let dir = std::env::temp_dir().join(format!(
         "jackioh-agent-test-{}-{}",
@@ -103,7 +81,6 @@ fn send(session: &mut Session, line: &str) {
     stdin.flush().expect("flush the agent's stdin");
 }
 
-/// The agent's next answer line, parsed, or a failure naming what went wrong instead of a hang.
 fn recv(session: &Session) -> Value {
     match session.answers.recv_timeout(READ_DEADLINE) {
         Ok(line) => serde_json::from_str(&line)
@@ -115,8 +92,6 @@ fn recv(session: &Session) -> Value {
     }
 }
 
-/// Ask the child to quit, close its stdin, and check it exits cleanly with its stdout closed
-/// (the agent breaks its loop on `quit` with no answer line).
 fn quit(session: &mut Session) {
     send(session, r#"{"op":"quit"}"#);
     session.stdin.take();
@@ -140,8 +115,6 @@ fn quit(session: &mut Session) {
     }
 }
 
-/// The pinned position `agent.rs`'s unit tests decide: the hotseat fixture's first 11 entries,
-/// redacted for p2, as the referee sends it.
 fn pinned_view() -> Value {
     jackioh_cards::register_all();
     let text = std::fs::read_to_string(HOTSEAT).expect("read the hotseat fixture");
