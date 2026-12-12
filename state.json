@@ -27346,9 +27346,9 @@
       },
       "kind": "build",
       "live": "building",
-      "owner": "claude-7",
-      "owner_since": "2026-12-12T09:35:13Z",
-      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
+      "owner": "claude-3",
+      "owner_since": "2026-12-12T18:26:50Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_at": "2026-12-12T07:05:23Z",
       "pending_by": "MaxGoetzmann",
       "pending_request": false,
@@ -27357,10 +27357,10 @@
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-7",
-      "run_id": "48977293921",
+      "provider": "claude-3",
+      "run_id": "pending:6035b146-1797099964",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T13:01:06Z",
+      "started_at": "2026-12-12T18:26:50Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -33058,9 +33058,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T18:25:49Z",
+    "at": "2026-12-12T18:26:50Z",
     "url": "",
-    "what": "suggestions (tests) on muse-2"
+    "what": "build #6714 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-12T18:06:08Z",
