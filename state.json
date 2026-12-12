@@ -23783,13 +23783,6 @@
     "6653": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48907031676",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-12T00:47:47Z",
-        "until": "2026-12-12T01:17:47Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T00:47:38Z",
         "difficulty": "hard",
@@ -23798,6 +23791,19 @@
         "why": "Rule 2 (The AI): the change edits crates/ai/src/duos.rs, the co-op AI's pool-loss computation feeding its decisions (DuosDecision gains a field), plus the gate's types and verdict in crates/tools"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6652
+        ],
+        "building": [
+          6652
+        ],
+        "ends": "2026-12-12T02:49:03Z",
+        "paths": [
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-12T00:49:03Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T00:42:53Z",
