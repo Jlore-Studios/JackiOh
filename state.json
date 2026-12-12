@@ -25914,6 +25914,8 @@
       }
     },
     "6686": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T02:59:21Z",
@@ -25927,8 +25929,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Duos gate report records each game's slowest AI-team decision\"} -->\n- Every Duos gate game line now reports its slowest AI-team decision in milliseconds, and each matchup report its slowest (with seed) and mean. Nothing gates on the numbers; they are there to look at.\n- **What changed**\n- - [duos_gate.rs](crates/tools/src/duos_gate.rs): `run` plays each game through `timed_decision` (an `Instant` read around the same `duos_decision` the untimed game calls, pushed into a `thread_local!` buffer cleared/drained per game) via `duos_gate_game_with` at `DUOS_GATE_BUDGET`. Only decisions t\u2026\n- - [R6654000.md](spec/rulings/R6654000.md) (new), [6654.md](spec/pending/6654.md) (new), one sentence at the end of \u00a713.7's gate paragraph in [13-duos.md](spec/13-duos.md), and the `gate --duos` row in [README.md](crates/tools/README.md).\n- - Four proving tests: `slowest` aggregation (ties go to the first, empty is `None`, past-cap ordinal gives no `at`), a one-game timed run (field finite, equals the max of the drained timings, brackets every timing and the wall time; untimed twin game has equal `actions`/`won`/`replay_hash`), key co\u2026\n- **How I tested it**\n- - `cargo test -p jackioh-tools duos_gate`: 12 passed, 0 failed (8 existing + 4 new).\n- - `cargo fmt --check`: clean. `cargo clippy -p jackioh-tools --all-targets -- -D warnings`: clean.\n- - `cargo jackioh spec check`: ok (3250 rulings, 7584 proofs).\n- - Live `cargo jackioh gate --duos --games 1` (release): game lines carry `slowestDecisionMs/slowestDecisionAt/slowestDecisionOrdinal/timedDecisions/decisionMsTotal`, report lines `slowestDecisionMs/slowestDecisionSeed/meanDecisionMs`, exit 0 (slowest ~302/493 ms on this machine).\n- **Decisions the issue did not settle (with rejected alternatives)**\n- - Proving tests are named `r6654000_\u2026`, not the plan's `r6654_\u2026`: `spec check` requires the full `r<n>` token and failed 5 problems on the short form. No alternative; the checker decides.\n- - Reused `gate.rs`'s `MS_PER_SECOND` for the ms conversion instead of a new constant.\n- - Report ties keep the first game's seed (strict `>`), matching `slowest`'s first-of-equal-maxima.\n- - Rejected (as the plan directed): any Duos max-decision-ms floor \u2014 recorded in the ruling as the rejected alternative.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6654 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6654/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6654,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T03:55:17Z",
         "from_run": "48922441961",
         "gates": [
           {
@@ -26034,7 +26039,14 @@
         "source": "build",
         "until": "2026-12-12T04:24:00Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-12T03:54:00Z",
+      "run_id": "pending:0a38083a-1797047676",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T03:55:17Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -26048,9 +26060,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T03:50:49Z",
+    "at": "2026-12-12T03:55:17Z",
     "url": "",
-    "what": "review #6675 on claude-1"
+    "what": "review #6686 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-12T03:45:36Z",
