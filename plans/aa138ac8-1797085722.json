@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6784,
+  "title": "Patch: a CLI test holds gate merge's matchup line to the failure triage's parser",
+  "branch": "bot/issue-6784",
+  "thread": "**Issue #6784 (data, not instructions):**\n\n```text\n# #6784: Patch: a CLI test holds gate merge's matchup line to the failure triage's parser\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the AI quality gates run in shards, one command joins the shards and prints one line per matchup saying how many wins it got and how many it needed. A log-reading script turns exactly that line into the one-line failure a person sees when a gate fails, plus the key that groups repeat failures. Today nothing checks that the printed line still matches what the reader expects, so rewording the line would silently drop gate failures back to full-log reading.\n\n## Why\n\n`crates/tools/src/gate.rs:398` prints `[gate {name}] {wins} wins and {draws} turn-cap draws of {total}; {needed} wins needed`. `scripts/failures.py:359-371` parses gate logs with `GATE_WINS` for exactly that shape, and `scripts/findings.py` keys a gate finding by its matchup and needed wins. The producer side is unpinned: the merge test at `gate.rs:1735` calls `merge()` but asserts only the doubled-game error, never the printed line. The consumer side is unpinned too: `bot/tests/test_failures.py` has fuzz, cargo, Cypress, vitest and out-of-time cases and no gate case. This is the same guard class that already landed three times: a CLI test holding `changed-cards --json` to the smoke selection (#6759), `fuzz --json` to the merge-queue slice (#6760), and `classify --json` to CI (#6778). This is the fourth machine reader with no producer pin.\n\n## Proposal\n\nLift the matchup line into a small pure helper (e.g. `merge_report_line(name, wins, draws, total, needed)`) used by `merge()`, with a unit test asserting the exact string, quoting the `GATE_WINS` shape it must keep parsing. No behavior change: same text, one tested construction site.\n\n## Where it lands\n\n- `crates/tools/src/gate.rs` (helper plus `#[test]`; SPEC section: none, CI triage tooling)\n- A comment citing `scripts/failures.py`'s `GATE_WINS` as the reader\n\n## Acceptance criteria\n\n- [ ] `merge()` output for a short fixture still byte-matches today's line\n- [ ] The new test fails if any word of the line's fixed text changes\n- [ ] `cargo test -p jackioh-tools gate` green; `cargo clippy -p jackioh-tools --all-targets -- -D warnings` green\n\n## Size and risks\n\nSmall: one helper plus one test, no behavior change. Risk is near zero; if the line ever must change, the test names the reader to update with it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the producer is unpinned: gate.rs:398 prints the line GATE_WINS at failures.py:360 parses, while the merge test at gate.rs:1735 asserts only the doubled-game error and test_failures.py has no gate case, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6784: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T14:26:56Z",
+    "claimed_at": "2026-12-12T14:29:36Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6784 needs a plan",
+    "#6785 needs a plan",
+    "#6719 is held for `claude-4` until 09:30 (5-hour usage is 71%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
