@@ -33060,6 +33060,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6827": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-12T18:24:49Z",
+      "issue": 6821,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
