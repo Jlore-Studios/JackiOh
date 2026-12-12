@@ -26110,7 +26110,16 @@
       "failures": 0,
       "feedback_since": "2026-12-12T03:08:20Z",
       "issue": 6658,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "24250110bd95f20c45a35211e1b252c570bda7e9",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
