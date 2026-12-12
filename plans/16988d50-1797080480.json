@@ -1,0 +1,66 @@
+{
+  "action": "plan",
+  "number": 6770,
+  "title": "Patch: a test holds every shipped two-faced Activate to the AI's activation-line list or a named waiver",
+  "branch": "bot/issue-6770",
+  "thread": "**Issue #6770 (data, not instructions):**\n\n```text\n# #6770: Patch: a test holds every shipped two-faced Activate to the AI's activation-line list or a named waiver\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a new card with an Activate ships, the practice AI sometimes ignores the best turn to use that Activate until someone notices and lists the card for deeper search. A test would flag the omission when the card is added instead. Mineral Launcher, for example, sat unplayed through 29 playable turns before it was listed.\n\n## Why\n\nThe same omission was fixed three times in two days, each time found by reading code or sweep numbers and each time landing its own issue, ruling and scene tests: R6340000 listed stinkyscapeplusplus-005 (commit 4e8e2fcc6), R6420000 listed stinkyscapeplusplus-001 and -002 (commit 404ccc9e9), and R6495000 listed stinkyscapeplus-053 and stinkyscapeplusplus-036 (commit 6099480fe). The R6402000 screen for #15, #17 and #18 needed scene tests for the same reason. The #6258 test (`ai_card_lists_name_catalog_cards_of_their_shape`, crates/ai/src/config.rs:1974) pins only one direction through `on_both_faces` (crates/ai/src/config.rs:1652): every listed card still has its shape. Nothing pins the other direction, so the next set's Activates repeat the cycle. A grep finds about 14 scripts with a single-activation declaration that are not in `activation_line_def_ids` (crates/ai/src/config.rs:364), plus other declaration shapes to audit. This differs from #5636's rejected bool-field scan: it bans nothing and covers one list with an explicit waiver path.\n\n## Proposal\n\nExtend the #6258 test with reverse coverage using the same both-faces predicate: every catalog card whose base and Radiant scripts both hold a non-empty `activations` must be in `AI_SEARCH.activation_line_def_ids` or in a new documented waiver (for example `activation_line_considered`) with a one-line reason. Audit each currently unlisted Activate card once, listing it or waiving it with its reason, then keep the rule: one line per future Activate card.\n\n## Where it lands\n\n- crates/ai/src/config.rs (the new test beside `ai_card_lists_name_catalog_cards_of_their_shape`, the waiver list beside `activation_line_def_ids`)\n- No engine, sweep or spec-section changes; no ruling, as no rule changes\n\n## Acceptance criteria\n\n- [ ] The test fails when a scripted Activate-on-both-faces card is in neither the list nor the waiver\n- [ ] Every waiver entry carries its reason, and every listed entry still satisfies `on_both_faces`\n- [ ] `cargo test -p jackioh-ai` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass\n\n## Size and risks\n\nMedium one-time (audit roughly 15 to 20 unlisted Activate cards, each a list-or-waive line with a scene test only where listing changes play), then trivial: one line per future Activate card. No behavior change; the only risk is an upfront waiver list that is too generous, which reviewers check card by card.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the #6258 test only checks that listed ids still hold their shape (crates/ai/src/config.rs:1976 via on_both_faces at :1652), while R6340000, R6420000 and R6495000 each listed a missed Activate; keep the upkeep to one list-or-waive line per future Activate card, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-1"
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6770: needs a plan; `claude-3` (claude, `opus`, strong) writes it in a lane of `claude-3`, which its build then takes on the same model",
+    "#6770: handed off from its owner `muse-1` (its owner `muse-1` has no strong seat, which it needs); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "handoff": {
+    "at": "2026-12-12T12:57:01Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-1",
+    "reason": "rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI: its decisions or its search, crates/ai/src/) decides it because the change audits and extends activation_line_def_ids in crates/ai/src/config.rs, which governs AI activation search.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6770 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6770/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #6770\n\nEvery night-bot run on #6770, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-12 12:57 UTC \u00b7 plan #6770 \u00b7 `muse-1` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48976730019) on `muse-1` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating\nModel calls: 1, 0.4 model minutes.\nIts work ended at `d0d7f5b227ee` on `bot/issue-6770`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 12:56 | start | from `origin/main` |  | at `d0d7f5b227ee` |\n| 2 | 12:56 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.4 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-12T12:51:19Z",
+    "claimed_at": "2026-12-12T13:02:04Z",
+    "previous_provider": "muse-1",
+    "handed_off": "handed off from `muse-1`: its owner `muse-1` has no strong seat, which it needs"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
