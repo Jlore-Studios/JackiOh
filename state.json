@@ -59042,14 +59042,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6822": {
-        "at": "2026-12-12T18:28:23Z",
-        "why": "Confirmed: RoomJoinCard holds its join failure until the next Join (LobbyScreen.tsx:1036,1050) while the deck/trio/lean handlers (1086,1099,1115) never clear it, the same stale-refusal class fixed in #6791/#6739, with no open issue or PR covering it, so keep the fix to RoomJoinCard alone."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-11T18:15:19Z",
       "2026-12-11T19:23:17Z",
       "2026-12-11T19:23:17Z",
       "2026-12-11T19:23:17Z",
@@ -59144,7 +59138,8 @@
       "2026-12-12T17:15:11Z",
       "2026-12-12T17:15:11Z",
       "2026-12-12T18:00:09Z",
-      "2026-12-12T18:14:40Z"
+      "2026-12-12T18:14:40Z",
+      "2026-12-12T18:28:25Z"
     ],
     "decided": [
       {
