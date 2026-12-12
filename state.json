@@ -24016,11 +24016,13 @@
     "what": "plan #6653 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-12T00:15:25Z",
+    "at": "2026-12-12T00:25:18Z",
     "notes": [
-      "#6650: `rust (test tools, wasm 3/4)` red in CI run 48902980030; its other early jobs have until 2026-12-12T00:18:26Z to report",
-      "#6651: typed it Task",
-      "#6639: closed, so `bot:merging` is off"
+      "delivered review #6655 on claude-4 (run 48906093617): approved",
+      "#6654: typed it Task",
+      "#6653: typed it Bug",
+      "#6652: typed it Task",
+      "#6645: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24724,7 +24726,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T00:15:25Z",
+  "loop_tick": "2026-12-12T00:25:18Z",
   "machine_disk": {
     "issue": null,
     "reading": {
