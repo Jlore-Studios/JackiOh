@@ -30299,13 +30299,6 @@
     "6770": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48977388014",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-12T13:11:49Z",
-        "until": "2026-12-12T13:41:49Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T13:11:38Z",
         "difficulty": "hard",
@@ -30314,6 +30307,19 @@
         "why": "Rule 2 (the AI's decisions or search, crates/ai/src/): it decides list-or-waive for 117 Activate cards against activation_line_def_ids, which steers the beam search (R5679001)."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6714
+        ],
+        "building": [
+          6714
+        ],
+        "ends": "2026-12-12T15:15:18Z",
+        "paths": [
+          "crates/ai/src/config.rs"
+        ],
+        "since": "2026-12-12T13:15:18Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T13:11:05Z",
