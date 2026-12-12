@@ -34051,6 +34051,8 @@
       }
     },
     "6843": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T19:17:32Z",
@@ -34064,8 +34066,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the GIGA-fit scan holds card scripts' live unit-room gates too\"} -->\n- The GIGA-fit bare-gate scan now watches live card-script code. All in [crates/tools/tests/acceptance.rs](/home/runner/work/_temp/work/item-6830/crates/tools/tests/acceptance.rs) (145 added lines, no other files touched):\n- - `UNIT_ROOM_CARD_EXCEPTION`: one pinned-history entry for `summon_one` (`c007_the_house.rs`), a live-named helper called solely by `script_v0_4_0f` (verified by grep \u2014 no other caller).\n- - `live_card_unit_room_gates` reuses `bare_unit_room_gates` unchanged on test-stripped text (line numbers hold), then drops sites whose enclosing fn starts with `script_kept_` / `script_v` or matches the exception. Closures inherit the enclosing fn name, so kept scripts' gates stay covered.\n- - `bare_card_unit_room_gate_sites` globs `CARD_SCRIPTS` and skips `history.rs` by path.\n- - Three tests: `giga_fit_no_bare_gates_in_live_card_scripts` (empty on main), `giga_fit_the_scan_skips_kept_and_test_gates` (live gate named; kept, versioned, exception, and `#[cfg(test)]` reads pass), `giga_fit_the_check_refuses_a_planted_card_gate` (scratch tree reports only the live plant).\n- How I tested it: `cargo test -p jackioh-tools --test acceptance giga_fit` (6/6 pass), full `cargo test -p jackioh-tools --test acceptance` (119/119 pass), `cargo fmt --check` clean, `cargo clippy -p jackioh-tools --all-targets -- -D warnings` clean, `cargo jackioh spec check` ok (3275 rulings, 7653\u2026\n- Decisions the issue did not settle: filtering happens outside the scanner so `bare_unit_room_gates` stays byte-identical (rejected: threading exclusions through the scanner); the `first_free_zone`-only matching is kept, so live `first_entry_zone` helpers like c140's `has_entry_zone` stay unflagged;\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6830 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6830/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6830,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T20:10:48Z",
         "from_run": "49015200347",
         "gates": [
           {
@@ -34171,7 +34176,14 @@
         "source": "build",
         "until": "2026-12-12T20:39:16Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-12T20:09:16Z",
+      "run_id": "pending:da090713-1797106201",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T20:10:48Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -34185,9 +34197,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T20:07:25Z",
+    "at": "2026-12-12T20:10:48Z",
     "url": "",
-    "what": "review #6842 on muse-4"
+    "what": "review #6843 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-12T19:57:19Z",
