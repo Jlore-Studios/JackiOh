@@ -26932,6 +26932,8 @@
       }
     },
     "6705": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T05:42:31Z",
@@ -26945,8 +26947,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: every fixture deck is quoted by a spec or marked as a base\"} -->\n- ## What changed and why\n- `e2e/scripts/check-fixtures.mjs` held only that a fixture's `spec` field names a real spec file, so a deck no test deals stayed green. It now also fails any fixture no spec or support file quotes, unless the fixture carries `\"base\": true` \u2014 reusing the smoke selection's own `fixtureSpecs()` from `s\u2026\n- ## How I tested it\n- - `node e2e/scripts/check-fixtures.mjs` \u2192 `45 deck fixture(s) OK`.\n- - Stripped `\"base\"` from `08-do-nothing-a.json` \u2192 fails naming `decks/08-do-nothing-a.json`; restored.\n- - Removed the four `08-do-nothing-b` quotes (specs 17, 21, 25, 43) one at a time \u2192 green until the last, then fails naming `decks/08-do-nothing-b.json`; all four specs restored byte-identical.\n- - Scratch `zz-probe-a.json` (valid deck, real spec, no base) \u2192 fails; with `\"base\": true` \u2192 passes; quoted from a scratch spec \u2192 passes; both scratch files deleted.\n- - Near-miss `\"base\": \"true\"` (string) \u2192 fails naming the file, so a typo'd marker can't silently not exempt.\n- - `pnpm --dir e2e typecheck` \u2192 green. It first failed on `apps/web/src/wasm` type errors because `pkg/` was never built in this worktree (gitignored, unrelated files); ran `sh scripts/build-wasm.sh` and re-ran \u2192 green with `45 deck fixture(s) OK`.\n- - `cargo fmt --check` \u2192 clean. No Rust, web, or spec text touched, so no clippy/cargo-test scope and no `spec check` ruling work.\n- ## Decisions the issue left open\n- - **Near-miss `base` values fail fast** (e.g. `\"true\"`, `false`) with their own problem instead of falling through to the quotation hold, so a mistyped marker is caught as a marker mistake. Rejected: treating any truthy `base` as exempt, which would hide typos.\n- - **Base decks get every other check** (size, L2/L3/L6, handicap); `base` exempts only the quotation hold. Rejected: skipping validation for bases, which would let a stale base rot silently.\n- - **World always comes from the repo dirs** (`cypress/e2e`, `support`), even with a scratch `[decks-dir]` override. Rejected: reusing `readWorld()`, which re-reads the repo deck dir and ignores the override.\n- - No `shard-specs.mjs` change, no spec text change, no ruling \u2014 the marker is test infrastructure, not a game rule.\n- ## For the reviewer\n- The quotation error message tells the fixer both remedies (quote it, or mark it a base with a reason). Worth a second look: the checker now reads all 60 spec sources plus support on every run \u2014 still well under a second, same as before.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6702 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6702/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6702,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T06:01:32Z",
         "from_run": "48937658840",
         "gates": [
           {
@@ -27057,7 +27062,14 @@
         "source": "build",
         "until": "2026-12-12T06:29:12Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-12T05:59:12Z",
+      "run_id": "pending:652e5abf-1797055251",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T06:01:32Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -27071,9 +27083,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T06:00:36Z",
+    "at": "2026-12-12T06:01:32Z",
     "url": "",
-    "what": "review #6669 on claude-6"
+    "what": "review #6705 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-12T05:54:15Z",
