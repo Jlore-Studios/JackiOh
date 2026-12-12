@@ -25870,15 +25870,6 @@
       "failures": 0,
       "feedback_since": "2026-12-12T03:25:50Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-12T03:57:00Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nDone: gate.rs change + 2 tests, fmt/clippy/tests green. Left: final report.\n",
-        "provider": "claude-6",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; grep -n \\\"perf_gate\\\\|struct Timed\\\\|fn decision_states\\\\|fn pinned_position\\\\|fn perf_decision\\\\|perf:{\\\" crates/tools/src/gate.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6666/crates/tools/src/gate.rs\", \"offset\": 905, \"limit\": 120}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6666/crates/tools/src/gate.rs\", \"offset\": 1125, \"limit\": 130}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6666/crates/tools/src/gate.rs\", \"offset\": 1060, \"limit\": 66}\n- Bash: {\"command\": \"grep -n \\\"pub fn\\\\|derive\\\\|pub struct\\\" crates/engine/src/rng.rs | head -30; grep -n \\\"mod tests\\\" crates/tools/src/gate.rs; grep -n \\\"pinned_position\\\\|fn b42\\\" crates/tools/src/gate.r\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/src/gate.rs'\\ns=open(p).read()\\ns=s.replace('''/// The wide boards: p1 (the AI) to act on turn 9,''','''/// The stream a perf-game decision draws from:\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/src/gate.rs'\\ns=open(p).read()\\nanchor=''' #[test]\\n fn b42_unjudged_decision_reports_the_node_count_of_one_plain_decide() {'''\\nnew=''' fn heaviest_of\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --lib b42_slowest 2>&1 | grep -E \\\"^test |test result|error|warning\\\" | head; cargo fmt --check && echo fmt ok; cargo clippy -p jackioh-tools --all-targets --\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --bin jackioh b42_ 2>&1 | grep -E \\\"^test |test result|error|\\\\[gate perf\\\" | cut -c1-300\", \"timeout\": 900000}\n- Bash: {\"command\": \"cargo test -p jackioh-tools --bin jackioh b42_every -- --nocapture 2>&1 | grep -E \\\"^\\\\[gate perf\\\" | cut -c1-200; printf '## State\\\\nDone: gate.rs change + 2 tests, fmt/clippy/tests gre\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the perf gate prints its heaviest decision's position in pinned-fixture shape\"} --> The perf gate now prints one extra line per run, `[gate perf-slowest-position] {\u2026}`. It holds the position of the decision with the most search nodes, in the shape the p\u2026"
-      },
       "interruptions": 0,
       "issue": 6666,
       "kind": "review",
