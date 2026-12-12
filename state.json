@@ -26651,6 +26651,13 @@
     "6700": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T05:30:01Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard line holds: one new test file under crates/tools/tests/, no engine-loop, AI, cross-crate, migration, or large-scope change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
