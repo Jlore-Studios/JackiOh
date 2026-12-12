@@ -34202,8 +34202,12 @@
     "what": "review #6843 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-12T19:57:19Z",
-    "notes": [],
+    "at": "2026-12-12T20:06:55Z",
+    "notes": [
+      "delivered build #6830 on muse-2 (run 49015200347): built",
+      "started review #6843 on muse-2 (run 49020645765)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-12T21:30:00Z; it can start a build or a plan again in 18m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6816 behind #6835 (`crates/ai/src/observe.rs`), until 14:24 at most; #6833 behind #6714 (being built now) and #6839 (`spec/13-duos.md`, `crates/ai/src/config.rs`), until 15:20 at most"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -34906,7 +34910,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T19:57:19Z",
+  "loop_tick": "2026-12-12T20:06:55Z",
   "machine_disk": {
     "issue": null,
     "reading": {
