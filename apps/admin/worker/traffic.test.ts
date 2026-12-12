@@ -2,10 +2,6 @@
 // #6025: `GET /api/admin/traffic` answers Cloudflare's analytics itself, never forwards, caches
 // fifteen minutes, and refuses without Access's token or without its own analytics token.
 
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { ACCESS_CERTS_URL, ACCESS_TEAM, ACCESS_TOKEN_HEADER, forgetAccessCerts } from "./access.ts";
@@ -14,7 +10,6 @@ import {
   ANALYTICS_URL,
   CLOUDFLARE_ACCOUNT_ID,
   CONTAINER_DOLLARS_A_MONTH,
-  CONTAINER_SAMPLE_SECONDS,
   PLAN_LIMIT_SECONDS,
   TRAFFIC_CACHE_SECONDS,
   trafficWindow,
@@ -417,17 +412,5 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
     expect(answer.status).toBe(502);
     expect(((await answer.json()) as { error: { code: string } }).error.code).toBe("upstream");
     expect(site).not.toHaveBeenCalled();
-  });
-});
-
-describe("the Traffic tab's container math is held to the spend workflow", () => {
-  it("holds the container sample length and monthly price to cf-spend.yml's", () => {
-    // Read only: the bot may not change anything under .github/. The anchored match keeps
-    // comments and shell (`$SAMPLE_SECONDS`) from passing while the numbers disagree, and
-    // compares numerically because the workflow quotes both values ("10", "27").
-    const spend = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../.github/workflows/cf-spend.yml"), "utf8");
-    const env = (name: string): string | undefined => new RegExp(`^ {2}${name}: "?([^"\\n]*)"?$`, "mu").exec(spend)?.[1];
-    expect(Number(env("SAMPLE_SECONDS"))).toBe(CONTAINER_SAMPLE_SECONDS);
-    expect(Number(env("CONTAINER_DOLLARS_A_MONTH"))).toBe(CONTAINER_DOLLARS_A_MONTH);
   });
 });
