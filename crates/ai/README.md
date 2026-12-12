@@ -456,7 +456,12 @@ kept (#1759), so a unit that cannot win its next fight can stand down however ma
 opponent's board threatens lethal (`face_threat` reaching the seat's `effective_life`, less the pool's coming
 loss in a Duos duel, R4188000, where the evaluation's `lethal_threat` applies), up to `AI_SEARCH.position_switches` more switches to Defense Position that lower that
 threat are kept after them, stand-downs or not (`wall_switches_priced`: each tried on a copy of the state with the unit's
-position set, the least threat left first; #2976, R2976000). An action the
+position set, the least threat left first; #2976, R2976000). Past that point the evaluation's threat term
+keeps a slope: each point of `face_threat` past that life costs `AI_EVAL.overkill_per_damage` (3.0) on top of
+`lethal_threat` (R6828000; 0 in `GREEDY_EVAL`), so a wall, a kill or a heal that lowers a lethal threat without
+ending it scores above standing still, and the beam keeps the first step of a block that takes two or more (two
+walls, or a kill and a wall), where the flat cliff dropped it for a face attack. The reply's walls
+(R4187000) are judged by the same evaluation, so the opponent's partial walls count too. An action the
 true state refuses (a cost no determinization could see) is never submitted: `submitted` sends the
 first action of the next finalist the true state accepts, best mean first, with the search's reason, and
 only when none is accepted falls back (`DecisionReason::Fallback`) to `replacements_for`'s endTurn, answer

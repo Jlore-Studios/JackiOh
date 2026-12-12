@@ -124,9 +124,11 @@ fn greedy_eval_keeps_counting_the_gauntlet_s_units() {
 fn the_evaluation_drops_the_lethal_threat_and_pressure_the_gauntlet_walls_off() {
     let s = board(Some(AI), 7, 1, &[2, 3, 4]);
     assert_eq!(face_threat(&s, AI), face_threat_with(&s, AI, &OFF));
+    // R6828000: read without the flag, the 12 is 5 past the AI's 7, each point priced on top of the cliff.
+    assert_eq!(face_threat_with(&s, HUMAN, &OFF), 12);
     close(
         evaluate(&s, AI, NextSwing::Enemy, &AI_EVAL) - evaluate(&s, AI, NextSwing::Enemy, &OFF),
-        AI_EVAL.lethal_threat,
+        AI_EVAL.lethal_threat + 5.0 * AI_EVAL.overkill_per_damage,
     );
 
     register_cards();

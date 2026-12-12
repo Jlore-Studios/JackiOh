@@ -53,6 +53,7 @@ pub mod keyword_costs;
 pub mod ky_competition;
 pub mod last_resort;
 pub mod lethal_hint;
+pub mod lethal_walls;
 pub mod library_marks;
 pub mod living_bomb;
 pub mod lone_win;
