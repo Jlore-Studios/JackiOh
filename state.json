@@ -57153,6 +57153,10 @@
       "6873": {
         "at": "2026-12-12T23:31:52Z",
         "why": "Confirmed replay_json answers two shapes (crates/tools/src/replay.rs:60) with no stdout bytes test unlike replay-checks one-line three-field pin (crates/tools/tests/replay_check.rs:65), so the two-fixture CLI test stays sub-second"
+      },
+      "6874": {
+        "at": "2026-12-12T23:31:57Z",
+        "why": "Confirmed pool_probe slices on PROBE_START and PROBE_END (scripts/failures.py:191) matching report sentences (crates/tools/tests/pool_probe.rs:58) with no triage pin and only contains checks at :219, so the small two-sided string pin stays cheap"
       }
     },
     "auto_approved": [
