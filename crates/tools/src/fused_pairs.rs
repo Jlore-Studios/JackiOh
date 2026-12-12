@@ -183,7 +183,7 @@ pub(crate) fn play_changed(changed: &[String]) -> anyhow::Result<()> {
         println!("changed fused pairs: none, no changed card is a fusable Unit or has a text to fuse");
         return Ok(());
     }
-    let (failures, actions) = play_pairs(&sample);
+    let (failures, actions) = tally_pairs(play_pairs_watched(&sample));
     println!(
         "changed fused pairs: played {} of {total} ({actions} actions), {} failed{}",
         sample.len(),
@@ -477,13 +477,34 @@ fn play_pair(body: &str, text: &str) -> Result<usize, PairFailure> {
     play_pair_with(body, text, |_| {})
 }
 
-/// Plays every pair, across the cores: the failures in `pairs`' order and the actions taken.
-fn play_pairs(pairs: &[(String, String)]) -> (Vec<PairFailure>, usize) {
+/// The command a pair failure's report names for the pair at `at` (#6809): the watch's stall line
+/// names the stalled pair the same way, so a hung changed rotation names its pair.
+fn pair_reproduce(pairs: &[(String, String)], at: u32) -> String {
+    let (body, text) = &pairs[at as usize];
+    format!("cargo jackioh fused-pairs --pair {body}+{text}")
+}
+
+/// Plays every pair under the seed watch (#6809): a heartbeat while it works and, past
+/// `SEED_STALL_BOUND_SECS`, the stalled pair's reproduce command. Results come back in `pairs`'
+/// order, as `play_pairs`' `par_iter().collect()` does. Only the changed-cards rotation uses this;
+/// the daily sweep stays on the bare `par_iter` below.
+fn play_pairs_watched(pairs: &[(String, String)]) -> Vec<Result<usize, PairFailure>> {
     register_all();
-    let played: Vec<Result<usize, PairFailure>> = pairs
-        .par_iter()
-        .map(|(body, text)| play_pair(body, text))
-        .collect();
+    let ran = u32::try_from(pairs.len()).expect("more changed pairs than a u32 counts");
+    crate::seed_watch::watched(
+        "fused pairs changed",
+        0,
+        ran,
+        |at| pair_reproduce(pairs, at),
+        |at| {
+            let (body, text) = &pairs[at as usize];
+            play_pair(body, text)
+        },
+    )
+}
+
+/// Tallies played pairs: the failures in `pairs`' order and the actions taken.
+fn tally_pairs(played: Vec<Result<usize, PairFailure>>) -> (Vec<PairFailure>, usize) {
     let mut failures = Vec::new();
     let mut actions = 0;
     for result in played {
@@ -493,6 +514,16 @@ fn play_pairs(pairs: &[(String, String)]) -> (Vec<PairFailure>, usize) {
         }
     }
     (failures, actions)
+}
+
+/// Plays every pair, across the cores: the failures in `pairs`' order and the actions taken.
+fn play_pairs(pairs: &[(String, String)]) -> (Vec<PairFailure>, usize) {
+    register_all();
+    let played: Vec<Result<usize, PairFailure>> = pairs
+        .par_iter()
+        .map(|(body, text)| play_pair(body, text))
+        .collect();
+    tally_pairs(played)
 }
 
 /// Every failure's report, one after another.
@@ -616,6 +647,52 @@ mod tests {
                 panic!("{}", failure.report());
             }
         }
+    }
+
+    #[test]
+    fn pair_reproduce_matches_failure_report() {
+        let pairs = vec![("traininggrounds-030".to_string(), "stinkyscape-112".to_string())];
+        let command = pair_reproduce(&pairs, 0);
+        assert_eq!(
+            command,
+            "cargo jackioh fused-pairs --pair traininggrounds-030+stinkyscape-112"
+        );
+        let failure = PairFailure {
+            body: pairs[0].0.clone(),
+            text: pairs[0].1.clone(),
+            stage: "play",
+            message: "reduce refused \"Play\": boom".to_string(),
+        };
+        assert!(
+            failure.report().contains(&format!("reproduce: {command}")),
+            "the watch names another command than the report: {}",
+            failure.report()
+        );
+    }
+
+    #[test]
+    fn changed_pairs_play_in_order_through_watch() {
+        register_all();
+        let sample: Vec<(String, String)> = PINNED
+            .iter()
+            .map(|(body, text)| ((*body).to_string(), (*text).to_string()))
+            .collect();
+        let watched = play_pairs_watched(&sample);
+        assert_eq!(watched.len(), sample.len(), "a pair's result went missing");
+        let direct: Vec<Result<usize, PairFailure>> =
+            sample.iter().map(|(body, text)| play_pair(body, text)).collect();
+        for (at, (got, want)) in watched.iter().zip(direct.iter()).enumerate() {
+            match (got, want) {
+                (Ok(got), Ok(want)) => assert_eq!(got, want, "pair {at} moved"),
+                (Err(got), Err(want)) => {
+                    assert_eq!(got.report(), want.report(), "pair {at} moved");
+                }
+                _ => panic!("pair {at}: the watch played {got:?}, direct {want:?}"),
+            }
+        }
+        let (failures, actions) = tally_pairs(watched);
+        assert!(failures.is_empty(), "{}", report(&failures));
+        assert!(actions > 0, "the pairs took no action");
     }
 
     /// The planted text's Unit def: a 1/1, as `cross::fixture` makes one.
