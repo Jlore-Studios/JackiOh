@@ -34467,15 +34467,8 @@
       "taken_asks": []
     },
     "6853": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49025410283",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-12T21:01:21Z",
-        "until": "2026-12-12T21:31:21Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T21:01:09Z",
         "difficulty": "medium",
@@ -34494,10 +34487,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium, since this is a test-only change in `crates/ai/tests`. I'll read the code before writing the plan.\n- Bash: {\"command\": \"sed -n 1,60p crates/ai/tests/ai/pinned.rs && sed -n 150,230p crates/ai/tests/ai/pinned.rs && grep -n \\\"SHIPPED_SETS\\\" -r crates --include=*.rs | head -20 && sed -n 395,440p crates/engine\u2026\n- Bash: {\"command\": \"grep -n \\\"pub struct SetRow\\\" -A30 crates/engine/src/wire/catalog_types.rs | head -60; grep -n \\\"StinkyscapePlusPlus\\\\|stinkyscapeplusplus\\\" crates/engine/src/wire/catalog_types.rs | hea\u2026\n- Bash: {\"command\": \"grep -n \\\"defId\\\" crates/ai/tests/fixtures/pinned-spp-1v1-t10.json | head -3; grep -o '\\\"defId\\\":\\\"[a-z+]*-' crates/ai/tests/fixtures/pinned-spp-1v1-t10.json | sort | uniq -c; git log --\u2026\n- Bash: {\"command\": \"grep -n \\\"set_row\\\\|newest_shipped_set\\\\|SET_TABLE\\\" crates/engine/src/testkit/*.rs crates/engine/src/lib.rs | head; grep -rn \\\"set_row(\\\" crates/ai | head -3\"}\n- Bash: {\"command\": \"grep -n \\\"^use\\\\|set_row\\\" crates/ai/tests/ai/shadow_ban.rs | head -20; grep -rn \\\"newest_shipped_set\\\" crates/engine/src --include=*.rs | grep -v \\\"wire/catalog_types\\\" | head -5; grep \u2026\n- Bash: {\"command\": \"grep -rn \\\"newest_shipped_set\\\\|set_row\\\" crates/engine/src/lib.rs crates/engine/src/testkit* crates/engine/src/wire/mod.rs | head; sed -n 540,560p crates/ai/tests/ai/deck.rs\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6853/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Read the newest set the way the code already does.** `jackioh_engine::newest_shipped_set()` (R1371\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Test-only change in crates/ai/tests/ai/pinned.rs: no engine rules (1), no AI decision or search code (2), a single file (3, 5), no migration (4).\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-12T20:57:53Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -34510,9 +34502,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-12T20:53:00Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49025410283",
+      "run_id": "pending:ae31f3e7-1797109694",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T20:57:53Z",
+      "started_at": "2026-12-12T21:09:13Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -34892,9 +34884,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T21:07:57Z",
+    "at": "2026-12-12T21:09:13Z",
     "url": "",
-    "what": "review #6855 on claude-8"
+    "what": "build #6853 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-12T20:39:22Z",
