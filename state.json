@@ -56319,17 +56319,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "3": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-12T08:00:57Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "48949975635",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-12T08:02:01Z",
     "taken_asks": []
   },
