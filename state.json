@@ -28808,7 +28808,7 @@
       "verdict_rounds": 1
     },
     "6742": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-12T10:30:46Z",
@@ -28848,10 +28848,9 @@
         "reason": "planned on opus",
         "trail": "rn\": \"training/history\", \"path\": \"/home/runner/work/_temp/work/item-6742/crates\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 40}\n- Bash: {\"command\": \"grep -n \\\"training\\\" scripts/ci-scope.sh | head -20; cat .gitignore | head -60\", \"description\": \"Check ci-scope and gitignore for training paths\"}\n- Bash: {\"command\": \"sed -n '318,330p;90,100p;155,166p' scripts/ci-scope.sh\", \"description\": \"Read ci-scope handling of training/history\"}\n- Bash: {\"command\": \"grep -n -i \\\"ai change\\\\|crates/ai\\\\|\\\\bai\\\\b.*kind\\\\|kind.*\\\\bai\\\\b\\\" docs/issues-and-patches.md | head -30\", \"description\": \"Find AI-change rules in issues-and-patches doc\"}\n- Bash: {\"command\": \"grep -n \\\"fn \\\\|jsonl\\\" crates/server/src/bots/calibrate.rs | head -30\", \"description\": \"Check how calibrate reads training history\"}\n- Bash: {\"command\": \"sed -n '110,160p' docs/issues-and-patches.md\", \"description\": \"Read patch fragment rules\"}\n- Bash: {\"command\": \"sed -n '/^---$/,$p' spec/rulings/R1370000.md | head -20 | cut -c1-1500; grep -rn \\\"practice-claim\\\\|practice_claim\\\" crates/ai/README.md | head -5\", \"description\": \"Read classify claims \u2026\n- Bash: {\"command\": \"sed -n '/^---$/,$p' spec/rulings/R1365000.md | grep -i -n \\\"ai\\\\b\\\\|crates/ai\\\\|kind\\\" | head -10 | cut -c1-900\", \"description\": \"Check classify ruling on AI-only changes\"}\n- Bash: {\"command\": \"grep -n \\\"^| \\\\`gate\\\" crates/tools/README.md | cut -c1-1800\", \"description\": \"Read the gate command row\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6742/crates/ai/src/evaluate.rs\", \"offset\": 1794, \"limit\": 130}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6742/crates/ai/src/evaluate.rs\", \"offset\": 920, \"limit\": 72}\n- Grep: {\"pattern\": \"(?i)self.?harm|harms? (its|the) own|own side|hits_own|friendly fire|symmetric\", \"path\": \"/home/runner/work/_temp/work/item-6742/crates/ai/src\", \"output_mode\": \"content\", \"-n\": true, \"hea\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6742/crates/ai/src/sweep.rs\", \"offset\": 470, \"limit\": 70}\n- Bash: {\"command\": \"grep -n -i \\\"hold\\\\b\\\\|held_play\\\\|holds back\\\\|min_gain\\\\|play_margin\\\\|keep.*in hand\\\" crates/ai/src/config.rs | head -30; head -30 crates/ai/tests/ai/held_plays.rs\", \"description\": \"S\u2026\n- Bash: {\"command\": \"sed -n '1280,1300p' crates/ai/src/config.rs; grep -n \\\"pub const AI_EVAL\\\\b\\\\|pub const AI_EVAL:\\\\|pub const [A-Z_]*: EvalWeights\\\" crates/ai/src/config.rs; sed -n '665,685p' crates/ai/s\u2026\n- Bash: {\"command\": \"grep -rn -i \\\"brittle\\\" spec/09*.md spec/09*/ 2>/dev/null | head -10 | cut -c1-400; ls spec | head -40; ls spec/pending | head\", \"description\": \"Check spec AI section for Brittle pricing\u2026\n- Bash: {\"command\": \"sed -n '21p' spec/09-architecture/9.9-practice-ai.md | grep -o -i \\\".\\\\{300\\\\}brittle.\\\\{400\\\\}\\\"; cat spec/pending/6721.md | head -20; ls spec/rulings | grep -c \\\"R6742\\\"\", \"description\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6742/crates/ai/tests/ai/brittle.rs\", \"limit\": 90}\n- Grep: {\"pattern\": \"pub\\\\(crate\\\\) fn (in_hand|library|offered|plays|turn_plays)\", \"path\": \"/home/runner/work/_temp/work/item-6742/crates/ai/tests/ai/last_resort.rs\", \"output_mode\": \"content\", \"-A\": 8}\n- Bash: {\"command\": \"ls -la target/release/jackioh 2>/dev/null; ls target 2>/dev/null | head; grep -n \\\"SCREEN_MIN_DECIDED\\\\b.*=\\\" -r crates/ai/src crates/tools/src | head -3; grep -n \\\"fn compare\\\\|decided\\\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6742/crates/tools/src/stats.rs\", \"offset\": 925, \"limit\": 50}\n- Bash: {\"command\": \"git log --oneline -3 -- crates/ai/generation.json; git log --oneline -3 -- crates/server/tests/fixtures/practice-claim.json; git log --oneline -5 -- crates/ai/src/evaluate.rs\", \"descript\u2026\n- said: #6389 is a close precedent: an earlier \"Hard never plays card X\" investigation that touched `evaluate.rs`. Checking what it changed and how it recorded its measurement.\n- Bash: {\"command\": \"git show --stat --format='%H%n%s%n%b' ec769710d | head -60\", \"description\": \"Show the Phantom Shipyard precedent commit\"}\n- Bash: {\"command\": \"git show ec769710d -- crates/ai/src/config.rs | head -60; cat spec/rulings/R5868000.md | cut -c1-1200\", \"description\": \"Read precedent config comment and ruling\"}\n- Bash: {\"command\": \"grep -n \\\"stinkyscapeplusplus-012\\\" crates/cards/patches/records/v0.8.1b.json | cut -c1-700; git log --oneline -3 -- crates/cards/src/scripts/stinkyscape_plus_plus/c012_psy_op.rs; grep -\u2026\n- Bash: {\"command\": \"grep -n \\\"^| \\\\`trace\\\\|^| \\\\`sweep \\\\[\\\" crates/tools/README.md | cut -c1-900; ls spec/rulings | grep \\\"^R6742\\\" ; grep -n \\\"practice-claim\\\\|claim.test\\\" crates/ai/README.md | head -3\"\u2026\n- Bash: {\"command\": \"grep -n \\\"AI_DECK_GATED_SETS\\\" -A6 crates/ai/src/config.rs | head -14\", \"description\": \"Check whether Stinkyscape++ is gated from AI decks\"}\n- Bash: {\"command\": \"grep -n \\\"\\\\[\\\\[test\\\\]\\\\]\\\" -A3 crates/ai/Cargo.toml | head -20; grep -n \\\"testkit\\\" crates/ai/Cargo.toml | head\", \"description\": \"Check AI crate test targets and features\"}\n- Bash: {\"command\": \"ls crates/ai/tests/; sed -n '1,30p' crates/ai/Cargo.toml\", \"description\": \"List AI test entry points and manifest\"}\n- Bash: {\"command\": \"timeout 120 cargo test -p jackioh-ai --features testkit --no-run 2>&1 | head -5\", \"description\": \"Check whether the AI crate accepts the testkit feature\"}\n- Bash: {\"command\": \"grep -n -i \\\"brittle\\\" crates/ai/README.md | cut -c1-250 | head\", \"description\": \"Check AI README for Brittle pricing text\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6742/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue's guessed cause does not match the code, so this plan narrows it: **diagnose first, then build a \u2026\n- Bash: {\"command\": \"wc -w .bot-plan.md; git status --porcelain\", \"description\": \"Count plan words and confirm no tracked changes\"}\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (the AI): the plan diagnoses Hard's decisions and, if a defect is found, changes its pricing or search in crates/ai/src/, so hard holds (the earlier rating was already hard)\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-12T10:17:26Z",
       "owner_why": "handed off from `muse-3`: its owner `muse-3` has no strong seat, which it needs",
@@ -28864,9 +28863,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-12T09:44:30Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48962322365",
+      "run_id": "pending:e84abaab-1797079170",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T10:17:26Z",
+      "started_at": "2026-12-12T12:40:19Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -30256,9 +30255,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T12:33:29Z",
+    "at": "2026-12-12T12:40:19Z",
     "url": "",
-    "what": "suggestions (ai) on muse-1"
+    "what": "build #6742 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-12T12:31:20Z",
