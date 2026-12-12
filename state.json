@@ -29207,20 +29207,13 @@
     "what": "plan #6745 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-12T09:43:24Z",
+    "at": "2026-12-12T10:01:22Z",
     "notes": [
-      "CI on #6733: #6733: queued a CI fix",
       "#6719 is held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
       "#6729 is held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "#6742 approved itself",
-      "delivered suggest on muse-1 (run 48958973481): suggested",
-      "started revise #6738 on muse-1 (run 48960133302)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-12T11:30:00Z; it can start a build or a plan again in 35m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6719 held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)); #6729 held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)); not built yet, as work ahead of them edits the same files: #6726 behind #6716 (being built now) and #6744 (`crates/tools/tests/acceptance.rs`), until 05:40 at most",
-      "#6745: typed it Feature",
-      "#6743: typed it Task",
-      "#6742: typed it Feature",
-      "#6741: typed it Task",
-      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (83 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-12T11:30:00Z; it can start a build or a plan again in 20m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6719 held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)); #6729 held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)); not built yet, as work ahead of them edits the same files: #6726 behind #6716 (being built now) and #6744 (`crates/tools/tests/acceptance.rs`), until 05:40 at most",
+      "#6746: typed it Task",
+      "#6711: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -29926,7 +29919,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T09:43:24Z",
+  "loop_tick": "2026-12-12T10:01:22Z",
   "machine_disk": {
     "issue": null,
     "reading": {
