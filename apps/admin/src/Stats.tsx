@@ -42,11 +42,11 @@ function spreadColumns(label: string, unit: string, pick: (figures: DailyFigures
 }
 
 /** The UTC time of day a peak was reached, as the days are UTC. */
-const clock = (at: number): string =>
-  new Date(at).toLocaleTimeString("en-GB", { timeZone: "UTC", hour: "2-digit", minute: "2-digit" });
+/** The UTC hour and minute, "14:05". */
+const clock = (at: number): string => new Date(at).toISOString().slice(11, 16);
 
 const peakText = (peak: Peak | undefined, shown: (value: number) => number = (value) => value): string =>
-  peak === undefined ? NONE : `${String(shown(peak.value))} at ${clock(peak.at)}`;
+  peak === undefined ? NONE : `${count(shown(peak.value))} at ${clock(peak.at)}`;
 
 const seconds = (ms: number): number => Math.round(ms / MS_PER_SECOND);
 
@@ -100,7 +100,7 @@ function groupsOf(rows: DailyRow[]): Group[] {
         {
           label: "Sampled minutes",
           value: (f) => f.peaks?.sampledMinutes,
-          text: (f) => (f.peaks === undefined ? NONE : f.peaks.sampledMinutes === 0 ? "Asleep" : String(f.peaks.sampledMinutes)),
+          text: (f) => (f.peaks === undefined ? NONE : f.peaks.sampledMinutes === 0 ? "Asleep" : count(f.peaks.sampledMinutes)),
         },
         peakColumn("Online", (f) => f.peaks?.online),
         peakColumn("Live games", (f) => f.peaks?.liveMatches),
@@ -288,7 +288,7 @@ export function Stats({ api, revision, working, run }: SectionProps): ReactEleme
             <p data-testid={testids.statsToday}>
               {today.sampledMinutes === 0
                 ? `${newest.day} so far: asleep, no minute sampled.`
-                : `${newest.day} so far: ${peakText(today.online)} online, ${peakText(today.liveMatches)} live games, ${peakText(today.sockets)} sockets, over ${String(today.sampledMinutes)} sampled minutes.`}
+                : `${newest.day} so far: ${peakText(today.online)} online, ${peakText(today.liveMatches)} live games, ${peakText(today.sockets)} sockets, over ${count(today.sampledMinutes)} sampled minutes.`}
             </p>
           )}
           {groupsOf(rows).map((group) => (
