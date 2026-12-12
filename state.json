@@ -30758,13 +30758,6 @@
     "6777": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48978737664",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-12T13:21:14Z",
-        "until": "2026-12-12T13:51:14Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T13:21:03Z",
         "difficulty": "medium",
@@ -30773,6 +30766,17 @@
         "why": "Only apps/admin copy and one test assertion change, with no engine, AI, cross-crate, migration or 40-file work, so none of the hard lines holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6359
+        ],
+        "building": [],
+        "ends": "2026-12-12T15:22:31Z",
+        "paths": [
+          "apps/admin/src/Dashboard.test.tsx"
+        ],
+        "since": "2026-12-12T13:22:31Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T13:18:00Z",
