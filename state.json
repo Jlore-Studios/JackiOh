@@ -27354,13 +27354,6 @@
     "6716": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48946778048",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-12T07:47:38Z",
-        "until": "2026-12-12T08:17:38Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T07:47:28Z",
         "difficulty": "hard",
@@ -27369,6 +27362,21 @@
         "why": "Rule 5 (Big): about 89 card-script headers, 5 files of renamed tests and acceptance.rs come to roughly 95 files, well past the 40-file line."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6720,
+          6554
+        ],
+        "building": [
+          6554
+        ],
+        "ends": "2026-12-12T09:48:45Z",
+        "paths": [
+          "crates/tools/tests/acceptance.rs",
+          "crates/cards/src/scripts/core/c023_reoccurring_dream.rs"
+        ],
+        "since": "2026-12-12T07:48:45Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T07:44:02Z",
