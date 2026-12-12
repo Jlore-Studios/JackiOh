@@ -31796,15 +31796,8 @@
       }
     },
     "6796": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48994946868",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-12T16:14:03Z",
-        "until": "2026-12-12T16:44:03Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T16:13:51Z",
         "difficulty": "hard",
@@ -31823,10 +31816,9 @@
         "reason": "planned on opus",
         "trail": ", sys\\nroot = sys.argv[1]; set_ = sys.argv[2]; notes = sys.argv[3:]\\ncat = json.load(open(os.path.join(root,\u2026\n- Bash: {\"command\": \"python3 -I /tmp/plan6796/scan.py . core spec/08-catalog/8.{1-core-1-20,2-core-21-50,3-core-51-80,4-core-81-95,5-core-96-100}.md | head -3; python3 -I /tmp/plan6796/scan.py . stinkyscape_\u2026\n- Bash: {\"command\": \"python3 -I /tmp/plan6796/scan.py . classic_plus spec/08-catalog/8.7-classic-plus.md | tail -n +2 | sed 's/:.*//' | sort -u | wc -l; python3 -I /tmp/plan6796/scan.py . classic_plus spec/0\u2026\n- Bash: {\"command\": \"cat > .bot-plan.md <<'EOF'\\n# Draft (in progress)\\nRating: hard \\u2014 Big: replica of the scan reports 127 gaps in 50 classic_plus files (+ acceptance.rs = 51 files).\\nEOF\\ngit show --s\u2026\n- Bash: {\"command\": \"git show --stat b83a923dc | tail -40; git show b83a923dc -- crates/tools/tests/acceptance.rs | head -60\", \"description\": \"Rest of prior join stats and acceptance diff\"}\n- Bash: {\"command\": \"git show --stat=200 --format= b83a923dc | grep -v 'crates/cards/src/scripts' ; git show --stat=200 --format= 9a0e758b5 | tail -5; git log --oneline -15 --format='%h %s' -- crates/tools/t\u2026\n- Bash: {\"command\": \"git show --format= b83a923dc -- crates/cards/src/scripts/meditative/c009_joint_filing.rs crates/cards/src/scripts/meditative/c002_rampaging_rhino.rs crates/cards/src/scripts/meditative/c\u2026\n- Bash: {\"command\": \"ls crates/tools/src/ | head -50; grep -rn \\\"fn check\\\" crates/tools/src/spec*.rs 2>/dev/null | head -20\", \"description\": \"Locate spec check implementation\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6796/crates/tools/src/spec.rs\", \"offset\": 1847, \"limit\": 130}\n- Grep: {\"pattern\": \"format!\\\\(\\\"\\\\{.*(cites|no note|unknown|names R)\", \"path\": \"/home/runner/work/_temp/work/item-6796/crates/tools/src/spec.rs\", \"output_mode\": \"content\", \"head_limit\": 30}\n- Bash: {\"command\": \"grep -n \\\"fn problems\\\" -A80 crates/tools/src/spec.rs | grep -n \\\"push\\\\|format!\\\\|fn \\\\|cit\\\" | head -60\", \"description\": \"Scan problems() for citation rules\"}\n- Bash: {\"command\": \"cd crates/cards/src/scripts/classic_plus; sed -n '138,146p' c021_whirlwind.rs; echo ---; sed -n '205,213p;280,288p' c022_blood_moon.rs; echo ---; sed -n '204,211p' c069_buff_billy.rs; cd\u2026\n- Bash: {\"command\": \"git show --format= b83a923dc af53ce6be 7517dd809 | grep -E '^[-+]\\\\s+fn b?[a-z0-9_]+\\\\(' | head -20; echo; grep -rn \\\"b5_e6\\\\|b2_7_\\\" --include=* -l . 2>/dev/null | grep -v target | head\u2026\n- Bash: {\"command\": \"grep -rn \\\"spell_damage_raises_each_hit\\\\|a_trap_s_damage_is_not_a_spell_s\\\\|its_face_is_a_field_trap_in_hand_too\\\\|a_recruit_has_no_x_it_arrives\\\" --include=*.md --include=*.rs --includ\u2026\n- Bash: {\"command\": \"cat rustfmt.toml; grep -n \\\"fn says_repeats_but_draws_unique\\\" -A30 crates/tools/tests/acceptance.rs | head -45\", \"description\": \"Check rustfmt config and unique-draws scan\"}\n- Bash: {\"command\": \"awk 'length($0) > 110 && /^\\\\/\\\\/!/ {c++} END {print c\\\" header lines >110 in scripts\\\"}' $(find crates/cards/src/scripts -name '*.rs'); head -20 crates/tools/src/comments.rs; grep -n \\\"\u2026\n- Bash: {\"command\": \"cd crates/cards/src/scripts/classic_plus; for f in *.rs; do [ \\\"$f\\\" = mod.rs ] && continue; h=$(awk '!/^\\\\/\\\\/!/{exit} {n++} END{print n+0}' \\\"$f\\\"); echo \\\"$h $f\\\"; done | sort -n | he\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6796 && grep -rln 'starts_with(\\\"//!\\\")' crates/*/tests crates/*/src 2>/dev/null | head; grep -n 'starts_with(\\\"//!\\\")' crates/tools/tests/acceptance\u2026\n- Bash: {\"command\": \"sed -n '4400,4440p' crates/tools/tests/acceptance.rs; grep -n \\\"fn .*token.*maker\\\\|only maker\\\\|fn core_\\\" crates/tools/tests/acceptance.rs | head\", \"description\": \"Inspect other commen\u2026\n- Bash: {\"command\": \"grep -c '\\\\\\\\|' spec/08-catalog/8.7-classic-plus.md; grep -o '\\\\[\\\\[R[^]]*\\\\]\\\\]' spec/08-catalog/8.7-classic-plus.md | grep -v '^\\\\[\\\\[R[0-9]*\\\\]\\\\]$' | sort -u | head; grep -n '^| T-AI\u2026\n- Bash: {\"command\": \"for p in \\\"felinors_vs_humans 8.14-felinors-vs-humans\\\" \\\"training_grounds 8.11-training-grounds\\\" \\\"meditative_plus 8.9-meditative-plus\\\" \\\"infinite_assault 8.13-infinite-assault\\\" \\\"me\u2026\n- Bash: {\"command\": \"python3 -I /tmp/plan6796/scan.py . classic_plus spec/08-catalog/8.7-classic-plus.md | tail -n +2 | python3 -I -c '\\nimport sys, collections\\nd = collections.OrderedDict()\\ntests = []\\nfo\u2026\n- Bash: {\"command\": \"grep -n \\\"NOTE_MAX_BYTES\\\\s*[:=]\\\\|UNBOUNDED_NOTES\\\" crates/tools/src/spec.rs | head -5; grep -n \\\"const UNBOUNDED_NOTES\\\" -A12 crates/tools/src/spec.rs | grep -n \\\"8.7\\\" \", \"description\u2026\n- Bash: {\"command\": \"grep -n \\\"spec\\\" scripts/ci-scope.sh | head -40\", \"description\": \"Check ci-scope mapping for spec notes\"}\n- Bash: {\"command\": \"sed -n '3235,3257p' crates/tools/src/spec.rs\", \"description\": \"Read orphan test name rule\"}\n- Bash: {\"command\": \"python3 -I /tmp/plan6796/scan.py . classic_plus spec/08-catalog/8.7-classic-plus.md | tail -n +2 | python3 -I -c '\\nimport sys, collections\\nd = collections.defaultdict(list); t = collec\u2026\n- Bash: {\"command\": \"for f in c040_appropriations c012_5_anti_waffle_shell c037_wardrum c038_1_solarius_prime c026_tommy_tempo c041_kys_constant; do head -2 crates/cards/src/scripts/classic_plus/$f.rs | cut \u2026\n- Bash: {\"command\": \"cat > /tmp/plan6796/head.md <<'EOF'\\n## Goal\\n\\nAs the issue says, with two narrowings from a dry run of the scan (a Python copy of `row_audit_gaps`, checked first against all ten listed\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np = \\\".bot-plan.md\\\"\\ns = open(p).read()\\nold = \\\"and `R65` is not covered by `R656` (c040 needs both).\\\"\\nassert old in s\\ns = s.replace(old, \\\"and `R65` is not co\u2026\n- Bash: {\"command\": \"sed -i 's/| change | header cites /| change | header gains /; s/; rename the `fn b\\u2026` tests at line /; rename the `fn b\\u2026` tests at lines /' .bot-plan.md && grep -c 'header gains\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Big: a dry run of the scan finds gaps in 50 classic_plus script files (123 header citations, 4 build-item test names), plus acceptance.rs, so 51 files\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-12T16:01:22Z",
       "owner_why": "handed off from `muse-4`: its owner `muse-4` has no strong seat, which it needs",
@@ -31839,9 +31831,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-12T15:48:46Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48994946868",
+      "run_id": "pending:feb72d17-1797092087",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T16:01:22Z",
+      "started_at": "2026-12-12T16:15:38Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -32176,9 +32168,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T16:09:11Z",
+    "at": "2026-12-12T16:15:38Z",
     "url": "",
-    "what": "suggestions (server) on muse-1"
+    "what": "build #6796 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-12T15:46:59Z",
