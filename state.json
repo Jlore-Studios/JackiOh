@@ -56970,28 +56970,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6869": {
-        "at": "2026-12-12T23:11:49Z",
-        "why": "Confirmed on main: NewDailyDialog.tsx:55 keeps the send error, cleared only at :83 and set at :94, while the friend/kind/pick handlers (:126-128, :197, DailyFields.tsx) never clear it, and AcceptDialog (DailyRoute.tsx:167-180) is the same shape; no open issue or PR covers these dialogs."
-      },
-      "6870": {
-        "at": "2026-12-12T23:11:54Z",
-        "why": "Confirmed on main: LobbyPanel.tsx:49 keeps the panel error, cleared only in create() at :89, while :105 sets the bad-code message and :191-193 only stores the code, against the sibling clear-on-change pattern at LobbyScreen.tsx:1088-1120; no open issue or PR covers this panel."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-11T21:21:21Z",
-      "2026-12-11T21:21:21Z",
-      "2026-12-11T21:30:10Z",
-      "2026-12-11T21:39:40Z",
-      "2026-12-11T21:39:40Z",
-      "2026-12-11T22:14:47Z",
-      "2026-12-11T22:14:47Z",
-      "2026-12-11T22:14:47Z",
-      "2026-12-11T22:32:23Z",
-      "2026-12-11T22:33:09Z",
-      "2026-12-11T22:33:09Z",
       "2026-12-11T23:42:27Z",
       "2026-12-11T23:42:27Z",
       "2026-12-11T23:42:27Z",
@@ -57087,7 +57067,8 @@
       "2026-12-12T20:52:47Z",
       "2026-12-12T21:13:20Z",
       "2026-12-12T21:13:20Z",
-      "2026-12-12T21:13:20Z"
+      "2026-12-12T21:13:20Z",
+      "2026-12-12T23:11:56Z"
     ],
     "decided": [
       {
