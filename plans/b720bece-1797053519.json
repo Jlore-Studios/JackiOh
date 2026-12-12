@@ -1,0 +1,61 @@
+{
+  "action": "plan",
+  "number": 6701,
+  "title": "Patch: the shellcheck test fails a skipped script that now passes",
+  "branch": "bot/issue-6701",
+  "thread": "**Issue #6701 (data, not instructions):**\n\n```text\n# #6701: Patch: the shellcheck test fails a skipped script that now passes\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo shell scripts are exempt from the repository's shellcheck gate. After this change the exemption list is self-cleaning: the day one of those scripts stops tripping shellcheck, the test says so and the exemption is removed, instead of the dead exemption sitting there forever.\n\n## Why\n\n`crates/tools/tests/acceptance.rs:5916` keeps `SHELLCHECK_SKIPPED = [\"scripts/mutants.sh\", \"scripts/mutants-runner.sh\"]`, and `shell_scripts_pass_shellcheck` below it never looks at those files again. Both skips are still needed today (verified by running `shellcheck --severity=warning` on them: an SC2045 error at `scripts/mutants.sh:246` from iterating `ls` output, plus SC2125/SC1090 warnings at `:588-:589`), so the guard would pass on main. The precedent is the `stale` check in `scripts/mutants.sh` itself (#6523): an `exclude_re` pattern that matches no mutant fails, because a pattern pinned to a line's column goes stale when the line is edited and then silently leaves nothing out. A shellcheck skip that goes stale is the same shape of rot, only harmless rather than dangerous, which is exactly why nobody ever notices it.\n\n## Proposal\n\nIn the same test (or a sibling unit test of the skip predicate), run `shellcheck --severity=warning --format=gcc` over `SHELLCHECK_SKIPPED` and fail naming any file whose output is empty, i.e. the list only shrinks. No script changes.\n\n## Where it lands\n\n- `crates/tools/tests/acceptance.rs` (`SHELLCHECK_SKIPPED`, `shell_scripts_pass_shellcheck`).\n- Checked scripts: `scripts/mutants.sh`, `scripts/mutants-runner.sh`.\n\n## Acceptance criteria\n\n- [ ] The test passes on main (both files still trip shellcheck).\n- [ ] A scratch run with one skipped file's findings fixed fails naming that file.\n- [ ] Removing a now-clean file from the skip list keeps the suite green.\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` stay clean.\n\n## Size and risks\n\nTiny: about 15 lines in one existing test file, no behavior change anywhere else. Risk is near zero and one-directional: a noisier future shellcheck only keeps needed skips needed (green); the only new red is a genuinely clean file asking to drop its exemption. Cost to later changes is zero unless someone fixes one of the two scripts.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: both skipped files still trip shellcheck exactly as claimed (scripts/mutants.sh:246, :588-:589), and SHELLCHECK_SKIPPED (crates/tools/tests/acceptance.rs:5914) never rechecks them, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6701: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#6701: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T05:11:47Z",
+    "claimed_at": "2026-12-12T05:32:41Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6417 is held for `claude-8` until Sat 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%))",
+    "#6554 is held for `claude-8` until Sat 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%))",
+    "#5318 is held for `claude-8` until Sat 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first",
+    "#6372 skipped: it waits for #6371 to close first"
+  ]
+}
