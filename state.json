@@ -33939,6 +33939,7 @@
       "queued_at": "2026-12-12T20:05:53Z",
       "run_id": "49020301901",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 760,
       "started_at": "2026-12-12T20:07:25Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -60647,9 +60648,33 @@
         "title": "Patch: a CLI test holds replay-check's answer to what the browser specs parse",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse-4",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "a1d121b9d7a22fed30e0cd11f97c61ed634192b1",
+        "issue": 6829,
+        "merged_at": "2026-12-12T20:54:19Z",
+        "n": 760,
+        "pr": 6842,
+        "queued_at": "2026-12-12T20:54:19Z",
+        "sha": "8e0bb432020b55427b6f8f6ef5cbc6e2f2215ae1",
+        "status": "queued",
+        "title": "Patch: the run step check holds each accepted deterministic step to its exact transition",
+        "tries": 0
       }
     ],
-    "count": 759
+    "count": 760
   },
   "statistics": {
     "at": "2026-12-12T20:53:48Z"
