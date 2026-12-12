@@ -32170,7 +32170,8 @@
     "6802": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T16:21:17Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -58164,13 +58165,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T08:23:36Z",
-        "number": 6333,
-        "title": "Patch: the dungeon's and the Infinite Assault's refusals and patch notice are worded when drawn, so a language switch changes them",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T08:23:43Z",
         "number": 6334,
         "title": "Patch: the effects layer writes its latest props into its ref after commit, so FxLayer leaves the hooks suppressions",
@@ -59567,6 +59561,13 @@
         "at": "2026-12-12T16:21:24Z",
         "number": 6801,
         "title": "Patch: the web's client-error triggers are held to the server's trigger list",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T16:21:33Z",
+        "number": 6802,
+        "title": "Patch: every dashboard server call is held to the admin Worker's forward list",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
