@@ -27261,12 +27261,18 @@
     "6714": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48945035421",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-12T07:23:27Z",
-        "until": "2026-12-12T07:53:27Z"
+      "file_wait": {
+        "behind": [
+          6554
+        ],
+        "building": [
+          6554
+        ],
+        "ends": "2026-12-12T09:24:27Z",
+        "paths": [
+          "crates/engine/src/query.rs"
+        ],
+        "since": "2026-12-12T07:24:27Z"
       },
       "handoff": {
         "at": "2026-12-12T07:19:43Z",
