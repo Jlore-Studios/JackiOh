@@ -31345,6 +31345,8 @@
       }
     },
     "6787": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-12T14:02:00Z",
@@ -31358,8 +31360,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; sed -n '/## State/,/## Log/p' .bot-notes.md | head -30; git status --short; git diff HEAD~0 --stat; git log --oneline -3\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; cat training/history/screen-6742-psy-op.md; git diff 491ae891c -- crates/ai/tests/ai/brittle.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; tail -c 3000 .bot-journal.md; nproc; free -g\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State'); j=s.index('## Log')\\nnew='''## State\\n\\n- Run 4 (opus, 2026-12-1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; timeout 3000 cargo test -p jackioh-ai --test ai brittle:: 2>&1 | tail -25\", \"timeout\": 3100000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; echo \\\"- run 4: brittle:: 14/14 ok, fmt ok; running full ai suite\\\" >> .bot-notes.md; timeout 3400 cargo test -p jackioh-ai 2>&1 | grep -E \\\"te\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; echo \\\"- run 4: full ai suite green (112/1368/145+15 daily ignored/0). running clippy -j2\\\" >> .bot-notes.md; timeout 3400 cargo clippy -j 2 -p\u2026\n- said: Clippy is clean. One last check is `spec check`. The change adds no ruling, so this only confirms that no stray R-id is cited.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; echo \\\"- run 4: clippy clean; running spec check\\\" >> .bot-notes.md; timeout 3000 cargo jackioh spec check 2>&1 | tail -3\", \"timeout\": 3100000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; grep -n \\\"training\\\" scripts/ci-scope.sh | head; grep -rln \\\"training/history\\\" crates/tools/tests crates/tools/src | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; sed -n 318,330p scripts/ci-scope.sh; grep -n \\\"training/history\\\" crates/tools/src/gate.rs crates/tools/src/arena.rs | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6742; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- Run 3's clippy was killed (exit 137, likely OOM/time). Run 4: re-runnin\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: screen whether Hard underplays Psy Op's symmetric Brittle\"} --> ## What changed **Verdict: drop, no candidate.** The diagnosis found nothing wrong to fix, so no change was built and no forced-card screen ran. Nothing under `crates/ai/src/` changes, and \u2026"
       },
       "issue": 6742,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T14:46:44Z",
         "from_run": "48983028994",
         "gates": [
           {
@@ -31474,7 +31479,11 @@
         "source": "build",
         "until": "2026-12-12T15:13:39Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-12T14:43:39Z",
+      "run_id": "pending:15f91af0-1797086746",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16621164582,
@@ -31492,6 +31501,9 @@
         "provider": "claude-3",
         "run": "48983028994"
       },
+      "started_at": "2026-12-12T14:46:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -31660,9 +31672,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T14:40:41Z",
+    "at": "2026-12-12T14:46:44Z",
     "url": "",
-    "what": "build #6784 on muse-3"
+    "what": "review #6787 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-12T14:26:10Z",
