@@ -860,7 +860,6 @@
       "asked": 6758,
       "issue": 6758,
       "recent": [
-        false,
         true,
         false,
         false,
@@ -879,7 +878,8 @@
         true,
         true,
         false,
-        false
+        false,
+        true
       ]
     },
     "catalog": {
@@ -1047,7 +1047,7 @@
         false,
         false,
         false,
-        false
+        true
       ]
     }
   },
