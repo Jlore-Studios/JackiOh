@@ -6,9 +6,10 @@ use jackioh_ai::{
     SearchBudget, StoppedBy, create_node_counter, decide, hidden_instance_ids, redact, simulate,
     surcharge_nodes,
 };
+use jackioh_engine::set_row;
 use jackioh_engine::testkit::{
     ActionBody, GameState, PLAYER_IDS, PlayerId, Value, create_rng, cursor_where, find_instance, hash_state,
-    legal_actions, seat_to_act, subsystems,
+    legal_actions, newest_shipped_set, seat_to_act, subsystems,
 };
 
 use super::support::{TEST_BUDGET, register_cards};
@@ -20,8 +21,6 @@ const AUTOPILOT_DRAW: &str = include_str!("../fixtures/pinned-autopilot-draw.jso
 const ASSAULT_ROOT_CUT: &str = include_str!("../fixtures/pinned-assault-root-cut.json");
 /// #6741: a 1v1 mid-game (turn 10, p2 to act) from decks dealt Stinkyscape++ cards, the newest shipped set.
 const STINKYSCAPE_PLUS_PLUS: &str = include_str!("../fixtures/pinned-spp-1v1-t10.json");
-/// The shipped set's ids start with this.
-const STINKYSCAPE_PLUS_PLUS_PREFIX: &str = "stinkyscapeplusplus-";
 
 /// The fused Zephyrs the seat holds on improve-dev:200's position (R77, R179).
 const FUSED_ZEPHYRS: &str = "t-10:core-097+core-068";
@@ -171,37 +170,45 @@ fn an_end_turn_into_the_hidden_cognitive_offloading_leaves_its_autopilot_turn_ow
     );
 }
 
-/// #6741: the 1v1 decision path meets Stinkyscape++ on every pull request, not only in the daily sweep:
-/// the position holds one of the set's cards in a hand, a lane or the backrow, and the AI decides on it.
+/// #6741, #6853: the decision path meets the newest shipped set (the last of `SHIPPED_SETS`, R1371) on every
+/// pull request, not only in the daily sweep: some pinned position holds one of the set's cards in a hand, a
+/// lane or the backrow, and the AI decides on it. The next set's release fails this until its pin is added.
 #[test]
-fn a_stinkyscape_plus_plus_position_is_pinned_and_decides() {
-    let at = pinned(STINKYSCAPE_PLUS_PLUS);
-    let holds_the_set = PLAYER_IDS.into_iter().any(|player| {
-        let side = &at.state.players[player];
-        [
-            serde_json::to_value(&side.hand),
-            serde_json::to_value(&side.units),
-            serde_json::to_value(&side.backrow),
-        ]
-        .into_iter()
-        .any(|zone| {
-            zone.expect("a zone serializes")
-                .to_string()
-                .contains(&format!("\"defId\":\"{STINKYSCAPE_PLUS_PLUS_PREFIX}"))
+fn a_newest_shipped_set_position_is_pinned_and_decides() {
+    let newest = newest_shipped_set();
+    let prefix = format!("\"defId\":\"{}-", set_row(newest).segment);
+    let holds_the_set = |at: &Pinned| {
+        PLAYER_IDS.into_iter().any(|player| {
+            let side = &at.state.players[player];
+            [
+                serde_json::to_value(&side.hand),
+                serde_json::to_value(&side.units),
+                serde_json::to_value(&side.backrow),
+            ]
+            .into_iter()
+            .any(|zone| zone.expect("a zone serializes").to_string().contains(&prefix))
         })
+    };
+    let at = all().into_iter().find(|at| holds_the_set(at)).unwrap_or_else(|| {
+        panic!(
+            "no pinned position holds a card of {newest:?}, the newest shipped set: pin one dealt its \
+                 cards (a fixtures/pinned-*.json and an entry in all())"
+        )
     });
-    assert!(
-        holds_the_set,
-        "a hand, a lane or the backrow holds a Stinkyscape++ card"
-    );
-    assert_eq!(at.state.turn, 10);
-    assert_eq!(seat_to_act(&at.state), Some(at.seat));
     let decision = decide_on(&at.state, &at);
     assert!(
         legal_actions(&at.state, at.seat).contains(&decision.action),
         "{:?} is legal",
         decision.action
     );
+}
+
+/// #6741: the Stinkyscape++ fixture is a 1v1 mid-game, p2 to act on turn 10.
+#[test]
+fn the_stinkyscape_plus_plus_fixture_is_p2_to_act_on_turn_10() {
+    let at = pinned(STINKYSCAPE_PLUS_PLUS);
+    assert_eq!(at.state.turn, 10);
+    assert_eq!(seat_to_act(&at.state), Some(at.seat));
 }
 
 #[test]
