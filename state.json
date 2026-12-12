@@ -30240,6 +30240,13 @@
     "6768": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T12:44:52Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "One new test file under crates/tools/tests driving the built binary; no engine rules, AI decisions, cross-crate design, migration or large change (rules 1-5 do not hold)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
