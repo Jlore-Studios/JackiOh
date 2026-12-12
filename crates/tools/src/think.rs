@@ -65,7 +65,7 @@ pub struct Args {
 
 /// One position and the AI's answer, from `seat`'s view; `reason`, `action`, `line` and `stats` are
 /// `Decision`'s, absent when the seat owes no action.
-#[derive(Serialize, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct Inspection {
     at: usize,
@@ -739,6 +739,95 @@ mod tests {
         assert!(!text.contains(&seed));
         assert!(!serde_json::to_string(&found).unwrap().contains(&seed));
         assert_eq!(text.lines().filter(|line| line.starts_with("   p")).count(), 2);
+    }
+
+    #[test]
+    fn think_json_mirrors_text() {
+        let input = hotseat();
+        let found = inspect(&input, Some(MID_GAME), None, false).unwrap();
+        let text = render(&found);
+        let json = serde_json::to_value(&found).unwrap();
+        // Every `Inspection` field is in the JSON: renaming or dropping one fails here.
+        for field in [
+            "at",
+            "logLen",
+            "turn",
+            "active",
+            "hash",
+            "result",
+            "seat",
+            "seatToAct",
+            "legalCount",
+            "eval",
+            "board",
+            "hand",
+            "reason",
+            "action",
+            "actionDescribed",
+            "line",
+            "lineDescribed",
+            "stats",
+            "fellShort",
+            "foldErrors",
+        ] {
+            assert!(json.get(field).is_some(), "{field} missing from {json}");
+        }
+        assert_eq!(json["at"], MID_GAME);
+        assert_eq!(json["logLen"], input.log.len());
+        assert_eq!(json["turn"], found.turn);
+        assert_eq!(json["active"], found.active.to_string());
+        assert_eq!(json["hash"], found.hash);
+        assert!(json["result"].is_null());
+        assert_eq!(json["seat"], found.seat.to_string());
+        let to_act = found.seat_to_act.expect("mid-game names a seat to act");
+        assert_eq!(json["seatToAct"], to_act.to_string());
+        assert_eq!(json["legalCount"], found.legal_count);
+        assert_eq!(json["eval"].as_f64(), Some(found.eval));
+        assert_eq!(json["board"].as_array().unwrap().len(), found.board.len());
+        assert_eq!(json["hand"].as_array().unwrap().len(), found.hand.len());
+        assert_eq!(json["fellShort"].as_bool(), Some(found.fell_short));
+        assert_eq!(
+            json["foldErrors"].as_array().unwrap().len(),
+            found.fold_errors.len()
+        );
+        // The text names the position, the boards and the hand.
+        assert!(
+            text.contains(&format!(
+                "at {}/{} turn {} active {} seat {} hash {}",
+                found.at, found.log_len, found.turn, found.active, found.seat, found.hash
+            )),
+            "position missing from:\n{text}"
+        );
+        for side in &found.board {
+            assert!(text.contains(side), "board missing from:\n{text}");
+        }
+        assert!(text.contains(&format!("hand({}): ", found.seat)));
+        for name in &found.hand {
+            assert!(text.contains(name), "{name} missing from:\n{text}");
+        }
+        // The text names the legal count, the score and the decision with its line and stats.
+        assert!(text.contains(&format!("seatToAct {to_act} legal {}", found.legal_count)));
+        assert!(text.contains(&format!("eval {}", to_fixed(found.eval, EVAL_DECIMALS))));
+        let reason = found.reason.expect("mid-game decides");
+        let action = found.action_described.as_ref().expect("mid-game acts");
+        let stats = found.stats.as_ref().expect("a search has stats");
+        assert!(text.contains(&format!("decision {}: {action}", reason_text(reason))));
+        assert!(text.contains("   line: "));
+        for step in &found.line_described {
+            assert!(text.contains(step), "{step} missing from:\n{text}");
+        }
+        assert!(!found.line.is_empty());
+        assert!(text.contains(&format!("stats nodes {}", stats.nodes)));
+        assert!(text.contains(stats.stopped_by.as_str()));
+        assert!(text.contains(&to_fixed(stats.score, EVAL_DECIMALS)));
+        assert!(!text.contains("fell short"));
+        assert!(!text.contains("foldErrors"));
+        // R185: the match seed rebuilds the libraries' order, so it is never printed.
+        assert!(!text.contains(&input.seed));
+        assert!(!serde_json::to_string(&found).unwrap().contains(&input.seed));
+        // The JSON parses back to the same inspection.
+        let reparsed: Inspection = serde_json::from_value(json).unwrap();
+        assert_eq!(reparsed, found);
     }
 
     #[test]
