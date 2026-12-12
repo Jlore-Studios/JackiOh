@@ -30981,7 +30981,8 @@
     "6872": {
       "owner": "muse-3",
       "owner_since": "2026-12-12T23:31:44Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6873": {
       "owner": "muse-3",
@@ -57258,13 +57259,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T20:58:42Z",
-        "number": 6413,
-        "title": "Patch: the stats page's card, player, created and running tables, a card's Statistics block and the landing's Your table group the digits of their counts, as the Sets table and the Jlore pill already",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T20:59:28Z",
         "number": 6414,
         "title": "Patch: the determinize exclusion list is pinned to the memory it excludes",
@@ -58661,6 +58655,13 @@
         "at": "2026-12-12T23:12:06Z",
         "number": 6870,
         "title": "Patch: the lobby panel's refused-create alert drops once a join code is typed",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T23:32:02Z",
+        "number": 6872,
+        "title": "Patch: the sweep's pass-1 and pass-2 JSON lines hold their forced-card split",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
