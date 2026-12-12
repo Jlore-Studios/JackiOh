@@ -34630,9 +34630,11 @@
         "by": "`claude` (strong)",
         "sha": "ae2583ddea44fc6e9fb5bcd4e9e8966fca29dec3"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T21:09:13Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T21:34:02Z",
         "family": "claude",
@@ -34642,6 +34644,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6853; head -40 .bot-notes.md; grep -n \\\"STINKYSCAPE\\\\|stinkyscape\\\\|^use \\\\|fn all\\\\|fn decide_on\\\" crates/ai/tests/ai/pinned.rs | head -50\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6853; sed -n 1,80p crates/ai/tests/ai/pinned.rs; sed -n 165,230p crates/ai/tests/ai/pinned.rs; grep -n \\\"pub fn newest_shipped_set\\\\|pub fn set_row\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6853; grep -n \\\"newest_shipped_set\\\\|set_row\\\" crates/ai/tests/ai/*.rs crates/engine/src/testkit/*.rs crates/engine/src/lib.rs 2>/dev/null| head; sed\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6853; python3 - <<'EOF'\\np='crates/ai/tests/ai/pinned.rs'\\ns=open(p).read()\\ns=s.replace('''/// The shipped set's ids start with this.\\nconst STINKYS\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6853; until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6853/eed83a75-8f6a-4ef9-b0c0-64d09e277aff/tasks/biw7ef\u2026\n- said: Now the scratch check (older set), then clippy.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6853; cp crates/ai/tests/ai/pinned.rs /tmp/pinned.bak\\nsed -i 's/let newest = newest_shipped_set();/let newest = jackioh_engine::testkit::SetName::St\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6853; timeout 590 cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -5; cargo fmt --check && echo fmtok\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a pinned AI position always covers the newest shipped set, not Stinkyscape++ by name\"} --> The pinned-position test now reads the newest set from `SHIPPED_SETS` instead of the hard-coded `stinkyscapeplusplus-` prefix. It passes today, and it fails when \u2026"
       },
+      "interruptions": 0,
       "issue": 6853,
       "kind": "review",
       "live": "reviewing",
