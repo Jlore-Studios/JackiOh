@@ -24060,6 +24060,13 @@
     "6659": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T01:32:56Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Test-module-only change in crates/tools/src/fork_screen.rs: no engine, AI, cross-crate, migration or 40-file change applies."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
