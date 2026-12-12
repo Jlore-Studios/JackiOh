@@ -40535,10 +40535,6 @@
       "refused_until": "2026-11-24T04:20:00Z",
       "spent": [
         {
-          "at": "2026-11-29T21:29:14Z",
-          "minutes": 60.0
-        },
-        {
           "at": "2026-11-29T21:48:02Z",
           "minutes": 5.0
         },
@@ -41333,16 +41329,13 @@
         {
           "at": "2026-12-12T10:03:20Z",
           "minutes": 7.9
+        },
+        {
+          "at": "2026-12-12T10:12:47Z",
+          "minutes": 4.6
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-11-29T18:23:44Z",
-          "cache": 11915702,
-          "cost": 9.8627,
-          "input": 238,
-          "output": 59744
-        },
         {
           "at": "2026-11-29T18:24:10Z",
           "cache": 227913,
@@ -42735,14 +42728,21 @@
           "cost": 0.3107,
           "input": 16,
           "output": 2320
+        },
+        {
+          "at": "2026-12-12T10:12:47Z",
+          "cache": 200211,
+          "cost": 0.3125,
+          "input": 12,
+          "output": 2696
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-12T14:10:00Z",
-          "utilization": 0.04
+          "utilization": 0.06
         },
-        "observed_at": "2026-12-12T10:03:20Z",
+        "observed_at": "2026-12-12T10:12:47Z",
         "status": "allowed"
       }
     },
@@ -57607,7 +57607,9 @@
   },
   "usage_spool": {
     "readings": [
-      "2026-12-12T10:08:33Z,muse-3,usage-command,before,48961348047,2,2026-12-12T14:35:00Z,22,2026-12-14T00:00:00Z,allowed,100,100,"
+      "2026-12-12T10:08:33Z,muse-3,usage-command,before,48961348047,2,2026-12-12T14:35:00Z,22,2026-12-14T00:00:00Z,allowed,100,100,",
+      "2026-12-12T10:06:32Z,claude-6,ping,before,48961175372,5,2026-12-12T14:10:00Z,,,allowed,70,,",
+      "2026-12-12T10:11:16Z,claude-6,stream,call,48961175372,6,2026-12-12T14:10:00Z,,,allowed,70,,"
     ],
     "runs": [
       "2026-12-12T10:11:00Z,48961348047,muse-3,muse-spark-1.3-contributor,plan,6745,medium,planned,,2.3,0,0,0,,2,2,22,22,15,,none,other,1,,,"
