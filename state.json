@@ -31908,6 +31908,13 @@
         "sha": "b03eedd9425c076de7a1e73153fa252a11a30a41",
         "tiers": {}
       }
+    },
+    "6795": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-12T15:24:57Z",
+      "issue": 6777,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
