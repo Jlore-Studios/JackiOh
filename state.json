@@ -24106,6 +24106,13 @@
     "6660": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T01:36:59Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Only crates/tools/README.md and crates/tools/tests/acceptance.rs change (2 files). No engine rules, AI, cross-crate design or migration is involved, so none of the five hard lines holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
