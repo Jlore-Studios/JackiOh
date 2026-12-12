@@ -1076,3 +1076,93 @@ mod r5560000_random_fuses_draw_the_simplest_cards {
         }
     }
 }
+
+/// Four exiled, one exile to come, `DECK_UNIT` in the library, `field_lanes` held; `giga`: R5966000.
+fn deck_unit_board(field_lanes: &[i32], giga: bool) -> Scenario {
+    let field: Vec<Value> = field_lanes
+        .iter()
+        .map(|lane| json!({ "def": PAIR_L, "lane": lane }))
+        .collect();
+    let mut s = board(
+        json!({
+            "hand": [EXILER],
+            "graveyard": [BOTTOM_A],
+            "exile": [BOTTOM_B, BOTTOM_B, BOTTOM_B, BOTTOM_B],
+            "library": [DECK_UNIT],
+            "field": field,
+            "mana": 10,
+        }),
+        json!({}),
+    );
+    if giga {
+        s.state_mut().players.p1.mods.push(state::PlayerModifier {
+            id: "lasting-giga".to_string(),
+            expiry: state::ModifierExpiry::Never,
+            kind: state::ModifierKind::GigaUnitsAndFieldSpells,
+        });
+    }
+    s
+}
+
+fn deck_unit_in(s: &Scenario, zone: &str) -> bool {
+    s.pile(P1, zone).iter().any(|card| card.def_id == DECK_UNIT)
+}
+
+fn deck_unit_cast_events(s: &Scenario) -> usize {
+    s.events()
+        .iter()
+        .filter(|event| matches!(event, GameEvent::CardPlayed { def_id, .. } if def_id == DECK_UNIT))
+        .count()
+}
+
+/// R6630000: a GIGA with no fit stays in the library, uncast.
+#[test]
+fn r6630000_a_deck_cast_giga_unit_with_no_fit_stays_in_the_library() {
+    let mut s = deck_unit_board(&[1, 2, 3, 4], true);
+    let before = hero_health(s.state(), P2);
+    play_exiler(&mut s);
+    assert_eq!(exile_count(s.state(), P1), 5, "the condition holds");
+    assert!(
+        deck_unit_in(&s, "library"),
+        "no four zones fit: it stays in the library"
+    );
+    assert!(!deck_unit_in(&s, "graveyard"));
+    assert_eq!(deck_unit_cast_events(&s), 0, "never cast");
+    assert_eq!(hero_health(s.state(), P2), before, "no Cry");
+}
+
+/// R6630000: with a fit it is cast.
+#[test]
+fn r6630000_a_deck_cast_giga_unit_with_a_fit_is_cast() {
+    let mut s = deck_unit_board(&[], true);
+    let before = hero_health(s.state(), P2);
+    play_exiler(&mut s);
+    assert_eq!(exile_count(s.state(), P1), 5);
+    assert!(!deck_unit_in(&s, "library"));
+    assert_eq!(deck_unit_cast_events(&s), 1);
+    assert_eq!(hero_health(s.state(), P2), before - 2, "its Cry fired");
+}
+
+/// R6630000: a non-GIGA needs one zone.
+#[test]
+fn r6630000_a_deck_cast_unit_takes_its_one_free_zone() {
+    let mut s = deck_unit_board(&[1, 2, 3, 4], false);
+    play_exiler(&mut s);
+    assert!(!deck_unit_in(&s, "library"));
+    assert_eq!(deck_unit_cast_events(&s), 1);
+    assert!(
+        s.unit(P1, 5).is_some_and(|card| card.def_id == DECK_UNIT),
+        "in the last zone"
+    );
+}
+
+/// R6630000: every zone held, it waits.
+#[test]
+fn r6630000_a_deck_cast_unit_with_every_zone_held_waits_in_the_library() {
+    let mut s = deck_unit_board(&[1, 2, 3, 4, 5], false);
+    let before = hero_health(s.state(), P2);
+    play_exiler(&mut s);
+    assert!(deck_unit_in(&s, "library"));
+    assert_eq!(deck_unit_cast_events(&s), 0);
+    assert_eq!(hero_health(s.state(), P2), before);
+}

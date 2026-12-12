@@ -590,6 +590,11 @@ pub struct GameRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub build: Option<RecordBuild>,
+    /// R6370000: the format an All Random game was dealt in (§9.9), whose sets its random pools prefer;
+    /// absent, every shipped set (R380), and in every older record.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub format: Option<crate::wire::Format>,
 }
 
 /// R1367000: a game's build, so an AI change splits out of a patch's figures without splitting the patch.
@@ -4061,6 +4066,11 @@ pub fn parse_game_record(value: &Value) -> Result<GameRecord, EngineError> {
             },
         },
         build: record_build(record.get("build"))?,
+        // R6370000: absent or null on a record of every shipped set, and on every older record.
+        format: match record.get("format").filter(|value| !value.is_null()) {
+            None => None,
+            Some(format) => Some(one_of(Some(format), crate::wire::Format::ALL, "format")?),
+        },
     })
 }
 
@@ -4160,6 +4170,7 @@ mod tests {
                 seats: PerPlayer::new(seat_default(), seat_default()),
             },
             build: None,
+            format: None,
         }
     }
 
@@ -5415,6 +5426,7 @@ mod tests {
                     seats: with_counts(PerPlayer::new(random_seat(draws), random_seat(draws)), n),
                 },
                 build: None,
+                format: None,
             }
         }
 

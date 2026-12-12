@@ -158,5 +158,7 @@ pub fn dev_game_record(n: i32, options: &DevRunOptions) -> Option<GameRecord> {
             ai_generation(),
             &PerPlayer::new(Pilot::Ai, Pilot::Ai),
         ),
+        // R6370000: a development run deals from every shipped set.
+        format: None,
     })
 }
