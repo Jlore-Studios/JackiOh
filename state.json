@@ -26366,6 +26366,13 @@
     "6697": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T05:10:06Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule line 2 does not hold: the change is one test in the tests module of crates/ai/src/config.rs, with no change to the AI's decisions or search, one file, no engine, cross-crate, migration or size issue."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
