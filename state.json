@@ -32765,11 +32765,24 @@
     "what": "suggestions (rules) on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-12T17:10:02Z",
+    "at": "2026-12-12T17:20:01Z",
     "notes": [
-      "started revise #6800 on claude-3 (run 49002275330)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6797 behind #6796 (being built now) and #6800 (`docs/ADDING_CARDS.md`, `crates/tools/tests/acceptance.rs`), until 12:07 at most",
-      "pruned 1 plan file(s) older than 7 days"
+      "delivered plan #6811 on claude-3 (run 49002991285): planned",
+      "delivered plan #6810 on muse-2 (run 49002875352): planned",
+      "delivered plan #6809 on muse-4 (run 49002764550): planned",
+      "delivered review #6808 on muse-3 (run 49001667282): approved",
+      "delivered build #6796 on claude-1 (run 48996419859): built",
+      "started review #6813 on claude-1 (run 49003893112)",
+      "started build #6809 on muse-4 (run 49004007692)",
+      "started build #6810 on muse-2 (run 49004115398)",
+      "started build #6811 on claude-3 (run 49004249613)",
+      "started suggest on muse-3 (run 49004361456)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6797 behind #6800 and #6813 (`crates/tools/tests/acceptance.rs`, `docs/ADDING_CARDS.md`), until 12:07 at most",
+      "#6812: typed it Task",
+      "#6811: typed it Task",
+      "#6807: closed, so `bot:merging` is off",
+      "#6805: closed, so `bot:merging` is off",
+      "#6803: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -33473,7 +33486,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T17:10:02Z",
+  "loop_tick": "2026-12-12T17:20:01Z",
   "machine_disk": {
     "issue": null,
     "reading": {
