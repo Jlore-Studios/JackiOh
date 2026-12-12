@@ -24462,15 +24462,8 @@
       "taken_asks": []
     },
     "6666": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48923814568",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-12T03:21:52Z",
-        "until": "2026-12-12T03:51:52Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T03:21:41Z",
         "difficulty": "medium",
@@ -24489,10 +24482,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"struct Timed|fn decision_states|fn perf_gate|gate perf-slowest|perf:\\\\{\", \"path\": \"/home/runner/work/_temp/work/item-6666/crates/tools/src/gate.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6666/crates/ai/tests/ai/pinned.rs\", \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6666/crates/tools/src/gate.rs\", \"offset\": 895, \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6666/crates/tools/src/gate.rs\", \"offset\": 1150, \"limit\": 120}\n- Grep: {\"pattern\": \"fn pinned_position|const PINNED|perf_gate\\\\(|fn perf_decision\", \"path\": \"/home/runner/work/_temp/work/item-6666/crates/tools/src\", \"output_mode\": \"content\", \"-n\": true}\n- Bash: {\"command\": \"cd crates/ai/tests/fixtures && for f in pinned-*.json; do echo $f; head -c 300 $f; echo; python3 -c \\\"import json,sys;d=json.load(open('$f'));print({k:(v if k!='state' else '...') for k,\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6666/crates/tools/src/gate.rs\", \"offset\": 978, \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6666/crates/tools/src/gate.rs\", \"offset\": 1560, \"limit\": 40}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6666 && grep -rn \\\"gate perf\\\\]\\\\|\\\\[gate perf\\\\|gate pinned\\\\]\\\" --include=* -I . 2>/dev/null --exclude-dir=target --exclude-dir=node_modules --excl\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6666/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Scope is `crates/tools/src/gate.rs` alone** (tools crate; not engine, not `crates/ai/src`). `perf_\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only crates/tools/src/gate.rs changes (one tracked entry, one printed line, tests), so none of the five hard lines hold: not the engine, not crates/ai/src, no cross-crate design, no migration, far under 40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-12T03:13:12Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -24505,9 +24497,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-12T01:11:20Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48923814568",
+      "run_id": "pending:50b71c33-1797045897",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T03:13:12Z",
+      "started_at": "2026-12-12T03:25:50Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -25758,9 +25750,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T03:24:44Z",
+    "at": "2026-12-12T03:25:50Z",
     "url": "",
-    "what": "review #6683 on muse-2"
+    "what": "build #6666 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-12T03:09:28Z",
