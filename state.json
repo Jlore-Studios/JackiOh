@@ -58490,16 +58490,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6811": {
-        "at": "2026-12-12T17:15:03Z",
-        "why": "Confirmed on main: SeriesPicker.tsx:59 renders the pick clock with String(secondsLeft) while Board.tsx:869, DuosRoute.tsx:133 and WatchClock.tsx:34 go through formatSeconds, and zh-CN.json:1239 shows only the digits differ."
-      },
-      "6812": {
-        "at": "2026-12-12T17:15:09Z",
-        "why": "Confirmed on main: inbox/title.ts:12 and daily/order.ts:93 bypass the formatters while the existing i18n.test.ts scans skip {count} by design, so the fix plus one vitest file inside the existing unit run stays cheap."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T18:08:18Z",
       "2026-12-11T18:08:18Z",
@@ -58594,7 +58585,9 @@
       "2026-12-12T16:21:22Z",
       "2026-12-12T16:21:22Z",
       "2026-12-12T17:14:09Z",
-      "2026-12-12T17:14:09Z"
+      "2026-12-12T17:14:09Z",
+      "2026-12-12T17:15:11Z",
+      "2026-12-12T17:15:11Z"
     ],
     "decided": [
       {
