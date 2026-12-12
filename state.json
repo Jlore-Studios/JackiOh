@@ -26219,13 +26219,6 @@
     "6691": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48930021741",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-1",
-        "since": "2026-12-12T04:29:15Z",
-        "until": "2026-12-12T04:59:15Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T04:29:06Z",
         "difficulty": "medium",
@@ -26234,6 +26227,19 @@
         "why": "Not engine rules, AI, cross-crate design, migration, or big: one Worker file plus its tests."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6683,
+          6675,
+          6359
+        ],
+        "building": [],
+        "ends": "2026-12-12T06:30:26Z",
+        "paths": [
+          "apps/admin/README.md"
+        ],
+        "since": "2026-12-12T04:30:26Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T04:26:30Z",
