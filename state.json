@@ -49322,7 +49322,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6659": {
+        "at": "2026-12-12T01:03:10Z",
+        "why": "Confirmed: all three tests seat entrant(&AgentSpec::SelfAi) (fork_screen.rs:1149, :1548, :1649) and take 2,903 s (daily-times.toml:16-18), while the candidate is scripted; drop a daily mark only if the measured cost fits the per-PR tools job, given the cargo-tests timeouts in #6634."
+      }
+    },
     "auto_approved": [
       "2026-12-11T00:36:33Z",
       "2026-12-11T00:36:33Z",
