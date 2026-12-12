@@ -25667,15 +25667,8 @@
       }
     },
     "6684": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48928797206",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-12T04:10:55Z",
-        "until": "2026-12-12T04:40:55Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T04:10:46Z",
         "difficulty": "medium",
@@ -25694,10 +25687,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium, since this is a client-only change in three web files and none of the five hard rules apply. I'll read the code before writing the plan.\n- Bash: {\"command\": \"cd apps/web/src && grep -n \\\"formatNumber\\\" stats/showcase.ts | head; grep -n \\\"t(\\\\\\\"\\\" stats/showcase.ts | wc -l; sed -n 100,125p stats/showcase.ts; sed -n 130,145p routes/stats.tsx; s\u2026\n- Bash: {\"command\": \"grep -n \\\"t(\\\\\\\"\\\" stats/showcase.ts | grep \\\"{\\\" | grep -v \\\"^1[01][0-9]:\\\" ; sed -n 205,232p stats/showcase.ts; grep -n \\\"pocketLine\\\" -A12 stats/showcase.ts | head -30; grep -n \\\"^imp\u2026\n- Bash: {\"command\": \"cd apps/web/src && sed -n 470,540p i18n/i18n.test.ts; sed -n 575,600p stats/showcase.test.ts; grep -n \\\"gamesParen\\\\|1,200\\\\|games)\\\" routes/stats.test.tsx | head; grep -n \\\"raisins\\\\|pl\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6684 && cat > .bot-plan.md <<'EOF'\\n## Decisions\\n\\n- **How to group ~65 lines without 65 hand edits.** Every `t(...)` in `stats/showcase.ts` that fi\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only change in three web source files and their tests (about 6 files); none of the hard rules apply: no engine, AI, cross-crate design, migration or 40-file diff.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-12T04:05:47Z",
       "owner_why": "it plans it",
@@ -25710,9 +25702,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-12T03:44:21Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48928797206",
+      "run_id": "pending:f0ad912a-1797048690",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T04:05:47Z",
+      "started_at": "2026-12-12T04:12:10Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -26398,9 +26390,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T04:08:29Z",
+    "at": "2026-12-12T04:12:10Z",
     "url": "",
-    "what": "review #6689 on muse-3"
+    "what": "build #6684 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-12T03:58:24Z",
