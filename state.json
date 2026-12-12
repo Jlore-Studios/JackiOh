@@ -49330,6 +49330,10 @@
       "6660": {
         "at": "2026-12-12T01:03:13Z",
         "why": "Confirmed: invariants.rs:85 lists I29, but the README fuzz row (README.md:15) names only I5 to I28. The range scan at acceptance.rs:5895 cannot catch a missing id. If PR #6578 adds an I30 first, the README update must include it."
+      },
+      "6661": {
+        "at": "2026-12-12T01:03:15Z",
+        "why": "Confirmed: UNIQUE_DRAW_AUDITED_SETS (acceptance.rs:491-503) now names all 11 folders under crates/cards/src/scripts/, so reading the scripts tree with the CARD_SCRIPT_FILES floor (:1895) scans the same files today and a new set from its first card."
       }
     },
     "auto_approved": [
