@@ -30913,7 +30913,8 @@
     "6877": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T23:50:15Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -57192,13 +57193,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T22:03:47Z",
-        "number": 6420,
-        "title": "Patch: the beam keeps a Starpiece Assembler's line for its Activate's use, as it does a Miner's",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T22:03:55Z",
         "number": 6421,
         "title": "Patch: the analysis sweep loader reads pass-2 suspects, and notebook 03 lists them",
@@ -58595,6 +58589,13 @@
         "at": "2026-12-12T23:50:22Z",
         "number": 6876,
         "title": "Patch: the run step check holds the reward, pack, extract, event and shrine steps",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T23:50:30Z",
+        "number": 6877,
+        "title": "Patch: the run fuzz's illegal probe rotates over every indexed shop action",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
