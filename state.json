@@ -29082,13 +29082,17 @@
     "what": "build #6743 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-12T10:01:22Z",
+    "at": "2026-12-12T10:15:20Z",
     "notes": [
       "#6719 is held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
       "#6729 is held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-12T11:30:00Z; it can start a build or a plan again in 20m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6719 held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)); #6729 held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)); not built yet, as work ahead of them edits the same files: #6726 behind #6716 (being built now) and #6744 (`crates/tools/tests/acceptance.rs`), until 05:40 at most",
-      "#6746: typed it Task",
-      "#6711: closed, so `bot:merging` is off"
+      "delivered review #6739 on claude-6 (run 48962231138): reviewed",
+      "delivered plan #6743 on muse-2 (run 48961266679): planned",
+      "delivered revise #6738 on muse-1 (run 48960133302): built",
+      "started review #6738 on muse-1 (run 48962850876)",
+      "started build #6743 on muse-2 (run 48962948008)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-12T11:30:00Z; it can start a build or a plan again in 4m; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6719 held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)); #6729 held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)); not built yet, as work ahead of them edits the same files: #6726 behind #6716 (being built now) and #6744 (`crates/tools/tests/acceptance.rs`), until 05:40 at most; #6745 behind #6359 (`crates/server/src/config.rs`), until 06:16 at most",
+      "#6736: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -29792,7 +29796,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T10:01:22Z",
+  "loop_tick": "2026-12-12T10:15:20Z",
   "machine_disk": {
     "issue": null,
     "reading": {
