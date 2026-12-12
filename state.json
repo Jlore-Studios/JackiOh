@@ -29139,15 +29139,8 @@
       "taken_asks": []
     },
     "6751": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48965505549",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-12T10:55:20Z",
-        "until": "2026-12-12T11:25:20Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T10:55:09Z",
         "difficulty": "medium",
@@ -29166,10 +29159,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd crates/tools; sed -n 1,80p tests/think.rs; grep -n \\\"fuzz\\\\|jackioh\\\" ../../scripts/fuzz-slice.sh | head -40; sed -n 255,300p src/fuzz.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6751; sed -n 36,100p scripts/fuzz-slice.sh; grep -n \\\"fn json\\\" -A30 crates/tools/src/fuzz.rs | head -60; grep -n \\\"fn run\\\" -A40 crates/tools/src/du\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6751/crates/tools; grep -n \\\"fn wave_json\\\" -A30 src/duos_fuzz.rs; grep -n \\\"impl Wave\\\" -A40 src/fuzz.rs | grep -n \\\"json\\\" ; grep -n \\\"fn json(&sel\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6751/crates/tools; grep -n \\\"fn plays_changed\\\" -A12 src/fuzz.rs; grep -n \\\"fn play_changed_cards\\\" -A30 src/fuzz.rs | head -50; grep -n \\\"is_whole_s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6751; grep -n \\\"serde_json\\\" crates/tools/Cargo.toml; grep -n \\\"tools\\\" .github/ci/rust-test.toml | head; cat > .bot-plan.md <<'EOF'\\n## Decisions\\n\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6751; sed -n 205,260p .github/ci/rust-test.toml\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6751; python3 - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\ns=s.replace(\\\"- New test target: autodiscovered. Check `scripts/ci-scope.sh` and `.githu\u2026\n- said: The plan is in `.bot-plan.md` (not run or tested): one new test file, `crates/tools/tests/fuzz_json.rs`, and no change to `fuzz.rs` or `fuzz-slice.sh`. <!-- bot: {\"difficulty\": \"medium\", \"why\": \"One new integration-test file in crates/tools; no engine, AI, cross-crate, migration or large-scale chan\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-12T10:52:38Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -29182,9 +29174,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-12T10:50:13Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48965505549",
+      "run_id": "pending:c076c311-1797073014",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T10:52:38Z",
+      "started_at": "2026-12-12T10:57:51Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -29215,9 +29207,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T10:53:38Z",
+    "at": "2026-12-12T10:57:51Z",
     "url": "",
-    "what": "plan #6752 on claude-3"
+    "what": "build #6751 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-12T10:31:48Z",
