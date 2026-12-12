@@ -241,8 +241,8 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
 - `worker/traffic.test.ts` (#6025): the traffic route's series split by hostname, that it never
   forwards, the fifteen-minute cache, the 30-day window's limit, `not_configured` without the token
   and the 403 without Access's token, from one canned GraphQL answer.
-- `wrangler.test.ts`, `headers.test.ts`, `build.test.ts`: the config, the CSP, and real production and
-  e2e builds.
+- `wrangler.test.ts`, `headers.test.ts`, `build.test.ts`: the config, the CSP (and the Worker's static
+  headers against the site Worker's: its four, no cross-origin pair), and real production and e2e builds.
 
 ### Deploying
 
