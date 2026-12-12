@@ -1870,3 +1870,17 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-12T09:12:51Z,48954767867,muse-1,muse-spark-1.3-contributor,build,6727,medium,built,,12.1,0,0,0,,6,6,21,21,11.4,muse-1,none,,1,,,
 2026-12-12T09:15:26Z,48953517809,claude-8,opus,revise,6711,hard,built,,6.6,12,2605,312997,0.8216,32,33,,,1.6,claude-8,resumed,,1,,,
 2026-12-12T09:18:19Z,48948102759,claude-4,opus,review,6719,hard,interrupted,5-hour cap,62.2,160,36812,6627023,3.5628,21,70,,,1.3,,fresh,,3,,,
+2026-12-12T09:26:37Z,48957459029,claude-8,opus,review,6711,hard,approved,,0.9,12,5129,261080,0.5071,33,34,,,2.6,claude-8,none,,1,,,
+2026-12-12T09:23:46Z,48956742810,claude-7,sonnet+opus,review,6736,medium,approved,,6,38,7060,1003993,0.7636,38,40,,,1.5,,none,,1,,,
+2026-12-12T09:20:35Z,48956152353,muse-3,muse-spark-1.3-contributor,review,6733,medium,approved,,6.5,0,0,0,,,,,,2.5,,none,,1,,,
+2026-12-12T09:23:20Z,48955402629,claude-1,sonnet+opus,build,6707,medium,built,,12.5,18,5631,364078,0.2377,0,15,,,176.2,claude-1,fresh,,1,,,
+2026-12-12T09:31:42Z,48957640411,muse-1,muse-spark-1.3-contributor,review,6738,medium,approved,,2.8,0,0,0,,7,7,21,21,5.5,,none,,1,,,
+2026-12-12T09:30:34Z,48955586891,claude-1,opus,plan,6726,hard,planned,,25.7,4,421,96904,1.9897,1,20,,,21.3,muse-2,fresh,other,1,,,
+2026-12-12T09:42:47Z,48957823506,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,11.8,0,0,0,,7,0,21,21,,,none,,2,3,3,4
+2026-12-12T09:36:40Z,48955500530,muse-2,muse-spark-1.3-contributor,build,6728,medium,built,,7.5,0,0,0,,6,6,21,21,19.4,muse-2,none,,1,,,
+2026-12-12T09:49:35Z,48958973481,muse-1,muse-spark-1.3-contributor,suggest,,,suggested,,7.5,0,0,0,,0,0,21,22,,,none,,2,1,1,4
+2026-12-12T09:52:20Z,48959844930,claude-8,opus,plan,6741,medium,planned,,0.8,20,5683,354598,0.2419,41,42,,,5.8,,fresh,other,1,,,
+2026-12-12T09:52:36Z,48959066962,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,9.9,0,0,0,,0,1,21,22,,,none,,2,1,1,4
+2026-12-12T10:00:09Z,48960557490,muse-3,muse-spark-1.3-contributor,plan,6742,medium,planned,,0.3,0,0,0,,1,1,22,22,13.8,,none,other,1,,,
+2026-12-12T09:54:32Z,48959570635,muse-2,muse-spark-1.3-contributor,review,6744,medium,approved,,5.7,0,0,0,,0,1,22,22,1.6,,none,,1,,,
+2026-12-12T09:54:53Z,48957734176,claude-6,sonnet+opus,revise,6732,medium,built,,7.9,16,2320,415430,0.3107,3,4,,,5.8,claude-6,resumed,,1,,,
