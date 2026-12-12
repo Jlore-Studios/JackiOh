@@ -33051,6 +33051,13 @@
     "6825": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T18:50:07Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "The change is confined to crates/tools, one new fixture and a spec sentence; it touches no engine rules, AI, migration or cross-crate contract, and is far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
