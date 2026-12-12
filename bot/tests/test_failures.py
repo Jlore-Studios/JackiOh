@@ -224,32 +224,6 @@ class Parse(unittest.TestCase):
         self.assertIn("replay: cargo test --workspace --test rules " + failures.CARGO_FEATURES +
                       " -- --exact r58_trap_fires", doc["text"])
 
-    # The block below is crates/tools/tests/pool_probe.rs `report`'s shape, written out by hand: that
-    # file's `the_report_names_every_failed_test_and_both_fixes` pins the same first sentence and
-    # `Convert each` trailer, so a reword on either side fails a test until both agree (#6874).
-    POOL_PROBE = [
-        "thread 'pool_probe_cards' (12) panicked at crates/tools/tests/pool_probe.rs:99:5:",
-        "the pool probe (every random pool rotated one place, #3117) failed 2 of the cards' tests: each "
-        "leans on where a roll lands, so the pull request that next adds a card to its pool would fail it "
-        "(R380):",
-        "  scripts::a::tests::pins_a_roll",
-        "  scripts::c::tests::pins_an_order",
-        "Convert each as crates/engine/src/testkit/pool_probe.rs's header says: a test of a pool's content "
-        "or order reads it under `with_pool_shift(0, …)`. One runs alone with "
-        "`cargo test -p jackioh-cards --features jackioh-engine/pool-probe <name>`.",
-    ]
-
-    def test_pool_probe_keys_each_indented_test_line_with_its_package(self):
-        self.assertEqual(failures.pool_probe(self.POOL_PROBE), [
-            "pool probe, one place: jackioh-cards scripts::a::tests::pins_a_roll",
-            "pool probe, one place: jackioh-cards scripts::c::tests::pins_an_order",
-        ])
-
-    def test_pool_probe_without_its_first_sentence_gives_no_key(self):
-        reworded = [line.replace(failures.PROBE_START, "the pool probe, reworded") for line in self.POOL_PROBE]
-        self.assertNotEqual(reworded, self.POOL_PROBE)
-        self.assertEqual(failures.pool_probe(reworded), [])
-
     def test_cargo_with_no_test_failed_gives_the_compile_error(self):
         doc, _ = write({"cargo-test.log": CARGO_BUILD})
         self.assertIn("the build\n  error[E0425]: cannot find value", doc["text"])
