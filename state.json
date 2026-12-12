@@ -32759,11 +32759,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-12T18:05:42Z",
+        "at": "2026-12-12T18:22:02Z",
         "difficulty": "hard",
-        "provider": "muse-3",
-        "tier": "medium",
-        "why": "Rule 2 decides it: the fix is in crates/ai/src/ (observe.rs scrub plus determinize.rs), the AI's decisions/search, so hard."
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule 2 (The AI): the change is in crates/ai/src/observe.rs, the redaction that decides what the AI's search knows about hidden cards"
       },
       "failures": 0,
       "forced": false,
