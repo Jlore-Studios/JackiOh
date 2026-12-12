@@ -9118,6 +9118,7 @@ mod duos {
         assert_eq!(q!(harness, me_reads(&a2.id)).duos_match_id, Some(row.id.clone()));
         assert_eq!(q!(harness, me_reads(&other.id)).duos_match_id, None);
         assert_eq!(q!(harness, duos_matches_live()), vec![row.id.clone()]);
+        assert_eq!(q!(harness, duos_matches_live_full()), vec![row.clone()]);
 
         let first = logged(&row.id, 1, "n-1", now);
         q!(harness, duos_actions_append(&first));
@@ -9143,6 +9144,15 @@ mod duos {
         assert_eq!(q!(harness, duos_matches_live_for(&a1.id)), None);
         assert_eq!(q!(harness, me_reads(&a1.id)).duos_match_id, None);
         assert!(q!(harness, duos_matches_live()).is_empty());
+        assert!(q!(harness, duos_matches_live_full()).is_empty());
+
+        // #6602: the full rows come in `duos_matches_live`'s order (oldest first), the ended one left out.
+        let newer = duos_match(&a1.id, &other.id, now + 20_000);
+        let older = duos_match(&a2.id, &other.id, now + 10_000);
+        q!(harness, duos_matches_create(&newer));
+        q!(harness, duos_matches_create(&older));
+        assert_eq!(q!(harness, duos_matches_live_full()), vec![older.clone(), newer.clone()]);
+        assert_eq!(q!(harness, duos_matches_live()), vec![older.id.clone(), newer.id.clone()]);
     }
 
     /// 0039's cascade takes the rooms; 0051 empties the seat, result and log kept, read as the empty
