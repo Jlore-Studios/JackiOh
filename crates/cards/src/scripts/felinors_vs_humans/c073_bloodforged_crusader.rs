@@ -1,4 +1,5 @@
-//! FvH #73 Bloodforged Crusader (SPEC §8.14 row 73; R225, R640, R923, R1839000, R5237007, R5235000, R3563000, R80).
+//! FvH #73 Bloodforged Crusader (SPEC §8.14 row 73; R225, R640, R923, R1839000, R5237007, R5235000, R3563000,
+//! R80, R1, R1859007).
 //! Quickdraw is the tag (R225, R640). The Cry, in the text's order: one `exile` per non-Human Unit (type
 //! and tags as now, granted included, R923) on its controller's field and in hand, deck and graveyard,
 //! read as the Cry runs (S #163's loop; a Dormant card is not reached, R1839000); then `give_units_stats`

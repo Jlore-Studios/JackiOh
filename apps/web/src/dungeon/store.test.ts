@@ -6,9 +6,10 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { RunAction, RunFile, RunState } from "@jackioh/run";
+import type { RunAction, RunContent, RunFile, RunState } from "@jackioh/run";
 
 import { DUNGEON_ELAPSED_MIN_MS, DUNGEON_HELD_KEY, DUNGEON_HISTORY_KEY, DUNGEON_PROGRESS_KEY, DUNGEON_RUN_KEY } from "./config.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { clearStoredRunFight } from "../practice/saveStore.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { __resetDungeonForTests, dailyRunNumber, readRunHistory, useDungeon, type Dungeon } from "./store.ts";
@@ -988,5 +989,111 @@ describe("reopening the Dungeon page", () => {
 
     press(() => back.current.abandon());
     expect(back.current.run).toBeNull();
+  });
+});
+
+// The run's own refusals (`crates/run`) reach the screen through `t()`. The reducer here is the real one,
+// so this fails if the run rewords a refusal and the zh-CN table is left behind.
+describe("the run's refusals, in both languages", () => {
+  const HAN = /\p{Script=Han}/u;
+  const EVENT_ID = "test-event";
+  const OPTION = { text: "Pay", maxHp: 0, coins: -30, tickets: 0, card: false, artifact: false };
+  const withEvent = (option: Partial<typeof OPTION>): RunContent => ({
+    ...CONTENT,
+    events: [{ id: EVENT_ID, text: "A stranger asks.", options: [{ ...OPTION, ...option }] }],
+  });
+
+  /** The store on a run in `state`, answering with the real reducer over `content`. */
+  async function onRealRun(state: RunState, content: RunContent): Promise<{ current: Dungeon }> {
+    const real = await vi.importActual<typeof import("../wasm/index.ts")>("../wasm/index.ts");
+    wasmBindings.runContent.mockImplementation(() => content);
+    wasmBindings.runCreate.mockImplementation(() => ({ state }));
+    wasmBindings.runReduce.mockImplementation((from, using, action) => real.runReduce(from, using, action));
+    const dungeon = mount();
+    expect(press(() => dungeon.current.start(setupOf()))).toBeNull();
+    return dungeon;
+  }
+
+  /** What the run says to `action`, in the language now set. */
+  function said(dungeon: { current: Dungeon }, action: RunAction): string {
+    const line = press(() => dungeon.current.act(action));
+    if (line === null) throw new Error("the run took an action it should have refused");
+    return line.say();
+  }
+
+  const shop = (id: string, price: number): RunState["phase"] => ({
+    phase: "shop",
+    stock: [{ good: { type: "card", id }, price, sold: false }],
+  });
+
+  afterEach(() => {
+    resetLocaleForTests();
+  });
+
+  it("a shop Buy with too few Coins says what it needs and holds, Chinese in zh-CN", async () => {
+    const dungeon = await onRealRun(runState({ coins: 30, phase: shop("traininggrounds-001", 50) }), CONTENT);
+    expect(said(dungeon, { type: "buy", index: 0 })).toBe("50 Coins needed, 30 held");
+    await setLocale("zh-CN");
+    const zh = said(dungeon, { type: "buy", index: 0 });
+    expect(zh).toMatch(HAN);
+    expect(zh).toContain("50");
+    expect(zh).toContain("30");
+    expect(zh).not.toContain("Coins");
+  });
+
+  it("an event option the purse cannot pay says so, Chinese in zh-CN", async () => {
+    const dungeon = await onRealRun(
+      runState({ coins: 10, phase: { phase: "event", id: EVENT_ID } }),
+      withEvent({ coins: -30 }),
+    );
+    expect(said(dungeon, { type: "choose", index: 0 })).toBe("not enough to pay");
+    await setLocale("zh-CN");
+    const zh = said(dungeon, { type: "choose", index: 0 });
+    expect(zh).toMatch(HAN);
+    expect(zh).not.toContain("not enough");
+  });
+
+  it("an event option the max HP cannot spare says so, Chinese in zh-CN", async () => {
+    const dungeon = await onRealRun(
+      runState({ phase: { phase: "event", id: EVENT_ID } }),
+      withEvent({ coins: 0, maxHp: -1000 }),
+    );
+    expect(said(dungeon, { type: "choose", index: 0 })).toBe("not enough max HP");
+    await setLocale("zh-CN");
+    const zh = said(dungeon, { type: "choose", index: 0 });
+    expect(zh).toMatch(HAN);
+    expect(zh).not.toContain("not enough");
+  });
+
+  it("a Buy into a full deck says the cap, Chinese in zh-CN", async () => {
+    const full = Array.from({ length: 60 }, (_, i) => ({ id: `filler-${String(i)}`, radiant: false, buffs: 0 }));
+    const dungeon = await onRealRun(
+      runState({ coins: 500, deck: full, phase: shop("traininggrounds-001", 50) }),
+      CONTENT,
+    );
+    expect(said(dungeon, { type: "buy", index: 0 })).toBe("the deck is full at 60 cards");
+    await setLocale("zh-CN");
+    const zh = said(dungeon, { type: "buy", index: 0 });
+    expect(zh).toMatch(HAN);
+    expect(zh).toContain("60");
+    expect(zh).not.toContain("deck is full");
+  });
+
+  it("a shop Buff with too few Tickets says what it needs and holds, Chinese in zh-CN", async () => {
+    const dungeon = await onRealRun(
+      runState({
+        tickets: 0,
+        deck: [{ id: "traininggrounds-001", radiant: false, buffs: 0 }],
+        phase: { phase: "shop", stock: [] },
+      }),
+      CONTENT,
+    );
+    const english = said(dungeon, { type: "buff", index: 0 });
+    expect(english).toMatch(/^\d+ Tickets needed, 0 held$/);
+    await setLocale("zh-CN");
+    const zh = said(dungeon, { type: "buff", index: 0 });
+    expect(zh).toMatch(HAN);
+    expect(zh).toContain(english.split(" ")[0]);
+    expect(zh).not.toContain("Tickets");
   });
 });

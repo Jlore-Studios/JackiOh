@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #145 Plagiarized: Evolutionary Loop (R2195003, R4577000, R4423000).
+//! SPEC §8.14 FvH #145 Plagiarized: Evolutionary Loop (R2195003, R4577000, R4423000, R5235001).
 //! A copy of IA #112 as of the set's founding (FV4), not a re-export; no change. S+ #93 Recessive Replicators'
 //! trigger without its `remember`: on a friendly Unit's death other than this (`is_unit_death`, R4423000), while
 //! not yet evolved, evolve it; the Evolve hook buffs it and grants Reborn (`grant_keyword`).

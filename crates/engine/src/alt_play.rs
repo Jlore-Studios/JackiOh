@@ -37,7 +37,7 @@ pub fn is_cloaked_set(card: &CardInstance) -> bool {
 /// R783009: every definition printing Cloaked on a face neither Trap nor Field Trap, in catalog order: what
 /// a hidden backrow card may be, whatever the board shows.
 pub fn printed_cloaked_def_ids() -> Vec<String> {
-    crate::catalog::query(&crate::catalog::CatalogQueryArgs::default())
+    crate::catalog::query_whole(&crate::catalog::CatalogQueryArgs::default())
         .into_iter()
         .filter(|def| prints_cloaked(def))
         .map(|def| def.id.clone())
@@ -81,7 +81,7 @@ pub fn lent_cloaked_def_ids(state: &GameState, player: PlayerId) -> Vec<String> 
         return Vec::new();
     }
     let mut next_id = state.next_id;
-    crate::catalog::query(&crate::catalog::CatalogQueryArgs::default())
+    crate::catalog::query_whole(&crate::catalog::CatalogQueryArgs::default())
         .into_iter()
         .filter(|def| {
             let probe = crate::state::new_instance(&mut next_id, &def.id, player, Zone::Hand { player });

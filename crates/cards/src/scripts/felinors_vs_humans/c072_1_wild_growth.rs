@@ -1,4 +1,4 @@
-//! FvH #72.1 Wild Growth (SPEC §8.14 row 72.1; §2.3, R3538006, R5148000, R5255001).
+//! FvH #72.1 Wild Growth (SPEC §8.14 row 72.1; §2.3, R3538006, R5148000, R5255001, R1837000, R386).
 //! `changeMaxMana` of `crystals` (R3538006's verb, which S+ #95 lowers with): the crystals stand past the
 //! mana cap for the rest of the game, empty, current mana untouched (R5255001), every refresh filling to
 //! the higher maximum; never past `MANA_CEILING` (R5148000).

@@ -6,6 +6,7 @@ import { useState, type ComponentProps, type ReactElement } from "react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { formatNumber } from "../i18n/i18n.ts";
 import type { PublicCreatedStat, PublicStatsTiers } from "../net/api.ts";
 import {
   CREATED_DEFAULT_SORT,
@@ -447,5 +448,17 @@ describe("R4083000 the Created tables show Tier and Adjusted alone, sorted, view
     render(<CreatedPanel {...props({ view: "grid" })} />);
     expect(screen.getByTestId(statsTestid.createdGrid)).toBeInTheDocument();
     expect(screen.queryByTestId(statsTestid.createdTable)).toBeNull();
+  });
+});
+
+describe("R711000 the Created panels group their counts", () => {
+  it("R711000 Created panels group Games in the table and the grid", () => {
+    const busy = { ...COIN, games: 12_345 };
+    for (const view of ["table", "grid"] as const) {
+      render(<CreatedPanel {...props({ created: [busy], view })} />);
+      expect(screen.getByText(formatNumber(12_345))).toBeInTheDocument();
+      expect(screen.queryByText("12345")).toBeNull();
+      cleanup();
+    }
   });
 });

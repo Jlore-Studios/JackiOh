@@ -1,6 +1,7 @@
 //! SPEC §8.13 IA #11 Quickgen Turret (R4577000).
 //! C+ #3's `damageSplit`: one hit per Created card (R943) in hand as its turn starts, each at a random enemy
 //! still standing, the hero included, drawn again for every hit.
+//! R68: its start-of-turn trigger is its controller's.
 
 use jackioh_engine::prelude::*;
 

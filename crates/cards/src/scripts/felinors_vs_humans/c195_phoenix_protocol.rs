@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #195 Plagiarized: Phoenix Protocol, a frozen copy of IA #115 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #195 Plagiarized: Phoenix Protocol, a frozen copy of IA #115 (R2195003, R4577000, FV4;
+//! §8.13, R5235001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! IA #9 Heavy Lifter mk2's shape over its own side's Units but itself (`cards_in_scope` with `excludeSelf`):
 //! a granted Reborn on each, lasting while it stays in every zone (R78). The Radiant face grants Divine

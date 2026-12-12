@@ -1,6 +1,7 @@
 //! Stinkyscape+ E8's hand, deck and fuse verbs (#3558) on the `hand_deck_fuse` fixture scripts, pinned before
 //! a card uses them, so the engine never imports `crates/cards`; the cards' tests play the real scripts.
 
+use jackioh_engine::config::DECK_CAST_ACTION_CAP;
 use jackioh_engine::effects;
 use jackioh_engine::hand_order::{MEET_MARK, MEET_MARK_COLOR};
 use jackioh_engine::revealed_hand::hand_revealed_to;
@@ -638,6 +639,72 @@ fn r3920001_a_deck_cast_is_no_play() {
     assert_eq!(resolved, vec![Some(true)]);
 }
 
+/// R3558007: a self-replenishing deck cast stops at `DECK_CAST_ACTION_CAP` in one action.
+#[test]
+fn r3558007_a_deck_cast_loop_stops_at_the_cap() {
+    let mut s = board(
+        json!({
+            "hand": [EXILER, EXILER, EXILER, EXILER, EXILER],
+            "graveyard": [BOTTOM_A, BOTTOM_A, BOTTOM_A, BOTTOM_A, BOTTOM_A],
+            "library": [DECK_LOOP],
+            "mana": 10,
+        }),
+        json!({}),
+    );
+    let before = hero_health(s.state(), P2);
+    for _ in 0..4 {
+        play_exiler(&mut s);
+    }
+    assert_eq!(exile_count(s.state(), P1), 4);
+    assert!(
+        !s.events().iter().any(|event| matches!(
+            event,
+            GameEvent::CardPlayed { def_id, .. } if def_id == DECK_LOOP
+        )),
+        "four exiled cast nothing"
+    );
+
+    play_exiler(&mut s);
+    assert_eq!(exile_count(s.state(), P1), 5);
+    let looped: Vec<Option<bool>> = collect_events!(
+        s.events(),
+        GameEvent::CardPlayed { def_id, on_draw, .. } if def_id == DECK_LOOP => *on_draw,
+    );
+    assert_eq!(
+        looped.len(),
+        DECK_CAST_ACTION_CAP as usize,
+        "the loop casts up to the cap, no further"
+    );
+    assert!(
+        looped.iter().all(|on_draw| *on_draw == Some(true)),
+        "every deck cast is a cast, not a play (R3920001)"
+    );
+    assert_eq!(
+        s.state().players[P1].turn_log.cards_played,
+        5,
+        "the five Exilers alone are plays"
+    );
+    assert_eq!(
+        s.pile(P1, "graveyard")
+            .iter()
+            .filter(|card| card.def_id == DECK_LOOP)
+            .count(),
+        DECK_CAST_ACTION_CAP as usize,
+        "each cast rests in the graveyard"
+    );
+    assert_eq!(
+        s.pile(P1, "library")
+            .iter()
+            .filter(|card| card.def_id == DECK_LOOP)
+            .count(),
+        1,
+        "one fresh copy waits for the next action"
+    );
+    assert_eq!(hero_health(s.state(), P2), before, "the loop deals no damage");
+    assert!(s.state().trigger_queue.is_empty(), "nothing left queued");
+    assert!(s.state().pending.is_none(), "no prompt owed");
+}
+
 /// R3558007.
 #[test]
 fn r3558007_four_exiled_cast_nothing() {
@@ -1008,4 +1075,94 @@ mod r5560000_random_fuses_draw_the_simplest_cards {
             );
         }
     }
+}
+
+/// Four exiled, one exile to come, `DECK_UNIT` in the library, `field_lanes` held; `giga`: R5966000.
+fn deck_unit_board(field_lanes: &[i32], giga: bool) -> Scenario {
+    let field: Vec<Value> = field_lanes
+        .iter()
+        .map(|lane| json!({ "def": PAIR_L, "lane": lane }))
+        .collect();
+    let mut s = board(
+        json!({
+            "hand": [EXILER],
+            "graveyard": [BOTTOM_A],
+            "exile": [BOTTOM_B, BOTTOM_B, BOTTOM_B, BOTTOM_B],
+            "library": [DECK_UNIT],
+            "field": field,
+            "mana": 10,
+        }),
+        json!({}),
+    );
+    if giga {
+        s.state_mut().players.p1.mods.push(state::PlayerModifier {
+            id: "lasting-giga".to_string(),
+            expiry: state::ModifierExpiry::Never,
+            kind: state::ModifierKind::GigaUnitsAndFieldSpells,
+        });
+    }
+    s
+}
+
+fn deck_unit_in(s: &Scenario, zone: &str) -> bool {
+    s.pile(P1, zone).iter().any(|card| card.def_id == DECK_UNIT)
+}
+
+fn deck_unit_cast_events(s: &Scenario) -> usize {
+    s.events()
+        .iter()
+        .filter(|event| matches!(event, GameEvent::CardPlayed { def_id, .. } if def_id == DECK_UNIT))
+        .count()
+}
+
+/// R6630000: a GIGA with no fit stays in the library, uncast.
+#[test]
+fn r6630000_a_deck_cast_giga_unit_with_no_fit_stays_in_the_library() {
+    let mut s = deck_unit_board(&[1, 2, 3, 4], true);
+    let before = hero_health(s.state(), P2);
+    play_exiler(&mut s);
+    assert_eq!(exile_count(s.state(), P1), 5, "the condition holds");
+    assert!(
+        deck_unit_in(&s, "library"),
+        "no four zones fit: it stays in the library"
+    );
+    assert!(!deck_unit_in(&s, "graveyard"));
+    assert_eq!(deck_unit_cast_events(&s), 0, "never cast");
+    assert_eq!(hero_health(s.state(), P2), before, "no Cry");
+}
+
+/// R6630000: with a fit it is cast.
+#[test]
+fn r6630000_a_deck_cast_giga_unit_with_a_fit_is_cast() {
+    let mut s = deck_unit_board(&[], true);
+    let before = hero_health(s.state(), P2);
+    play_exiler(&mut s);
+    assert_eq!(exile_count(s.state(), P1), 5);
+    assert!(!deck_unit_in(&s, "library"));
+    assert_eq!(deck_unit_cast_events(&s), 1);
+    assert_eq!(hero_health(s.state(), P2), before - 2, "its Cry fired");
+}
+
+/// R6630000: a non-GIGA needs one zone.
+#[test]
+fn r6630000_a_deck_cast_unit_takes_its_one_free_zone() {
+    let mut s = deck_unit_board(&[1, 2, 3, 4], false);
+    play_exiler(&mut s);
+    assert!(!deck_unit_in(&s, "library"));
+    assert_eq!(deck_unit_cast_events(&s), 1);
+    assert!(
+        s.unit(P1, 5).is_some_and(|card| card.def_id == DECK_UNIT),
+        "in the last zone"
+    );
+}
+
+/// R6630000: every zone held, it waits.
+#[test]
+fn r6630000_a_deck_cast_unit_with_every_zone_held_waits_in_the_library() {
+    let mut s = deck_unit_board(&[1, 2, 3, 4, 5], false);
+    let before = hero_health(s.state(), P2);
+    play_exiler(&mut s);
+    assert!(deck_unit_in(&s, "library"));
+    assert_eq!(deck_unit_cast_events(&s), 0);
+    assert_eq!(hero_health(s.state(), P2), before);
 }

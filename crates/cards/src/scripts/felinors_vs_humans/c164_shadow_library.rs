@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #164 Plagiarized: Shadow Library, a frozen copy of IA #183 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #164 Plagiarized: Shadow Library, a frozen copy of IA #183 (R2195003, R4577000, FV4; §8.13,
+//! R5235001, R5237013).
 //! A copy, not a re-export, so later IA patches do not move it. Rulings R4592000, R4592002.
 
 use jackioh_engine::effects::{AddPlayCopiesArgs, add_play_copies};

@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #190 Plagiarized: Gestalt, a frozen copy of IA #93 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #190 Plagiarized: Gestalt, a frozen copy of IA #93 (R2195003, R4577000, FV4; §8.13,
+//! R5235001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! Every other friendly Unit in lane order is fused into itself (R77, R4588003): the fused-in cards cease to
 //! exist with no Death, and a fused-in Cry never runs. The Radiant face then grants itself Rush and Divine

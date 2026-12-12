@@ -1,5 +1,6 @@
 //! SPEC §8.13 IA #9 Heavy Lifter mk2 (R4577000).
 //! S #118's own-side scope, this one left out, narrowed to the Created (R943); a permanent buff on each.
+//! R1: a Cry.
 
 use jackioh_engine::effects::buff;
 use jackioh_engine::prelude::*;

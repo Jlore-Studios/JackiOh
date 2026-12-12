@@ -486,6 +486,69 @@ async fn r1523000_reconcile_adopts_a_seat_the_ledger_lacks() {
     assert_eq!(logs.named("seats.drift").len(), 1);
 }
 
+/// `live` co-op matches opened through the doors, two people each, and the ledger's seats on them.
+async fn live_co_op_matches(live: u32) -> (Arc<App>, Vec<Account>) {
+    let (app, people) = accounts(live * 2).await;
+    for pair in people.chunks(2) {
+        let code = open(&app, &pair[0], Kind::Duos).await;
+        let (status, joined) = join(&app, &pair[1], Kind::Duos, &code).await;
+        assert_eq!(status, 200, "{joined}");
+    }
+    (app, people)
+}
+
+/// Runs one reconcile and counts the store methods it asked of the co-op matches.
+async fn co_op_match_statements_of_a_reconcile(app: &Arc<App>) -> (usize, usize) {
+    let counted = Arc::new(Mutex::new((0usize, 0usize)));
+    let hook = Arc::clone(&counted);
+    fake(app).lock().await.on_call = Some(Arc::new(move |method: &str| {
+        if method.starts_with("duos.matches.") {
+            let mut counts = hook.lock().expect("the counts");
+            counts.0 += 1;
+            if method == "duos.matches.get" {
+                counts.1 += 1;
+            }
+        }
+        Ok(())
+    }));
+    jackioh_server::seats::reconcile(app).await;
+    fake(app).lock().await.on_call = None;
+    *counted.lock().expect("the counts")
+}
+
+#[tokio::test]
+async fn r1523000_a_reconcile_reads_the_live_co_op_matches_in_a_constant_number_of_statements() {
+    let mut statements = Vec::new();
+    for live in [0, 1, 3] {
+        let (app, people) = live_co_op_matches(live).await;
+        let (all, gets) = co_op_match_statements_of_a_reconcile(&app).await;
+        assert_eq!(gets, 0, "{live} live: no match is read back one by one");
+        statements.push(all);
+        for person in &people {
+            assert!(matches!(app.seats.of(&person.id), Some(Seat::Duos(_))), "{live} live: {}", person.id);
+        }
+    }
+    assert_eq!(statements, vec![1, 1, 1], "a statement however many matches are live");
+}
+
+#[tokio::test]
+async fn r1523000_a_co_op_match_that_ended_is_not_seated_by_the_reconcile() {
+    let (app, people) = live_co_op_matches(2).await;
+    let Some(Seat::Duos(match_id)) = app.seats.of(&people[0].id) else { panic!("the first pair's match") };
+    let result = json!({ "outcome": "draw", "winner": null, "reason": "turnCap" });
+    store!(app, t => assert!(t.duos_matches_finish(&match_id, &result, now_ms()).await.expect("duos.matches.finish")));
+    assert!(matches!(app.seats.of(&people[0].id), Some(Seat::Duos(_))), "the ledger still holds it");
+
+    jackioh_server::seats::reconcile(&app).await;
+
+    for ended in &people[..2] {
+        assert_eq!(app.seats.of(&ended.id), None, "{}", ended.id);
+    }
+    for live in &people[2..] {
+        assert!(matches!(app.seats.of(&live.id), Some(Seat::Duos(_))), "{}", live.id);
+    }
+}
+
 #[tokio::test]
 async fn r1523000_a_claim_on_the_old_epoch_writes_nothing() {
     for kind in KINDS {

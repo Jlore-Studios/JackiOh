@@ -13,7 +13,7 @@ use jackioh_engine::validator::{
 };
 
 use super::fixtures::validator_loadouts::{
-    ARCHIVIST, CEASELESS_VOID, HIT_JOB, NOT_IN_CATALOG, POOL_IDS, SHEEP_TOKEN, catalog, collection,
+    ARCHIVIST, CEASELESS_VOID, HIT_JOB, HULL, NOT_IN_CATALOG, POOL_IDS, SHEEP_TOKEN, catalog, collection,
     legal_decks,
 };
 
@@ -29,12 +29,14 @@ fn owned() -> Value {
     serde_json::to_value(collection()).expect("the fixture collection serializes")
 }
 
-/// In the snapshot and no Token (flag or tag).
+/// R250 D3, R5497000: in the snapshot, no Token (flag or tag) and not a card only a rule makes (the
+/// engine's `RULE_MADE_DEF_IDS`), as the server's deckable test is.
 fn is_deckable() -> Arc<dyn Fn(&str) -> bool + Send + Sync> {
     let snapshot = snapshot();
     Arc::new(move |card_id: &str| match snapshot["cards"].get(card_id) {
         Some(def) => {
             def["token"] != json!(true)
+                && !jackioh_engine::RULE_MADE_DEF_IDS.contains(&card_id)
                 && !def["tags"]
                     .as_array()
                     .is_some_and(|tags| tags.iter().any(|tag| tag == "Token"))
@@ -232,6 +234,15 @@ mod r250_a_saved_deck_is_a_draft_d1_d4_are_all_a_save_checks {
         assert_eq!(
             rules_and_cards(&draft(&strings(&[SHEEP_TOKEN]), "Aggro")),
             json!([["D3", SHEEP_TOKEN]])
+        );
+    }
+
+    #[test]
+    fn r5497000_d3_refuses_a_card_only_a_rule_makes_as_l3_does() {
+        // The hull is cataloged with `token: false` and no Token tag: only the rule-made half refuses it.
+        assert_eq!(
+            rules_and_cards(&draft(&strings(&[HULL]), "Aggro")),
+            json!([["D3", HULL]])
         );
     }
 

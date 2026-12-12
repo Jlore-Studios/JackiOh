@@ -5,7 +5,7 @@
 
 use serde_json::json;
 
-use crate::catalog::{def_id_by_index, query, query_cost};
+use crate::catalog::{def_id_by_index, query_cost};
 use crate::combat::{SwitchPositionOptions, switch_position};
 use crate::config::{
     CHAOS_STINKY_DEATH_WATCH_CAP, CHAOS_STINKY_DEATH_WATCH_CASTS_PER_TURN, CHAOS_STINKY_FIELD_SPELLS,
@@ -147,7 +147,8 @@ fn build_quests() -> Effect {
 fn build_acclaimed() -> Effect {
     entry("acclaimed", |_ctx| {
         vec![Effect::new("callToChaosStinky:addAcclaimed", |ctx| {
-            let pool = query(&json_as(json!({
+            // R6369000: every set's, the pick preferring the format.
+            let pool = crate::catalog::query_whole(&json_as(json!({
                 "type": "Unit",
                 "tags": [Tag::Acclaimed],
                 "set": SET

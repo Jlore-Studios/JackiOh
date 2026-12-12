@@ -807,6 +807,15 @@
   }
 }
 
+/* #6541: the Voice menu draws a bare select, which takes the browser's own form-control size (about 13 px), and iOS
+   zooms the page into a field under 16 px. */
+@media (pointer: coarse), (max-width: 600px) {
+  .voice-preview select {
+    font: inherit;
+    font-size: var(--type-lg);
+  }
+}
+
 /* ---- Motion ---------------------------------------------------------------------------------- */
 
 @keyframes inspect-pop {

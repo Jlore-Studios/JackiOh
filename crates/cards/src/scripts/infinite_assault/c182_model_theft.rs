@@ -1,4 +1,5 @@
 //! SPEC §8.13 IA #182 Model Theft (R4577000, R4592000).
+//! R57: `summon_copy` copies as R57 copies.
 
 use jackioh_engine::effects::{
     ForEachCardArgs, SummonCopyArgs, for_each_card, set_radiant, summon_copy,

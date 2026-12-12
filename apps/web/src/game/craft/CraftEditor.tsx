@@ -89,25 +89,33 @@ function keywordName(kind: Keyword["kind"]): string {
   return readerTerms()?.keywords[kind] ?? kind;
 }
 
+function linesText(lines: number): string {
+  return lines === 1 ? t("{lines} line", { lines }) : t("{lines} lines", { lines });
+}
+
+function pointsText(points: number | string): string {
+  return points === 1 ? t("{points} pt", { points }) : t("{points} pts", { points });
+}
+
 // The prices are read where they are drawn, never at module scope, so a language switch changes them.
 function verbPriceText(verb: CraftVerb): string {
   const row = CRAFT_VERB_PRICES.find((entry) => entry.verb === verb);
   if (row === undefined) return "";
-  const points = row.perN > 0 ? `${row.points}+${row.perN}×N` : `${row.points}`;
+  const points = row.perN > 0 ? `${row.points}+${row.perN}×N` : row.points;
   const halved = row.halve ? t(", halved") : "";
-  return `${t("{points} pts", { points })}${halved} · ${t("{lines} lines", { lines: row.lines })}${row.targeted ? ` · ${t("targets")}` : ""}`;
+  return `${pointsText(points)}${halved} · ${linesText(row.lines)}${row.targeted ? ` · ${t("targets")}` : ""}`;
 }
 
 function keywordPriceText(kind: Keyword["kind"]): string {
   const row = CRAFT_KEYWORD_PRICES.find((entry) => entry.kind === kind);
   if (row === undefined) return "";
-  return row.perN > 0 ? t("{points} pts", { points: `${row.perN}×N` }) : t("{points} pts", { points: row.points });
+  return pointsText(row.perN > 0 ? `${row.perN}×N` : row.points);
 }
 
 function hatPriceText(hat: CraftHatKind): string {
   const row = CRAFT_HAT_PRICES.find((entry) => entry.hat === hat);
   if (row === undefined) return "";
-  return `${t("{lines} lines", { lines: row.lines })}${row.multiplier > 1 ? ` · ${t("×{n} pts", { n: row.multiplier })}` : ""}`;
+  return `${linesText(row.lines)}${row.multiplier > 1 ? ` · ${t("×{n} pts", { n: row.multiplier })}` : ""}`;
 }
 
 function effectText(effect: CraftEffect): string {

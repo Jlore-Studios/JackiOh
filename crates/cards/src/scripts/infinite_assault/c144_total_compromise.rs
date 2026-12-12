@@ -3,6 +3,7 @@
 //! room destroyed (R15, R4205000); then #123 Cost Injection's price rule (R4590004). The caps are
 //! fixed prices (`tests/cross/params.rs`, R1748003); text reworded to "(N) Cost or less" (R432, IA11
 //! rule 7).
+//! R48, R4590005: the price rule it gives the opponent for their next turn, as #123's, reads costs as the Spell resolves.
 
 use jackioh_engine::effects::{add_cost_rule, steal};
 use jackioh_engine::prelude::*;

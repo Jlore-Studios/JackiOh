@@ -88,9 +88,10 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   audit row of the dev having seen that seat (one an hour per seat and kind, Audit below).
 - **Statistics** (`src/tabs/stats.tsx`, order 20; `src/Stats.tsx`, R6026000): how the game is doing by UTC
   day over the last 7, 30 or 90 days (`ADMIN_DAILY_RANGES_DAYS`, `GET /api/admin/stats/daily?days=`): per
-  group (games, players, times, practice, runs, the economy) a chart of two of its figures and a table of
-  all of them by day, each as the server stored it (a cohort as "played of created", a figure a row lacks
-  as "—", an open day marked), then Rebuild of one typed day (`POST /api/admin/stats/daily/rebuild`). The
+  group (games, peaks, players, times, practice, runs, the economy) a chart of two of its figures and a table
+  of all of them by day, each as the server stored it (a cohort as "played of created", a peak as its value
+  and the UTC time it was reached, a day with no sampled minute as "Asleep" (R6081000), a figure a row lacks
+  as "—", an open day marked), the newest open day's peaks so far above the groups, then Rebuild of one typed day (`POST /api/admin/stats/daily/rebuild`). The
   rows change hourly, so it reads on mount, on a range and after a request, never through `usePoll`.
 - **Account** (`src/tabs/account.tsx`, order 50): the username and profile id, whether the server is
   strict, whether two-step sign-in is on, and Sign out (which forgets the tab's session and revokes it,
@@ -117,7 +118,8 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
 - **Traffic** (`src/tabs/traffic.tsx`, order 90; `src/Traffic.tsx`, #6025): what Cloudflare counted
   passing through the zone, read from its GraphQL Analytics API by this dashboard's own Worker (which
   wakes no container): per hostname the requests, visits and bytes per hour or day (`?days=1|7|30`,
-  the chart's bars and line with a table under each, plus a bytes, status, path and country table), each
+  the chart's bars and line with a table under each, plus a bytes, status, path and country table; per-day
+  figures are per UTC calendar day, and the window's first and last days are partial), each
   Worker's invocations and errors with the 404s it answered under `/api/`, and each container's awake
   hours a day and what that day cost. A panel the plan's dimensions did not give says so instead of
   showing numbers, and while the token below is unset the tab says so and nothing fails.
@@ -176,6 +178,10 @@ single-page-application`). `/api/*` runs the Worker (`run_worker_first`), which 
 - any method under `/api/admin/`
 - any method under `/api/dev/`
 - `GET /api/quests`, `GET /api/wallet`
+
+`worker/routes.test.ts` holds the exact entries that reach the server to the server's route table
+(`apps/edge/src/serverRoutes.ts`, R6003000), leaving out the two paths a Worker answers itself and
+the two prefixes, which forward by prefix and need no such check.
 
 (`GET /api/admin/pipeline` is under that prefix and is not forwarded: see below.) It answers everything else under `/api/` 404 `{ "error": { "code": "not_found", … } }` without
 forwarding it. `SITE` binds the site Worker's `Admin` entrypoint (`entrypoint: "Admin"`), which hands the
@@ -240,7 +246,8 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
 - `src/App.test.tsx`: each way to sign in, the two-step step, the 403, 401 and fault screens, the e2e boot.
 - `src/Dashboard.test.tsx`: every section from canned answers, and every button's request.
 - `src/Stats.test.tsx`: each group's chart and table from a canned answer, each range's `days`, a rebuild
-  sent as typed and a refusal shown word for word (R6026000).
+  sent as typed and a refusal shown word for word (R6026000); each day's peaks, a day slept through as
+  Asleep and the open day's so far (R6081000).
 - `src/Live.test.tsx`: asleep or refused, only the awake read; awake, the rows, counts and queues; the poll's
   stop when nobody else is on, and its click; no live read after the idle wait (fake timers); R6024000's
   Open (none on a co-op row) and the replay id field, and that the list's poll stops while a game is open.
@@ -255,8 +262,8 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
 - `worker/traffic.test.ts` (#6025): the traffic route's series split by hostname, that it never
   forwards, the fifteen-minute cache, the 30-day window's limit, `not_configured` without the token
   and the 403 without Access's token, from one canned GraphQL answer.
-- `wrangler.test.ts`, `headers.test.ts`, `build.test.ts`: the config, the CSP, and real production and
-  e2e builds.
+- `wrangler.test.ts`, `headers.test.ts`, `build.test.ts`: the config, the CSP (and the Worker's static
+  headers against the site Worker's: its four, no cross-origin pair), and real production and e2e builds.
 
 ### Deploying
 
@@ -291,7 +298,7 @@ the opened game `admin-game` (with `data-kind`, `data-match-id`) with `admin-gam
 (`admin-news-row` with `data-post-id`, `data-taken-down`), `admin-audit-row` (with `data-action-id`),
 `admin-audit-refresh`, `admin-audit-profile`, `admin-audit-route`, `admin-audit-since`, `admin-audit-until`, `admin-audit-apply`, `admin-audit-clear`,
 `admin-audit-older`, the Statistics' `admin-stats`, `admin-stats-range-<days>`, `admin-stats-group-<group>`,
-`admin-stats-row` (with `data-day`, `data-final`), `admin-stats-empty`, `admin-stats-day` and
+`admin-stats-row` (with `data-day`, `data-final`), `admin-stats-empty`, `admin-stats-today`, `admin-stats-day` and
 `admin-stats-rebuild`, the Pipeline `admin-pipeline-*` (`branch` with `data-branch` and `data-stale`, `deployed`, `super-run` with `data-conclusion`, `failed-job`, `alert`, `unavailable`, `chart-<database|awake|gather>`), and the Traffic `admin-traffic` with `admin-traffic-days` holding one
 `admin-traffic-day-<days>` per window, `admin-traffic-note`, one `admin-traffic-host-<hostname>` per
 hostname, `admin-traffic-workers` and `admin-traffic-containers`.

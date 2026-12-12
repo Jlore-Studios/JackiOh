@@ -1,6 +1,8 @@
 //! SPEC §8.11 TG #13 Explosive Runes (§4.2, §6.1, R44, R59, R121, R220, R2199001).
 //! Trigger: declared attack (forced opens no window, R121) on the hero in the §4.2 step 4 trap window after
 //! exertion (R44). `damage_all` before the state check (R59); a killing attacker resolves no combat (R220).
+//! R2199002: the trigger is an enemy Unit's declared attack on its controller's hero, and "all enemies" are the enemy hero and every enemy Unit.
+//! R33: it is set face down, and no identity shows until it fires. R386: its damage reads through `param`.
 
 use jackioh_engine::prelude::*;
 

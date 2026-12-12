@@ -41,16 +41,14 @@ use crate::api::http::{
 };
 use crate::app::App;
 use crate::config::{
-    MS_PER_SECOND, REPLAY_CACHE_MATCHES, REPLAY_CACHE_TTL_SECONDS, REPLAY_CURSOR_FUTURE_MAX_MS,
-    REPLAY_FOLD_RETRY_AFTER_MS, REPLAY_FOLD_WAIT_MS, REPLAY_FOLDS_RUNNING_MAX, REPLAY_LIST_PAGE,
-    REPLAY_REQUESTS_PER_MINUTE,
+    MS_PER_MINUTE, MS_PER_SECOND, REPLAY_CACHE_MATCHES, REPLAY_CACHE_TTL_SECONDS,
+    REPLAY_CURSOR_FUTURE_MAX_MS, REPLAY_FOLD_RETRY_AFTER_MS, REPLAY_FOLD_WAIT_MS, REPLAY_FOLDS_RUNNING_MAX,
+    REPLAY_LIST_PAGE, REPLAY_REQUESTS_PER_MINUTE,
 };
 use crate::db::store::{MatchPhase, Profile, QueueMode, ReplayCursor, ReplayListRow, ReplayRow, ResultRow};
 use crate::loadout::{Loadout, SeatCards, SeatLoadout, cards_due, shown_defs};
 use crate::notifications::mark_subject;
 use crate::notifications::store::NotificationKind;
-
-const MS_PER_MINUTE: i64 = 60 * MS_PER_SECOND;
 
 pub const REPLAY_BUSY_MESSAGE: &str = "other replays are opening right now; try again in a moment";
 
@@ -205,6 +203,9 @@ pub struct ReplayListing {
     pub opponent: ReplayOpponent,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unavailable: Option<ReplayRefusal>,
+    /// R6370000: the format an All Random game was dealt in; absent, every shipped set.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub format: Option<jackioh_engine::Format>,
 }
 
 /// The other seat of a listed match (R1436: keyed by profile id, shown by username). Both are empty for a
@@ -544,6 +545,7 @@ pub async fn list_replays(app: &Arc<App>, req: Req) -> ApiResult {
                     .unwrap_or_default(),
             },
             unavailable: known_refusal(app, entry, now),
+            format: entry.format,
         });
     }
     // The keyset's edge: the last shown row, whose page holds what follows it. `more` means the fetch

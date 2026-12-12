@@ -7,6 +7,9 @@
 //! timeout answer with one (R881). The budget is the crafter's whole, where M #17's own has 80% (R3043000).
 //! EXILE THIS (R178): after the mint, Scratch Pad goes to its owner's exile, not the graveyard.
 //! Voice audio is owed with the set's patch (R1420, `[gen:voice]` R1448).
+//! R1563010: the client reads the typed code into the recipe the engine judges. R1563007: no offer is made. R1178002:
+//! Mythic, as M #17.
+//! R97: the opponent sees neither the canvas nor the recipe.
 
 use jackioh_engine::effects::{choose_craft, choose_number, chosen_number, chosen_recipe, craft_card, exile};
 use jackioh_engine::prelude::*;

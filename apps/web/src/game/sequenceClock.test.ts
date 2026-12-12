@@ -2,14 +2,21 @@
 // when this client first saw its first question, and forgets the sequence once no question of it is
 // open, as the host's clock does (`MatchClock::sync_sequence`).
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { KY_COMPETITION_SECONDS } from "@jackioh/engine/config";
 
-import { SEQUENCE_WINDOW_MS, closeSequence, sequenceStartedAt } from "./sequenceClock.ts";
+import { resetVisibility, setVisibility } from "../test/setup.ts";
+import { SEQUENCE_WINDOW_MS, closeSequence, sequenceStartedAt, useSequenceSecondsLeft } from "./sequenceClock.ts";
 
 beforeEach(() => {
   closeSequence();
+});
+
+afterEach(() => {
+  resetVisibility();
+  vi.useRealTimers();
 });
 
 const T = 1_700_000_000_000;
@@ -36,5 +43,40 @@ describe("the prompt's sequence clock (R1563006)", () => {
   it("R1563006 the second question of one sequence keeps the first question's window", () => {
     expect(sequenceStartedAt("q1", 0, T)).toBe(T);
     expect(sequenceStartedAt("q2", 1, T + 10_000)).toBe(T);
+  });
+
+  it("R6516000 a hidden tab freezes the sequence readout and shows the caught-up seconds, without moving the window start", () => {
+    vi.useFakeTimers({ now: T });
+    const { result } = renderHook(() => useSequenceSecondsLeft("q1", 0));
+    expect(result.current).toBe(KY_COMPETITION_SECONDS);
+    act(() => {
+      vi.advanceTimersByTime(3_000);
+    });
+    expect(result.current).toBe(KY_COMPETITION_SECONDS - 3);
+    act(() => {
+      setVisibility("hidden");
+      vi.advanceTimersByTime(10_000);
+    });
+    expect(result.current).toBe(KY_COMPETITION_SECONDS - 3);
+    act(() => {
+      setVisibility("visible");
+    });
+    expect(result.current).toBe(KY_COMPETITION_SECONDS - 13);
+    expect(sequenceStartedAt("q1", 0, T + 99_000)).toBe(T);
+  });
+
+  it("R6516000 a question first seen in a hidden tab starts its window then, not at the frozen readout's time", () => {
+    vi.useFakeTimers({ now: T });
+    const { result, rerender } = renderHook(({ id, streak }) => useSequenceSecondsLeft(id, streak), {
+      initialProps: { id: undefined as string | undefined, streak: undefined as number | undefined },
+    });
+    expect(result.current).toBeNull();
+    act(() => {
+      setVisibility("hidden");
+      vi.advanceTimersByTime(20_000);
+    });
+    rerender({ id: "q1", streak: 0 });
+    expect(sequenceStartedAt("q1", 0, 0)).toBe(T + 20_000);
+    expect(result.current).toBe(KY_COMPETITION_SECONDS);
   });
 });

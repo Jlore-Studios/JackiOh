@@ -3,7 +3,7 @@
 // triggers it while #62 fills the unit row.
 // Read each seat's DOM only (CLAUDE.md rule 7).
 
-import { seedFor } from "../../support/config.ts";
+import { constants, seedFor } from "../../support/config.ts";
 import {
   cardId,
   graveyardCountId,
@@ -19,9 +19,8 @@ import type { PlayerId } from "../../support/types.ts";
 const SEED = seedFor("29-tesla-45");
 const FULL_ROW_SEED = seedFor("29-full-65");
 
-/** C #5 damage and SPEC §2 starting health. */
+/** C #5 damage; starting health is the engine's (`constants.HERO_HEALTH`, SPEC §2). */
 const TESLA_DAMAGE = 4;
-const HERO_HEALTH = 30;
 /** #77 Professor Curvature's printed health since issue #4440 (4/5). */
 const CURVATURE_HEALTH = 5;
 
@@ -74,7 +73,7 @@ describe("BUILD M9 29: an Animated Field Trap fires on the opponent's turn and b
         cy.get(ts(cardId(curvature))).find(healthIs(CURVATURE_HEALTH - TESLA_DAMAGE)).should("exist");
         cy.get(ts(graveyardCountId("you"))).should("have.text", "0");
         // R19: Lifesteal can heal player 2 beyond 30.
-        cy.get(ts(heroId("opponent"))).find(healthIs(HERO_HEALTH + TESLA_DAMAGE)).should("exist");
+        cy.get(ts(heroId("opponent"))).find(healthIs(constants.HERO_HEALTH + TESLA_DAMAGE)).should("exist");
 
         cy.get(ts(zoneId("opponent", "units", TESLA_LANE))).find(ts(cardId(tesla))).should("exist");
         cy.get(ts(cardId(tesla))).should("have.attr", "data-position", "DEF");
@@ -94,7 +93,7 @@ describe("BUILD M9 29: an Animated Field Trap fires on the opponent's turn and b
           // R831007: Tesla zaps only the Unit that revealed it.
           cy.get(ts(zoneId("you", "units", 2))).find(ts(cardId(vanilla))).should("exist");
           cy.get(ts(graveyardCountId("you"))).should("have.text", "0");
-          cy.get(ts(heroId("opponent"))).find(healthIs(HERO_HEALTH + TESLA_DAMAGE)).should("exist");
+          cy.get(ts(heroId("opponent"))).find(healthIs(constants.HERO_HEALTH + TESLA_DAMAGE)).should("exist");
           // R383: an animated Tesla neither moves nor changes position.
           cy.get(ts(zoneId("opponent", "units", TESLA_LANE))).find(ts(cardId(tesla))).should("exist");
           cy.get(ts(cardId(tesla))).should("have.attr", "data-position", "DEF");
@@ -123,7 +122,7 @@ describe("BUILD M9 29: an Animated Field Trap fires on the opponent's turn and b
       cy.handCardByName("Tempo Timmy").then((timmy) => {
         cy.playCard(timmy, { zone: { side: "you", row: "units", lane: 1 }, expectAnimating: "trapFired" });
         cy.get(ts(cardId(timmy))).should("not.exist");
-        cy.get(ts(heroId("opponent"))).find(healthIs(HERO_HEALTH + TESLA_DAMAGE)).should("exist");
+        cy.get(ts(heroId("opponent"))).find(healthIs(constants.HERO_HEALTH + TESLA_DAMAGE)).should("exist");
 
         cy.get(ts(zoneId("opponent", "backrow", TESLA_LANE))).find(ts(cardId(tesla))).should("exist");
         cy.get(ts(zoneId("opponent", "backrow", TESLA_LANE))).find('[data-face-down="true"]').should("not.exist");

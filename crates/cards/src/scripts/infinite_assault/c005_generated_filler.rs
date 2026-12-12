@@ -2,6 +2,7 @@
 //! C+ #54's adds over a set-named pool of (1) Cost Units (R1846001; R387 and §5.1 leave this card and the
 //! tokens out), Temporary (R637). The (1) is the printed price the filter names (R1748003); the Radiant
 //! face's price is its `setCost` (R386).
+//! R65: the pool's filter names the printed price, (1).
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
 

@@ -18,7 +18,8 @@ fn starflight(radiant: bool) -> Script {
                 return vec![];
             }
             let count = param(&*ctx, "pieces");
-            let pool = crate::query::query(&crate::query::starship_pieces());
+            // R6369000: every set's, each draw preferring the format.
+            let pool = crate::query::query_whole(&crate::query::starship_pieces());
             let mut pieces: Vec<String> = Vec::new();
             for _ in 0..count.max(0) {
                 let Some(piece) = pick_unique(&mut *ctx.sink.rng, &pool, &mut ctx.draw_tally) else {

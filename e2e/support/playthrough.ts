@@ -4,7 +4,7 @@
 // the seat's `viewFor` and `legalActions` (R211); `reduce` still refuses anything illegal (SPEC §9.3).
 
 import type { ActionBody, JackiOhDevHandle, PlayerId } from "./types.ts";
-import { RULE_MADE_DEF_IDS } from "../../apps/web/src/wire/engineConfig.ts";
+import { PROMPT_CARD_OPTION_LIMIT, RULE_MADE_DEF_IDS, UNIT_ZONES } from "../../apps/web/src/wire/engineConfig.ts";
 
 /** What one step did. A hand-over only moves the device, so the next step reads a board drawn for that seat. */
 export type PlayStep =
@@ -49,15 +49,12 @@ function dispatched(handle: Handle, body: ActionBody, seat: PlayerId): string | 
 /** The one `over` a game may end on: a card won it (the heroes cannot die, so only a Wincon ends one). */
 export const GAME_OVER = "the game is over";
 
-/** Mirrors `apps/web/src/game/contract.ts`: a "Choose one" this short is drawn as a Discover pop-up. */
-const DISCOVER_OPTION_LIMIT = 4;
-
 /**
- * #2757: a Choose one of one lane is no Discover but its lanes on the board, a `mode` all the same. These mirror
- * `LANES` (`contract.ts`) and `isLanePick` (`actions.ts`): every option is `mode:lane-<n>`, n of the board's lanes.
+ * The engine's `PROMPT_CARD_OPTION_LIMIT` (`contract.ts` reads it as `DISCOVER_OPTION_LIMIT`): a "Choose one"
+ * this short is drawn as a Discover pop-up. #2757: a Choose one of one lane is no Discover but its lanes on
+ * the board, a `mode` all the same: every option is `mode:lane-<n>`, n of the engine's `UNIT_ZONES` lanes.
  */
 const LANE_KEY = /^mode:lane-([1-9]\d*)$/;
-const LANE_COUNT = 5;
 
 function optionKey(option: unknown): string {
   const key = typeof option === "object" && option !== null ? (option as { key?: unknown }).key : undefined;
@@ -66,14 +63,14 @@ function optionKey(option: unknown): string {
 
 function isLanePick(pending: { options?: unknown[]; max?: number }): boolean {
   const options = pending.options ?? [];
-  const inBoard = (option: unknown): boolean => Number(LANE_KEY.exec(optionKey(option))?.[1] ?? 0) <= LANE_COUNT && LANE_KEY.test(optionKey(option));
+  const inBoard = (option: unknown): boolean => Number(LANE_KEY.exec(optionKey(option))?.[1] ?? 0) <= UNIT_ZONES && LANE_KEY.test(optionKey(option));
   return (pending.max ?? 1) <= 1 && options.length > 0 && options.every(inBoard);
 }
 
 /** The `data-prompt-kind` the board draws a prompt with (`apps/web/src/game/Prompt.tsx`, the M5-T4 contract). */
 export function boardKind(pending: { kind?: string; options?: unknown[]; max?: number }): string {
   const kind = pending.kind ?? "";
-  return kind === "mode" && (pending.options?.length ?? 0) <= DISCOVER_OPTION_LIMIT && !isLanePick(pending) ? "discover" : kind;
+  return kind === "mode" && (pending.options?.length ?? 0) <= PROMPT_CARD_OPTION_LIMIT && !isLanePick(pending) ? "discover" : kind;
 }
 
 /**

@@ -18,8 +18,11 @@ use indexmap::IndexMap;
 use jackioh_engine::PlayerId;
 use serde_json::{Value, json};
 
+use jackioh_shared::economy::rewards::utc_day_bounds;
+
 use crate::actor::match_actor::{LiveSeatKind, LiveSummary};
-use crate::admin::daily::{AdminDailyRow, build_day, day_of, day_start, is_final, parse_day};
+use crate::admin::daily::{AdminDailyRow, build_day, day_of, is_final, parse_day};
+use crate::admin::peaks::{games_in_memory, queue_figures};
 use crate::admin::store::{
     AdminActionFilter, HandSetRating, NEWS_POST_ID_PREFIX, NewAdminAction, NewsPost, RatingChange,
     RatingGrant,
@@ -35,8 +38,7 @@ use crate::config::{
     ADMIN_AUDIT_PAGE, ADMIN_DAILY_DAYS_MAX, ADMIN_GAME_AUDIT_WINDOW_MS, DEV_RATING_MAX, DEV_RATING_MIN,
     MS_PER_DAY, NEWS_POSTS_PAGE, PRESENCE_TTL_MS,
 };
-use crate::db::store::{Profile, QueueMode, Tx};
-use crate::duos::registry::registry_if_made;
+use crate::db::store::{Profile, Tx};
 use crate::economy::news::post_problems;
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::Ladder;
@@ -481,11 +483,7 @@ fn live_match(game: &LiveSummary, names: &IndexMap<String, String>, now: i64) ->
 /// game state.
 pub async fn get_live(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
-    let mut games = app.matches.summaries();
-    if let Some(duos) = registry_if_made(app) {
-        games.extend(duos.summaries());
-    }
-    games.sort_by(|a, b| (a.started_at, &a.match_id).cmp(&(b.started_at, &b.match_id)));
+    let games = games_in_memory(app);
     let (social, your_social) = app.social.live.open_counts(&profile.id);
     let now = now_ms();
     let mut tx = app.db.begin(Some(&profile.id)).await?;
@@ -514,18 +512,13 @@ pub async fn get_live(app: &Arc<App>, req: Req) -> ApiResult {
             .filter(|watcher| !own || mine(watcher))
             .count()
     };
-    let queues: Vec<Value> = QueueMode::ALL
+    let queues: Vec<Value> = queue_figures(&tickets, now)
         .iter()
-        .map(|&mode| {
-            let open: Vec<i64> = tickets
-                .iter()
-                .filter(|ticket| ticket.mode == mode)
-                .map(|ticket| ticket.enqueued_at)
-                .collect();
+        .map(|queue| {
             json!({
-                "mode": mode,
-                "depth": open.len(),
-                "longestWaitMs": open.iter().min().map(|enqueued_at| (now - enqueued_at).max(0)),
+                "mode": queue.mode,
+                "depth": queue.depth,
+                "longestWaitMs": queue.longest_wait_ms,
             })
         })
         .collect();
@@ -709,7 +702,7 @@ pub async fn get_daily(app: &Arc<App>, req: Req) -> ApiResult {
             })?,
     };
     let now = now_ms();
-    let today = day_start(now);
+    let today = utc_day_bounds(now).0;
     let mut tx = app.db.begin(Some(&profile.id)).await?;
     let rows = tx
         .admin_daily_range(&day_of(today - (days - 1) * MS_PER_DAY), &day_of(today))
@@ -725,7 +718,7 @@ pub async fn get_daily(app: &Arc<App>, req: Req) -> ApiResult {
 pub async fn post_rebuild_daily(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
     let now = now_ms();
-    let today = day_start(now);
+    let today = utc_day_bounds(now).0;
     let earliest = today - (ADMIN_DAILY_DAYS_MAX - 1) * MS_PER_DAY;
     let text = req
         .body

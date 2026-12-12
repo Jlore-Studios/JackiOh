@@ -2,6 +2,7 @@
 
 import { useCallback, useId, type ReactElement } from "react";
 
+import { count } from "./count.ts";
 import { useRead, when, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 import type { AwakeReport } from "./types.ts";
@@ -43,7 +44,7 @@ export function Awake({ api, revision }: SectionProps): ReactElement {
             <dt>Sleeps at</dt>
             <dd data-testid={testids.awakeSleepsAt}>{timeOrNone(report.sleepsAt, "Not while asleep or busy")}</dd>
             <dt>In flight</dt>
-            <dd data-testid={testids.awakeInFlight}>{report.inFlight === null ? "None" : String(report.inFlight)}</dd>
+            <dd data-testid={testids.awakeInFlight}>{report.inFlight === null ? "None" : count(report.inFlight)}</dd>
             <dt>Deployed commit</dt>
             <dd data-testid={testids.awakeCommit}>
               <code>{report.deployedCommit ?? "Unknown"}</code>

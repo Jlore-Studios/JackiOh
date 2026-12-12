@@ -7,9 +7,9 @@
 use std::cell::Cell;
 
 use jackioh_ai::{
-    AI_EVAL, AI_GATE_BUDGET, AiOptions, DUOS_PASS_MAX_FOLLOWUPS, NextSwing, Prices, SearchBudget, decide,
-    duos_decide, duos_decision, duos_greedy_action, duos_passes, duos_pool_loss, evaluate_priced,
-    face_threat, greedy_action, starting_life,
+    AI_EVAL, AI_GATE_BUDGET, AiOptions, DUOS_PASS_MAX_FOLLOWUPS, DecisionReason, NextSwing, Prices,
+    SearchBudget, decide, duos_decide, duos_decision, duos_greedy_action, duos_passes, duos_pool_loss,
+    evaluate_priced, face_threat, greedy_action, starting_life,
 };
 use jackioh_engine::config::{
     DUOS_HUMAN_TEAM, DUOS_OWN_HEALTH, DUOS_PASS_COST, DUOS_POOL_HEALTH, DUOS_POOL_HEALTH_HARD, HAND_CAP,
@@ -944,6 +944,32 @@ fn duos_decision_marks_a_starved_search_as_a_fallback_and_its_own_moves_as_none(
 }
 
 #[test]
+fn r6382000_duos_decision_carries_the_1v1_decision_it_read() {
+    let seed = "r6382000-decision";
+    let state = choice_state(seed);
+    let starved = SearchBudget {
+        nodes: 0,
+        lethal_nodes: 0,
+        ..AI_GATE_BUDGET
+    };
+    let mut options = AiOptions::with_budget(create_rng(seed, 0), starved);
+    let got = duos_decision(&state, A1, &mut options).expect("A1 owes an action");
+    let read = got.decision.expect("decide answered");
+    assert_eq!(read.reason, DecisionReason::Fallback, "{read:?}");
+    assert!(got.fallback);
+
+    let mut options = AiOptions::with_budget(create_rng(seed, 0), AI_GATE_BUDGET);
+    let got = duos_decision(&state, A1, &mut options).expect("A1 owes an action");
+    let read = got.decision.clone().expect("decide answered");
+    assert!(read.stats.nodes > 0, "{read:?}");
+    assert_eq!(got.sim_panics, read.stats.sim_panics);
+    match (&read.action, &got.body) {
+        (ActionBody::EndTurn, DuosActionBody::Pass { .. }) => {}
+        (action, body) => assert_eq!(body, &duel(action.clone()), "{read:?}"),
+    }
+}
+
+#[test]
 fn duos_decision_counts_the_panics_its_1v1_search_caught() {
     // #1429: A1 holds The Coin and a one-drop it can pay for, and The Coin's play panics.
     let (state, _) = passing("duos-ai-sim-panics", None, &[COIN_DEF_ID, ONE_DROP], 1, 1);
@@ -1749,4 +1775,60 @@ fn r4188000_a_hidden_card_in_the_teammates_opponents_hand_or_backrow_changes_nei
         duos_decide(&variant, B1, &mut other)
     );
     assert_eq!(options.rng.cursor(), other.rng.cursor());
+}
+
+// B32 (#1429): a panic in the pool-loss count is flagged on the decision, which plays on counting none
+
+const POOL_PANIC: &str = "ai-test B32: the teammate's enemy's aura panicked";
+/// A Unit no deck holds (stand-ins stay out of every pool), so its aura runs only where it is placed.
+const POOL_PANICKER: &str = "stand-in (1) 0/3";
+
+#[test]
+fn duos_decision_flags_a_pool_loss_panic_and_plays_on_as_if_the_pool_lost_nothing() {
+    use jackioh_engine::testkit::{CardScripts, Script, aura_hook, register_scripts, registered_scripts};
+
+    let seed = "duos-ai-b32-pool-panic";
+    let (mut state, big) = pool_loss_state(seed, 0, true);
+    field_unit(&mut state, A2, POOL_PANICKER, 2);
+    let calm_loss = duos_pool_loss(&state, B1);
+    assert!(calm_loss > 0, "A2's board threatens the spent B2: {calm_loss}");
+    let calm = duos_decision(&state, B1, &mut opts(seed)).expect("B1 owes an action");
+    assert_eq!(calm.pool_panic, None, "{calm:?}");
+    let wall = duel(ActionBody::SwitchPosition { instance_id: big });
+    assert_eq!(calm.body, wall, "R4188000: counting the loss, B1 walls");
+
+    // The panicker's aura runs whenever duel 1's layers are read, as `face_threat` does there.
+    register_cards();
+    let mut scripts = registered_scripts().clone();
+    let face = || Script {
+        aura: Some(aura_hook(|_read| panic!("{POOL_PANIC}"))),
+        ..Script::default()
+    };
+    scripts.insert(
+        POOL_PANICKER.to_string(),
+        CardScripts {
+            base: face(),
+            radiant: face(),
+        },
+    );
+    register_scripts(scripts);
+
+    assert_eq!(duos_pool_loss(&state, B1), 0, "a panicking count counts none");
+    let mut options = opts(seed);
+    let got = duos_decision(&state, B1, &mut options).expect("B1 still owes an action");
+    assert_eq!(got.pool_panic.as_deref(), Some(POOL_PANIC), "{got:?}");
+    assert!(!got.fallback, "{got:?}");
+    assert_eq!(got.sim_panics, 0, "duel 0's search never reads duel 1: {got:?}");
+    assert_eq!(got.first_sim_panic, None, "{got:?}");
+
+    let mut plain = opts(seed);
+    let alone = decide(&state.duels[B1.duel()], B1.player(), &mut plain).expect("the 1v1 decide plays");
+    assert_ne!(duel(alone.action.clone()), wall, "the 1v1 decision does not wall");
+    assert_eq!(
+        got.decision.as_ref().map(|decided| &decided.action),
+        Some(&alone.action)
+    );
+    assert_ne!(alone.action, ActionBody::EndTurn, "no pass stands in for it");
+    assert_eq!(got.body, duel(alone.action));
+    assert_eq!(options.rng.cursor(), plain.rng.cursor());
 }

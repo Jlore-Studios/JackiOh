@@ -2,8 +2,9 @@
 // (`Dungeon.elapsedMs`) plus the session now running (`Dungeon.resumedAt`), so it goes on from fight to fight
 // and over a reload, and a run left and picked up later is not timed by the calendar (R3502000).
 
-import { useEffect, useState, type ReactElement } from "react";
+import type { ReactElement } from "react";
 
+import { useVisibleNow } from "../../game/visibleNow.ts";
 import { t } from "../../i18n/i18n.ts";
 import { playedMs } from "../store.ts";
 import { formatElapsedTime } from "../elapsed.ts";
@@ -21,15 +22,8 @@ export function formatRunTime(elapsedMs: number): string {
  * a paused run (`resumedAt` null) holding the total; a run with no time kept reads 0:00.
  */
 export function RunTimer({ elapsedMs, resumedAt }: { elapsedMs: number | null; resumedAt: number | null }): ReactElement {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setNow(Date.now());
-    }, FIGHT_TIMER_TICK_MS);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, []);
+  // The run's own clock stops while the page is hidden (`store.ts`), so a hidden tick would draw the same time.
+  const now = useVisibleNow(FIGHT_TIMER_TICK_MS);
   return (
     <span className="run-timer" data-testid={fightTestid.timer}>
       <span className="run-timer__label">{t("Run time")}</span>{" "}

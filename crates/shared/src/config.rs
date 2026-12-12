@@ -10,6 +10,8 @@ use crate::cosmetics::CosmeticRarity;
 
 /// Milliseconds in a second: rows and clocks are in epoch ms; the series' pick clock is in seconds.
 pub const MS_PER_SECOND: i64 = 1000;
+/// Milliseconds in a minute, from [`MS_PER_SECOND`]: rate-limiter windows and sweeps count in it.
+pub const MS_PER_MINUTE: i64 = 60 * MS_PER_SECOND;
 
 /// SPEC §11 R330: game wins that take a Conquest series, one per deck of a trio (a won deck is locked).
 /// `tests/series.rs` asserts it equals the validator's `TRIO_DECKS`.

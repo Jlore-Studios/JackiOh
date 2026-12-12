@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #43 Dragon's Bane (R5235000).
+//! SPEC §8.14 FvH #43 Dragon's Bane (R5235000, R5382015).
 //! End of its controller's turn (R62): `damage_random_enemies` of count 1, the enemy hero or a standing enemy
 //! Unit (R60, R1860004). Radiant: twice, each hit its own pick, so one enemy may take both and a destroyed
 //! one is not picked again; its Pierce is read off the source for every hit (R346).

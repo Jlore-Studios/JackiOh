@@ -2,11 +2,12 @@
 //! R4802000 (issue #4802): a decision keeps to its caller's own budget on a state that is not fat, and a
 //! budget field at any value overflows nothing.
 //! R4791000 (issue #4791): a beam its budget cut short ends its open lines' turns before they are scored.
+//! R6467000 (issue #6467): the Duos gate plays the AI team at the budget the server deals Duos seats.
 
 use jackioh_ai::{
-    AI_BUDGET, AI_GATE_BUDGET, AI_SEARCH, Decision, DecisionReason, LETHAL_HINT_DETERMINIZATIONS,
-    LETHAL_HINT_NODES, NodeCounter, Prices, SearchBudget, StoppedBy, beam_search, create_beam_counter,
-    create_node_counter, decide, hidden_card_ids, redact, simulate_reply,
+    AI_BUDGET, AI_GATE_BUDGET, AI_SEARCH, DUOS_AI_BUDGET, DUOS_GATE_BUDGET, Decision, DecisionReason,
+    LETHAL_HINT_DETERMINIZATIONS, LETHAL_HINT_NODES, NodeCounter, Prices, SearchBudget, StoppedBy,
+    beam_search, create_beam_counter, create_node_counter, decide, hidden_card_ids, redact, simulate_reply,
 };
 use jackioh_engine::testkit::{ActionBody, CardInstance, GameState, create_rng, json, legal_actions};
 
@@ -34,6 +35,25 @@ fn r2575000_the_gates_the_sweep_and_the_lethal_hint_follow_the_practice_budget()
     assert_eq!(AI_GATE_BUDGET, AI_BUDGET);
     assert_eq!(LETHAL_HINT_NODES, AI_BUDGET.lethal_nodes);
     assert_eq!(LETHAL_HINT_DETERMINIZATIONS, AI_BUDGET.determinizations);
+}
+
+#[test]
+fn r6467000_the_duos_gate_plays_at_the_budget_the_duos_seats_ship_with() {
+    assert_eq!(DUOS_GATE_BUDGET, DUOS_AI_BUDGET);
+    // R2575000: the Duos seats keep the practice AI's budget of before, in its shape.
+    assert_eq!(
+        DUOS_AI_BUDGET,
+        SearchBudget {
+            nodes: 600,
+            lethal_nodes: 150,
+            determinizations: 3,
+            beam_width: 4,
+            root_branching: 20,
+            branching: 6,
+            max_depth: 8,
+            finalists: 3,
+        }
+    );
 }
 
 #[test]

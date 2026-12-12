@@ -16,6 +16,7 @@ use indexmap::{IndexMap, IndexSet};
 use serde_json::Value;
 use tokio::sync::{Mutex, MutexGuard};
 
+use jackioh_engine::FormatPick;
 use jackioh_engine::wire::PlayerId;
 use jackioh_engine::wire::stats::{
     CardStatsFilter, CardTotal, DEV_RECORD_ID_PREFIX, GameRecord, GameSource, ListTotal, PilotFilter,
@@ -1900,6 +1901,21 @@ pub fn decks_list(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<SavedDeck>
 pub fn decks_get(f: &mut FakeTx<'_>, deck_id: &str) -> Result<Option<SavedDeck>, StoreError> {
     call(f, "decks.get")?;
     Ok(f.tables().decks.iter().find(|deck| deck.id == deck_id).cloned())
+}
+
+/// As `Tx::decks_get_many`: one pass over the table, whoever owns the rows. Stored ids are uuids,
+/// so a malformed id matches nothing, as the Postgres filter leaves it out.
+pub fn decks_get_many(f: &mut FakeTx<'_>, deck_ids: &[String]) -> Result<Vec<SavedDeck>, StoreError> {
+    call(f, "decks.get_many")?;
+    if deck_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    Ok(f.tables()
+        .decks
+        .iter()
+        .filter(|deck| deck_ids.contains(&deck.id))
+        .cloned()
+        .collect())
 }
 
 /// As `Tx::decks_upsert`, with `portrait` and the three cosmetic picks (R1297000).
@@ -5446,8 +5462,7 @@ pub fn daily_invites_close_between(
 fn seek_fits(
     tables: &FakeTables,
     row: &DailyInviteRow,
-    mode: QueueMode,
-    per_move_days: i32,
+    (mode, per_move_days, format): (QueueMode, i32, FormatPick),
     me: &str,
     now: i64,
 ) -> bool {
@@ -5455,6 +5470,8 @@ fn seek_fits(
         && row.state == DailyInviteState::Open
         && row.mode == mode
         && row.per_move_days == per_move_days
+        // R6370000: the waiting seek's format pick (none stored is `all`) pairs with the seeker's.
+        && jackioh_shared::formats::formats_pair(seek_format(row), format)
         && row.from_profile != me
         && row.expires_at > now
         && !tables
@@ -5469,10 +5486,20 @@ fn seek_fits(
             .any(|p| p.id == row.from_profile && p.status == ProfileStatus::Active)
 }
 
+/// R6370000: a stored seek's format pick, `pg.rs`'s `coalesce(i.choice->>'format', 'all')`; one this build
+/// cannot read pairs as nothing does.
+fn seek_format(row: &DailyInviteRow) -> FormatPick {
+    match row.choice.get("format") {
+        None | Some(serde_json::Value::Null) => FormatPick::All,
+        Some(format) => serde_json::from_value(format.clone()).unwrap_or(FormatPick::All),
+    }
+}
+
 pub fn daily_seek_peek(
     f: &mut FakeTx<'_>,
     mode: QueueMode,
     per_move_days: i32,
+    format: FormatPick,
     me: &str,
     now: i64,
 ) -> Result<Option<DailyInviteRow>, StoreError> {
@@ -5482,7 +5509,7 @@ pub fn daily_seek_peek(
         .daily
         .invites
         .iter()
-        .filter(|row| seek_fits(tables, row, mode, per_move_days, me, now))
+        .filter(|row| seek_fits(tables, row, (mode, per_move_days, format), me, now))
         .min_by(|a, b| (a.created_at, &a.id).cmp(&(b.created_at, &b.id)))
         .cloned())
 }
@@ -5490,19 +5517,17 @@ pub fn daily_seek_peek(
 pub fn daily_seek_claim(
     f: &mut FakeTx<'_>,
     seek_id: &str,
-    mode: QueueMode,
-    per_move_days: i32,
+    (mode, per_move_days, format): (QueueMode, i32, FormatPick),
     me: &str,
     match_id: &str,
     now: i64,
 ) -> Result<Option<DailyInviteRow>, StoreError> {
     call(f, "daily.seekClaim")?;
     let tables = f.tables();
-    let Some(at) = tables
-        .daily
-        .invites
-        .iter()
-        .position(|row| row.id == seek_id && seek_fits(tables, row, mode, per_move_days, me, now))
+    let Some(at) =
+        tables.daily.invites.iter().position(|row| {
+            row.id == seek_id && seek_fits(tables, row, (mode, per_move_days, format), me, now)
+        })
     else {
         return Ok(None);
     };

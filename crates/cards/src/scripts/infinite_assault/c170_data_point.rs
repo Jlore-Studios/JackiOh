@@ -1,4 +1,5 @@
 //! SPEC §8.13 IA #170 Data Point (R4577000, R4592000, R4592002, R4592005).
+//! R60: `discover_from_library` is a random pick.
 
 use jackioh_engine::effects::{
     DiscoverFromLibraryArgs, add_to_hand, discover_from_library,

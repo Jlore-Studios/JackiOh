@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #169 Plagiarized: DDoS, a frozen copy of IA #136 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #169 Plagiarized: DDoS, a frozen copy of IA #136 (R2195003, R4577000, FV4; §8.13,
+//! R5235001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! S #1 Freeze Ray's Radiant shape: `freezeAll` over the enemy's Units (§6.3, R1174000); on the Radiant face
 //! the same Units then take the declared `damage` (M+ T-AI-3's shape).

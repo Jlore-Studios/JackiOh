@@ -27,7 +27,7 @@ use crate::actor::rooms::start_lobby_room;
 use crate::api::collection::caller_profile;
 use crate::api::crypto::random_code;
 use crate::api::decks::{
-    FrozenChoice, already_in_match, assert_free_to_play, freeze_choice, in_game, read_mode_choice,
+    FrozenChoice, already_in_match, assert_free_to_play, format_at, freeze_choice, in_game, read_mode_choice,
 };
 use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, Req, account_key, bad_request, json as json_response, ok,
@@ -36,8 +36,8 @@ use crate::api::http::{
 use crate::api::queue::{new_seed, new_uuid, seat_coin_p1_first, seed_override_of};
 use crate::app::{App, now_ms};
 use crate::config::{
-    DUOS_ROOM_TTL_MS, MAX_OPEN_ROOMS_PER_HOST, ROOM_CODE_LENGTH, ROOM_CODE_MINT_ATTEMPTS,
-    ROOM_CODE_TTL_SECONDS,
+    DUOS_ROOM_TTL_MS, LOBBY_READ_ATTEMPTS, MAX_OPEN_ROOMS_PER_HOST, ROOM_CODE_LENGTH,
+    ROOM_CODE_MINT_ATTEMPTS, ROOM_CODE_TTL_SECONDS,
 };
 use crate::db::store::QueueMode;
 use crate::duos::rooms::{
@@ -51,6 +51,7 @@ use crate::social::friends::are_friends;
 use crate::social::live::{nudge_lobby, push_social, send_lobby_invite, send_lobby_invite_gone};
 use crate::social::presence::{Standing, standings};
 use crate::social::{PlayerRef, no_content, not_found};
+use jackioh_engine::FormatPick;
 use jackioh_engine::config::Difficulty;
 use store::{Lobby, LobbyMember, LobbyPick, LobbySettings};
 
@@ -201,18 +202,45 @@ fn is_member(lobby: &Lobby, id: &str) -> bool {
     place_of(lobby, id).is_some()
 }
 
-/// The settings a create's body asks for: `{format: "duel", mode}`, `{format: "coop", difficulty}` or
-/// `{format: "2v2"}` (R3731000).
+/// The settings a create's body asks for: `{format: "duel", mode, cardFormat?}`, `{format: "coop",
+/// difficulty}` or `{format: "2v2"}` (R3731000).
 fn read_settings(body: &Value) -> Result<LobbySettings, ApiError> {
     match body.get("format").and_then(Value::as_str) {
-        Some("duel") => Ok(LobbySettings::Duel {
-            mode: read_mode(body)?,
-        }),
-        Some("coop") => Ok(LobbySettings::Coop {
-            difficulty: read_difficulty(body)?,
-        }),
-        Some(store::FORMAT_TWO_V_TWO) => Ok(LobbySettings::TwoVTwo),
+        Some("duel") => read_duel(body),
+        Some("coop") => {
+            no_card_format(body)?;
+            Ok(LobbySettings::Coop {
+                difficulty: read_difficulty(body)?,
+            })
+        }
+        Some(store::FORMAT_TWO_V_TWO) => {
+            no_card_format(body)?;
+            Ok(LobbySettings::TwoVTwo)
+        }
         _ => Err(bad_request(r#""format" must be "duel", "coop" or "2v2""#)),
+    }
+}
+
+/// R3730003, R6370000: a 1v1 lobby's `{mode, cardFormat?}`: the card format is All Random's (absent or
+/// `null` is `"all"`), so one on another mode is a 400, even `"all"`.
+fn read_duel(body: &Value) -> Result<LobbySettings, ApiError> {
+    let mode = read_mode(body)?;
+    if mode != QueueMode::Random {
+        no_card_format(body)?;
+    }
+    Ok(LobbySettings::Duel {
+        mode,
+        card_format: format_at(body, "cardFormat")?,
+    })
+}
+
+/// R6370000: `cardFormat` is only an All Random 1v1's.
+fn no_card_format(body: &Value) -> Result<(), ApiError> {
+    match body.get("cardFormat") {
+        None | Some(Value::Null) => Ok(()),
+        Some(_) => Err(bad_request(
+            r#""cardFormat" is an All Random 1v1 lobby's; this lobby plays the decks its players bring"#,
+        )),
     }
 }
 
@@ -243,6 +271,23 @@ fn mode_refusal(mode: QueueMode) -> ApiError {
 /// any member, R3731000) is 404 unless the caller is in it. A guest a block now separates from the host is
 /// dropped from the seat first (R3730000), in a 2v2 in seat order (R3731000).
 async fn load(app: &App, code: &str, caller: &str) -> Result<Lobby, ApiError> {
+    // R6658000: when two members' reads race the read-time drop, the loser of the drop write's
+    // compare-and-set runs the pass again on the fresh row rather than answering `changed`. A plain
+    // re-read would not be enough: the winning write may have been another action that left the blocked
+    // guest seated, so the next pass re-runs the block judging. The catalog move below keeps its own
+    // single re-read, so only the drop write's loss repeats the pass; the last loss answers `changed`.
+    let mut attempts = 0;
+    loop {
+        attempts += 1;
+        match load_pass(app, code, caller).await {
+            Err(error) if changed(&error) && attempts < LOBBY_READ_ATTEMPTS => continue,
+            other => return other,
+        }
+    }
+}
+
+/// One of `load`'s passes: the read, the block judging, the drop write and the catalog move.
+async fn load_pass(app: &App, code: &str, caller: &str) -> Result<Lobby, ApiError> {
     let (lobby, dropped, caller_blocked) = one_tx!(app.db, |t| {
         let lobby = t.lobbies_get(code).await?;
         let mut dropped: Vec<Place> = Vec::new();
@@ -315,6 +360,7 @@ async fn load(app: &App, code: &str, caller: &str) -> Result<Lobby, ApiError> {
             set_at(&mut next, *place, LobbyMember::default());
         }
         let also: Vec<&str> = gone.iter().map(String::as_str).collect();
+        // R6658000: a lost race answers `changed`, and `load` runs the pass again on the fresh row.
         lobby = write(app, &lobby, next, &also).await?;
         tracing::info!(event = "lobby.guest_dropped", code = %code, reason = "blocked", dropped = gone.len());
         if gone.iter().any(|id| id == caller) {
@@ -525,7 +571,10 @@ async fn classic_room(app: &App, code: &str, caller: &str) -> Result<Value, ApiE
             .await
             .map_err(|_| not_open())?;
         if let Some(host) = host_ref(app, &room.host_profile_id, caller).await? {
-            return Ok(json!({ "kind": "room", "code": room.code, "mode": room.mode, "host": host }));
+            return Ok(crate::actor::rooms::with_format(
+                json!({ "kind": "room", "code": room.code, "mode": room.mode, "host": host }),
+                room.host_format,
+            ));
         }
     }
     if let Some(room) = coop.filter(|room| room.guest.is_none() && room.expires_at > now)
@@ -753,8 +802,9 @@ pub async fn remove(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(no_content())
 }
 
-/// `POST /api/lobbies/:code/settings` (R3730003): the host's `{mode}` or `{difficulty}`. A change takes
-/// every Ready off; a new mode takes the picks off too. A 2v2 has nothing to set (R3731000).
+/// `POST /api/lobbies/:code/settings` (R3730003): the host's `{mode, cardFormat?}` or `{difficulty}`. A
+/// change takes every Ready off; a new mode takes the picks off too, a new card format only the Readies
+/// (R6370000). A 2v2 has nothing to set (R3731000).
 pub async fn settings(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let lobby = load_open(app, &req, &profile.id).await?;
@@ -762,21 +812,26 @@ pub async fn settings(app: &Arc<App>, req: Req) -> ApiResult {
         return Err(not_host());
     }
     let next = match lobby.settings {
-        LobbySettings::Duel { mode } => {
-            let asked = read_mode(&req.body)?;
-            if asked == mode {
+        LobbySettings::Duel { mode, .. } => {
+            let asked = read_duel(&req.body)?;
+            if asked == lobby.settings {
                 return Ok(no_content());
             }
+            let LobbySettings::Duel { mode: asked_mode, .. } = asked else {
+                return Err(ApiError::internal("a 1v1 lobby's settings read as another kind"));
+            };
+            let new_mode = asked_mode != mode;
             Lobby {
-                settings: LobbySettings::Duel { mode: asked },
-                host_pick: None,
-                guest_pick: None,
+                settings: asked,
+                host_pick: if new_mode { None } else { lobby.host_pick.clone() },
+                guest_pick: if new_mode { None } else { lobby.guest_pick.clone() },
                 host_ready: false,
                 guest_ready: false,
                 ..lobby.clone()
             }
         }
         LobbySettings::Coop { difficulty } => {
+            no_card_format(&req.body)?;
             let asked = read_difficulty(&req.body)?;
             if asked == difficulty {
                 return Ok(no_content());
@@ -801,7 +856,7 @@ pub async fn pick(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let lobby = load_open(app, &req, &profile.id).await?;
     let choice = match lobby.settings {
-        LobbySettings::Duel { mode } => {
+        LobbySettings::Duel { mode, .. } => {
             let choice = read_mode_choice(&req.body)?;
             if choice.mode() != mode {
                 return Err(mode_refusal(mode));
@@ -1065,6 +1120,18 @@ pub async fn start(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(ok(json!({ "matchId": match_id, "seriesId": series_id })))
 }
 
+/// R6370000: the host's All Random pick with the lobby's card format in place of its own; another mode's
+/// pick as it is.
+fn in_card_format(frozen: &FrozenChoice, card_format: FormatPick) -> FrozenChoice {
+    match frozen {
+        FrozenChoice::Random { lean, .. } => FrozenChoice::Random {
+            lean: *lean,
+            format: card_format,
+        },
+        other => other.clone(),
+    }
+}
+
 /// R3730002: the game a lobby's Start begins, from its `starting` write on; the Start is taken back off on
 /// a refusal. R5296000: runs on its own task (`app::spawn_start`), so a cut-off request still ends with the
 /// lobby holding its game or not started.
@@ -1094,11 +1161,11 @@ async fn begin_game(
         }
     };
     let began: Result<(Option<String>, Option<String>), ApiError> = match lobby.settings {
-        LobbySettings::Duel { .. } => start_lobby_room(
+        LobbySettings::Duel { card_format, .. } => start_lobby_room(
             app,
             &lobby.code,
             &seated[0].0,
-            &seated[0].1.frozen,
+            &in_card_format(&seated[0].1.frozen, card_format),
             &seated[1].0,
             &seated[1].1.frozen,
             refusal,

@@ -57,10 +57,7 @@ fn unheld_pool() -> Vec<String> {
     let mut ids: Vec<String> = CATALOG
         .iter()
         .filter(|(id, def)| {
-            deckable(def)
-                && !def.tags.contains(&Tag::Token)
-                && !HELD_RARITIES.contains(&def.rarity)
-                && !NAMES_A_HELD_CARD.contains(&id.as_str())
+            deckable(def) && !HELD_RARITIES.contains(&def.rarity) && !NAMES_A_HELD_CARD.contains(&id.as_str())
         })
         .map(|(id, _)| id.clone())
         .collect();

@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #148 Plagiarized: Honeypot Protocol (R2195003, R4577000, R121, R4591005, R1122, R61, §4.2, §8.13).
+//! SPEC §8.14 FvH #148 Plagiarized: Honeypot Protocol (R2195003, R4577000, R121, R4591005, R1122, R61, §4.2,
+//! §8.13, R5235001).
 //! A copy of IA #154 as of the set's founding (FV4), not a re-export; no change. §4.2 step 4's trap window on
 //! `attackDeclared`: an enemy Unit's declared attack on any target (R121: a forced one springs nothing). The
 //! fresh Decoy Server takes the open attack (R4591005), so combat resolves against it (R1122). With no open zone

@@ -1,5 +1,6 @@
-//! FvH #100 Call to Chaos (Felinors vs. Humans Edition) (SPEC §8.14 row 100, FV2 #100; R28, R87, R423,
-//! R436, R5262000, R5235000, R3570005, R3869001, R5700060).
+//! FvH #100 Call to Chaos (Felinors vs. Humans Edition) (SPEC §8.14 row 100, FV2 #100; R28, R87, R423, R436,
+//! R5262000, R5235000, R3570005, R3869001, R5700060, R5239002, R5236010, R5235002, R70, R656, R3546002,
+//! R5359000, R5359001, R5700061, R3570000, R60, R129, R1, R1080).
 //! Core #95's subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_FVH_EFFECTS`,
 //! `subsystems/call_to_chaos_fvh.rs`): the roll, the announcement (R436), the chain cap counting every
 //! edition's casts (R28) and the Radiant's order (R423) are shared. The face is passed explicitly, as S+

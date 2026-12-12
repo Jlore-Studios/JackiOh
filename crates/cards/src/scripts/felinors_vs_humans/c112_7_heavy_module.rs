@@ -1,4 +1,4 @@
-//! FvH #112.7 Heavy Module (SPEC §8.14 row 112.7).
+//! FvH #112.7 Heavy Module (SPEC §8.14 row 112.7, R5700001).
 
 use jackioh_engine::prelude::*;
 

@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #165 Plagiarized: Synthetic Data, a frozen copy of IA #20 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #165 Plagiarized: Synthetic Data, a frozen copy of IA #20 (R2195003, R4577000, FV4; §8.13,
+//! R5235001, R380, R1420).
 //! A copy, not a re-export; differs from IA in filling from the Plagiarized pool, not the Infinite Assault one.
 //! M #77 Bulk Booster's fill (the room the hand has as it resolves, R4) from the set-named pool (R1846001;
 //! this card and tokens left out, R387, §5.1), each Temporary (R637); the Radiant face's adds carry

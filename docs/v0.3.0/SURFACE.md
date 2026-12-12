@@ -219,7 +219,7 @@ Crate edges (path dependencies; every crate also takes the third-party crates it
 | `jackioh-engine` | — (features: `testkit`, `ts` = `dep:ts-rs`) | `jackioh-cards` (golden traces, hotseat fixture) |
 | `jackioh-cards` | `jackioh-engine` | `jackioh-engine` with `features = ["testkit"]` |
 | `jackioh-ai` | `jackioh-engine` | `jackioh-cards`, `jackioh-engine` with `testkit` |
-| `jackioh-wasm` | `jackioh-cards`, `jackioh-wasm-core` | — |
+| `jackioh-wasm` | `jackioh-cards`, `jackioh-wasm-core` | `jackioh-wasm-core` with `duos` (#4542) |
 | `jackioh-server` | `jackioh-engine`, `jackioh-cards`, `jackioh-ai`, `jackioh-shared` | `jackioh-engine` with `testkit` |
 | `jackioh-tools` | `jackioh-engine` with `testkit` (fuzz's invariant monitor), `jackioh-cards`, `jackioh-ai` | — |
 | `jackioh-shared` | `jackioh-engine`, `jackioh-ai` (features: `ts` = `dep:ts-rs`, #3098); the server and `jackioh-wasm-core` depend on it, no pure crate does | `jackioh-cards` (#3101: the host machine's tests play on the real catalog), `serde_json` |
@@ -442,7 +442,7 @@ use the same two functions.
 wire types, `effects` and `subsystems` as modules, and these entry points every other crate uses:
 
 ```rust
-pub fn create_game(args: &CreateGameArgs) -> GameState;            // TS createGame({seed, decks, catalog?, handicaps?, lastBoards?, glitchBoards?, dealt?, sandbox?, winRates?})  // winRates: R3049000
+pub fn create_game(args: &CreateGameArgs) -> GameState;            // TS createGame({seed, decks, catalog?, handicaps?, lastBoards?, glitchBoards?, dealt?, sandbox?, winRates?, format?})  // winRates: R3049000; format: R6369000
 pub fn begin_game(state: &GameState) -> ReduceResult;
 pub fn reduce(state: &GameState, action: &Action) -> ReduceResult;
 pub fn reduce_unpiloted(state: &GameState, action: &Action) -> ReduceResult; // the AI's simulated steps: an autopilot's turn left owed (#1337)
@@ -793,7 +793,7 @@ for its owner, `s.activations_of(card)` and `s.attacks_of(card)` its activations
 `testkit::plays_in(state, seat, id)` and `testkit::is_play_of(action, id)` are the same read for a state a test
 holds, another seat or one action, and `pick::instance_ids(selections)` the instance ids among a `Selection[]`;
 tests take these rather than a copy (#3913). `testkit::invariants::InvariantMonitor`
-is `_invariants.ts`'s I1–I4 monitor (used by `cargo jackioh fuzz`). `testkit::glow` is `_glow.ts`.
+is `_invariants.ts`'s invariant monitor (used by `cargo jackioh fuzz`). `testkit::glow` is `_glow.ts`.
 
 ## 9. The AI crate
 
@@ -913,8 +913,7 @@ run it. The page fetches only the `.br`; the site Worker serves it with `Content
 wrangler.jsonc's `run_worker_first`), so the browser decodes it as it arrives and the module compiles
 while it downloads (§10.3). The deploy jobs
 (`promote-production.yml`, `deploy-staging.yml`) install the pinned toolchain the way CI does before
-the web build. `JACKIOH_WASM_C=1` also builds the C module (§10.5) and checks that it imports nothing;
-no CI job sets it yet.
+the web build.
 
 ### 10.3 The TS wrapper (`apps/web/src/wasm/index.ts`, part 21)
 
@@ -931,7 +930,7 @@ Seven bindings are bound with no wrapper in `index.ts`: `find_instance` (the eng
 read helper), `run_fight_report` (the run's report arrives through the practice machine behind `host`,
 so only `assault_fight_report` is wrapped), and `series`, `loadout`, `ranked`, `bot_decide` and
 `economy` (one call each of `jackioh-shared`'s series, loadout, ranked, ladder-bot and economy rules,
-which the server calls natively and non-JavaScript hosts call through the C module).
+which the server calls natively).
 `apps/web/src/main.tsx` starts `loadWasm()` at boot, and its `EngineGate` holds every screen that
 calls the engine until it resolves (#778; the deck builder calls the validator synchronously);
 `practice.worker.ts` awaits it before handling a message.
@@ -966,22 +965,11 @@ unchanged. The Rust server needs the same functions; part 5 ports them to `crate
 Both sides test against one fixture, `crates/engine/tests/fixtures/code-input-cases.json` (from
 `packages/shared/test/fixtures/code-input-cases.ts`, part 5), so they cannot drift.
 
-### 10.5 The C module (`crates/wasm/c`, #3093)
+### 10.5 The C module (removed, #6052)
 
-`jackioh-wasm-c` exports every binding of §10.1 (and the `duos_*` bindings the
-browser module also binds) as an `extern "C"` function over JSON strings, built as a plain
-`wasm32-unknown-unknown` `cdylib`: no wasm-bindgen glue, no JavaScript, no system interface, so its
-import section is empty and a host that is not JavaScript instantiates it with no imports. It is a second
-wrapper over `jackioh-wasm-core`'s bodies, beside `crates/wasm` (wasm-bindgen), and
-`crates/wasm/tests/export_parity.rs` holds its exports to the browser module's, so a binding added for
-the web reaches such a host by itself. It is the module a Roblox port translates (#2898), so ci.yml's
-`web (wasm c module)` job builds it and fails on any import (#3097). A string crosses as a pointer and a length into the module's
-memory, which the module's `jackioh_alloc`, `jackioh_free`, `jackioh_result_ptr` and `jackioh_result_len`
-give a host to read and write; every binding returns a status (0 ok, 1 failed) and leaves its JSON text,
-or the failure's message, in the result buffer. The module reads no clock, so `ai_decide` and
-`lethal_hint` take `deadline_ms` for the browser's signature and ignore it: the search ends at its
-`budget`. `crates/wasm/c/README.md` is the contract. `JACKIOH_WASM_C=1 sh scripts/build-wasm.sh`
-builds it (§10.2) and checks that it imports nothing.
+The C WebAssembly module, the bindings as `extern "C"` functions for a host that is not JavaScript
+(#3093), and the Luau start of the Roblox port on it (#2898) were removed on the owner's call (#6052).
+Git history keeps both for a port that starts again.
 
 ## 11. The server
 
@@ -1009,6 +997,7 @@ cli/<x>.rs     (part 20) ← src/db/{seed-catalog,mint-code,seed-accounts,season
 daily/<x>.rs   (#3727, SPEC §9.13) daily games over plain HTTPS, no actor: games (read, act, settle, list), invites (challenges, seeks), notify (sweep, email, settings), webpush (RFC 8291, RFC 8292)
 runs.rs        (#6027, R6027000) POST /api/runs/finished: a finished Dungeon run's or Assault attempt's count in run_daily, and its store (pg and fake)
 admin/daily.rs (#6026, R6026000) the dev dashboard's figures by day in admin_daily: the reads, the build, the `admin.daily` loop and its store (pg and fake); the routes are api/admin.rs's
+admin/peaks.rs (#6081, R6081000) each day's peaks: the sample the loop takes, memory's held days, and the max-merge a pass and the drain store
 ```
 
 A daily game's boundary (#3727) is plain HTTPS, so a client with no socket and no engine (a Roblox
@@ -1210,7 +1199,7 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
 
 | Command | Module | Part | Replaces | Does |
 |---|---|---|---|---|
-| `fuzz [--from N] [--seeds N] [--handicap]` | `fuzz.rs` | 22 | `pnpm fuzz`, `fuzz.test.ts`, `fuzz-handicap.test.ts` | random-policy games exactly as `fuzz.test.ts` seeds and deals them; I1–I4 each step; `fold(args, log)` hash equals the live hash; rayon-parallel |
+| `fuzz [--from N] [--seeds N] [--handicap]` | `fuzz.rs` | 22 | `pnpm fuzz`, `fuzz.test.ts`, `fuzz-handicap.test.ts` | random-policy games exactly as `fuzz.test.ts` seeds and deals them; every invariant `testkit::invariants` lists checked at each applicable step; `fold(args, log)` hash equals the live hash; rayon-parallel |
 | `replay` | `replay.rs` | 22 | `e2e/support/tasks/replay-runner.ts`'s TS fold | reads `{seed, decks, log, handicaps?, dealt?, lastBoards?, glitchBoards?, sandbox?}` on stdin, prints `{"hash", "errors"}` |
 | `trace <matchup> <n>` | `trace.rs` | 22 | `packages/ai/scripts/trace.ts` | prints one gate game turn by turn |
 | `catalog check` | `catalog.rs` | 22 | `validate-catalog.ts`, the catalog/registry/references/params/radiant-standard tests | data checks |
@@ -1464,3 +1453,4 @@ Holes the Wave 2 reconcilers found, each settled once and applied to the code (`
 - **§11.2 / §17, the dev dashboard's Live tab (issue #6023, R6023000):** `GET /api/admin/live` answers `{ matches: [{ matchId, mode, seats: [{ name, kind }], turn, startedAt, sinceLastActionMs, watchers, finished }], sockets: { social, match, watch }, yourSockets: { social, match, watch }, online, queues: [{ mode, depth, longestWaitMs }] }`, `mode` `ranked`, `casual`, `botVsBot` or `duos` and `kind` `person`, `bot` or `ai`. It reads `Registry::summaries`, `DuosRegistry::summaries` (only when `duos::registry::registry_if_made` finds one), `LiveSockets::open_counts` and the store's new `presence_count_since`, beside `tickets_list_open` and `profiles_get_many`. `MatchActor` and `DuosActor` keep the newest logged action's `at` beside the host, which keeps no time. The client reads it in `apps/admin/src/Live.tsx` and never sees game state.
 - **§11.2 / §17, one game opened on the dev dashboard (issue #6024, R6024000):** `GET /api/admin/matches/:matchId?seat=p1|p2` answers `{ matchId, seat, finished, behindMs, view }`, `view` a `PlayerView` (`null` with `behindMs` until one is `SPECTATE_DELAY_MS` old), read by `MatchActor::dev_look` from the actor's spectate records without adding a watcher; only `Registry::get`'s actors are read, never one built from the store. `GET /api/admin/replays/:matchId?seat=p1|p2&from=&count=` answers the players' `ReplaySteps`, built by `api::replays::seat_page`, which `GET /api/replays/:matchId` now calls after its own `replay_reader`. Both write an `admin_actions` row (`route` `GET /api/admin/matches/<id>` or `GET /api/admin/replays/<id>`, `request` `{ matchId, seat }`) unless the dev has one for that route and seat within `ADMIN_GAME_AUDIT_WINDOW_MS`, found with `admin_actions_page`. The client reads them in `apps/admin/src/Game.tsx`, as text.
 - **§5 / §9.9, the formats and the deal in one (issue #6368, R6368000):** the engine's `catalog_types` gains `Format` (`core`, `classic`, `meditative`, `stinkyscape`), `FormatRow` (`format`, `name`, `sets`), `FORMAT_TABLE` (which `engineConfig.ts` and the WebAssembly constants carry), `FormatPick` (`"all"`, the default, `"random"` or a format's id) and `LeanPick::resolve_in`, "newest" within a format; the web's generated `Format.ts`, `FormatRow.ts` and `FormatPick.ts` carry them. The AI's `AiDeckOptions` gains `format` and `ungated_lean_in`; jackioh-shared gains `formats::formats_pair` and `formats::resolve_format`, which no WebAssembly body binds yet. No game's state, view or hash changes.
+- **§9.5 / §9.13, All Random queued, paired, dealt and recorded by format (issue #6370, R6370000):** an All Random request's body gains `format` (`FormatPick`: `"all"`, also absent or `null`, `"random"` or a format's id; else 400, and any `format` on `bo1` or `bo3` is 400) on `POST /api/queue`, `POST /api/rooms` and its join, `POST /api/challenges`, the daily challenge, its accept and the daily seek; a private 1v1 lobby's settings gain `cardFormat` (`LobbySettings::Duel { mode, card_format }`, absent when `all`). A room's create, join and peek and the caller's open rooms name `format` when it is not `all`. The `portraits` frame gains `format` (`ServerMessage::Portraits { p1, p2, emotes, format }`), the format the match was dealt in, `"all"` or an id, never `"random"`; a daily game's read and the replays list (`ReplayListing.format`) name it too, and `GameRecord` gains `format: Option<Format>` (the web's generated `GameRecord.ts`; absent for every set). The server's store gains `Ticket.format`, `Room.host_format`, `MatchRow.format` and `StartMatchInput.format` (migration 0113: `tickets.format_pick`, `matches.room_format_pick`, `matches.format`); `actor::engine::deal_random_deck_in(seed, lean, format)` deals a seat, `create_game_args` and `fold_args` take the format, and jackioh-shared's `host::rematch::next_seats` takes the finished match's. `PlayerView` carries none of it.

@@ -202,6 +202,13 @@ type PackScreenProps = {
   opened?: OpenedPackLook | null;
 };
 
+/** The pack's title: a deck with one free slot gets `keep: 1`, which reads "Keep 1 card". */
+function packTitle(keep: number): string {
+  return keep === 1
+    ? t("Keep {count} card", { count: String(keep) })
+    : t("Keep {count} cards", { count: String(keep) });
+}
+
 /** The opened pack: exactly `keep` cards are kept, or none with a Skip passive. */
 export function PackScreen({ run, content, phase, send, opened }: PackScreenProps): ReactElement {
   const [selected, setSelected] = useState<readonly string[]>([]);
@@ -234,7 +241,7 @@ export function PackScreen({ run, content, phase, send, opened }: PackScreenProp
   if (stage !== "open") {
     return (
       <section className="dungeon-run-pack" data-testid={dungeonMapTestid.packScreen}>
-        <h2 className="dungeon-run-title">{t("Keep {count} cards", { count: String(phase.keep) })}</h2>
+        <h2 className="dungeon-run-title">{packTitle(phase.keep)}</h2>
         <button
           type="button"
           className="dungeon-run-pack-tear"
@@ -261,7 +268,7 @@ export function PackScreen({ run, content, phase, send, opened }: PackScreenProp
   }
   return (
     <section className="dungeon-run-pack" data-testid={dungeonMapTestid.packScreen}>
-      <h2 className="dungeon-run-title">{t("Keep {count} cards", { count: String(phase.keep) })}</h2>
+      <h2 className="dungeon-run-title">{packTitle(phase.keep)}</h2>
       <p className="dungeon-run-pack-counter" data-testid={dungeonMapTestid.packCounter}>
         {t("{kept} of {keep} kept", { kept: String(selected.length), keep: String(phase.keep) })}
       </p>

@@ -102,12 +102,18 @@ export function clampClip(a: number, b: number): [number, number] {
   return [lo, Math.min(hi, lo + REPLAY_GIF_MAX_STEPS - 1)];
 }
 
-export async function turnRange(cache: StepCache, index: number): Promise<[number, number]> {
+/** The first and last step of the turn `index` is in, whole. */
+export async function turnExtent(cache: StepCache, index: number): Promise<[number, number]> {
   const turn = (await cache.load(index)).turn;
   let first = index;
   while (first > 0 && (await cache.load(first - 1)).turn === turn) first -= 1;
   let last = index;
   while (last < cache.total - 1 && (await cache.load(last + 1)).turn === turn) last += 1;
+  return [first, last];
+}
+
+export async function turnRange(cache: StepCache, index: number): Promise<[number, number]> {
+  const [first, last] = await turnExtent(cache, index);
   return clampClip(first, last);
 }
 

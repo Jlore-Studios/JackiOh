@@ -1,4 +1,5 @@
 //! SPEC §8.13 IA #179 Style Transfer (R4577000, R4592000, R4592007).
+//! R23, R57: `transform_into_copy` copies as R57 copies.
 
 use jackioh_engine::effects::{TransformIntoCopyArgs, transform_into_copy};
 use jackioh_engine::prelude::*;

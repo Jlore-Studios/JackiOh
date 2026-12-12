@@ -2106,10 +2106,7 @@ mod tests {
     }
 
     #[test]
-    fn r1857000_holds_the_stinkyscape_set_to_its_shape_alone_until_it_ships() {
-        if set_ships(SetName::Stinkyscape) {
-            return;
-        }
+    fn r1857000_holds_the_stinkyscape_set_to_every_count_since_it_shipped() {
         let expectation = sets()
             .into_iter()
             .find(|set| set.set == "Stinkyscape")
@@ -2134,45 +2131,74 @@ mod tests {
 
         let shipped = check_catalog(&shipped_catalog());
         assert_eq!(shipped.failures, Vec::<String>::new());
-        let bare = check_catalog(&without_stinkyscape());
-        assert_eq!(bare.failures, Vec::<String>::new());
-        let totals = |report: &CatalogReport| (report.entries, report.non_token_count, report.token_count);
-        assert_eq!(totals(&shipped), totals(&bare));
+        let held = shipped_catalog()
+            .values()
+            .filter(|entry| {
+                let set = entry
+                    .as_object()
+                    .and_then(|entry| entry.get("set"))
+                    .and_then(Json::as_str);
+                !SetName::ALL
+                    .iter()
+                    .any(|known| Some(known.as_str()) == set && set_ships(*known))
+            })
+            .count();
+        assert_eq!(shipped.unshipped_count, held);
+        assert_eq!(check_catalog(&without_stinkyscape()).unshipped_count, held);
 
-        let mut held = without_stinkyscape();
-        let mut drone_core = fixture_entry("Stinkyscape", "27", "stinkyscape-027");
-        if let Json::Object(entry) = &mut drone_core {
-            entry.insert("tags".to_string(), Json::Array(vec![Json::from("Drone Core")]));
-        }
-        held.insert("stinkyscape-027".to_string(), drone_core);
-        let mut hull = fixture_entry(
-            "Stinkyscape",
-            "T-dormant-starship",
-            "stinkyscape-t-dormant-starship",
-        );
-        if let Json::Object(entry) = &mut hull {
-            entry.insert("rarity".to_string(), Json::from("Legendary"));
-        }
-        held.insert("stinkyscape-t-dormant-starship".to_string(), hull);
-        for (index, id) in [("137.1", "stinkyscape-137-1"), ("T-AI-1", "stinkyscape-t-ai-01")] {
-            held.insert(id.to_string(), fixture_token("Stinkyscape", index, id));
-        }
-        let report = check_catalog(&held);
-        assert_eq!(report.failures, Vec::<String>::new());
-        assert_eq!(totals(&report), totals(&bare));
-        assert_eq!(report.unshipped_count, bare.unshipped_count + 4);
+        let rarity = |name: &str| {
+            CENSUS
+                .iter()
+                .find(|census| census.set == "Stinkyscape")
+                .and_then(|census| census.rarities.iter().find(|(rarity, _)| *rarity == name))
+                .map(|(_, count)| *count)
+                .expect("the census counts Stinkyscape's rarities")
+        };
+        let (common, rare, epic) = (rarity("Common"), rarity("Rare"), rarity("Epic"));
+        let drone_cores = tag_count(Tag::DroneCore);
 
-        let mut commons = without_stinkyscape();
-        for n in 1..=42 {
-            let id = format!("stinkyscape-{n:03}");
-            commons.insert(id.clone(), fixture_entry("Stinkyscape", &n.to_string(), &id));
+        let mut missing = shipped_catalog();
+        missing.shift_remove("stinkyscape-002");
+        let failures = check_catalog(&missing).failures;
+        for expected in [
+            format!(
+                "catalog: expected {} entries, found {}",
+                shipped.entries,
+                shipped.entries - 1
+            ),
+            "Stinkyscape: index \"2\" is missing".to_string(),
+            format!(
+                "Stinkyscape: expected {rare} Rare non-token cards, found {}",
+                rare - 1
+            ),
+        ] {
+            assert!(failures.contains(&expected), "{expected} in {failures:#?}");
         }
+
         assert_eq!(
-            check_catalog(&commons).failures,
-            ["Stinkyscape: expected 41 Common non-token cards, found 42"]
+            check_catalog(&with_field("stinkyscape-011", "rarity", Json::from("Common"))).failures,
+            [
+                format!(
+                    "Stinkyscape: expected {common} Common non-token cards, found {}",
+                    common + 1
+                ),
+                format!(
+                    "Stinkyscape: expected {epic} Epic non-token cards, found {}",
+                    epic - 1
+                )
+            ]
         );
 
-        let mut wrong = without_stinkyscape();
+        assert_eq!(
+            check_catalog(&with_field("stinkyscape-027", "tags", Json::Array(Vec::new()))).failures,
+            [format!(
+                "catalog: expected {drone_cores} entries tagged \"Drone Core\", found {}",
+                drone_cores - 1
+            )]
+        );
+
+        // An unlisted index (#178; an off-numbers token; #4.7) or an id off its index still fails.
+        let mut wrong = shipped_catalog();
         for (index, id) in [
             ("178", "stinkyscape-178"),
             ("4.7", "stinkyscape-004-7"),

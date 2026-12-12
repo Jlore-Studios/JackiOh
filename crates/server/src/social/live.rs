@@ -97,6 +97,10 @@ impl LiveSockets {
         (by_account.keys().map(|account| open(account)).sum(), open(id))
     }
 
+    pub fn open_total(&self) -> usize {
+        self.open_counts("").0
+    }
+
     fn of(&self, id: &str) -> Vec<Socket> {
         lock(&self.by_account)
             .get(id)

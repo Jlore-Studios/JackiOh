@@ -82,6 +82,12 @@ export type DuosBoardProps = {
    */
   musicKey?: object;
   /**
+   * R6234000: the key the result sting's once-guard reads, apart from the music key: a live route keeps
+   * one per match id, so the board's remount (Watch the replay, then Back) does not sound it again
+   * while the music still restarts on its own key (R4606000). Absent, the guard reads the music key.
+   */
+  stingKey?: object;
+  /**
    * R3497000: a live co-op board drains its animation queue while the page is hidden, as the 1v1
    * board does. The teammate's `silent` board and replay boards never drain.
    */
@@ -279,7 +285,9 @@ function againLine(again: DuosPlayAgain | undefined): { words: string; alert: bo
 
 /** B11: the team's concede, offered by one seat and agreed by the other; agreeing asks twice. */
 function ConcedeControl({ view, live, onConcede }: { view: DuosView; live: boolean; onConcede: () => void }): ReactElement | null {
-  const [armedFor, setArmedFor] = useState<DuosSeat | null>(null);
+  // The first click answers one offer: the seat that made it and the round it stands in (an offer lapses
+  // with its round and cannot be withdrawn), so a later offer from the same seat starts at the first click.
+  const [armedFor, setArmedFor] = useState<{ seat: DuosSeat; round: number } | null>(null);
   if (view.result !== null) return null;
   const offeredBy = view.concedeOfferedBy;
   if (offeredBy === view.seat) {
@@ -290,7 +298,7 @@ function ConcedeControl({ view, live, onConcede }: { view: DuosView; live: boole
     );
   }
   const offered = offeredBy !== null;
-  const armed = offered && armedFor === offeredBy;
+  const armed = offered && armedFor !== null && armedFor.seat === offeredBy && armedFor.round === view.round;
   return (
     <div className="duos-concede">
       {offered ? (
@@ -306,7 +314,7 @@ function ConcedeControl({ view, live, onConcede }: { view: DuosView; live: boole
         disabled={!live}
         onClick={() => {
           if (offered && !armed) {
-            setArmedFor(offeredBy);
+            setArmedFor({ seat: offeredBy, round: view.round });
             return;
           }
           setArmedFor(null);
@@ -410,6 +418,7 @@ export function DuosBoard({
   forecast = null,
   replay = false,
   musicKey: musicKeyProp,
+  stingKey: stingKeyProp,
   sideline,
   drainWhenHidden,
 }: DuosBoardProps): ReactElement {
@@ -443,6 +452,7 @@ export function DuosBoard({
   // co-op replay passes its own key down, outliving this board's remounts on every backward step.
   const ownMusicKey = useMemo(() => ({}), []);
   const musicKey = musicKeyProp ?? ownMusicKey;
+  const stingKey = stingKeyProp ?? musicKey;
   const seat = view.seat;
   const mate = teammateOf(seat);
   const slot = duelOf(seat);
@@ -467,10 +477,10 @@ export function DuosBoard({
   // a duel that decided the game sounds its own through its board. Once per match key.
   useEffect(() => {
     if (view.result === null || shownView.result !== null) return;
-    if (playedStingKeys.has(musicKey)) return;
-    playedStingKeys.add(musicKey);
+    if (playedStingKeys.has(stingKey)) return;
+    playedStingKeys.add(stingKey);
     playResultSting(resultWords(view.result, view).outcome);
-  }, [view, shownView, musicKey]);
+  }, [view, shownView, stingKey]);
 
   const duelLegal = useMemo(() => legal.flatMap((body) => (body.kind === "duel" ? [body.body] : [])), [legal]);
   const passLegal = useMemo(

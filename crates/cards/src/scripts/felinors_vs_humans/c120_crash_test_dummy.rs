@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #120 Plagiarized: Crash Test Dummy (R2195003, R4577000, §4.4).
+//! SPEC §8.14 FvH #120 Plagiarized: Crash Test Dummy (R2195003, R4577000, §4.4, R5235001).
 //! A copy of IA #64 Crash Test Dummy as of the set's founding (FV4), not a re-export (R2195003); no change.
 //! Its Death deals the declared `damage` to the enemy hero (§4.4).
 

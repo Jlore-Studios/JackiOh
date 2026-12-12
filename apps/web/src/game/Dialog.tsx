@@ -18,6 +18,10 @@
 //   upright phone and down the right edge of a phone on its side (dialog.css); keys and close are the same.
 // - Drawer (R3728001): `drawer` puts the panel down the right edge at every width, the full height of the
 //   window, beside the menus' screen over 1024 px (its scrim clear) and over it below; keys and close are the same.
+// - Busy (R6542000): while an action carries `busy`, its request is out and the dialog cannot be closed: the
+//   Cancel is drawn disabled, and Escape, Back (the layer stays, so Back does not leave the screen under
+//   it), the scrim and the ✕ do not call `onClose`. Closing would not stop the request, whose follow-up
+//   (the challenge sent, the Jlore spent) would still land. It opens again when the answer comes back.
 // - `DialogClose` is the ✕ alone, for an overlay that keeps its own body (the inspect overlay's card and
 //   its sheets, hero inspect, the pack scene): the one close glyph every dialog shows.
 
@@ -47,7 +51,7 @@ export type DialogAction = {
   testid: string;
   /** It waits, drawn but not pressable (a send that has nothing chosen yet). */
   disabled?: boolean;
-  /** Its request is out: marked `aria-busy`. */
+  /** Its request is out: marked `aria-busy`, and the dialog cannot be closed until it answers (R6542000). */
   busy?: boolean;
 };
 
@@ -56,7 +60,7 @@ export type DialogProps = {
   title: ReactNode;
   /** The line under it, already translated: the dialog's description. */
   description?: string;
-  /** Escape, Back, a click on the scrim, and the ✕ or the Cancel. */
+  /** Escape, Back, a click on the scrim, and the ✕ or the Cancel; held while an action is `busy` (R6542000). */
   onClose(): void;
   /** The answers after the Cancel, safe first: the row moves a `danger` one last. */
   actions: readonly DialogAction[];
@@ -138,10 +142,17 @@ export function Dialog(props: DialogProps): ReactElement {
   const root = props.panelRef ?? ownRoot;
   const first = useRef<HTMLButtonElement>(null);
   const pressedInside = useRef(false);
-  useModalKeys(root, onClose, props.focus ?? first);
+  // R6542000: a request that is out cannot be abandoned by closing the dialog, so nothing closes it meanwhile.
+  const locked = actions.some((action) => action.busy === true);
+  const close = (): void => {
+    if (!locked) onClose();
+  };
+  useModalKeys(root, close, props.focus ?? first, !locked);
 
   const row: readonly DialogAction[] = [
-    ...(props.role === "alertdialog" ? [{ ...props.cancel, onClick: onClose }] : []),
+    ...(props.role === "alertdialog"
+      ? [{ ...props.cancel, disabled: locked || props.cancel.disabled === true, onClick: close }]
+      : []),
     ...actions.filter((action) => action.kind !== "danger"),
     ...actions.filter((action) => action.kind === "danger"),
   ];
@@ -160,7 +171,7 @@ export function Dialog(props: DialogProps): ReactElement {
       onClick={(event) => {
         const inside = pressedInside.current;
         pressedInside.current = false;
-        if (event.target === event.currentTarget && !inside) onClose();
+        if (event.target === event.currentTarget && !inside) close();
       }}
     >
       <section
@@ -210,7 +221,8 @@ export function Dialog(props: DialogProps): ReactElement {
             buttonRef={row.length === 0 ? first : undefined}
             testid={props.closeTestid}
             label={props.closeLabel}
-            onClick={onClose}
+            disabled={locked}
+            onClick={close}
           />
         ) : null}
       </section>

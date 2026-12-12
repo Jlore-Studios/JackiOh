@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #37 Old Grum (R5235000).
+//! SPEC §8.14 FvH #37 Old Grum (R5235000, R5382015, R2657000, R767000, R5691021, R5888009, R5888008, R1220).
 //! GIGA (four zones, two lanes wide, taken as it enters, R3546000, R3546002), Untributable and Reborn are
 //! catalog data. The Aura is `Script.stays_sick` (R5237004) with the read `returned_by_reborn`: OR-ed into
 //! `combat::is_sick`, it cannot attack while the read holds, whatever turn it entered; Rush or Charge lift

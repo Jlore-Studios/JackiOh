@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #108 Rush Token Boss (R5235000, R62, R64, R1126, R53, R129, R5261005).
+//! SPEC §8.14 FvH #108 Rush Token Boss (R5235000, R62, R64, R1126, R53, R129, R5261005, R5691005, R767000).
 //! At the end of its controller's turn (R62): `tokens` summons of the Rush Token, each into R64's zone,
 //! Radiant on the Radiant face, each remembered (TG #15's shape, R1126), then each makes one
 //! `forced_attack_random` (R53) on an enemy it may attack, the hero included, drawn as that attack begins,

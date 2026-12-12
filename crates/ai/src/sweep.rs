@@ -10,8 +10,9 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::{
-    AI_DIFFICULTY, ActionBody, CostOptions, DeckMark, Difficulty, GameState, OffFieldZone, PerPlayer,
-    PerPlayerOpt, Phase, PlayerId, Rng, create_rng, effective_cost, legal_actions, opponent_of, zone_cards,
+    AI_DIFFICULTY, ActionBody, CostOptions, DeckMark, Difficulty, GameEvent, GameState, OffFieldZone,
+    PerPlayer, PerPlayerOpt, Phase, PlayerId, Rng, casts_on_draw, create_rng, effective_cost, find_instance,
+    legal_actions, opponent_of, zone_cards,
 };
 use serde::{Deserialize, Serialize};
 
@@ -173,6 +174,10 @@ pub fn first_error_of(record: &MatchRecord, ai_seat: PlayerId) -> Option<ThrownE
     })
 }
 
+fn is_zero(count: &i32) -> bool {
+    *count == 0
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SweepStats {
@@ -183,10 +188,22 @@ pub struct SweepStats {
     pub games: i32,
     pub drawn_games: i32,
     pub affordable_turns: i32,
+    /// R6622000: 1 per game in which the AI seat drew the card as a cast-on-draw card and its cast resolved,
+    /// so a card that never sits in a hand still has evidence. A zero count is left out of the line, so a
+    /// line with none reads as it did before.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub draw_cast_games: i32,
     /// R2425000: AI turn starts on which `legal_actions` listed a play of the card from hand.
     #[serde(default)]
     pub playable_turns: i32,
     pub plays: i32,
+    /// R6496000: the AI seat's `Activate` actions on an instance of the card, on any turn. Report only.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub uses: i32,
+    /// R6496000: plays whose instance the AI then Activated before that turn ended, once per play.
+    /// Report only. A zero count is left out of the line, so a line with none reads as it did before.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub landed_uses: i32,
     pub errors: i32,
     pub timeouts: i32,
     /// R977000: timeouts before the re-timer: every decision the clock found slow, every game past
@@ -219,8 +236,9 @@ pub struct SweepFirstFailure {
     pub error: Option<ThrownError>,
 }
 
-/// One card at one tier. `unswept`: never once affordable in hand, so its games say nothing about whether
-/// the AI can play it (a report, not a ban flag). Derefs to its flattened stats.
+/// One card at one tier. `unswept` (`never_swept`): never once affordable in hand nor draw-cast (R6622000),
+/// so its games say nothing about whether the AI can play it (a report, not a ban flag). Derefs to its
+/// flattened stats.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SweepResult {
@@ -539,8 +557,11 @@ fn empty_face_stats(def_id: &str, face: SweepFace) -> SweepStats {
         games: 0,
         drawn_games: 0,
         affordable_turns: 0,
+        draw_cast_games: 0,
         playable_turns: 0,
         plays: 0,
+        uses: 0,
+        landed_uses: 0,
         errors: 0,
         timeouts: 0,
         raw_timeouts: 0,
@@ -580,8 +601,11 @@ fn add_stats(into: &mut SweepStats, from: &SweepStats) {
     into.games += from.games;
     into.drawn_games += from.drawn_games;
     into.affordable_turns += from.affordable_turns;
+    into.draw_cast_games += from.draw_cast_games;
     into.playable_turns += from.playable_turns;
     into.plays += from.plays;
+    into.uses += from.uses;
+    into.landed_uses += from.landed_uses;
     into.errors += from.errors;
     into.timeouts += from.timeouts;
     into.raw_timeouts += from.raw_timeouts;
@@ -628,6 +652,51 @@ pub fn record_sweep_play(stats: &mut SweepStats, before: &GameState, after: &Gam
     }
 }
 
+/// R6496000: what a play and an Activate by the AI seat add to the sweep's counters. A `Play` of a tracked
+/// card counts in `plays` (`record_sweep_play`) and notes its instance with the turn it landed in `landed`;
+/// an `Activate` of a tracked card's instance counts in `uses`, and in `landed_uses` once when that
+/// instance was played this very turn. Any other action, and any action of the other seat, counts nowhere.
+/// Report only: no flag reads either counter.
+pub fn record_sweep_action(
+    cards: &mut [SweepStats],
+    landed: &mut IndexMap<String, i32>,
+    before: &GameState,
+    after: &GameState,
+    seat: PlayerId,
+    ai_seat: PlayerId,
+    action: &ActionBody,
+) {
+    if seat != ai_seat {
+        return;
+    }
+    match action {
+        ActionBody::Play { instance_id, .. } => {
+            let played_def = zone_cards(before, ai_seat, OffFieldZone::Hand)
+                .iter()
+                .find(|instance| instance.id == *instance_id)
+                .map(|card| card.def_id.clone());
+            if let Some(played_def) = played_def
+                && let Some(stats) = cards.iter_mut().find(|entry| entry.def_id == played_def)
+            {
+                record_sweep_play(stats, before, after, ai_seat);
+                landed.insert(instance_id.clone(), before.turn);
+            }
+        }
+        ActionBody::Activate { instance_id, .. } => {
+            let used_def = find_instance(before, instance_id).map(|card| card.def_id.as_str());
+            if let Some(used_def) = used_def
+                && let Some(stats) = cards.iter_mut().find(|entry| entry.def_id == used_def)
+            {
+                stats.uses += 1;
+                if landed.shift_remove(instance_id.as_str()) == Some(before.turn) {
+                    stats.landed_uses += 1;
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
 /// R2425000: one AI turn start, counted into each of `cards`: an affordable turn when `seat` holds an
 /// instance at an `effective_cost` within its mana, a playable turn when `legal_actions` lists a `Play` of
 /// one in hand (as `play_sweep_game` counts a play). Runs only when one is in hand.
@@ -671,6 +740,55 @@ pub fn record_sweep_draws(cards: &mut [SweepStats], before: &GameState, after: &
             stats.drawn_games = 1;
         }
     }
+}
+
+/// R6622000: a tracked card the AI seat (`ai_seat`, whoever acted) drew and cast in this action, counted
+/// once per game. It counts on the action's `cardResolved` with `onDraw` (R2179002) of an instance that
+/// casts on draw (`casts_on_draw`, read before the action, else after it), so a countered cast, a card
+/// milled or tutored out of the library, and an ordinary card cast from its deck (R3920001) count nothing.
+pub fn record_sweep_draw_casts(
+    cards: &mut [SweepStats],
+    before: &GameState,
+    after: &GameState,
+    ai_seat: PlayerId,
+) {
+    let Some(applied) = after.applied.last() else {
+        return;
+    };
+    for event in &applied.events {
+        let GameEvent::CardResolved {
+            player,
+            instance_id,
+            def_id,
+            on_draw: Some(true),
+            ..
+        } = event
+        else {
+            continue;
+        };
+        if *player != ai_seat {
+            continue;
+        }
+        let Some(stats) = cards
+            .iter_mut()
+            .find(|stats| stats.draw_cast_games == 0 && stats.def_id == *def_id)
+        else {
+            continue;
+        };
+        let draw_cast = find_instance(before, instance_id)
+            .map(|card| casts_on_draw(before, card))
+            .or_else(|| find_instance(after, instance_id).map(|card| casts_on_draw(after, card)))
+            .unwrap_or(false);
+        if draw_cast {
+            stats.draw_cast_games = 1;
+        }
+    }
+}
+
+/// R186, R6622000: whether these games hold no evidence of the card: never affordable in hand, and never
+/// draw-cast. The report's Unswept; pass 1's result and the verdict both read it.
+pub fn never_swept(stats: &SweepStats) -> bool {
+    stats.affordable_turns == 0 && stats.draw_cast_games == 0
 }
 
 /// R2425000: whether `after` is the first main-phase state of a new `seat` turn in a live game, so a
@@ -744,6 +862,7 @@ fn play_sweep_game(
     let mut raw_timeouts = 0;
     let mut capped_games = 0;
     let mut counted_turn: Option<i32> = None;
+    let mut landed: IndexMap<String, i32> = IndexMap::new();
     let mut slow_decisions = 0;
     let mut raw_slow_decisions = 0;
 
@@ -752,24 +871,13 @@ fn play_sweep_game(
             after_action: Some(Box::new(
                 |before: &GameState, after: &GameState, seat: PlayerId, action: &ActionBody| {
                     record_sweep_draws(&mut cards, before, after, ai_seat);
+                    record_sweep_draw_casts(&mut cards, before, after, ai_seat);
 
                     if sweep_turn_starts(&mut counted_turn, after, ai_seat) {
                         record_sweep_turn(&mut cards, after, ai_seat);
                     }
 
-                    if seat == ai_seat
-                        && let ActionBody::Play { instance_id, .. } = action
-                    {
-                        let played_def = zone_cards(before, ai_seat, OffFieldZone::Hand)
-                            .iter()
-                            .find(|instance| instance.id == *instance_id)
-                            .map(|card| card.def_id.clone());
-                        if let Some(played_def) = played_def
-                            && let Some(stats) = cards.iter_mut().find(|entry| entry.def_id == played_def)
-                        {
-                            record_sweep_play(stats, before, after, ai_seat);
-                        }
-                    }
+                    record_sweep_action(&mut cards, &mut landed, before, after, seat, ai_seat, action);
                 },
             )),
             ..MatchHooks::default()
@@ -920,7 +1028,7 @@ pub fn sweep_card(def_id: &str, options: &SweepOptions) -> SweepResult {
     }
 
     let flags = sweep_flags(&stats);
-    let unswept = stats.affordable_turns == 0;
+    let unswept = never_swept(&stats);
     SweepResult {
         stats,
         tier,
@@ -1156,7 +1264,7 @@ pub fn sweep_verdict(pass1: &[SweepResult], pass2: &[SweepPass2]) -> SweepVerdic
     let mut flagged: IndexSet<SweepFlag> = IndexSet::new();
     let mut details: Vec<String> = Vec::new();
     let mut watched: Vec<String> = Vec::new();
-    let mut affordable = 0;
+    let mut evidence = empty_face_stats(&def_id, SweepFace::Base);
 
     for judged in judge_card(&def_id, pass1, pass2) {
         let FaceJudgement {
@@ -1167,7 +1275,8 @@ pub fn sweep_verdict(pass1: &[SweepResult], pass2: &[SweepPass2]) -> SweepVerdic
             raised,
         } = judged;
         let label = face_label(tier, face);
-        affordable += first.affordable_turns + second.affordable_turns;
+        add_stats(&mut evidence, &first);
+        add_stats(&mut evidence, &second);
         let mut parts: Vec<String> = Vec::new();
         for (flag, detail) in raised {
             flagged.insert(flag);
@@ -1215,7 +1324,7 @@ pub fn sweep_verdict(pass1: &[SweepResult], pass2: &[SweepPass2]) -> SweepVerdic
     SweepVerdict {
         def_id,
         flags,
-        unswept: !tiers.is_empty() && affordable == 0,
+        unswept: !tiers.is_empty() && never_swept(&evidence),
         reason,
         watch,
     }

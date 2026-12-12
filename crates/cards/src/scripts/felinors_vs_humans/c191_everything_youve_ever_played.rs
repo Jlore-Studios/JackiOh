@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #191 Plagiarized: Everything You've Ever Played, a frozen copy of IA #230 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #191 Plagiarized: Everything You've Ever Played, a frozen copy of IA #230 (R2195003,
+//! R4577000, FV4; §8.13, R5235001, R5237013).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! `summonPlayedCopies` with `fill` over the recursion log's Units played (R4589000, R4594009): one unique
 //! pick per open unit zone among the Units the opponent played, distinct, uniform and balanced, fresh on

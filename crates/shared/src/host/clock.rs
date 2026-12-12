@@ -21,12 +21,9 @@ use jackioh_engine::{PLAYER_IDS, PerPlayer, PlayerId};
 
 use super::timer::{Countdown, Fx, TimerKey};
 use crate::config::{
-    DISCONNECT_GRACE_SECONDS, MATCH_CEILING_MINUTES, MS_PER_SECOND, MULLIGAN_CLOCK_SECONDS,
+    DISCONNECT_GRACE_SECONDS, MATCH_CEILING_MINUTES, MS_PER_MINUTE, MS_PER_SECOND, MULLIGAN_CLOCK_SECONDS,
     PROMPT_CLOCK_SECONDS, TURN_CLOCK_SECONDS,
 };
-
-// Unit conversion, not configuration; every lifecycle duration comes from `crate::config` (R79).
-const MS_PER_MINUTE: i64 = 60 * MS_PER_SECOND;
 
 /// R79: the ceiling is one deadline from the match's start.
 pub fn match_ceiling_at(started_at: i64) -> i64 {

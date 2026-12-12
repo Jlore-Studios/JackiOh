@@ -15,7 +15,7 @@
 import { useCallback, useId, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
-import { useNow } from "../daily/DailyClockPill.tsx";
+import { useVisibleNow } from "../game/visibleNow.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { readSession } from "../net/session.ts";
 import { useSocialReads } from "../together/socialPoll.ts";
@@ -48,7 +48,7 @@ export function InboxBell(): ReactElement | null {
   const reads = useSocialReads();
   const inbox = useInboxReads();
   const invites = useInvites();
-  const now = useNow(INBOX_TICK_MS);
+  const now = useVisibleNow(INBOX_TICK_MS);
   const panelId = useId();
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);

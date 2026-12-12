@@ -25,6 +25,7 @@ Every value is a constant of `crates/run/src/config.rs`, and every one is a stra
 | `ASSAULT_FEWER_OPENING` | The cards fewer in the opening draw on the first levels: 1 ([[R3582000]]) | [[§16.2]], [[R4579000]] |
 | `ASSAULT_FEWER_OPENING_LEVELS` | The last level dealing fewer opening cards: 3 | [[§16.2]], [[R4579000]] |
 | `ASSAULT_DECK_SIZE` | The deck's size before Bigger Dataset: `DECK_SIZE` (25) | [[§16.2]], [[R4579000]] |
+| `ASSAULT_RARITIES` | The rarities a deck's slots count, Common to Mythic: 5 | [[§16.2]], [[R4579000]] |
 | `ASSAULT_START_SLOTS` | Level 1's deck as Common, Rare, Epic, Legendary and Mythic slots: 19, 6, 0, 0, 0 | [[§16.2]], [[R4579000]] |
 | `ASSAULT_CARD_STEP` | The slots a card step promotes: 4 | [[§16.2]], [[R4579000]] |
 | `ASSAULT_RARITY_CEILING` | The rarest slot a level may hold, each `(from level, rarest slot)`: Rare from 1, Epic from 4, Legendary from 8, Mythic from 14 | [[§16.2]], [[R4579000]] |

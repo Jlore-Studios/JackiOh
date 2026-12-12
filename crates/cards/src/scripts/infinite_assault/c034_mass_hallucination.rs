@@ -1,6 +1,7 @@
 //! IA #34 Mass Hallucination (SPEC §8.13 row 34) (R4577000).
 //! Every enemy Unit it can reach (R4453000) costing the cap or less as it resolves (R65) is `transform`ed
 //! into a plain Husk on both faces (R4586009); the rest are passed by (R61, R129).
+//! R1748003: its two caps are prices the pool's filter names.
 
 use jackioh_engine::prelude::*;
 

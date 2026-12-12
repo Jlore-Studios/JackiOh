@@ -940,6 +940,37 @@ fn decision_states(played: &[i32]) -> Result<Vec<(i32, PlayerId, GameState)>> {
     Ok(states)
 }
 
+/// The timing's `Rng` stream and the printed `rngSeed`, one source.
+fn perf_stream(game: i32, turn: i32) -> String {
+    format!("perf:{game}:{turn}")
+}
+
+/// The decision with the most search nodes; the first met wins a tie.
+struct Heaviest {
+    nodes: i64,
+    game: i32,
+    seat: PlayerId,
+    state: GameState,
+}
+
+fn is_heavier(nodes: i64, best: Option<&Heaviest>) -> bool {
+    best.is_none_or(|best| nodes > best.nodes)
+}
+
+/// `heaviest` as one line in the pinned fixtures' shape.
+fn position_line(heaviest: &Heaviest) -> Result<String> {
+    let turn = heaviest.state.turn;
+    let line = json!({
+        "game": heaviest.game,
+        "turn": turn,
+        "seat": heaviest.seat,
+        "rngSeed": perf_stream(heaviest.game, turn),
+        "rngCursor": 0,
+        "state": heaviest.state,
+    });
+    Ok(serde_json::to_string(&line)?)
+}
+
 /// The wide boards: p1 (the AI) to act on turn 9, no lethal on the board, hundreds of candidates.
 const WIDE_HAND: [&str; 6] = [
     "core-055", "core-024", "core-074", "core-035", "core-031", "core-044",
@@ -1182,16 +1213,27 @@ fn perf_gate(full: bool, shard: Option<GateShard>, judge_time: bool) -> Vec<Stri
     // A shard with more shards than games has none of its own; the wide boards below still run.
     if !played.is_empty() {
         let mut timed: Vec<Timed> = Vec::new();
+        let mut heaviest: Option<Heaviest> = None;
         match decision_states(&played) {
             Ok(states) => {
                 for (game, seat, state) in states {
-                    let rng = Rng::new(&format!("perf:{game}:{}", state.turn), 0);
+                    let rng = Rng::new(&perf_stream(game, state.turn), 0);
                     match perf_decision(&state, seat, &rng, AI_BUDGET, limit, judge_time) {
-                        Ok(timing) => timed.push(Timed {
-                            game,
-                            turn: state.turn,
-                            timing,
-                        }),
+                        Ok(timing) => {
+                            if is_heavier(timing.nodes, heaviest.as_ref()) {
+                                heaviest = Some(Heaviest {
+                                    nodes: timing.nodes,
+                                    game,
+                                    seat,
+                                    state: state.clone(),
+                                });
+                            }
+                            timed.push(Timed {
+                                game,
+                                turn: state.turn,
+                                timing,
+                            });
+                        }
                         Err(error) => problems.push(format!("perf: {error:#}")),
                     }
                 }
@@ -1220,6 +1262,12 @@ fn perf_gate(full: bool, shard: Option<GateShard>, judge_time: bool) -> Vec<Stri
             println!("[gate perf] {} decision(s); slowest: {line}", timed.len());
             if judge_time && slowest.timing.ms >= limit {
                 problems.push(format!("perf: slowest decision: {line}"));
+            }
+        }
+        if let Some(heaviest) = &heaviest {
+            match position_line(heaviest) {
+                Ok(line) => println!("[gate perf-slowest-position] {line}"),
+                Err(error) => problems.push(format!("perf: slowest position: {error:#}")),
             }
         }
     }
@@ -1571,6 +1619,52 @@ mod tests {
         jackioh_cards::register_all();
         let problems = perf_gate(false, None, !cfg!(debug_assertions));
         assert!(problems.is_empty(), "{}", problems.join("\n"));
+    }
+
+    fn heaviest_of(nodes: i64, game: i32) -> Heaviest {
+        let (_, setup) = wide_boards().remove(1);
+        Heaviest {
+            nodes,
+            game,
+            seat: PlayerId::P1,
+            state: wide_state("wide-easy", &setup),
+        }
+    }
+
+    #[test]
+    fn b42_slowest_position_line_loads_like_a_pinned_fixture() {
+        jackioh_cards::register_all();
+        let heaviest = heaviest_of(7, 3);
+        let line = position_line(&heaviest).expect("line");
+        assert!(!line.contains('\n'), "one line: {line}");
+
+        let value: Value = serde_json::from_str(&line).expect("json");
+        let object = value.as_object().expect("object");
+        for key in ["state", "seat", "rngSeed", "rngCursor"] {
+            assert!(object.contains_key(key), "{key} missing: {line}");
+        }
+
+        let (state, seat, rng) = pinned_position(&line).expect("pinned shape");
+        assert_eq!(
+            serde_json::to_value(&state).unwrap(),
+            serde_json::to_value(&heaviest.state).unwrap()
+        );
+        assert_eq!(seat, PlayerId::P1);
+        assert_eq!(rng, Rng::new(&perf_stream(3, heaviest.state.turn), 0));
+        assert_eq!(perf_stream(3, 9), "perf:3:9");
+    }
+
+    #[test]
+    fn b42_slowest_position_picks_the_highest_node_count_first_on_a_tie() {
+        jackioh_cards::register_all();
+        let mut best: Option<Heaviest> = None;
+        for (nodes, game) in [(5, 1), (9, 2), (9, 3), (4, 4)] {
+            if is_heavier(nodes, best.as_ref()) {
+                best = Some(heaviest_of(nodes, game));
+            }
+        }
+        let best = best.expect("a pick");
+        assert_eq!((best.nodes, best.game), (9, 2));
     }
 
     #[test]

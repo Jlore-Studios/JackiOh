@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #18 Villa-D Moneybags (R5235000).
+//! SPEC §8.14 FvH #18 Villa-D Moneybags (R5235000, R440, R5482008, R767000, R5691005).
 //! Cry (R1): `raise_mana_cap` of `cap` (R5237003), so max mana keeps growing a crystal a turn past 4, no mana
 //! now; two Moneybags stack, and a handicapped seat's cap rises from its own. Then `add_random_from_catalog`
 //! of `cards` non-token cards printed (5) or more, Radiant on the Radiant face; a full hand burns the rest

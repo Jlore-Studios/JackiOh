@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #144 Plagiarized: Doomsday Clock (R2195003, R4577000, R4593005, R1181000, R4992000, R174, §8.13).
+//! SPEC §8.14 FvH #144 Plagiarized: Doomsday Clock (R2195003, R4577000, R4593005, R1181000, R4992000, R174,
+//! §8.13, R5235001).
 //! A copy of IA #205 as of the set's founding (FV4), not a re-export. Change: it deals 20 (Radiant 40), from 10
 //! (20), its declared `damage`. "In N turns" starts when the card arrives, played or summoned (R4593005): the
 //! arrival's `Summoned` names it, and the trigger plants the controller's watched `delay` (R1181000) of the

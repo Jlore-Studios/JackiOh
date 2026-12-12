@@ -1,4 +1,4 @@
-//! FvH #41 Icecream Vendor (SPEC §8.14 row 41).
+//! FvH #41 Icecream Vendor (SPEC §8.14 row 41, R5382015).
 //! Activate (R384), its mode and its target, any Unit, declared in the action (R81): `vanilla` or `freeze`
 //! (R1174000). Durability is the engine's keyword, one counter a turn's uses share (R5236000); at 0 the
 //! Activate is refused and the Unit lives on (R5236001); Refresh restores none (R5236003). Its Durability

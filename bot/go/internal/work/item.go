@@ -807,9 +807,27 @@ func (x *Worker) checks() []*gates.GateResult {
 }
 
 func (x *Worker) checksStep(results []*gates.GateResult) {
-	var red []string
+	why := ""
+	if x.Wt != nil {
+		why = "on `" + first12(x.Wt.Head()) + "`"
+	}
+	outcome, took := ChecksOutcome(results)
+	x.Step("checks", why, pyjson.New("minutes", py.RoundN(took/60, 1), "outcome", outcome))
+	x.checkpoint()
+}
+
+// ChecksOutcome is the checks step's outcome and the seconds its gates took. A gate out of time says
+// nothing either way (`gates.Green`): CI decides it, so it is "left to CI", not red (#148: 213 of 226
+// checks steps read "red: cargo tests", nearly all of them a gate left to CI).
+func ChecksOutcome(results []*gates.GateResult) (string, float64) {
+	var red, left []string
 	took := 0.0
 	for _, r := range results {
+		took += r.Seconds
+		if r.Inconclusive {
+			left = append(left, r.Name)
+			continue
+		}
 		if !r.OK && r.Skipped == "" {
 			name := r.Name
 			if r.PreExisting {
@@ -817,18 +835,15 @@ func (x *Worker) checksStep(results []*gates.GateResult) {
 			}
 			red = append(red, name)
 		}
-		took += r.Seconds
-	}
-	why := ""
-	if x.Wt != nil {
-		why = "on `" + first12(x.Wt.Head()) + "`"
 	}
 	outcome := "green"
 	if len(red) > 0 {
 		outcome = "red: " + strings.Join(red, ", ")
 	}
-	x.Step("checks", why, pyjson.New("minutes", py.RoundN(took/60, 1), "outcome", outcome))
-	x.checkpoint()
+	if len(left) > 0 {
+		outcome += "; left to CI: " + strings.Join(left, ", ")
+	}
+	return outcome, took
 }
 
 // MarkPreExisting runs each gate this change left red again on the untouched base, as the change ran it

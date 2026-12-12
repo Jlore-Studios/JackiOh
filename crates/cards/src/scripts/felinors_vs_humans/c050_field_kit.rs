@@ -1,4 +1,4 @@
-//! FvH #50 Field Kit (SPEC §8.14 row 50).
+//! FvH #50 Field Kit (SPEC §8.14 row 50, R5236005, R5691005, R767000).
 //! Activate once a turn (R384): one declared enemy, Unit or hero (R81), takes `damage`; then, whatever the
 //! damage found, `summon_random` of a non-token Trap or Field Trap of (1) or (2) Cost, face-down into the
 //! leftmost open backrow zone (R64); none open, nothing (R129). Radiant: Pierce read off the source (R346).

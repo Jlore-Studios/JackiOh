@@ -36,12 +36,9 @@ use crate::api::http::{
 };
 use crate::config::{
     CHALLENGES_PER_HOUR, CHAT_MESSAGES_PER_MINUTE, FRIEND_REQUESTS_PER_ADDRESS_PER_HOUR,
-    FRIEND_REQUESTS_PER_HOUR, NANOS_PER_MS, REPLAY_SHARES_PER_HOUR,
+    FRIEND_REQUESTS_PER_HOUR, MS_PER_HOUR, MS_PER_MINUTE, NANOS_PER_MS, REPLAY_SHARES_PER_HOUR,
 };
 use crate::db::store::{Profile, StoreError, Tx};
-
-pub(crate) const MS_PER_MINUTE: i64 = 60_000;
-pub(crate) const MS_PER_HOUR: i64 = 60 * MS_PER_MINUTE;
 
 const ISO_FORMAT: &str = "[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond digits:3]Z";
 

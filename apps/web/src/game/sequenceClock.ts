@@ -5,9 +5,11 @@
 // from the moment this client first saw the sequence's first question, and forgotten once no question of
 // the sequence is open, as the host's clock forgets it.
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 import { KY_COMPETITION_SECONDS } from "@jackioh/engine/config";
+
+import { useVisibleNow } from "./visibleNow.ts";
 
 export const SEQUENCE_WINDOW_MS = KY_COMPETITION_SECONDS * 1000;
 
@@ -31,16 +33,26 @@ export function sequenceStartedAt(choiceId: string, streak: number, now: number)
   return open.at;
 }
 
-/** The whole seconds the open sequence has left, ticking while a question is shown. */
+/** The open sequence's start when `choiceId` at `streak` belongs to it, read and recorded nowhere; null when it would begin a new one. */
+function openStartFor(choiceId: string, streak: number): number | null {
+  return open === null || (streak === 0 && open.first !== choiceId) ? null : open.at;
+}
+
+/**
+ * The whole seconds the open sequence has left, ticking while a question is shown. R6516000: it only shows
+ * the seconds (the host decides when time is up), so a hidden tab draws nothing and showing the tab draws
+ * the caught-up seconds. The start is recorded in an effect with the clock itself, not from the paused
+ * readout's `now`: a question first seen in a hidden tab must not begin its window at a time the tab drew
+ * long ago. A question that would begin a sequence reads a whole window until then.
+ */
 export function useSequenceSecondsLeft(choiceId: string | undefined, streak: number | undefined): number | null {
-  const [now, setNow] = useState(() => Date.now());
   const showing = choiceId !== undefined && streak !== undefined;
+  const shown = useVisibleNow(SEQUENCE_TICK_MS, showing);
   useEffect(() => {
-    if (!showing) return undefined;
-    const tick = setInterval(() => setNow(Date.now()), SEQUENCE_TICK_MS);
-    return () => clearInterval(tick);
-  }, [showing]);
+    if (choiceId !== undefined && streak !== undefined) sequenceStartedAt(choiceId, streak, Date.now());
+  }, [choiceId, streak]);
   if (choiceId === undefined || streak === undefined) return null;
-  const left = sequenceStartedAt(choiceId, streak, now) + SEQUENCE_WINDOW_MS - now;
+  const start = openStartFor(choiceId, streak) ?? shown;
+  const left = start + SEQUENCE_WINDOW_MS - Math.max(shown, start);
   return Math.max(0, Math.ceil(left / 1000));
 }

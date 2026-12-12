@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #82 The Last Meow (R1, R63, R1136000, R1837000, R3539002, R5238009, R5260000, R5482000, R767000).
+//! SPEC §8.14 FvH #82 The Last Meow (R1, R63, R1136000, R1837000, R3539002, R5238009, R5260000, R5482000,
+//! R767000, R5382000).
 //! Terminus is a family tag (R1837000). In order: `exile_hand` and `exile_board` of its caster (R3539002);
 //! `fill_board` with M #94, every unit zone, a Locked one included (R1136000), Radiant on Radiant, no Cry
 //! (R1); then `watch_deaths` on Felinor (R5238009), run after each Felinor death's state check, so a dying

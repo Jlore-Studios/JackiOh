@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #166 Plagiarized: Thought Accelerator, a frozen copy of IA #206 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #166 Plagiarized: Thought Accelerator, a frozen copy of IA #206 (R2195003, R4577000, FV4;
+//! §8.13, R5235001).
 //! A copy, not a re-export; differs from IA in gaining Tradable on both faces (a catalog keyword, R1838000).
 //! A Cry (R1): each Dormant card its controller has on the field, in lane order, `awaken`s, each "When this
 //! awakens" answering (R1839002); the Radiant face then gives each a permanent `buff` (R4593011).

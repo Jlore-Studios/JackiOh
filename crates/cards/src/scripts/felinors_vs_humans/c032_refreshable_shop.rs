@@ -1,4 +1,4 @@
-//! FvH #32 Refreshable Shop (SPEC §8.14 row 32).
+//! FvH #32 Refreshable Shop (SPEC §8.14 row 32, R3044000, R5236004, R5236005).
 //! Activate once a turn (R384). Durability is the engine's keyword (R5236000): each use spends 1; at 0 the
 //! Activate is refused (R5236001) and, at the state check after the use resolves, it goes to the graveyard
 //! by a plain move, no Death (R5236002); Refresh restores none (R5236003). The use is

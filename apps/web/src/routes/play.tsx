@@ -61,7 +61,7 @@ import { playCards } from "./playModes.ts";
 import { QueuePanel, Verdict, type QueuePicks } from "./QueuePanel.tsx";
 import { playTestid, playWaitTestid } from "./playTestids.ts";
 import { Wordmark } from "./Wordmark.tsx";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { waitWords } from "../net/queueReadout.ts";
 import { getStored, setStored } from "../net/storage.ts";
@@ -102,7 +102,7 @@ export { waitWords };
 export function recentGamesWords(games: number): string {
   return games === 1
     ? t("1 game played in the last hour")
-    : t("{count} games played in the last hour", { count: String(games) });
+    : t("{count} games played in the last hour", { count: formatNumber(games) });
 }
 
 /** `net/liveGame.ts` names the modes, for the shell's queue banner too (R3728002); kept here for this file's importers. */

@@ -30,5 +30,12 @@ wasm-bindgen = { workspace = true }
 js-sys = { workspace = true }
 console_error_panic_hook = { workspace = true }
 
+[dev-dependencies]
+# #4542: turns `jackioh-wasm-core`'s `duos` feature on in every test build, so `cargo test --workspace`
+# and `cargo clippy --workspace --all-targets` compile the real Duos bodies. Dev-dependency features never
+# reach the modules `scripts/build-wasm.sh` makes, so the shipped ones keep their stubs.
+# `crates/tools/tests/acceptance.rs` holds this line.
+jackioh-wasm-core = { path = "core", features = ["duos"] }
+
 [lints]
 workspace = true

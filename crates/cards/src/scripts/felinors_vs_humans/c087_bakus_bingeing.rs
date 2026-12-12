@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #87 Baku's Bingeing (R4, R65, R66, R135, R1748003, §2.3).
+//! SPEC §8.14 FvH #87 Baku's Bingeing (R4, R65, R66, R135, R1748003, §2.3, R767000).
 //! Core #94 Genn's Greed's shape, in the text's order: every (1) Cost card of the deck drawn, top down, X Cost
 //! never (costs read now, R65, R66; the hand cap burns the rest, R4); then every even Cost card of deck, hand
 //! and graveyard exiled, X Cost excepted ("X or adaptive" read as X Cost), a (0) being even, in R135's order,

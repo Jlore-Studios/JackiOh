@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #173 Plagiarized: Ego Death, a frozen copy of IA #48 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #173 Plagiarized: Ego Death, a frozen copy of IA #48 (R2195003, R4577000, FV4; §8.13,
+//! R5235001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! Both hands change holders at once: every card is owned and controlled by its new holder, and each card the
 //! caster takes carries `costMod` minus the declared `discount`. No hand cap burns a card (§2.4's cap is a

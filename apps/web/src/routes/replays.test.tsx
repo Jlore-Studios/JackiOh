@@ -621,6 +621,20 @@ describe("R1141000 Download JSON", () => {
     expect(saved).toEqual([]);
     expect(screen.getByTestId(replaysTestid.download("online-m-1"))).toBeEnabled();
   });
+
+  it("#6465 a failed Download JSON follows a later language switch", async () => {
+    signIn();
+    vi.mocked(getReplaySteps).mockRejectedValueOnce(new ApiRequestError(410, { code: "gone", message: "purged" }));
+    vi.mocked(getReplays).mockResolvedValue({ replays: [listing()], nextBefore: null });
+    renderRoute(memorySaveStore());
+    await screen.findByTestId(replaysTestid.online("m-1"));
+    fireEvent.click(screen.getByTestId(replaysTestid.download("online-m-1")));
+
+    const failed = replaysTestid.downloadFailed("online-m-1");
+    expect(await screen.findByTestId(failed)).toHaveTextContent("This replay has expired.");
+    await setLocale("zh-CN");
+    expect(screen.getByTestId(failed)).toHaveTextContent("这个回放已过期。");
+  });
 });
 
 describe("R1141000 Open replay JSON", () => {
@@ -699,6 +713,15 @@ describe("R1141000 Open replay JSON", () => {
     choose(again, older);
     await waitFor(() => expect(screen.getByTestId(replayTestid.player)).toHaveAttribute("data-step", "0"));
     expect(heroPortraits()).toEqual(["vanilla", "vanilla"]);
+  });
+
+  it("#6465 a refused replay file follows a later language switch", async () => {
+    const input = await openInput();
+    choose(input, new File(["{ not json"], "replay.json"));
+
+    expect(await screen.findByTestId(replaysTestid.openFailed)).toHaveTextContent("This file is not a JackiOh replay file.");
+    await setLocale("zh-CN");
+    expect(screen.getByTestId(replaysTestid.openFailed)).toHaveTextContent("这个文件不是 JackiOh 回放文件。");
   });
 
   it("R1141000 invalid, stale and over-limit files refuse before mounting", async () => {
@@ -927,5 +950,174 @@ describe("#1691 Try again on /replays' account read", () => {
     const retry = screen.getByTestId(replaysTestid.accountRetry);
     expect(retry).toBeDisabled();
     expect(retry).toHaveTextContent(/Try again in \d+ s/);
+  });
+});
+
+describe("recent games states 6533", () => {
+  const OTHER_TOKEN = "e2e-token-p9";
+  const RENEWED_TOKEN = "e2e-token-p1-renewed";
+
+  /** A promise and its resolve, so a test chooses when a page of the list lands. */
+  function held<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+    let resolve: (value: T) => void = () => undefined;
+    const promise = new Promise<T>((done) => {
+      resolve = done;
+    });
+    return { promise, resolve };
+  }
+
+  type ReplayList = Awaited<ReturnType<typeof getReplays>>;
+
+  /** The gate hears this tab's session change through `storage` (R194): `token`, now `profileId`'s. */
+  function switchSession(token: string, profileId: string): void {
+    vi.mocked(getMe).mockResolvedValue({
+      profile: { id: profileId, status: "active" },
+      needsInviteCode: false,
+      emailVerified: true,
+      currentMatchId: null,
+      email: "player@example.test",
+    } as Awaited<ReturnType<typeof getMe>>);
+    window.localStorage.setItem(E2E_SESSION_STORAGE_KEY, JSON.stringify({ accessToken: token }));
+    window.dispatchEvent(new StorageEvent("storage", { key: E2E_SESSION_STORAGE_KEY }));
+  }
+
+  it("R768000 the first page waits behind a skeleton and offers no older games", async () => {
+    signIn();
+    const first = held<ReplayList>();
+    vi.mocked(getReplays).mockReturnValueOnce(first.promise);
+    renderRoute(memorySaveStore());
+
+    expectSkeleton(await screen.findByText("Reading your online games…"), "rows");
+    expect(screen.queryByTestId(replaysTestid.more)).toBeNull();
+    expect(screen.queryByTestId(replaysTestid.noOnline)).toBeNull();
+
+    first.resolve({ replays: [listing()], nextBefore: null });
+    expect(await screen.findByTestId(replaysTestid.online("m-1"))).toBeInTheDocument();
+    expect(screen.queryByText("Reading your online games…")).toBeNull();
+    expect(screen.queryByTestId(replaysTestid.more)).toBeNull();
+  });
+
+  it("R768000 a page of older games on its way holds the button off, and a second press asks for nothing", async () => {
+    signIn();
+    const older = held<ReplayList>();
+    vi.mocked(getReplays)
+      .mockResolvedValueOnce({ replays: [listing()], nextBefore: "0_m-1" })
+      .mockReturnValueOnce(older.promise);
+    renderRoute(memorySaveStore());
+    await screen.findByTestId(replaysTestid.online("m-1"));
+    expect(screen.getByTestId(replaysTestid.more)).toBeEnabled();
+
+    fireEvent.click(screen.getByTestId(replaysTestid.more));
+    const button = screen.getByTestId(replaysTestid.more);
+    expect(button).toBeDisabled();
+    expect(button).toHaveTextContent("Loading…");
+    fireEvent.click(button);
+    expect(getReplays).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId(replaysTestid.online("m-1"))).toBeInTheDocument();
+
+    older.resolve({ replays: [listing({ matchId: "m-older" })], nextBefore: "0_m-older" });
+    expect(await screen.findByTestId(replaysTestid.online("m-older"))).toBeInTheDocument();
+    expect(screen.getByTestId(replaysTestid.more)).toBeEnabled();
+    expect(screen.getByTestId(replaysTestid.more)).toHaveTextContent("Show older games");
+  });
+
+  it("R768000 a page of older games that comes back empty keeps the list and takes the button away", async () => {
+    signIn();
+    vi.mocked(getReplays)
+      .mockResolvedValueOnce({ replays: [listing()], nextBefore: "0_m-1" })
+      .mockResolvedValueOnce({ replays: [], nextBefore: null });
+    renderRoute(memorySaveStore());
+    await screen.findByTestId(replaysTestid.online("m-1"));
+
+    fireEvent.click(screen.getByTestId(replaysTestid.more));
+    await waitFor(() => expect(screen.queryByTestId(replaysTestid.more)).toBeNull());
+    expect(screen.getByTestId(replaysTestid.online("m-1"))).toBeInTheDocument();
+    expect(screen.queryByTestId(replaysTestid.noOnline)).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("R768000 a first page asked before another account signed in never replaces that account's list", async () => {
+    signIn();
+    const stale = held<ReplayList>();
+    vi.mocked(getReplays).mockImplementation((token) =>
+      token === TOKEN ? stale.promise : Promise.resolve({ replays: [listing({ matchId: "m-other" })], nextBefore: null }),
+    );
+    renderRoute(memorySaveStore());
+    await waitFor(() => expect(getReplays).toHaveBeenCalledWith(TOKEN));
+
+    switchSession(OTHER_TOKEN, "profile-p9");
+    expect(await screen.findByTestId(replaysTestid.online("m-other"))).toBeInTheDocument();
+    stale.resolve({ replays: [listing({ matchId: "m-first" })], nextBefore: null });
+    await stale.promise;
+    await new Promise((settle) => setTimeout(settle, 0));
+    expect(screen.queryByTestId(replaysTestid.online("m-first"))).toBeNull();
+    expect(screen.getByTestId(replaysTestid.online("m-other"))).toBeInTheDocument();
+  });
+
+  it("R768000 another account signing in reads its own first page, the last account's rows shown until it lands", async () => {
+    signIn();
+    const other = held<ReplayList>();
+    vi.mocked(getReplays).mockImplementation((token) =>
+      token === TOKEN ? Promise.resolve({ replays: [listing({ matchId: "m-first" })], nextBefore: "0_m-first" }) : other.promise,
+    );
+    renderRoute(memorySaveStore());
+    await screen.findByTestId(replaysTestid.online("m-first"));
+
+    switchSession(OTHER_TOKEN, "profile-p9");
+    await waitFor(() => expect(getReplays).toHaveBeenCalledWith(OTHER_TOKEN));
+    // Unspecified: no skeleton between the two; the first account's row stays for the round trip.
+    expect(screen.getByTestId(replaysTestid.online("m-first"))).toBeInTheDocument();
+
+    other.resolve({ replays: [listing({ matchId: "m-other" })], nextBefore: null });
+    expect(await screen.findByTestId(replaysTestid.online("m-other"))).toBeInTheDocument();
+    expect(screen.queryByTestId(replaysTestid.online("m-first"))).toBeNull();
+    expect(screen.queryByTestId(replaysTestid.more)).toBeNull();
+  });
+
+  it("R768000 a page of older games asked before another account signed in never puts the last account's rows back", async () => {
+    signIn();
+    const older = held<ReplayList>();
+    vi.mocked(getReplays).mockImplementation((token, before) => {
+      if (token !== TOKEN) return Promise.resolve({ replays: [listing({ matchId: "m-other" })], nextBefore: null });
+      return before === undefined ? Promise.resolve({ replays: [listing({ matchId: "m-first" })], nextBefore: "0_m-first" }) : older.promise;
+    });
+    renderRoute(memorySaveStore());
+    await screen.findByTestId(replaysTestid.online("m-first"));
+    fireEvent.click(screen.getByTestId(replaysTestid.more));
+    expect(getReplays).toHaveBeenLastCalledWith(TOKEN, "0_m-first");
+
+    switchSession(OTHER_TOKEN, "profile-p9");
+    expect(await screen.findByTestId(replaysTestid.online("m-other"))).toBeInTheDocument();
+    older.resolve({ replays: [listing({ matchId: "m-older" })], nextBefore: null });
+    await older.promise;
+    await new Promise((settle) => setTimeout(settle, 0));
+
+    expect(screen.queryByTestId(replaysTestid.online("m-first"))).toBeNull();
+    expect(screen.queryByTestId(replaysTestid.online("m-older"))).toBeNull();
+    expect(screen.getByTestId(replaysTestid.online("m-other"))).toBeInTheDocument();
+  });
+
+  it("R768000 a renewed token reads the first page again, and a page of older games asked before it is dropped", async () => {
+    signIn();
+    const older = held<ReplayList>();
+    vi.mocked(getReplays).mockImplementation((token, before) => {
+      if (token === RENEWED_TOKEN) return Promise.resolve({ replays: [listing({ matchId: "m-new" }), listing({ matchId: "m-first" })], nextBefore: "0_m-first" });
+      return before === undefined ? Promise.resolve({ replays: [listing({ matchId: "m-first" })], nextBefore: "0_m-first" }) : older.promise;
+    });
+    renderRoute(memorySaveStore());
+    await screen.findByTestId(replaysTestid.online("m-first"));
+    fireEvent.click(screen.getByTestId(replaysTestid.more));
+
+    switchSession(RENEWED_TOKEN, "profile-p1");
+    expect(await screen.findByTestId(replaysTestid.online("m-new"))).toBeInTheDocument();
+    older.resolve({ replays: [listing({ matchId: "m-older" })], nextBefore: null });
+    await older.promise;
+    await new Promise((settle) => setTimeout(settle, 0));
+
+    expect(screen.getByTestId(replaysTestid.online("m-new"))).toBeInTheDocument();
+    expect(screen.queryByTestId(replaysTestid.online("m-older"))).toBeNull();
+    expect(screen.getByTestId(replaysTestid.more)).toBeEnabled();
+    fireEvent.click(screen.getByTestId(replaysTestid.more));
+    expect(getReplays).toHaveBeenLastCalledWith(RENEWED_TOKEN, "0_m-first");
   });
 });

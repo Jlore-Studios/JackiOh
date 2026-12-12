@@ -3,6 +3,8 @@
 //! a d100 (`roll_die`, R4586010) at the card's Lucky plus its controller's Luck (R987, R1438) and cancels
 //! the attack at or below `chance`. A forced attack springs nothing (R53), nor do its controller's own.
 //! The die is reported as it lands (R2652001).
+//! R386: the `chance` it cancels an attack at or below is declared.
+//! R4707000: its die names the faces that cancel.
 
 use jackioh_engine::prelude::*;
 

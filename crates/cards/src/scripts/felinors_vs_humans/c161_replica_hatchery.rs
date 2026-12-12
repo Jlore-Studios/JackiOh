@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #161 Plagiarized: Replica Hatchery, a frozen copy of IA #86 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #161 Plagiarized: Replica Hatchery, a frozen copy of IA #86 (R2195003, R4577000, FV4;
+//! §8.13, R5235001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! `forExtremeUnit` over the cheapest Unit (R4588001: lowest `cost_now`, one match-rng pick of a tie, nothing
 //! with no Unit), copied as R57 copies; the base face then gives the copy Brittle 1, read off

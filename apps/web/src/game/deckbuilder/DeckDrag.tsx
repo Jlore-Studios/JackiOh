@@ -15,10 +15,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 
 import { closeInspect } from "../../cards/index.ts";
 import { DRAG_THRESHOLD_PX } from "../drag/model.ts";
-import { CARD_POOL, DECK_DRAG_GHOST, DECK_DROP } from "./testids.ts";
+import { CARD_POOL, DECK_DRAG_CARD, DECK_DRAG_GHOST, DECK_DROP } from "./testids.ts";
 
 const POOL = `[data-testid="${CARD_POOL}"]`;
-const CARD = ".db-card[data-legal]";
+const CARD = DECK_DRAG_CARD;
 const DROP = `[data-testid="${DECK_DROP}"]`;
 
 type Point = { x: number; y: number };

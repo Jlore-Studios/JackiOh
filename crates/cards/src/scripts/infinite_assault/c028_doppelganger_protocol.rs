@@ -2,6 +2,7 @@
 //! The pick is drawn among the enemy Units a Spell may reach (R4453000); a single candidate draws no rng,
 //! and with none nothing is summoned (R800, R129). The copy lands for its controller (R57) and is given
 //! Brittle once it stands (R4586009).
+//! R1748003: its two Brittle counts are `FIXED` rows.
 
 use jackioh_engine::prelude::*;
 

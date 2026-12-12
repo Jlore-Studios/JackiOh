@@ -278,6 +278,11 @@ order, set by set and each by index, so a seeded pick replays (§9.3, R60). Neve
 dedupe a pool yourself afterwards. `"type": "Trap"` drops the Field Traps; where the spec says a
 Field Trap counts as a Trap, pass `TRAP_TYPES`.
 
+In a format game (R6369000) `query` and `pool` return the format's members of the pool when any fits,
+else the whole pool. A pool drawn only through `pick_unique` or `pick_generated_unique` may use
+`query_whole` or `pool_whole` instead: those primitives prefer the format themselves and top up past it
+once its fits are drawn, so "add 3" over two fits gives both and one more.
+
 A pool the spec would otherwise list card by card is a named function there (`luck_based`,
 `jlockeed_cards`, `weapons_of`, `prime_cards`, …) and a row of `POOLS`, its name, its rule and the
 function a script calls (#3804). `cargo jackioh spec index` writes `spec/CARDS.md` from that table:

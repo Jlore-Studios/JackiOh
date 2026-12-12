@@ -8,6 +8,7 @@
 //! non-Human still allows the play, the Cry fizzling (§8 Conventions). The radiant face declares no target:
 //! its clause replaces the base one (§8 Conventions) as `destroy_all` over the enemy's non-Human units,
 //! marking every match as `destroy` does, collected in one state check (R59).
+//! This copy keeps Core #2's Cry as it was, without the Overload Core #2 gained in issue #4353 (R4353021).
 
 use jackioh_engine::effects::{destroy, destroy_all};
 use jackioh_engine::prelude::*;

@@ -56,8 +56,8 @@ pub const AI_SKILL_MISS_TEMPERATURE: f64 = 4.0;
 
 /// The practice AI's budget (SPEC §9.9), the same at every difficulty (R180). R2575000 (#2575): 1200 nodes
 /// and 300 lethal nodes; a fat state still scales from at most `AI_SEARCH.fat_budget_nodes`; the server's
-/// mid-strength ladder bots and Duos seats keep 600 and 150 (`BOT_MID_STRENGTH_BUDGET`, `DUOS_AI_BUDGET` in
-/// `crates/server/src/config.rs`).
+/// mid-strength ladder bots and Duos seats keep 600 and 150 (`BOT_MID_STRENGTH_BUDGET` in `jackioh-shared`,
+/// `DUOS_AI_BUDGET` below).
 pub const AI_BUDGET: SearchBudget = SearchBudget {
     nodes: 1200,
     lethal_nodes: 300,
@@ -69,9 +69,29 @@ pub const AI_BUDGET: SearchBudget = SearchBudget {
     finalists: 3,
 };
 
-/// The quality gates' and the shadow-ban sweep's budget: the browser's, so that the gates
+/// The 1v1 quality gates' and the shadow-ban sweep's budget: the browser's, so that the gates
 /// (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B28–B31) and the sweep (R186) measure the AI that ships.
+/// The Duos gate plays at `DUOS_GATE_BUDGET` instead (R6467000).
 pub const AI_GATE_BUDGET: SearchBudget = AI_BUDGET;
+
+/// R2575000: the search budget of each AI-played Duos seat (the server's `duos::actor`, cut short at its
+/// `BOT_DECISION_DEADLINE_MS`): the practice AI's before it doubled, so the server's work per AI step
+/// does not double. Written out rather than spread from `AI_BUDGET`, so a change to the practice AI's
+/// shape moves no Duos seat. The server re-exports it; no client reads it.
+pub const DUOS_AI_BUDGET: SearchBudget = SearchBudget {
+    nodes: 600,
+    lethal_nodes: 150,
+    determinizations: 3,
+    beam_width: 4,
+    root_branching: 20,
+    branching: 6,
+    max_depth: 8,
+    finalists: 3,
+};
+
+/// R6467000: the Duos gate's budget (`duos::duos_gate_game`): the one the server deals every AI-played
+/// Duos seat, so the gate measures the co-op AI that ships, as `AI_GATE_BUDGET` follows the browser's.
+pub const DUOS_GATE_BUDGET: SearchBudget = DUOS_AI_BUDGET;
 
 /// R3498000: the share of a host's time limit, counted from its start, after which the beam explores no
 /// further (`AiOptions.wrap_up`). The rest pays for the open lines' endTurns, the finalists' replies and
@@ -117,9 +137,16 @@ pub const UNSTOPPABLE_LETHAL_NODES: usize = 2 * AI_BUDGET.nodes;
 pub const UNSTOPPABLE_LETHAL_REPLY_NODES: usize = AI_BUDGET.lethal_nodes;
 
 /// #936 B32: the games the Duos gate plays by default (`cargo jackioh gate --duos`): the Easy AI team
-/// (`duos_decide` at AI_GATE_BUDGET) against each opponent team, §10.7's random policy and the greedy
-/// baseline, `duos.rs`'s `duos_gate_game`.
+/// (`duos_decide` at DUOS_GATE_BUDGET, R6467000) against each opponent team, §10.7's random policy and
+/// the greedy baseline, `duos.rs`'s `duos_gate_game`.
 pub const DUOS_GATE_GAMES_SMOKE: usize = 20;
+
+/// R6382000: the AI-team decisions a Duos gate game keeps a row of (`DuosGateGame::decisions`) before it keeps
+/// only those with a fallback or a panic. Twice the longest of `cargo jackioh gate --duos --games 4`
+/// (2026-12-10): 49 to 77 AI-team decisions a game over its eight games; the whole gate's 40 games
+/// (`gate --duos`, the same day) reached 106. So it cuts only a runaway game, one played toward
+/// `DUOS_GATE_MAX_ACTIONS`.
+pub const DUOS_GATE_MAX_DECISION_ROWS: usize = 160;
 
 /// #936 B32: the share of its games the Easy AI team must win against the random-policy team. Only
 /// wins count; a draw is reported beside them.
@@ -183,9 +210,10 @@ pub struct AiSearch {
     /// listed, so shipped decks search as before (#4595).
     /// Test-pinned: Spells.
     pub discount_def_ids: &'static [&'static str],
-    /// R5679001, R6340000, R6420000: cards worth their Activate's use the turn they land (S++ #1, #2
-    /// Starpiece Assemblers, #5 Mineral Launcher, #13, #14, #16 Miners): a line that played one is kept as
-    /// a `discount_def_ids` card's is, its own prompts' answers too.
+    /// R5679001, R6340000, R6402000, R6420000, R6495000: cards worth their Activate's use the turn they
+    /// land (S+ #53 Laser Drill, S++ #1, #2 Starpiece Assemblers, #5 Mineral Launcher, #13 to #18 Miners,
+    /// #36 Above Sky Hangar): a line that played one is kept as a `discount_def_ids` card's is, its own
+    /// prompts' answers too.
     /// Test-pinned: an Activate on each face.
     pub activation_line_def_ids: &'static [&'static str],
     /// R5678001: Starship Pieces whose Death price reads their "When launched" (S++ #37, #38); a shipped
@@ -328,15 +356,23 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // R5224002: #34 unscreened, though shipped: a line the listing keeps is played and scored like any
     // other, so only a game that deals #34 changes.
     discount_def_ids: &["infiniteassault-072", "felinorsvshumans-034"],
-    // R5679001, R6340000, R6420000: unscreened, as R5224002's listing; discount_lines.rs's r5679001_,
-    // r6340000_ and r6420000_ tests settle it.
+    // R5679001, R6340000, R6420000, R6495000: unscreened, as R5224002's listing; discount_lines.rs's
+    // r5679001_, r6340000_, r6420000_ and r6495000_ tests settle it.
+    // R6402000 (#15, #17, #18): 400 games on improve-dev, 201-199, edge +0.005 (-0.005 to +0.015), 1 decided
+    // (1–0), 8 diverged vs control ae2c03fb2: inconclusive (R4319000); discount_lines.rs's r6402000_ tests
+    // settle it.
     activation_line_def_ids: &[
+        "stinkyscapeplus-053",
         "stinkyscapeplusplus-001",
         "stinkyscapeplusplus-002",
         "stinkyscapeplusplus-005",
         "stinkyscapeplusplus-013",
         "stinkyscapeplusplus-014",
+        "stinkyscapeplusplus-015",
         "stinkyscapeplusplus-016",
+        "stinkyscapeplusplus-017",
+        "stinkyscapeplusplus-018",
+        "stinkyscapeplusplus-036",
     ],
     launch_death_def_ids: &["stinkyscapeplusplus-037", "stinkyscapeplusplus-038"],
     // R5419001: unscreened: only a listed card's line that answers its own prompts changes.
@@ -1510,7 +1546,8 @@ pub const AI_MULLIGAN_TRIBUTE_ALLOWANCE: i32 = 1;
 pub struct AiDeterminize {
     /// Catalog ids never sampled into a hidden slot: #98 keeps its rolled power in memory (R43). Ids,
     /// not indexes, since an index repeats across sets (B2.2, R387).
-    /// Test-pinned: in the catalog.
+    /// Test-pinned: in the catalog, and each face, once played and its prompt answered, holds the power
+    /// `power_of` reads from its memory.
     pub exclude_def_ids: &'static [&'static str],
 }
 
@@ -1568,7 +1605,10 @@ pub const AI_WIN_RATE: AiWinRate = AiWinRate {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::{CardDef, CardType, GameEventType, Script, find_def, registered_entry};
+    use jackioh_engine::testkit::{json, scenario};
+    use jackioh_engine::{
+        CardDef, CardType, GameEventType, PlayerId, Script, find_def, registered_entry, subsystems,
+    };
 
     /// `KeywordWeights::of` answers each kind the entry its wire name (`KeywordKind::as_str`) names in
     /// the table's serde form, and `None` for a kind with no entry; made-up values, each its own, show a
@@ -1619,6 +1659,29 @@ mod tests {
                 "{list} names {id}, without {shape}"
             );
         }
+    }
+
+    /// #6414, R43: played on `radiant`'s face and its prompt answered, the copy holds the power
+    /// `power_of` reads from its memory, which a sampled copy's empty memory would lack.
+    fn keeps_a_power_once_played(id: &str, radiant: bool) -> bool {
+        let mut s = scenario(json!({
+            "seed": "ai-6414",
+            "p1": { "hand": [{ "def": id, "radiant": radiant }], "mana": 8 },
+        }));
+        s.play(id, json!({ "zone": 1 }));
+        if s.state().pending.is_some() {
+            let first = s
+                .prompt_modes()
+                .into_iter()
+                .next()
+                .expect("the prompt offers something");
+            s.answer(json!(first));
+        }
+        s.state().players[PlayerId::P1]
+            .backrow
+            .iter()
+            .flatten()
+            .any(|copy| copy.def_id == id && subsystems::power_of(copy).is_some())
     }
 
     /// The frozen fixture pool's banned ids (`FIXTURE_BANNED_IDS`) each name a catalog card, stay sorted
@@ -1725,6 +1788,13 @@ mod tests {
         );
         for id in AI_DETERMINIZE.exclude_def_ids {
             listed("exclude_def_ids", id);
+            for radiant in [false, true] {
+                let face = if radiant { "radiant" } else { "base" };
+                assert!(
+                    keeps_a_power_once_played(id, radiant),
+                    "exclude_def_ids names {id}, whose {face} face keeps no power once played"
+                );
+            }
         }
     }
 

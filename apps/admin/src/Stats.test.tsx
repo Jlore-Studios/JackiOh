@@ -1,4 +1,5 @@
-// Statistics (R6026000): the server's rows shown as sent, the ranges asked for, a rebuild sent as typed.
+// Statistics (R6026000): the server's rows shown as sent, the ranges asked for, a rebuild sent as typed, and
+// each day's peaks (R6081000).
 
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -11,7 +12,7 @@ import { fakeFetch, type Route } from "./test/fakes.ts";
 import { testids } from "./testids.ts";
 import { ADMIN_DAILY_RANGES_DAYS } from "./wire.ts";
 
-const GROUPS = ["games", "players", "times", "practice", "runs", "economy"];
+const GROUPS = ["games", "peaks", "players", "times", "practice", "runs", "economy"];
 
 function open(routes: Record<string, Route> = {}) {
   window.location.hash = "#/stats";
@@ -46,7 +47,7 @@ describe("Statistics", () => {
     expect(headings("games").slice(0, 3)).toEqual(["Day", "Games", "Ranked"]);
     expect(cells("games", "2026-10-31").slice(0, 3)).toEqual(["2026-10-31", "12", "5"]);
     expect(cells("games", "2026-11-01")[0]).toBe("2026-11-01 (open)");
-    expect(headings("players")).toEqual(["Day", "Active", "New", "Joined 1 days before: played", "Joined 7 days before: played"]);
+    expect(headings("players")).toEqual(["Day", "Active", "New", "Joined 1 day before: played", "Joined 7 days before: played"]);
     expect(cells("players", "2026-10-31")).toEqual(["2026-10-31", "9", "3", "2 of 4", "1 of 5"]);
     expect(headings("times")).toContain("Queue wait p90 (s)");
     expect(cells("times", "2026-10-31")).toContain("40");
@@ -55,7 +56,68 @@ describe("Statistics", () => {
     expect(cells("runs", "2026-10-31")).toEqual(["2026-10-31", "2", "0", "4", "1"]);
     // A group the open day's row was built without shows nothing worked out.
     expect(cells("runs", "2026-11-01")).toEqual(["2026-11-01 (open)", "—", "—", "—", "—"]);
-    expect(cells("economy", "2026-10-31")).toEqual(["2026-10-31", "1200", "300", "3", "2", "1000", "200"]);
+    expect(cells("economy", "2026-10-31")).toEqual(["2026-10-31", "1,200", "300", "3", "2", "1,000", "200"]);
+  });
+
+  it("R6026000 groups large figures and writes 1 day", async () => {
+    const base = DAILY.rows[0];
+    if (base === undefined) throw new Error("a first day");
+    const big = {
+      ...base,
+      figures: {
+        ...base.figures,
+        players: {
+          active: 9,
+          new: 3,
+          cohorts: [
+            { days: 1, created: 5678, played: 1234 },
+            { days: 7, created: 5, played: 1 },
+          ],
+        },
+        economy: { ...base.figures.economy, jloreGranted: 12345 },
+      },
+    };
+    open({ "GET /api/admin/stats/daily?days=7": { body: { rows: [big] } } });
+    await screen.findAllByTestId(testids.statsRow);
+    expect(headings("players")).toEqual(["Day", "Active", "New", "Joined 1 day before: played", "Joined 7 days before: played"]);
+    expect(cells("players", "2026-10-31")).toEqual(["2026-10-31", "9", "3", "1,234 of 5,678", "1 of 5"]);
+    expect(cells("economy", "2026-10-31")).toContain("12,345");
+  });
+
+  it("R6081000 shows each day's peaks with the UTC time each was reached, and the open day's so far", async () => {
+    open();
+    await screen.findAllByTestId(testids.statsRow);
+    expect(headings("peaks")).toEqual([
+      "Day",
+      "Sampled minutes",
+      "Online",
+      "Live games",
+      "Sockets",
+      "bo1 queue",
+      "bo1 longest wait (s)",
+    ]);
+    // A day built before peaks were kept shows nothing worked out.
+    expect(cells("peaks", "2026-10-31")).toEqual(["2026-10-31", "—", "—", "—", "—", "—", "—"]);
+    expect(cells("peaks", "2026-11-01")).toEqual([
+      "2026-11-01 (open)",
+      "540",
+      "7 at 14:05",
+      "3 at 13:00",
+      "12 at 14:05",
+      "2 at 13:30",
+      "45 at 13:30",
+    ]);
+    expect(screen.getByTestId(testids.statsToday)).toHaveTextContent(
+      "2026-11-01 so far: 7 at 14:05 online, 3 at 13:00 live games, 12 at 14:05 sockets, over 540 sampled minutes.",
+    );
+  });
+
+  it("R6081000 shows a day the server slept through as asleep, not as nobody", async () => {
+    const asleep = { day: "2026-11-02", builtAt: 0, final: false, figures: { peaks: { sampledMinutes: 0 } } };
+    open({ "GET /api/admin/stats/daily?days=7": { body: { rows: [asleep] } } });
+    await screen.findAllByTestId(testids.statsRow);
+    expect(cells("peaks", "2026-11-02")).toEqual(["2026-11-02 (open)", "Asleep", "—", "—", "—"]);
+    expect(screen.getByTestId(testids.statsToday)).toHaveTextContent("2026-11-02 so far: asleep, no minute sampled.");
   });
 
   it("R6026000 asks for each range's days", async () => {
@@ -72,6 +134,59 @@ describe("Statistics", () => {
       });
       expect(screen.getByTestId(testids.statsRange(days))).toHaveAttribute("aria-pressed", "true");
     }
+  });
+
+  it("R6026000 shows the loading mark, not the old range's rows, while the new range is out", async () => {
+    const first = DAILY.rows[0];
+    if (first === undefined) throw new Error("a first day");
+    const days30 = { rows: [{ ...first, day: "2026-09-15" }] };
+    let answer: (reply: { body: unknown }) => void = () => undefined;
+    const held = new Promise<{ body: unknown }>((resolve) => {
+      answer = resolve;
+    });
+    const { user } = open({ "GET /api/admin/stats/daily?days=30": () => held });
+    await screen.findAllByTestId(testids.statsRow);
+    await user.click(screen.getByTestId(testids.statsRange(30)));
+    expect(screen.getByTestId(testids.statsRange(30))).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryAllByTestId(testids.statsRow)).toHaveLength(0);
+    expect(screen.getByText("…")).toBeInTheDocument();
+    answer({ body: days30 });
+    await waitFor(() => {
+      expect(screen.getAllByTestId(testids.statsRow).map((row) => row.dataset["day"])).toContain("2026-09-15");
+    });
+    expect(screen.getAllByTestId(testids.statsRow).map((row) => row.dataset["day"])).not.toContain("2026-10-31");
+    expect(screen.queryByText("…")).toBeNull();
+  });
+
+  it("R6026000 shows only the error when the selected range's read fails, and a range again only on its answer", async () => {
+    const message = "The server could not build 30 days.";
+    let answer: (reply: { body: unknown }) => void = () => undefined;
+    const held = new Promise<{ body: unknown }>((resolve) => {
+      answer = resolve;
+    });
+    let reads = 0;
+    const { user } = open({
+      "GET /api/admin/stats/daily?days=30": { status: 500, body: { error: { code: "internal", message } } },
+      // The first read of 7 days is the canned one; the second is held.
+      "GET /api/admin/stats/daily?days=7": () => {
+        reads += 1;
+        return reads === 1 ? { body: DAILY } : held;
+      },
+    });
+    await screen.findAllByTestId(testids.statsRow);
+    await user.click(screen.getByTestId(testids.statsRange(30)));
+    expect(await screen.findByTestId(testids.loadError)).toHaveTextContent(message);
+    expect(screen.queryAllByTestId(testids.statsRow)).toHaveLength(0);
+    expect(screen.queryByText("…")).toBeNull();
+    await user.click(screen.getByTestId(testids.statsRange(7)));
+    await waitFor(() => {
+      expect(reads).toBe(2);
+    });
+    expect(screen.queryAllByTestId(testids.statsRow)).toHaveLength(0);
+    expect(screen.queryByTestId(testids.loadError)).toBeNull();
+    expect(screen.getByText("…")).toBeInTheDocument();
+    answer({ body: DAILY });
+    expect(await screen.findAllByTestId(testids.statsRow)).not.toHaveLength(0);
   });
 
   it("R6026000 sends a rebuild as typed and reads again", async () => {

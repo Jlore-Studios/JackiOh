@@ -1,5 +1,6 @@
 //! SPEC §8.13 IA #10 Assault Carrier (R4577000).
 //! Two summons of IA #10.1 into R64's leftmost free zone, the first where the Carrier stood.
+//! R279: its text names IA #4.1 Drone too, inside "Drone Escorts", so both are in its `refs`.
 
 use jackioh_engine::prelude::*;
 

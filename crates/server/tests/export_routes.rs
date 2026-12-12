@@ -1,6 +1,7 @@
 //! R6003000: writes the routes the server answers under the Worker's two prefixes to
 //! `apps/edge/src/serverRoutes.ts` (apps/edge/README.md); a route added without regenerating it fails here.
 
+use jackioh_server::api::http::{AuthLevel, SOCKET_METHOD};
 use jackioh_server::app::{ROUTES, SOCKET_PATHS};
 
 const OUTPUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/edge/src/serverRoutes.ts");
@@ -94,6 +95,195 @@ fn r6003000_every_socket_route_is_one_of_socket_paths() {
     for other in [".nest(", ".merge(", ".route_service(", ".nest_service("] {
         assert!(!APP_SOURCE.contains(other), "app.rs routes with {other}");
     }
+}
+
+const README: &str = include_str!("../README.md");
+
+struct Documented {
+    method: String,
+    path: String,
+    auth: String,
+}
+
+fn cells(line: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cell = String::new();
+    let mut escaped = false;
+    for char in line.chars() {
+        if escaped {
+            cell.push(char);
+            escaped = false;
+        } else if char == '\\' {
+            cell.push(char);
+            escaped = true;
+        } else if char == '|' {
+            out.push(std::mem::take(&mut cell));
+        } else {
+            cell.push(char);
+        }
+    }
+    out.push(cell);
+    let mut out: Vec<String> = out.into_iter().map(|cell| cell.trim().to_string()).collect();
+    if out.first().is_some_and(String::is_empty) {
+        out.remove(0);
+    }
+    if out.last().is_some_and(String::is_empty) {
+        out.pop();
+    }
+    out
+}
+
+fn table_rows(header: &[&str]) -> Vec<Vec<String>> {
+    let mut rows = Vec::new();
+    let mut in_table = false;
+    for line in README.lines() {
+        if !in_table {
+            if cells(line).iter().map(String::as_str).collect::<Vec<_>>() == header {
+                in_table = true;
+            }
+            continue;
+        }
+        if !line.starts_with('|') {
+            break;
+        }
+        let row = cells(line);
+        if row.iter().all(|cell| cell.chars().all(|char| char == '-' || char == ':')) {
+            continue;
+        }
+        rows.push(row);
+    }
+    rows
+}
+
+fn path_pieces(cell: &str) -> Vec<String> {
+    let mut pieces = Vec::new();
+    let mut piece = String::new();
+    let mut depth = 0;
+    for char in cell.chars() {
+        if char == ',' && depth == 0 {
+            pieces.push(std::mem::take(&mut piece));
+        } else {
+            if char == '{' {
+                depth += 1;
+            } else if char == '}' {
+                depth -= 1;
+            }
+            piece.push(char);
+        }
+    }
+    pieces.push(piece);
+    pieces
+}
+
+fn clean_path(path: &str) -> String {
+    path.replace('`', "").trim().split('?').next().unwrap_or("").to_string()
+}
+
+fn is_full_path(path: &str) -> bool {
+    ["/api", "/healthz", "/readyz", "/daily-"].iter().any(|prefix| path.starts_with(prefix))
+}
+
+fn expand_paths(cell: &str) -> Vec<String> {
+    let mut paths = Vec::new();
+    let mut anchor = String::new();
+    for piece in path_pieces(cell) {
+        let piece = clean_path(&piece);
+        if piece.is_empty() {
+            continue;
+        }
+        if let Some(open) = piece.find('{') {
+            let base = &piece[..open];
+            let members = &piece[open + 1..piece.rfind('}').unwrap_or(piece.len())];
+            for member in members.split(',') {
+                paths.push(format!("{base}{}", member.trim()));
+            }
+            anchor = base.trim_end_matches('/').to_string();
+        } else if is_full_path(&piece) {
+            anchor = piece.clone();
+            paths.push(piece);
+        } else if !anchor.is_empty() {
+            paths.push(format!("{anchor}{piece}"));
+            let parent = anchor.rsplit_once('/').map_or("", |(parent, _)| parent);
+            paths.push(format!("{parent}{piece}"));
+        }
+    }
+    paths
+}
+
+fn expand_daily(cell: &str) -> Vec<(String, String)> {
+    let mut routes = Vec::new();
+    let mut last = String::new();
+    for piece in path_pieces(cell) {
+        let piece = piece.replace('`', "").trim().to_string();
+        let (method, rest) = match piece.split_once(' ') {
+            Some((method, rest)) if ["GET", "POST", "PUT", "DELETE"].contains(&method) => {
+                (method.to_string(), rest.trim().to_string())
+            }
+            _ => (String::new(), piece),
+        };
+        if rest == "…" || rest == "..." {
+            routes.push((method, last.clone()));
+        } else {
+            last = clean_path(&rest);
+            routes.push((method, last.clone()));
+        }
+    }
+    routes
+}
+
+fn level_name(level: AuthLevel) -> &'static str {
+    match level {
+        AuthLevel::None => "none",
+        AuthLevel::User => "user",
+        AuthLevel::Active => "active",
+    }
+}
+
+#[test]
+fn readme_lists_every_served_route() {
+    let mut documented = Vec::new();
+    for row in table_rows(&["Method", "Path", "Auth", "What"]) {
+        assert!(row.len() >= 4, "README HTTP row has no Method/Path/Auth cells: {row:?}");
+        let auth = row[2].replace('`', "").trim().to_lowercase();
+        for method in row[0].split(',') {
+            let method = method.replace('`', "").trim().to_uppercase();
+            for path in expand_paths(&row[1]) {
+                documented.push(Documented { method: method.clone(), path, auth: auth.clone() });
+            }
+        }
+    }
+    for row in table_rows(&["Route", "Auth", "What it does"]) {
+        assert!(row.len() >= 3, "README daily row has no Route/Auth cells: {row:?}");
+        let auth = row[1].replace('`', "").trim().to_lowercase();
+        for (method, path) in expand_daily(&row[0]) {
+            documented.push(Documented { method, path, auth: auth.clone() });
+        }
+    }
+
+    let mut problems = Vec::new();
+    for (method, path, level, _) in ROUTES {
+        let expected = level_name(*level);
+        let found: Vec<&str> = documented
+            .iter()
+            .filter(|doc| (doc.method.is_empty() || doc.method == *method) && doc.path == *path)
+            .map(|doc| doc.auth.as_str())
+            .collect();
+        if found.is_empty() {
+            problems.push(format!("missing: {method} {path} (expected {expected})"));
+        } else if !found.contains(&expected) {
+            problems.push(format!(
+                "auth mismatch: {method} {path} (documented {}, expected {expected})",
+                found.join("/"),
+            ));
+        }
+    }
+    for path in SOCKET_PATHS {
+        if !README.contains(&format!("`{path}`")) {
+            problems.push(format!("missing: {SOCKET_METHOD} {path} (no WebSocket path literal names it)"));
+        }
+    }
+    problems.sort();
+    assert!(problems.is_empty(), "README misses served routes:\n{}", problems.join("\n"));
 }
 
 #[test]

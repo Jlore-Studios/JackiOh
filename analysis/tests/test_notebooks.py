@@ -13,6 +13,7 @@ files (`fixtures/games.report.json`, `fixtures/counts.report.json`).
 import json
 import math
 import re
+import shutil
 from pathlib import Path
 
 import nbformat
@@ -44,10 +45,12 @@ def sweep_line(
     unswept=False,
     face="base",
     raw_timeouts=None,
+    first_failure=None,
 ):
     """A pass-1 line; a Radiant one names its face (#4466), a base one writes none, as the sweep does. One with no
     `raw_timeouts` writes no `rawTimeouts`, as a line that predates the field (R977000); one with no `playable`
-    or `losing` writes no `playableTurns` or `losingPlays`, as a line from a slice before R2425000."""
+    or `losing` writes no `playableTurns` or `losingPlays`, as a line from a slice before R2425000; one with no
+    `first_failure` writes no `firstFailure`, as a line from an older slice."""
     line = {
         "defId": card,
         "games": games,
@@ -70,6 +73,8 @@ def sweep_line(
         line["playableTurns"] = playable
     if losing is not None:
         line["losingPlays"] = losing
+    if first_failure is not None:
+        line["firstFailure"] = first_failure
     return line
 
 
@@ -125,7 +130,13 @@ def flagged_sweep(tmp_path):
     ban_turns = int(ai_sweep()["ban_affordable_turns"])
     harm_plays = int(ai_sweep()["ban_harm_plays"])
     lines = [
-        sweep_line("core-002", "easy", ["error"], errors=1),
+        sweep_line(
+            "core-002",
+            "easy",
+            ["error"],
+            errors=1,
+            first_failure={"seed": "sweep:easy:core-002:3", "error": {"seat": "p2", "message": "controller ai threw: replay me"}},
+        ),
         sweep_line("core-002", "hard", ["timeout"], timeouts=2, raw_timeouts=9),
         sweep_line("core-011", "easy", ["neverPlayed"], affordable=5, plays=0),
         # Twelve slow decisions the re-timer cleared: counted 0, raw 12, and no flag.
@@ -238,11 +249,19 @@ def test_the_sweep_notebook_runs_on_a_sweep_with_flags(monkeypatch, flagged_swee
     assert "11 lines: 5 cards at 2 tiers" in text
     assert "6 flagged, 2 unswept" in text
     # Raw timeouts stand beside the counted ones in each table (R977000): the flagged table's and pass 2's headers
-    # read `timeouts raw_timeouts`, and the pass-1 table, the cell's value, holds the column.
-    assert re.search(r"errors\s+timeouts\s+raw_timeouts\s+eval_delta_mean", text)
+    # read `timeouts raw_timeouts`, and the pass-1 table, the cell's value, holds the column. Pass 1's capped games
+    # follow them and its winning plays follow the losing ones (R5248000, R390), in both pass-1 tables.
+    assert re.search(
+        r"errors\s+timeouts\s+raw_timeouts\s+capped_games\s+eval_delta_mean\s+losing_plays\s+winning_plays", text
+    )
     assert re.search(r"plays\s+timeouts\s+raw_timeouts\s+eval_delta_mean", text)
     assert any(
         "raw_timeouts" in output.data["text/plain"] for output in outputs if output.output_type == "execute_result"
+    )
+    assert any(
+        "capped_games" in output.data["text/plain"] and "winning_plays" in output.data["text/plain"]
+        for output in outputs
+        if output.output_type == "execute_result"
     )
     assert "Never affordable at any swept tier (no evidence either way): Guy Att" in text
     assert "faces: base 9, radiant 2" in text
@@ -252,6 +271,9 @@ def test_the_sweep_notebook_runs_on_a_sweep_with_flags(monkeypatch, flagged_swee
     assert "first_failure_seed" in text
     assert "sweep2:hard:core-011:radiant:7" in text
     assert "controller ai threw: canned boom" in text
+    # The pass-1 flagged table names the first failing game of a flagged row too, display only.
+    assert "sweep:easy:core-002:3" in text
+    assert "controller ai threw: replay me" in text
 
     # Pass 2, the pass that bans: each state under its own heading, a ban apart from a cleared-but-watched card.
     assert "6 pass-2 rows: 4 at-risk cards at 2 tiers, 144 games dealt, 3 banned, 1 watched, 1 cleared, 1 unswept" in text
@@ -327,6 +349,40 @@ def test_the_sweep_notebook_runs_on_an_empty_sweep_and_a_repository_with_no_prom
     assert "0 lines: 0 cards" in text and "1 generations, 0 to 0" in text
     assert "No pass-2 line in these sweep files" in text
     assert "No suspect game in these sweep files" in text
+
+
+GENERATION_GATES = """
+import json
+shown = generations_shown.set_index("generation")
+print("GENERATION GATES " + json.dumps({str(g): [str(row["vs_random"]), str(row["vs_parent"])] for g, row in shown.iterrows()}))
+"""
+
+
+def test_the_generations_table_reads_a_dash_for_both_gates_of_a_generation_with_none(monkeypatch, tmp_path):
+    """A generation recorded by hand carries neither gate (generation 14 of training/history/hand.jsonl): both
+    cells read a dash, not the frame's `<NA>/<NA>`."""
+    repo = tmp_path / "repo"
+    shutil.copytree(ANALYSIS / "fixtures" / "repo", repo)
+    hand = {
+        "generation": 14,
+        "lane": "hand",
+        "parent": "7d2cf69",
+        "tree": "420e4a1",
+        "vsRandom": None,
+        "vsParent": None,
+        "shadowBan": 0,
+        "parentShadowBan": 0,
+        "date": "2026-11-25",
+    }
+    (repo / "training" / "history" / "hand.jsonl").write_text(json.dumps(hand) + "\n", encoding="utf-8")
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_REPO": repo}, then=GENERATION_GATES)
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    line = next(line for line in streams(executed).splitlines() if line.startswith("GENERATION GATES "))
+    cells = json.loads(line.removeprefix("GENERATION GATES "))
+    assert cells["14"] == ["-", "-"]
+    # The other generations keep their scores, so a dash everywhere would not pass.
+    assert cells["2"] == ["93/100", "88/100"]
+    assert not [cell for pair in cells.values() for cell in pair if "NA" in cell]
 
 
 def test_the_sweep_notebook_shows_the_pass_2_table_on_the_committed_fixture(monkeypatch):

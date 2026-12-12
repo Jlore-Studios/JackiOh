@@ -79,6 +79,10 @@ pub(crate) fn fold_args_of(row: &MatchRow, log: Vec<Value>) -> Result<FoldArgs, 
     if let Some(win_rates) = &row.win_rates {
         args.insert("winRates".into(), serde_json::to_value(win_rates)?);
     }
+    // R6370000: and the format, or the fold's random pools draw other cards (R6369000).
+    if let Some(format) = row.format {
+        args.insert("format".into(), serde_json::to_value(format)?);
+    }
     serde_json::from_value(Value::Object(args))
 }
 
@@ -315,6 +319,8 @@ async fn file_game(
         build: RecordBuild::of(played_on, jackioh_ai::ai_generation(), &pilots),
         pilots,
         game,
+        // R6370000: the format it was dealt in.
+        format: row.format,
     };
     let mut tx = app.db.begin(None).await.map_err(message_of)?;
     let inserted = tx.game_records_insert(&record).await.map_err(message_of)?;
@@ -329,4 +335,56 @@ async fn file_game(
         patch = %record.patch,
     );
     Ok(Some(record))
+}
+
+#[cfg(test)]
+mod tests {
+    use jackioh_engine::Format;
+    use jackioh_engine::state::LastBoardEntry;
+
+    use super::*;
+    use crate::actor::clock::initial_clocks;
+    use crate::actor::registry::stored_fold_args;
+    use crate::db::store::MatchStatus;
+
+    fn row(format: Option<Format>) -> MatchRow {
+        let board = vec![LastBoardEntry {
+            def_id: "core-001".into(),
+            radiant: true,
+        }];
+        MatchRow {
+            id: "m-1".into(),
+            seed: "seed-1".into(),
+            players: ("a".into(), "b".into()),
+            decks: (vec!["core-001".into()], vec!["core-002".into()]),
+            catalog_version: jackioh_cards::catalog_version().into(),
+            ranked: None,
+            mode: None,
+            stake: None,
+            status: MatchStatus::Finished,
+            created_at: 0,
+            finished_at: Some(1),
+            clocks: initial_clocks(0),
+            last_boards: Some((board.clone(), Vec::new())),
+            glitch_boards: Some((Vec::new(), board)),
+            portraits: None,
+            loadouts: None,
+            final_hash: None,
+            win_rates: None,
+            format,
+        }
+    }
+
+    /// R6370000: the record's fold is built by key, out of the compiler's reach, so it is held to the
+    /// fold every other door makes: a format game's record folds in its format, and a game of every set in
+    /// none.
+    #[test]
+    fn r6370000_a_records_fold_takes_the_format_and_the_setup_every_other_fold_takes() {
+        for format in [Some(Format::Core), None] {
+            let row = row(format);
+            let args = fold_args_of(&row, Vec::new()).expect("the record's fold args");
+            assert_eq!(args.format, format);
+            assert_eq!(args, stored_fold_args(&row, Vec::new(), None), "{format:?}");
+        }
+    }
 }

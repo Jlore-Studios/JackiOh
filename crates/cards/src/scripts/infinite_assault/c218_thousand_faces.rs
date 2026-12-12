@@ -5,6 +5,7 @@
 //! event answers each set exactly once (R4586003); face-up arrivals never do (R61). The draw cap
 //! is per turn on its controller's memory, on either player's turn; simultaneous sets count in
 //! order.
+//! R129: its draw cap is per turn, on either player's turn.
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::preview::is_face_down;

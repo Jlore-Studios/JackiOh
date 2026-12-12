@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #128 Plagiarized: Moore's Law (R2195003, R4577000, R1, R78, R766).
+//! SPEC §8.14 FvH #128 Plagiarized: Moore's Law (R2195003, R4577000, R1, R78, R766, R5235001).
 //! A copy of IA #204 (§8.13) as of the set's founding (FV4), not a re-export; no change. A Cry (R1):
 //! `for_each_card` over the hand (Units only on the base face), each taking a lasting `costMod` of the declared
 //! `discount` (R78: kept until a graveyard takes it off, R766).

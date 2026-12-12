@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #186 Plagiarized: Clone Vat, a frozen copy of IA #189 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #186 Plagiarized: Clone Vat, a frozen copy of IA #189 (R2195003, R4577000, FV4; §8.13,
+//! R5235001).
 //! A copy, not a re-export, so later IA patches do not move it. Ruling R4592000.
 
 use jackioh_engine::effects::brittle::give_brittle;

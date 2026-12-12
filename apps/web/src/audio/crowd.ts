@@ -2,7 +2,7 @@
 // data: callers pass damage amounts and landing tiers already present in the rendered event stream.
 
 import { CROWD_FEEL, damageFeel, UNIT_SLAM, type SlamTier } from "../game/damageFeel.ts";
-import { SCOPE_CLOSE_FADE_S } from "./constants.ts";
+import { SCOPE_CLOSE_FADE_S, SFX_RETRIGGER_MS } from "./constants.ts";
 import { noiseBuffer } from "./noise.ts";
 import type { AudioEngine } from "./types.ts";
 
@@ -84,6 +84,25 @@ function patron(output: CrowdOutput, variant: number, pan: number): void {
     gain.disconnect();
     panner.disconnect();
   };
+}
+
+/** The tick's last sound, per engine: `playSfx`'s own retrigger clock does not see a crowd sound. */
+const lastTickAt = new WeakMap<object, number>();
+
+/**
+ * B54: the Crowd slider's answer, one centred patron murmur on the crowd bus, so it sounds at the level the
+ * slider sets (the master still scales it, R669). Nothing sounds while the crowd bus is closed (R4512000) or
+ * its context is not running (§10.11 Autoplay), and a tick within SFX_RETRIGGER_MS of the last one is refused,
+ * so a drag does not rattle. Returns whether a murmur was started.
+ */
+export function crowdTick(engine: AudioEngine, nowMs: number = performance.now()): boolean {
+  const output = (engine as Partial<CrowdCapableEngine>).crowdOutput?.() ?? null;
+  if (output === null || output.context.state !== "running") return false;
+  const last = lastTickAt.get(engine);
+  if (last !== undefined && nowMs - last < SFX_RETRIGGER_MS) return false;
+  lastTickAt.set(engine, nowMs);
+  patron(output, PATRON_VARIANTS[0], 0);
+  return true;
 }
 
 function reaction(output: CrowdOutput, kind: ReactionKind, pan: number, sounding: Set<Sounding>): void {

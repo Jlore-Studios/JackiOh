@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #171 Plagiarized: Deep Crawler, a frozen copy of IA #185 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #171 Plagiarized: Deep Crawler, a frozen copy of IA #185 (R2195003, R4577000, FV4; §8.13,
+//! R5235001, R767000).
 //! A copy, not a re-export, so later IA patches do not move it. Rulings R4592000, R4592002, R4592005, R5700002.
 
 use jackioh_engine::effects::{

@@ -1,4 +1,5 @@
-//! FvH #79 Post Human Aesthetist (SPEC §8.14 row 79; R1, R81, R90, R923, R5237006, R5238008, R963, R4205000, R57, R78, R60).
+//! FvH #79 Post Human Aesthetist (SPEC §8.14 row 79; R1, R81, R90, R923, R5237006, R5238008, R963, R4205000,
+//! R57, R78, R60, R5264500, R5691030, R5653000).
 //! Cry (R1): one declared Human Unit of either side but itself (R81), a helpful pick; none: nothing (R90).
 //! The Unit gains the Felinor tag (`grant_tag`, R923) and a `grant_ability` with `on: EndOfTurn` (R5237006)
 //! named `felinorsvshumans-079#endOfTurn`, whose hook is this file's `grants["endOfTurn"]`. It runs at its

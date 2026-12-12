@@ -1478,6 +1478,37 @@ describe("#1308 the pack-opening scene", () => {
     expect(screen.queryByTestId(T.slots)).toBeNull();
   });
 
+  it("R5568000 a retry drag after a refusal tears under the finger and hides the old refusal", () => {
+    const given = props({ error: NO_PACK });
+    render(<PackScene {...given} />);
+    dragTear(0.5, false);
+    expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "tracking");
+    expect(screen.getByTestId(T.object).style.getPropertyValue("--tear-progress")).toBe("0.5");
+    expect(screen.queryByTestId(T.error)).toBeNull();
+    expect(given.onTear).not.toHaveBeenCalled();
+  });
+
+  it("R5568000 releasing a retry drag before commit springs back to sealed", () => {
+    const given = props({ error: NO_PACK });
+    render(<PackScene {...given} />);
+    dragTear(0.5);
+    expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "sealed");
+    expect(screen.getByTestId(T.object)).toHaveAttribute("data-state", "idle");
+    expect(screen.getByTestId(T.object).style.getPropertyValue("--tear-progress")).toBe("0");
+    expect(given.onTear).not.toHaveBeenCalled();
+  });
+
+  it("R5568000 a new refusal after a retry drag reseals the pack and shows its words", () => {
+    const given = props({ error: NO_PACK });
+    const { rerender } = render(<PackScene {...given} />);
+    dragTear(0.5, false);
+    rerender(<PackScene {...given} error={null} />);
+    rerender(<PackScene {...given} error={NO_PACK} />);
+    expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "sealed");
+    expect(screen.getByTestId(T.object).style.getPropertyValue("--tear-progress")).toBe("0");
+    expect(screen.getByTestId(T.error)).toHaveTextContent(NO_PACK);
+  });
+
   it("the sealed pack is a PackObject at scene size: tracking on its strip, tearing once an answer is supplied", () => {
     const given = props();
     const { rerender } = render(<PackScene {...given} />);

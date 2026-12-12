@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::catalog::{CatalogQueryArgs, excluding_def_id, pick_generated_unique, query};
+use crate::catalog::{CatalogQueryArgs, excluding_def_id, pick_generated_unique, query_whole};
 use crate::config::{AUSPICIOUS_ROCK_ODDS, GRAPE_ODDS, RollOdds};
 use crate::draw::{DrawOutcome, draw_one};
 use crate::effects::add_to_hand::{AddToHandArgs, add_to_hand};
@@ -359,7 +359,8 @@ pub fn replace_hand_with_random(args: ReplaceHandWithRandomArgs) -> Effect {
             .map(|card| card.def_id.clone())
             .or_else(|| ctx.def_id.clone());
         let asked = excluding_def_id(Some(&*ctx.sink.state), &args.query, own.as_deref());
-        let pool = query(&asked);
+        // R6369000: every set's, the pick preferring the format.
+        let pool = query_whole(&asked);
         if pool.is_empty() {
             return;
         }
@@ -370,7 +371,7 @@ pub fn replace_hand_with_random(args: ReplaceHandWithRandomArgs) -> Effect {
             // R5238006: this slot's pool.
             let own_pool;
             let slot_pool = if args.exclude_replaced == Some(true) {
-                own_pool = query(&excluding_def_id(
+                own_pool = query_whole(&excluding_def_id(
                     Some(&*ctx.sink.state),
                     &asked,
                     Some(gone.def_id.as_str()),

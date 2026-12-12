@@ -107,9 +107,12 @@ fn silence_board() -> Value {
     })
 }
 
-/// `legal_actions` by `action_key`, each play's lane blanked (`search_signature` ignores it).
+/// `legal_actions` by `action_key`, each play's lane blanked (`search_signature` ignores it), sorted.
+/// `legal_actions` lists the field's Activates lane by lane, and `search_signature` signs a Dormant card
+/// without its lane (R4808000), so two merged children can list one set of moves in another order. Sorted,
+/// not deduplicated: one play into two lanes shows twice once its lane is blanked.
 fn moves_but_lanes(state: &GameState, seat: PlayerId) -> Vec<String> {
-    legal_actions(state, seat)
+    let mut keys: Vec<String> = legal_actions(state, seat)
         .into_iter()
         .map(|mut action| {
             if let ActionBody::Play { zone: Some(zone), .. } = &mut action {
@@ -117,7 +120,9 @@ fn moves_but_lanes(state: &GameState, seat: PlayerId) -> Vec<String> {
             }
             action_key(&action)
         })
-        .collect()
+        .collect();
+    keys.sort();
+    keys
 }
 
 fn play_out(state: &GameState, line: &[ActionBody]) -> GameState {

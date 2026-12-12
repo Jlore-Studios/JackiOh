@@ -8,6 +8,7 @@
 import { type ReactElement, useEffect, useState } from "react";
 
 import { pollWhileVisible } from "../game/net.ts";
+import { useVisibleNow } from "../game/visibleNow.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { getStatsLoading } from "../net/api.ts";
 import {
@@ -30,7 +31,6 @@ export function lastUpdatedHours(agoMs: number): string {
 
 export function LastUpdated(): ReactElement | null {
   const [heard, setHeard] = useState<{ agoMs: number; at: number } | null>(null);
-  const [now, setNow] = useState(() => Date.now());
 
   // R3205000: the ask holds nothing the server expires, so a hidden tab sends nothing and reads once
   // when it shows again. The tick below stays a guarded interval: it is a local redraw, not a read, and
@@ -55,7 +55,6 @@ export function LastUpdated(): ReactElement | null {
         if (!answer.loading && typeof answer.loadedAgoMs === "number") {
           const at = Date.now();
           setHeard({ agoMs: answer.loadedAgoMs, at });
-          setNow(at);
           stopped = true;
           stopPoll?.();
           return;
@@ -91,24 +90,8 @@ export function LastUpdated(): ReactElement | null {
     };
   }, []);
 
-  const counting = heard !== null;
-  useEffect(() => {
-    if (!counting) return undefined;
-    const interval = setInterval(() => {
-      // R3205000: a hidden tab's tick draws nothing; showing the tab draws the caught-up hours at once.
-      // A bare `visibilitychange` wake, not `pageWake`: an `online` wake would draw with nobody looking.
-      if (document.visibilityState === "hidden") return;
-      setNow(Date.now());
-    }, STATS_LAST_UPDATED_TICK_MS);
-    const onShow = (): void => {
-      if (document.visibilityState === "visible") setNow(Date.now());
-    };
-    document.addEventListener("visibilitychange", onShow);
-    return () => {
-      clearInterval(interval);
-      document.removeEventListener("visibilitychange", onShow);
-    };
-  }, [counting]);
+  // R3205000: a hidden tab's tick draws nothing; showing the tab draws the caught-up hours at once.
+  const now = useVisibleNow(STATS_LAST_UPDATED_TICK_MS, heard !== null);
 
   if (heard === null) return null;
   return (

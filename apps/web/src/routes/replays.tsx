@@ -31,7 +31,7 @@ import ReplayPlayer from "../replay/ReplayPlayer.tsx";
 import { downloadFile, onlineGame, practiceGame, readReplayJsonFile, replayJsonFile, replayPortraitsOf, replayStepsOf } from "../replay/download.ts";
 import type { ReplayJsonGame } from "../replay/download.ts";
 import { memoryReplaySource, replayFailureOf, replayFailureText } from "../replay/source.ts";
-import type { ReplaySource } from "../replay/source.ts";
+import type { ReplayFailure, ReplaySource } from "../replay/source.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { WhenEngineReady } from "../wasm/WhenEngineReady.tsx";
 import { onlineReplaySource, practiceReplaySource } from "../replay/sources.ts";
@@ -111,7 +111,8 @@ function turnsText(turns: number): string {
  */
 function DownloadJson({ testKey, game, open }: { testKey: string; game: ReplayJsonGame; open: () => ReplaySource | null }): ReactElement {
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState<string | null>(null);
+  // The failure is kept and worded when drawn, so a later language switch rewords it.
+  const [failed, setFailed] = useState<ReplayFailure | null>(null);
   const save = (): void => {
     const source = open();
     if (source === null || saving) return;
@@ -119,7 +120,7 @@ function DownloadJson({ testKey, game, open }: { testKey: string; game: ReplayJs
     setFailed(null);
     replayJsonFile(game, source, Date.now())
       .then(downloadFile, (cause: unknown) => {
-        setFailed(replayFailureText(replayFailureOf(cause)));
+        setFailed(replayFailureOf(cause));
       })
       .finally(() => {
         setSaving(false);
@@ -129,7 +130,7 @@ function DownloadJson({ testKey, game, open }: { testKey: string; game: ReplayJs
     <>
       {failed === null ? null : (
         <span role="alert" className="replays__why" data-testid={replaysTestid.downloadFailed(testKey)}>
-          {failed}
+          {replayFailureText(failed)}
         </span>
       )}
       <button type="button" data-testid={replaysTestid.download(testKey)} onClick={save} disabled={saving}>
@@ -146,7 +147,8 @@ function DownloadJson({ testKey, game, open }: { testKey: string; game: ReplayJs
  */
 function OpenReplayJson({ ready, onOpen }: { ready: boolean; onOpen: (opened: Open) => void }): ReactElement {
   const [reading, setReading] = useState(false);
-  const [failed, setFailed] = useState<string | null>(null);
+  // The failure is kept and worded when drawn, so a later language switch rewords it.
+  const [failed, setFailed] = useState<ReplayFailure | null>(null);
   const choose = (event: ChangeEvent<HTMLInputElement>): void => {
     const input = event.currentTarget;
     const file = input.files?.[0];
@@ -163,7 +165,7 @@ function OpenReplayJson({ ready, onOpen }: { ready: boolean; onOpen: (opened: Op
           : { key, source: memoryReplaySource(replayStepsOf(json), replayPortraitsOf(json)) };
       })
       .then(onOpen, (cause: unknown) => {
-        setFailed(replayFailureText(replayFailureOf(cause)));
+        setFailed(replayFailureOf(cause));
       })
       .finally(() => {
         setReading(false);
@@ -183,7 +185,7 @@ function OpenReplayJson({ ready, onOpen }: { ready: boolean; onOpen: (opened: Op
       />
       {failed === null ? null : (
         <span role="alert" className="replays__why" data-testid={replaysTestid.openFailed}>
-          {failed}
+          {replayFailureText(failed)}
         </span>
       )}
     </p>
@@ -209,6 +211,12 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
   const [open, setOpen] = useState<Open | null>(null);
   /** The worker that kept the practice games: one for this mount, which a practice source asks pages of. */
   const host = useRef<PracticeHost | null>(null);
+  /**
+   * R768000: which first read of the online list the screen shows, counted up each time the token changes
+   * (a renewal, another account) or Try again reads it again. A page of older games asked under an earlier
+   * read is dropped when it lands, so it never puts back the rows of a list read since (#6533).
+   */
+  const onlineRead = useRef(0);
 
   useEffect(() => {
     const made = hostFactory();
@@ -233,6 +241,7 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
 
   useEffect(() => {
     if (token === null) return;
+    onlineRead.current += 1;
     let canceled = false;
     getReplays(token).then(
       (list) => {
@@ -250,12 +259,15 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
   const loadMore = (): void => {
     if (token === null || online.kind !== "ready" || online.next === null || online.loadingMore) return;
     const shown = online;
+    const read = onlineRead.current;
     setOnline({ ...shown, loadingMore: true, moreFailed: null });
     getReplays(token, shown.next).then(
       (list) => {
+        if (read !== onlineRead.current) return;
         setOnline({ kind: "ready", rows: [...shown.rows, ...list.replays], next: list.nextBefore, loadingMore: false, moreFailed: null });
       },
       (cause: unknown) => {
+        if (read !== onlineRead.current) return;
         setOnline({ ...shown, loadingMore: false, moreFailed: messageOf(cause) });
       },
     );

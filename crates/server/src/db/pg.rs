@@ -34,7 +34,7 @@ use jackioh_engine::wire::{
     GameRecord, ListTotal, PortraitId, RecordsKey, SourceFilter, Sparse, StatsFace, StatsTotals, SwingSums,
     SwingTally, Tally, TotalsKey, parse_game_record, portrait_or_default, sources_of,
 };
-use jackioh_engine::{Action, LastBoardEntry, LeanPick, PlayerId, WinRateTable};
+use jackioh_engine::{Action, Format, FormatPick, LastBoardEntry, LeanPick, PlayerId, WinRateTable};
 use jackioh_shared::host::daily::{DailyBoard, DailyClock};
 
 use crate::auth::is_uuid;
@@ -261,6 +261,39 @@ fn lean_or_none(value: Option<&str>) -> Result<Option<LeanPick>, StoreError> {
             LeanPick::parse(text).ok_or_else(|| StoreError::from(format!("expected a lean, got {text:?}")))
         })
         .transpose()
+}
+
+/// R6370000: a format pick as migration 0113 stores it (`tickets.format_pick`, `matches.room_format_pick`):
+/// `'all'`, `'random'` or a format's id.
+fn format_pick_text(pick: FormatPick) -> &'static str {
+    match pick {
+        FormatPick::All => "all",
+        FormatPick::Random => "random",
+        FormatPick::Format(format) => format.as_str(),
+    }
+}
+
+/// R6370000: a stored pick read back; one this build does not know is an error, never `all`
+/// (`lean_or_none`'s rule).
+fn format_pick_of(text: &str) -> Result<FormatPick, StoreError> {
+    serde_json::from_value(Value::String(text.to_string()))
+        .map_err(|_| StoreError::from(format!("expected a format pick, got {text:?}")))
+}
+
+/// R6370000: `matches.format`, the format a match was dealt in: `'all'` is none.
+fn format_played_of(text: &str) -> Result<Option<Format>, StoreError> {
+    match format_pick_of(text)? {
+        FormatPick::All => Ok(None),
+        FormatPick::Format(format) => Ok(Some(format)),
+        FormatPick::Random => Err(StoreError::from(
+            "matches.format holds 'random', which plays no format",
+        )),
+    }
+}
+
+/// R6370000: `format_played_of`'s inverse.
+fn format_played_text(format: Option<Format>) -> &'static str {
+    format.map_or("all", Format::as_str)
 }
 
 /// R1834002: a frozen deck's slots (`tickets.deck_cosmetics`, `matches.room_deck_cosmetics`), `null` none.
@@ -606,6 +639,7 @@ struct MatchDbRow {
     final_hash: Option<String>,
     loadouts: Option<Value>,
     win_rates: Option<Value>,
+    format: String,
 }
 
 impl MatchDbRow {
@@ -638,6 +672,7 @@ impl MatchDbRow {
             final_hash: get(row, "final_hash")?,
             loadouts: get(row, "loadouts")?,
             win_rates: get(row, "win_rates")?,
+            format: get(row, "format")?,
         })
     }
 }
@@ -647,7 +682,7 @@ macro_rules! match_columns {
         "id, status, seed, p1_profile_id, p2_profile_id, p1_deck, p2_deck,
   catalog_version, turn_deadline_at, prompt_deadline_at, p1_disconnected_at, p2_disconnected_at,
   ceiling_at, created_at, ended_at, p1_last_board, p2_last_board, ranked, p1_portrait, p2_portrait,
-  mode, stake, p1_glitch_board, p2_glitch_board, final_hash, loadouts, win_rates"
+  mode, stake, p1_glitch_board, p2_glitch_board, final_hash, loadouts, win_rates, format"
     };
 }
 
@@ -742,6 +777,7 @@ fn to_match(keys: &EngineKeys, row: MatchDbRow) -> Result<MatchRow, StoreError> 
         loadouts: loadouts_or_none(row.loadouts)?,
         final_hash: row.final_hash,
         win_rates: win_rates_or_none(row.win_rates)?,
+        format: format_played_of(&row.format)?,
     })
 }
 
@@ -764,6 +800,7 @@ struct TicketRow {
     deck_cosmetics: Option<Value>,
     frozen_trio: Option<Value>,
     lean_set: Option<String>,
+    format_pick: String,
     catalog_version: String,
     status: String,
     enqueued_at: OffsetDateTime,
@@ -782,6 +819,7 @@ impl TicketRow {
             deck_cosmetics: get(row, "deck_cosmetics")?,
             frozen_trio: get(row, "frozen_trio")?,
             lean_set: get(row, "lean_set")?,
+            format_pick: get(row, "format_pick")?,
             catalog_version: get(row, "catalog_version")?,
             status: get(row, "status")?,
             enqueued_at: get(row, "enqueued_at")?,
@@ -793,7 +831,7 @@ impl TicketRow {
 macro_rules! ticket_columns {
     () => {
         "id, profile_id, rating, mode, frozen_deck, portrait, deck_cosmetics, frozen_trio, lean_set,
-  catalog_version, status, enqueued_at, match_id"
+  format_pick, catalog_version, status, enqueued_at, match_id"
     };
 }
 
@@ -821,6 +859,7 @@ fn to_ticket(row: TicketRow) -> Result<Ticket, StoreError> {
         trio: trio_or_null(row.frozen_trio.as_ref())?,
         // R1372, R924000: migration 0036's column.
         lean: lean_or_none(row.lean_set.as_deref())?,
+        format: format_pick_of(&row.format_pick)?,
         catalog_version: row.catalog_version,
         enqueued_at: ms_of(row.enqueued_at),
         status: to_ticket_status(&row.status)?,
@@ -889,6 +928,7 @@ struct RoomRow {
     p1_portrait: Option<String>,
     room_deck_cosmetics: Option<Value>,
     room_lean_set: Option<String>,
+    room_format_pick: String,
     catalog_version: String,
     created_at: OffsetDateTime,
     ceiling_at: OffsetDateTime,
@@ -907,6 +947,7 @@ impl RoomRow {
             p1_portrait: get(row, "p1_portrait")?,
             room_deck_cosmetics: get(row, "room_deck_cosmetics")?,
             room_lean_set: get(row, "room_lean_set")?,
+            room_format_pick: get(row, "room_format_pick")?,
             catalog_version: get(row, "catalog_version")?,
             created_at: get(row, "created_at")?,
             ceiling_at: get(row, "ceiling_at")?,
@@ -917,7 +958,7 @@ impl RoomRow {
 macro_rules! room_columns {
     () => {
         "id, room_code, room_mode, room_trio, p1_profile_id, p2_profile_id, p1_deck,
-  p1_portrait, room_deck_cosmetics, room_lean_set, catalog_version, created_at, ceiling_at"
+  p1_portrait, room_deck_cosmetics, room_lean_set, room_format_pick, catalog_version, created_at, ceiling_at"
     };
 }
 
@@ -941,6 +982,7 @@ fn to_room(row: RoomRow) -> Result<Room, StoreError> {
         host_deck_slots: deck_slots_or_none(row.room_deck_cosmetics)?,
         host_trio: trio_or_null(row.room_trio.as_ref())?,
         host_lean: lean_or_none(row.room_lean_set.as_deref())?,
+        host_format: format_pick_of(&row.room_format_pick)?,
         catalog_version: row.catalog_version,
         created_at: ms_of(row.created_at),
         // An unclaimed room keeps its joinable-until instant in `ceiling_at` (KNOWN DIVERGENCES, rooms).
@@ -2579,6 +2621,28 @@ pub async fn decks_get(t: &mut PgTx<'_>, deck_id: &str) -> Result<Option<SavedDe
     row.map(|row| DeckRow::read(&row).and_then(to_deck)).transpose()
 }
 
+/// Through `decks_pkey`, like `matches_portraits`: one read for every asked id, whoever owns it.
+/// A non-uuid id is left out, as Postgres would refuse it.
+pub async fn decks_get_many(t: &mut PgTx<'_>, deck_ids: &[String]) -> Result<Vec<SavedDeck>, StoreError> {
+    let ids: Vec<String> = deck_ids.iter().filter(|id| is_uuid(id)).cloned().collect();
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    run_as(t, None).await?;
+    let rows = sqlx::query(concat!(
+        "select ",
+        deck_columns!(),
+        " from public.decks where id = any($1::uuid[])"
+    ))
+    .bind(ids)
+    .fetch_all(&mut **t)
+    .await
+    .map_err(db_error)?;
+    rows.iter()
+        .map(|row| DeckRow::read(row).and_then(to_deck))
+        .collect()
+}
+
 /// R250, R256: one `app.upsert_deck` call, which takes the profile row lock, re-checks the shape (D1, D2,
 /// D4), refuses another profile's id and counts the cap under the lock. `p_at` sets `updated_at` (KNOWN
 /// DIVERGENCES, deck and trio timestamps); the cap is the lesser of the caller's and
@@ -2890,12 +2954,12 @@ pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreE
                turn_deadline_at, prompt_deadline_at, p1_disconnected_at, p2_disconnected_at,
                grace_deadline_at, ceiling_at, created_at, ended_at, p1_last_board, p2_last_board,
                p1_portrait, p2_portrait, mode, stake, ranked, started_at, last_seq, p1_glitch_board, p2_glitch_board,
-               loadouts, win_rates)
+               loadouts, win_rates, format)
              values ($1::uuid, ",
             match_values!(),
             ", $21::boolean, ",
             ts!("$15"),
-            ", 0, $24::jsonb, $25::jsonb, $26::jsonb, $27::jsonb)"
+            ", 0, $24::jsonb, $25::jsonb, $26::jsonb, $27::jsonb, $28::text)"
         )
     } else {
         concat!(
@@ -2928,7 +2992,7 @@ pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreE
              p1_portrait = $19::text, p2_portrait = $20::text, ranked = $21::boolean,
              mode = $22::text, stake = $23::smallint,
              p1_glitch_board = $24::jsonb, p2_glitch_board = $25::jsonb, loadouts = $26::jsonb,
-             win_rates = $27::jsonb
+             win_rates = $27::jsonb, format = $28::text
            where id = $1::uuid"
         )
     };
@@ -2994,6 +3058,7 @@ pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreE
         .bind(json_or_null(&m.loadouts)?)
         // R3049000: the game's kept win-rate snapshot (0085), null when handed none.
         .bind(json_or_null(&m.win_rates)?)
+        .bind(format_played_text(m.format))
         .execute(&mut **t)
         .await
         .map_err(db_error)?;
@@ -3560,7 +3625,7 @@ pub async fn replays_list_with_modes(
            limit $2::bigint
          )
          select m.id, m.p1_profile_id, m.p2_profile_id, m.catalog_version, m.ranked, m.p1_portrait,
-                m.p2_portrait, m.mode, m.room_code, m.room_mode,
+                m.p2_portrait, m.mode, m.room_code, m.room_mode, m.format,
                 r.match_id as r_match_id, r.p1_profile_id as r_p1_profile_id,
                 r.p2_profile_id as r_p2_profile_id, r.winner_profile_id as r_winner_profile_id,
                 r.reason as r_reason, r.turns as r_turns,
@@ -3630,6 +3695,7 @@ pub async fn replays_list_with_modes(
             })?,
             actions: get(row, "actions")?,
             mode,
+            format: format_played_of(&get::<String>(row, "format")?)?,
         });
     }
     Ok(replays)
@@ -3661,13 +3727,13 @@ pub async fn rooms_create(t: &mut PgTx<'_>, room: &Room) -> Result<bool, StoreEr
     let done = sqlx::query(concat!(
         "insert into public.matches (
            room_code, room_mode, room_trio, status, seed, p1_profile_id, p1_deck, p1_portrait,
-           catalog_version, ceiling_at, created_at, room_lean_set, room_deck_cosmetics)
+           catalog_version, ceiling_at, created_at, room_lean_set, room_deck_cosmetics, room_format_pick)
          values ($1::text, $2::text, $3::jsonb, 'open', '', $4::uuid, $5::jsonb, $6::text,
                  $7::text, ",
         ts!("$8"),
         ", ",
         ts!("$9"),
-        ", $10::text, $11::jsonb)
+        ", $10::text, $11::jsonb, $12::text)
          on conflict (room_code) where room_code is not null and status <> 'over' do nothing"
     ))
     .bind(room.code.as_str())
@@ -3681,6 +3747,7 @@ pub async fn rooms_create(t: &mut PgTx<'_>, room: &Room) -> Result<bool, StoreEr
     .bind(room.created_at)
     .bind(room.host_lean.map(LeanPick::as_str))
     .bind(json_or_null(&room.host_deck_slots)?)
+    .bind(format_pick_text(room.host_format))
     .execute(&mut **t)
     .await
     .map_err(db_error)?;
@@ -3805,11 +3872,11 @@ pub async fn tickets_insert(t: &mut PgTx<'_>, ticket: &Ticket) -> Result<(), Sto
     sqlx::query(concat!(
         "insert into public.tickets
            (id, profile_id, rating, mode, frozen_deck, portrait, frozen_trio, catalog_version, status,
-            enqueued_at, match_id, lean_set, deck_cosmetics)
+            enqueued_at, match_id, lean_set, deck_cosmetics, format_pick)
          values ($1::uuid, $2::uuid, $3::double precision, $4::text, $5::jsonb, $6::text, $7::jsonb, $8::text,
                  $9::text, ",
         ts!("$10"),
-        ", $11::uuid, $12::text, $13::jsonb)"
+        ", $11::uuid, $12::text, $13::jsonb, $14::text)"
     ))
     .bind(ticket.id.as_str())
     .bind(ticket.profile_id.as_str())
@@ -3824,6 +3891,7 @@ pub async fn tickets_insert(t: &mut PgTx<'_>, ticket: &Ticket) -> Result<(), Sto
     .bind(ticket.match_id.as_deref())
     .bind(ticket.lean.map(LeanPick::as_str))
     .bind(json_or_null(&ticket.deck_slots)?)
+    .bind(format_pick_text(ticket.format))
     .execute(&mut **t)
     .await
     .map_err(db_error)?;
@@ -7758,6 +7826,105 @@ pub async fn consent_record_terms(
     Ok(())
 }
 
+/// `player_stats_list_public`'s statement around its search clause and its cursor: the `select` list, then
+/// (after the two) the `order by` that 0098's `player_stats_public_games_idx` is keyed on, expression for
+/// expression, and the page. One text for all four statements, so they cannot drift.
+///
+/// R1436: `search(pattern)` matches the username key and its tag by an escaped `like` (`like_substring`),
+/// served by 0112's trigram index `profiles_username_search_trgm_idx` (`tests/store/player_stats_plans.rs`),
+/// whose expression the clause spells exactly.
+///
+/// R6388000: `after(games, updated_at, profile_id)` keeps the rows strictly after a cursor. The keyset
+/// predicate spells the `order by` out (mixed directions defeat one row-value comparison); `games` repeats
+/// the sort's own expression, `updated_at` round-trips through `ts!`.
+macro_rules! player_stats_list_public_sql {
+    (
+        $(search($pattern:literal),)?
+        $(after($games:literal, $updated_at:literal, $profile_id:literal),)?
+        $limit:literal,
+        $offset:literal
+    ) => {
+        concat!(
+            "select ps.profile_id, p.username_base, p.username_tag, ps.stats, ps.updated_at
+         from public.player_stats ps
+         join public.profiles p on p.id = ps.profile_id
+         where ps.is_private = false
+           and p.status <> 'banned'",
+            $(
+                "
+           and (p.username_key || coalesce('#' || p.username_tag::text, '')) like ",
+                $pattern,
+                "::text",
+            )?
+            $(
+                "
+           and (case when (ps.stats->>'games') ~ '^[0-9]+$' then (ps.stats->>'games')::bigint else 0 end < ",
+                $games,
+                "::bigint
+                or (case when (ps.stats->>'games') ~ '^[0-9]+$' then (ps.stats->>'games')::bigint else 0 end = ",
+                $games,
+                "::bigint
+                    and ps.updated_at < ",
+                ts!($updated_at),
+                ")
+                or (case when (ps.stats->>'games') ~ '^[0-9]+$' then (ps.stats->>'games')::bigint else 0 end = ",
+                $games,
+                "::bigint
+                    and ps.updated_at = ",
+                ts!($updated_at),
+                "
+                    and ps.profile_id > ",
+                $profile_id,
+                "::uuid))",
+            )?
+            "
+         order by
+           case when (ps.stats->>'games') ~ '^[0-9]+$' then (ps.stats->>'games')::bigint else 0 end desc,
+           ps.updated_at desc,
+           ps.profile_id asc
+         limit ",
+            $limit,
+            "::int offset ",
+            $offset,
+            "::int"
+        )
+    };
+}
+
+/// R654, R3911000: the players list with no search term, which walks 0098's `player_stats_public_games_idx`
+/// in order and stops after its page (`tests/store/player_stats_plans.rs`). Binds: limit, offset.
+pub const PLAYER_STATS_LIST_PUBLIC_SQL: &str = player_stats_list_public_sql!("$1", "$2");
+
+/// R6388000: `PLAYER_STATS_LIST_PUBLIC_SQL` after a cursor. Binds: the cursor's games, updated_at (ms) and
+/// profile id, then limit, offset.
+pub const PLAYER_STATS_LIST_PUBLIC_AFTER_SQL: &str =
+    player_stats_list_public_sql!(after("$1", "$2", "$3"), "$4", "$5");
+
+/// R1436: the players list narrowed by a search. Each of the four shapes is its own statement, not a
+/// `$1 is null or …` catch-all, whose generic plan no index serves (R5369000's lesson). Binds: the pattern,
+/// limit, offset.
+pub const PLAYER_STATS_SEARCH_PUBLIC_SQL: &str = player_stats_list_public_sql!(search("$1"), "$2", "$3");
+
+/// R1436, R6388000: `PLAYER_STATS_SEARCH_PUBLIC_SQL` after a cursor. Binds: the pattern, the cursor's games,
+/// updated_at (ms) and profile id, then limit, offset.
+pub const PLAYER_STATS_SEARCH_PUBLIC_AFTER_SQL: &str =
+    player_stats_list_public_sql!(search("$1"), after("$2", "$3", "$4"), "$5", "$6");
+
+/// A `like` pattern that matches exactly the texts holding `term`, as `position(term in …) > 0` does:
+/// Postgres's default escape character `\` first, then the wildcards `%` and `_`, wrapped in `%…%`.
+fn like_substring(term: &str) -> String {
+    let mut pattern = String::with_capacity(term.len() + 2);
+    pattern.push('%');
+    for c in term.chars() {
+        if matches!(c, '\\' | '%' | '_') {
+            pattern.push('\\');
+        }
+        pattern.push(c);
+    }
+    pattern.push('%');
+    pattern
+}
+
 pub async fn player_stats_list_public(
     t: &mut PgTx<'_>,
     options: &PlayerStatsListOptions,
@@ -7767,58 +7934,35 @@ pub async fn player_stats_list_public(
         .as_deref()
         .map(str::trim)
         .filter(|term| !term.is_empty());
-    // The SQL casts `$2::int`/`$3::int`, so the binds are `int4`.
+    // The SQL casts its page binds `::int`, so they are `int4`.
     let limit = i32::try_from(options.limit).unwrap_or(i32::MAX);
     let offset = i32::try_from(options.offset).unwrap_or(i32::MAX);
     // R1436: matched by the clash key (R1434), the NFKC case fold computed in Rust so no Postgres collation
     // decides; `Max#3` finds `max#3`. R3911000: a banned account drops off the list and its search.
-    let term = term.map(username_key);
     run_as(t, None).await?;
-    let (before_games, before_updated_at, before_id) = match &options.before {
-        Some(cursor) => (
-            Some(cursor.games),
-            Some(cursor.updated_at),
-            Some(cursor.profile_id.clone()),
-        ),
-        None => (None, None, None),
+    let sql = match (term.is_some(), options.before.is_some()) {
+        (false, false) => PLAYER_STATS_LIST_PUBLIC_SQL,
+        (false, true) => PLAYER_STATS_LIST_PUBLIC_AFTER_SQL,
+        (true, false) => PLAYER_STATS_SEARCH_PUBLIC_SQL,
+        (true, true) => PLAYER_STATS_SEARCH_PUBLIC_AFTER_SQL,
     };
-    // R6388000: the keyset predicate spells the `order by` out (mixed directions defeat one row-value
-    // comparison); `games` repeats the sort's own expression, `updated_at` round-trips through `ts!`.
-    let rows = sqlx::query(concat!(
-        "select ps.profile_id, p.username_base, p.username_tag, ps.stats, ps.updated_at
-         from public.player_stats ps
-         join public.profiles p on p.id = ps.profile_id
-         where ps.is_private = false
-           and p.status <> 'banned'
-           and ($1::text is null
-                or position($1::text in (p.username_key || coalesce('#' || p.username_tag::text, ''))) > 0)
-           and ($4::bigint is null
-                or $5::bigint is null
-                or case when (ps.stats->>'games') ~ '^[0-9]+$' then (ps.stats->>'games')::bigint else 0 end < $4::bigint
-                or (case when (ps.stats->>'games') ~ '^[0-9]+$' then (ps.stats->>'games')::bigint else 0 end = $4::bigint
-                    and ps.updated_at < ",
-        ts!("$5"),
-        ")
-                or (case when (ps.stats->>'games') ~ '^[0-9]+$' then (ps.stats->>'games')::bigint else 0 end = $4::bigint
-                    and ps.updated_at = ",
-        ts!("$5"),
-        "
-                    and ps.profile_id > $6::uuid))
-         order by
-           case when (ps.stats->>'games') ~ '^[0-9]+$' then (ps.stats->>'games')::bigint else 0 end desc,
-           ps.updated_at desc,
-           ps.profile_id asc
-         limit $2::int offset $3::int",
-    ))
-    .bind(term)
-    .bind(limit)
-    .bind(offset)
-    .bind(before_games)
-    .bind(before_updated_at)
-    .bind(before_id)
-    .fetch_all(&mut **t)
-    .await
-    .map_err(db_error)?;
+    let mut query = sqlx::query(sql);
+    if let Some(term) = term {
+        query = query.bind(like_substring(&username_key(term)));
+    }
+    // R6388000: start after this row.
+    if let Some(cursor) = &options.before {
+        query = query
+            .bind(cursor.games)
+            .bind(cursor.updated_at)
+            .bind(cursor.profile_id.clone());
+    }
+    let rows = query
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(&mut **t)
+        .await
+        .map_err(db_error)?;
     rows.iter()
         .map(|row| -> Result<PublicPlayerSummary, StoreError> {
             Ok(to_public_player_summary(
@@ -9099,10 +9243,25 @@ macro_rules! daily_invite_columns {
 /// and the claim that takes it: `$1` mode (text), `$2` per-move days (integer), `$3` me (uuid), `$4` now
 /// (bigint).
 macro_rules! seek_fits {
-    () => {
-        "i.kind = 'seek' and i.state = 'open' and i.mode = $1::text
+    ($format:literal) => {
+        concat!(
+            "i.kind = 'seek' and i.state = 'open' and i.mode = $1::text
                  and i.per_move_days = $2::integer and i.from_profile <> $3::uuid
                  and i.expires_at > $4::bigint
+                 -- R6370000: `formats_pair` of the waiting seek's pick (none stored is 'all') and the seeker's.
+                 and (case
+                        when coalesce(i.choice->>'format', 'all') = 'all' or ",
+            $format,
+            "::text = 'all'
+                          then coalesce(i.choice->>'format', 'all') = ",
+            $format,
+            "::text
+                        else coalesce(i.choice->>'format', 'all') in ('random', ",
+            $format,
+            "::text) or ",
+            $format,
+            "::text = 'random'
+                      end)
                  and not exists (
                    select 1 from public.blocks b
                     where (b.blocker = i.from_profile and b.blocked = $3::uuid)
@@ -9111,6 +9270,7 @@ macro_rules! seek_fits {
                  and exists (
                    select 1 from public.profiles p
                     where p.id = i.from_profile and p.status = 'active')"
+        )
     };
 }
 
@@ -9556,6 +9716,7 @@ pub async fn daily_seek_peek(
     t: &mut PgTx<'_>,
     mode: QueueMode,
     per_move_days: i32,
+    format: FormatPick,
     me: &str,
     now: i64,
 ) -> Result<Option<DailyInviteRow>, StoreError> {
@@ -9567,13 +9728,14 @@ pub async fn daily_seek_peek(
         "select ",
         daily_invite_columns!(),
         " from public.daily_invites i where ",
-        seek_fits!(),
+        seek_fits!("$5"),
         " order by i.created_at, i.id limit 1"
     ))
     .bind(literal(&mode)?)
     .bind(per_move_days)
     .bind(me)
     .bind(now)
+    .bind(format_pick_text(format))
     .fetch_optional(&mut **t)
     .await
     .map_err(db_error)?;
@@ -9586,8 +9748,7 @@ pub async fn daily_seek_peek(
 pub async fn daily_seek_claim(
     t: &mut PgTx<'_>,
     seek_id: &str,
-    mode: QueueMode,
-    per_move_days: i32,
+    (mode, per_move_days, format): (QueueMode, i32, FormatPick),
     me: &str,
     match_id: &str,
     now: i64,
@@ -9599,7 +9760,7 @@ pub async fn daily_seek_claim(
     let row = sqlx::query(concat!(
         "update public.daily_invites i set state = 'paired', match_id = $6::uuid
           where i.id = $5::uuid and ",
-        seek_fits!(),
+        seek_fits!("$7"),
         " returning ",
         daily_invite_columns!()
     ))
@@ -9609,6 +9770,7 @@ pub async fn daily_seek_claim(
     .bind(now)
     .bind(seek_id)
     .bind(match_id)
+    .bind(format_pick_text(format))
     .fetch_optional(&mut **t)
     .await
     .map_err(db_error)?;
@@ -9837,6 +9999,59 @@ pub async fn push_subs_delete(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn like_substring_escapes_wildcards() {
+        assert_eq!(like_substring("max#3"), "%max#3%");
+        assert_eq!(like_substring("a_b"), "%a\\_b%");
+        assert_eq!(like_substring("100%"), "%100\\%%");
+        assert_eq!(like_substring("back\\"), "%back\\\\%");
+        assert_eq!(like_substring(r"\_%"), r"%\\\_\%%");
+        assert_eq!(like_substring(""), "%%");
+    }
+
+    /// #6466: the players list's two statements, neither a `$1 is null or …` catch-all; the search clause
+    /// spells 0112's index expression.
+    #[test]
+    fn the_players_list_statements_are_one_shape_each() {
+        let all = [
+            PLAYER_STATS_LIST_PUBLIC_SQL,
+            PLAYER_STATS_LIST_PUBLIC_AFTER_SQL,
+            PLAYER_STATS_SEARCH_PUBLIC_SQL,
+            PLAYER_STATS_SEARCH_PUBLIC_AFTER_SQL,
+        ];
+        for sql in all {
+            assert!(!sql.to_lowercase().contains("is null"), "{sql}");
+        }
+        assert!(PLAYER_STATS_LIST_PUBLIC_SQL.ends_with("limit $1::int offset $2::int"));
+        assert!(PLAYER_STATS_LIST_PUBLIC_AFTER_SQL.ends_with("limit $4::int offset $5::int"));
+        assert!(PLAYER_STATS_SEARCH_PUBLIC_SQL.ends_with("limit $2::int offset $3::int"));
+        assert!(PLAYER_STATS_SEARCH_PUBLIC_AFTER_SQL.ends_with("limit $5::int offset $6::int"));
+        let search = "and (p.username_key || coalesce('#' || p.username_tag::text, '')) like $1::text";
+        for (sql, searches, after) in [
+            (PLAYER_STATS_LIST_PUBLIC_SQL, false, None),
+            (
+                PLAYER_STATS_LIST_PUBLIC_AFTER_SQL,
+                false,
+                Some(("$1::bigint", "$2::double", "$3::uuid")),
+            ),
+            (PLAYER_STATS_SEARCH_PUBLIC_SQL, true, None),
+            (
+                PLAYER_STATS_SEARCH_PUBLIC_AFTER_SQL,
+                true,
+                Some(("$2::bigint", "$3::double", "$4::uuid")),
+            ),
+        ] {
+            assert_eq!(sql.contains(search), searches, "{sql}");
+            assert_eq!(sql.contains(" like "), searches, "{sql}");
+            assert_eq!(sql.contains("ps.profile_id > "), after.is_some(), "{sql}");
+            if let Some((games, updated_at, profile_id)) = after {
+                assert_eq!(sql.matches(games).count(), 3, "{sql}");
+                assert_eq!(sql.matches(updated_at).count(), 2, "{sql}");
+                assert_eq!(sql.matches(profile_id).count(), 1, "{sql}");
+            }
+        }
+    }
 
     #[test]
     fn the_begin_statement_writes_a_uuid_subject_into_its_text() {

@@ -1,6 +1,7 @@
 //! IA #45 Dream Within a Dream (SPEC §8.13 row 45) (R4577000).
 //! Every enemy Unit a Spell may reach is copied (R4453000); the copies land for their controller (R57)
 //! and are given Brittle once they stand (R4586009). With no enemy Unit, nothing happens (R129).
+//! R1748003: its two Brittle counts are `FIXED` rows.
 
 use jackioh_engine::prelude::*;
 

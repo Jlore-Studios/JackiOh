@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { CROWD_FEEL } from "../game/damageFeel.ts";
-import { createCrowdDirector, type CrowdDirector } from "./crowd.ts";
+import { createCrowdDirector, crowdTick, type CrowdDirector } from "./crowd.ts";
 import { createAudioEngine, type MatchFeelAudioEngine } from "./engine.ts";
 import { fakeContextFactory, settle, type FakeAudio, type FakeContextFactory, type FakeNode } from "./test/fakeAudio.ts";
-import { SCOPE_CLOSE_FADE_S } from "./constants.ts";
+import { SCOPE_CLOSE_FADE_S, SFX_RETRIGGER_MS } from "./constants.ts";
 import type { AudioEngine } from "./types.ts";
 import { must } from "../test/stubServer.ts";
 
@@ -298,5 +298,69 @@ describe("R5633000 a board that leaves cuts the crowd it started", () => {
     r.crowd.dispose();
     expect(roar.gain.param("gain").targets().at(-1)).toMatchObject({ value: 0, timeConstant: SCOPE_CLOSE_FADE_S / 3 });
     expect(r.audio.violations).toEqual([]);
+  });
+});
+
+describe("B54 the crowd slider's tick", () => {
+  function running(options: { visibility?: () => DocumentVisibilityState } = {}): { engine: MatchFeelAudioEngine; factory: FakeContextFactory } {
+    const factory = fakeContextFactory({ state: "running" });
+    const engine = createAudioEngine({ createContext: factory.create, ...options });
+    engines.push(engine);
+    engine.unlock();
+    return { engine, factory };
+  }
+
+  const sources = (audio: FakeAudio): FakeNode[] => audio.nodes.filter((node) => node.kind === "bufferSource");
+
+  it("B54 connects one murmur to the crowd output it is given", () => {
+    const { engine, factory } = running();
+    expect(crowdTick(engine, 0)).toBe(true);
+    const audio = factory.last();
+    expect(sources(audio)).toHaveLength(1);
+    const crowd = must(engine.crowdOutput(), "the crowd output").crowd;
+    const panner = must(audio.nodesOf("stereoPanner").at(-1), "the murmur's panner");
+    expect(panner.connections.some((target) => (target as FakeNode).proxy === crowd)).toBe(true);
+    expect(panner.param("pan").settled()).toBe(0);
+  });
+
+  it("B54 R4512000 plays nothing when crowdOutput is null, the page is hidden, or the engine has no crowd bus", () => {
+    const hidden = running({ visibility: () => "hidden" });
+    expect(crowdTick(hidden.engine, 0)).toBe(false);
+    expect(sources(hidden.factory.last())).toHaveLength(0);
+
+    const stub = { crowdOutput: () => null } as unknown as AudioEngine;
+    expect(crowdTick(stub, 0)).toBe(false);
+    expect(crowdTick({} as AudioEngine, 0)).toBe(false);
+  });
+
+  it("B54 plays nothing on a context that is not running", () => {
+    const factory = fakeContextFactory({ state: "suspended", resumeMode: "stay" });
+    const engine = createAudioEngine({ createContext: factory.create });
+    engines.push(engine);
+    engine.unlock();
+    const before = sources(factory.last()).length; // the unlock's own silent buffer, if any
+    expect(crowdTick(engine, 0)).toBe(false);
+    expect(sources(factory.last())).toHaveLength(before);
+  });
+
+  it("B54 two ticks inside SFX_RETRIGGER_MS play one sound", () => {
+    const { engine, factory } = running();
+    expect(crowdTick(engine, 0)).toBe(true);
+    expect(crowdTick(engine, SFX_RETRIGGER_MS - 1)).toBe(false);
+    expect(sources(factory.last())).toHaveLength(1);
+    expect(crowdTick(engine, SFX_RETRIGGER_MS)).toBe(true);
+    expect(sources(factory.last())).toHaveLength(2);
+  });
+
+  it("B54 disconnects every node it made when the murmur ends", () => {
+    const { engine, factory } = running();
+    crowdTick(engine, 0);
+    const audio = factory.last();
+    const made = audio.nodes.filter((node) => ["bufferSource", "biquad", "gain", "stereoPanner"].includes(node.kind) && node.index > 0);
+    const murmur = made.filter((node) => node.connections.length > 0 || node.kind === "bufferSource");
+    const before = new Map(murmur.map((node) => [node, node.disconnects]));
+    audio.advance(1);
+    const mine = murmur.filter((node) => node.disconnects > (before.get(node) ?? 0));
+    expect(mine.map((node) => node.kind).sort()).toEqual(["biquad", "bufferSource", "gain", "stereoPanner"].sort());
   });
 });

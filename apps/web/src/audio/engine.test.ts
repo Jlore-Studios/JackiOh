@@ -48,6 +48,7 @@ import {
 import { LIMITER } from "./mix.ts";
 import { resetAudioSettingsForTests, writeAudioSettings } from "./settings.ts";
 import { SFX, SFX_IDS } from "./sfx.ts";
+import { setPieceBed } from "./setPieceBeds.ts";
 import {
   FakeClock,
   FakeFetch,
@@ -2194,6 +2195,173 @@ describe("R669 the mix's panning, ducking and reverb", () => {
     expect(release?.timeConstant).toBe(SFX_DUCK_RELEASE_TC_S);
     expect(must(release, "the release").time).toBeGreaterThan(3);
     expect(audio.violations).toEqual([]);
+  });
+
+  describe("a voice line cut or ended early lifts the dips it booked", () => {
+    type Target = { value: number; time: number };
+    /** The targets still scheduled: a `cancelScheduledValues(t)` drops every earlier target at or after t. */
+    const live = (node: FakeNode): Target[] => {
+      let kept: Target[] = [];
+      for (const e of node.param("gain").events) {
+        if (e.method === "cancelScheduledValues") kept = kept.filter((k) => k.time < e.time);
+        else if (e.method === "setTargetAtTime") kept.push({ value: e.value, time: e.time });
+      }
+      return kept;
+    };
+    const musicDuck = (audio: FakeAudio, r: Rig): FakeNode => {
+      const music = audio.nodeOf(must(r.engine.musicOutput(), "the music bus").input);
+      return must(
+        music.connections.find((c): c is FakeNode => "kind" in c && c.kind === "gain"),
+        "the music duck",
+      );
+    };
+    const threeSeconds = (): Rig => {
+      writeAudioSettings({ duckMusic: true });
+      return rig({ factory: fakeContextFactory({ state: "suspended", resumeMode: "run", decodedSeconds: 3 }) });
+    };
+
+    it("R669 a file line cut by Voice lines off at 0.5 s lifts the music and effects dips from 0.5 s, not 3 s", async () => {
+      const r = threeSeconds();
+      const audio = unlocked(r);
+      const bus = buses(audio);
+      const duck = musicDuck(audio, r);
+
+      expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+      await settle();
+      expect(live(bus.sfxDuck).at(-1)?.time, "booked to the line's end").toBeGreaterThan(2.5);
+      await elapse(r, 500);
+      writeAudioSettings({ voiceOn: false });
+
+      for (const node of [bus.sfxDuck, duck]) {
+        const last = must(live(node).at(-1), "the release");
+        expect(last.value).toBe(1);
+        expect(last.time).toBeCloseTo(0.5, 6);
+      }
+      expect(audio.violations).toEqual([]);
+    });
+
+    it("R669 a board scope closing lifts both dips", async () => {
+      const r = threeSeconds();
+      const audio = unlocked(r);
+      const bus = buses(audio);
+      const duck = musicDuck(audio, r);
+      const board = r.engine.scope();
+
+      expect(board.playVoice("core-004", "play", 0)).toBe(true);
+      await settle();
+      await elapse(r, 500);
+      board.close();
+
+      for (const node of [bus.sfxDuck, duck]) {
+        const last = must(live(node).at(-1), "the release");
+        expect(last.value).toBe(1);
+        expect(last.time).toBeCloseTo(0.5, 6);
+      }
+    });
+
+    it("R669 speech ending early lifts both dips", async () => {
+      writeAudioSettings({ duckMusic: true });
+      const r = rig();
+      const audio = unlocked(r);
+      const bus = buses(audio);
+      const duck = musicDuck(audio, r);
+
+      expect(r.engine.playVoice("core-005", "cast", 0)).toBe(true);
+      await elapse(r, 10);
+      expect(live(bus.sfxDuck).at(-1)?.time, "booked for VOICE_SPEECH_MAX_MS").toBeGreaterThan(VOICE_SPEECH_MAX_MS / 1000 - 0.1);
+      await elapse(r, 490);
+      must(r.speech.spoken[0], "the spoken line").onEnd();
+
+      for (const node of [bus.sfxDuck, duck]) {
+        const last = must(live(node).at(-1), "the release");
+        expect(last.value).toBe(1);
+        expect(last.time).toBeCloseTo(0.5, 6);
+      }
+    });
+
+    it("R655 a pick-up cut-in drops the cut line's music dip: the new line cut at 0.51 s lifts the music then, not at 4 s", async () => {
+      writeAudioSettings({ duckMusic: true });
+      const r = rig();
+      const audio = unlocked(r);
+      const bus = buses(audio);
+      const duck = musicDuck(audio, r);
+
+      expect(r.engine.playVoice("core-005", "cast", 0)).toBe(true);
+      await elapse(r, 10);
+      expect(r.engine.playVoice("core-004", "play", 0, VOICE_PRIORITY.pickup)).toBe(true);
+      await settle();
+      await elapse(r, 500);
+      writeAudioSettings({ voiceOn: false });
+
+      for (const node of [bus.sfxDuck, duck]) {
+        const last = must(live(node).at(-1), "the release");
+        expect(last.value).toBe(1);
+        expect(last.time).toBeLessThan(1);
+      }
+    });
+
+    it("R631 a line cut while a victory sting's music dip is due keeps the music dipped until the sting ends", async () => {
+      const r = threeSeconds();
+      const audio = unlocked(r);
+      const bus = buses(audio);
+      const duck = musicDuck(audio, r);
+
+      expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+      await settle();
+      expect(r.engine.playSfx("victory")).toBe(true);
+      expect(must(live(duck).at(-1), "the booked release").time, "the line's end, before the cut").toBeGreaterThan(2.5);
+      await elapse(r, 500);
+      writeAudioSettings({ voiceOn: false });
+
+      const music = must(live(duck).at(-1), "the music release");
+      expect(music.value).toBe(1);
+      expect(music.time, "at the sting's end, not the line's").toBeLessThan(2.5);
+      expect(music.time).toBeGreaterThan(0.5);
+      expect(Math.abs(music.time - SFX.victory.durationMs / 1000), "the sting's own length").toBeLessThan(0.1);
+      expect(live(duck).filter((t) => t.value === MUSIC_DUCK_GAIN)).not.toEqual([]);
+      const effects = must(live(bus.sfxDuck).at(-1), "the effects release");
+      expect(effects.value).toBe(1);
+      expect(effects.time, "the effects dip is the voice's alone").toBeCloseTo(0.5, 6);
+    });
+
+    it("R631 a sting delayed past a cut line keeps its dip: the music rises, then dips for it", async () => {
+      const r = threeSeconds();
+      const audio = unlocked(r);
+      const duck = musicDuck(audio, r);
+
+      expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+      await settle();
+      expect(r.engine.playSfx("victory", {}, 2_000)).toBe(true);
+      await elapse(r, 500);
+      writeAudioSettings({ voiceOn: false });
+
+      const targets = live(duck);
+      expect(targets.map((t) => t.value)).toEqual([MUSIC_DUCK_GAIN, 1, MUSIC_DUCK_GAIN, 1]);
+      expect(targets[1]?.time).toBeCloseTo(0.5, 6);
+      expect(targets[2]?.time).toBeCloseTo(2, 6);
+      expect(Math.abs(must(targets[3], "the release").time - (2 + SFX.victory.durationMs / 1000)), "the sting's own length").toBeLessThan(0.1);
+    });
+  });
+
+  it("R2800000 Event Horizon's bed through the engine sounds both clockTick steps", () => {
+    const r = rig();
+    unlocked(r);
+    const bed = setPieceBed({ setPiece: { key: "eventHorizon", holdMs: 2_000 } });
+    for (const cue of bed) {
+      if (cue.kind === "sfx") r.engine.playSfx(cue.id, cue.params, cue.delayMs, { guardWhenSounding: true });
+    }
+    const ticks = r.engine.log().filter((c) => c.kind === "sfx" && c.id === "clockTick");
+    expect(ticks).toHaveLength(2);
+    expect(ticks.map((c) => c.kind === "sfx" && c.delayMs)).toEqual([300, 1_100]);
+  });
+
+  it("R2800000 two plain clockTick sends 10 ms apart still give one", () => {
+    const r = rig();
+    unlocked(r);
+    expect(r.engine.playSfx("clockTick", { amount: 5 }, 300)).toBe(true);
+    tick(r, 10);
+    expect(r.engine.playSfx("clockTick", { amount: 1 }, 1_100)).toBe(false);
+    expect(r.engine.log().filter((c) => c.kind === "sfx" && c.id === "clockTick")).toHaveLength(1);
   });
 
   it("R669 an sfx cue alone leaves the effects' duck where it was", () => {

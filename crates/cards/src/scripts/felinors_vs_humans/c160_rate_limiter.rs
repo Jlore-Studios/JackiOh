@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #160 Plagiarized: Rate Limiter, a frozen copy of IA #152 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #160 Plagiarized: Rate Limiter, a frozen copy of IA #152 (R2195003, R4577000, FV4; §8.13,
+//! R5235001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! A static flag capping the opponent's declared attacks this turn (R4591002): a Unit already counted may
 //! attack again (Windfury), Units that attacked then left still count, the lowest of several limits holds,

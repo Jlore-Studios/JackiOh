@@ -1,4 +1,4 @@
-//! FvH #72.3 Savage Roar (SPEC §8.14 row 72.3; §6.1 Deft, R4587000).
+//! FvH #72.3 Savage Roar (SPEC §8.14 row 72.3; §6.1 Deft, R4587000, R1837000).
 //! IA #63's `buffThisTurn` (R4587000) on each Unit its caster controls as it resolves, `attack` and Deft,
 //! gone at the next turn; a Unit arriving later gets none, and the hero nothing.
 

@@ -3,6 +3,7 @@
 //! Modes declared in play (R81, R703, R1185004); Radiant does all four in order (R113). 1. freeze_all
 //! (§6.3, R1174000). 2. take_to_hand, Coins to the opponent (R1185003, R78). 3. Discover a Unit (R380,
 //! R387). 4. Draw and fillWithCopies (R596, R1242).
+//! R1: a Cry. R747: the declared enemy Unit goes to your hand as yours. R11: a token taken ceases to exist.
 
 use jackioh_engine::prelude::*;
 

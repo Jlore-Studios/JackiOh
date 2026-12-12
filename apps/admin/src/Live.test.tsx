@@ -71,6 +71,9 @@ describe("Live", () => {
     expect(first).toHaveTextContent("Ada#3, Gristle (bot)");
     expect(first).toHaveTextContent("12 s ago");
     expect(within(second).getByText("Bea#4, Deleted account, AI (AI)")).toBeInTheDocument();
+    expect(second).toHaveTextContent("just now");
+    expect(second).not.toHaveTextContent("0 s ago");
+    expect(second).not.toHaveTextContent("1 s ago");
     expect(screen.getByTestId(testids.liveOnline)).toHaveTextContent("4");
     expect(screen.getByTestId(testids.liveSockets("social"))).toHaveTextContent("3 (1 yours)");
     expect(screen.getByTestId(testids.liveSockets("match"))).toHaveTextContent("2 (0 yours)");
@@ -84,6 +87,27 @@ describe("Live", () => {
     expect(screen.queryByTestId(testids.liveNobody)).toBeNull();
     await advance(LIVE_POLL_MS);
     expect(fake.sent("GET", LIVE_URL)).toHaveLength(2);
+  });
+
+  it("a last action under a second ago reads just now, at a second it reads 1 s ago", async () => {
+    const [fresh, exact] = BUSY.matches;
+    if (fresh === undefined || exact === undefined) throw new Error("two matches");
+    const body = {
+      ...BUSY,
+      matches: [
+        { ...fresh, matchId: "n-1", sinceLastActionMs: 999 },
+        { ...exact, matchId: "n-2", sinceLastActionMs: 1000 },
+      ],
+    };
+    await open({ [`GET ${AWAKE_URL}`]: { body: AWAKE }, [`GET ${LIVE_URL}`]: { body } });
+    const rows = screen.getAllByTestId(testids.liveMatch);
+    expect(rows).toHaveLength(2);
+    const [sub, second] = rows;
+    if (sub === undefined || second === undefined) throw new Error("two rows");
+    expect(sub).toHaveTextContent("just now");
+    expect(sub).not.toHaveTextContent("s ago");
+    expect(second).toHaveTextContent("1 s ago");
+    expect(second).not.toHaveTextContent("just now");
   });
 
   it("an answer with no live game and no socket but the dev's own stops the poll", async () => {

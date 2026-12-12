@@ -266,6 +266,10 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
   const lookup = useCatalogLookup();
   // #965: the result panel's replay is open. Held above the early returns, which a hook may not follow.
   const [watching, setWatching] = useState(false);
+  // R6234000: one result-sting key per match id, held on the route, which stays mounted across the
+  // replay swap, so the board's remount on Back does not sound the sting twice. A new match id (Play
+  // again) gets its own. Apart from the music key: R4606000's music still restarts on Back.
+  const stingKey = useMemo(() => ({ matchId }), [matchId]);
   const playAgain = usePlayAgain(matchId, match.view !== null && match.view.result !== null);
 
   // BUILD M5-T3's `window.__jackioh` outside production: the own duel's view-derived state, which the
@@ -473,6 +477,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
             economy={match.economy}
             forecast={match.forecast}
             sideline={sideline}
+            stingKey={stingKey}
             error={
               refusedWith === null
                 ? match.error

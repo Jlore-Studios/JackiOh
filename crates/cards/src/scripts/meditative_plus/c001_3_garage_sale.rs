@@ -2,6 +2,8 @@
 //! Each round adds as many Coins as the hand has room for (hand size, §6.3, less cards held; this Spell
 //! is out of the hand), then discards the whole hand: a Coin is a Spell token, so it reaches the
 //! graveyard (R11 spares only a unit-token card). Numbers are read as the hook runs, so round two refills.
+//! R5720000: Bob's Plan adds it after S++ #39 Coda Aeterna, whose Death wins on an empty hand.
+//! R386: its rounds are the Radiant face's number, read through `param`.
 
 use jackioh_engine::effects::discard_hand;
 use jackioh_engine::prelude::*;

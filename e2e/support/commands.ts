@@ -1073,7 +1073,8 @@ Cypress.Commands.add("wsPlayer", (command: WsPlayerCommand) => {
 
 Cypress.Commands.add("expectResult", (text: "Win" | "Loss" | "Draw") => {
   cy.get(ts(gameTestid.result), { timeout: timeouts.game }).should("be.visible");
-  cy.get(ts(gameTestid.result)).should("contain.text", text);
+  cy.get(ts(gameTestid.result)).should("have.attr", "data-outcome", text.toLowerCase());
+  cy.get(`${ts(gameTestid.result)} .result-overlay__word`).should("have.text", text);
 });
 
 /* eslint-disable @typescript-eslint/no-namespace, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars --

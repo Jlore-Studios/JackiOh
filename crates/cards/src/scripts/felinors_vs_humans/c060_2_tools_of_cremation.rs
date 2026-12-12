@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #60.2 Tools of Cremation (R5237005, R4154202, R60, R129, R386, R70, R5700013).
+//! SPEC §8.14 FvH #60.2 Tools of Cremation (R5237005, R4154202, R60, R129, R386, R70, R5700013, R3596001,
+//! R767000).
 //! FvH #60.1's `cardPlayed` trigger with `played_leftmost` (FV2 #60.2): a play whose card left the hand
 //! from its left end, the one card of a one-card hand included; a cast or a play from no hand never counts
 //! (R70). Then `cards` (R386) different graveyard cards lacking Flashback, drawn at random as the trigger

@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #137 Plagiarized: Compute Cluster (R2195003, R4577000, R68, R62, §8.13).
+//! SPEC §8.14 FvH #137 Plagiarized: Compute Cluster (R2195003, R4577000, R68, R62, §8.13, R5235001).
 //! A copy of IA #203 as of the set's founding (FV4), not a re-export; no change. A Field Spell's
 //! `start_of_turn` hook (its controller's, R68, before the draw, R62): a permanent `buff_all_units`.
 

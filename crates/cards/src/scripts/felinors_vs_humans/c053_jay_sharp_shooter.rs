@@ -1,4 +1,4 @@
-//! FvH #53 Jay Sharpshooter (SPEC §8.14 row 53; R384, R81, R346).
+//! FvH #53 Jay Sharpshooter (SPEC §8.14 row 53; R384, R81, R346, R5382015, R386).
 //! Activate once a turn (R384) with an `ActivationCost` of (1): one target, Unit or hero on either side
 //! (R81), `damage` with `ignore_armor`, the effect's own Pierce (R346); no summoning sickness (§6.2).
 //! Radiant differs only in data, so it runs the same script.

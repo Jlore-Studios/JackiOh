@@ -1,6 +1,7 @@
 // The audio panel (SPEC §10.11 "Settings", R631), over the settings store. Volume is set by ear (B54):
-// master and effects tick (the retrigger guard stops a drag rattling); the voice slider's release speaks a
-// sample at the lowest priority, never over a card.
+// master and effects tick (the retrigger guard stops a drag rattling), the crowd slider murmurs on the crowd's
+// own bus so it is heard at the crowd's level; the voice slider's release speaks a sample at the lowest
+// priority, never over a card.
 
 import { useId, type ChangeEvent, type ReactElement, type ReactNode } from "react";
 
@@ -21,6 +22,13 @@ type VolumeKey = "master" | "sfx" | "crowd" | "voice" | "music";
 
 function preview(key: VolumeKey): void {
   if (key === "voice") getAudioEngine().playVoice(VOICE_PREVIEW_DEF_ID, "play", 0, VOICE_PRIORITY.summon);
+  // B54: the crowd's tick is a murmur on the crowd bus, not the effects click (which follows the effects
+  // level). crowd.ts holds the entry chunk's forbidden filter text (#4428's bandpass probe), so the tick loads
+  // it lazily, as the recipes loader does; a failed load plays nothing.
+  else if (key === "crowd")
+    void import("./crowd.ts")
+      .then((crowd) => crowd.crowdTick(getAudioEngine()))
+      .catch(() => {});
   // The music is its own preview: whatever plays changes level as the slider moves.
   else if (key !== "music") getAudioEngine().playSfx("uiClick");
 }

@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #131 Plagiarized: Pattern Recognition (R2195003, R4577000, R4592000, R4592004).
+//! SPEC §8.14 FvH #131 Plagiarized: Pattern Recognition (R2195003, R4577000, R4592000, R4592004, R5235001).
 //! A copy of IA #184 as of the set's founding (FV4), not a re-export; no change.
 
 use jackioh_engine::effects::{

@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #17 Jlockeed Shredder-14 (R5235000).
+//! SPEC §8.14 FvH #17 Jlockeed Shredder-14 (R5235000, R346).
 //! "Float reduces cost" is the engine's hand trigger (`float_reduces_cost`, R1563000). End of its
 //! controller's turn (R62), S+ #21's shape (R3553000): one `damage_all` per pass, each reading its targets
 //! afresh, enemy Units then hero, no state check between one pass's hits (R59). One script for both faces.

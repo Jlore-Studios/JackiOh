@@ -5,3 +5,8 @@ const GROUPED = new Intl.NumberFormat("en-US", { maximumFractionDigits: 20 });
 export function count(value: number): string {
   return GROUPED.format(value);
 }
+
+/** The singular word only for exactly one; zero and every other number take the plural. */
+export function plural(value: number, one: string, many: string): string {
+  return value === 1 ? one : many;
+}

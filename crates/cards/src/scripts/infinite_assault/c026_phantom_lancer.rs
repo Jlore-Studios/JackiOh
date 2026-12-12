@@ -3,6 +3,7 @@
 //! opens the enemy-Unit pick, and the resume deals `damage`. A face-up play never fires it, and with no
 //! target nothing happens (R61). A Field Trap's later firing of this text (`trapFired.again`) is no reveal
 //! (R2657001), so it answers nothing; answering it fed each firing the next (R5344004).
+//! R386: the `damage` its Cloaked reveal deals is declared.
 
 use jackioh_engine::prelude::*;
 

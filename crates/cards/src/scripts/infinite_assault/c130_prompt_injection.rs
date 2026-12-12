@@ -2,6 +2,7 @@
 //! One `used` modifier per affected Spell on the opponent (R4590001): only the declared targets of
 //! their face-up Spell plays are drawn at random, each spending one at §10.5 step 4. Unit plays,
 //! face-down sets and the caster's own Spells choose as usual; a countered Spell spends none.
+//! R90: a countered Spell spends no modifier, and only the declared targets of a face-up Spell play are drawn at random.
 
 use jackioh_engine::effects::random_targets_next_spells;
 use jackioh_engine::prelude::*;

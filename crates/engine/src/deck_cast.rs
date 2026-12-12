@@ -9,7 +9,7 @@ use crate::state::{CardInstance, active_first, find_instance, find_instance_mut}
 use crate::triggers::{DECK_CAST, queue_deck_cast};
 use crate::wire::ZoneName;
 
-/// R3558007: whether `card` may be deck-cast now (R452's random-cast chain included).
+/// R3558007: whether `card` may be deck-cast now (R452's random-cast chain included). R6630000: and room.
 fn deck_cast_ready(state: &crate::state::GameState, card: &CardInstance) -> bool {
     let script = crate::scripts::script_of(state, card);
     let Some(when) = script.cast_from_deck_when.as_ref() else {
@@ -20,6 +20,7 @@ fn deck_cast_ready(state: &crate::state::GameState, card: &CardInstance) -> bool
         self_: card,
         radiant: card.radiant,
     }) && crate::random_cast::may_cast_now(state, card.owner)
+        && crate::draw::room_to_cast(state, card.owner, card)
 }
 
 /// R3558007: queue ready deck casts, active side first, at most `DECK_CAST_ACTION_CAP` an action.
