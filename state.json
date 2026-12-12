@@ -49388,20 +49388,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6662": {
-        "at": "2026-12-12T01:04:16Z",
-        "why": "Confirmed: PatchSearch.tsx:89 and stats.tsx:1997 print t(\"{games} games\") for every window but a collecting newest, and only gameless windows collapse (window.rs:205-214), so an older 1-game patch reads 1 games; keep the scan's NEVER_ONE rows few, each with a reason."
-      },
-      "6663": {
-        "at": "2026-12-12T01:04:19Z",
-        "why": "Confirmed: openFeed (feed.ts:74-81) keeps held rows below the new page's oldest id and the old nextBefore with no check the page reaches them, and the store outlives the panel (feed.ts:34), so more than a page of new rows leaves a gap Show older skips and marks read."
-      },
-      "6664": {
-        "at": "2026-12-12T01:04:22Z",
-        "why": "Confirmed: ShareGif.tsx:105 resets only when drawn is non-null, drawn is set only after turnExtent resolves (lines 129-131), and the catch (147-149) sets failed with drawn still null, so a step-read failure's message survives every later move; #6606 fixed only the other branches."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T06:04:02Z",
       "2026-12-11T06:04:46Z",
@@ -49492,7 +49479,10 @@
       "2026-12-12T00:35:10Z",
       "2026-12-12T01:03:18Z",
       "2026-12-12T01:03:18Z",
-      "2026-12-12T01:03:18Z"
+      "2026-12-12T01:03:18Z",
+      "2026-12-12T01:04:25Z",
+      "2026-12-12T01:04:25Z",
+      "2026-12-12T01:04:25Z"
     ],
     "decided": [
       {
