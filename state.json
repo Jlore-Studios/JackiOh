@@ -40976,10 +40976,6 @@
       "refused_until": "2026-12-11T20:20:00Z",
       "spent": [
         {
-          "at": "2026-12-02T04:03:15Z",
-          "minutes": 10.8
-        },
-        {
           "at": "2026-12-02T04:41:50Z",
           "minutes": 41.1
         },
@@ -41774,16 +41770,13 @@
         {
           "at": "2026-12-12T02:01:48Z",
           "minutes": 6.1
+        },
+        {
+          "at": "2026-12-12T02:12:26Z",
+          "minutes": 3.5
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-01T22:17:28Z",
-          "cache": 7941266,
-          "cost": 7.1823,
-          "input": 162,
-          "output": 62883
-        },
         {
           "at": "2026-12-01T23:22:14Z",
           "cache": 5736977,
@@ -43176,14 +43169,21 @@
           "cost": 0.2491,
           "input": 16,
           "output": 5777
+        },
+        {
+          "at": "2026-12-12T02:12:26Z",
+          "cache": 225069,
+          "cost": 0.3692,
+          "input": 12,
+          "output": 3023
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-12T06:20:00Z",
-          "utilization": 0.02
+          "utilization": 0.05
         },
-        "observed_at": "2026-12-12T02:01:48Z",
+        "observed_at": "2026-12-12T02:12:26Z",
         "status": "allowed"
       }
     },
@@ -53304,7 +53304,9 @@
   "usage_spool": {
     "readings": [
       "2026-12-12T01:48:18Z,claude-3,ping,before,48915058840,2,2026-12-12T06:10:00Z,,,allowed,50,,",
-      "2026-12-12T01:48:47Z,claude-3,stream,call,48915058840,3,2026-12-12T06:10:00Z,,,allowed,50,,"
+      "2026-12-12T01:48:47Z,claude-3,stream,call,48915058840,3,2026-12-12T06:10:00Z,,,allowed,50,,",
+      "2026-12-12T02:06:03Z,claude-8,ping,before,48916926375,4,2026-12-12T06:20:00Z,,,allowed,85,,",
+      "2026-12-12T02:06:24Z,claude-8,stream,call,48916926375,5,2026-12-12T06:20:00Z,,,allowed,85,,"
     ],
     "runs": [
       "2026-12-12T02:03:31Z,48916072123,muse-4,muse-spark-1.3-contributor,review,6670,medium,approved,,5.2,0,0,0,,2,2,18,18,1.4,,none,,1,,,",
