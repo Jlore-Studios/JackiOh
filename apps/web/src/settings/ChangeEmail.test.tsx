@@ -13,6 +13,7 @@ function base64url(text: string): string {
   return btoa(text).replace(/\+/gu, "-").replace(/\//gu, "_").replace(/(?:==?)?$/u, "");
 }
 
+/** An unsigned token: the component only reads its claims for display. */
 function tokenWith(claims: unknown): string {
   return `${base64url(JSON.stringify({ alg: "none" }))}.${base64url(JSON.stringify(claims))}.sig`;
 }

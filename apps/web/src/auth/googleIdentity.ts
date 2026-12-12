@@ -8,6 +8,7 @@ import { newVerifier } from "./pkce.ts";
 
 export const GIS_SCRIPT_URL = "https://accounts.google.com/gsi/client";
 
+/** `credential` is the ID token, read as untrusted. */
 export type GisCredentialResponse = { credential?: unknown };
 
 export type GisIdConfiguration = {

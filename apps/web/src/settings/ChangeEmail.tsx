@@ -24,6 +24,7 @@ export const changeEmailTestid = {
   error: "settings-email-error",
 } as const;
 
+/** The unverified `email` claim, for display only. */
 export function tokenEmail(token: string): string | null {
   const payload = token.split(".")[1];
   // Stryker disable next-line ConditionalExpression: without this return a missing payload throws a TypeError on its first `replace`, inside the try, whose catch answers the same null

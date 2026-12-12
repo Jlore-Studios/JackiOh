@@ -86,10 +86,12 @@ export function emailFromToken(token: string): string | null {
   return tokenClaim(token, "email");
 }
 
+/** An unverified account claim, to compare renewed and stored sessions. */
 export function subjectFromToken(token: string): string | null {
   return tokenClaim(token, "sub");
 }
 
+/** An unverified session claim, to distinguish a renewal from a new sign-in. */
 export function sessionIdFromToken(token: string): string | null {
   return tokenClaim(token, "session_id");
 }
