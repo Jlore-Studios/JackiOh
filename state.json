@@ -32477,6 +32477,8 @@
       }
     },
     "6807": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T16:35:16Z",
@@ -32490,8 +32492,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; cat apps/admin/worker/routes.ts; cat apps/admin/worker/routes.test.ts; sed -n 120,190p apps/admin/src/api.ts\"}\n- Bash: {\"command\": \"cd apps/admin/worker && python3 - <<'EOF'\\np='routes.test.ts'\\ns=open(p).read()\\ns=s.replace('''import { describe, expect, it } from \\\"vitest\\\";\\n''','''import { readFileSync } from \\\"no\u2026\n- Bash: {\"command\": \"cd apps/admin && grep -n '/api/\\\\.\\\\.\\\\.' src/api.ts; cat worker/tsconfig.json tsconfig.json; grep -n \\\"node:\\\\|import.meta\\\" src/env.test.ts; grep -rn \\\"node:fs\\\" worker ../edge/src 2>/\u2026\n- Bash: {\"command\": \"head -12 src/env.test.ts; python3 - <<'EOF'\\np='worker/routes.test.ts'\\ns=open(p).read()\\ni=s.index('\\\\nconst API_SOURCE')\\nnew=s[i:]\\ns=s[:i]\\ns=s.replace('''import { readFileSync } fro\u2026\n- Bash: {\"command\": \"sed -i '21s#(\\\\\\\\/api\\\\\\\\/(?:#(\\\\\\\\/api\\\\\\\\/[a-z](?:#' src/forwardedCalls.test.ts && sed -n 21p src/forwardedCalls.test.ts; cd ../.. && pnpm exec vitest run --project admin apps/admin 2>\u2026\n- Bash: {\"command\": \"cp apps/admin/src/api.ts /tmp/api.bak && sed -i 's#^ wallet: () => call<WalletResponse>(\\\"/api/wallet\\\"),#&\\\\n probe: () => call<X>(\\\"/api/collection\\\"),#' apps/admin/src/api.ts && pnpm \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: every dashboard server call is held to the admin Worker's forward list\"} --> I added one test file, `apps/admin/src/forwardedCalls.test.ts`. It reads every `/api/...` call in `apps/admin/src/api.ts` and checks that `forwards()` accepts it with its metho\u2026"
       },
       "issue": 6802,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T16:55:25Z",
         "from_run": "48998456266",
         "gates": [
           {
@@ -32602,7 +32607,11 @@
         "source": "build",
         "until": "2026-12-12T17:23:46Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-12T16:53:46Z",
+      "run_id": "pending:af5bd403-1797094475",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16627727182,
@@ -32620,6 +32629,9 @@
         "provider": "claude-8",
         "run": "48998456266"
       },
+      "started_at": "2026-12-12T16:55:25Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -32633,9 +32645,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T16:50:54Z",
+    "at": "2026-12-12T16:55:25Z",
     "url": "",
-    "what": "review #6805 on muse-4"
+    "what": "review #6807 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-12T16:46:12Z",
