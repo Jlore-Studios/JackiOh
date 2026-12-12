@@ -30606,9 +30606,11 @@
         "by": "`muse` (medium)",
         "sha": "362e1ea14414fa95c3bcd5d5a1dc33200c75f288"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T12:17:05Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T13:00:08Z",
         "family": "muse",
@@ -30618,6 +30620,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the public players list refuses a page past what its offset can hold\"} -->\n- ## What changed\n- `GET /api/stats/players` now refuses a `?page=` whose offset (`(page - 1) * PLAYER_STATS_PAGE_LIMIT`) no longer fits the `::int` the players list binds, with a 400 naming `page`, before the store is read. The ceiling is the new `PLAYER_STATS_PAGE_MAX` in `crates/server/src/config.rs`, derived from \u2026\n- ## Files\n- - `crates/server/src/config.rs` \u2014 new `PLAYER_STATS_PAGE_MAX` beside `PLAYER_STATS_PAGE_LIMIT` (server-only; not added to `export_config.rs`, so `serverConfig.ts` is untouched).\n- - `crates/server/src/api/stats.rs` \u2014 the 400 in `get_players`, plus a unit test pinning the bound to the `i32` edge.\n- - `crates/server/tests/api/stats.rs` \u2014 proving test `r6745000_giant_page_past_the_offset_ceiling_is_a_400_without_a_store_read`: the issue's 23-digit page and `MAX+1` answer 400 with no `playerStats.listPublic` call (via `record_calls`), `MAX` answers 200, and a giant page beside a valid `before` s\u2026\n- - `spec/rulings/R6745000.md`, `spec/pending/6745.md` \u2014 the ruling note and pending paragraph.\n- ## How I tested it\n- - `cargo test -p jackioh-server --test server r6745000` \u2014 passes with the fix; with the check temporarily disabled it fails, then passes again after restoring.\n- - `cargo test -p jackioh-server --test server api::stats::` \u2014 118 passed, 0 failed (includes both `r6388000` cursor tests, unchanged).\n- - `cargo test -p jackioh-server --lib r6745000` \u2014 unit bound test passes.\n- - `cargo fmt --check` clean; `cargo clippy -p jackioh-server --all-targets -- -D warnings` clean; `cargo jackioh spec check` ok (3275 rulings, 7653 proofs).\n- - `git status` shows only the three edited files plus the two new spec files; no extra worktrees were created.\n- ## Decisions the issue did not settle\n- - **Bound against the `::int` the SQL binds, not `i64`.** pg.rs saturates wider offsets to `i32::MAX`, so an `i64`-level bound would keep the cited full index walk open. Rejected: reusing `i64::MAX`.\n- - **Refusal message `\"page\" must be at most {MAX}`** rather than echoing the `before` wording verbatim, since a page bound (unlike a cursor) is a number the message can state; same 400 status, same position, names `page`. Rejected: a differently shaped 400 splitting the handler's two refusals.\n- - **No `\u00a79.11` text edit.** The ruling cites the section and extends [R6388000] without rewriting the cursor rule, so the note's `cards` carries the link and the paragraph stays untouched.\n- - **No Postgres-suite run.** The refusal happens before any store read and the proving test asserts at the API level with the fake store, covering both stores without asserting either saturation behavior; the change adds no SQL.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6745 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6745/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6745,
       "kind": "review",
       "live": "reviewing",
