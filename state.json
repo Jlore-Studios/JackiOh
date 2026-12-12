@@ -33752,11 +33752,8 @@
     "what": "build #6837 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-12T19:25:09Z",
-    "notes": [
-      "#6838: typed it Task",
-      "#6837: typed it Task"
-    ],
+    "at": "2026-12-12T19:35:12Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -34461,7 +34458,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T19:25:09Z",
+  "loop_tick": "2026-12-12T19:35:12Z",
   "machine_disk": {
     "issue": null,
     "reading": {
