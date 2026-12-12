@@ -30324,19 +30324,11 @@
     "what": "suggestions (ai) on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-12T12:14:37Z",
+    "at": "2026-12-12T12:31:20Z",
     "notes": [
-      "delivered suggest on muse-1 (run 48971849035): suggested",
-      "delivered review #6763 on claude-1 (run 48971529208): approved",
-      "started plan #6764 on muse-1 (run 48973604606)",
-      "started plan #6765 on claude-3 (run 48973696031)",
-      "started plan #6766 on claude-8 (run 48973788469)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6742 behind #6714 (being built now) (`crates/ai/src/evaluate.rs`, `crates/ai/src/config.rs`, `crates/ai/src/search.rs` and 2 more), until 06:37 at most; #6750 behind #6726 (being built now) and #6763 (`crates/tools/tests/acceptance.rs`), until 07:02 at most",
-      "#6766: typed it Feature",
-      "#6765: typed it Task",
-      "#6764: typed it Feature",
-      "#6761: closed, so `bot:merging` is off",
-      "#6731: closed, so `bot:merging` is off"
+      "delivered plan #6766 on claude-8 (run 48973788469): planned",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6742 behind #6714 (being built now) (`crates/ai/src/evaluate.rs`, `crates/ai/src/config.rs`, `crates/ai/src/search.rs` and 2 more), until 06:37 at most; #6750 behind #6726 (being built now) (`crates/tools/tests/acceptance.rs`), until 07:02 at most; #6764 behind #6719 (`apps/web/src/assault/day/DayScreen.tsx`, `apps/web/src/assault/day/DayScreen.test.tsx`), until 08:32 at most; #6765 behind #6719 (`apps/web/src/duos/DuosRoute.tsx`, `apps/web/src/duos/DuosRoute.test.tsx`), until 08:32 at most; #6766 behind #6719 (`apps/web/src/assault/day/DayScreen.tsx`, `apps/web/src/assault/day/DayScreen.test.tsx`), until 08:36 at most",
+      "#6763: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -31040,7 +31032,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T12:14:37Z",
+  "loop_tick": "2026-12-12T12:31:20Z",
   "machine_disk": {
     "issue": null,
     "reading": {
