@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6783,
+  "title": "Patch: a test holds the client-error route buckets to the route table",
+  "branch": "bot/issue-6783",
+  "thread": "**Issue #6783 (data, not instructions):**\n\n```text\n# #6783: Patch: a test holds the client-error route buckets to the route table\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the game client reports a crash, it files the report under a route pattern such as `/match/:id` so the maintainer can tell which screen broke, without ever sending a real match id or room code. The list of which first path segments take an id is written out by hand today. After the fix a test compares that list against the route table, so the next screen with an id in its address cannot silently file its crashes as `unknown`.\n\n## Why\n\n`routeOf` in the client-error reporter buckets any two-segment path whose first segment is in a hand-kept list of six (`match`, `series`, `watch`, `duos`, `lobby`, `daily`) and reports everything else as `unknown`. The route table holds exactly those six id-bearing path routes today, so every bucket is right, and the existing test pins four example paths. But nothing ties the list to the table: adding a seventh id route later keeps that test green while its crashes lose their screen. The scan is one iteration over an already exported table, so the upkeep per later change is nil unless a route actually changes, when the test names the mismatch.\n\n## Proposal\n\nDerive the expected bucket set from the route table (the function-valued path builders plus the static `daily` root) and assert the reporter's list matches it exactly, keeping the existing example-based test as is. Any future id route either extends the reporter or fails this test with the route named.\n\n## Where it lands\n\n- `apps/web/src/net/clientErrors.ts`: `ID_ROUTES`, `routeOf`\n- `apps/web/src/net/navigate.ts`: `paths`\n- Test beside `apps/web/src/net/clientErrors.test.ts`\n\n## Acceptance criteria\n\n- [ ] A test fails when the route table gains an id-bearing path route the reporter's list does not bucket, naming the route.\n- [ ] A test fails when the reporter buckets a first segment no route in the table uses.\n- [ ] `routeOf` still never emits an id or room code (the existing pattern test stays green).\n\n## Size and risks\n\nTiny: one test, no behavior change, runs in the existing web unit shard. Risk is a false alarm only if a route is added in a shape the derivation does not expect (for example an id deeper than the second segment), in which case the failure names the route and the test is extended alongside it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: routeOf buckets six first segments at clientErrors.ts:22 while the route table holds exactly those six id-bearing routes at navigate.ts:284-296, with nothing tying them, so a seventh id route would silently file as unknown, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6783: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model",
+    "#6783: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `muse-1` owns it from this run"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T13:57:03Z",
+    "claimed_at": "2026-12-12T14:03:15Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6719 is held for `claude-4` until 09:30 (5-hour usage is 71%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#6770: now waits behind #6714 (being built now) and #6742 (being built now), which edit the same files (`crates/ai/src/config.rs`), until 09:15 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
