@@ -51784,7 +51784,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6691": {
+        "at": "2026-12-12T04:14:32Z",
+        "why": "Confirmed: every admin check fetches ACCESS_CERTS_URL fresh (access.ts:66-70) via accessRefused (index.ts:47) with no cert cache, and any throw becomes a 403 (access.ts:60-62); the open route/header items touch other files. Keep the TTL short and measure fetches before/after."
+      }
+    },
     "auto_approved": [
       "2026-12-11T06:04:02Z",
       "2026-12-11T06:04:46Z",
