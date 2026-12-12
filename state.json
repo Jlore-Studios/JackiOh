@@ -30899,7 +30899,8 @@
     "6876": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T23:50:10Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6877": {
       "owner": "muse-1",
@@ -57183,13 +57184,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T21:15:29Z",
-        "number": 6416,
-        "title": "Patch: the site Worker wakes the server for a real CORS preflight only, and refuses a path segment the server's router refuses",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T22:03:47Z",
         "number": 6420,
         "title": "Patch: the beam keeps a Starpiece Assembler's line for its Activate's use, as it does a Miner's",
@@ -58586,6 +58580,13 @@
         "at": "2026-12-12T23:32:19Z",
         "number": 6874,
         "title": "Patch: the failure triage's pool-probe reader is held to the probe's report",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T23:50:22Z",
+        "number": 6876,
+        "title": "Patch: the run step check holds the reward, pack, extract, event and shrine steps",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
