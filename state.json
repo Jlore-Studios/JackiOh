@@ -29216,15 +29216,8 @@
       "taken_asks": []
     },
     "6752": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48965591426",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-12T10:59:33Z",
-        "until": "2026-12-12T11:29:33Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T10:59:22Z",
         "difficulty": "medium",
@@ -29243,10 +29236,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6752/crates/tools/src/changed.rs\", \"offset\": 1, \"limit\": 260}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6752/crates/tools; ls tests; grep -n \\\"changed\\\" src/main.rs | head -20; sed -n 1,80p tests/think.rs; grep -n \\\"dev-dependencies\\\" -A8 Cargo.toml\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6752; grep -n \\\"TempRepo\\\" -B2 -A40 crates/tools/src/changed.rs | sed -n 1,120p; sed -n 270,320p e2e/scripts/shard-specs.mjs; grep -n \\\"serde_json\\\" \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6752/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Two scratch repos, not one.** `pull_request_cards` (`crates/tools/src/changed.rs:114`) returns onl\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"One new test file in crates/tools/tests with no behaviour change; it touches none of the hard lines (engine, AI, cross-crate design, migration, 40+ files).\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-12T10:53:38Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -29259,9 +29251,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-12T10:50:21Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48965591426",
+      "run_id": "pending:4a98698f-1797073290",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T10:53:38Z",
+      "started_at": "2026-12-12T11:02:24Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -29269,9 +29261,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T10:57:51Z",
+    "at": "2026-12-12T11:02:24Z",
     "url": "",
-    "what": "build #6751 on claude-6"
+    "what": "build #6752 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-12T10:49:23Z",
