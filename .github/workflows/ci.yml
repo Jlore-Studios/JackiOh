@@ -319,6 +319,12 @@ jobs:
                 rust-toolchain.toml | .cargo/*) bot=true ;;
                 # bot/go/tests/pipeline_owner_test.go holds the PIPELINE_OWNER variable there (#6036).
                 infra/github.tf | infra/README.md) bot=true ;;
+                # A Rust source that holds a daily test at either end: bot/tests/test_ci_daily.py
+                # holds .github/ci/daily-times.toml to the tree's daily tests, and #6676 dropped three
+                # marks with this check skipped, which left main's red (#6725).
+                crates/*.rs)
+                  if { git show "$BASE:$file"; git show "$HEAD:$file"; } 2>/dev/null \
+                    | grep -qF '#[ignore = "daily:'; then bot=true; fi ;;
               esac
             done
             echo "bot=$bot" | tee -a "$GITHUB_OUTPUT"
@@ -1979,7 +1985,7 @@ jobs:
         with:
           node: "false"
       - name: pre-pull postgres
-        run: docker pull postgres:16
+        run: sh scripts/pull-image.sh postgres:16
       - name: ${{ matrix.suite }}
         env:
           SCRIPT: ${{ matrix.script }}
@@ -2084,7 +2090,7 @@ jobs:
           name: deploy-image
           path: ${{ runner.temp }}
       - name: pre-pull postgres
-        run: docker pull postgres:16
+        run: sh scripts/pull-image.sh postgres:16
       - name: deploy rehearsal (${{ matrix.boot }})
         env:
           REHEARSAL_LOAD_IMAGE: ${{ runner.temp }}/deploy-image.tar

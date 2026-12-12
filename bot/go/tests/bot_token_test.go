@@ -77,7 +77,7 @@ func TestBotToken_EveryWorkflowThatReadsTheTokenChecksItFirst(t *testing.T) {
 		names = append(names, name)
 	}
 	sort.Strings(names)
-	// The ten of #6012's eleven still here (#6725 removed the eleventh).
+	// The eleven of #6012, less claude-3-cap.yml, which #6725 deleted.
 	assertEqual(t, names, []string{"bot-commands.yml", "bot-night.yml", "bot-status.yml",
 		"patches-ship.yml", "promote-production.yml", "promote-staging.yml", "releases.yml", "spec-fold.yml",
 		"sweep.yml", "winrates-refresh.yml"})

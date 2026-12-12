@@ -58,6 +58,8 @@ export function idsIn([first, last]: readonly [string, string], ids: readonly st
  * R5188001: a line per card of `ids` whose units added since `baseline` fall below CENSUS_SOUND_FLOOR or
  * whose lines pass CENSUS_VOICE_CEILING. R5200000: a `castOnly` card's floor is its cast's effects (R5192000,
  * at least one); it is reported when its rarity's floor already fits its cast, or it sounds on another hook.
+ * R6718000: `floorRebate` excuses sounds a ruling took away again, per card; the ceiling still holds those
+ * cards. It stays empty except for the ruling that names its cards, so this helper holds no set's own rule.
  */
 export function census(
   ids: readonly string[],
@@ -65,6 +67,7 @@ export function census(
   baseline: Readonly<Record<string, readonly string[]>>,
   rarityOf: (id: string) => Rarity,
   castOnly: ReadonlySet<string> = new Set(),
+  floorRebate: Readonly<Record<string, number>> = {},
 ): string[] {
   const problems: string[] = [];
   for (const id of ids) {
@@ -75,6 +78,11 @@ export function census(
     const ceiling = CENSUS_VOICE_CEILING[rarity];
     let floor = CENSUS_SOUND_FLOOR[rarity];
     let floorName = `the ${rarity} floor`;
+    const rebate = floorRebate[id] ?? 0;
+    if (rebate > 0) {
+      floor = Math.max(0, floor - rebate);
+      floorName = `the ${rarity} floor minus its rebate of ${rebate}`;
+    }
     if (castOnly.has(id)) {
       const effects = (now[id] ?? []).filter((unit) => CAST_EFFECT_UNIT.test(unit)).length;
       const cast = ceiling + Math.max(effects, CAST_EFFECTS_MIN);
