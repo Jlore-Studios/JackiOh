@@ -26982,7 +26982,16 @@
       "failures": 0,
       "feedback_since": "2026-12-12T06:22:48Z",
       "issue": 6706,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "e08292bcf85565e151d8bf7db5252442905ed49e",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
