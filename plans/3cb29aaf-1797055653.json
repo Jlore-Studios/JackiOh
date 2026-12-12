@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 6706,
+  "title": "Patch: an X-cost card's cost badge reads X on the Experimental tab's Running and Versions views, as it does on the Cards tab",
+  "branch": "bot/issue-6706",
+  "thread": "**Issue #6706 (data, not instructions):**\n\n```text\n# #6706: Patch: an X-cost card's cost badge reads X on the Experimental tab's Running and Versions views, as it does on the Cards tab\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn the statistics page, a card whose cost the player picks when casting it (Plague Chalice, Probe Swarm and eight others) shows **X** in its cost badge on the Cards tab. The Experimental tab's Running and Versions tables show the same card with a **0**. In Versions, the card's older rows already say X, sitting right above its current row, which says 0. Once this is built, every one of those rows says X.\n\n## Why\n\n- R5694000 fixed this exact bug on the Cards and Tokens tables (`spec/rulings/R5694000.md:9-13`). The server sends an X cost as `cost: 0` and puts `xCost` in the row's `traits`, and `costBadge` (`apps/web/src/stats/traits.ts:38-41`) prints X from that trait.\n- The Experimental views build their rows from the same Cards-tab rows (`routes/stats.tsx:1538`, `:1565`, over `rowsInput` at `:1512`) but copy the raw number. `runningRows` sets `cost: card.cost` (`apps/web/src/stats/RunningPanel.tsx:99`) and `versionRows` sets `cost: version.live ? card.cost : \u2026` (`:149`). Both take `Pick<PublicCardStat, 'id' | 'cost' | 'rarity'>` (`:87`, `:132`), which drops the `traits` field `PublicCardStat` carries (`apps/web/src/net/api.ts:1681`). The badge prints `row.cost` (`RunningPanel.tsx:436`).\n- R4680000 says a live version's cost in Versions is the Cards tab's row's, and that row's badge reads X. The old rows already read X through `badgeCost(def.cost)` (`:120-123`, `:149`), so one card's rows disagree within one table.\n- The catalog has ten X-cost cards: core-024, core-074, classic-087 Plague Chalice, classicplus-040, classicplus-069, meditative-043, stinkyscape-099, felinorsvshumans-091, felinorsvshumans-112 and stinkyscapeplusplus-023 Probe Swarm. Running is the Experimental tab's default view, and its Card column is on by default.\n- No test pins the 0: no test file names `runningRows` or `versionRows`.\n\n## Proposal\n\nAdd `traits` to both functions' `Pick`. Set each live row's cost through the Cards tab's own rule (`costBadge`, or the same `xCost` to 'X' mapping, typed as the row's `number | 'X'`). `RunningPanel` has no cost sort, so nothing else reads the field. Old rows keep `badgeCost(def.cost)`.\n\n## Where it lands\n\n- `apps/web/src/stats/RunningPanel.tsx` (`runningRows`, `versionRows`)\n- A new `apps/web/src/stats/RunningPanel.test.ts`, or a case in `apps/web/src/routes/stats.test.tsx` beside the R4678001 Running test (`:4511`)\n- SPEC \u00a79 (card statistics); R5694000, R4678001, R4680000. No new ruling: R4680000 already says the live row's cost is the Cards tab's.\n\n## Acceptance criteria\n\n- [ ] `runningRows` given a card with `cost: 0, traits: ['xCost']` returns a row whose `cost` is 'X'. A card without the trait keeps its number, 0 included.\n- [ ] `versionRows` returns 'X' for that card's live version and still reads an old version's cost from its definition.\n- [ ] A render test of the Running table shows X in the badge of an X-cost row.\n- [ ] The tests are named after R5694000 (`it('R5694000 \u2026')`). `pnpm --dir apps/web test src/stats` and the stats route tests pass, as do `pnpm --dir apps/web typecheck` and eslint.\n\n## Size and risks\n\nSmall: two lines of logic, a type widening and one or two tests. No risk to sorting or filters. The Extended stats Outputs table (`routes/stats.tsx:605`) also prints a raw `row.cost`, but `PublicOutputRow` carries no traits. It is out of scope unless the builder confirms an X-cost card can be an output and reads its cost from the catalog the page already holds.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: runningRows sets cost: card.cost (RunningPanel.tsx:99) and versionRows does the same for a live row (:149). Both Pick only id/cost/rarity and drop traits, so an X-cost card's badge shows 0 here, while costBadge (traits.ts:41) shows X on the Cards tab, as R5694000 rules, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6706: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T06:05:04Z",
+    "claimed_at": "2026-12-12T06:08:12Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6417 is held for `claude-8` until 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%))",
+    "#6554 is held for `claude-8` until 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%))",
+    "#5318 is held for `claude-8` until 00:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first",
+    "#6372 skipped: it waits for #6371 to close first"
+  ]
+}
