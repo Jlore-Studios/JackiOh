@@ -30132,9 +30132,11 @@
         "by": "`claude` (strong)",
         "sha": "156cb9cb94baa63190fa8526c312e98264b45147"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T10:57:51Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T11:29:01Z",
         "family": "claude",
@@ -30144,6 +30146,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cat crates/tools/tests/think.rs | head -80; grep -n \\\"wave_args\\\\|fuzz\\\" scripts/fuzz-slice.sh | head -40\"}\n- Bash: {\"command\": \"sed -n 40,50p scripts/fuzz-slice.sh; sed -n 255,300p crates/tools/src/fuzz.rs; sed -n 1155,1200p crates/tools/src/duos_fuzz.rs; grep -n \\\"fn json\\\" -A30 crates/tools/src/fuzz.rs | head -\u2026\n- Bash: {\"command\": \"grep -n \\\"fn json(&self)\\\" crates/tools/src/fuzz.rs; grep -n '\\\"signature\\\"' crates/tools/src/fuzz.rs | head; grep -n \\\"serde_json\\\" crates/tools/Cargo.toml\"}\n- Bash: {\"command\": \"sed -n 3920,3960p crates/tools/src/fuzz.rs\"}\n- Bash: {\"command\": \"cat > crates/tools/tests/fuzz_json.rs <<'EOF'\\n//! `jackioh fuzz --json` on the built binary (#6751): one seed of each wave the\\n//! merge queue plays (`scripts/fuzz-slice.sh`'s plain, h\u2026\n- said: Passes in 2.8s. Now the mutation checks.\n- Bash: {\"command\": \"cp crates/tools/src/fuzz.rs /tmp/fuzz.rs.bak; cp crates/tools/src/duos_fuzz.rs /tmp/duos.bak\\npython3 - <<'EOF'\\np='crates/tools/src/fuzz.rs'\\ns=open(p).read()\\ns=s.replace(''' println!(\u2026\n- Bash: {\"command\": \"cp /tmp/fuzz.rs.bak crates/tools/src/fuzz.rs; cp /tmp/duos.bak crates/tools/src/duos_fuzz.rs\\nsed -i 's/\\\"failures\\\": self.failures.iter()/\\\"failure\\\": self.failures.iter()/' crates/tool\u2026\n- said: Mutations reverted. Now fmt and clippy.\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -5; cargo test -p jackioh-tools --test fuzz_json 2>&1 | grep \\\"test result\\\"\", \"t\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a CLI test holds fuzz --json to the shape the merge queue reads\"} --> I added `crates/tools/tests/fuzz_json.rs`. It runs the built `jackioh fuzz` on one seed of each wave `scripts/fuzz-slice.sh` plays and checks the `--json` report's shape. It does not \u2026"
       },
+      "interruptions": 0,
       "issue": 6751,
       "kind": "review",
       "live": "reviewing",
