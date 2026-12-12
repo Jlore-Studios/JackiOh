@@ -53518,12 +53518,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6726": {
-        "at": "2026-12-12T08:42:05Z",
-        "why": "Confirmed: ROW_AUDITED_SETS holds five sets, the three notes carry about 130/231/214 ruling links and meditative headers already cite rows, so the join is routine upkeep with small per-change cost."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T08:43:15Z",
       "2026-12-11T08:43:15Z",
@@ -53616,7 +53611,8 @@
       "2026-12-12T08:04:52Z",
       "2026-12-12T08:05:39Z",
       "2026-12-12T08:16:23Z",
-      "2026-12-12T08:16:23Z"
+      "2026-12-12T08:16:23Z",
+      "2026-12-12T08:42:07Z"
     ],
     "decided": [
       {
