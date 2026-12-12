@@ -54495,15 +54495,6 @@
         "run_id": "48931237417",
         "taken_asks": []
       },
-      "2": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-12T04:39:26Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "48931923436",
-        "taken_asks": []
-      },
       "3": {
         "area": "ai",
         "count": 4,
