@@ -34547,7 +34547,8 @@
       "started_at": "2026-12-12T20:58:58Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 7659852169
     },
     "6855": {
       "difficulty": "hard",
