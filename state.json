@@ -32966,6 +32966,13 @@
     "6822": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T18:37:15Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "CLAUDE.md rule 11 rates hard only for engine rules, the AI, cross-crate design, a migration, or ~40 files; this is two files in one web app with an established fix pattern to mirror."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
