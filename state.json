@@ -24149,8 +24149,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6667,
-          6640
+          6667
         ],
         "building": [],
         "ends": "2026-12-12T03:20:56Z",
