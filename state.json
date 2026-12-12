@@ -34125,9 +34125,11 @@
         "by": "`muse` (medium)",
         "sha": "9fe0562fc7f095b76a60d93e00d99f3dc2e477f6"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T19:37:28Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T20:12:30Z",
         "family": "muse",
@@ -34137,6 +34139,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an overlong push endpoint is refused when removing it, as when adding it\"} -->\n- What changed and why: `DELETE /api/daily/push` (`remove_push` in [notify.rs](/home/runner/work/_temp/work/item-6837/crates/server/src/daily/notify.rs)) read `endpoint` through unbounded `str()`, so an overlong value matched nothing yet answered 204. It now reads through the same `field()` helper `a\u2026\n- Tests added in [daily.rs](/home/runner/work/_temp/work/item-6837/crates/server/tests/api/daily.rs): overlong remove answers 400 and deletes nothing (a seeded row survives), an at-cap (exactly 2048 bytes) seeded endpoint removes with 204, and a valid POST/DELETE round-trip answers 204 with no subscr\u2026\n- How tested: `cargo test -p jackioh-server --test server -- push` \u2192 38 passed, 0 failed, including the 3 new tests and all pre-existing daily push tests. `cargo fmt --check` on both touched files: clean. `cargo clippy -p jackioh-server --all-targets -- -D warnings`: clean. `cargo jackioh spec check`\u2026\n- Decisions made beyond the issue: none \u2014 built exactly to the plan with no departures. One thing for the reviewer to look at twice: `field()` counts bytes (`String::len`), so a multibyte endpoint near the cap is measured in bytes, matching add's behavior; that asymmetry with the players-search `char\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6837 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6837/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6837,
       "kind": "review",
       "live": "reviewing",
