@@ -1765,6 +1765,41 @@ async fn a_push_endpoint_not_at_a_browsers_push_service_is_refused() {
     assert_eq!(push_endpoints(&app, &ada).await, vec![browser.to_string()]);
 }
 
+/// §9.8: `POST /api/daily/push` keeps only keys that decode to a 65-byte point and a 16-byte secret,
+/// the ones `encrypt` needs, and writes no row for any other.
+#[tokio::test]
+async fn a_push_keys_that_can_never_encrypt_are_refused() {
+    let app = app_with(None, TestAppOptions::default()).await;
+    let ada = person(&app, 1, "Ada").await;
+    let (p256dh, auth) = browser_keys();
+    let short_auth = URL_SAFE_NO_PAD.encode([7_u8; 15]);
+    let long_point = URL_SAFE_NO_PAD.encode([4_u8; 66]);
+    let endpoint = "https://fcm.googleapis.com/fcm/send/abc:APA91b";
+    for (bad_p256dh, bad_auth) in [
+        ("not base64!".to_string(), auth.clone()),
+        (p256dh.clone(), "not base64!".to_string()),
+        (format!("{p256dh}="), auth.clone()),
+        (p256dh.clone(), format!("{auth}==")),
+        (auth.clone(), auth.clone()),
+        (p256dh.clone(), p256dh.clone()),
+        (long_point, auth.clone()),
+        (p256dh.clone(), short_auth),
+    ] {
+        let keys = json!({ "p256dh": bad_p256dh, "auth": bad_auth });
+        let (status, body) =
+            api(&app, "POST", "/api/daily/push", &ada.token, json!({ "endpoint": endpoint, "keys": keys }))
+                .await;
+        assert_eq!((status, code_of(&body)), (400, "bad_request"), "{keys}: {body}");
+    }
+    assert!(push_endpoints(&app, &ada).await.is_empty());
+
+    let keys = json!({ "p256dh": p256dh, "auth": auth });
+    let (status, body) =
+        api(&app, "POST", "/api/daily/push", &ada.token, json!({ "endpoint": endpoint, "keys": keys })).await;
+    assert_eq!(status, 204, "{body}");
+    assert_eq!(push_endpoints(&app, &ada).await, vec![endpoint.to_string()]);
+}
+
 /// §9.13 (PU12): a subscription added past `PUSH_MAX_DEVICES` replaces the account's oldest, at the POST.
 #[tokio::test]
 async fn a_subscription_added_past_push_max_devices_replaces_the_oldest_at_once() {
