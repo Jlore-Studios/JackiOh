@@ -29793,7 +29793,7 @@
       "verdict_rounds": 1
     },
     "6850": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-12T20:50:43Z",
@@ -29827,10 +29827,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium, since this is test-only work in `crates/tools` and touches none of the hard-rule areas. I'll read the emitters before writing the plan.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6850; sed -n 95,150p scripts/failures.py; grep -n \\\"fn wave_name\\\" -A12 crates/tools/src/fuzz.rs; sed -n 3215,3270p crates/tools/src/fuzz.rs; sed -n \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6850; grep -n \\\"merge_report_line_matches_gate_wins_reader\\\" -B6 -A25 crates/tools/src/gate.rs | head -80; sed -n 6040,6065p crates/tools/src/fuzz.rs\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6850; grep -n \\\"fn failure_with\\\" -B3 -A25 crates/tools/src/fuzz.rs; grep -n \\\"mod tests\\\\|^ mod \\\\|fn .*failure_report\\\\|failure_report(\\\" crates/to\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6850; sed -n 1204,1230p crates/tools/src/duos_fuzz.rs; grep -n \\\"Forcing::\\\\|fn none\\\\|Forcing {\\\" crates/tools/src/duos_fuzz.rs | head; grep -n \\\"or\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6850/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Test-only change.** No production code, no spec change, no ruling (no decision the spec leaves ope\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 5 and rules 1\u20134 don't apply: it is unit tests in crates/tools/src/fuzz.rs and duos_fuzz.rs only, with no engine, AI, cross-crate or migration change and about 2 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-12T20:43:51Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -29843,9 +29842,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-12T20:41:15Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49024004191",
+      "run_id": "pending:fd1c05c4-1797116260",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T20:43:51Z",
+      "started_at": "2026-12-12T22:58:17Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -30863,9 +30862,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T22:57:25Z",
+    "at": "2026-12-12T22:58:17Z",
     "url": "",
-    "what": "review #6669 on claude-3"
+    "what": "build #6850 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-12T22:49:11Z",
