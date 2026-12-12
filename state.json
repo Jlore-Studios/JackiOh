@@ -27925,7 +27925,7 @@
       "provider": "claude-6",
       "queued_at": "2026-12-12T08:16:38Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:71b63ccd-1797064095",
+      "run_id": "48952469239",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-12T08:29:06Z",
       "stop_requested": false,
