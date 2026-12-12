@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6764,
+  "title": "Patch: the Assault day screen drops its refused-start alert once the deck, level, or day changes",
+  "branch": "bot/issue-6764",
+  "thread": "**Issue #6764 (data, not instructions):**\n\n```text\n# #6764: Patch: the Assault day screen drops its refused-start alert once the deck, level, or day changes\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nA refused Assault start (for example \"a new day's Assault has begun, look it over and start again\" after a start sent past UTC midnight) stays on the screen even after the player picks another deck or start level, or the screen moves on to the new day. After this change the alert goes away as soon as any of those inputs changes, the way the Dungeon start screen's Embers alert already does.\n\n## Why\n`apps/web/src/assault/day/DayScreen.tsx:57` keeps the start refusal in a bare `useState`, and only the Start button's own click writes it (`:148-155`). The deck picker reports through `onChange={setChoice}` (`:142`) and the start-level radios through `setStartLevel` (`:117-120`), neither of which clears it, and the R4581000 day rollover re-derives `startLevel` and `choice` (`:55-56`) while the old refusal stays mounted. The test at `apps/web/src/assault/day/DayScreen.test.tsx:132-150` proves a refusal re-words on a language switch but nothing proves it clears on new inputs. The Dungeon start screen just fixed the identical staleness for its Embers/level refusal by keeping the refusal with the inputs it was given at and resetting when they change (`apps/web/src/dungeon/start/StartScreen.tsx:45-52`, R6707000, proven in `StartScreen.test.tsx`'s R6707000 block), so this is the same bug class the repository already fixed once.\n\n## Proposal\nKeep the DayScreen refusal with the inputs it was given at (deck key, start level, day date), following the `StartScreen.tsx:47-52` pattern: reset to null while rendering when any of them differs, and clear it in the deck/level change handlers. No change to what refuses a start or to the refusal's words; only when the shown alert is dropped.\n\n## Where it lands\n`apps/web/src/assault/day/DayScreen.tsx` (refusal state at `:57`, Start handler at `:148-155`); tests in `apps/web/src/assault/day/DayScreen.test.tsx` beside the R711000 refusal test and the R4581000 day-rollover test (`:152-173`). No SPEC section changes: this is presentation state, and R4581000 already governs the day rollover.\n\n## Acceptance criteria\n- [ ] A refused start's alert disappears when the deck choice changes, with no new start attempted.\n- [ ] A refused start's alert disappears when the start level changes, with no new start attempted.\n- [ ] A refused start's alert from the previous day is gone after the screen rolls over to the new day (R4581000 rerender), while the day deck and start level follow the new day as today.\n- [ ] A refusal still shows until one of those inputs changes, and still re-words on a language switch (existing R711000 test stays green).\n- [ ] `pnpm --dir apps/web test src/assault/day/DayScreen.test.tsx` passes.\n\n## Size and risks\nSmall: one component plus its test, about the size of #6739. Risk is low; the only behaviour change is dropping a stale alert, and the fix copies the reviewed R6707000 pattern. Alternative rejected: clearing the refusal on every render or on language switch, which would hide a live refusal the player has not acted on.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed DayScreen.tsx:57 keeps a bare refusal no deck, level, or day change clears (:55-56,:117-119,:142,:148-155), copying reviewed R6707000 StartScreen.tsx:45-52, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6764: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T12:18:57Z",
+    "claimed_at": "2026-12-12T12:21:30Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6764 needs a plan",
+    "#6765 needs a plan",
+    "#6766 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
