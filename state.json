@@ -57072,6 +57072,10 @@
       "6876": {
         "at": "2026-12-12T23:50:12Z",
         "why": "Confirmed check_run_step's catch-all (invariants.rs:142) silently passes OpenPack, Keep, Extract, Choose and Bless (lib.rs:584-620) through both harnesses, the gap class #6733/#6842 just closed for fights; keep rng-drawn contents shape-only."
+      },
+      "6877": {
+        "at": "2026-12-12T23:50:17Z",
+        "why": "Confirmed the Shop arm probes only Buy, RemoveCard and LevelArtifact past the end (map_fuzz_tests.rs:55-63), never past-end MakeRadiant or Buff whose refusals live at lib.rs:1560-1574, so widen rng.int(3) to all five."
       }
     },
     "auto_approved": [
