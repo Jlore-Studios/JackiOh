@@ -29941,7 +29941,11 @@
       "issue": 6755,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "muse-4",
+      "merge_owner_gave_up": {
+        "at": "2026-12-12T12:44:09Z",
+        "provider": "muse-4",
+        "sha": "e8c80b79a14951deaf150894d12d4632b9e3e6f7"
+      },
       "pending_request": false,
       "provider": "muse-4",
       "queued_at": "2026-12-12T11:50:16Z",
