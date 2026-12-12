@@ -30934,6 +30934,13 @@
     "6877": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T23:57:42Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "A one-file test-only change in crates/run/src/map_fuzz_tests.rs touches no engine rules, AI, migration or cross-crate contract, so none of the five hard lines holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
