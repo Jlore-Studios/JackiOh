@@ -17935,16 +17935,16 @@
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
-      "owner": "muse-2",
-      "owner_since": "2026-12-12T02:48:03Z",
-      "owner_why": "it plans it",
+      "owner": "claude-1",
+      "owner_since": "2026-12-12T03:01:22Z",
+      "owner_why": "handed off from `muse-2`: its owner `muse-2` has no strong seat, which it needs",
       "pending_request": false,
-      "provider": "muse-2",
+      "provider": "claude-1",
       "queued_at": "2026-12-12T02:41:13Z",
       "requested_by": "jgoetzmann",
-      "run_id": "48921357710",
+      "run_id": "pending:507a1cd0-1797044438",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T02:48:03Z",
+      "started_at": "2026-12-12T03:01:22Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -25498,9 +25498,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T03:00:20Z",
+    "at": "2026-12-12T03:01:22Z",
     "url": "",
-    "what": "build #6657 on muse-2"
+    "what": "plan #6510 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-12T02:37:27Z",
