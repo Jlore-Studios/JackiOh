@@ -2016,3 +2016,13 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-12T17:00:07Z,48996536060,muse-3,muse-spark-1.3-contributor,build,6798,medium,built,,23.4,0,0,0,,1,1,25,25,19.3,muse-3,none,,1,,,
 2026-12-12T17:13:15Z,49001189527,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,10,0,0,0,,1,1,25,25,,,none,,2,2,2,4
 2026-12-12T17:10:50Z,49001074400,muse-2,muse-spark-1.3-contributor,suggest,,,suggested,,8.4,0,0,0,,1,1,25,25,,,none,,2,2,2,4
+2026-12-12T17:21:00Z,49002991285,claude-3,opus,plan,6811,medium,planned,,0.5,14,3677,204135,0.1668,3,3,,,3.8,,fresh,other,1,,,
+2026-12-12T17:21:02Z,49002875352,muse-2,muse-spark-1.3-contributor,plan,6810,medium,planned,,1.6,0,0,0,,1,1,25,25,3.6,,none,other,1,,,
+2026-12-12T17:19:38Z,49002764550,muse-4,muse-spark-1.3-contributor,plan,6809,medium,planned,,1.1,0,0,0,,1,1,25,25,2.7,,none,,1,,,
+2026-12-12T17:17:02Z,49001667282,muse-3,muse-spark-1.3-contributor,review,6808,medium,approved,,6.9,0,0,0,,1,1,25,25,1.6,,none,,1,,,
+2026-12-12T17:17:37Z,48996419859,claude-1,opus,build,6796,hard,built,,38,64,14930,1903915,1.2693,9,12,,,26.9,claude-1,fresh,,1,,,
+2026-12-12T17:22:04Z,49003110317,claude-8,opus,plan,6812,medium,planned,,0.7,14,5387,201329,0.1804,17,18,,,4.8,,fresh,other,1,,,
+2026-12-12T17:28:55Z,48998340893,muse-1,muse-spark-1.3-contributor,build,6801,medium,built,,26.2,0,0,0,,1,1,25,25,12.7,muse-1,none,,1,,,
+2026-12-12T17:31:58Z,48998228818,claude-4,opus,review,6719,hard,interrupted,5-hour cap,17.3,70,26375,3115897,28.6836,0,70,,,534.8,claude-4,fresh,,2,,,
+2026-12-12T17:39:08Z,49004361456,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,5.3,0,0,0,,2,2,25,25,,,none,,2,0,1,4
+2026-12-12T17:39:55Z,49002275330,claude-3,opus,revise,6800,hard,built,,13.6,14,4716,453196,0.9734,3,3,,,3,claude-3,resumed,,1,,,
