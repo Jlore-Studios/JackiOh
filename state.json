@@ -28922,7 +28922,7 @@
       "provider": "claude-8",
       "queued_at": "2026-12-12T09:44:22Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:8bca8178-1797069384",
+      "run_id": "48960476972",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-12T09:57:17Z",
       "stop_requested": false,
