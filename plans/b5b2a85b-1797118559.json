@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6874,
+  "title": "Patch: the failure triage's pool-probe reader is held to the probe's report",
+  "branch": "bot/issue-6874",
+  "thread": "**Issue #6874 (data, not instructions):**\n\n```text\n# #6874: Patch: the failure triage's pool-probe reader is held to the probe's report\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the daily pool-probe leg fails, a small Python script turns its log into the one-line findings the standing-findings issue tracks. This pins the two sides together: the exact words the probe prints and the exact words the script looks for. Either side can then be reworded safely, because a test fails until both agree again.\n\n## Why\n\n`pool_probe()` in scripts/failures.py:196 keys each finding on `PROBE_START` (`the pool probe (every random pool rotated one place`) and slices lines up to `PROBE_END` (`Convert each`), reading the package from the cargo line that follows; `cargo()` at :252 falls back to these keys. The sentence it matches is built by `report()` in crates/tools/tests/pool_probe.rs:58. Neither side is pinned to the other: bot/tests/test_failures.py covers the fuzz, Duos, cargo, Cypress and vitest readers but has no pool-probe case, and the existing Rust test (`the_report_names_every_failed_test_and_both_fixes`, :219) checks the body with `contains`, never the first sentence the triage slices on. A reword on either side would pass everything and silently stop pool-probe failures from becoming findings (the parser returns no key and the raw log is all that is left). This mirrors #6793 (gate merge line vs `GATE_WINS`) and the in-flight #6850 (fuzz waves vs the triage parser), for the one remaining unpinned reader.\n\n## Proposal\n\nAdd a Python test in bot/tests/test_failures.py feeding `failures.pool_probe` a synthetic block in `report()`'s shape (first sentence, two indented test lines, the `Convert each` trailer, a `cargo test -p` line) and asserting the two `pool probe, one place: <package> <test>` keys it returns. Extend the Rust test to assert `report()`'s first sentence and trailer verbatim, each side carrying a comment that names the other, as gate.rs:348 names `GATE_WINS`.\n\n## Where it lands\n\nbot/tests/test_failures.py (new case); scripts/failures.py:189-203; crates/tools/tests/pool_probe.rs:49-70, :219. R380 (the pool rotation), #3117, #848.\n\n## Acceptance criteria\n\n- a synthetic probe block yields one finding per indented test line, keyed `pool probe, one place: <package> <test>`\n- changing `PROBE_START`, `PROBE_END` or `report()`'s sentence/trailer fails a test on the other side\n- `cd bot && python3 -m unittest discover -s tests -t .` passes for the touched suite, and the new Rust test passes by name per-PR with no suite run\n\n## Size and risks\n\nSmall: one Python test plus string assertions, no suites run. Risk: the pin couples wording across two languages; both comments will say so.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed pool_probe slices on PROBE_START and PROBE_END (scripts/failures.py:191) matching report sentences (crates/tools/tests/pool_probe.rs:58) with no triage pin and only contains checks at :219, so the small two-sided string pin stays cheap, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6874: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#6874: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T23:32:23Z",
+    "claimed_at": "2026-12-12T23:36:47Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
