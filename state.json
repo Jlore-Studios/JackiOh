@@ -30990,13 +30990,13 @@
     "what": "review #6778 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-12T13:23:34Z",
+    "at": "2026-12-12T13:29:15Z",
     "notes": [
       "#6773 is held for `claude-1` until 08:00 (5-hour usage is 51%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
       "#6742 is held for `claude-1` until 08:00 (5-hour usage is 51%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
-      "delivered plan #6775 on muse-4 (run 48978648510): planned",
-      "started build #6775 on muse-4 (run 48979653249)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 51%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-12-12T14:00:00Z; it can start a build or a plan again in 32m; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6742 held for `claude-1` until 08:00 (5-hour usage is 51%, too close to its 40% cap outside its hours to start a long run (it starts under 35%)); #6773 held for `claude-1` until 08:00 (5-hour usage is 51%, too close to its 40% cap outside its hours to start a long run (it starts under 35%)); not built yet, as work ahead of them edits the same files: #6764 behind #6719 (`apps/web/src/assault/day/DayScreen.tsx`, `apps/web/src/assault/day/DayScreen.test.tsx`), until 08:32 at most; #6765 behind #6719 (`apps/web/src/duos/DuosRoute.tsx`, `apps/web/src/duos/DuosRoute.test.tsx`), until 08:32 at most; #6766 behind #6719 (`apps/web/src/assault/day/DayScreen.tsx`, `apps/web/src/assault/day/DayScreen.test.tsx`), until 08:36 at most; #6768 behind #6769 (being built now) (`crates/tools/README.md`), until 08:47 at most; #6770 behind #6714 (being built now) (`crates/ai/src/config.rs`), until 09:15 at most; #6777 behind #6359 (`apps/admin/src/Dashboard.test.tsx`), until 09:22 at most"
+      "delivered build #6767 on muse-2 (run 48976530683): built",
+      "started review #6778 on muse-2 (run 48980237118)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 51%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-12-12T14:00:00Z; it can start a build or a plan again in 26m; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6742 held for `claude-1` until 08:00 (5-hour usage is 51%, too close to its 40% cap outside its hours to start a long run (it starts under 35%)); #6773 held for `claude-1` until 08:00 (5-hour usage is 51%, too close to its 40% cap outside its hours to start a long run (it starts under 35%)); not built yet, as work ahead of them edits the same files: #6764 behind #6719 (`apps/web/src/assault/day/DayScreen.tsx`, `apps/web/src/assault/day/DayScreen.test.tsx`), until 08:32 at most; #6765 behind #6719 (`apps/web/src/duos/DuosRoute.tsx`, `apps/web/src/duos/DuosRoute.test.tsx`), until 08:32 at most; #6766 behind #6719 (`apps/web/src/assault/day/DayScreen.tsx`, `apps/web/src/assault/day/DayScreen.test.tsx`), until 08:36 at most; #6768 behind #6769 (being built now) (`crates/tools/README.md`), until 08:47 at most; #6770 behind #6714 (being built now) (`crates/ai/src/config.rs`), until 09:15 at most; #6777 behind #6359 (`apps/admin/src/Dashboard.test.tsx`), until 09:22 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -31700,7 +31700,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T13:23:34Z",
+  "loop_tick": "2026-12-12T13:29:15Z",
   "machine_disk": {
     "issue": null,
     "reading": {
