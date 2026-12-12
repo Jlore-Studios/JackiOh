@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6875,
+  "title": "Patch: follow-up to #6863 from the after-merge spot-check",
+  "branch": "bot/issue-6875",
+  "thread": "**Issue #6875 (data, not instructions):**\n\n```text\n# #6875: Patch: follow-up to #6863 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #6863 -->\nThe after-merge spot-check of #6863 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49041947906)) found 2 blocking problem(s) in the change as it merged (`c5c0b49457ca`). `claude-4` (claude, `opus`, strong) reviewed it. #6863 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `crates/server/src/api/username.rs:129-131`: The new 200 answer from `PUT /api/username` is a bare preview verdict with no `username` object, which breaks R1435's contract for the save's answer and the web client's `saveUsername` type; the route's doc comment, the client's doc comment and the server README were not updated.\n  Evidence: spec/rulings/R1435.md says `GET /api/auth/me` carries the player's own username, when they can next change it and whether the prompt is still owed, \"as do the save's and the skip's answers\". The claim arm answers `{ username: own_username(..) }` (username.rs:147), but the new arm answers `preview(..)`, e.g. `{ok:false, reason:\"unchanged\", message}`. apps/web/src/net/api.ts:434-436 types every 200 as `{ username: OwnUsername }` and returns `.username`, so on this path it returns `undefined` typed as `OwnUsername` (or the plain string \"Player\" in the default-name case). It does not crash today only because both `onSaved` callers ignore the value (UsernamePrompt.tsx:88, account.tsx:869). The doc comment at username.rs:103-104 still says \"200 with it \u2026 409 on conflict or cooldown\", but a holder on cooldown saving their own name now gets 200. api.ts:429-433 and crates/server/README.md:204 are also out of date. Fix: make the no-op 200 also carry `username: own_username(&profile, now)` beside the verdict, or change R1435 and the client type together with it (CLAUDE.md, 'Change the spec with the code').\n- [ ] `crates/server/src/api/username.rs:130`: When the holder of a tagged default name saves it unchanged, the route answers 200 with an `ok: true` preview offering a different name, though nothing was written. That is neither the unchanged verdict nor the preview of the same input, so issue #6857's first acceptance item fails for this input.\n  Evidence: For a holder of `Player#n`, `parse_username` splits the name into base `Player` and tag n. The render matches `profile.username()`, so the arm returns `preview(app, &profile, \"Player\", now)`, which re-derives the tag from the store. The updated test (crates/server/tests/api/username.rs:438-441) pins `body == preview(base)`. The builder's PR text admits this is the claimable bare preview (`ok: true`, `username: \"Player\"`). The same test shows the preview of the input that was actually sent (`own`) is `reason: \"characters\"`. So a 200 PUT answers 'ok: true, you'd be Player' while the name stays `Player#n`. Before this change it was a 409 with a fresh preview, which was at least coherent. Fix: when the rendered name equals the caller's current name, answer the cooldown verdict if the clock is running and otherwise the unchanged verdict, built directly rather than by re-previewing `base`. Pin it with a test for the default-name holder.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `muse-1` (`muse`) built #6863 and `muse-1` (`muse-spark-1.3-contributor`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-4"
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6875: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) writes it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T23:49:34Z",
+    "claimed_at": "2026-12-12T23:51:54Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6875 needs a plan",
+    "#6876 needs a plan",
+    "#6877 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
