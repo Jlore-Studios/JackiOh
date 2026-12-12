@@ -34254,6 +34254,13 @@
     "6849": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T20:51:37Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard rule fires: tools-CLI output pin in one crate plus its test, no engine rules, AI, migration, or multi-crate design, far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
