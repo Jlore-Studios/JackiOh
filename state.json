@@ -27944,7 +27944,8 @@
     "6726": {
       "owner": "muse-2",
       "owner_since": "2026-12-12T08:42:03Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -53611,14 +53612,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T19:21:48Z",
-        "number": 6253,
-        "reason": "Scoped fix breaks the switch it omits: jk-rotate-def/atk animate the root transform onto the same turn (animations.css:1300-1325), so a moved resting turn double-turns and 'positionSwitched' tests can't stay green without reworking those keyframes, out of scope",
-        "title": "Patch: a Defense Position card shakes sideways when it is hit instead of standing upright mid-shake",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-09T19:22:01Z",
         "number": 6252,
         "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as effects only",
@@ -55017,6 +55010,13 @@
         "at": "2026-12-12T08:16:35Z",
         "number": 6724,
         "title": "Patch: the CORS preflight methods are held to the router's route table",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T08:42:09Z",
+        "number": 6726,
+        "title": "Patch: Meditative, Stinkyscape and Stinkyscape+ join the row-citation scan",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
