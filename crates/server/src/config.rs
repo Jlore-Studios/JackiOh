@@ -736,7 +736,7 @@ pub const CLIENT_ERROR_MESSAGE_MAX_CHARS: usize = 300;
 pub const CLIENT_ERROR_STACK_MAX_CHARS: usize = 2000;
 /// The longest route or catalog version a client report keeps.
 pub const CLIENT_ERROR_FIELD_MAX_CHARS: usize = 64;
-/// The largest client report body, in bytes, refused before it is counted.
+/// The largest client report body, in bytes of its compact JSON (`parsed_body_bytes`), refused before it is counted.
 pub const CLIENT_ERROR_BODY_MAX_BYTES: usize = 8192;
 /// How many client reports one address may send in `CLIENT_ERROR_WINDOW_MS`.
 pub const CLIENT_ERROR_REPORTS_PER_ADDRESS: usize = 10;
@@ -967,8 +967,11 @@ pub const PLAYER_STATS_CACHE_TTL_SECONDS: i64 = 60;
 /// The most players a page of GET /api/stats/players returns.
 pub const PLAYER_STATS_PAGE_LIMIT: usize = 50;
 
+/// R6388000: how far a players cursor's `updatedAt` may lead the clock (as `REPLAY_CURSOR_FUTURE_MAX_MS`).
+pub const PLAYER_STATS_CURSOR_FUTURE_MAX_MS: i64 = MS_PER_DAY;
+
 /// The most text one account's stored player statistics JSON may come to, in bytes, bounding the request
-/// body (R1142000: 771 entries came to 67,445 bytes).
+/// body, measured as `parsed_body_bytes` (R1142000: 771 entries came to 67,445 bytes).
 pub const PLAYER_STATS_BYTES_MAX: usize = 131_072;
 
 // ---- Play telemetry (SPEC §9.11, R1442): human pacing, for the ladder bots ----
@@ -1153,19 +1156,9 @@ const _: () =
 pub use jackioh_shared::config::{
     DUOS_AI_STEP_DELAY_MS, DUOS_MULLIGAN_CLOCK_MS, DUOS_PROMPT_CLOCK_MS, DUOS_ROUND_CLOCK_MS,
 };
-/// R2575000: the search budget of each AI-played Duos seat (`duos::actor`, cut short at
-/// `BOT_DECISION_DEADLINE_MS`): the practice AI's before it doubled, so the server's work per AI step
-/// does not double. Only the server reads it.
-pub const DUOS_AI_BUDGET: jackioh_ai::SearchBudget = jackioh_ai::SearchBudget {
-    nodes: 600,
-    lethal_nodes: 150,
-    determinizations: 3,
-    beam_width: 4,
-    root_branching: 20,
-    branching: 6,
-    max_depth: 8,
-    finalists: 3,
-};
+// R2575000, R6467000: the search budget of each AI-played Duos seat (`duos::actor`, cut short at
+// `BOT_DECISION_DEADLINE_MS`) is `jackioh_ai`'s, the one the Duos gate plays at. No client reads it.
+pub use jackioh_ai::DUOS_AI_BUDGET;
 /// S6, B34: how long an unjoined co-op room stays open.
 pub const DUOS_ROOM_TTL_MS: i64 = 600_000;
 /// S6, B39: the pings one seat may send inside `PING_RATE_WINDOW_MS`; the rest are dropped silently.
@@ -1366,6 +1359,7 @@ pub const SERVER_PERF_MATCHES_PER_SECOND_FLOOR: f64 = 0.17;
 pub use jackioh_shared::config::{
     DAILY_CHALLENGE_TTL_DAYS, DAILY_EMAIL_MIN_GAP_HOURS, DAILY_MAX_ACTIVE_GAMES, DAILY_RECENT_FINISHED,
     DAILY_REMINDER_HOURS, DAILY_SEEK_TTL_DAYS, DAILY_TIME_PER_MOVE_DAYS, DAILY_URGENT_HOURS, MS_PER_HOUR,
+    MS_PER_MINUTE,
 };
 
 /// §9.13: how often, in minutes, the daily sweep ends the games whose move ran out, lapses old challenges

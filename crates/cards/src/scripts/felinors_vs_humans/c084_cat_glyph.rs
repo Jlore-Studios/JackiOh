@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #84 𓃠 (R5235000, R961, R962).
+//! SPEC §8.14 FvH #84 𓃠 (R5235000, R961, R962, R64, R783012, R5482008, R767000, R172).
 //! Its name is the Egyptian cat hieroglyph, U+130E0, so its slug is `cat_glyph` (FV1). Reborn and
 //! Radiant's Flashback are catalog data. The Death is `add_jade` onto the Jade Counter of the player who
 //! controlled it as it died (R961, R962), so the body its Reborn returns gains Jade again.

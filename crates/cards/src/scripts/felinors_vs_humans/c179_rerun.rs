@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #179 Plagiarized: Rerun, a frozen copy of IA #113 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #179 Plagiarized: Rerun, a frozen copy of IA #113 (R2195003, R4577000, FV4; §8.13,
+//! R5235001, R5237013).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! The last `COUNT` Spells in the controller's `played_this_game` log (R4589000) other than this card
 //! (R4589002), oldest first, each cast new on the face it was played with (`cast_new`, R57) with every choice

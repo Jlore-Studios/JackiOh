@@ -1,6 +1,7 @@
 //! IA #25 Mirage Weaver (SPEC §8.13 row 25) (R4577000).
 //! The Cry sets face-down Figments (`c025_1_figment::set_figments`) into the leftmost open backrow zones,
 //! or nothing with none open (R4586000); Radiant ones on the Radiant face (§7).
+//! Its Figments (IA #25.1): a forced attack declares nothing (R53), a Figment does nothing (R61), then ceases to exist (R11).
 
 use jackioh_engine::prelude::*;
 

@@ -7,6 +7,8 @@
 //! faces (R469). Through v0.6.6h a `costOverride` (R1183001; `script_v0_6_6h`, R767000).
 //! Fallback (R3869005): a missing end is a random non-token card of shipped sets, never NA Tech or the
 //! other end (`distinct`; R142). Through v0.6.3b a named card (R2521007; `script_v0_6_3b`, R767000).
+//! R2386001: a game that holds its pools ranks the win-rate table without Legendary and Mythic cards.
+//! R1101: handed no snapshot, it fuses two random cards.
 
 use jackioh_engine::prelude::*;
 

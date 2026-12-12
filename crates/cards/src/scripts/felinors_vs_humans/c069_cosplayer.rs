@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #69 Cosplayer (R5235000, R923, R1839000, §10.4).
+//! SPEC §8.14 FvH #69 Cosplayer (R5235000, R923, R1839000, §10.4, R5237009).
 //! An aura over itself alone (§10.4 layer 5, IA #80's shape): `stats` for every other Unit on either
 //! field whose tags now hold Felinor or Human (`tags_of`, granted included, R923), one with both counted
 //! once, read live. A Dormant card is no Unit to count (R1839000). FvH #88 Cattail prints the Felinor tag,

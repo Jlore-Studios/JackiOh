@@ -1902,6 +1902,21 @@ pub fn decks_get(f: &mut FakeTx<'_>, deck_id: &str) -> Result<Option<SavedDeck>,
     Ok(f.tables().decks.iter().find(|deck| deck.id == deck_id).cloned())
 }
 
+/// As `Tx::decks_get_many`: one pass over the table, whoever owns the rows. Stored ids are uuids,
+/// so a malformed id matches nothing, as the Postgres filter leaves it out.
+pub fn decks_get_many(f: &mut FakeTx<'_>, deck_ids: &[String]) -> Result<Vec<SavedDeck>, StoreError> {
+    call(f, "decks.get_many")?;
+    if deck_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    Ok(f.tables()
+        .decks
+        .iter()
+        .filter(|deck| deck_ids.contains(&deck.id))
+        .cloned()
+        .collect())
+}
+
 /// As `Tx::decks_upsert`, with `portrait` and the three cosmetic picks (R1297000).
 pub fn decks_upsert(
     f: &mut FakeTx<'_>,
@@ -3241,14 +3256,24 @@ pub fn player_stats_list_public(
         })
         .collect();
 
-    public_rows.sort_by(|a, b| {
-        let games_a = count_number(a.0.stats.get("games"));
-        let games_b = count_number(b.0.stats.get("games"));
-        games_b
-            .cmp(&games_a)
-            .then_with(|| b.0.updated_at.cmp(&a.0.updated_at))
-            .then_with(|| a.0.profile_id.cmp(&b.0.profile_id))
-    });
+    let order = |a: (i64, i64, &str), b: (i64, i64, &str)| {
+        b.0.cmp(&a.0)
+            .then_with(|| b.1.cmp(&a.1))
+            .then_with(|| a.2.cmp(b.2))
+    };
+    fn key_of(row: &PlayerStatsTableRow) -> (i64, i64, &str) {
+        (
+            count_number(row.stats.get("games")),
+            row.updated_at,
+            row.profile_id.as_str(),
+        )
+    }
+    public_rows.sort_by(|a, b| order(key_of(a.0), key_of(b.0)));
+    // R6388000: keep the rows strictly after the cursor's.
+    if let Some(cursor) = &options.before {
+        let edge = (cursor.games, cursor.updated_at, cursor.profile_id.as_str());
+        public_rows.retain(|(row, _)| order(edge, key_of(row)).is_lt());
+    }
 
     Ok(public_rows
         .into_iter()
@@ -4389,6 +4414,19 @@ pub fn blocks_between(f: &mut FakeTx<'_>, x: &str, y: &str) -> Result<bool, Stor
         .blocks
         .iter()
         .any(|row| joins(&row.blocker, &row.blocked, x, y)))
+}
+
+pub fn blocks_between_many(
+    f: &mut FakeTx<'_>,
+    pairs: &[(String, String)],
+) -> Result<BTreeSet<(String, String)>, StoreError> {
+    call(f, "blocks.between_many")?;
+    let blocks = &f.tables().social.blocks;
+    Ok(pairs
+        .iter()
+        .filter(|(x, y)| blocks.iter().any(|row| joins(&row.blocker, &row.blocked, x, y)))
+        .cloned()
+        .collect())
 }
 
 pub fn blocks_with(

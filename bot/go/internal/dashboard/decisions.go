@@ -1,11 +1,11 @@
 package dashboard
 
-// The status issue's "Needs a decision" section (#2986, section 3; #3009): every open item
-// labelled `needs decision` (a question, never a hand-over), how long it has waited and when it
-// goes ahead on its default (or why it never does); and below it "Handed to a person": every open
-// item labelled `human required`, and since when the bot handed it over (its `archived` entry).
-// The night bot draws both at the top of the issue, and Squishy its own at the top of its
-// section; another bot's item is named, and its own section says when.
+// The status issue's "Needs a person" section (#2986, section 3; #3009), drawn only when there is
+// something in it: every open item labelled `needs decision` (a question, never a hand-over), how
+// long it has waited and when it goes ahead on its default (or why it never does); every open item
+// labelled `human required`, and since when the bot handed it over (its `archived` entry); and the
+// items labelled `bot:blocked`. The night bot draws it near the top of the issue, and Squishy its
+// own tables at the top of its section; another bot's item is named, and its own section says when.
 
 import (
 	"fmt"
@@ -20,10 +20,11 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/queue"
 )
 
-// DecisionsHeading is the section's heading, and NoDecisions what it says when empty.
+// DecisionsHeading is the section's heading; DecisionsTitle and HandedTitle head its two tables.
 var (
-	DecisionsHeading = "## ❓ Needs a decision"
-	NoDecisions      = "_Nothing waits for a person's decision._"
+	DecisionsHeading = "## 🙋 Needs a person"
+	DecisionsTitle   = "**❓ Waiting for a decision**"
+	HandedTitle      = "**🙋 Handed to a person**"
 )
 
 // NeverPerson is what the section says of a stop only a person can unblock.
@@ -89,23 +90,25 @@ func goesAhead(ctx *hctx.Context, decision *pyjson.Object) string {
 		clock.HumanDelta(ends.Sub(ctx.Now())), py.MustInt(decision.Get("default")))
 }
 
-// DecisionsSection is the section: its heading and table (or a line saying nothing waits), then
-// the items handed to a person (`HandedSection`).
+// DecisionsSection is what only a person can unblock, or nothing when there is none: the items
+// waiting for a decision (when each goes ahead on its default, or that it never does), those handed
+// to a person, and those waiting for one (`bot:blocked`, `WaitingForPeople`).
 func DecisionsSection(ctx *hctx.Context, state *pyjson.Object, issues []*pyjson.Object) []string {
-	lines := []string{DecisionsHeading, ""}
+	var lines []string
 	if rows := DecisionRows(ctx, state, issues, true); len(rows) > 0 {
-		lines = append(append(lines, rows...), "")
-	} else {
-		lines = append(lines, NoDecisions, "")
+		lines = append(append(append(lines, DecisionsTitle, ""), rows...), "")
 	}
-	return append(lines, HandedSection(ctx, state, issues)...)
+	if rows := HandedRows(ctx, state, issues, true); len(rows) > 0 {
+		lines = append(append(append(lines, HandedTitle, ""), rows...), "")
+	}
+	if people := WaitingForPeople(issues); people != "" {
+		lines = append(lines, people, "")
+	}
+	if len(lines) == 0 {
+		return nil
+	}
+	return append([]string{DecisionsHeading, ""}, lines...)
 }
-
-// HandedHeading is the list of the items handed to a person (#3009); NoneHanded is its empty line.
-var (
-	HandedHeading = "## 🙋 Handed to a person"
-	NoneHanded    = "_Nothing is handed to a person._"
-)
 
 // HandedRows is each open item in `issues` labelled `human required`, and since when this bot
 // handed it over (its `archived` entry); with `others`, one this bot did not hand over too, with
@@ -133,12 +136,4 @@ func HandedRows(ctx *hctx.Context, state *pyjson.Object, issues []*pyjson.Object
 		return nil
 	}
 	return rows
-}
-
-func HandedSection(ctx *hctx.Context, state *pyjson.Object, issues []*pyjson.Object) []string {
-	lines := []string{HandedHeading, ""}
-	if rows := HandedRows(ctx, state, issues, true); len(rows) > 0 {
-		return append(append(lines, rows...), "")
-	}
-	return append(lines, NoneHanded, "")
 }

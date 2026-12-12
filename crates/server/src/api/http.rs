@@ -556,6 +556,15 @@ fn body_too_large() -> ApiError {
     bad_request("the request body is too large")
 }
 
+/// How big a parsed body is, the one measure the routes' own caps use (`PLAYER_STATS_BYTES_MAX` for the
+/// account's statistics, `CLIENT_ERROR_BODY_MAX_BYTES` for a client report): the bytes of its compact
+/// JSON text, UTF-8, as re-serialized from the `Value`. Not the bytes that arrived (whitespace in the
+/// source never counts; `API_MAX_BODY_BYTES` already bounds those) and not UTF-16 units: a character
+/// outside ASCII costs two to four.
+pub(crate) fn parsed_body_bytes(body: &Value) -> usize {
+    body.to_string().len()
+}
+
 /// The body as text, refused past `API_MAX_BODY_BYTES`: a declared `content-length` over the cap
 /// without reading, else the moment the read passes the cap, so a huge body is never buffered whole.
 async fn read_body_text(headers: &HeaderMap, body: Body) -> Result<String, ApiError> {
@@ -1411,6 +1420,18 @@ pub fn log_alert(event: &str, data: Value) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parsed_body_bytes_counts_the_compact_json_in_bytes() {
+        let ascii = json!({"a": "xx"});
+        assert_eq!(parsed_body_bytes(&ascii), r#"{"a":"xx"}"#.len());
+        let multibyte = json!({"a": "é😀"});
+        // `{"a":"` and `"}` are 8 bytes; `é` is 2 and `😀` is 4.
+        assert_eq!(parsed_body_bytes(&multibyte), 8 + 2 + 4);
+        assert!(parsed_body_bytes(&multibyte) > multibyte.to_string().encode_utf16().count());
+        let spaced: Value = serde_json::from_str("{ \"a\" :   \"xx\" }").expect("it parses");
+        assert_eq!(parsed_body_bytes(&spaced), parsed_body_bytes(&ascii));
+    }
 
     #[test]
     fn r5160000_a_path_parameter_holding_a_nul_matches_no_route() {

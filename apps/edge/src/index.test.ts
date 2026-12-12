@@ -1188,6 +1188,44 @@ describe("#6003 R6003000 a path the server does not route starts no container", 
     expect(library.startAndWaitForPorts).toHaveBeenCalledOnce();
   });
 
+  it("R6416000 answers a headerless OPTIONS and a NUL-decoding path 404 itself, and a preflight carrying Access-Control-Request-Method still reaches the server", async () => {
+    const env = objectEnv(serverWith(true));
+
+    for (const [method, url] of [
+      ["OPTIONS", "https://jackioh.com/api/catalog"],
+      ["GET", "https://jackioh.com/api/catalog/%00"],
+    ] as const) {
+      const answer = await worker.fetch(new Request(url, { method }), env, REQUEST_CTX);
+      expect(answer.status, `${method} ${new URL(url).pathname}`).toBe(404);
+      expect(answer.headers.get("X-Content-Type-Options"), url).toBe("nosniff");
+      expect(answer.headers.get("Strict-Transport-Security"), url).toBe("max-age=31536000; includeSubDomains");
+    }
+    // A probe path stays a probe with the header.
+    const probe = await worker.fetch(
+      new Request("https://jackioh.com/api/.env", {
+        method: "OPTIONS",
+        headers: { "Access-Control-Request-Method": "GET" },
+      }),
+      env,
+      REQUEST_CTX,
+    );
+    expect(probe.status).toBe(404);
+    expect(env.SERVER.get).not.toHaveBeenCalled();
+    expect(library.containerFetch).not.toHaveBeenCalled();
+    expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+    expect(library.fetch).not.toHaveBeenCalled();
+
+    await worker.fetch(
+      new Request("https://jackioh.com/api/catalog", {
+        method: "OPTIONS",
+        headers: { "Access-Control-Request-Method": "GET" },
+      }),
+      env,
+      REQUEST_CTX,
+    );
+    expect(library.fetch).toHaveBeenCalledOnce();
+  });
+
   it("R6003000 /readyz, /healthz, /daily-sweep and /daily-next answer 404 from outside as before, and the cron's sweep and the image check still reach the server", async () => {
     const env = objectEnv(serverWith(true));
 

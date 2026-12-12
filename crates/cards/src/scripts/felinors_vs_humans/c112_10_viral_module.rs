@@ -1,4 +1,4 @@
-//! FvH #112.10 Viral Module (SPEC §8.14 row 112.10; R23).
+//! FvH #112.10 Viral Module (SPEC §8.14 row 112.10; R23, R5262001, R5700001).
 //! Every word is a catalog keyword (§6.1); the Radiant face adds Immutable (R23), landing with #112's one
 //! fusion after both picks.
 

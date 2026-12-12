@@ -87,19 +87,20 @@ use crate::api::collection::caller_profile;
 use crate::api::dev::{dev_caller, is_dev};
 use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, Req, bad_request, lock, now_ms, ok_of, open_route_profile,
-    query_trimmed, to_json, whole_number,
+    parsed_body_bytes, query_trimmed, to_json, whole_number,
 };
 use crate::app::App;
 use crate::config::{
     CARD_STATS_CACHE_TTL_SECONDS, CARD_STATS_CO_PLAYED_TOP, CARD_STATS_CURVE_TOP,
     CARD_STATS_KEPT_IDLE_SECONDS, CARD_STATS_KEPT_REPORTS, CARD_STATS_MAX_AGE_SECONDS, CARD_STATS_MIN_SAMPLE,
     HALL_OF_FAME_LIST_LEN, MS_PER_SECOND, PLAY_RATES_MIN_GAMES, PLAY_RATES_REFRESH_SECONDS,
-    PLAYER_STATS_BYTES_MAX, PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_PAGE_LIMIT,
-    PUBLIC_STATS_MIN_LIVE_GAMES, PUBLIC_STATS_PATCHES_LINE_BEFORE, PUBLIC_STATS_PATCHES_NEWEST,
-    STATS_ROLL_UP_VERSIONS_PER_PASS,
+    PLAYER_STATS_BYTES_MAX, PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_CURSOR_FUTURE_MAX_MS,
+    PLAYER_STATS_PAGE_LIMIT, PUBLIC_STATS_MIN_LIVE_GAMES, PUBLIC_STATS_PATCHES_LINE_BEFORE,
+    PUBLIC_STATS_PATCHES_NEWEST, STATS_ROLL_UP_VERSIONS_PER_PASS,
 };
 use crate::db::store::{
-    CardFiling, CardRows, Db, PlayerStatsListOptions, StatsAnswerRow, StatsTotalsQuery, StoreError,
+    CardFiling, CardRows, Db, PlayerStatsCursor, PlayerStatsListOptions, StatsAnswerRow, StatsTotalsQuery,
+    StoreError,
 };
 use crate::env::js_number;
 
@@ -3583,13 +3584,9 @@ fn account_copy(stats: &Map<String, Value>, defs: &CardDefs) -> IndexMap<String,
     copy
 }
 
-fn stringified_length(body: &Value) -> usize {
-    body.to_string().encode_utf16().count()
-}
-
 pub async fn put_player(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
-    if stringified_length(&req.body) > PLAYER_STATS_BYTES_MAX {
+    if parsed_body_bytes(&req.body) > PLAYER_STATS_BYTES_MAX {
         return Err(bad_request(format!(
             "player stats exceeds maximum payload size of {PLAYER_STATS_BYTES_MAX} bytes"
         )));
@@ -3614,10 +3611,48 @@ pub async fn put_player(app: &Arc<App>, req: Req) -> ApiResult {
     ok_of(&json!({ "stats": Value::Object(stats_json), "isPrivate": is_private, "updatedAt": now }))
 }
 
+const PLAYERS_CURSOR_SEPARATOR: char = '_';
+
+/// R6388000: a page edge on the wire: `<games>_<updatedAt>_<profileId>`.
+fn players_cursor_text(cursor: &PlayerStatsCursor) -> String {
+    format!(
+        "{}{PLAYERS_CURSOR_SEPARATOR}{}{PLAYERS_CURSOR_SEPARATOR}{}",
+        cursor.games, cursor.updated_at, cursor.profile_id
+    )
+}
+
+/// R6388000: a page edge exactly as written, or `None`; the id is validated here, as replays' is
+/// (R768), so both stores answer one page with the same status.
+fn parse_players_cursor(text: &str, now: i64) -> Option<PlayerStatsCursor> {
+    let mut parts = text.splitn(3, PLAYERS_CURSOR_SEPARATOR);
+    let games = parts.next()?.parse::<i64>().ok()?;
+    let updated_at = parts.next()?.parse::<i64>().ok()?;
+    let profile_id = parts.next()?;
+    if games < 0 || updated_at < 0 || updated_at > now.saturating_add(PLAYER_STATS_CURSOR_FUTURE_MAX_MS) {
+        return None;
+    }
+    let cursor = PlayerStatsCursor {
+        games,
+        updated_at,
+        profile_id: uuid::Uuid::parse_str(profile_id).ok()?.to_string(),
+    };
+    (players_cursor_text(&cursor) == text).then_some(cursor)
+}
+
 pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
     let search = query_trimmed(&req, "search");
+    // R6388000: a present `before` wins over `page`.
+    let before = match query_trimmed(&req, "before") {
+        None => None,
+        Some(text) => Some(
+            parse_players_cursor(&text, now_ms())
+                .ok_or_else(|| bad_request("\"before\" must be the nextBefore a page answered"))?,
+        ),
+    };
     let page: u64 = match req.query.get("page") {
-        Some(text) if !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit()) => {
+        Some(text)
+            if before.is_none() && !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit()) =>
+        {
             text.parse::<u64>().unwrap_or(u64::MAX).max(1)
         }
         _ => 1,
@@ -3631,11 +3666,24 @@ pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
             search,
             limit: limit as i64,
             offset: i64::try_from(offset).unwrap_or(i64::MAX),
+            before,
         })
         .await?;
     tx.commit().await?;
+    // R6388000: a full page's edge is its last row's key; a short page ends the list.
+    let next_before = if players.len() as u64 == limit {
+        players.last().map(|last| {
+            players_cursor_text(&PlayerStatsCursor {
+                games: last.games,
+                updated_at: last.updated_at,
+                profile_id: last.profile_id.clone(),
+            })
+        })
+    } else {
+        None
+    };
     Ok(cached_ok(
-        json!({ "players": to_json(&players)?, "page": page, "limit": limit }),
+        json!({ "players": to_json(&players)?, "page": page, "limit": limit, "nextBefore": next_before }),
         PLAYER_STATS_CACHE_TTL_SECONDS,
     ))
 }
@@ -3649,6 +3697,46 @@ mod tests {
     const STUCK: Duration = Duration::from_secs(10);
 
     const TIMER: Duration = Duration::from_millis(10);
+
+    const CURSOR_ID: &str = "67e55044-10b1-426f-9247-bb680e5fe0c8";
+
+    /// R6388000: a cursor reads back only the text it was written as.
+    #[test]
+    fn r6388000_a_players_cursor_round_trips_and_only_its_own_text_reads() {
+        let cursor = PlayerStatsCursor {
+            games: 12,
+            updated_at: 1_700_000_000_000,
+            profile_id: CURSOR_ID.to_string(),
+        };
+        let text = players_cursor_text(&cursor);
+        assert_eq!(text, format!("12_1700000000000_{CURSOR_ID}"));
+        assert_eq!(parse_players_cursor(&text, 1_700_000_000_000), Some(cursor));
+        let upper = CURSOR_ID.to_uppercase();
+        for bad in [
+            String::new(),
+            "12".to_string(),
+            format!("12_{CURSOR_ID}"),
+            format!("-1_5_{CURSOR_ID}"),
+            format!("12_-5_{CURSOR_ID}"),
+            format!("012_5_{CURSOR_ID}"),
+            format!("+12_5_{CURSOR_ID}"),
+            format!("12_5_{upper}"),
+            "12_5_not-a-uuid".to_string(),
+            format!("12_5_{CURSOR_ID}_x"),
+            format!("12_{}_{CURSOR_ID}", i64::MAX),
+        ] {
+            assert_eq!(parse_players_cursor(&bad, 1_700_000_000_000), None, "{bad:?}");
+        }
+    }
+
+    /// R6388000: a cursor's time leads the clock by a day at most.
+    #[test]
+    fn r6388000_a_players_cursor_time_may_lead_the_clock_by_a_day_at_most() {
+        let now = 1_700_000_000_000;
+        let at = |updated_at: i64| format!("1_{updated_at}_{CURSOR_ID}");
+        assert!(parse_players_cursor(&at(now + PLAYER_STATS_CURSOR_FUTURE_MAX_MS), now).is_some());
+        assert!(parse_players_cursor(&at(now + PLAYER_STATS_CURSOR_FUTURE_MAX_MS + 1), now).is_none());
+    }
 
     /// R5225000: on a multi-thread runtime of one worker, the work and the timer it waits on are both that
     /// worker's tasks: `block_in_place` hands the timer to another thread, so it fires; work run in place

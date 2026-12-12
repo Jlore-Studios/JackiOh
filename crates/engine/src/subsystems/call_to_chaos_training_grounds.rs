@@ -104,7 +104,8 @@ fn add_cards(name: &'static str, count: i32, radiant: bool, mana: i32) -> Effect
 /// (R387), at its printed price; a full hand burns it (§2.4). R673, R4845000: it may be Glitch.
 fn add_random_call(radiant: bool) -> Effect {
     Effect::new("callToChaosTrainingGrounds:addCall", move |ctx| {
-        let pool = crate::catalog::query(&json_as(json!({ "tags": [CHAOS_TAG] })));
+        // R6369000: every set's, the pick preferring the format.
+        let pool = crate::catalog::query_whole(&json_as(json!({ "tags": [CHAOS_TAG] })));
         // R3563000: drawn through the run's tally. R673, R4845000: Glitch odds are `catalog::GlitchOdds`.
         let Some(def_id) = crate::catalog::pick_generated_unique(
             &mut *ctx.sink.rng,

@@ -300,6 +300,80 @@ function Overlay({ onClose }: { onClose: () => void }): ReactElement {
   );
 }
 
+describe("R6542000 a dialog with a request out cannot be closed", () => {
+  function Held({ busy, role, onClose }: { busy: boolean; role: "dialog" | "alertdialog"; onClose: () => void }): ReactElement {
+    const send: DialogAction = { ...action("send", "primary"), busy };
+    return role === "alertdialog" ? (
+      <Dialog
+        role="alertdialog"
+        testid="held"
+        title="Held"
+        onClose={onClose}
+        cancel={{ label: "Stay", kind: "secondary", testid: "stay" }}
+        actions={[send]}
+      />
+    ) : (
+      <Dialog role="dialog" testid="held" title="Held" onClose={onClose} actions={[send]} />
+    );
+  }
+
+  function scrimOf(): HTMLElement {
+    const scrim = screen.getByTestId("held").parentElement;
+    if (scrim === null) throw new Error("no scrim");
+    return scrim;
+  }
+
+  const ways = {
+    Cancel: { role: "alertdialog", close: () => fireEvent.click(screen.getByTestId("stay")) },
+    Escape: { role: "alertdialog", close: () => press("Escape") },
+    scrim: { role: "alertdialog", close: () => fireEvent.click(scrimOf()) },
+    "✕": { role: "dialog", close: () => fireEvent.click(screen.getByTestId(dialogTestid.close)) },
+    "the ✕'s scrim": { role: "dialog", close: () => fireEvent.click(scrimOf()) },
+  } as const;
+
+  for (const [name, way] of Object.entries(ways)) {
+    it(`R6542000 a busy action holds ${name} shut, and a rerender with it cleared closes by it`, () => {
+      const onClose = vi.fn();
+      const { rerender } = render(<Held busy role={way.role} onClose={onClose} />);
+      way.close();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByTestId("held")).toBeInTheDocument();
+      rerender(<Held busy={false} role={way.role} onClose={onClose} />);
+      way.close();
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+  }
+
+  it("R6542000 a busy action draws Cancel and the ✕ disabled, and enabled again once it answers", () => {
+    const { rerender } = render(<Held busy role="alertdialog" onClose={vi.fn()} />);
+    expect(screen.getByTestId("stay")).toBeDisabled();
+    rerender(<Held busy={false} role="alertdialog" onClose={vi.fn()} />);
+    expect(screen.getByTestId("stay")).toBeEnabled();
+    cleanup();
+    const view = render(<Held busy role="dialog" onClose={vi.fn()} />);
+    expect(screen.getByTestId(dialogTestid.close)).toBeDisabled();
+    view.rerender(<Held busy={false} role="dialog" onClose={vi.fn()} />);
+    expect(screen.getByTestId(dialogTestid.close)).toBeEnabled();
+  });
+
+  it("R6542000 Back does not close a busy dialog, nor leave the screen under it, and closes it once it answers", async () => {
+    at("/decks");
+    window.history.pushState(null, "", "/practice");
+    const onClose = vi.fn();
+    const { rerender } = render(<Held busy role="alertdialog" onClose={onClose} />);
+    await pressBack();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(window.location.pathname).toBe("/practice");
+    await pressBack();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(window.location.pathname).toBe("/practice");
+    rerender(<Held busy={false} role="alertdialog" onClose={onClose} />);
+    await pressBack();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(window.location.pathname).toBe("/practice");
+  });
+});
+
 describe("R3221000 the menus' dialogs on the one Dialog", () => {
   it("R3221000 a caller keeps its testids, id and focus", () => {
     function Caller(): ReactElement {

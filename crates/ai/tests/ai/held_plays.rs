@@ -184,6 +184,56 @@ fn r5691021_the_ai_may_play_old_grum_holding_a_card_that_gives_a_unit_taunt_or_s
     }
 }
 
+/// Stinkyscape+ #23 GIGA-ify: "… If it's a Unit, give it +1/+1. Make it GIGA …"; Radiant: "Give each that's a Unit +2/+2".
+const GIGA_IFY: &str = "stinkyscapeplus-023";
+/// Stinkyscape+ #41 Mend Projector, a Field Spell: "End of turn: Heal all your Units to full and give them +Health."
+const MEND_PROJECTOR: &str = "stinkyscapeplus-041";
+/// Classic+ #50 Adaptive Growth: "… Otherwise, give all Units +1/+1." (Radiant: "give your Units").
+const ADAPTIVE_GROWTH: &str = "classicplus-050";
+/// Stinkyscape #23 Warp Disruptor, a Field Spell: "Aura: Units can't be in Defense Position and have +Attack."
+const WARP_DISRUPTOR: &str = "stinkyscape-023";
+/// Stinkyscape+ #74 Galaxia, a Unit: "Aura: The first Unit you play each turn gets +Attack" (both faces).
+const GALAXIA: &str = "stinkyscapeplus-074";
+/// Meditative #35 RCTA (CN), a Spell: "Give a non-CN permanent the CN tag and +2/+2." (both faces).
+const RCTA: &str = "meditative-035";
+/// Infinite Assault #87 Swarm Shield, a Trap: "Summon three Workers. Give them Taunt."
+const SWARM_SHIELD: &str = "infiniteassault-087";
+
+#[test]
+fn r5691021_the_ai_may_play_old_grum_holding_a_card_whose_text_gives_by_it_or_them_or_all_units() {
+    for support in [
+        GIGA_IFY,
+        MEND_PROJECTOR,
+        ADAPTIVE_GROWTH,
+        WARP_DISRUPTOR,
+        GALAXIA,
+        RCTA,
+    ] {
+        for radiant in [false, true] {
+            let state = no_trades(scene(
+                "ai-grum-support-by-pronoun",
+                3,
+                json!([GRUM, VANILLA, { "def": support, "radiant": radiant }]),
+                json!([]),
+                json!([]),
+            ));
+            assert!(offered(&state, GRUM), "{support} radiant {radiant}");
+        }
+    }
+}
+
+#[test]
+fn r5691021_a_trap_that_gives_taunt_to_the_tokens_it_summons_supports_no_old_grum() {
+    let state = no_trades(scene(
+        "ai-grum-token-taunt",
+        3,
+        json!([GRUM, VANILLA, SWARM_SHIELD]),
+        json!([]),
+        json!([]),
+    ));
+    assert!(!offered(&state, GRUM));
+}
+
 #[test]
 fn r5691021_the_ai_may_play_old_grum_with_nothing_else_to_spend_its_mana_on() {
     let state = no_trades(scene(
@@ -248,13 +298,11 @@ fn trade_and_play(state: &GameState) -> (usize, usize) {
 
 #[test]
 fn r5888008_old_grum_is_dead_in_hand_and_traded_first_until_a_card_of_the_ais_frees_it() {
-    // Its (2) is paid for, but with nothing to vanilla it or make it attack it is dead in hand.
     let state = scene("ai-grum-dead", 3, json!([GRUM, VANILLA]), json!([]), json!([]));
     assert!(dead_in_hand(&state, AI, &grum_of(&state)));
     let (trade, play) = trade_and_play(&state);
     assert!(trade < play, "Old Grum's Trade first: {trade} vs {play}");
-    // A card in hand that vanillas a Unit frees it: alive, its Trade after the plays and its play offered
-    // (R5691021's hold lifted).
+    // R5691021's hold lifted.
     let freed = scene(
         "ai-grum-silence",
         3,
@@ -266,7 +314,6 @@ fn r5888008_old_grum_is_dead_in_hand_and_traded_first_until_a_card_of_the_ais_fr
     let (trade, play) = trade_and_play(&freed);
     assert!(trade > play, "after the plays: {trade} vs {play}");
     assert!(offered(&freed, GRUM));
-    // So does a card of its field that makes its Unit attack, or vanillas one.
     let mutate = scene(
         "ai-grum-mutate",
         3,

@@ -15,7 +15,8 @@
 //! included (#21, #23). An entry's row comes from its def's type (`row` overrides it); a Spell is refused in
 //! either (§3.2). Lanes are handed out per row, `field` first: a named `lane` is kept, the rest take the
 //! leftmost free zone; a `stack: true` entry buries the card in its lane, so a pile's list reads bottom-first
-//! (R13).
+//! (R13). A side key the harness does not read panics by name, so a stray `units` never leaves a side
+//! silently empty (#6446).
 //!
 //! STRING REFERENCES, first match wins: an instance id existing now, a catalog id, a SPEC §5 index (`"43"`,
 //! `"51.1"`, `"T-rush"`), a card name (exact, then case-insensitive). The last three take the first instance
@@ -440,7 +441,7 @@ pub enum FieldSetup {
 pub type BackrowSetup = FieldSetup;
 
 #[derive(Deserialize, Clone, Debug, Default, PartialEq)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SideSetup {
     #[serde(default)]
     pub hand: Option<Vec<PileSetup>>,
@@ -2365,6 +2366,18 @@ mod tests {
                     scenario(json!({ "p1": { "hand": [{ "radiant": true }] } }));
                 },
                 "needs `def` or `defId`",
+            );
+        }
+
+        /// #6446: serde dropped an unread side key without a word, so a side given `units` instead of `field`
+        /// started with no Unit and its test leant on a roll.
+        #[test]
+        fn refuses_a_side_key_it_does_not_read_by_name() {
+            expect_throw_with(
+                || {
+                    scenario(json!({ "p2": { "units": ["core-025"] } }));
+                },
+                "unknown field `units`",
             );
         }
 

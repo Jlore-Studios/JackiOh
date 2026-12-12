@@ -886,7 +886,9 @@ func TestWorkflows_OneJobRewritesItEveryTwoMinutes(t *testing.T) {
 	assertIn(t, "harness dashboard --sweep --stats --companions --controller \\\n"+
 		`            --every "${EVERY_SECONDS}" --rewrite-every "${REWRITE_EVERY_SECONDS}" \`+"\n"+
 		`            --runners-every "${RUNNERS_EVERY_SECONDS}" \`+"\n"+
-		`            --gate-every "${GATE_EVERY_SECONDS}" --for "${LOOP_SECONDS}"`, refresh)
+		`            --gate-every "${GATE_EVERY_SECONDS}" --plan-every "${PLAN_EVERY_SECONDS}" \`+"\n"+
+		`            --for "${LOOP_SECONDS}"`, refresh)
+	assertIn(t, `PLAN_EVERY_SECONDS: "60"`, text) // a lane that frees up starts within a minute (#148)
 	assertIn(t, `RUNNERS_EVERY_SECONDS: "60"`, text)
 	assertEqual(t, dashboard.RunnersMinutes*60, 60)
 	loop := workflowsInt(t, workflowsSearch(t, `LOOP_SECONDS: "(\d+)"`, text, 1))

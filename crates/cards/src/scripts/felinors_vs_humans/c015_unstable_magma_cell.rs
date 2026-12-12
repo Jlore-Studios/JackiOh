@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #15 Unstable Magma-Cell (R5235000).
+//! SPEC §8.14 FvH #15 Unstable Magma-Cell (R5235000, R5382015, R767000).
 //! Keywords only: catalog data (§6.1). Brittle (R385) ticks on the field only (R638).
 
 use jackioh_engine::prelude::*;

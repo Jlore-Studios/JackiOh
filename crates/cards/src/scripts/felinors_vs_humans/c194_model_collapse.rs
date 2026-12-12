@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #194 Plagiarized: Model Collapse, a frozen copy of IA #233 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #194 Plagiarized: Model Collapse, a frozen copy of IA #233 (R2195003, R4577000, FV4; §8.13,
+//! R5235001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! Two Nerfs (`degrade`), each once on the base face and twice Radiant: one over the enemy Units on the
 //! field, one over every card in the opponent's hand (silent to the other seat, R440). Its controller's

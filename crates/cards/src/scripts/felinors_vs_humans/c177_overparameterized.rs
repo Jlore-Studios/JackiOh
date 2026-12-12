@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #177 Plagiarized: Overparameterized, a frozen copy of IA #201 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #177 Plagiarized: Overparameterized, a frozen copy of IA #201 (R2195003, R4577000, FV4;
+//! §8.13, R5235001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! A cost hook as M #74 Montaña Giant's (R65, floor 0): printed cost minus the declared `discount` per active
 //! Unit its controller has, all of them another Unit while this sits in the hand, the only place it reads.

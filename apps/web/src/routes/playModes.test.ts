@@ -71,7 +71,8 @@ describe("R3729000 the Play hub's catalog", () => {
 
   it("R3729000 the Daily card says how many games wait on the player while some do", () => {
     expect(byId(signedIn, "daily").line).not.toMatch(/Your move/);
-    expect(byId(playCards({ signedIn: true, dailyWaiting: 3 }), "daily").line).toBe("Your move in 3");
+    expect(byId(playCards({ signedIn: true, dailyWaiting: 1 }), "daily").line).toBe("Your move in 1 game");
+    expect(byId(playCards({ signedIn: true, dailyWaiting: 3 }), "daily").line).toBe("Your move in 3 games");
   });
 
   it("R3729000 each card does what its group says: an Online card queues its mode, the rest link or open the lobby", () => {

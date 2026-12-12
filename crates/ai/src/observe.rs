@@ -978,3 +978,126 @@ pub fn ai_to_act(state: &GameState, seat: PlayerId) -> bool {
     }
     unanswered_draw_offer(state, seat)
 }
+
+#[cfg(test)]
+mod tests {
+    use jackioh_engine::testkit::scenario;
+    use serde_json::json;
+
+    use super::*;
+
+    /// Every key `to_placeholder` and `to_placeholder_json` clear (R185, SPEC §9.9), as the wire writes it.
+    /// The two functions are one promise kept twice: a `CardInstance` field added to one arm needs the other
+    /// arm, an entry here and a non-default value in `fully_populated_card` below.
+    const SCRUBBED_KEYS: [&str; 24] = [
+        "radiant",
+        "costMod",
+        "memory",
+        "counters",
+        "grantedKeywords",
+        "buffs",
+        "damage",
+        "costOverride",
+        "embiggenCostOverride",
+        "noEmbiggenPremium",
+        "x",
+        "embiggened",
+        "returnToHandAtEndOfTurn",
+        "knownAs",
+        "tuning",
+        "brittle",
+        "enchantments",
+        "grantedTags",
+        "chinese",
+        "setAs",
+        "created",
+        "evolved",
+        "entersEvolved",
+        "startedIn",
+    ];
+
+    /// A hand card with every scrubbed field set to a value that is not its default.
+    fn fully_populated_card() -> CardInstance {
+        jackioh_cards::register_all();
+        let state = scenario(json!({ "p1": { "hand": ["core-008"] }, "p2": {} }))
+            .state()
+            .clone();
+        let mut value = serde_json::to_value(&state.players.p1.hand[0]).expect("a card serializes");
+        let object = value.as_object_mut().expect("a card is an object");
+        for (key, field) in [
+            ("radiant", json!(true)),
+            ("costMod", json!(2)),
+            ("memory", json!({ "seen": 1 })),
+            (
+                "counters",
+                json!({ "plague": 1, "grade": 2, "burn": 3, "toxic": 4 }),
+            ),
+            ("grantedKeywords", json!([{ "kind": "Taunt" }])),
+            ("buffs", json!({ "attack": 3, "health": 4 })),
+            ("damage", json!(2)),
+            ("costOverride", json!(5)),
+            ("embiggenCostOverride", json!(6)),
+            ("noEmbiggenPremium", json!(true)),
+            ("x", json!(7)),
+            ("embiggened", json!(true)),
+            ("returnToHandAtEndOfTurn", json!(true)),
+            ("knownAs", json!({ "defId": "core-019", "radiant": true })),
+            ("tuning", json!({ "attack": 1, "health": 1 })),
+            ("brittle", json!({ "count": 2, "since": 1 })),
+            ("enchantments", json!([{ "kind": "castOnDraw" }])),
+            ("grantedTags", json!(["CN"])),
+            ("chinese", json!(true)),
+            ("setAs", json!({ "reveal": "cloaked", "setTurn": 1 })),
+            ("created", json!(true)),
+            ("evolved", json!(true)),
+            ("entersEvolved", json!(true)),
+            ("startedIn", json!("p2")),
+        ] {
+            object.insert(key.to_string(), field);
+        }
+        serde_json::from_value(value).expect("the populated card is a CardInstance")
+    }
+
+    #[test]
+    fn r185_to_placeholder_and_to_placeholder_json_hide_the_same_fields() {
+        let card = fully_populated_card();
+        let populated = serde_json::to_value(&card).expect("a card serializes");
+        // The test card really carries each scrubbed field, so a field it left at its default cannot pass
+        // vacuously.
+        for key in SCRUBBED_KEYS {
+            assert!(
+                populated.get(key).is_some(),
+                "the populated card leaves `{key}` unset"
+            );
+        }
+        for (key, default) in [
+            ("radiant", json!(false)),
+            ("costMod", json!(0)),
+            ("memory", json!({})),
+            ("buffs", json!({ "attack": 0, "health": 0 })),
+            ("damage", json!(0)),
+            ("grantedKeywords", json!([])),
+        ] {
+            assert_ne!(
+                populated[key], default,
+                "the populated card leaves `{key}` at its default"
+            );
+        }
+        assert_ne!(populated["counters"], json!({}));
+
+        let mut by_struct = card.clone();
+        to_placeholder(&mut by_struct);
+        let by_struct = serde_json::to_value(&by_struct).expect("a card serializes");
+        let mut by_json = populated.clone();
+        to_placeholder_json(&mut by_json);
+
+        assert_eq!(by_struct, by_json, "the two scrubbers hide different fields");
+        assert_eq!(by_json["defId"], json!(HIDDEN_DEF_ID));
+        assert_eq!(by_json["id"], populated["id"]);
+        assert_eq!(by_json["owner"], populated["owner"]);
+        assert_eq!(by_json["zone"], populated["zone"]);
+        for key in SCRUBBED_KEYS {
+            assert_ne!(by_json.get(key), populated.get(key), "`{key}` survives the scrub");
+        }
+    }
+}

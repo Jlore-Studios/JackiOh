@@ -1375,6 +1375,15 @@ pub struct PublicPlayerSummary {
     pub updated_at: i64,
 }
 
+/// R6388000: a players page's edge, its last row's sort key; the next page starts after it.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayerStatsCursor {
+    pub games: i64,
+    pub updated_at: i64,
+    pub profile_id: String,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayerStatsListOptions {
@@ -1382,6 +1391,9 @@ pub struct PlayerStatsListOptions {
     pub search: Option<String>,
     pub limit: i64,
     pub offset: i64,
+    /// R6388000: start after this row; `offset` is 0 with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<PlayerStatsCursor>,
 }
 
 // The retention purge
@@ -1813,6 +1825,13 @@ impl Tx<'_> {
     /// Whoever owns it; the caller checks `profile_id`.
     pub async fn decks_get(&mut self, deck_id: &str) -> StoreResult<Option<SavedDeck>> {
         dispatch!(self, decks_get(deck_id))
+    }
+
+    /// Whoever owns them, unordered, one row per stored deck; the caller checks `profile_id` and
+    /// rebuilds slot order, so a deck named twice is looked up twice. Missing and malformed ids
+    /// are left out, and an empty input reads nothing.
+    pub async fn decks_get_many(&mut self, deck_ids: &[String]) -> StoreResult<Vec<SavedDeck>> {
+        dispatch!(self, decks_get_many(deck_ids))
     }
 
     /// Inserts, or replaces the profile's own deck (keeping `created_at`). The cap is checked under a lock on
@@ -2846,6 +2865,15 @@ impl Tx<'_> {
     /// Either way.
     pub async fn blocks_between(&mut self, x: &str, y: &str) -> StoreResult<bool> {
         dispatch!(self, blocks_between(x, y))
+    }
+
+    /// Either way, in one read: the `pairs` a block stands between, spelled as given. A pair naming
+    /// a non-uuid id is never blocked.
+    pub async fn blocks_between_many(
+        &mut self,
+        pairs: &[(String, String)],
+    ) -> StoreResult<BTreeSet<(String, String)>> {
+        dispatch!(self, blocks_between_many(pairs))
     }
 
     /// The `candidates` a block stands between and `blocker`, either way, in one read, spelled as given.

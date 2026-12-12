@@ -47,6 +47,7 @@ import {
   watermarkOf,
 } from "./setMark.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "./settings.ts";
+import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { termsIn } from "../test/faceData.ts";
 import { rulePairs } from "../test/cssSheet.ts";
 import { def } from "../test/catalog.ts";
@@ -63,6 +64,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   writeCardSettings(CARD_SETTINGS_DEFAULTS);
+  window.localStorage.clear();
+  __resetSettingsForTests();
   vi.unstubAllGlobals();
 });
 
@@ -1390,6 +1393,22 @@ describe("issue #814: long faces truncate with an ellipsis and keep their whole 
 
   it("#912: with hover previews off, a face with no text has no tooltip at all, not an empty one", () => {
     writeCardSettings({ hoverPreviews: false });
+    const box = one(catalogFace("core-t-felinor"), ".card-text");
+    expect(box.textContent).toBe("");
+    expect(box.hasAttribute("title")).toBe(false);
+  });
+
+  it("#6427: with the panel's Hover previews off and the card store at its defaults, a shortened Summit keeps its whole text in the rules box's tooltip", () => {
+    writeSettings({ hoverPreviews: false });
+    const box = summitBox(10);
+    expect(box.getAttribute("data-short")).toBe("true");
+    const whole = faceModel({ defId: SUMMIT, def: def(SUMMIT), radiant: false }).text.full;
+    expect(box.getAttribute("title")).toBe(whole);
+    expect(box.getAttribute("title")).toContain("Ascent 0:");
+  });
+
+  it("#6427: with the panel's Hover previews off, a face with no text has no tooltip at all, not an empty one", () => {
+    writeSettings({ hoverPreviews: false });
     const box = one(catalogFace("core-t-felinor"), ".card-text");
     expect(box.textContent).toBe("");
     expect(box.hasAttribute("title")).toBe(false);

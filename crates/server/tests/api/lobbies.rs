@@ -11,9 +11,9 @@ use jackioh_server::config::{MAX_OPEN_ROOMS_PER_HOST, MAX_SAVED_DECKS, ROOM_CODE
 use jackioh_server::db::store::CollectionEntry;
 use jackioh_server::seats::Seat;
 
-use crate::support::common::{api, api_expect, app_with_accounts};
+use crate::support::common::{api, api_expect, app_with_accounts, block, record_store_calls};
 use crate::support::engine::playable;
-use crate::support::store::{Account, account, advance, befriend, from, store, uuid};
+use crate::support::store::{Account, account, advance, befriend, fake, from, store, uuid};
 
 const AT: i64 = 1_700_000_000_000;
 
@@ -694,6 +694,48 @@ async fn r3731000_a_block_between_two_guests_drops_the_later() {
     ok_act(&t.app, &t.guest, &code, "invite", json!({ "profileId": t.fifth.id })).await;
     ok_act(&t.app, &t.fifth, &code, "enter", Value::Null).await;
     assert_eq!(view(&t.app, &t.fifth, &code).await["you"], "guest3");
+}
+
+#[tokio::test]
+async fn blocks_for_a_lobby_open_and_invite_are_batched() {
+    let t = five().await;
+    let code = two_v_two(&t.app, &t.host).await;
+    for who in [&t.guest, &t.third, &t.fourth] {
+        ok_act(&t.app, who, &code, "enter", Value::Null).await;
+    }
+    // A block between two seated members, and one between a member and a visitor.
+    block(&t.app, &t.fourth, &t.guest).await;
+    block(&t.app, &t.third, &t.fifth).await;
+    befriend(&t.app, &t.guest, &t.fifth).await;
+    let calls = record_store_calls(&t.app).await;
+    let take = || {
+        let mut log = calls.lock().expect("the call log");
+        let asked = log.clone();
+        log.clear();
+        asked
+    };
+    // A member's open answers the member-member checks in one read, dropping the later guest.
+    let seen = view(&t.app, &t.host, &code).await;
+    assert_eq!(lineup_of(&seen)[3], ("guest3".to_string(), None), "{seen}");
+    let asked = take();
+    let batched = |name: &str| asked.iter().filter(|method| method.as_str() == name).count();
+    assert_eq!(batched("blocks.between_many"), 1, "{asked:?}");
+    assert_eq!(batched("blocks.between"), 0, "{asked:?}");
+    // A visitor a member blocks reads the lobby as an unknown code, from one read too.
+    assert_eq!(read(&t.app, &t.fifth, &code).await.0, 404);
+    let asked = take();
+    let batched = |name: &str| asked.iter().filter(|method| method.as_str() == name).count();
+    assert_eq!(batched("blocks.between_many"), 1, "{asked:?}");
+    assert_eq!(batched("blocks.between"), 0, "{asked:?}");
+    // An invite a member blocks refuses: one batched read for the open, one for the invite loop.
+    // The friendship's own single-pair read stays.
+    let (status, body) = act(&t.app, &t.guest, &code, "invite", json!({ "profileId": t.fifth.id })).await;
+    assert_eq!(status, 404, "{body}");
+    let asked = take();
+    let batched = |name: &str| asked.iter().filter(|method| method.as_str() == name).count();
+    assert_eq!(batched("blocks.between_many"), 2, "{asked:?}");
+    assert_eq!(batched("blocks.between"), 1, "{asked:?}");
+    fake(&t.app).lock().await.on_call = None;
 }
 
 /// The first seeds whose coin lands each way (R1989000's `seat_coin_p1_first`).

@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::animated::animate_on_entry;
-use crate::catalog::{CatalogQueryArgs, def_of, excluding_def_id, pick_generated_unique, query};
+use crate::catalog::{CatalogQueryArgs, def_of, excluding_def_id, pick_generated_unique, query_whole};
 use crate::config::CRY_ON_PLAY_ONLY;
 use crate::damage::DamageTarget;
 use crate::effects::buff::{grant_arriving_keyword, grant_arriving_random_keywords};
@@ -1093,7 +1093,8 @@ pub fn summon_random_with(with: SummonRandomWithArgs) -> Effect {
             .map(|me| me.def_id.clone())
             .or_else(|| ctx.def_id.clone());
         let asked: CatalogQueryArgs = args.query.clone().unwrap_or_default();
-        let pool = query(&excluding_def_id(Some(&*ctx.state), &asked, own.as_deref()));
+        // R6369000: every set's, the pick preferring the format.
+        let pool = query_whole(&excluding_def_id(Some(&*ctx.state), &asked, own.as_deref()));
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
         let at = SummonPlacement {
             giga: with.giga,
@@ -1539,7 +1540,8 @@ pub fn fill_board_random(args: FillBoardRandomArgs) -> Effect {
             .map(|me| me.def_id.clone())
             .or_else(|| ctx.def_id.clone());
         let asked: CatalogQueryArgs = args.query.clone().unwrap_or_default();
-        let pool: Vec<_> = query(&excluding_def_id(Some(&*ctx.state), &asked, own.as_deref()))
+        // R6369000: every set's Units, the pick preferring the format.
+        let pool: Vec<_> = query_whole(&excluding_def_id(Some(&*ctx.state), &asked, own.as_deref()))
             .into_iter()
             .filter(|def| def.type_ == CardType::Unit)
             .collect();

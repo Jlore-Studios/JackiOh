@@ -423,13 +423,16 @@ async fn read_record(app: &App) -> Result<IndexMap<String, Seat>, StoreError> {
             id: row.id,
         })
         .collect();
-    let mut duos = Vec::new();
-    for match_id in tx.duos_matches_live().await? {
-        if let Some(row) = tx.duos_matches_get(&match_id).await? {
+    // One statement for every live co-op match (#6602): a match that ends mid-read is simply not returned.
+    let duos: Vec<DuosSeats> = tx
+        .duos_matches_live_full()
+        .await?
+        .into_iter()
+        .map(|row| {
             let people = row.people().into_iter().map(|(_, id)| id.to_string()).collect();
-            duos.push(DuosSeats { id: row.id, people });
-        }
-    }
+            DuosSeats { id: row.id, people }
+        })
+        .collect();
     tx.commit().await?;
     Ok(held_seats(&seated, &series, &duos))
 }

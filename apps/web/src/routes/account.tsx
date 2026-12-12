@@ -796,10 +796,8 @@ function DeleteAccount({ token }: { token: string }): ReactElement {
           testid={accountTestid.deleteDialog}
           title={t("Delete your account?")}
           description={t("This deletes your account for good and signs this device out. You can't undo it.")}
-          onClose={() => {
-            if (!busy) cancel();
-          }}
-          cancel={{ label: t("Cancel"), kind: "secondary", testid: accountTestid.deleteCancel, disabled: busy }}
+          onClose={cancel}
+          cancel={{ label: t("Cancel"), kind: "secondary", testid: accountTestid.deleteCancel }}
           actions={[
             {
               label: busy ? t("Deleting…") : t("Delete my account for good"),

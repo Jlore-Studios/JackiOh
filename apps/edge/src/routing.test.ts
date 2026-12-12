@@ -73,26 +73,36 @@ describe("R6003000 only a path the server routes is handed on", () => {
     for (const [, pattern] of SERVER_ROUTE_TABLE) expect(isServerPath(pattern), pattern).toBe(true);
     for (const path of [READY_PATH, HEALTH_PATH, DAILY_SWEEP_PATH, DAILY_NEXT_PATH]) {
       for (const method of ["GET", "POST", "OPTIONS"]) {
-        expect(isRoutedRequest(method, path), `${method} ${path}`).toBe(false);
+        expect(isRoutedRequest(method, path, false), `${method} ${path}`).toBe(false);
       }
     }
   });
 
-  it("R6003000 hands on every route the server holds, by its method, and a preflight on any of them", () => {
+  it("R6416000 hands on every route the server holds, by its method, and a preflight on any of them", () => {
     for (const [method, pattern] of SERVER_ROUTE_TABLE) {
       const path = pattern.replace(/:[^/]+/gu, "x1");
-      expect(isRoutedRequest(method, path), `${method} ${path}`).toBe(true);
-      expect(isRoutedRequest("OPTIONS", path), `OPTIONS ${path}`).toBe(true);
+      expect(isRoutedRequest(method, path, false), `${method} ${path}`).toBe(true);
+      expect(isRoutedRequest("OPTIONS", path, true), `OPTIONS ${path}`).toBe(true);
+      expect(isRoutedRequest("OPTIONS", path, false), `OPTIONS ${path}`).toBe(false);
     }
+  });
+
+  it("R6416000 a :name segment decoding to a NUL takes no route, as the server's router refuses it", () => {
+    expect(matchesRoute("/api/catalog/:version", "/api/catalog/%00")).toBe(false);
+    expect(matchesRoute("/api/stats/cards/:id", "/api/stats/cards/%00")).toBe(false);
+    // `%2500` holds no NUL; malformed stays raw, as on the server.
+    expect(matchesRoute("/api/catalog/:version", "/api/catalog/%2500")).toBe(true);
+    expect(matchesRoute("/api/catalog/:version", "/api/catalog/%E0")).toBe(true);
+    expect(matchesRoute("/api/catalog/:version", "/api/catalog/%ZZ")).toBe(true);
   });
 
   it("R6003000 refuses an unknown path, a method the path does not take, and a scanner's probe under a real prefix", () => {
     for (const path of ["/api/.env", "/api/v1/.env", "/api/staging/.env", "/api/nope", "/api/catalog/", "/ws/nope"]) {
-      expect(isRoutedRequest("GET", path), path).toBe(false);
+      expect(isRoutedRequest("GET", path, false), path).toBe(false);
     }
-    expect(isRoutedRequest("DELETE", "/api/catalog")).toBe(false);
+    expect(isRoutedRequest("DELETE", "/api/catalog", false)).toBe(false);
     for (const path of ["/api/catalog/.env", "/api/catalog/x.php", "/api/catalog/dump.SQL", "/api/catalog/.git", "/api/stats/cards/a.git"]) {
-      expect(isRoutedRequest("GET", path), path).toBe(false);
+      expect(isRoutedRequest("GET", path, false), path).toBe(false);
     }
   });
 
