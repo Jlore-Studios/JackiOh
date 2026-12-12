@@ -30239,7 +30239,8 @@
     "6769": {
       "owner": "muse-2",
       "owner_since": "2026-12-12T12:38:30Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -56081,13 +56082,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T01:41:12Z",
-        "number": 6291,
-        "title": "Patch: a forced-card comparison counts the games its change decided and calls itself inconclusive under twenty, as the deal and fork screens do",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T02:30:05Z",
         "number": 6295,
         "title": "Patch: `jackioh-server match-export` writes an unreproducible match's replay file as the server folds it, win-rate snapshot and All Random deal included, in place of the README's SQL that drops them",
@@ -57484,6 +57478,13 @@
         "at": "2026-12-12T12:38:46Z",
         "number": 6768,
         "title": "Patch: a CLI test speaks the agent protocol to the built binary",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T12:38:54Z",
+        "number": 6769,
+        "title": "Patch: golden check runs under the seed watch",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
