@@ -53514,12 +53514,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6721": {
-        "at": "2026-12-12T08:04:49Z",
-        "why": "Confirmed: format games have deck_sets None (server actor/engine.rs:95), and det_ground narrows pools only by deck_sets (determinize.rs:289-307), so a Core ladder bot guesses from all sets. The format is public (R6370000). Keep it to det_ground plus tests, with a ruling that extends R4595000."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T08:43:15Z",
       "2026-12-11T08:43:15Z",
@@ -53608,7 +53603,8 @@
       "2026-12-12T06:04:58Z",
       "2026-12-12T06:04:58Z",
       "2026-12-12T06:04:58Z",
-      "2026-12-12T07:18:48Z"
+      "2026-12-12T07:18:48Z",
+      "2026-12-12T08:04:52Z"
     ],
     "decided": [
       {
