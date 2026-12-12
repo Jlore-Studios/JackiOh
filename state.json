@@ -30548,6 +30548,8 @@
     "6865": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "b4a34162705688775af1cf5dea7c42c265ac299e",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T21:38:11Z",
