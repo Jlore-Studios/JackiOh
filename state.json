@@ -59311,12 +59311,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6833": {
-        "at": "2026-12-12T19:01:25Z",
-        "why": "Confirmed: game/report lines carry slowest/mean timings read by no verdict (duos_gate.rs:12-13,104), timed around duos_decision (:71-83), while every pinned position is 1v1 (pinned.rs:59-66)."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T19:23:17Z",
       "2026-12-11T19:23:17Z",
@@ -59418,7 +59413,8 @@
       "2026-12-12T18:42:47Z",
       "2026-12-12T18:42:47Z",
       "2026-12-12T18:52:08Z",
-      "2026-12-12T18:52:08Z"
+      "2026-12-12T18:52:08Z",
+      "2026-12-12T19:01:35Z"
     ],
     "decided": [
       {
