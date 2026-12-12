@@ -34750,6 +34750,7 @@
       "queued_at": "2026-12-12T22:03:51Z",
       "run_id": "49032202517",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 765,
       "started_at": "2026-12-12T22:05:30Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -61179,9 +61180,33 @@
         "title": "Patch: the run step check holds each accepted deterministic step to its exact transition",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "b2843ef62dbd10de3355f8f354452aca2651b758",
+        "issue": 6854,
+        "merged_at": "2026-12-12T22:15:52Z",
+        "n": 765,
+        "pr": 6862,
+        "queued_at": "2026-12-12T22:15:52Z",
+        "sha": "85b9ca851dbaa9d3c906f5a8414b9190689d4fb4",
+        "status": "queued",
+        "title": "Patch: the analysis notebook triages Duos gate verdicts, not only 1v1 sweeps",
+        "tries": 0
       }
     ],
-    "count": 764
+    "count": 765
   },
   "statistics": {
     "at": "2026-12-12T22:10:33Z"
