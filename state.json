@@ -56485,7 +56485,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6775": {
+        "at": "2026-12-12T13:12:39Z",
+        "why": "Confirmed traffic.ts:38,46 duplicate cf-spend.yml:65,68 on 10s and 27 dollars with only a literal 27 pinned at traffic.test.ts:239, so keep the new match to those two env lines and the ci-scope map entry."
+      }
+    },
     "auto_approved": [
       "2026-12-11T15:36:43Z",
       "2026-12-11T15:36:43Z",
