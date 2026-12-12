@@ -61058,6 +61058,10 @@
       "6858": {
         "at": "2026-12-12T21:13:08Z",
         "why": "Confirmed the hand-kept literal (cors.rs:22) matches the three headers send() sets (api.ts:155-161) with api.ts the only API fetch site, mirroring the landed methods hold, so the plan keeps one literal beside api.ts plus the ci-scope map entry."
+      },
+      "6859": {
+        "at": "2026-12-12T21:13:17Z",
+        "why": "Confirmed add_push checks keys only for non-empty and length (notify.rs:608-633) while encrypt needs base64url of exact 65 and 16 byte lengths (webpush.rs:146-155), and only Gone answers delete a row (:338-341), so the plan keeps it to one shared check with three cases beside the endpoint test."
       }
     },
     "auto_approved": [
