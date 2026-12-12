@@ -26419,6 +26419,8 @@
     "6699": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "ffe12bb252c5aaa101293935d9dde4cafbcdd85b",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T03:30:52Z",
