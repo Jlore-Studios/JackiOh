@@ -55976,28 +55976,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6767": {
-        "at": "2026-12-12T12:38:23Z",
-        "why": "Confirmed on main: CI reads .labels, .problems and .unchecked with silent fallbacks (ci.yml:1147,1175-1176) and no classify CLI test exists, so a renamed field degrades silently."
-      },
-      "6768": {
-        "at": "2026-12-12T12:38:27Z",
-        "why": "Confirmed: arena.rs spawns `<path> agent` and requires rngCursor on redact(state, seat) (arena.rs:579-665) while agent unit tests cover shapes but nothing speaks the protocol to the built binary."
-      },
-      "6769": {
-        "at": "2026-12-12T12:38:33Z",
-        "why": "Confirmed: golden check replays in a bare par_iter loop (golden.rs:200-233) while fuzz, duos and regress loops share seed_watch::watched (fuzz.rs:3760,4335; duos_fuzz.rs:982); keep it cheap as no stall seen yet."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-11T12:34:40Z",
-      "2026-12-11T12:34:40Z",
-      "2026-12-11T12:35:44Z",
-      "2026-12-11T12:35:44Z",
-      "2026-12-11T12:35:44Z",
-      "2026-12-11T12:35:44Z",
-      "2026-12-11T12:37:06Z",
       "2026-12-11T15:36:43Z",
       "2026-12-11T15:36:43Z",
       "2026-12-11T15:36:43Z",
@@ -56086,7 +56066,10 @@
       "2026-12-12T11:22:05Z",
       "2026-12-12T12:18:50Z",
       "2026-12-12T12:18:50Z",
-      "2026-12-12T12:18:50Z"
+      "2026-12-12T12:18:50Z",
+      "2026-12-12T12:38:36Z",
+      "2026-12-12T12:38:36Z",
+      "2026-12-12T12:38:36Z"
     ],
     "decided": [
       {
