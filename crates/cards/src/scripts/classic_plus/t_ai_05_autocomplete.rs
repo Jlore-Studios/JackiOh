@@ -1,4 +1,4 @@
-//! T-AI-5 Autocomplete (SPEC §8.7 row T-AI-5, §7, B8, §10.1, §6.3, §2.4, R70, R2179002, R451, R57, R97).
+//! T-AI-5 Autocomplete (SPEC §8.7 row T-AI-5, §7, B8, §10.1, §6.3, §2.4, R70, R2179002, R451, R57, R97, R1121000, R2476000, R33, R129, R448, R1300).
 //! Reads E4's record (`last_face_up_played`, R451, §10.1), which skips Traps and Field Traps (face-down) and
 //! the AI tag (`LAST_FACE_UP_SKIPPED_TAGS`, a fused one included), so two Autocompletes can't feed each
 //! other. Casts count (R70), a cast on draw not (R2179002). Adds the copy through §6.3's Add to hand: a new

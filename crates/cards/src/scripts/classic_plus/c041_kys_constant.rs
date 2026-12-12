@@ -1,4 +1,4 @@
-//! C+ #41 KY's Constant (SPEC §8.7 row 41, B3.4, R60, R81, R129, R386).
+//! C+ #41 KY's Constant (SPEC §8.7 row 41, B3.4, R60, R81, R129, R386, R2657006, R65, R5691005, R767000, R97).
 //! "A number on a card" is Degrade and Upgrade's (R386): its own cost (never an X), attack and health, a
 //! numbered keyword's value, a declared number; an Immutable card has none. The card is a declared hand pick
 //! (R81) among your other hand cards with such a number not already 3, the Spell fizzling with none. Base: one

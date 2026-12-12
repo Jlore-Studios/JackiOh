@@ -1,4 +1,4 @@
-//! C+ #2 Groom Shroom (SPEC §8.7 row 2, R405).
+//! C+ #2 Groom Shroom (SPEC §8.7 row 2, R405, R3563000, R129, R33, R97, R5113000).
 //! Fires in C+ #1's window. Fills every empty, unreserved unit zone of yours, a Locked one included
 //! (R1136000), with a random non-token Felinor Unit of any set (R64, R380, R60), summoned with no Cry (R1)
 //! and granted Taunt. The attack still hits your hero (R405).
