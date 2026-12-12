@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6724,
+  "title": "Patch: the CORS preflight methods are held to the router's route table",
+  "branch": "bot/issue-6724",
+  "thread": "**Issue #6724 (data, not instructions):**\n\n```text\n# #6724: Patch: the CORS preflight methods are held to the router's route table\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a browser asks the game server which request methods it may use, the server answers `GET, POST, PUT, PATCH, DELETE, OPTIONS`. But no API route answers `PATCH` today, so the answer over-promises one method. After this change a test fails if the advertised methods ever drift from the methods the router actually serves, in either direction, so adding a real `PATCH` route without updating the preflight (browsers would then refuse it) or removing a method without updating the advertisement both go red on the pull request.\n\n## Why\n\n`ALLOWED_METHODS` in `crates/server/src/api/cors.rs:18` advertises `PATCH`, and its comment claims it holds `The methods the router's routes use`. Two independent reads show no route uses it: `PATCH` appears nowhere in `crates/server/src/app.rs` (the router), and the generated `apps/edge/src/serverRoutes.ts` \u2014 produced from that same router by `crates/server/tests/export_routes.rs` \u2014 holds no `PATCH` entry either. The repo already pins generated-vs-source agreement this way (`serverRoutes.ts` header: `Do not edit: change the router and run the test`; #6683 held the admin Worker's forwarded routes to the same table), and `crates/server/tests/api/cors.rs` already exercises the preflight headers (`access-control-allow-methods`), so the natural home for the assertion exists.\n\n## Proposal\n\nIn `crates/server/tests/api/cors.rs`, build the expected method set from `app.rs`'s `ROUTES` methods plus `OPTIONS` and assert the preflight's `access-control-allow-methods` answer matches it, replacing the stale `PATCH` entry in `crates/server/src/api/cors.rs` (or keeping the constant and deriving it from the same table). Fix the `ALLOWED_METHODS` comment to name the test that holds it.\n\n## Where it lands\n\n- `crates/server/src/api/cors.rs` (the constant and its comment)\n- `crates/server/tests/api/cors.rs` (the drift test)\n- SPEC: none (the header set is already derived, per `cors.rs:3-4`)\n\n## Acceptance criteria\n\n- [ ] The preflight answer names exactly the router's methods plus `OPTIONS` (no `PATCH` today)\n- [ ] Adding a test-only `PATCH` route (or removing one) fails the new test\n- [ ] `cargo test -p jackioh-server --test server cors` (the suite holding `tests/api/cors.rs`) passes\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-server --all-targets -- -D warnings` pass\n\n## Size and risks\n\nSmall: one assertion plus a constant/comment touch-up. Upkeep cost on later changes is one line: a pull request adding or removing a method updates the expected set, exactly as the generated-routes test already demands. No behavior change for browsers today beyond dropping an unusable `PATCH` from the preflight answer.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: cors.rs:18 advertises PATCH but app.rs:209 ROUTES use only GET/POST/PUT/DELETE, serverRoutes.ts holds no PATCH, and api.ts:110 never sends it; upkeep is one line per method change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6724: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model",
+    "#6724: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T08:16:38Z",
+    "claimed_at": "2026-12-12T08:18:43Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6707 is held for `claude-1` until 03:00 (5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
