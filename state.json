@@ -32326,12 +32326,8 @@
     "what": "review #6803 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-12T16:36:13Z",
-    "notes": [
-      "delivered review #6793 on claude-6 (run 48997766451): approved",
-      "delivered review #6800 on claude-3 (run 48994819137): approved",
-      "runner gate: started 0 of 1 waiting run(s); run 48998764646 on bot/issue-6770: it waits on nothing this account may approve; run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
-    ],
+    "at": "2026-12-12T16:46:12Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -33036,7 +33032,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T16:36:13Z",
+  "loop_tick": "2026-12-12T16:46:12Z",
   "machine_disk": {
     "issue": null,
     "reading": {
