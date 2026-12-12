@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6830,
+  "title": "Patch: the GIGA-fit scan holds card scripts' live unit-room gates too",
+  "branch": "bot/issue-6830",
+  "thread": "**Issue #6830 (data, not instructions):**\n\n```text\n# #6830: Patch: the GIGA-fit scan holds card scripts' live unit-room gates too\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe repository has an automated scan that fails a pull request adding a new single-zone room check for Units (a huge Unit needs its whole four-zone fit). That scan currently watches only the engine folder. Card scripts can also gate on room, so this extends the same scan to live card-script code. Nothing changes at runtime; a future card-side single-zone gate fails loudly on its pull request instead of shipping quietly.\n\n## Why\n\n- The scan root is engine-only: `UNIT_ROOM_GATE_ROOT` is `\"crates/engine/src\"` (crates/tools/tests/acceptance.rs:3015), and `FIT_HELPERS` still says no shared helper exists yet (:3020).\n- The bug class recurred three times, each found by reading code: #5977 fixed Activates and Traps that summon a Unit across 13 scripts plus `history.rs`; #6650 fixed the deck cast; the discard cast is pending (#6193, this survey's first suggestion).\n- The old pattern lived in card scripts: `script_kept_5380` (crates/cards/src/scripts/classic_plus/c007_the_house.rs:80-81) gated on `first_free_zone(Units)`, and `script_kept_5966` (crates/cards/src/scripts/stinkyscape/c140_rush_token_launcher.rs:101-106) on `first_entry_zone(Units)`. Live code is fit-aware today (`twin_fits` at c007_the_house.rs:56-58, `summon_lands_for` at c140_rush_token_launcher.rs:95-96), so the extended scan passes now and guards later changes.\n\n## Proposal\n\n- Extend the bare-gate scan to `crates/cards/src/scripts`, reusing `bare_unit_room_gates`, while excluding pinned history and tests: `history.rs`, functions named `script_kept_*` / `script_v*`, and `#[cfg(test)]` modules.\n- Keep the engine expectation as #6193 leaves it; the cards tree must contribute zero bare gates.\n- Add scan unit tests in the style of `giga_fit_the_scan_names_each_bare_gate`: a planted live single-zone gate fails, a kept-script one passes.\n\n## Where it lands\n\n- `crates/tools/tests/acceptance.rs` (GIGA-fit scan: root, exclusions, tests)\n- No engine, card, or spec changes; scan passes on `main` as-is\n\n## Acceptance criteria\n\n- [ ] The extended scan passes on `main` with zero card-side bare gates.\n- [ ] A planted `first_free_zone(Units)` gate in live card code fails the scan naming its path; the same call inside a `script_kept_*` function and inside `#[cfg(test)]` passes.\n- [ ] The scan's added cost stays a file glob over one more tree inside the existing acceptance test (no new CI leg).\n\n## Size and risks\n\nSmall: a wider root plus an exclusion list and scan tests. Risk is a false positive on a future legitimate single-zone read (e.g. a cost estimate, not a gate); mitigated by excluding kept/test code and by the scan naming the exact path:line so the fix is a waiver or a reroute, not a rewrite. Rejected alternative: hand-listing audited card files, which would need editing on every new card instead of globbing once.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the scan watches only crates/engine/src at acceptance.rs:3014 with no helper at :3020 while live card gates are fit-aware at c007_the_house.rs:56 and c140:95, so extend it as a glob with kept/test exclusions, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6830: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model",
+    "#6830: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T18:52:22Z",
+    "claimed_at": "2026-12-12T18:57:07Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
