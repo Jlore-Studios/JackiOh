@@ -32170,6 +32170,8 @@
       "taken_asks": []
     },
     "6803": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T16:08:07Z",
@@ -32183,8 +32185,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the match clocks read seconds in the browser's locale\"} -->\n- Changed `formatSeconds` to share the one locale rule: it now formats with `formatTag()` instead of `state.locale`, so on the English setting the clocks defer to the browser default exactly as `formatNumber` and `formatDateTime` already do. No call-site or spec edits; all four clock readouts pick it\u2026\n- How I tested it (commands I ran, output I saw):\n- - `sh scripts/build-wasm.sh` (the wasm bundle was missing in this worktree), then `pnpm --dir apps/web exec vitest run src/i18n/i18n.test.ts` \u2014 19/19 pass.\n- - Proved the new test pins the bug: with the fix stashed it fails as `expected [undefined, \"en\"] to deeply equal [undefined, undefined]`; with the fix restored it passes.\n- - `pnpm --dir apps/web exec vitest run src/game/Clock.test.tsx src/game/Board.test.tsx src/duos/DuosRoute.test.tsx src/together/WatchClock.test.tsx` \u2014 4 files, 137/137 pass unchanged.\n- - `cargo jackioh spec check` \u2014 3275 rulings ok; `cargo fmt --check`, web `tsc -p tsconfig.json`, and `eslint` on both touched files are clean.\n- Decisions the issue did not settle: the new test observes the locale argument (a `NumberFormat` subclass plus a `Date.prototype.toLocaleString` spy) rather than formatted strings, because under this environment's English-default locale `undefined` and `\"en\"` print identically, so string assertions \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6782 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6782/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6782,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T16:44:20Z",
         "from_run": "48995641396",
         "gates": [
           {
@@ -32295,7 +32300,14 @@
         "source": "build",
         "until": "2026-12-12T17:12:50Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-12T16:42:50Z",
+      "run_id": "pending:13356549-1797093814",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T16:44:20Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -32309,9 +32321,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T16:35:16Z",
+    "at": "2026-12-12T16:44:20Z",
     "url": "",
-    "what": "build #6802 on claude-8"
+    "what": "review #6803 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-12T16:36:13Z",
