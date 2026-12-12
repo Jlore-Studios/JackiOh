@@ -51895,14 +51895,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T14:51:55Z",
-        "number": 6226,
-        "reason": "R2108000 (spec/rulings/R2108000.md:20) offers no next step where the Shop's buttons already sit beside the list, and rejects a step on every empty state, so the scroll button contradicts the ruling it cites, and it rejects dropping the action, which is the fix that ruling gives",
-        "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-09T14:52:02Z",
         "number": 6224,
         "title": "Patch: the co-op round clock warns of its last 30 seconds as the 1v1 turn clock does, with its beats and its buzz",
@@ -53308,6 +53300,14 @@
         "title": "Patch: the player stats card, the card drill-down and the leaderboard group their counts, so Collector reads seen 312 of 1,040 cards",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T04:14:37Z",
+        "number": 6692,
+        "reason": "R6388000 chose this on purpose: nextBefore is the edge of a full page and null only on a shorter one (spec/rulings/R6388000.md), pinned by the full-page test (tests/api/stats.rs:899); the proposal rewrites that edge without naming the ruling or saying what changed",
+        "title": "Patch: a players page exactly full no longer answers a cursor to an empty page",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -54524,6 +54524,13 @@
         "number": 6592,
         "title": "Patch: Hard plays Splicing Matrix on its base face",
         "why": "the bot could not build it: Close issue #6592 on GitHub without merging any code change, as @jgoetzmann decided (option 1). The bot can't close issues, and the branch has no diff to deliver. Suggested closing comment: \"No longer reproducing on main. A re-run of the sweep for Splicing Matrix (stinkys"
+      },
+      {
+        "at": "2026-12-12T04:14:37Z",
+        "number": 6692,
+        "reason": "R6388000 chose this on purpose: nextBefore is the edge of a full page and null only on a shorter one (spec/rulings/R6388000.md), pinned by the full-page test (tests/api/stats.rs:899); the proposal rewrites that edge without naming the ruling or saying what changed",
+        "title": "Patch: a players page exactly full no longer answers a cursor to an empty page",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": null,
