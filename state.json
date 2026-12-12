@@ -29214,7 +29214,8 @@
     "6750": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T10:49:49Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6751": {
       "owner": "muse-1",
@@ -55003,13 +55004,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T23:24:45Z",
-        "number": 6272,
-        "title": "Patch: the dungeon fight timer and the run stats read one elapsed-time formatter, so a run past the hour reads the same on both screens",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T23:34:33Z",
         "number": 6275,
         "reason": "The run half's claim is wrong: crates/run never calls catalog query (no query( in its src; fight.rs:51 builds its pool from catalog.values()), so the rotation in catalog.rs:1277 never touches its pools and that probe could never fire",
@@ -56407,6 +56401,13 @@
         "at": "2026-12-12T09:55:50Z",
         "number": 6746,
         "title": "Patch: card looks follow the other tab",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T10:50:04Z",
+        "number": 6750,
+        "title": "Patch: a test holds build-wasm.sh's wasm-bindgen version to the workspace pin",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
