@@ -30277,6 +30277,8 @@
       }
     },
     "6762": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T11:27:43Z",
@@ -30290,8 +30292,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: hold the stats edge-cache list to the server's route table\"} -->\n- What changed: one new test in [config.test.ts](/home/runner/work/_temp/work/item-6755/apps/edge/src/config.test.ts) (`#6755, R5365000 holds every public stats GET to the edge cache or an exclusion`, beside the `#5365` block) and one pointer line on `STATS_CACHED_READ` in [routing.ts](/home/runner/w\u2026\n- How it works: the test reads `crates/server/src/app.rs` text (as the neighboring test does) and collects every `(\"GET\", \"/api/stats/...\", AuthLevel::None, ...)` route. Each must either probe cached through `isEdgeCachedRead` (with `:param` segments replaced by a concrete value and `?mode=all`) or s\u2026\n- How I tested it (all commands run, all output seen):\n- - `pnpm exec vitest run --project edge`: 5 files, 251 tests, all passed (35 in `config.test.ts` including the new one).\n- - Negative control 1: temporarily added `(\"GET\", \"/api/stats/example\", AuthLevel::None, ...)` to `app.rs` \u2192 new test fails with `/api/stats/example: expected false to be true`; reverted.\n- - Negative control 2: temporarily removed the `/api/stats/games` route from `app.rs` \u2192 new test fails with `games: expected [...] to include '/api/stats/games'`; reverted (`app.rs` verified byte-identical, only the two intended files differ).\n- - `pnpm --dir apps/edge typecheck`: clean. `pnpm exec eslint` on both touched files: clean.\n- - `cargo jackioh spec check`: ok (3273 rulings, 7645 proofs). `cargo fmt --check`: clean. No Rust files changed, so no clippy/cargo-test run; the harness covers those.\n- Decisions the issue did not settle, with the alternative rejected: one `it` holds the forward, reverse and lock assertions (the plan's \"same test\"); the reverse trims the regex's outer wrapper and splits on `|`, allowing only the known `cards(?:\\/[^/]+)?` grouping rather than hardcoding a route lis\u2026\n- Reviewer notes: `spec/rulings/R6128000.md` still says `players` was kept \"as these six are kept\" \u2014 true of caching behavior, untouched. The sibling drift-guard issues #6732/#6683 named in the issue text have no tests in this tree; this patch does not depend on them.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6755 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6755/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6755,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T11:52:41Z",
         "from_run": "48968712485",
         "gates": [
           {
@@ -30402,7 +30407,14 @@
         "source": "build",
         "until": "2026-12-12T12:20:16Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-12T11:50:16Z",
+      "run_id": "pending:a03fabf4-1797076317",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T11:52:41Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -30416,9 +30428,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T11:51:43Z",
+    "at": "2026-12-12T11:52:41Z",
     "url": "",
-    "what": "review #6761 on muse-1"
+    "what": "review #6762 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-12T11:41:24Z",
