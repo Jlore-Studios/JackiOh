@@ -1,10 +1,11 @@
-//! Stinkyscape #109 xxFreshJack (SPEC §8.10 row 109; §6.3, §10.6, E12, R1, R70, R101, R366, R387, R452, R453, R767000, R1841003, R2657002, R3538001, R3538005, R5558000, R5559000).
-//! Tribute is the play validator's, read off `staticFlags.tribute`, lowered 1 per Float of its owner
-//! while it waits in hand, never in the deck, never below 0 (`float_lowers_tribute`, as S+ #21's).
-//! Cry: the pool is every card of the shipped and single-player sets, current or past, that is S tier
-//! of record and Busted, each judged by its own version's record and kept lists. Base casts one at
-//! random (`cast_random`): free, a play for every rule, every choice random. Radiant Discovers one
-//! of three and casts it Radiant with its caster's choices (`cast_new`).
+//! Stinkyscape #109 xxFreshJack (SPEC §8.10 row 109; §6.3, §10.6, E12, R1, R70, R101, R366, R387, R452, R453,
+//! R767000, R1841003, R2657002, R3538001, R3538005, R5558000, R5559000, R1846000, R1846001, R5691002).
+//! Tribute is the play validator's, read off `staticFlags.tribute`, lowered 1 per Float of its owner while it
+//! waits in hand, never in the deck, never below 0 (`float_lowers_tribute`, as S+ #21's). Cry: the pool is
+//! every card of the shipped and single-player sets, current or past, that is S tier of record and Busted,
+//! each judged by its own version's record and kept lists. Base casts one at random (`cast_random`): free, a
+//! play for every rule, every choice random. Radiant Discovers one of three and casts it Radiant with its
+//! caster's choices (`cast_new`).
 
 use jackioh_engine::effects::{CastRandomArgs, CastRandomQuery, cast_random};
 use jackioh_engine::prelude::*;
@@ -53,7 +54,7 @@ pub fn script_before_5691() -> CardScripts {
     tributed_on(script_now(), TRIBUTE_BEFORE_5691, true)
 }
 
-/// R767000: v0.6.6h-v0.6.9n had Tribute 1 and no Float line; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.6.6h-v0.6.9n had Tribute 1 and no Float line.
 pub fn script_v0_6_9n() -> CardScripts {
     tributed_on(script_v0_6_6h(), TRIBUTE_V0_6_9G, false)
 }
@@ -95,7 +96,7 @@ fn script_now() -> CardScripts {
 }
 
 /// R767000: through v0.6.6h, no Tribute and the tier-only pool, frozen, never parameterized with
-/// `script_now`; `KEPT_SCRIPTS` folds those replays under it.
+/// `script_now`.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: Script {

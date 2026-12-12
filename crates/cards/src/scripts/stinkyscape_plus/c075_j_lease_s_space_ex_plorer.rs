@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #75 J-lease S-Space EX-plorer (R1420, R3535000).
+//! SPEC §8.12 S+ #75 J-lease S-Space EX-plorer (R1420, R3535000, R1852003, R58, R3536003).
 //! R3536001: its own trigger on `starshipLaunched`, evolving itself when the launcher is its controller.
 //! Evolve puts one fresh Pack on top of the library (`shuffle_into` at the top, so the next draw is the
 //! Pack, which casts on draw); the Radiant face's is Radiant. It evolves once (R3536000), but a multiplier

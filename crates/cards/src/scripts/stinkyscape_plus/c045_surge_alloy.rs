@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #45 Surge Alloy (§6.1, §6.3; R81, R83, R1420, R3535000, R3547000).
+//! SPEC §8.12 S+ #45 Surge Alloy (§6.1, §6.3; R81, R83, R1420, R3535000, R3547000, R767000, R656).
 //! A declared target, any Unit (R81, R3547000), then `grant_keyword` of each of the face's keywords
 //! (R5691007).
 
@@ -41,7 +41,7 @@ pub fn script_before_5691() -> CardScripts {
     }
 }
 
-/// R767000: before the help aim shipped the target declared no aim; `KEPT_SCRIPTS` folds those replays.
+/// R767000: before the help aim shipped the target declared no aim.
 pub fn script_before_help_aim() -> CardScripts {
     let old = vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))];
     let now = script_before_5691();

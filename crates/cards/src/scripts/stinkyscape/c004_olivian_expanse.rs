@@ -1,5 +1,5 @@
 //! S #4 Olivian Expanse (SPEC §8.10 row S 4; §2.4, §6.3 Discover, §10.8, R70, R382, R850, R1420,
-//! R1837000, R1857002, R1870000, R3869000).
+//! R1837000, R1857002, R1870000, R3869000, R1748003).
 //! `discover_from_catalog` over the Terminus pool (`query::terminus_cards`), three different options
 //! shown to its caster alone; the pick reaches the hand on its base face. `script_v0_6_3b` keeps the
 //! seven named by id for replays (R767000). R4189000: in hand it glows while the library is empty, the
@@ -84,7 +84,7 @@ fn faces(kept: bool) -> CardScripts {
 
 pub fn script() -> CardScripts { faces(false) }
 
-/// R767000: the pool named by id, for the replays `KEPT_SCRIPTS` folds under it.
+/// R767000: the pool named by id.
 pub fn script_v0_6_3b() -> CardScripts { faces(true) }
 
 #[cfg(test)]

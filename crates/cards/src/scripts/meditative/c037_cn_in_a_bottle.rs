@@ -1,4 +1,5 @@
-//! M #37 CN in a Bottle (SPEC §8.8 row 37, §2.4; R4, R58, R97, R151, R380, R387, R635, R673, R748, R767000, R824000, R1149001, R1431, R1704003, R1748003, R5347006).
+//! M #37 CN in a Bottle (SPEC §8.8 row 37, §2.4; R4, R58, R97, R151, R380, R387, R635, R673, R748, R767000,
+//! R824000, R1149001, R1431, R1704003, R1748003, R5347006, R925, R926, R3134002).
 //! - Cast on draw: §2.4's draw reads the static flag (R58); it casts itself and the draw repeats. Setup never
 //!   deals it (R635, R748).
 //! - `add_random_from_catalog` of one non-token card of every open set but this one (R380, R387), Radiant,
@@ -51,7 +52,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R1704003: the raise stopped at (4); `KEPT_SCRIPTS` folds those replays.
+/// R767000, R1704003: the raise stopped at (4).
 pub fn script_kept_5347() -> CardScripts {
     CardScripts {
         base: bottle(false, true, true, true),
@@ -59,7 +60,7 @@ pub fn script_kept_5347() -> CardScripts {
     }
 }
 
-/// R767000: through v0.4.4b the raise and Radiant (0) were printed; `KEPT_SCRIPTS` folds those replays.
+/// R767000: through v0.4.4b the raise and Radiant (0) were printed.
 pub fn script_v0_4_4b() -> CardScripts {
     CardScripts {
         base: bottle(false, true, false, true),

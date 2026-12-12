@@ -1,4 +1,4 @@
-//! M #74 Montaña Giant (SPEC §8.8 row 74).
+//! M #74 Montaña Giant (SPEC §8.8 row 74, R386, R767000).
 //! A cost hook as C+ #64 Mulch Muncher's (R65, floor 0), the hand itself counted (MD-D33, R1065); at its
 //! controller's end of turn with a full hand (`hand_cap_of`, R1143) the base face makes itself Radiant
 //! (§5.2) and the Radiant face buffs +8/+8.
@@ -65,8 +65,7 @@ pub fn script() -> CardScripts {
     scripts(hand_cap_of)
 }
 
-/// R767000: v0.3.7b and before read a full hand as `HAND_CAP` cards, not the player's hand cap (R1143);
-/// `KEPT_SCRIPTS` folds those replays under them.
+/// R767000: v0.3.7b and before read a full hand as `HAND_CAP` cards, not the player's hand cap (R1143).
 pub fn script_v0_3_7b() -> CardScripts {
     scripts(default_hand_cap)
 }

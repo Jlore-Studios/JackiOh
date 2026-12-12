@@ -1,4 +1,4 @@
-//! SPEC §8.10 Stinkyscape 40 Poison Capsule (R1852000, R1860001, R1860002).
+//! SPEC §8.10 Stinkyscape 40 Poison Capsule (R1852000, R1860001, R1860002, R1748000, R4334000).
 //! Cry (R1): R689's placement, `place_plague_tokens`: the counters all on the one permanent a single prompt
 //! names, either side, face-down cards included, this one among them; on another they do nothing for it.
 //! End of turn (R62): one hit of damage x the counters on it to the enemy hero and every enemy Unit

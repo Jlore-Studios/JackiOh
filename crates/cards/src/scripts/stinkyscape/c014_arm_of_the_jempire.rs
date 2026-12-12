@@ -1,4 +1,4 @@
-//! S #14 Arm of the Jempire (SPEC §8.10 row 14).
+//! S #14 Arm of the Jempire (SPEC §8.10 row 14, R5700001).
 //! `ally_attacked` (R1849008): once §4.2 step 4's trap window closes on an attack still standing on its
 //! controller's Unit, the hook reads the defender (`ally_attacked_of`) and, if it has Taunt through the
 //! layers (§10.4), gives it a +{buff} Attack buff (kept, R78) before combat, so the strike back reads it

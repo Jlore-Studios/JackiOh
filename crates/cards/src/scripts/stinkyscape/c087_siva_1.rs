@@ -1,5 +1,6 @@
-//! SPEC §8.10 Stinkyscape 87 Siva 1 (R1838000, R1864000, R1045000, R963, R437, R129, R136, R1864001, R380, R387, R62, R82).
-//! The Radiant face's empty-handed branch summons its own Acclaimed Unit for the opponent, Frozen, and Allures it.
+//! SPEC §8.10 Stinkyscape 87 Siva 1 (R1838000, R1864000, R1045000, R963, R437, R129, R136, R1864001, R380,
+//! R387, R62, R82, R1, R60, R15, R4205000, R64, R1174000, R3554003). The Radiant face's empty-handed branch
+//! summons its own Acclaimed Unit for the opponent, Frozen, and Allures it.
 
 use jackioh_engine::prelude::*;
 
@@ -89,8 +90,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// v0.6.9k and before: the Cry drew among every enemy Acclaimed Unit, across a slash too (R3554003);
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.6.9k and before: the Cry drew among every enemy Acclaimed Unit, across a slash too (R3554003).
 pub fn script_v0_6_9j() -> CardScripts {
     CardScripts {
         base: siva(false, false),

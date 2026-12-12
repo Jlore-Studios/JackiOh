@@ -1,8 +1,9 @@
-//! SPEC §8.12 S+ #128 Additive Reconstructor (§2.4, §5.1; R62, R65, R382, R1420, R3535000, R3563000, R3565001).
-//! At its controller's turn start (R62), before their draw, one `addRandomFromCatalog` from the Stinkyscape+
-//! cards carrying any of the six Automa tags (R3565001), tokens out (§5.1, R382), the pool naming its set so it
-//! reaches them while the set is held (R1420), cost read out of play (R65): Dagger, Flare, Crawler, Mace and
-//! Horizon. No prompt: the match rng draws it. Radiant adds it Radiant. A full hand burns it (§2.4).
+//! SPEC §8.12 S+ #128 Additive Reconstructor (§2.4, §5.1; R62, R65, R382, R1420, R3535000, R3563000,
+//! R3565001, R1748003). At its controller's turn start (R62), before their draw, one `addRandomFromCatalog`
+//! from the Stinkyscape+ cards carrying any of the six Automa tags (R3565001), tokens out (§5.1, R382), the
+//! pool naming its set so it reaches them while the set is held (R1420), cost read out of play (R65): Dagger,
+//! Flare, Crawler, Mace and Horizon. No prompt: the match rng draws it. Radiant adds it Radiant. A full hand
+//! burns it (§2.4).
 
 use jackioh_engine::prelude::*;
 

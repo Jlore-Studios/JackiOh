@@ -1,4 +1,4 @@
-//! M #91 Windfast (SPEC §8.8 row 91, R831006, R1202).
+//! M #91 Windfast (SPEC §8.8 row 91, R831006, R1202, R101, R391, R636, R80, R64, R1, R53, R692, R11).
 //! `attack_from_hand` on both faces, `bounce_attacker` on the base only (R1202; the match rng picks
 //! the Unit, R831006); a `death` hook shuffles in `meditative-091-1`, Radiant on the Radiant face.
 

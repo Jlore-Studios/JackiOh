@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #89 Animosity (R1420, R3535000, R3569007).
+//! SPEC §8.12 S+ #89 Animosity (R1420, R3535000, R3569007, R1, R5888009, R5482008).
 //! Its Cry: one card from the Terminus pool, every shipped Terminus card, tokens included (R3552001, R380),
 //! through the generator, so never this card (R387) and R673's Glitch odds apply; Radiant adds it Radiant.
 //! The rest is E8's: `StaticFlags.starts_at_bottom` sinks it below every other card of its owner's deck

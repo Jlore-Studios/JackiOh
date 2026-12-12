@@ -1,4 +1,4 @@
-//! M #47 饕餮 (SPEC §8.8 row 47; R468, R3996002).
+//! M #47 饕餮 (SPEC §8.8 row 47; R468, R3996002, R13, R23, R2226000).
 //! An Activate (R3996002), once a turn, free (R384), offered while 饕餮 and an enemy Unit are not Immutable. The
 //! ingredient is drawn inside `apply` from the match rng (ME-FUSE-RANDOM, MD-C20) from the enemy Units on the field:
 //! top of each pile, unit row and Flying Units in the backrow (R1081000), never a Field Spell, Trap or Immutable one

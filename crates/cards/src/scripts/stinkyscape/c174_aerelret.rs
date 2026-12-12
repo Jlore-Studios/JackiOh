@@ -1,8 +1,9 @@
-//! S #174 Aerelret (SPEC §8.10 row 174; §4.2; R1849009, R1875002, R121, R64, R1, R386).
-//! S #22 Gatinsir's chance to reveal (`revealChance`, R1849009) on an attack an enemy Unit declares, never a
-//! forced one (R121, R1875002): a hit fires in §4.2 step 4's trap window, before combat. It summons S #23
-//! Warp Disruptor into its open backrow zone, then `paragons` S #72 Paragon mk1s into open unit zones (R64),
-//! as many as fit, no Cry (R1); the attack then goes on as declared (ST9 AMBUSH). Radiant: all Radiant.
+//! S #174 Aerelret (SPEC §8.10 row 174; §4.2; R1849009, R1875002, R121, R64, R1, R386, R987, R411, R2176000,
+//! R5710000). S #22 Gatinsir's chance to reveal (`revealChance`, R1849009) on an attack an enemy Unit
+//! declares, never a forced one (R121, R1875002): a hit fires in §4.2 step 4's trap window, before combat. It
+//! summons S #23 Warp Disruptor into its open backrow zone, then `paragons` S #72 Paragon mk1s into open unit
+//! zones (R64), as many as fit, no Cry (R1); the attack then goes on as declared (ST9 AMBUSH). Radiant: all
+//! Radiant.
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;

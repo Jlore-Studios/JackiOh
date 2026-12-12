@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #6.1 Fine Fermented Grape (R1420; R3558005), made by #6 Wines McCheese.
+//! SPEC §8.12 S+ #6.1 Fine Fermented Grape (R1420; R3558005, R62), made by #6 Wines McCheese.
 //! Woozy 2 is the catalog's keyword (R3548000). The End of turn is a hand trigger: at its controller's
 //! turn end E8's `fuseRandomInto` fuses one random Grape (`nameContains` "Grape", R3558005) into it,
 //! never this card nor what is already in it (B4.1). It keeps its instance and price (R470); the

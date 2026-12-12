@@ -1,5 +1,5 @@
 //! S #148 Alteran Reach (SPEC §8.10 row S 148; §6.1 Indestructible, §6.2 Quickdraw, §6.3, R46, R640,
-//! R1847000–R1847002, R4154203).
+//! R1847000–R1847002, R4154203, R2521008).
 //! Indestructible is a keyword (R46), Quickdraw the static flag `setup.rs` reads, dealing it in the opening
 //! hand (R640). The travel is `subsystems::starscape_abilities`: an Activate for `STARSCAPE_TRAVEL_MANA`
 //! (R1847002) that moves its controller one node along their map, the player's and not the card's, charted

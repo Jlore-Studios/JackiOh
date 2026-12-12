@@ -1,4 +1,4 @@
-//! S+ #33 True Conservative (SPEC §8.12 row 33; R1, R3538002, R129, R3538003, R23, R4321000, R387).
+//! S+ #33 True Conservative (SPEC §8.12 row 33; R1, R3538002, R129, R3538003, R23, R4321000, R387, R767000).
 //! Cry (R1): each Unit with a past becomes a random one (`transform_random` over `past_ids_of`,
 //! R3538002, R129); one with none is untouched. Radiant turns its controller's Units into their
 //! strongest past (R3538003). A Transform fires no Cry (R1); Immutable refuses (R23). No True

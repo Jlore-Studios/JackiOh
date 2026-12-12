@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #19 Normalization Module (R1420, R3535000).
+//! SPEC §8.12 S+ #19 Normalization Module (R1420, R3535000, R1852000, R767000).
 //! Starship Piece is a catalog keyword; Equip was one through v0.6.7k (R4285001): Equipped onto a Unit
 //! it fuses into it (R1086), which then takes the Activate (R1751000) and is a piece only if it was
 //! one (R1852001). 1 use a turn on the base face, 2 on the Radiant (R384, R1857003). R3552002: the

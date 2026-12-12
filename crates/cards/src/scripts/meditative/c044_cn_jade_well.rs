@@ -52,7 +52,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the Activate through v0.6.6h, whose Rock had no Lucky; `KEPT_SCRIPTS` folds those replays.
+/// R767000: the Activate through v0.6.6h, whose Rock had no Lucky.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: well(false, false),
@@ -60,7 +60,7 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.2c, the Rock at each of its controller's turn starts; `KEPT_SCRIPTS` folds those replays.
+/// R767000: through v0.6.2c, the Rock at each of its controller's turn starts.
 fn well_v0_6_2c(radiant: bool) -> Script {
     Script {
         start_of_turn: Some(hook(move |_ctx| {
@@ -215,7 +215,6 @@ mod tests {
         assert_eq!(lucky_on(s.state(), &rock), 2);
     }
 
-    /// R767000: through v0.6.6h the Rock had no Lucky.
     #[test]
     fn r767000_the_script_kept_for_v0_6_6h_adds_a_rock_without_lucky() {
         crate::under_kept(ID, script_v0_6_6h(), || {

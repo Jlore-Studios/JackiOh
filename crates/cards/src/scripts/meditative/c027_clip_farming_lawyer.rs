@@ -1,4 +1,4 @@
-//! M #27 Clip-Farming Lawyer (SPEC §8.8 row 27; R903).
+//! M #27 Clip-Farming Lawyer (SPEC §8.8 row 27; R903, R60, R129, R900, R279).
 //! The end-of-turn hook reads the Locked zones on both sides and rows first: with one it unlocks one at
 //! random and adds `coins` Coins; with none only the Radiant face acts. "Coin" names The Coin (R903).
 

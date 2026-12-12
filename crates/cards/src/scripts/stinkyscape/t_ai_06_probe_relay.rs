@@ -1,4 +1,4 @@
-//! S T-AI-6 Probe Relay (SPEC §7, §8.10 row T-AI-6; §2.4, R65, R482).
+//! S T-AI-6 Probe Relay (SPEC §7, §8.10 row T-AI-6; §2.4, R65, R482, R1881006, R1421).
 //! Two `add_to_hand`s of S #166 (Radiant: S #167), named so they reach the hand whether or not the set
 //! ships, each at `costOverride` 0 (R65); a full hand burns the rest (§2.4). Declares no numbers (R482).
 

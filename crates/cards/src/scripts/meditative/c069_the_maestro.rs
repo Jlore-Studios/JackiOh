@@ -1,4 +1,4 @@
-//! M #69 The Maestro (SPEC §8.8 row 69).
+//! M #69 The Maestro (SPEC §8.8 row 69, R689, R384, R4322000, R740, R2657006, R1110, R386, R1884005).
 //! The `manaSpent` event (MD-D26) feeds a field trigger; the Activate refuses below {price} Plague
 //! Counters and exiles {exiles} per zone (MD-D27).
 

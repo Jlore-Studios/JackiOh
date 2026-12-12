@@ -1,11 +1,11 @@
-//! SPEC §8.10 Stinkyscape 158 Stratos Swarm (R1860008, R4440051, R386, R2248000, R1839000, R767000, R2657006, R6510006).
-//! One summon of Stinkyscape #68 Stratos per Stratos counted (R386), each into the caster's leftmost open unit
-//! zone in turn (R64), a Dormant card's zone not one (R1839000), and once the unit row is full, as Stratos
-//! flies, into the leftmost open backrow zone (R2248000), as Drone Core III's summons go; a summon with no
-//! zone left is lost. Each is a summoned card of its own definition, no Cry (R1), no token; Radiant
-//! `radiant: true`. None is a Starship Piece. A Spell's resolution hangs off `cry` (Core #5's shape).
-//! `script_v0_6_9n` keeps the `fill_board` version (R767000). R6510006: a count from `least` to `most`; an older
-//! definition's `stratos` (R2657006).
+//! SPEC §8.10 Stinkyscape 158 Stratos Swarm (R1860008, R4440051, R386, R2248000, R1839000, R767000, R2657006,
+//! R6510006, R1852000). One summon of Stinkyscape #68 Stratos per Stratos counted (R386), each into the
+//! caster's leftmost open unit zone in turn (R64), a Dormant card's zone not one (R1839000), and once the
+//! unit row is full, as Stratos flies, into the leftmost open backrow zone (R2248000), as Drone Core III's
+//! summons go; a summon with no zone left is lost. Each is a summoned card of its own definition, no Cry
+//! (R1), no token; Radiant `radiant: true`. None is a Starship Piece. A Spell's resolution hangs off `cry`
+//! (Core #5's shape). `script_v0_6_9n` keeps the `fill_board` version (R767000). R6510006: a count from
+//! `least` to `most`; an older definition's `stratos` (R2657006).
 
 use jackioh_engine::prelude::*;
 

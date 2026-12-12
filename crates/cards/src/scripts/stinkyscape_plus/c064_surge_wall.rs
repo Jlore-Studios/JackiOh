@@ -1,5 +1,5 @@
-//! SPEC §8.12 S+ #64 Surge Wall (R1420, R3535000; R62, R346, R3555001, R3935000, R767000).
-//! The Walls' shared embiggened text (R3555001) plus an end-of-turn hit on every enemy (R62):
+//! SPEC §8.12 S+ #64 Surge Wall (R1420, R3535000; R62, R346, R3555001, R3935000, R767000, R1878001, R3546002,
+//! R5700001). The Walls' shared embiggened text (R3555001) plus an end-of-turn hit on every enemy (R62):
 //! `damage` unembiggened, `embiggenedDamage` embiggened, both declared. The Radiant face's Pierce and
 //! Armor 2 are catalog data and gone (R767000), so its hits stop at Armor as the base's do (R346).
 
@@ -34,7 +34,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.5c, whose Walls' bonus a set or a Buff multiplied (R3935000). `KEPT_SCRIPTS` folds those replays.
+/// R767000: the scripts through v0.6.5c, whose Walls' bonus a set or a Buff multiplied (R3935000).
 pub fn script_v0_6_5c() -> CardScripts {
     CardScripts {
         base: surge_wall(super::c065_thorium_wall::embiggened_wall_v0_6_5c()),

@@ -1,4 +1,4 @@
-//! M #70.1 Ready… I'm (SPEC §8.8 row 70.1, R11).
+//! M #70.1 Ready… I'm (SPEC §8.8 row 70.1, R11, R204).
 //! Keywords only; a unit token, gone when it leaves the field.
 
 use jackioh_engine::prelude::*;

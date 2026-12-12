@@ -1,4 +1,4 @@
-//! S #71 A'Zoth (SPEC §8.10 row 71, R1, R1869001, C #44, R113, R78, §3, R64, R136, R467, R1855001).
+//! S #71 A'Zoth (SPEC §8.10 row 71, R1, R1869001, C #44, R113, R78, §3, R64, R136, R467, R1855001, R824000).
 //! Cry: summons GY Units with a Cry (`has_triggerable_cry`), oldest first, then triggers each summoned
 //! Cry in order with random choices.
 

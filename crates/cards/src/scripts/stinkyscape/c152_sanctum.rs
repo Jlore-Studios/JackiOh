@@ -1,4 +1,4 @@
-//! S #152 Sanctum (SPEC §8.10 row 152).
+//! S #152 Sanctum (SPEC §8.10 row 152, R1194000, R824000, R4285000).
 //! Indestructible is a keyword (§6.1). R1869003: while on the field, an aura (§10.4 layer 5) lends
 //! Flashback (R783012) to every card in its controller's deck and graveyard, so each graveyard card is
 //! offered as a play at its cost (`graveyard_play`), a played one's `flashbackSpent` keeping the aura off

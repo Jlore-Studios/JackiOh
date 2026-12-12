@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #14 Hull Repairer mk1 (R1420, R3535000, R4334000).
+//! SPEC §8.12 S+ #14 Hull Repairer mk1 (R1420, R3535000, R4334000, R1852000, R62, R767000).
 //! Starship Piece is a catalog keyword; Equip was one through v0.6.7k (R4285001): Equipped onto a Unit
 //! it fuses into it (R1086), which then takes the End-of-turn trigger and heals itself, the host a Starship
 //! Piece only if it was one (R1852001). `heal` restores the declared number, read through `param` on the

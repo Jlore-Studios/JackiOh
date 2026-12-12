@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #66 Plastanium Wall (R1420, R3535000, R3555001, R5700009).
+//! SPEC §8.12 S+ #66 Plastanium Wall (R1420, R3535000, R3555001, R5700009, R1878001, R3546002, R3935000).
 //! The Walls' shared embiggened text plus S+ #13's end of turn (R62): `grant_keyword` Divine Shield on
 //! itself, which restores a spent shield and does nothing to a standing one (§6.1); embiggened, also
 //! when it survives an attack (S #38's, R1026).

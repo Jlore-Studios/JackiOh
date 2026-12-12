@@ -1,4 +1,4 @@
-//! S #10.1 Inner Fire (SPEC §8.10 row S 10.1; §10.4, R386, R1867002).
+//! S #10.1 Inner Fire (SPEC §8.10 row S 10.1; §10.4, R386, R1867002, R1837000, R482, R767000).
 //! `buff` the target's Attack (R81) by max(0, H + shift) − A, never below 0 (R1867002), H and A read
 //! through the layers as the Cry resolves (§10.4), A before layer 5's floor (`unclamped_attack`, KY's
 //! Constant's reading). Shift is 0 on the base face, the declared `shift` on the Radiant one, + for a
@@ -70,7 +70,7 @@ fn inner_fire_v0_6_13h(radiant: bool) -> Script {
     }
 }
 
-/// R767000: the buff off the shown (floored) Attack, for the replays `KEPT_SCRIPTS` folds under it.
+/// R767000: the buff off the shown (floored) Attack.
 pub fn script_v0_6_13h() -> CardScripts {
     CardScripts {
         base: inner_fire_v0_6_13h(false),

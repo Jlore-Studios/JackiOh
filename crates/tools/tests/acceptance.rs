@@ -57,8 +57,9 @@
 //!  - Core comments (#5880): a Core script cites the §8 note holding the card it names, and no card script
 //!    names a token's only maker (§7's row lists them).
 //!  - Row citations (#6149, #6589, #6651): every script of a set in `ROW_AUDITED_SETS` pairs with one row of
-//!    its note (the longest prefix, so sub-row 19.1 is `c019_1_`), cites in its header each ruling the
-//!    row's Engine cell links, and names no test for its build issue's item (`fn b5_…`).
+//!    its note (the longest prefix, so sub-row 19.1 is `c019_1_`; token `T-AI-1` is `t_ai_01.rs` or
+//!    `t_ai_01_…`), cites in its header each ruling the row's Engine cell links, and names no test for
+//!    its build issue's item (`fn b5_…`).
 //!  - Shell (#6298): the shell scripts pass `shellcheck --severity=warning`, and the fuzz slice
 //!    refuses an empty Duos seed count.
 //!  - Ranges (#6524): no tracked file but `BUILD.md` and `spec/history/` names a stale invariant
@@ -555,10 +556,15 @@ const ROW_AUDITED_SETS: &[(&str, &str)] = &[
     ("training_grounds", "spec/08-catalog/8.11-training-grounds.md"),
     ("meditative_plus", "spec/08-catalog/8.9-meditative-plus.md"),
     ("infinite_assault", "spec/08-catalog/8.13-infinite-assault.md"),
+    ("meditative", "spec/08-catalog/8.8-meditative.md"),
+    ("stinkyscape", "spec/08-catalog/8.10-stinkyscape.md"),
+    ("stinkyscape_plus", "spec/08-catalog/8.12-stinkyscape-plus.md"),
 ];
 
 /// A §8 note's card rows: the script file prefix each names (`c001_`, sub-row 19.1's `c019_1_`,
-/// `t_water.`) and the R-ids its last cell, the Engine cell, links (`[[R64]]`).
+/// `t_water.`) and the R-ids its last cell, the Engine cell, links (`[[R64]]`). A token's stem is
+/// its key lowercased with each number padded to two digits (`T-AI-1` is `t_ai_01.`), as
+/// `crates/cards/README.md` names token files; `row_audit_gaps` lets it pair `t_ai_01_escort.rs` too.
 fn row_rulings(note: &str) -> Vec<(String, Vec<String>)> {
     note.lines()
         .filter_map(|line| {
@@ -570,7 +576,17 @@ fn row_rulings(note: &str) -> Vec<(String, Vec<String>)> {
             let prefix = match (key.parse::<u32>(), sub_row) {
                 (Ok(number), _) => format!("c{number:03}_"),
                 (_, Some((number, sub))) => format!("c{number:03}_{sub}_"),
-                _ => format!("t_{}.", key.strip_prefix("T-")?.replace('-', "_")),
+                _ => {
+                    let stem: Vec<String> = key
+                        .strip_prefix("T-")?
+                        .split('-')
+                        .map(|part| match part.parse::<u32>() {
+                            Ok(number) => format!("{number:02}"),
+                            Err(_) => part.to_lowercase(),
+                        })
+                        .collect();
+                    format!("t_{}.", stem.join("_"))
+                }
             };
             let engine = cells.get(cells.len().checked_sub(2)?)?;
             let ids = engine
@@ -593,12 +609,17 @@ fn cites(header: &str, id: &str) -> bool {
 }
 
 /// What a row-audited set's scripts lack against `note` (the `//!` bullet's list). A script pairs
-/// with the row of the longest prefix it starts with, so `c019_1_wall.rs` is row 19.1's, not 19's.
+/// with the row of the longest prefix it starts with, so `c019_1_wall.rs` is row 19.1's, not 19's;
+/// a token row's `t_ai_01.` is `t_ai_01.rs` or `t_ai_01_…`, never `t_ai_010.rs`.
 fn row_audit_gaps(note: &str, scripts: &[(String, String)]) -> Vec<String> {
     let rows = row_rulings(note);
+    let pairs = |name: &str, prefix: &str| match prefix.strip_suffix('.') {
+        Some(stem) => name.starts_with(prefix) || name.starts_with(&format!("{stem}_")),
+        None => name.starts_with(prefix),
+    };
     let row_of = |name: &str| {
         rows.iter()
-            .filter(|(prefix, _)| name.starts_with(prefix.as_str()))
+            .filter(|(prefix, _)| pairs(name, prefix))
             .max_by_key(|(prefix, _)| prefix.len())
             .map(|(prefix, _)| prefix.as_str())
     };
@@ -725,6 +746,31 @@ fn the_row_scan_pairs_a_sub_row_by_its_longest_prefix() {
     assert_eq!(
         row_audit_gaps(&no_sub_row, &scripts("//! #19 (R384, R64).")),
         vec!["row c019_: 2 scripts".to_string()]
+    );
+}
+
+#[test]
+fn the_row_scan_pairs_a_numbered_token_row_with_its_padded_file() {
+    let note = "| T-AI-1 | A | [[R64]] |\n| T-AI-10 | B | [[R385]] |\n| T-water | W | [[R692]] |\n";
+    let scripts = |extra: &[&str]| {
+        let mut all = vec![
+            ("t_ai_01.rs", "//! T-AI-1 (R64)."),
+            ("t_ai_10_salvage_protocol.rs", "//! T-AI-10 (R385)."),
+            ("t_water.rs", "//! T-water (R692)."),
+        ];
+        all.extend(extra.iter().map(|name| (*name, "//! (R64).")));
+        all.into_iter()
+            .map(|(name, text)| (name.to_string(), text.to_string()))
+            .collect::<Vec<_>>()
+    };
+    assert!(row_audit_gaps(note, &scripts(&[])).is_empty());
+    assert_eq!(
+        row_audit_gaps(note, &scripts(&["t_ai_1.rs"])),
+        vec!["t_ai_1.rs: no row".to_string()]
+    );
+    assert_eq!(
+        row_audit_gaps(note, &scripts(&["t_ai_01_x.rs"])),
+        vec!["row t_ai_01.: 2 scripts".to_string()]
     );
 }
 

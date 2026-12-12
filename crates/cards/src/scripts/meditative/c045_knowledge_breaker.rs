@@ -1,4 +1,6 @@
-//! M #45 Knowledge Breaker (SPEC §8.8 row 45, §6.1; R783004, R1176000, R1040, R767000).
+//! M #45 Knowledge Breaker (SPEC §8.8 row 45, §6.1; R783004, R1176000, R1040, R767000, R386, R440, R1041,
+//! R783007, R783005, R78, R783006, R383, R64, R445, R467, R4237000, R185, R762, R1046, R783009, R749, R1042,
+//! R80).
 //! - Cloaked is catalog data (R783004): it may be set face-down from its controller's hand.
 //! - Cry: `degrade` over every other CN or KY card on fields and in hands, `times`; a card in Chinese is CN
 //!   (R1176000).
@@ -52,7 +54,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: replays through v0.6.13h, whose Aura Cloaked its controller's hand Units; `KEPT_SCRIPTS` folds them.
+/// R767000: replays through v0.6.13h, whose Aura Cloaked its controller's hand Units.
 pub fn script_v0_6_13h() -> CardScripts {
     CardScripts {
         base: breaker(false, NERFED_ZONES, true),
@@ -60,7 +62,7 @@ pub fn script_v0_6_13h() -> CardScripts {
     }
 }
 
-/// R767000: replays through v0.5.2, when the Cry Nerfed the decks too; `KEPT_SCRIPTS` folds them.
+/// R767000: replays through v0.5.2, when the Cry Nerfed the decks too.
 pub fn script_v0_5_2() -> CardScripts {
     CardScripts {
         base: breaker(false, NERFED_ZONES_V0_5_2, true),

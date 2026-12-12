@@ -1,6 +1,6 @@
-//! M #81 Deadman's Hand (SPEC §8.8 row 81, §2.3, §6.3, R57, R80, R387, R1144, R311, R129, R386).
-//! Copies: per card in this player's hand in hand order, then this card on the face it was played with,
-//! a library copy (`shuffle_into { copyOf }`, R57's riders) at a random position, R80's cap turning the
+//! M #81 Deadman's Hand (SPEC §8.8 row 81, §2.3, §6.3, R57, R80, R387, R1144, R311, R129, R386, R1175000,
+//! R767000). Copies: per card in this player's hand in hand order, then this card on the face it was played
+//! with, a library copy (`shuffle_into { copyOf }`, R57's riders) at a random position, R80's cap turning the
 //! rest away; a copy is not generation (R387). Roll (R1144): played embiggened (`ctx.embiggened`), each
 //! copy whose card is not already Radiant rolls `chance` on the match rng once before it goes in, so it
 //! goes in on the face it rolled (R311); unembiggened none rolls, and a Radiant card's copy is Radiant
@@ -55,7 +55,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.11r only the Radiant face drew, one card; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.11r only the Radiant face drew, one card.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: deadmans_hand(false, false),

@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #T-supernova Supernova (R1420, R3535000, R3569002).
+//! SPEC §8.12 S+ #T-supernova Supernova (R1420, R3535000, R3569002, R3552001, R1, R4353003, R5663001).
 //! `fuseBoardInto` takes every reachable Unit of both sides out of the game as fusion ingredients (R77, R86: no
 //! Death, nothing destroyed), summons a fresh S+ #T-alnilam (Radiant for the Radiant card) on the caster's side
 //! and fuses them into it (R3569002, R179). A Dormant, Immutable or Spell-immune Unit stays. With no Unit it is

@@ -1,5 +1,5 @@
-//! SPEC §8.12 S+ #67 Phase Wall (R1420, R3535000).
-//! The Walls' shared embiggened text alone (R3555001); Immutable never stops its own text.
+//! SPEC §8.12 S+ #67 Phase Wall (R1420, R3535000, R1878001, R3546002, R3935000, R23, R781001, R5700001,
+//! R767000). The Walls' shared embiggened text alone (R3555001); Immutable never stops its own text.
 
 use jackioh_engine::prelude::*;
 

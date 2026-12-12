@@ -1,6 +1,6 @@
-//! S #9 Ticketed (SPEC §8.10 row 9; R11, R4665000, R4835000, R1850003, R1875001).
-//! Brittle 3 is a catalog keyword (R638). The play takes no zone (`StaticFlags.stacks_on_target`): it
-//! declares one permanent on the field (R81), either side's, either row, face-down or not, and lands on
+//! S #9 Ticketed (SPEC §8.10 row 9; R11, R4665000, R4835000, R1850003, R1875001, R78, R64, R1, R4817000,
+//! R2476000). Brittle 3 is a catalog keyword (R638). The play takes no zone (`StaticFlags.stacks_on_target`):
+//! it declares one permanent on the field (R81), either side's, either row, face-down or not, and lands on
 //! its pile, in that zone and side's control (§3.2 Stack); only a permanent whose zone a played card may
 //! enter is offered (R4835000). The permanent lies beneath, out of play and keeping its damage, and
 //! resumes when Ticketed leaves. On a unit zone it is no Unit (`zones::lies_on_unit_zone`): it fills the
@@ -59,8 +59,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R4665000: the old Cry hold (R1850003, R1875001), for the replays `KEPT_SCRIPTS` folds under
-/// it.
+/// R767000, R4665000: the old Cry hold (R1850003, R1875001).
 pub fn script_v0_6_12c() -> CardScripts {
     let base = Script {
         targets: vec![TargetDecl::target(

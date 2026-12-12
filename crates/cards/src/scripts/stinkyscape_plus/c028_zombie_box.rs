@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #28 Zombie-Box (R1420, R3535000; R386, R1320, R64, R1, R1839001, R3541002).
+//! SPEC §8.12 S+ #28 Zombie-Box (R1420, R3535000; R386, R1320, R64, R1, R1839001, R3541002, R2259000).
 //! `degrade` over the hand, one Nerf per card (this Spell is not in it; a card none can change draws
 //! nothing), then `summon` of S+ #27 into the leftmost open unit zone (R64, no Cry, R1). The base
 //! face's Gargantuar is Dormant 1, which `dormantTurns` asks of the summon (R3541002) as its text

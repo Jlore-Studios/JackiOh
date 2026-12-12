@@ -1,4 +1,4 @@
-//! M #84 Volatility (SPEC §8.8 row 84, R1160).
+//! M #84 Volatility (SPEC §8.8 row 84, R1160, R386, R442, R21, R440).
 //! ME-TUNEMULT: static flag `tuneMultiplier`, read off the running face wherever the card is, scales each
 //! Buff or Nerf application on it: still one application and one draw, the change N times as large.
 //! "Twice" and "three times" stay out of `params`, so a Buff can never raise its own multiplier.

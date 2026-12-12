@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #36 Duo (R1420; §6.1, R3543000, R783000, R636, R346).
+//! SPEC §8.12 S+ #36 Duo (R1420; §6.1, R3543000, R783000, R636, R346, R5382015, R767000).
 //! Keywords only, no script (§6.1): Flexible stands it in the backrow (R3543000); Ranged takes no
 //! damage back (R783000); Windfury gives two attacks (R636); Radiant Pierce ignores Armor (R346).
 

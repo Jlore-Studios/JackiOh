@@ -1,8 +1,8 @@
-//! SPEC §8.12 S+ #133.3 Fortnith (R386, R1420, R3535000, R3540002, R3565003, R5382004, R101, R767000).
-//! The fusion of Fortress and Zenith (S+ #112, #117), with art and a name of its own (R3565003): their keywords
-//! and Armor are catalog data, and their shared Cry is `crate::automa`'s Overload 1, which a card added with no
-//! Overload does not pay (R5382004); the Burns are the rider (R3540002), `burns` per face (R386).
-//! `script_before_5382` replays Tribute 1 (R101) and no Overload (R767000).
+//! SPEC §8.12 S+ #133.3 Fortnith (R386, R1420, R3535000, R3540002, R3565003, R5382004, R101, R767000,
+//! R4292000). The fusion of Fortress and Zenith (S+ #112, #117), with art and a name of its own (R3565003):
+//! their keywords and Armor are catalog data, and their shared Cry is `crate::automa`'s Overload 1, which a
+//! card added with no Overload does not pay (R5382004); the Burns are the rider (R3540002), `burns` per face
+//! (R386). `script_before_5382` replays Tribute 1 (R101) and no Overload (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -23,7 +23,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0 (Tribute 1, no Overload); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 1, no Overload).
 pub fn script_before_5382() -> CardScripts {
     before_5382(Some(TRIBUTE_BEFORE_5382), Some([BASE_BURNS, RADIANT_BURNS]))
 }
@@ -190,7 +190,6 @@ mod tests {
         }
     }
 
-    /// R767000: the kept scripts ask Tribute 1 and pay no Overload.
     #[test]
     fn r767000_the_kept_script_asks_tribute_1_and_no_overload() {
         let kept = script_before_5382();

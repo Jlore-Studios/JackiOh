@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #126 Vela (R1420, R3535000, R101, R3554005, R767000).
+//! SPEC §8.12 S+ #126 Vela (R1420, R3535000, R101, R3554005, R767000, R5382005, R386, R5718000).
 //! Tribute 1 is the script's `tribute` (R101); `script_before_5382` replays Tribute 2 (R767000). R3554005: the
 //! Activate takes any enemy tile and the line between this and it hits every Unit on it, friend or foe,
 //! piercing Armor; Radiant Cleaves each neighbour not yet hit.
@@ -58,7 +58,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0 (Tribute 2); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 2).
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: face(TRIBUTE_BEFORE_5382),

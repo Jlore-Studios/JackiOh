@@ -1,4 +1,4 @@
-//! S+ #96 Open Enrollment (SPEC §8.12 row 96).
+//! S+ #96 Open Enrollment (SPEC §8.12 row 96, R1748003, R5700001).
 //! Cry (R1): add F-tier cards (D-tier when no F card exists, R3538001) until the hand is full, Radiant on the
 //! Radiant face. Played Embiggened (R1175000, `ctx.embiggened`), every added card costs `DISCOUNT` less, a
 //! `costMod` (R65, never below (0)), or on the Radiant face costs `EMBIGGENED_COST`, a `costOverride`

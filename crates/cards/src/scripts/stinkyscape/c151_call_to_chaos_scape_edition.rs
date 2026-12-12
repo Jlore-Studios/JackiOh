@@ -1,9 +1,10 @@
 //! SPEC §8.10 Stinkyscape 151 Call to Chaos (Scape Edition) (R28, R87, R423, R436, R1882005–R1882009,
-//! R3135001, R5700058, R5700059).
-//! Subsystem call_to_chaos (Core #95) with CHAOS_SCAPE_EFFECTS: announcement (R436), chain cap across
-//! editions (R28) and resolution order (R423). First entry lays an Anomaly board (ALL_BOARDS, S20), naming
-//! its code (R3337000); nine builders in subsystems/call_to_chaos_scape.rs (C+ #73). Its table before #5700
-//! is `history.rs`'s (R767000).
+//! R3135001, R5700058, R5700059, R1023, R1855000, R1855001, R64, R3539002, R1842000, R60, R70, R1882006,
+//! R1878000, R688, R1882007, R447, R1852000, R1852003, R1852006, R1882008, R1857000, R1853005, R458, R452,
+//! R1748003). Subsystem call_to_chaos (Core #95) with CHAOS_SCAPE_EFFECTS: announcement (R436), chain cap
+//! across editions (R28) and resolution order (R423). First entry lays an Anomaly board (ALL_BOARDS, S20),
+//! naming its code (R3337000); nine builders in subsystems/call_to_chaos_scape.rs (C+ #73). Its table before
+//! #5700 is `history.rs`'s (R767000).
 
 use jackioh_engine::prelude::*;
 

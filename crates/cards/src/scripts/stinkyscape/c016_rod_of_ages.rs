@@ -1,4 +1,4 @@
-//! S #16 Rod of Ages (SPEC §8.10 row 16, R2280000).
+//! S #16 Rod of Ages (SPEC §8.10 row 16, R2280000, R1852001, R640).
 //! Animated is a catalog keyword (§6.1, R2280000). lends_equip lets the first unit equip into it (R1869000,
 //! R1086, R77, R102, R64, R2280001). End of turn grants random combat keywords (R21, R781005). Base
 //! becomes Radiant at 12 keywords (R1850005, R1748003); through v0.5.11r (`script_v0_5_11o`, kept, R767000)
@@ -36,8 +36,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.11r the base face became Radiant at 10 keywords (R1850005); `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000: through v0.5.11r the base face became Radiant at 10 keywords (R1850005).
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: face(Some(RADIANT_AT_KEYWORDS_V0_5_11O)),

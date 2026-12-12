@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #1 Starfruit (R1420, R3535000).
+//! SPEC §8.12 S+ #1 Starfruit (R1420, R3535000, R5382015, R399).
 //! R3566000: the declared target is any Unit (R81). A Spell's Cleave hits the Units beside the target
 //! in its row and side too (R2198003), all read before the first hit; Pierce is `ignoreArmor` (R346)
 //! on every hit, the Radiant face's Lifesteal too (R85). The number is the declared `damage` (R386).

@@ -68,7 +68,7 @@ pub fn script() -> CardScripts {
     CardScripts { base: wall(), radiant: wall() }
 }
 
-/// R767000: the scripts through v0.6.5c; `KEPT_SCRIPTS` folds those replays.
+/// R767000: the scripts through v0.6.5c.
 pub fn script_v0_6_5c() -> CardScripts {
     CardScripts {
         base: embiggened_wall_v0_6_5c(),

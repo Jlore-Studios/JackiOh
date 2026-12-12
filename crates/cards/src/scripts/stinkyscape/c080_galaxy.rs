@@ -1,10 +1,11 @@
-//! Stinkyscape #80 Galaxy (SPEC §8.10 row 80, §6.3, R101, R767000, R366, R1872003, R1841002, R3869002, R469, R1086, R77, R1751000, R1852001, R1852000).
-//! Tribute 3 is the play validator's, read off `staticFlags.tribute` (R366); `script_v0_6_9n` keeps
-//! Tribute 2 for replays (R767000). `equip_picks` from the Miners (`query::miners`; named by id through
-//! v0.6.2b), each pick a fresh Radiant-face copy fused straight into this, its Activate with it: two
-//! Discovers of three in turn, the second without the first; Radiant fuses every Miner in catalog order,
-//! mk1 first, asking nothing (five until Stinkyscape++ shipped, eleven since, R5677000). No Starship
-//! Piece, and its Miners, each a piece, leave it none, so its death fuses nothing.
+//! Stinkyscape #80 Galaxy (SPEC §8.10 row 80, §6.3, R101, R767000, R366, R1872003, R1841002, R3869002, R469,
+//! R1086, R77, R1751000, R1852001, R1852000, R1878000, R5680001). Tribute 3 is the play validator's, read off
+//! `staticFlags.tribute` (R366); `script_v0_6_9n` keeps Tribute 2 for replays (R767000). `equip_picks` from
+//! the Miners (`query::miners`; named by id through v0.6.2b), each pick a fresh Radiant-face copy fused
+//! straight into this, its Activate with it: two Discovers of three in turn, the second without the first;
+//! Radiant fuses every Miner in catalog order, mk1 first, asking nothing (five until Stinkyscape++ shipped,
+//! eleven since, R5677000). No Starship Piece, and its Miners, each a piece, leave it none, so its death
+//! fuses nothing.
 
 use jackioh_engine::effects::equip_picks;
 use jackioh_engine::prelude::*;
@@ -30,7 +31,7 @@ pub fn script() -> CardScripts {
     galaxy(TRIBUTE)
 }
 
-/// R767000: through v0.6.9n it was Tribute 2; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.9n it was Tribute 2.
 pub fn script_v0_6_9n() -> CardScripts {
     galaxy(TRIBUTE_V0_6_9G)
 }

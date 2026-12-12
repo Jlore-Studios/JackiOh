@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #21 Jlockeed Shredder-12 (R1420, R3535000).
+//! SPEC §8.12 S+ #21 Jlockeed Shredder-12 (R1420, R3535000, R62, R42).
 //! Pierce is catalog data (the Radiant face keeps it), so the script is the same for both faces; the
 //! shipped catalogs keep the base face's Pierce through v0.6.8b (R767000).
 //! Tribute 4 is the play validator's (§6.3, R101), read off `staticFlags.tribute` (R366), lowered 1 by

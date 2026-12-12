@@ -1,10 +1,10 @@
-//! SPEC §8.12 S+ #46 Phase Fabric (§6.1; R81, R1420, R3535000, R3543002, R3547000, R3547002, R4353001, R4353002, R5382007, R767000).
-//! A declared target, any Unit (R81, R3547000), then `grant_keyword` Immutable and Immune to Spells,
-//! Radiant also Evasive ("Can't be attacked", R3543002; effects still reach it but for a Spell's or Field
-//! Spell's aim, R4353002). Immune to Spells bars every Spell's pick from then on, this card's own
-//! included (E35; Immutable bars no aim, R4353001), so it is given last and the Spell's other grants
-//! land (R3547002). Armor stacks with every source (§6.1). Kept for replays (R767000):
-//! `script_v0_6_4c` (no Divine Shield), `script_v0_6_5b` (no Armor), `script_before_5382` (Divine
+//! SPEC §8.12 S+ #46 Phase Fabric (§6.1; R81, R1420, R3535000, R3543002, R3547000, R3547002, R4353001,
+//! R4353002, R5382007, R767000, R5113001, R5113000, R781001). A declared target, any Unit (R81, R3547000),
+//! then `grant_keyword` Immutable and Immune to Spells, Radiant also Evasive ("Can't be attacked", R3543002;
+//! effects still reach it but for a Spell's or Field Spell's aim, R4353002). Immune to Spells bars every
+//! Spell's pick from then on, this card's own included (E35; Immutable bars no aim, R4353001), so it is given
+//! last and the Spell's other grants land (R3547002). Armor stacks with every source (§6.1). Kept for replays
+//! (R767000): `script_v0_6_4c` (no Divine Shield), `script_v0_6_5b` (no Armor), `script_before_5382` (Divine
 //! Shield on both faces; R5382007 took it off).
 
 use jackioh_engine::prelude::*;
@@ -49,7 +49,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.7.0, with Divine Shield too; `KEPT_SCRIPTS` folds those replays.
+/// R767000: through v0.7.0, with Divine Shield too.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: phase_fabric(false, true, true),
@@ -57,7 +57,7 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.5b, no Armor; `KEPT_SCRIPTS` folds those replays.
+/// R767000: through v0.6.5b, no Armor.
 pub fn script_v0_6_5b() -> CardScripts {
     CardScripts {
         base: phase_fabric(false, true, false),
@@ -65,7 +65,7 @@ pub fn script_v0_6_5b() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.4c, no Divine Shield; `KEPT_SCRIPTS` folds those replays.
+/// R767000: through v0.6.4c, no Divine Shield.
 pub fn script_v0_6_4c() -> CardScripts {
     CardScripts {
         base: phase_fabric(false, false, false),
@@ -107,7 +107,6 @@ mod tests {
             assert!(!offered.iter().any(|pick| matches!(pick, Selection::Hero { .. })));
         }
 
-        /// R5382007: Immutable, Immune to Spells and Armor 2, no Divine Shield.
         #[test]
         fn r5382007_immutable_immune_to_spells_and_armor_2_and_no_divine_shield_or_evasive() {
             let mut s = board(false, json!([VANILLA]), json!([]));
@@ -122,7 +121,6 @@ mod tests {
             s.expect_stats(&unit, json!({ "attack": 4, "health": 4 }));
         }
 
-        /// R767000: through v0.7.0 it gave Divine Shield too.
         #[test]
         fn r767000_the_script_kept_for_v0_7_0_gives_divine_shield_too() {
             crate::under_kept(FABRIC, super::super::script_before_5382(), || {
