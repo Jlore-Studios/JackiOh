@@ -17953,11 +17953,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-12T02:57:09Z",
+        "at": "2026-12-12T03:22:29Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "Big: 25 balance items plus 2 new tokens, 12 scripts, spec/fragment/texts/audio/art/fx/docs exceeds about 40 files"
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "Line 5 (Big): about 60 files across cards, spec, web and docs; also line 1, an engine change to summonPlayedCopies (crates/engine/src/effects/played_copies.rs) for FvH #191"
       },
       "failures": 0,
       "forced": false,
