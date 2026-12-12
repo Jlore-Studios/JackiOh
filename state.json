@@ -27890,15 +27890,8 @@
       "taken_asks": []
     },
     "6724": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48951543718",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-12T08:25:04Z",
-        "until": "2026-12-12T08:55:04Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T08:24:54Z",
         "difficulty": "medium",
@@ -27917,10 +27910,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6724/crates/server/src/api/cors.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6724/crates/server/tests/api/cors.rs\"}\n- Grep: {\"pattern\": \"ROUTES\", \"path\": \"/home/runner/work/_temp/work/item-6724/crates/server\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6724/crates/server && sed -n 195,225p src/app.rs && grep -nE '^\\\\s*\\\\(\\\"[A-Z]+\\\",' src/app.rs | grep -oE '\\\\(\\\"[A-Z]+\\\"' | sort | uniq -c; grep -n \\\"\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6724/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Keep the constant, drop `PATCH`, hold it with a test.** Deriving the header at runtime from `app::\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only a test and a one-constant change in crates/server (no engine, AI, migration, cross-crate design, and about 2 files), so no hard line holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-12T08:18:43Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -27933,9 +27925,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-12T08:16:38Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48951543718",
+      "run_id": "pending:71b63ccd-1797064095",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T08:18:43Z",
+      "started_at": "2026-12-12T08:29:06Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -27943,9 +27935,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T08:21:45Z",
+    "at": "2026-12-12T08:29:06Z",
     "url": "",
-    "what": "build #6722 on muse-3"
+    "what": "build #6724 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-12T08:15:16Z",
