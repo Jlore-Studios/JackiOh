@@ -23,7 +23,7 @@ function sources(dir: string = SRC): string[] {
 
 /** The text with block comments and whole-line `//` comments blanked, so a comment's example is not code. */
 function code(text: string): string {
-  return text.replace(/\/\*[\s\S]*?\*\//gu, "").replace(/^\s*\/\/.*$/gmu, "");
+  return text.replace(/\/\*[\s\S]*?\*\//gu, "").replace(/^[ \t]*\/\/.*$/gmu, "");
 }
 
 const FORMATTED = /^(?:formatNumber|formatSeconds)\(/u;
