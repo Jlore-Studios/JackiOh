@@ -24438,6 +24438,8 @@
     "6668": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "6664eb4fcee4c47b62fcb6be5ab33d8178dc0654",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T00:06:54Z",
