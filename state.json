@@ -13310,6 +13310,13 @@
     "6371": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48924510316",
+        "model": "sonnet",
+        "provider": "claude-4",
+        "since": "2026-12-12T03:28:25Z",
+        "until": "2026-12-12T03:58:25Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
