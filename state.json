@@ -25025,6 +25025,15 @@
       "failures": 0,
       "feedback_since": "2026-12-12T02:53:39Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-12T03:04:45Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "## State\n\n- CI revision for #6675 (ci): only failure was `web (unit 1/6)` in `src/routes/match.test.tsx` (one R672 rematch test); branch touches only `apps/admin/*` header files.\n- Done: ran the failing test locally (single test and full file, after `sh scripts/build-wasm.sh`): green. Ran `--project admin --project edge`: 26 files, 583 tests green. No branch change needed.\n- Next: harness re-runs CI on this head with no commit.\n\n## Log\n\n- Ran failing web test locally with wasm built: single test passed, full file 87 passed; admin+edge suites green; changed nothing.\n",
+        "provider": "muse-3",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the two static security-header tables are held to one stated rule\", \"ci_local\": \"passed\"} -->\n- The CI failure is not this branch's doing, so I changed nothing.\n- - **Failing check:** `web (unit 1/6)`, one test in `src/routes/match.test.tsx` (the R672 death-screen rematch test: a navigation mock called twice with `/match/match-2`). This branch touches only `apps/admin/worker/headers.ts`, `apps/admin/headers.test.ts`, and `apps/admin/README.md`, which the web\u2026\n- - **Local run:** after `sh scripts/build-wasm.sh`, the exact failing test passes in isolation, and the full `match.test.tsx` file passes (87 passed). The branch's own suites also pass: `pnpm exec vitest run --project admin --project edge` gives 26 files and 583 tests green. Working tree is clean.\n- - **Conclusion:** the CI failure does not reproduce on this head; per the revision instructions the harness can re-run CI on this head with no commit.\n- No decisions were needed since no code was touched.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6675 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6675/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "issue": 6644,
       "kind": "revise",
