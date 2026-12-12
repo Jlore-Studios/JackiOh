@@ -29118,6 +29118,13 @@
     "6750": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48965421117",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-1",
+        "since": "2026-12-12T11:00:24Z",
+        "until": "2026-12-12T11:30:24Z"
+      },
       "difficulty_by": {
         "at": "2026-12-12T11:00:11Z",
         "difficulty": "medium",
