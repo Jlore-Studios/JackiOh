@@ -28592,6 +28592,15 @@
       "failures": 0,
       "feedback_since": "2026-12-12T09:53:20Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-12T10:11:39Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "",
+        "provider": "muse-1",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: seedGame's deck check refuses the rule-made cards the other two deck gates already refuse\"} -->\n- ## What CI asked\n- The `web (unit 6/6)` job failed on [e2e-smoke-selection.test.ts](/home/runner/work/_temp/work/item-6738/apps/web/src/net/e2e-smoke-selection.test.ts): the new `deckable.cy.tsx` was missing from `e2e/scripts/spec-map.json`, and every spec transitively importing the new `e2e/support/deckable.ts` (via\u2026\n- ## What I changed\n- - [e2e/scripts/spec-map.json](/home/runner/work/_temp/work/item-6738/e2e/scripts/spec-map.json) only: added a `deckable.cy.tsx` component entry (`apps/web/src/wire/`, `e2e/support/deckable.ts`, matching the test's import-traversal semantics) and added `e2e/support/deckable.ts` to all 11 e2e specs w\u2026\n- ## How I tested it\n- - `pnpm --dir apps/web exec vitest run --project web src/net/e2e-smoke-selection.test.ts` \u2192 42 passed, 42 total (the two failing assertions now green).\n- - `pnpm --dir e2e typecheck` green (`tsc` plus `check-fixtures.mjs`: 45 deck fixtures OK) and `typecheck:component` green.\n- - `cargo fmt --check` clean; `git status` shows only the intended `spec-map.json` modification. No Rust, catalog, or spec changes, so no further scope beyond what `scripts/ci-scope.sh` already set.\n- ## Decisions the task left open\n- - Fixed the whole class, not just the named spec: the log showed only the first failing spec in the loop, so I recomputed the missing set with the test's own traversal rather than adding one entry and re-running CI to discover the next.\n- - Changed nothing in the predicate, specs, or fixture checker: the failure was purely the registry the new files forgot to join.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6738 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6738/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "issue": 6727,
       "kind": "revise",
