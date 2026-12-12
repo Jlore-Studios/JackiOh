@@ -1,4 +1,4 @@
-//! C+ #11 Anime Armor (SPEC §8.7 row 11, R2179005).
+//! C+ #11 Anime Armor (SPEC §8.7 row 11, R2179005, R767000, R125, R386).
 //! Caps per hit through the guard (§4.4 step 3, E6: lowest cap wins beside Anti-oneshot Armor's; its own
 //! `guardsSelf`). Lose health (R18) and Set health are not damage, so uncapped.
 

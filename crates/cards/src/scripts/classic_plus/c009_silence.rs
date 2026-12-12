@@ -1,4 +1,4 @@
-//! C+ #9 Silence (SPEC §8.7 row 9, R407, §10.4, R781003, R97, R177).
+//! C+ #9 Silence (SPEC §8.7 row 9, R407, §10.4, R781003, R97, R177, R5382015, R1838000, R767000, R4353001, R81, R383).
 //! Immutable refuses it (§6.3, R23). The Radiant face's backrow target may be face-down (R407: an aura
 //! stops, a trap never fires, Animated is lost).
 

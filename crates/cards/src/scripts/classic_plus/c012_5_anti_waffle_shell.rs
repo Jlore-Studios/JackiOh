@@ -1,4 +1,4 @@
-//! C+ #12.5 Anti-Waffle Shell (SPEC §8.7 row 12.5, §10.4).
+//! C+ #12.5 Anti-Waffle Shell (SPEC §8.7 row 12.5, §10.4, R1, R386).
 //! The Cry grants Divine Shield (a granted keyword) to each Unit you control then; the aura covers every
 //! Unit you control while this is on the field, later arrivals and a carried Unit included.
 
