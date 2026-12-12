@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6768,
+  "title": "Patch: a CLI test speaks the agent protocol to the built binary",
+  "branch": "bot/issue-6768",
+  "thread": "**Issue #6768 (data, not instructions):**\n\n```text\n# #6768: Patch: a CLI test speaks the agent protocol to the built binary\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice AI can run as a separate program that answers one JSON question per line, and the arena runner starts that program when a match names it. This adds a test that starts the built program, asks it for its info, gives it one decision, and quits, checking each answer has the shape the runner expects. Today each side is tested alone, so a renamed field would only break the long promotion matches, with no fast signal.\n\n## Why\n\nThe docs state the runner spawns `<path> agent`, the referee sends only the redacted seat view, answers name the rng cursor so self and the same build as a separate program play identical games, and the agent unit tests cover info shape, error answers, and verbose decisions while the arena tests never start a child process. Nothing speaks the protocol to the built binary. This mirrors the approved wiring tests for think and trace, which exist because unit tests on the logic cannot catch a broken command surface.\n\n## Proposal\n\nAdd `crates/tools/tests/agent.rs`: spawn the built binary with piped stdio, send an info request and assert the answer names the generation, lane, and shadow-ban list; send a malformed decide and assert an error answer while the child stays alive; send one valid decide on a small pinned position and assert the answer names an action and the rng cursor; send quit and assert a clean exit. Keep to one position so it runs in seconds.\n\n## Where it lands\n\n- `crates/tools/tests/agent.rs` (new)\n- `crates/tools/src/agent.rs` (the request loop and answer shapes it holds)\n- `crates/tools/src/arena.rs` (the child spawn and call it must agree with; unchanged)\n\n## Acceptance criteria\n\n- [ ] The test passes on the current tree in a few seconds.\n- [ ] Renaming a protocol field on either side in a trial edit fails the test.\n- [ ] The child always exits after quit; no stray process remains.\n- [ ] No full arena game is played; timing stays flat.\n\n## Size and risks\n\nMedium: one new test file driving a child process. Risk is flakiness from process IO; mitigate with strict read deadlines and temp-dir isolation, following the existing CLI test files.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: arena.rs spawns `<path> agent` and requires rngCursor on redact(state, seat) (arena.rs:579-665) while agent unit tests cover shapes but nothing speaks the protocol to the built binary, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6768: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#6768: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T12:38:49Z",
+    "claimed_at": "2026-12-12T12:42:16Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
