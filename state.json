@@ -55871,23 +55871,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6764": {
-        "at": "2026-12-12T12:18:39Z",
-        "why": "Confirmed DayScreen.tsx:57 keeps a bare refusal no deck, level, or day change clears (:55-56,:117-119,:142,:148-155), copying reviewed R6707000 StartScreen.tsx:45-52."
-      },
-      "6765": {
-        "at": "2026-12-12T12:18:44Z",
-        "why": "Confirmed match.tsx:360-362 and DuosRoute.tsx:319-321 lose Your turn to the shell rewrite (head.ts:91-93, main.tsx:642-646); DailyBoard.tsx:184-193 already fixed this via registerTitleOverride."
-      },
-      "6766": {
-        "at": "2026-12-12T12:18:48Z",
-        "why": "Confirmed DayScreen.tsx:70,176-185 fills raw ISO dates while formatDay (i18n.ts:359-365) localizes them as patch and legal pages already do, English unchanged."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-11T12:11:55Z",
-      "2026-12-11T12:12:46Z",
       "2026-12-11T12:34:40Z",
       "2026-12-11T12:34:40Z",
       "2026-12-11T12:35:44Z",
@@ -55980,7 +55965,10 @@
       "2026-12-12T10:50:03Z",
       "2026-12-12T10:50:03Z",
       "2026-12-12T11:16:31Z",
-      "2026-12-12T11:22:05Z"
+      "2026-12-12T11:22:05Z",
+      "2026-12-12T12:18:50Z",
+      "2026-12-12T12:18:50Z",
+      "2026-12-12T12:18:50Z"
     ],
     "decided": [
       {
