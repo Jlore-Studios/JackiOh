@@ -31506,6 +31506,8 @@
       }
     },
     "6792": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T14:49:09Z",
@@ -31519,8 +31521,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: planted bad decks hold check-fixtures' refusal branches\"} -->\n- Added [apps/web/src/net/check-fixtures.test.ts](/home/runner/work/_temp/work/item-6785/apps/web/src/net/check-fixtures.test.ts): a vitest suite that writes scratch deck dirs, one planted violation per `e2e/scripts/check-fixtures.mjs` refusal branch, runs the script over each, and holds it to exit 1\u2026\n- How tested (all observed this session):\n- - `pnpm --dir apps/web test src/net/check-fixtures.test.ts` \u2014 10/10 pass.\n- - `pnpm --dir apps/web typecheck` \u2014 clean, so the cross-root import (`../../../../e2e/support/deckable.ts`, Decision 6's risk) is accepted by `tsc`.\n- - `pnpm exec eslint apps/web/src/net/check-fixtures.test.ts` \u2014 clean.\n- - `cargo fmt --check` \u2014 clean; `git status` shows only the new test file.\n- - `cargo jackioh spec check` \u2014 ok (3275 rulings, 7653 proofs).\n- - Census re-verified at build time: 244 `Token`-tagged catalog rows, all with `token: true` and vice versa; baseline `node e2e/scripts/check-fixtures.mjs` prints `45 deck fixture(s) OK`.\n- Decisions made beyond the plan (plan otherwise followed as written):\n- - Read the catalog off disk with `readFileSync` + a minimal `CatalogRow` type (the `landingFan.test.ts` pattern) instead of a static JSON import, so the test never takes on the catalog's inferred literal type.\n- - Followed the `check-assets.test.ts` shape (single scratch var, `check()` returning status plus combined stdout/stderr) rather than the neighbor smoke test's multi-dir helpers, since each case owns exactly one dir and combined output still names each violation.\n- - Rejected alternative: deriving the Glitch/Starship ids from `RULE_MADE_DEF_IDS` order \u2014 the test names both ids literally (as `deckable.cy.tsx` does) and instead asserts they are in `RULE_MADE_DEF_IDS`, so a config change fails loudly instead of silently testing the wrong card.\n- - The wrong-size case asserts the `DECK_SIZE` number as well as `L2`; the bad-handicap case asserts the `LIBRARY_CAP` number as well as `R184`, tying both pins to the generated config per CLAUDE.md rule 9.\n- Reviewer look-twice: the `withDuplicate` helper keeps 25 cards with one doubled id so the duplicate case names only `appears twice`; the `deckSize: 0` handicap suppresses the size check by construction, so that case names only `R184`.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6785 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6785/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6785,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T15:14:58Z",
         "from_run": "48987641659",
         "gates": [
           {
@@ -31631,7 +31636,14 @@
         "source": "build",
         "until": "2026-12-12T15:43:17Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-12T15:13:17Z",
+      "run_id": "pending:50dd3189-1797088443",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T15:14:58Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -31645,9 +31657,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T15:09:20Z",
+    "at": "2026-12-12T15:14:58Z",
     "url": "",
-    "what": "revise #6789 on muse-2"
+    "what": "review #6792 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-12T15:02:47Z",
