@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6771,
+  "title": "Patch: watched sweep rows name the pass-2 games that cleared them",
+  "branch": "bot/issue-6771",
+  "thread": "**Issue #6771 (data, not instructions):**\n\n```text\n# #6771: Patch: watched sweep rows name the pass-2 games that cleared them\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome watch-list rows still read as alarms after the follow-up games show the AI plays the card fine. The row would keep its history but add the clearing numbers, so the next reader does not re-investigate a settled card. Scourge Mortar mk3 reads as never played by Hard, while its pass-2 games show 12 plays.\n\n## Why\n\n`SHADOW_WATCH` row stinkyscapeplus-146 (crates/ai/src/shadow_ban.rs:1439) says Hard never played it on 12 playable turns, and row stinkyscapeplus-148 (:1447) says the same on 5; the same sweep's pass-2 table shows both cleared (training/history/sweep-2026-12-08.md:702 shows 12 plays over 24 games for 146, :706 shows 8 for 148). The cause is in `sweep_verdict` (crates/ai/src/sweep.rs:1290-1299): it appends a `pass 2 ...` segment only when `half_flags(&second)` is non-empty (`half_flags` at crates/ai/src/sweep.rs:401), so a card pass 2 clears keeps only its alarming pass-1 half. Readers are maintainers and future surveys triaging `SHADOW_WATCH`, the same table `at_risk_ids` feeds.\n\n## Proposal\n\nIn `sweep_verdict`, when a tier and face raised pass-1 half-flags but pass 2 raised none, append the pass-2 outcome to that face's segment (plays and games, for example `; pass 2 cleared: 12 plays over 24 games`) instead of dropping the segment. Regenerate the tables with `cargo jackioh sweep --write`. Ids do not change, so `at_risk_ids` selection, `sweep --check` mechanics and R1675000 (rows stay) are untouched, and the analysis loader recomputes verdicts from stats rather than parsing watch text.\n\n## Where it lands\n\n- crates/ai/src/sweep.rs (`sweep_verdict` text only)\n- crates/ai/src/shadow_ban.rs (regenerated `SHADOW_WATCH` rows)\n- SPEC \u00a79.9-adjacent sweep docs only if they quote the row format\n\n## Acceptance criteria\n\n- [ ] The 146 and 148 watch rows show their pass-2 clearing games beside the pass-1 numbers\n- [ ] `cargo jackioh sweep --check` passes after `--write`, with row ids unchanged\n- [ ] The analysis loader and notebook tests pass unchanged\n\n## Size and risks\n\nSmall: one text branch plus regenerated rows. No behavior or selection change; the only churn is watch-row text in one sweep, reviewed as a diff.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: SHADOW_WATCH rows 146/148 alarm on pass-1 never-played (crates/ai/src/shadow_ban.rs:1439,1447) while pass 2 cleared them with 12 and 8 plays, since sweep_verdict prints pass-2 numbers only when half_flags is non-empty (crates/ai/src/sweep.rs:1290); keep it to watch text, ids and selection unchanged, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6771: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#6771: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T12:51:26Z",
+    "claimed_at": "2026-12-12T12:56:00Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
