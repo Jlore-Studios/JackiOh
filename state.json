@@ -24850,6 +24850,8 @@
       }
     },
     "6671": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T00:44:57Z",
@@ -24863,8 +24865,11 @@
         "trail": "- \u2205\n- \u2205\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: think prints a Duos position through the AI team's eyes\"} -->\n- `cargo jackioh think --duos` reads a `DuosReplayInput` (`{options, log}`) and prints what each AI-team seat to act saw and answered at `log[..K]`, in the 1v1 layout per seat.\n- ## What changed\n- - [think.rs](/home/runner/work/_temp/work/item-6652/crates/tools/src/think.rs): new `--duos` flag (`--seat` takes `a1|a2|b1|b2` with it, `p1|p2` without; `--budget full` with `--duos` is refused since the path always decides at `DUOS_GATE_BUDGET`). New `DuosInspection`/`DuosSeatInspection` structs \u2026\n- - [duos-think-pass.json](/home/runner/work/_temp/work/item-6652/crates/tools/tests/fixtures/duos-think-pass.json): pinned 95-action finished game (team A won by pool); at `--at 16` both B seats are to act and each is offered a pass, with b2 answering `pass Plagiarized: Doppelganger Protocol`.\n- - [README.md](/home/runner/work/_temp/work/item-6652/crates/tools/README.md): `think` row gains the `--duos` usage and behavior.\n- ## How tested\n- - `cargo test -p jackioh-tools` \u2192 exit 0: 768 unit tests (13 `think::`, 6 new) plus every integration binary, 0 failed.\n- - `cargo fmt --check`, `cargo clippy -p jackioh-tools --all-targets -- -D warnings`, `cargo jackioh spec check` (3248 rulings ok), and the README-table acceptance test all green.\n- - 1v1 byte-identical by construction and by measurement: base binary (base-commit worktree, since removed) vs new binary on the hotseat fixture at `--at 0`, `11`, whole, `--seat p1`, `--budget full`, text and `--json` \u2014 all 8 pairs `cmp`-identical.\n- - Observed `--at 16` text names `seatToAct b1, b2`, `passes: Plagiarized: Doppelganger Protocol`, and `decision search: pass Plagiarized: Doppelganger Protocol`; the finished game prints `result {\"outcome\":\"win\",...}`, `seatToAct none`, and two `decision none` lines.\n- ## Decisions the issue did not settle\n- - Text uses 1v1's `seatToAct` label while JSON uses `seatsToAct`, matching the plan's pinned strings for each mode.\n- - Finished game with no `--seat` inspects both B seats (each owing nothing) instead of printing no seat blocks; rejected alternative was an empty seat list, which would show nothing of what either seat saw.\n- - `firstSimPanic` message printed in text, not only JSON; rejected alternative was count-only like 1v1, against the issue's panic-visibility motive. Fixture has 0 panics.\n- - Fixture deals from `SHIPPED_FUZZ_POOL` (`duos_decks_for_seed_from`), not the preview-covering fuzz pool: the first attempt dealt an unshipped-set card and panicked outside the preview guard, so it could never fold on a plain checkout.\n- Reviewer, look twice at: `inspect_duos_seat` (the `None`-inner-decision arm prints owing-no-action even if a fallback body exists \u2014 unreachable for seats to act in practice, per the plan) and the pinned answer strings in `duos_think_lists_passes_and_the_seat_answer` (deliberately brittle: any engin\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6652 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6652/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6652,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T02:00:17Z",
         "from_run": "48908028798",
         "gates": [
           {
@@ -24972,7 +24977,14 @@
         "source": "build",
         "until": "2026-12-12T02:28:49Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-12T01:58:49Z",
+      "run_id": "pending:35c248e5-1797040764",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T02:00:17Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -24986,9 +24998,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T01:56:40Z",
+    "at": "2026-12-12T02:00:17Z",
     "url": "",
-    "what": "review #6670 on muse-4"
+    "what": "review #6671 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-12T01:47:29Z",
