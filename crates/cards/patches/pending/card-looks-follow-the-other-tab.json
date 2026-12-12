@@ -1,0 +1,17 @@
+{
+  "title": "Patch: card looks follow the other tab",
+  "sources": "issue #6746",
+  "notes": "Card looks (apps/web/src/cards/settings.ts) now follow another tab's writes: subscribeCardSettings installs a refcounted window storage listener while subscribers exist, mirroring settings/store.ts. The handler ignores foreign keys, follows localStorage.clear(), and notifies so getSnapshot re-reads storage, which also drops a refused-write fallback once storage holds something else. No card plays differently.",
+  "player": {
+    "title": "Card looks follow the other tab",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Changing a card look in one tab now updates the board and every card in every other open tab with no reload."
+    ]
+  },
+  "cards": [],
+  "visual": true
+}
