@@ -30962,12 +30962,17 @@
     "what": "plan #6877 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-12T23:27:16Z",
+    "at": "2026-12-12T23:39:02Z",
     "notes": [
-      "delivered revise #6843 on muse-2 (run 49034867134): built",
-      "started review #6843 on muse-2 (run 49040476521)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6869 behind #6719 (`apps/web/src/daily/NewDailyDialog.tsx`, `apps/web/src/daily/DailyRoute.tsx`, `apps/web/src/daily/DailyRoute.test.tsx` and 1 more), until 19:24 at most; #6870 behind #6719 (`apps/web/src/lobby/LobbyPanel.tsx`), until 19:24 at most",
-      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (71 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #6863 on claude-4 (run 49041947906): reviewed",
+      "delivered suggest on muse-1 (run 49040161080): suggested",
+      "started plan #6875 on muse-1 (run 49042489138)",
+      "started plan #6876 on claude-4 (run 49042579773)",
+      "started plan #6877 on claude-1 (run 49042669517)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6869 behind #6719 (`apps/web/src/daily/NewDailyDialog.tsx`, `apps/web/src/daily/DailyRoute.tsx`, `apps/web/src/daily/DailyRoute.test.tsx` and 1 more), until 19:24 at most; #6870 behind #6719 (`apps/web/src/lobby/LobbyPanel.tsx`), until 19:24 at most; #6872 behind #6852 (being built now) (`crates/tools/src/sweep.rs`), until 19:43 at most",
+      "#6877: typed it Task",
+      "#6876: typed it Task",
+      "#6875: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -31673,7 +31678,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T23:27:16Z",
+  "loop_tick": "2026-12-12T23:39:02Z",
   "machine_disk": {
     "issue": null,
     "reading": {
