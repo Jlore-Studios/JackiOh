@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6649,
+  "title": "Patch: check-fixtures holds each fixture's spec field to a real spec file",
+  "branch": "bot/issue-6649",
+  "thread": "**Issue #6649 (data, not instructions):**\n\n```text\n# #6649: Patch: check-fixtures holds each fixture's spec field to a real spec file\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nEvery deck fixture names the spec it was written for, but nothing checks the name is real: a typo sits there forever and misleads the next reader. After this, a fixture naming a spec that does not exist fails the same pre-flight check that already validates its cards.\n\n## Why\n`e2e/scripts/check-fixtures.mjs:114` requires only a non-empty `spec` string, and the smoke selector deliberately never uses that field (`e2e/scripts/shard-specs.mjs:158`: matches come from quoting, \u201cnever by a fixture's `spec` field\u201d), so a wrong name changes no CI selection and fails nothing. All 45 fixtures under `e2e/fixtures/decks/` name real specs today (checked against `e2e/cypress/e2e/`), so the check passes as-is and only future typos trip it.\n\n## Proposal\nIn `check-fixtures.mjs`, after the existing `spec` presence check, compare the value (with or without a `.cy.ts` suffix) against the spec directory listing and report `decks/<file>: unknown spec \"<name>\"` when it matches none. No other behaviour changes.\n\n## Where it lands\n`e2e/scripts/check-fixtures.mjs`; SPEC \u00a79.4 unchanged.\n\n## Acceptance criteria\n- [ ] `pnpm --dir e2e check:fixtures` passes with all 45 fixtures unchanged.\n- [ ] A scratch fixture with `\"spec\": \"zz-no-such-spec\"` fails naming the fixture and the bad value.\n- [ ] The documented-kept `08-do-nothing-a.json` (spec 08, unquoted by any spec) still passes: existence, not quotation, is what is held.\n\n## Size and risks\nTiny: a directory read plus a membership test inside a check that already runs in `typecheck`. No future change pays anything unless it writes a bad spec name, which is the failure being bought.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: check-fixtures.mjs:115 requires only a non-empty spec string while shard-specs.mjs:158 never selects by it, and all 45 fixtures name real cy.ts files, so the existence check passes as-is and only future typos trip it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6649: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#6649: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-11T23:56:34Z",
+    "claimed_at": "2026-12-12T00:00:36Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
