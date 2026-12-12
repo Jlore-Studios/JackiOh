@@ -1058,6 +1058,8 @@ pub(crate) fn play_game_probed(
     let options = CreateGameOptions {
         seed: game.seed.clone(),
         decks: game.decks.clone(),
+        // R6369000: the format whose sets the game's random pools prefer; none draws from every set.
+        format: game.format,
         ..Default::default()
     };
     let state =
@@ -1123,6 +1125,8 @@ fn fold_args(outcome: &ArenaOutcome) -> anyhow::Result<FoldArgs> {
         "seed": outcome.game.seed,
         "decks": [outcome.game.decks.0, outcome.game.decks.1],
         "log": outcome.log,
+        // R6369000: a fold passes the live game's format again, so it generates the same cards.
+        "format": outcome.game.format,
     });
     serde_json::from_value(args).context("arena: a game's fold input does not parse")
 }
@@ -2308,6 +2312,19 @@ mod tests {
         assert_eq!(records.len(), 2);
         assert_eq!(records[0].format, Some(Format::Core));
         assert_eq!(records[1].format, None);
+        // R6369000: the live game and its fold play in the filed format, so mid-game pools prefer
+        // its sets; the plain game and its fold play in none.
+        for (outcome, want) in outcomes.iter().zip([Some(Format::Core), None]) {
+            let args = fold_args(outcome).unwrap();
+            assert_eq!(args.format, want, "{} folds in {want:?}", outcome.game.seed);
+            assert_eq!(
+                fold(&args).state.format,
+                want,
+                "{} plays in {want:?}",
+                outcome.game.seed
+            );
+            assert!(replays(outcome).unwrap(), "{} replays", outcome.game.seed);
+        }
         let text = records
             .iter()
             .map(jackioh_cards::versions::game_record_line)
