@@ -27431,17 +27431,9 @@
     "what": "revise #6712 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-12T07:01:41Z",
+    "at": "2026-12-12T07:14:24Z",
     "notes": [
-      "#6707 is held for `claude-1` until 03:00 (5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%))",
-      "delivered review #6711 on claude-3 (run 48944370104): reviewed",
-      "delivered review #6710 on muse-2 (run 48943407903): approved",
-      "started plan #6714 on claude-3 (run 48945035421)",
-      "started build #6701 on muse-2 (run 48945116931)",
-      "started suggest on claude-7 (run 48945183642)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-12T09:00:00Z; it takes reviews only; it can start a build or a plan again in 1h 52m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6707 held for `claude-1` until 03:00 (5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%))",
-      "#6699: closed, so `bot:merging` is off",
-      "#6686: closed, so `bot:merging` is off"
+      "#6707 is held for `claude-1` until 03:00 (5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%))"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -28147,7 +28139,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T07:01:41Z",
+  "loop_tick": "2026-12-12T07:14:24Z",
   "machine_disk": {
     "issue": null,
     "reading": {
