@@ -24191,7 +24191,7 @@
       "waiting_comment": 7640983479
     },
     "6660": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-12T01:36:59Z",
@@ -24229,10 +24229,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; ls .bot-plan.md 2>&1\"}\n- tool error: Exit code 2 ls: cannot access '.bot-plan.md': No such file or directory\n- Bash: {\"command\": \"sed -n 10,20p crates/tools/README.md | cut -c1-1800; sed -n 10,66p crates/tools/tests/acceptance.rs; grep -n \\\"fn no_tracked_file_names_an_invariant_range\\\\|fn readme_the_command_table_i\u2026\n- Bash: {\"command\": \"cd crates/tools; grep -no \\\"I2[0-9]\\\\b[^;]\\\\{0,40\\\\}\\\" README.md | head -20; sed -n 5990,6070p tests/acceptance.rs; grep -n \\\"fn readme_\\\\|starts_with(\\\\\\\"| \\\\`\\\" tests/acceptance.rs | h\u2026\n- Bash: {\"command\": \"cd crates/tools; sed -n 3935,4060p tests/acceptance.rs; grep -n \\\"^fn repo\\\\b\\\\|fn repo()\\\" tests/acceptance.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6660; sed -n 15p crates/tools/README.md | grep -o \\\"the invariants .\\\\{0,300\\\\}\\\"; sed -n 15p crates/tools/README.md | grep -o \\\".\\\\{200\\\\}I28 holds.\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6660/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Line numbers in the issue have drifted.** In `crates/tools/tests/acceptance.rs` today, `no_tracked\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only crates/tools/README.md and crates/tools/tests/acceptance.rs change (2 files). No engine rules, AI, cross-crate design or migration is involved, so none of the five hard lines holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-12T01:31:29Z",
       "owner_why": "it plans it; released from its hold: `claude-4` is busy: its lanes are all taken",
@@ -24245,9 +24244,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-12T01:03:34Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48913383756",
+      "run_id": "pending:808d2ba1-1797047095",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T01:31:29Z",
+      "started_at": "2026-12-12T03:45:46Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -25619,9 +25618,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T03:37:25Z",
+    "at": "2026-12-12T03:45:46Z",
     "url": "",
-    "what": "suggestions (client) on claude-3"
+    "what": "build #6660 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-12T03:34:25Z",
