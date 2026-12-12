@@ -31915,6 +31915,13 @@
     "6799": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T16:12:10Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "otherwise medium: one-file CLI test, none of the hard triggers (engine rules, AI search, cross-crate design, migration, 40 files) apply"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
