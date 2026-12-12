@@ -31218,9 +31218,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T13:44:02Z",
+    "at": "2026-12-12T13:45:17Z",
     "url": "",
-    "what": "review #6780 on muse-1"
+    "what": "suggestions (client) on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-12T13:29:15Z",
@@ -59727,14 +59727,24 @@
         "why": "rejected by the judge"
       }
     ],
-    "idle_since": "2026-12-12T12:47:58Z",
-    "last_area": "server",
-    "last_run": "2026-12-12T12:47:58Z",
+    "idle_since": "2026-12-12T13:45:17Z",
+    "last_area": "client",
+    "last_run": "2026-12-12T13:45:17Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
-    "survey_on_at": "2026-12-12T12:47:58Z",
+    "running": {
+      "1": {
+        "area": "client",
+        "count": 4,
+        "last_run": "2026-12-12T13:45:17Z",
+        "provider": "muse-2",
+        "rejudge": [],
+        "run_id": "pending:f67f051c-1797083058",
+        "taken_asks": []
+      }
+    },
+    "survey_on_at": "2026-12-12T13:45:17Z",
     "taken_asks": []
   },
   "usage": null,
