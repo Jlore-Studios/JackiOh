@@ -59692,7 +59692,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6837": {
+        "at": "2026-12-12T19:23:31Z",
+        "why": "Confirmed on main: add_push caps endpoint via field() at PUSH_FIELD_MAX_LENGTH (notify.rs:608-618, config.rs:1437) while remove_push uses unbounded str() (notify.rs:646, http.rs:643), so an overlong remove deletes nothing yet returns 204."
+      }
+    },
     "auto_approved": [
       "2026-12-11T19:23:17Z",
       "2026-12-11T19:23:17Z",
