@@ -30187,6 +30187,13 @@
     "6769": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T12:49:29Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "None of the five hard lines holds: the change is one loop in crates/tools/src/golden.rs wrapped in an existing helper, with no engine, AI, cross-crate, migration or 40-file work."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
