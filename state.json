@@ -50985,12 +50985,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6684": {
-        "at": "2026-12-12T03:44:12Z",
-        "why": "Confirmed on main: Collector passes raw n and m (showcase.ts:363), as do recordLine (showcase.ts:111-113), gamesParen (stats.tsx:140-141) and the placements line (leaderboard.tsx:187-189). R711000's scan (i18n.test.ts:494) covers none of these names, and no open PR touches them."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T06:04:02Z",
       "2026-12-11T06:04:46Z",
@@ -51086,7 +51081,8 @@
       "2026-12-12T01:04:25Z",
       "2026-12-12T01:04:25Z",
       "2026-12-12T01:11:06Z",
-      "2026-12-12T01:11:06Z"
+      "2026-12-12T01:11:06Z",
+      "2026-12-12T03:44:14Z"
     ],
     "decided": [
       {
