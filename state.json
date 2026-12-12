@@ -28676,13 +28676,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-1",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-6",
+            "run": "48962231138",
+            "tier": "medium"
+          }
+        ],
         "sha": "9091d0d7f98aee189ccf7ed390f1d114fb8d60c7",
-        "tiers": {}
+        "tiers": {
+          "claude": "medium"
+        }
       }
     },
     "6741": {
