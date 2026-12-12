@@ -26982,6 +26982,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6707": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -52559,14 +52562,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:07:12Z",
-        "number": 6239,
-        "reason": "Its premise is wrong: bot-calibrate deals ungated decks (calibrate.rs:71 via engine.rs:256, gated_sets: Some(vec![])) and Stinkyscape++ was Shipped at 4d4783db29, so generation 14's run already played the set; what is left is two one-card AI fixes, with no case that either moves an offset",
-        "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-09T18:07:56Z",
         "number": 6240,
         "title": "Patch: Stinkyscape+ scripts' headers, test names and tests agree with their \u00a78.12 rows",
@@ -53969,6 +53964,13 @@
         "at": "2026-12-12T06:05:01Z",
         "number": 6706,
         "title": "Patch: an X-cost card's cost badge reads X on the Experimental tab's Running and Versions views, as it does on the Cards tab",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T06:05:10Z",
+        "number": 6707,
+        "title": "Patch: the dungeon start screen drops its not-enough-Embers alert once the Embers change, so abandoning a run that pays enough no longer leaves it up",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
