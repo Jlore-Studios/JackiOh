@@ -28856,10 +28856,16 @@
       },
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-12T10:17:26Z",
       "owner_why": "handed off from `muse-3`: its owner `muse-3` has no strong seat, which it needs",
+      "paused": {
+        "at": "2026-12-12T13:06:08Z",
+        "interrupt": "usage",
+        "provider": "claude-1"
+      },
       "pending_request": false,
       "planned_at": "2026-12-12T10:30:50Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
@@ -28869,12 +28875,14 @@
       "provider": "claude-1",
       "queued_at": "2026-12-12T09:44:30Z",
       "requested_by": "jgoetzmann-bot",
+      "round_tier": "strong",
       "run_id": "48975344834",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-12T12:40:19Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "6743": {
       "action": "build",
