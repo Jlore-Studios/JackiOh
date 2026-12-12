@@ -300,7 +300,7 @@ fn walk(
             panic!("walk {tag} {n}: the picked action fails at {name}: {e}");
         });
         check_run_invariants(&state, content).unwrap_or_else(|e| panic!("walk {tag} {n} after {name}: {e}"));
-        check_run_step(&prior, &action, &state)
+        check_run_step(&prior, content, &action, &state)
             .unwrap_or_else(|e| panic!("walk {tag} {n} step at {name}: {e}"));
         log.push(action);
     }
@@ -462,7 +462,7 @@ fn walk_hp_above_the_max_while_dead_fails() {
 
 #[test]
 fn walk_hp_left_after_a_lost_fight_fails_the_step_check() {
-    let (prior, _) = started();
+    let (prior, content) = started();
     let lost = RunAction::FightOver {
         won: false,
         hp: 0,
@@ -476,18 +476,18 @@ fn walk_hp_left_after_a_lost_fight_fails_the_step_check() {
         hp: 3,
         ..prior.clone()
     };
-    let err = check_run_step(&prior, &lost, &next).unwrap_err();
+    let err = check_run_step(&prior, &content, &lost, &next).unwrap_err();
     assert!(err.contains("lost fight"), "{err}");
 }
 
 #[test]
 fn walk_an_abandon_that_moves_coins_fails_the_step_check() {
-    let (prior, _) = started();
+    let (prior, content) = started();
     let next = RunState {
         phase: RunPhase::Dead,
         coins: prior.coins + 5,
         ..prior.clone()
     };
-    let err = check_run_step(&prior, &RunAction::Abandon, &next).unwrap_err();
+    let err = check_run_step(&prior, &content, &RunAction::Abandon, &next).unwrap_err();
     assert!(err.contains("abandon"), "{err}");
 }
