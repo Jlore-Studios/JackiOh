@@ -219,7 +219,7 @@ Crate edges (path dependencies; every crate also takes the third-party crates it
 | `jackioh-engine` | — (features: `testkit`, `ts` = `dep:ts-rs`) | `jackioh-cards` (golden traces, hotseat fixture) |
 | `jackioh-cards` | `jackioh-engine` | `jackioh-engine` with `features = ["testkit"]` |
 | `jackioh-ai` | `jackioh-engine` | `jackioh-cards`, `jackioh-engine` with `testkit` |
-| `jackioh-wasm` | `jackioh-cards`, `jackioh-wasm-core` | — |
+| `jackioh-wasm` | `jackioh-cards`, `jackioh-wasm-core` | `jackioh-wasm-core` with `duos` (#4542) |
 | `jackioh-server` | `jackioh-engine`, `jackioh-cards`, `jackioh-ai`, `jackioh-shared` | `jackioh-engine` with `testkit` |
 | `jackioh-tools` | `jackioh-engine` with `testkit` (fuzz's invariant monitor), `jackioh-cards`, `jackioh-ai` | — |
 | `jackioh-shared` | `jackioh-engine`, `jackioh-ai` (features: `ts` = `dep:ts-rs`, #3098); the server and `jackioh-wasm-core` depend on it, no pure crate does | `jackioh-cards` (#3101: the host machine's tests play on the real catalog), `serde_json` |
@@ -913,8 +913,7 @@ run it. The page fetches only the `.br`; the site Worker serves it with `Content
 wrangler.jsonc's `run_worker_first`), so the browser decodes it as it arrives and the module compiles
 while it downloads (§10.3). The deploy jobs
 (`promote-production.yml`, `deploy-staging.yml`) install the pinned toolchain the way CI does before
-the web build. `JACKIOH_WASM_C=1` also builds the C module (§10.5) and checks that it imports nothing;
-no CI job sets it yet.
+the web build.
 
 ### 10.3 The TS wrapper (`apps/web/src/wasm/index.ts`, part 21)
 
@@ -931,7 +930,7 @@ Seven bindings are bound with no wrapper in `index.ts`: `find_instance` (the eng
 read helper), `run_fight_report` (the run's report arrives through the practice machine behind `host`,
 so only `assault_fight_report` is wrapped), and `series`, `loadout`, `ranked`, `bot_decide` and
 `economy` (one call each of `jackioh-shared`'s series, loadout, ranked, ladder-bot and economy rules,
-which the server calls natively and non-JavaScript hosts call through the C module).
+which the server calls natively).
 `apps/web/src/main.tsx` starts `loadWasm()` at boot, and its `EngineGate` holds every screen that
 calls the engine until it resolves (#778; the deck builder calls the validator synchronously);
 `practice.worker.ts` awaits it before handling a message.
@@ -966,22 +965,11 @@ unchanged. The Rust server needs the same functions; part 5 ports them to `crate
 Both sides test against one fixture, `crates/engine/tests/fixtures/code-input-cases.json` (from
 `packages/shared/test/fixtures/code-input-cases.ts`, part 5), so they cannot drift.
 
-### 10.5 The C module (`crates/wasm/c`, #3093)
+### 10.5 The C module (removed, #6052)
 
-`jackioh-wasm-c` exports every binding of §10.1 (and the `duos_*` bindings the
-browser module also binds) as an `extern "C"` function over JSON strings, built as a plain
-`wasm32-unknown-unknown` `cdylib`: no wasm-bindgen glue, no JavaScript, no system interface, so its
-import section is empty and a host that is not JavaScript instantiates it with no imports. It is a second
-wrapper over `jackioh-wasm-core`'s bodies, beside `crates/wasm` (wasm-bindgen), and
-`crates/wasm/tests/export_parity.rs` holds its exports to the browser module's, so a binding added for
-the web reaches such a host by itself. It is the module a Roblox port translates (#2898), so ci.yml's
-`web (wasm c module)` job builds it and fails on any import (#3097). A string crosses as a pointer and a length into the module's
-memory, which the module's `jackioh_alloc`, `jackioh_free`, `jackioh_result_ptr` and `jackioh_result_len`
-give a host to read and write; every binding returns a status (0 ok, 1 failed) and leaves its JSON text,
-or the failure's message, in the result buffer. The module reads no clock, so `ai_decide` and
-`lethal_hint` take `deadline_ms` for the browser's signature and ignore it: the search ends at its
-`budget`. `crates/wasm/c/README.md` is the contract. `JACKIOH_WASM_C=1 sh scripts/build-wasm.sh`
-builds it (§10.2) and checks that it imports nothing.
+The C WebAssembly module, the bindings as `extern "C"` functions for a host that is not JavaScript
+(#3093), and the Luau start of the Roblox port on it (#2898) were removed on the owner's call (#6052).
+Git history keeps both for a port that starts again.
 
 ## 11. The server
 

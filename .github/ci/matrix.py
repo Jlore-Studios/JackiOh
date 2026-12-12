@@ -52,7 +52,7 @@ COUNT_TABLES = {"web": "unit", "e2e": "smoke", "fuzz": "slice", "probe": "cards"
 # a person's dispatch. WorkflowTests holds the two to ci.yml's jobs, so a job added there is counted.
 COUNTED = {
     "rust-lint", "rust-test-build", "rust-test", "rust-build", "rust-checks", "rust-fuzz-slice",
-    "rust-fuzz-full", "rust-daily", "rust-pool-probe", "rust-base-build", "rust-classify", "wasm", "wasm-c", "web-build",
+    "rust-fuzz-full", "rust-daily", "rust-pool-probe", "rust-base-build", "rust-classify", "wasm", "web-build",
     "web-check", "web-unit", "web-promote", "web-left-out", "bot-selftest", "e2e-smoke-shard",
     "e2e-component-changed", "e2e-new", "db-suite", "db-deploy-deps", "db-deploy-crates",
     "db-deploy-image", "db-deploy-boot",
@@ -346,8 +346,6 @@ def expected_jobs(lines, event):
     client = on("web") or on("e2e")
     if client or event == "push":
         n += 1  # wasm: a push to main builds the module for the cache whatever changed (#6032)
-    if on("wasm_c"):
-        n += 1
     if client:
         n += 1  # web-build
     if on("web"):
