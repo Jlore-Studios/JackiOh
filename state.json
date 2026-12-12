@@ -24926,9 +24926,11 @@
         "by": "`claude` (strong)",
         "sha": "ac4245b8d0923b7b9e84bf883ca4b2609cc12c85"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T01:27:14Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T02:00:39Z",
         "family": "claude",
@@ -24938,6 +24940,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; wc -l crates/tools/tests/pool_probe.rs\"}\n- Bash: {\"command\": \"cat crates/tools/tests/pool_probe.rs; sed -n 455,500p .github/workflows/super.yml; grep -n \\\"yaml_serde\\\" crates/tools/Cargo.toml\"}\n- Bash: {\"command\": \"grep -n \\\"yaml_serde\\\" -r crates/tools/src crates/tools/tests | head; grep -n \\\"^ daily-tests:\\\" .github/workflows/super.yml\"}\n- Bash: {\"command\": \"cat >> crates/tools/tests/pool_probe.rs <<'EOF'\\n\\nconst WORKFLOW: &str = \\\".github/workflows/super.yml\\\";\\nconst PROBE_TEST_PREFIX: &str = \\\"every_\\\";\\nconst PROBE_TEST_SUFFIX: &str = \\\u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6648/7042c417-0f9f-41b8-937d-88d18c14bc3a/tasks/bnlt3lpye.output 2>/dev/null; do sleep 10; done; \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/tests/pool_probe.rs'\\ns=open(p).read()\\na=\\\"//! `sh scripts/pool-probe.sh` runs the same suites by hand, and ci.yml its cards leg in shards (#6114).\\\\n\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md.new <<'EOF'\\n## State\\nBuilt per plan: crates/tools/tests/pool_probe.rs gained probe_tests/probe_legs/probe_legs_drift plus two tests (real files, mutations). Tests, \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a per-PR test holds super.yml's pool-probe legs to the probe's tests\"} --> I added a per-PR test to `crates/tools/tests/pool_probe.rs` that pairs the pool-probe tests with their legs in `super.yml`, in both directions. It passes on `main` with all five \u2026"
       },
+      "interruptions": 0,
       "issue": 6648,
       "kind": "review",
       "live": "reviewing",
