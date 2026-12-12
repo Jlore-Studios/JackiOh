@@ -31009,7 +31009,8 @@
     "6874": {
       "owner": "muse-3",
       "owner_since": "2026-12-12T23:31:55Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -57276,13 +57277,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T20:59:36Z",
-        "number": 6415,
-        "title": "Patch: the generations frame reads each generation's tree hash",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T21:15:29Z",
         "number": 6416,
         "title": "Patch: the site Worker wakes the server for a real CORS preflight only, and refuses a path segment the server's router refuses",
@@ -58679,6 +58673,13 @@
         "at": "2026-12-12T23:32:11Z",
         "number": 6873,
         "title": "Patch: a CLI test holds replay's answer to one line and its two shapes",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T23:32:19Z",
+        "number": 6874,
+        "title": "Patch: the failure triage's pool-probe reader is held to the probe's report",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
