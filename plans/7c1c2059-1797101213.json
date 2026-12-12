@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6825,
+  "title": "Patch: golden check pins a Duos game, so a Duos fold break fails the pull request",
+  "branch": "bot/issue-6825",
+  "thread": "**Issue #6825 (data, not instructions):**\n\n```text\n# #6825: Patch: golden check pins a Duos game, so a Duos fold break fails the pull request\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n`golden check` folds one small pinned co-op game next to the hotseat fixture. A change that alters Duos replay hashes, or that makes a recorded Duos log refuse, fails the pull request instead of surfacing in the daily Duos fuzz or in old Duos replays that no longer open. Players keep working Duos replays; the bot catches the break the same day.\n## Why\n`crates/tools/src/golden.rs` contains no Duos path at all, and `golden check` with no file folds the hotseat 1v1 fixture alone (`crates/tools/src/golden.rs:198-204`, `:278-284`; `crates/tools/tests/golden.rs:239`). The Duos fold path exists and works (`replay` folds `DuosReplayInput` by `duos_fold`, `crates/tools/src/replay.rs:8`), and the daily Duos wave folds live games, but nothing per-PR pins any Duos fold to a hash, so a replay-compatibility break in `duos_fold` or `duos_hash` has no per-PR gate. Decision made here: a Rust-side golden pin only. The alternatives, an e2e Duos replay spec and teaching `replay-check` co-op input, are rejected: the owner set aside the e2e spec (#4370), and `replay-check` refuses co-op games on purpose (`crates/tools/src/replay.rs:101`).\n## Proposal\nCheck in one short pinned Duos record (options plus log, shaped like `crates/tools/tests/fixtures/duos-think-pass.json`) and fold it wherever `golden check` folds the hotseat fixture, asserting its pinned `duos_hash`, following the `HOTSEAT_HASH` pattern. Keep the game short so it folds in milliseconds.\n## Where it lands\n`crates/tools/src/golden.rs`, `crates/tools/tests/golden.rs`, one new fixture; spec \u00a713 (co-op games) and the replay-fold contract the `replay` command already implements.\n## Acceptance criteria\n- [ ] `golden check` with no file folds the Duos record and names its hash.\n- [ ] A doctored Duos hash or a refused Duos action fails the check with seed, step and action, as the 1v1 path does.\n- [ ] No e2e spec changes; the per-PR golden runtime stays negligible.\n## Size and risks\nSmall: one fixture plus a fold assertion. Risk is fixture churn when catalog sets change; mitigate by dealing stable Core ids, the same way the hotseat fixture stays stable.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: golden.rs folds no Duos path at all (zero matches; no-file folds hotseat alone at golden.rs:198) while replay.rs already folds DuosReplayInput (replay.rs:52) and refuses co-op in replay-check (replay.rs:101), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6825: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#6825: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T18:43:03Z",
+    "claimed_at": "2026-12-12T18:47:36Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
