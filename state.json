@@ -31933,6 +31933,15 @@
       "failures": 0,
       "feedback_since": "2026-12-12T17:12:21Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-12T17:39:55Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\n- Done: waiver table (117) + 3 tests + ADDING_CARDS bullet (pass 1); classic-064 -> unjudged (pass 2, approved).\n- Pass 3 (ci): `web (unit 1/6)` timed out (5000ms) on ci-scope.test.ts's first test. Our diff touches only crates/ai + docs, which that test never reads. Locally (after build-wasm) the test passes 3/3 at ~120ms, the whole file 453/453. No code change: raising the timeout is banned; nothing to fix. Reported as a likely runner-contention flake that needs a CI rerun (no main-failure link available: no GitHub access).\n- Merged tree re-checked: config:: 8 passed, fmt, clippy -p jackioh-ai, spec check ok.\n\n- pass 3 (ci): web unit 1/6 timed out in ci-scope.test.ts first test; running it locally\n",
+        "provider": "claude-3",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6800; git diff --stat 9be30e238 205af2eaf | tail -3; git diff --stat origin/main...HEAD 2>/dev/null | tail -3; sed -n 150,200p apps/web/src/net/ci-sc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6800; echo \\\"- pass 3 (ci): web unit 1/6 timed out in ci-scope.test.ts first test; running it locally\\\" >> .bot-notes.md; ls apps/web/src/wasm/pkg >/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6800 && sh scripts/build-wasm.sh >/tmp/s6770b/wasm.log 2>&1; echo wasm=$?; cd apps/web && for i in 1 2 3; do timeout 900 pnpm exec vitest run --proje\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6800 && mkdir -p /tmp/s6770c && sh scripts/build-wasm.sh >/tmp/s6770c/wasm.log 2>&1; echo wasm=$?; tail -3 /tmp/s6770c/wasm.log; cd apps/web && for i\u2026\n- said: The test passed all three local runs in about 120 ms, against a 5,000 ms limit. Since main was merged into this branch, I'll re-check the AI side on the merged tree.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6800; git status --porcelain | head; cargo fmt --check && echo FMT_OK; cargo test -p jackioh-ai --lib config:: 2>&1 | grep -E \\\"test result|FAILED|pa\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6800; python3 - <<'EOF'\\np='.bot-notes.md'; s=open(p).read()\\nstate=\\\"\\\"\\\"## State\\n- Done: waiver table (117) + 3 tests + ADDING_CARDS bullet (pass \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a test holds every shipped two-faced Activate to the AI's activation-line list or a named waiver\"} --> # Patch: a test holds every shipped two-faced Activate to the AI's activation-line list or a named waiver Closes #6770 A new test fails when a card ha\u2026"
+      },
       "interruptions": 0,
       "issue": 6770,
       "kind": "revise",
