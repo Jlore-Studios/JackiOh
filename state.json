@@ -30299,6 +30299,13 @@
     "6771": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T13:05:10Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "The change is `sweep_verdict` text plus two regenerated watch rows in crates/ai/src; it changes no AI decision or search, touches one crate, and is far under 40 files, so none of the five hard lines holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
