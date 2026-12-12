@@ -32196,9 +32196,11 @@
         "by": "`muse` (medium)",
         "sha": "dbb6f25dffee079af785a0b96b45769670c7a4e9"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T16:08:07Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T16:41:32Z",
         "family": "muse",
@@ -32208,6 +32210,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the match clocks read seconds in the browser's locale\"} -->\n- Changed `formatSeconds` to share the one locale rule: it now formats with `formatTag()` instead of `state.locale`, so on the English setting the clocks defer to the browser default exactly as `formatNumber` and `formatDateTime` already do. No call-site or spec edits; all four clock readouts pick it\u2026\n- How I tested it (commands I ran, output I saw):\n- - `sh scripts/build-wasm.sh` (the wasm bundle was missing in this worktree), then `pnpm --dir apps/web exec vitest run src/i18n/i18n.test.ts` \u2014 19/19 pass.\n- - Proved the new test pins the bug: with the fix stashed it fails as `expected [undefined, \"en\"] to deeply equal [undefined, undefined]`; with the fix restored it passes.\n- - `pnpm --dir apps/web exec vitest run src/game/Clock.test.tsx src/game/Board.test.tsx src/duos/DuosRoute.test.tsx src/together/WatchClock.test.tsx` \u2014 4 files, 137/137 pass unchanged.\n- - `cargo jackioh spec check` \u2014 3275 rulings ok; `cargo fmt --check`, web `tsc -p tsconfig.json`, and `eslint` on both touched files are clean.\n- Decisions the issue did not settle: the new test observes the locale argument (a `NumberFormat` subclass plus a `Date.prototype.toLocaleString` spy) rather than formatted strings, because under this environment's English-default locale `undefined` and `\"en\"` print identically, so string assertions \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6782 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6782/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6782,
       "kind": "review",
       "live": "reviewing",
