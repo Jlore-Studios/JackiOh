@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState, type ReactElement } from "react";
 
 import { ApiError, messageOf, type AdminApi } from "./api.ts";
+import { count } from "./count.ts";
 import { Paused, usePoll } from "./poll.tsx";
 import { json } from "./section.ts";
 import { testids } from "./testids.ts";
@@ -13,7 +14,7 @@ import { MS_PER_SECOND, SPECTATE_DELAY_MS } from "./wire.ts";
 /** How often an opened live game is read again. */
 export const GAME_POLL_MS = 2_000;
 
-export const WAITING_TEXT = `No view yet: a seat's view is shown ${String(SPECTATE_DELAY_MS / MS_PER_SECOND)} s late`;
+export const WAITING_TEXT = `No view yet: a seat's view is shown ${count(SPECTATE_DELAY_MS / MS_PER_SECOND)} s late`;
 
 const NOT_FOUND_STATUS = 404;
 
@@ -128,7 +129,7 @@ function LiveSeat({
       ) : (
         <>
           <p data-testid={testids.gameBehind}>
-            {`${String(Math.round(answer.behindMs / MS_PER_SECOND))} s behind${answer.finished ? ", finished" : ""}`}
+            {`${count(Math.round(answer.behindMs / MS_PER_SECOND))} s behind${answer.finished ? ", finished" : ""}`}
           </p>
           <ViewText view={answer.view} />
         </>
@@ -192,7 +193,7 @@ function ReplaySeat({ api, matchId, seat }: { api: AdminApi; matchId: string; se
           Next
         </button>
         {page === null ? null : (
-          <span>{`Steps ${String(shownFrom)} to ${String(shownFrom + page.steps.length - 1)} of ${String(page.total)}`}</span>
+          <span>{`Steps ${count(shownFrom)} to ${count(shownFrom + page.steps.length - 1)} of ${count(page.total)}`}</span>
         )}
       </div>
       {page === null ? (
@@ -203,7 +204,7 @@ function ReplaySeat({ api, matchId, seat }: { api: AdminApi; matchId: string; se
         <ol className="stack">
           {page.steps.map((step) => (
             <li key={step.step} data-testid={testids.gameStep} data-step={String(step.step)}>
-              <h4>{`Step ${String(step.step)}, turn ${String(step.turn)}`}</h4>
+              <h4>{`Step ${count(step.step)}, turn ${count(step.turn)}`}</h4>
               <ViewText view={step.view} />
             </li>
           ))}
@@ -221,7 +222,7 @@ function ViewText({ view }: { view: SeatView }): ReactElement {
         <dt>Seen from</dt>
         <dd>{view.viewer}</dd>
         <dt>Turn</dt>
-        <dd>{String(view.turn)}</dd>
+        <dd>{count(view.turn)}</dd>
         <dt>Active seat</dt>
         <dd>{view.active}</dd>
         <dt>Phase</dt>
