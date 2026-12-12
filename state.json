@@ -54880,7 +54880,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6750": {
+        "at": "2026-12-12T10:49:51Z",
+        "why": "The duplicate is real and unpinned: scripts/build-wasm.sh:57 and Cargo.toml:33 both pin 0.2.129 with a must-match header, and no test reads either literal."
+      }
+    },
     "auto_approved": [
       "2026-12-11T09:56:01Z",
       "2026-12-11T10:23:19Z",
