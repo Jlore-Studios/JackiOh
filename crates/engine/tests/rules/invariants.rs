@@ -6589,6 +6589,10 @@ mod i23 {
     use super::*;
     use jackioh_engine::effects;
     use jackioh_engine::subsystems::unit_text::UNIT_TEXT_KEY;
+    use jackioh_engine::testkit::seams::{
+        GameStep, RunCard, RunSpan, RunStream, close_stream, open_stream, push_stream, start_run_record,
+        take_run_record,
+    };
 
     const KEYWORD: &str = "stand-in (1) 4/4 Immutable";
     const INDESTRUCTIBLE: &str = "stand-in (1) 4/4 Indestructible";
@@ -6597,9 +6601,38 @@ mod i23 {
     const FIELD_SPELL: &str = "stand-in (0) Field Spell";
 
     fn i23(before: &GameState, events: &[GameEvent], after: &GameState) -> Vec<String> {
+        i23_with(before, events, after, &[])
+    }
+
+    /// I23 of a step from `before` to `after` with `streams` as its run record (R5432000), pushed between the
+    /// monitor's `before` (which opens the record) and `after`, as the fuzz takes it.
+    fn i23_with(
+        before: &GameState,
+        events: &[GameEvent],
+        after: &GameState,
+        streams: &[RunStream],
+    ) -> Vec<String> {
         let mut monitor = create_invariant_monitor(before);
         monitor.before(before, before.active, &ActionBody::EndTurn);
+        for stream in streams {
+            push_stream(stream.clone());
+        }
         invariant("I23", monitor.after(events, after))
+    }
+
+    /// I23 of a fabricated step whose run record is `spans` over `events` (R6620000).
+    fn i23_in(before: &GameState, events: &[GameEvent], after: &GameState, spans: &[RunSpan]) -> Vec<String> {
+        i23_with(
+            before,
+            events,
+            after,
+            &[RunStream::new(&after.seed, events).with_spans(spans)],
+        )
+    }
+
+    /// A span over events `range` run by `id`, a card of `def_id` (R6620000).
+    fn run_by(range: std::ops::Range<usize>, id: &str, def_id: &str) -> RunSpan {
+        RunSpan::card(range, RunCard::named(id, def_id))
     }
 
     /// `effect` applied as p1's, cardless, and settled as a card's (§10.3).
@@ -6624,6 +6657,34 @@ mod i23 {
         }
         state.rng_cursor = rng.cursor();
         events
+    }
+
+    /// `settled_by` with the engine's own run record of it (R5432000, R6620000), for `i23_with`.
+    fn settled_recorded(
+        state: &mut GameState,
+        source: Option<&CardInstance>,
+        effect: Effect,
+    ) -> (Vec<GameEvent>, Vec<RunStream>) {
+        let (mut events, mut rng) = events_and_rng(state);
+        let seed = state.seed.clone();
+        start_run_record();
+        let depth = open_stream(&seed, &raw const events);
+        {
+            let mut sink = EngineSink::new(state, &mut events, &mut rng);
+            {
+                let options = HookOptions {
+                    controller: Some(source.map_or(P1, |card| card.controller)),
+                    ..Default::default()
+                };
+                let mut ctx = make_context(&mut sink, source, options);
+                (effect.apply)(&mut ctx);
+            }
+            settle(&mut sink, SettleOptions::default());
+        }
+        close_stream(depth, &events, true);
+        let record = take_run_record().expect("the record opened above");
+        state.rng_cursor = rng.cursor();
+        (events, record.streams)
     }
 
     fn in_hand(state: &mut GameState, def_id: &str, player: PlayerId) -> String {
@@ -7250,8 +7311,10 @@ mod i23 {
         });
         let grant: GameEvent =
             json_as(json!({ "type": "keywordGranted", "instanceId": id, "keyword": flashback() }));
+        // The card's own grant (R5226000, R6620000): its own run pushed it.
+        let own = [run_by(0..1, id, INDESTRUCTIBLE)];
         assert_eq!(
-            i23(&state, std::slice::from_ref(&grant), &kept),
+            i23_in(&state, std::slice::from_ref(&grant), &kept, &own),
             Vec::<String>::new()
         );
         // Without its grant, or with a Buff's stats beside it, the tuning is a finding.
@@ -7264,7 +7327,7 @@ mod i23 {
             card.tuning.as_mut().expect("the tuning").attack = Some(2);
         });
         only(
-            &i23(&state, std::slice::from_ref(&grant), &buffed),
+            &i23_in(&state, std::slice::from_ref(&grant), &buffed, &own),
             id,
             &["I23 Immutable record changed", "tuning"],
         );
@@ -7273,12 +7336,12 @@ mod i23 {
             || effects::gain_keyword_for_good(json_as(json!({ "keyword": flashback(), "instanceId": id })));
         let me = find_instance(&state, id).cloned().expect("the holder");
         let mut real = state.clone();
-        let events = settled_by(&mut real, Some(&me), gift());
+        let (events, streams) = settled_recorded(&mut real, Some(&me), gift());
         assert!(
             find_instance(&real, id).is_some_and(|card| card.tuning.is_some()),
             "{events:?}"
         );
-        assert_eq!(i23(&state, &events, &real), Vec::<String>::new());
+        assert_eq!(i23_with(&state, &events, &real, &streams), Vec::<String>::new());
         // Another card's is kept off the Immutable card (R5226000).
         let mut refused = state.clone();
         let events = settled(&mut refused, gift());
@@ -7321,7 +7384,7 @@ mod i23 {
         assert_eq!(i23(&state, &events, &real), Vec::<String>::new());
         // Its own granted keyword lands with its grant event and I23 stays silent.
         let mut granted = state.clone();
-        let events = settled_by(
+        let (events, streams) = settled_recorded(
             &mut granted,
             Some(&me),
             effects::grant_keyword(effects::GrantKeywordArgs {
@@ -7345,7 +7408,11 @@ mod i23 {
             )),
             "{events:?}"
         );
-        assert_eq!(i23(&state, &events, &granted), Vec::<String>::new());
+        // Its own run pushed the grant (R6620000).
+        assert_eq!(
+            i23_with(&state, &events, &granted, &streams),
+            Vec::<String>::new()
+        );
     }
 
     #[test]
@@ -7456,6 +7523,337 @@ mod i23 {
             .filter(|finding| finding.contains("I23"))
             .collect();
         assert_eq!(clean, Vec::<String>::new());
+    }
+
+    const OTHER: &str = "i23-other";
+
+    fn buffed(id: &str, attack: i32, health: i32) -> GameEvent {
+        json_as(json!({ "type": "buffed", "instanceId": id, "attack": attack, "health": health }))
+    }
+
+    fn keyword_granted(id: &str, keyword: Value) -> GameEvent {
+        json_as(json!({ "type": "keywordGranted", "instanceId": id, "keyword": keyword }))
+    }
+
+    fn raised(card: &mut CardInstance) {
+        card.buffs.attack += 1;
+        card.buffs.health += 1;
+    }
+
+    /// #5226's shape: another card's keyword on an Immutable card, announced, is a finding; its own passes.
+    #[test]
+    fn r6620000_another_card_s_keyword_on_an_immutable_card_fails_i23_and_its_own_passes() {
+        let (state, ids) = holders("r6620000-keyword");
+        let (field, held) = (&ids[0], &ids[2]);
+        // Last Hurrah's Flashback kept for good on a hand card, and a Taunt on a field Unit.
+        let flashback = edited(&state, held, |card| {
+            card.tuning = Some(json_as(json!({ "addKeywords": [{ "kind": "Flashback" }] })));
+        });
+        let taunt = granted(&state, field, Keyword::Taunt);
+        let cases = [
+            (held, flashback, json!({ "kind": "Flashback" }), "tuning"),
+            (field, taunt, json!({ "kind": "Taunt" }), "grantedKeywords"),
+        ];
+        for (id, after, keyword, field_name) in cases {
+            let def = def_of_id(&state, id);
+            let events = [keyword_granted(id, keyword)];
+            let found = i23_in(&state, &events, &after, &[run_by(0..1, OTHER, PLAIN)]);
+            only(
+                &found,
+                id,
+                &[
+                    "I23 Immutable record changed",
+                    field_name,
+                    "R6620000",
+                    "stand-in (1) 4/4 (i23-other) pushed event 0",
+                ],
+            );
+            assert_eq!(
+                i23_in(&state, &events, &after, &[run_by(0..1, id, &def)]),
+                Vec::<String>::new(),
+                "{id}"
+            );
+        }
+    }
+
+    /// #5113's shape: Arg Arg Defender's +1/+1 (and Taunt) on Megabase is a finding; its own Cry's passes.
+    #[test]
+    fn r6620000_another_card_s_buff_on_an_immutable_unit_fails_i23_and_its_own_passes() {
+        let (state, ids) = holders("r6620000-buff");
+        for id in &ids {
+            let def = def_of_id(&state, id);
+            let after = edited(&state, id, raised);
+            let events = [buffed(id, 1, 1)];
+            only(
+                &i23_in(&state, &events, &after, &[run_by(0..1, OTHER, PLAIN)]),
+                id,
+                &["I23 Immutable record changed", "buffs", "R5113000", "R6620000"],
+            );
+            assert_eq!(
+                i23_in(&state, &events, &after, &[run_by(0..1, id, &def)]),
+                Vec::<String>::new(),
+                "{id}"
+            );
+            // Both halves at once are one finding naming each field.
+            let both_halves = granted(&after, id, Keyword::Taunt);
+            let events = [buffed(id, 1, 1), keyword_granted(id, json!({ "kind": "Taunt" }))];
+            let found = i23_in(&state, &events, &both_halves, &[run_by(0..2, OTHER, PLAIN)]);
+            only(&found, id, &["grantedKeywords", "buffs"]);
+            assert_eq!(
+                i23_in(&state, &events, &both_halves, &[run_by(0..2, id, &def)]),
+                Vec::<String>::new(),
+                "{id}"
+            );
+        }
+    }
+
+    #[test]
+    fn r6620000_another_card_s_this_turn_or_n_turn_buff_or_set_attack_fails_i23() {
+        let (state, ids) = holders("r6620000-turn");
+        let edits: [(&str, Edit); 3] = [
+            ("turnBuff", |card| {
+                card.turn_buff = Some(json_as(json!({ "turn": 1, "attack": 2 })));
+            }),
+            ("timedBuffs", |card| {
+                card.timed_buffs = Some(vec![json_as(json!({
+                    "player": "p1",
+                    "untilTurnsStarted": 9,
+                    "attack": 2,
+                }))]);
+            }),
+            ("attackThisTurn", |card| {
+                card.attack_this_turn = Some(json_as(json!({ "turn": 1, "attack": 0 })));
+            }),
+        ];
+        for id in &ids[..2] {
+            let def = def_of_id(&state, id);
+            let events = [buffed(id, 2, 0)];
+            for (field, edit) in edits {
+                let after = edited(&state, id, edit);
+                only(
+                    &i23_in(&state, &events, &after, &[run_by(0..1, OTHER, PLAIN)]),
+                    id,
+                    &["I23 Immutable record changed", field, "R6620000"],
+                );
+                let own = i23_in(&state, &events, &after, &[run_by(0..1, id, &def)]);
+                if field == "attackThisTurn" {
+                    // No event reports a set Attack, so nothing backs it.
+                    only(&own, id, &[field]);
+                } else {
+                    assert_eq!(own, Vec::<String>::new(), "{field} on {id}");
+                }
+            }
+            // A `buffs` change no event backs.
+            only(
+                &i23(&state, &[], &edited(&state, id, raised)),
+                id,
+                &["I23 Immutable record changed", "buffs"],
+            );
+            // Its own buff beside another card's backs neither.
+            let after = edited(&state, id, |card| {
+                raised(card);
+                raised(card);
+            });
+            let events = [buffed(id, 1, 1), buffed(id, 1, 1)];
+            let spans = [run_by(0..1, id, &def), run_by(1..2, OTHER, PLAIN)];
+            only(
+                &i23_in(&state, &events, &after, &spans),
+                id,
+                &["buffs", "pushed event 1"],
+            );
+        }
+    }
+
+    /// I21's reading: an event no span covers, a game step's and a cardless run's are no card's own.
+    #[test]
+    fn r6620000_an_event_no_span_covers_or_a_game_step_pushed_backs_nothing() {
+        let (state, ids) = holders("r6620000-uncovered");
+        let id = &ids[0];
+        let def = def_of_id(&state, id);
+        let after = edited(&state, id, raised);
+        let events = [buffed(id, 1, 1)];
+        let gone = RunCard {
+            instance_id: None,
+            ..RunCard::named(id, &def)
+        };
+        let delayed = RunCard {
+            instance_id: None,
+            def_id: String::new(),
+            ..RunCard::named(id, &def)
+        };
+        let cases: [(&[RunSpan], &str); 4] = [
+            (&[], "no run"),
+            (
+                &[RunSpan::game(0..1, GameStep::StateCheck)],
+                "the game's StateCheck",
+            ),
+            (&[RunSpan::card(0..1, gone)], "(gone)"),
+            (&[RunSpan::card(0..1, delayed)], "a delayed effect"),
+        ];
+        for (spans, by) in cases {
+            only(
+                &i23_in(&state, &events, &after, spans),
+                id,
+                &["I23 Immutable record changed", "buffs", by],
+            );
+        }
+        // The innermost span decides: its own run inside a game step's backs, a game step inside its own
+        // does not.
+        let own_inside = [RunSpan::game(0..3, GameStep::Combat), run_by(1..2, id, &def)];
+        let three = [buffed(&ids[1], 0, 0), buffed(id, 1, 1), buffed(&ids[1], 0, 0)];
+        assert_eq!(i23_in(&state, &three, &after, &own_inside), Vec::<String>::new());
+        let game_inside = [run_by(0..3, id, &def), RunSpan::game(1..2, GameStep::StateCheck)];
+        only(
+            &i23_in(&state, &three, &after, &game_inside),
+            id,
+            &["buffs", "the game's StateCheck"],
+        );
+    }
+
+    #[test]
+    fn r6620000_the_engines_buff_verbs_agree_with_i23_on_an_immutable_card() {
+        let (mut state, ids) = holders("r6620000-verbs");
+        let other = put_at(&mut state, PLAIN, slot(P1, Row::Units, 1));
+        let target = |id: &str| effects::TargetSpec::Instance {
+            instance_id: id.to_string(),
+        };
+        let verbs: [(&str, Verb); 4] = [
+            ("buff", |id| {
+                effects::buff(effects::BuffArgs {
+                    target: effects::TargetSpec::Instance {
+                        instance_id: id.to_string(),
+                    },
+                    attack: Some(1),
+                    health: Some(1),
+                })
+            }),
+            ("buff_this_turn", |id| {
+                effects::buff_this_turn(effects::BuffThisTurnArgs {
+                    target: effects::TargetSpec::Instance {
+                        instance_id: id.to_string(),
+                    },
+                    attack: Some(2),
+                    keywords: Some(vec![Keyword::Rush]),
+                })
+            }),
+            ("grant_for_turns", |id| {
+                effects::grant_for_turns(effects::GrantForTurnsArgs {
+                    target: effects::TargetSpec::Instance {
+                        instance_id: id.to_string(),
+                    },
+                    keywords: vec![Keyword::Taunt],
+                    attack: Some(1),
+                    turns: 1,
+                })
+            }),
+            ("gain_keyword_for_good", |id| {
+                effects::gain_keyword_for_good(json_as(
+                    json!({ "keyword": { "kind": "Flashback" }, "instanceId": id }),
+                ))
+            }),
+        ];
+        let record = |card: &CardInstance| {
+            (
+                card.buffs,
+                card.turn_buff.clone(),
+                card.timed_buffs.clone(),
+                card.tuning.clone(),
+            )
+        };
+        for (name, verb) in verbs {
+            // Layer 4's verbs on the field Units, the kept keyword on the hand card too.
+            let reach: &[String] = if name == "gain_keyword_for_good" {
+                &ids
+            } else {
+                &ids[..2]
+            };
+            for id in reach {
+                let me = find_instance(&state, id).cloned().expect("the holder");
+                let was = record(&me);
+                let mut own = state.clone();
+                let (events, streams) = settled_recorded(&mut own, Some(&me), verb(id));
+                assert_ne!(
+                    record(find_instance(&own, id).expect("still there")),
+                    was,
+                    "{name} on {id}: {events:?}"
+                );
+                assert_eq!(
+                    i23_with(&state, &events, &own, &streams),
+                    Vec::<String>::new(),
+                    "{name} on {id}"
+                );
+                // Another card's is kept off it, reports nothing naming it, and I23 stays silent.
+                let mut refused = state.clone();
+                let (events, streams) = settled_recorded(&mut refused, Some(&other), verb(id));
+                assert_eq!(
+                    record(find_instance(&refused, id).expect("still there")),
+                    was,
+                    "{name} on {id}"
+                );
+                assert!(
+                    !events.iter().any(|event| matches!(
+                        event,
+                        GameEvent::Buffed { instance_id, .. }
+                            | GameEvent::KeywordGranted { instance_id, .. } if instance_id == id
+                    )),
+                    "{name} on {id}: {events:?}"
+                );
+                assert_eq!(
+                    i23_with(&state, &events, &refused, &streams),
+                    Vec::<String>::new(),
+                    "{name} on {id}"
+                );
+            }
+        }
+        // Another card's set Attack this turn is kept off it too (R4591000).
+        for id in &ids[..2] {
+            let mut refused = state.clone();
+            let (events, streams) = settled_recorded(
+                &mut refused,
+                Some(&other),
+                effects::set_attack_this_turn(effects::SetAttackThisTurnArgs {
+                    target: target(id),
+                    attack: 0,
+                }),
+            );
+            assert_eq!(
+                find_instance(&refused, id).expect("still there").attack_this_turn,
+                None
+            );
+            assert_eq!(
+                i23_with(&state, &events, &refused, &streams),
+                Vec::<String>::new()
+            );
+        }
+    }
+
+    #[test]
+    fn r6620000_i14_s_branches_judge_an_immutable_card_s_stats() {
+        let (state, ids) = holders("r6620000-i14");
+        let id = ids[1].clone();
+        let branch = |state: &GameState, action: &Action| -> ReduceResult {
+            let mut result = reduce(state, action);
+            result.events.push(buffed(&id, 1, 1));
+            if let Some(card) = find_instance_mut(&mut result.state, &id) {
+                raised(card);
+            }
+            result
+        };
+        let found: Vec<String> = listed_refused(&state, P1, &[ActionBody::EndTurn], branch)
+            .into_iter()
+            .filter(|finding| finding.contains("I23"))
+            .collect();
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].starts_with("I14 branch:"), "{}", found[0]);
+        for want in [
+            "I23 Immutable record changed",
+            "buffs",
+            "R6620000",
+            "no run",
+            id.as_str(),
+        ] {
+            assert!(found[0].contains(want), "{}", found[0]);
+        }
     }
 }
 

@@ -70,9 +70,10 @@
 //!      I14's branches do not.
 //!   I23 nothing changes an Immutable card's text (§6.1 Immutable, §6.3, R23, R386, R4353000, R4609000): no
 //!      `transformed`, `degraded`, `upgraded`, `fused` onto it or silent change (R1185002), and no grant of
-//!      another card's ability (R5653000) or keyword onto it; lawful: R4609001,
-//!      R4353003, R4609002, R4609003 (`immutable_text_findings`); Radiant is never read (R23). Never via
-//!      `layers::is_immutable` or `restrictions`; I14's branches and each Duos duel run it.
+//!      another card's ability (R5653000) or keyword onto it, nor another card's stored buff, debuff or set
+//!      Attack (R5113000, R6620000): only the card's own run (the run record) backs a keyword or a buff;
+//!      lawful: R4609001, R4353003, R4609002, R4609003 (`immutable_text_findings`); Radiant is never read
+//!      (R23). Never via `layers::is_immutable` or `restrictions`; I14's branches and each Duos duel run it.
 //!   I24 an option captioned as a lane or zone has a place (R5718000, `prompt_place_findings`).
 //!   I25 no listed play names a zone in an open Black Hole's lane (R3554000, `hole_play_findings`).
 //!   I26 a settled board holds no live card in an open Black Hole's lane, either row, either seat, a GIGA
@@ -100,7 +101,9 @@ use crate::layers::AuraTable;
 use crate::play_choices::PlayAction;
 use crate::prompts::prompt_owner_of;
 use crate::reduce::ReduceResult;
-use crate::state::{CardInstance, GameState, Grant, PendingChoice, find_instance};
+use crate::state::{
+    CardInstance, GameState, Grant, PendingChoice, TimedBuff, TurnAttack, TurnBuff, find_instance,
+};
 use crate::subsystems::activate::ActivateAction;
 use crate::testkit::played_attack::PlayedAttack;
 use crate::testkit::seams::{GameStep, RunCard, RunLog, RunRecord, SpanBy, TargetDraw, TargetDrawBy};
@@ -1856,6 +1859,63 @@ impl TextRecord {
     }
 }
 
+/// I23 (R5113000, R6620000): the changes layer 4 stores on a card (§10.4): its buffs, this-turn and N-turn
+/// buffs (R4587000, R5237001) and a set Attack this turn (R4591000), held raw: a turn stamp lapsing changes
+/// none of them, and only R78's reset clears them (`zones::reset_instance`).
+#[derive(Clone, Debug, PartialEq)]
+struct StatRecord {
+    buffs: AttackHealth,
+    turn_buff: Option<TurnBuff>,
+    timed_buffs: Option<Vec<TimedBuff>>,
+    attack_this_turn: Option<TurnAttack>,
+}
+
+impl StatRecord {
+    fn of(card: &CardInstance) -> StatRecord {
+        StatRecord {
+            buffs: card.buffs,
+            turn_buff: card.turn_buff.clone(),
+            timed_buffs: card.timed_buffs.clone(),
+            attack_this_turn: card.attack_this_turn,
+        }
+    }
+
+    /// The fields `now` holds differently, by wire name. A buff (`backed`: its step's `buffed` and
+    /// `keywordGranted` naming it, at least one, all its own run's) is no change; a set Attack, which no
+    /// event reports, always is (R6620000).
+    fn differing(&self, now: &StatRecord, backed: bool) -> Vec<&'static str> {
+        held_names(&[
+            (self.buffs != now.buffs && !backed, "buffs"),
+            (self.turn_buff != now.turn_buff && !backed, "turnBuff"),
+            (self.timed_buffs != now.timed_buffs && !backed, "timedBuffs"),
+            (self.attack_this_turn != now.attack_this_turn, "attackThisTurn"),
+        ])
+    }
+}
+
+/// I23 (R6620000): what ran as the step pushed event `at`, by the run record's innermost span (I21's
+/// reading): the card's instance, or `None` for a gone continuation's or delayed effect's, a game step's or
+/// an event no span covers.
+fn runner_at(log: &RunLog, at: usize) -> Option<&str> {
+    match log.span_at(at).map(|span| &log.spans[span].by) {
+        Some(SpanBy::Card(card)) => card.instance_id.as_deref(),
+        _ => None,
+    }
+}
+
+/// I23 (R6620000): event `at`'s run for a finding: the card's definition and instance, else what pushed it.
+fn run_label(log: &RunLog, at: usize) -> String {
+    match log.span_at(at).map(|span| &log.spans[span].by) {
+        Some(SpanBy::Card(card)) => match &card.instance_id {
+            Some(id) => format!("{} ({id})", card.def_id),
+            None if card.def_id.is_empty() => "a delayed effect".to_string(),
+            None => format!("{} (gone)", card.def_id),
+        },
+        Some(SpanBy::Game(step)) => format!("the game's {step:?}"),
+        None => "no run".to_string(),
+    }
+}
+
 /// I23 (R5653000, R23): whether `grant` is the card's own text: its `<defId>#<key>` (R5696000) names
 /// `own_def`; a grant with no `#` is not own.
 fn grant_is_own(grant: &Grant, own_def: &str) -> bool {
@@ -1932,6 +1992,8 @@ struct ImmutableMark {
     /// R6158000: whether its printed keywords make it Immutable.
     printed: bool,
     text: TextRecord,
+    /// R6620000: its stored buffs.
+    stats: StatRecord,
 }
 
 /// I23: the Immutable cards a step begins with, by instance id, and the Glitch's reset count then (R676).
@@ -1999,6 +2061,7 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
                     &crate::layers::printed_keywords_of(state, placed.card),
                 ),
                 text: TextRecord::of(placed.card),
+                stats: StatRecord::of(placed.card),
             };
             Some((placed.card.id.clone(), mark))
         })
@@ -2017,18 +2080,25 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
 ///   step sent it to, no longer Immutable by its own keywords (R4604011);
 /// - a `fused` keeping it (Fuse-onto, R77); a card the step made is not in `step` (R4353003, R4609002).
 ///
-/// A card the same instance in the same zone after keeps its `TextRecord`, bar a keyword kept for good
-/// (R4609003), a granted keyword its step's `keywordGranted` backs, its own granted ability (R5653000, R23)
-/// and lawful resets (R4609002): `flickered` or `summoned` anew (R78) from then on, the whole step
-/// after a `rolledBack` (R419, R4454002) or a Glitch (R676, R678). Radiant is never read (R23). Judged while
-/// Immutable after the step with its starting text put back (R4353000), or, gone from field, hand and
-/// library, by its own keywords. Draws nothing. A secret grant's disguise (`shown_to_opponent`, R5238001)
+/// A card the same instance in the same zone after keeps its `TextRecord` and `StatRecord`, bar a keyword
+/// kept for good (R4609003) or granted that its step's `keywordGranted` backs, a buff its step's `buffed` and
+/// `keywordGranted` back, its own granted ability (R5653000, R23) and lawful resets (R4609002). Only an event
+/// the card's own run pushed backs (`runner_at`, R5113000, R6620000); a set Attack is never backed. Resets:
+/// `flickered` or `summoned` anew (R78) from then on, the whole step after a `rolledBack` (R419, R4454002) or
+/// a Glitch (R676, R678). Radiant is never read (R23). Judged while Immutable after the step with its
+/// starting text put back (R4353000), or, gone from field, hand and library, by its own keywords. Draws
+/// nothing. A secret grant's disguise (`shown_to_opponent`, R5238001)
 /// is not in the record: it marks decoys as well as the target.
 ///
 /// R5166001: a card summoned or flickered anew past R78's reset is judged by what the reset kept; one
 /// summoned straight from a hand or library keeps its grants. R6158000: one past a restore of its side, by
 /// its printed keywords.
-fn immutable_text_findings(step: &ImmutableStep, events: &[GameEvent], after: &GameState) -> Vec<String> {
+fn immutable_text_findings(
+    step: &ImmutableStep,
+    events: &[GameEvent],
+    after: &GameState,
+    log: &RunLog,
+) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     if step.marks.is_empty() {
         return found;
@@ -2146,6 +2216,26 @@ fn immutable_text_findings(step: &ImmutableStep, events: &[GameEvent], after: &G
     if restored {
         return found;
     }
+    // R6620000: each `buffed` and `keywordGranted` (`lost: None`) naming a starting Immutable card, by its
+    // place, with its keyword and whether the card's own run pushed it.
+    let backing: Vec<(usize, &str, Option<&Keyword>, bool)> = events
+        .iter()
+        .enumerate()
+        .filter_map(|(at, event)| {
+            let (id, keyword) = match event {
+                GameEvent::Buffed { instance_id, .. } => (instance_id.as_str(), None),
+                GameEvent::KeywordGranted {
+                    instance_id,
+                    keyword,
+                    lost: None,
+                } => (instance_id.as_str(), Some(keyword)),
+                _ => return None,
+            };
+            step.marks
+                .contains_key(id)
+                .then(|| (at, id, keyword, runner_at(log, at) == Some(id)))
+        })
+        .collect();
     for (id, mark) in &step.marks {
         let id = id.as_str();
         if !judged.contains(id) || released.contains(id) || reset.contains(id) {
@@ -2157,23 +2247,27 @@ fn immutable_text_findings(step: &ImmutableStep, events: &[GameEvent], after: &G
         if card.zone.z() != mark.zone {
             continue;
         }
-        // R4609003: the keywords the step kept on it for good.
-        let kept: Vec<&Keyword> = events
+        let naming: Vec<&(usize, &str, Option<&Keyword>, bool)> =
+            backing.iter().filter(|(_, named, ..)| *named == id).collect();
+        // R4609003, R6620000: the keywords its own run kept on it.
+        let kept: Vec<&Keyword> = naming
             .iter()
-            .filter_map(|event| match event {
-                GameEvent::KeywordGranted {
-                    instance_id,
-                    keyword,
-                    lost: None,
-                } if instance_id == id => Some(keyword),
-                _ => None,
-            })
+            .filter(|(.., own)| *own)
+            .filter_map(|(_, _, keyword, _)| *keyword)
             .collect();
-        let changed = mark.text.differing(&TextRecord::of(card), &kept, &card.def_id);
+        // R6620000: a buff is backed only if every event naming it is its own run's.
+        let foreign = naming.iter().find(|(.., own)| !*own).map(|(at, ..)| *at);
+        let backed = !naming.is_empty() && foreign.is_none();
+        let mut changed = mark.text.differing(&TextRecord::of(card), &kept, &card.def_id);
+        changed.extend(mark.stats.differing(&StatRecord::of(card), backed));
         if !changed.is_empty() {
+            let by = foreign.map_or_else(String::new, |at| {
+                format!("; {} pushed event {at} naming it", run_label(log, at))
+            });
             found.push(format!(
                 "I23 Immutable record changed: {} holds a different {} after the step on turn {}, with no \
-                 transformed, degraded, upgraded or fused naming it (§6.1, R23, R4353000)",
+                 transformed, degraded, upgraded or fused naming it (§6.1, R23, R4353000); only its own run \
+                 backs a keyword or a buff (R5113000, R6620000){by}",
                 mark.label,
                 changed.join(", "),
                 after.turn
@@ -3718,7 +3812,7 @@ pub fn listed_findings(
                         .into_iter()
                         .chain(slumber_reach_findings(&slumber, &result.events, &result.state, &log))
                         .chain(immune_reach_findings(&immune, &result.events, &result.state, &log))
-                        .chain(immutable_text_findings(&immutable, &result.events, &result.state));
+                        .chain(immutable_text_findings(&immutable, &result.events, &result.state, &log));
                     for finding in branch {
                         found.push(ListedFinding {
                             message: format!(
@@ -5543,7 +5637,7 @@ impl InvariantMonitor {
         }
         // I23: nothing changed the text of a card Immutable as the step began (§6.1, R23, R4353000).
         if let Some(step) = &immutable {
-            found.extend(immutable_text_findings(step, events, state));
+            found.extend(immutable_text_findings(step, events, state, &log));
         }
         // I29: no card lying on a unit zone as the step began attacked, was attacked, was hit in combat or
         // switched (R4665000).
@@ -6230,6 +6324,74 @@ mod tests {
         }
         let mut unprimed = create_duos_invariant_monitor(&state);
         assert_eq!(i23(unprimed.after(&events, &state)), Vec::<String>::new());
+    }
+
+    /// R6620000: each Duos duel reads its own seed's run record for an Immutable card's buff: its own span
+    /// under the duel's seed backs it, the same stream under the other duel's seed backs nothing.
+    #[test]
+    fn r6620000_each_duos_duel_reads_its_own_seed_s_run_record_for_an_immutable_card() {
+        let def_id = "stand-in (1) 4/4 Indestructible";
+        let mut state = crate::testkit::duos_scenario::duos_scenario("r6620000-duos", test_decks(), None);
+        let duel = &mut state.duels[1];
+        let at = Zone::Field {
+            player: PlayerId::P1,
+            row: Row::Units,
+            lane: 1,
+        };
+        let card = crate::state::new_instance(duel, def_id, PlayerId::P1, at);
+        let id = card.id.clone();
+        duel.players[PlayerId::P1].units[0] = Some(vec![card]);
+        let duel_events: [GameEvent; 1] = [serde_json::from_value(serde_json::json!({
+            "type": "buffed", "instanceId": id, "attack": 1, "health": 1,
+        }))
+        .expect("an event")];
+        let events: Vec<DuosEvent> = duel_events
+            .iter()
+            .map(|event| DuosEvent::Duel {
+                duel: 1,
+                event: event.clone(),
+            })
+            .collect();
+        let mut after = state.clone();
+        if let Some(card) = crate::state::find_instance_mut(&mut after.duels[1], &id) {
+            card.buffs.attack += 1;
+            card.buffs.health += 1;
+        }
+        let own = [crate::testkit::seams::RunSpan::card(
+            0..1,
+            RunCard::named(&id, def_id),
+        )];
+        let judged_under = |seed: &str| -> Vec<String> {
+            let mut monitor = create_duos_invariant_monitor(&state);
+            monitor.before(
+                &state,
+                DuosSeat::A1,
+                &DuosActionBody::Duel {
+                    body: ActionBody::EndTurn,
+                },
+            );
+            crate::testkit::seams::push_stream(
+                crate::testkit::seams::RunStream::new(seed, &duel_events).with_spans(&own),
+            );
+            monitor
+                .after(&events, &after)
+                .into_iter()
+                .filter(|f| f.contains(": I23 "))
+                .collect()
+        };
+        assert_eq!(judged_under(&state.duels[1].seed), Vec::<String>::new());
+        let found = judged_under(&state.duels[0].seed);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].starts_with("duel 1: I23 Immutable record changed"),
+            "{}",
+            found[0]
+        );
+        assert!(
+            found[0].contains("buffs") && found[0].contains(&id),
+            "{}",
+            found[0]
+        );
     }
 
     /// I20 (#4478): each Duos duel's monitor holds its own cards' stored damage to its own events.
