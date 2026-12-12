@@ -24090,6 +24090,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6664": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -49485,13 +49488,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T12:58:31Z",
-        "number": 6209,
-        "title": "Patch: a lobby invite's toast goes once the invited friend takes a seat in that lobby, however they joined",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T12:58:41Z",
         "number": 6210,
         "title": "Patch: the Shop's panels follow the React hooks rules, with no suppressions",
@@ -50896,6 +50892,13 @@
         "at": "2026-12-12T01:04:37Z",
         "number": 6663,
         "title": "Patch: reopening the inbox after more than a page of new notifications shows the ones in between instead of skipping them",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T01:04:47Z",
+        "number": 6664,
+        "title": "Patch: a GIF export that failed reading its turn stops showing its error once the replay moves to another turn",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
