@@ -14,7 +14,7 @@ import { dequeue, type QueueMode } from "../net/api.ts";
 import { attempt } from "../net/errors.ts";
 import { MODE_LABEL, forgetQueued, readQueuedFormat, readQueuedSince } from "../net/liveGame.ts";
 import { useQueueReadout, waitWords } from "../net/queueReadout.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { GameBanner } from "../routes/GameBanner.tsx";
 import { menuShellTestid } from "./testids.ts";
 
@@ -32,7 +32,7 @@ export function queueClock(elapsedMs: number): string {
   const total = Math.max(0, Math.floor(elapsedMs / MS_PER_SECOND));
   const minutes = Math.floor(total / SECONDS_PER_MINUTE);
   const seconds = total % SECONDS_PER_MINUTE;
-  return `${String(minutes)}:${String(seconds).padStart(SECONDS_DIGITS, "0")}`;
+  return `${formatNumber(minutes, { useGrouping: false })}:${formatNumber(seconds, { minimumIntegerDigits: SECONDS_DIGITS, useGrouping: false })}`;
 }
 
 /** R3728002, R3729001: this tab's queue search, and the way out of it. */
