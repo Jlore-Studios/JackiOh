@@ -1160,11 +1160,6 @@
       "owner": "claude-4",
       "owner_since": "2026-12-12T06:24:45Z",
       "owner_why": "handed off from `claude-8`: `claude-8` is busy: its lanes are all taken",
-      "paused": {
-        "at": "2026-12-12T03:35:03Z",
-        "interrupt": "usage",
-        "provider": "claude-8"
-      },
       "pending_request": false,
       "planned_at": "2026-12-12T03:10:40Z",
       "planned_by": "`claude-8` (claude, `opus`, strong)",
