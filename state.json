@@ -54719,12 +54719,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6745": {
-        "at": "2026-12-12T09:51:46Z",
-        "why": "Confirmed stats.rs:3666-3682 takes any-digit page to u64::MAX offset clamped to i64::MAX for Postgres while siblings bound limit/days; keep it to one 400 check plus tests without touching R6388000's edge rule."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T09:56:01Z",
       "2026-12-11T10:23:19Z",
@@ -54818,7 +54813,8 @@
       "2026-12-12T08:42:57Z",
       "2026-12-12T09:44:23Z",
       "2026-12-12T09:44:17Z",
-      "2026-12-12T09:44:17Z"
+      "2026-12-12T09:44:17Z",
+      "2026-12-12T09:51:48Z"
     ],
     "decided": [
       {
