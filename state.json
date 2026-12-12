@@ -23373,13 +23373,6 @@
     "6648": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48902342675",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-12T00:02:11Z",
-        "until": "2026-12-12T00:32:11Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T00:02:02Z",
         "difficulty": "medium",
@@ -23388,6 +23381,19 @@
         "why": "none of the five hard lines holds: one new test in crates/tools/tests/pool_probe.rs that reads super.yml, with no engine, AI, cross-crate, migration or 40-file change."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6646
+        ],
+        "building": [
+          6646
+        ],
+        "ends": "2026-12-12T02:07:49Z",
+        "paths": [
+          "crates/tools/tests/pool_probe.rs"
+        ],
+        "since": "2026-12-12T00:07:49Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T00:01:24Z",
