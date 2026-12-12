@@ -49418,17 +49418,21 @@
         {
           "at": "2026-12-12T10:29:53Z",
           "minutes": 2.1
+        },
+        {
+          "at": "2026-12-12T10:49:43Z",
+          "minutes": 8.4
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-12T14:35:00Z",
-          "utilization": 0.02
+          "utilization": 0.03
         },
-        "observed_at": "2026-12-12T10:29:53Z",
+        "observed_at": "2026-12-12T10:49:43Z",
         "seven_day": {
           "resets_at": "2026-12-14T00:00:00Z",
-          "utilization": 0.22
+          "utilization": 0.23
         },
         "status": "allowed"
       }
@@ -57640,7 +57644,9 @@
     "readings": [
       "2026-12-12T10:37:26Z,claude-6,ping,before,48964049764,7,2026-12-12T14:10:00Z,,,allowed,70,,",
       "2026-12-12T10:35:49Z,muse-4,usage-command,before,48963855250,3,2026-12-12T14:35:00Z,22,2026-12-14T00:00:00Z,allowed,100,100,",
-      "2026-12-12T10:43:23Z,muse-4,usage-command,after,48963855250,3,2026-12-12T14:35:00Z,23,2026-12-14T00:00:00Z,allowed,100,100,"
+      "2026-12-12T10:43:23Z,muse-4,usage-command,after,48963855250,3,2026-12-12T14:35:00Z,23,2026-12-14T00:00:00Z,allowed,100,100,",
+      "2026-12-12T10:39:36Z,muse-1,usage-command,before,48964236407,3,2026-12-12T14:35:00Z,22,2026-12-14T00:00:00Z,allowed,100,100,",
+      "2026-12-12T10:46:40Z,muse-1,usage-command,after,48964236407,3,2026-12-12T14:35:00Z,23,2026-12-14T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
       "2026-12-12T10:41:38Z,48964049764,claude-6,sonnet+opus,revise,6739,medium,built,,3.9,8,1050,138370,0.1232,7,7,,,4,claude-6,fresh,,1,,,",
