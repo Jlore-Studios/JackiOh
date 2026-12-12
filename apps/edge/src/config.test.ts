@@ -17,6 +17,7 @@ import {
   DAILY_SWEEP_CRON,
   forServer,
   HEALTH_PATH,
+  isEdgeCachedRead,
   MODULE_CACHE_CONTROL,
   READY_PATH,
   SECURITY_HEADERS,
@@ -225,6 +226,50 @@ describe("#4011 nothing in front caches /api/*", () => {
       String.raw`^\/api\/stats\/(?:cards(?:\/[^/]+)?|games|versions|play-rates|hall-of-fame|players)$`,
     );
     expect(`${index}\n${routing}`).not.toMatch(/cacheTtl|cacheEverything/i);
+  });
+
+  it("#6755, R5365000 holds every public stats GET to the edge cache or an exclusion", () => {
+    const appRs = readFileSync(join(ROOT, "crates/server/src/app.rs"), "utf8");
+    const publicStats: string[] = [];
+    for (const match of appRs.matchAll(/\(\s*"GET",\s*"(\/api\/stats\/[^"]+)",\s*AuthLevel::None,/gu)) {
+      const route = match[1];
+      if (route !== undefined) publicStats.push(route);
+    }
+    expect(publicStats.length).toBeGreaterThan(0);
+    const UNCACHED_STATS = ["/api/stats/loading"];
+    for (const route of publicStats) {
+      if (UNCACHED_STATS.includes(route)) continue;
+      const probe = route.replace(/:[^/]+/gu, "x");
+      expect(isEdgeCachedRead(new Request(`https://jackioh.com${probe}?mode=all`)), route).toBe(true);
+    }
+    const group = STATS_CACHED_READ.source.replace(/^.*?\(\?:/u, "").replace(/\)\$$/u, "");
+    const alternatives = group.split("|");
+    expect(alternatives.length).toBeGreaterThan(0);
+    for (const alternative of alternatives) {
+      if (alternative.includes("(?:")) {
+        expect(alternative, "grouped alternative").toBe(String.raw`cards(?:\/[^/]+)?`);
+        for (const route of ["/api/stats/cards", "/api/stats/cards/:id"]) {
+          expect(publicStats, alternative).toContain(route);
+        }
+        continue;
+      }
+      expect(publicStats, alternative).toContain(`/api/stats/${alternative}`);
+    }
+    for (const path of ["/api/stats/loading", "/api/stats/loading?patch=v0.6.9"]) {
+      expect(isEdgeCachedRead(new Request(`https://jackioh.com${path}`)), path).toBe(false);
+    }
+    const authedStats: string[] = [];
+    for (const match of appRs.matchAll(/\(\s*"GET",\s*"(\/api\/stats\/[^"]+)",\s*AuthLevel::(?!None\b)\w+,/gu)) {
+      const route = match[1];
+      if (route !== undefined) authedStats.push(route);
+    }
+    expect(authedStats).toContain("/api/stats/player");
+    for (const route of authedStats) {
+      const probe = route.replace(/:[^/]+/gu, "x");
+      expect(isEdgeCachedRead(new Request(`https://jackioh.com${probe}`)), route).toBe(false);
+      const authed = new Request(`https://jackioh.com${probe}`, { headers: { Authorization: "Bearer [REDACTED]" } });
+      expect(isEdgeCachedRead(authed), route).toBe(false);
+    }
   });
 
   it("R6005000 holds the statistics' edge lifetimes to how long the server keeps them", () => {
