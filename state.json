@@ -32522,7 +32522,8 @@
     "6809": {
       "owner": "muse-4",
       "owner_since": "2026-12-12T17:13:59Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6810": {
       "owner": "muse-4",
@@ -58546,13 +58547,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T08:23:43Z",
-        "number": 6334,
-        "title": "Patch: the effects layer writes its latest props into its ref after commit, so FxLayer leaves the hooks suppressions",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T08:24:33Z",
         "number": 6335,
         "title": "Patch: the Worker's alert constants are generated from the server's config",
@@ -59949,6 +59943,13 @@
         "at": "2026-12-12T16:21:33Z",
         "number": 6802,
         "title": "Patch: every dashboard server call is held to the admin Worker's forward list",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T17:14:11Z",
+        "number": 6809,
+        "title": "Patch: the changed fused-pairs and carried-eras rotations run under the seed watch",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
