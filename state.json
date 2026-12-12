@@ -28639,13 +28639,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-1",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-1",
+            "run": "48957640411",
+            "tier": "medium"
+          }
+        ],
         "sha": "eab4ac2eddd83f836efed8ce5da0b9b5ba3ad7e4",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "6739": {
