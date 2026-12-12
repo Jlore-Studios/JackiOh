@@ -30901,6 +30901,13 @@
     "6874": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T23:39:32Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "A Python test plus string assertions in one Rust test and comments, about 3 files, with no engine, AI, cross-crate design, migration or size trigger."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
