@@ -53776,7 +53776,7 @@
         "why": "the bot could not build it: Close issue #6592 on GitHub without merging any code change, as @jgoetzmann decided (option 1). The bot can't close issues, and the branch has no diff to deliver. Suggested closing comment: \"No longer reproducing on main. A re-run of the sweep for Splicing Matrix (stinkys"
       }
     ],
-    "idle_since": null,
+    "idle_since": "2026-12-12T03:31:56Z",
     "last_area": "ai",
     "last_run": "2026-12-12T00:55:10Z",
     "provider": null,
