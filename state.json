@@ -26776,7 +26776,8 @@
     "6702": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T05:11:30Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -52327,13 +52328,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T16:49:33Z",
-        "number": 6235,
-        "title": "Patch: a pack's new cosmetic is named in the reader's language, in the cosmetic packs and in the card pack scene",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T16:49:47Z",
         "number": 6236,
         "title": "Patch: the empty held-packs shelf offers no Card packs button, since the packs for sale already sit above it",
@@ -53737,6 +53731,13 @@
         "at": "2026-12-12T05:11:44Z",
         "number": 6701,
         "title": "Patch: the shellcheck test fails a skipped script that now passes",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T05:11:51Z",
+        "number": 6702,
+        "title": "Patch: every fixture deck is quoted by a spec or marked as a base",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
