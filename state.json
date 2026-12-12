@@ -26556,7 +26556,7 @@
       "verdict_rounds": 1
     },
     "6701": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-12T05:36:59Z",
@@ -26590,25 +26590,24 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"SHELLCHECK_SKIPPED|fn shell_scripts_pass_shellcheck\", \"path\": \"/home/runner/work/_temp/work/item-6701/crates/tools/tests/acceptance.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6701/crates/tools/tests/acceptance.rs\", \"offset\": 5895, \"limit\": 80}\n- Bash: {\"command\": \"which shellcheck; shellcheck --version | head -3\"}\n- Bash: {\"command\": \"for f in scripts/mutants.sh scripts/mutants-runner.sh; do echo \\\"== $f\\\"; shellcheck --severity=warning --format=gcc $f | head -5; done; ls scripts/mutants*; grep -n \\\"shellcheck\\\" crate\u2026\n- Bash: {\"command\": \"shellcheck --severity=warning --format=gcc scripts/mutants-runner.sh; echo \\\"rc=$?\\\"; git log --oneline -3 -- scripts/mutants-runner.sh; sed -n 60,70p crates/tools/README.md; grep -rn \\\"\u2026\n- Bash: {\"command\": \"grep -n \\\"mutants\\\" scripts/ci-scope.sh apps/web/src/net/ci-scope.test.ts | head -20; head -c 600 scripts/mutants-runner.sh; git ls-files '*.sh' | grep -v '^bot/\\\\|^\\\\.github\\\\|^\\\\.harne\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6701/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue says both skipped scripts still trip shellcheck. Only one does. I ran `shellcheck --severity=warn\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rules 1-5 all fail: the change is about 15 lines in one test file in crates/tools plus a README line, with no engine, AI, cross-crate or migration work.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-4",
-      "owner_since": "2026-12-12T05:32:41Z",
-      "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-2",
+      "owner_since": "2026-12-12T07:06:01Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-12T05:37:04Z",
       "planned_by": "`claude-4` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-4",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-4",
+      "provider": "muse-2",
       "queued_at": "2026-12-12T05:11:47Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48936774649",
+      "run_id": "pending:599afa8a-1797059121",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T05:32:41Z",
+      "started_at": "2026-12-12T07:06:01Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -27235,9 +27234,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T07:05:08Z",
+    "at": "2026-12-12T07:06:01Z",
     "url": "",
-    "what": "plan #6714 on claude-3"
+    "what": "build #6701 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-12T06:49:46Z",
