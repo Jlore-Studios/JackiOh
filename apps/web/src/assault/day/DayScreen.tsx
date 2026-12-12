@@ -29,6 +29,12 @@ type DayScreenProps = {
   onResume?: () => void;
 };
 
+type RefusalInputs = { deckKey: string; startLevel: number; date: string };
+
+function sameInputs(a: RefusalInputs, b: RefusalInputs): boolean {
+  return a.deckKey === b.deckKey && a.startLevel === b.startLevel && a.date === b.date;
+}
+
 function highestCheckpoint(checkpoints: readonly number[]): number {
   return checkpoints.length === 0 ? ASSAULT_FIRST_LEVEL : Math.max(...checkpoints);
 }
@@ -54,7 +60,18 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
   // day's deck and a start level its record holds, never the picks it made from the day before (#5005).
   const startLevel = starts.includes(pickedLevel) ? pickedLevel : checkpoint;
   const choice = picked.source === "dayDeck" && picked.key !== dayDeck.key ? dayDeck : picked;
-  const [refusal, setRefusal] = useState<StatusLine | null>(null);
+  // The refusal is kept with the inputs it was given at (R6707000's pattern): it was about that deck, start
+  // level and day, so it goes when any of them changes, though this screen stays mounted. A Start the store
+  // refuses because the day moved on (R4581000) answers in the same pass that moves the screen on, so the
+  // inputs are taken at the first render after the refusal, the new day's, not the click's.
+  const [refusal, setRefusal] = useState<{ line: StatusLine; given: RefusalInputs | null } | null>(null);
+  const inputs: RefusalInputs = { deckKey: choice.key, startLevel, date: day.date };
+  if (refusal !== null) {
+    // State adjusted while rendering, React's way to reset it when an input changes.
+    if (refusal.given === null) setRefusal({ line: refusal.line, given: inputs });
+    else if (!sameInputs(refusal.given, inputs)) setRefusal(null);
+  }
+  const shown = refusal !== null && (refusal.given === null || sameInputs(refusal.given, inputs)) ? refusal.line : null;
   const secondsToNextDay = useSecondsUntil(nextUtcDay(day.date));
   const strength = day.levels.find((level) => level.level === startLevel) ?? day.levels[0];
   const history = useMemo(
@@ -116,6 +133,7 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
                       data-testid={assaultTestid.startLevel(level)}
                       onChange={() => {
                         setStartLevel(level);
+                        setRefusal(null);
                       }}
                     />
                     {t("Level {level}", { level: String(level) })}
@@ -139,19 +157,28 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
               )}
             </section>
 
-            <DeckPicker date={day.date} saved={saved} choice={choice} onChange={setChoice} />
-            {refusal === null ? null : <p className="notice" role="alert" data-testid={assaultTestid.startRefusal}>{refusal.say()}</p>}
+            <DeckPicker
+              date={day.date}
+              saved={saved}
+              choice={choice}
+              onChange={(next) => {
+                setChoice(next);
+                setRefusal(null);
+              }}
+            />
+            {shown === null ? null : <p className="notice" role="alert" data-testid={assaultTestid.startRefusal}>{shown.say()}</p>}
             <button
               type="button"
               className="button-primary assault-start"
               data-testid={assaultTestid.start}
               onClick={() => {
-                setRefusal(assault.start({
+                const refused = assault.start({
                   date: day.date,
                   deck: choice.cards,
                   source: choice.source,
                   startLevel,
-                }));
+                });
+                setRefusal(refused === null ? null : { line: refused, given: null });
               }}
             >
               {t("Start at level {level}", { level: String(startLevel) })}
