@@ -20910,7 +20910,7 @@
       "question": "Should #6592 be closed as no longer reproducing on main?",
       "queued_at": "2026-12-12T02:39:53Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48856353773",
+      "run_id": "pending:b0b54666-1797043535",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -20929,7 +20929,7 @@
         "provider": "claude-1",
         "run": "48856353773"
       },
-      "started_at": "2026-12-11T19:16:05Z",
+      "started_at": "2026-12-12T02:46:17Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -25528,9 +25528,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T02:45:22Z",
+    "at": "2026-12-12T02:46:17Z",
     "url": "",
-    "what": "review #6678 on muse-3"
+    "what": "build #6592 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-12T02:28:46Z",
