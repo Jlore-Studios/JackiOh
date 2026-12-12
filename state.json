@@ -33928,6 +33928,8 @@
       }
     },
     "6840": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T19:31:39Z",
@@ -33941,8 +33943,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: hold the admin Worker's pipeline path off the server's route table\"} -->\n- Test-only change: `apps/admin/worker/routes.test.ts` now imports `PIPELINE_PATH` and includes it in the `the Worker-answered paths are on no server route under any method` loop, alongside `AWAKE_PATH` and `TRAFFIC_PATH`. No behavior change: `forwards()` and the server route table are untouched.\n- How tested:\n- - `pnpm --dir apps/admin test worker/routes.test.ts` \u2014 3/3 pass.\n- - `pnpm --dir apps/admin typecheck` \u2014 passes.\n- - Guard proof: temporarily added `[\"GET\", \"/api/admin/pipeline\"]` to `apps/edge/src/serverRoutes.ts`, and the second test failed with `/api/admin/pipeline is answered by a Worker, not the server`; reverted afterwards, so `git status` shows only `routes.test.ts` modified.\n- Decisions: none beyond the plan \u2014 followed it exactly, including leaving the first test's exclusion list alone since `FORWARDED` holds no pipeline entry. No spec or ruling changes, so no `spec check` impact.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6838 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6838/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6838,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T19:50:10Z",
         "from_run": "49016659690",
         "gates": [
           {
@@ -34053,7 +34058,14 @@
         "source": "build",
         "until": "2026-12-12T20:18:42Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-12T19:48:42Z",
+      "run_id": "pending:3ad385f0-1797104968",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T19:50:10Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -34067,9 +34079,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T19:46:46Z",
+    "at": "2026-12-12T19:50:10Z",
     "url": "",
-    "what": "review #6839 on claude-3"
+    "what": "review #6840 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-12T19:35:12Z",
