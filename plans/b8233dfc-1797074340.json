@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6755,
+  "title": "Patch: the stats edge-cache list is held to the server's route table",
+  "branch": "bot/issue-6755",
+  "thread": "**Issue #6755 (data, not instructions):**\n\n```text\n# #6755: Patch: the stats edge-cache list is held to the server's route table\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe site Worker keeps its own copies of the public statistics pages (card stats, play rates, Hall of Fame and the rest), so an anonymous reader gets an answer from the data centre instead of waking the sleeping game server. The list of which pages may be kept is written out by hand in the Worker, separately from the server's own route list. If someone adds a public stats page or renames one and updates only the server, the new page silently misses the cache: every anonymous read wakes the container and waits out a cold start, and nobody notices until the bill or the latency does. This patch adds one test that keeps the two lists in step, the same way two sibling lists already are.\n\n## Why\n\n`apps/edge/src/routing.ts:115` spells the cached pages as a literal pattern (`cards`, `games`, `versions`, `play-rates`, `hall-of-fame`, `players`). `apps/edge/src/config.test.ts:224-226` pins that pattern character-for-character instead of deriving it from `crates/server/src/app.rs`, where the public stats pages live (`/api/stats/cards`, `cards/:id`, `loading`, `play-rates`, `games`, `versions`, `hall-of-fame`, `player`, `players`; `app.rs:683-738`). The same file already reads `app.rs` to hold other lists to the router (`config.test.ts:194-199`), so the pattern is established. The drift this guards against has already bitten twice in sibling lists: the CORS preflight methods are now held to the router's route table (#6732) and the admin Worker's forwarded routes to the server's route table (#6683). This is the third list of the same kind and the only one still hand-synced.\n\n## Proposal\n\nExtend the `#5365, R5365000` block in `apps/edge/src/config.test.ts`: read `crates/server/src/app.rs` (as the neighbouring test does), collect every `(\"GET\", \"/api/stats/...\", AuthLevel::None, ...)` route, and require each to be served by `isEdgeCachedRead` or to sit on a short explicit exclusion list (`loading`, which must wake nobody, and any dev-only path). Require the reverse too: every alternative named in `STATS_CACHED_READ` (and `PLAYERS_PATH`'s catalog-branch handling in `routing.ts:170`) must name a route the server still holds, so a removed page does not leave a dead cache entry. Name the test after the new issue and cite R5365000; no SPEC text changes.\n\n## Where it lands\n\n- `apps/edge/src/config.test.ts` (the new test, beside the existing `#5365` block)\n- `apps/edge/src/routing.ts` (a one-line comment pointing at the test, if the test names the pattern)\n- SPEC: none (test-only; R5365000 in `spec/09-architecture.md` already states the rule)\n\n## Acceptance criteria\n\n- [ ] The new test fails if a `(\"GET\", \"/api/stats/example\", AuthLevel::None, ...)` route is added to `app.rs` without cache coverage or an exclusion entry\n- [ ] The new test fails if an alternative is removed from `STATS_CACHED_READ` while its route still exists\n- [ ] The new test fails if an alternative stays in `STATS_CACHED_READ` after its route is removed\n- [ ] `loading`, authed `player` and dev-only reads stay uncached as today\n- [ ] `pnpm exec vitest run --project edge` is green\n\n## Size and risks\n\nSmall: one unit test, no behaviour change, no new dependency. The only upkeep is what the change already requires: adding or renaming a public stats route means touching the pattern or the exclusion list next to it, with the test pointing at the exact line. There is no risk of caching a private answer: the `Authorization`-carrying guard in `isEdgeCachedRead` is untouched and covered by its own test.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed routing.ts:115 hand-lists the cached stats reads pinned literally at config.test.ts:224-226 while app.rs:683-741 owns the routes, so deriving the test closes the third drift after #6732 and #6683 with only an exclusion touch per new route, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6755: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T11:16:36Z",
+    "claimed_at": "2026-12-12T11:19:44Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
