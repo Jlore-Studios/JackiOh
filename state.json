@@ -23740,6 +23740,13 @@
     "6652": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T00:42:31Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "medium because it is telemetry in crates/tools/src/think.rs only: it calls duos_fold/duos_decide without changing engine rules, AI decisions, cross-crate design, migrations, or ~40 files"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
