@@ -30049,7 +30049,7 @@
       "taken_asks": []
     },
     "6765": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-12T12:25:01Z",
@@ -30084,25 +30084,24 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd apps/web/src; sed -n 345,370p routes/match.tsx; sed -n 305,330p duos/DuosRoute.tsx; sed -n 175,196p daily/DailyBoard.tsx; sed -n 80,105p net/head.ts; grep -n \\\"registerTitleOverride\\\\\u2026\n- Bash: {\"command\": \"cd apps/web/src; sed -n 1215,1250p daily/DailyBoard.test.tsx; sed -n 585,660p routes/match.test.tsx; sed -n 225,262p duos/DuosRoute.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6765/apps/web/src; grep -n \\\"import\\\\|<App\\\\|setLocale\\\\|resetLocale\\\" routes/match.test.tsx | head -50; echo ---; grep -n \\\"import\\\\|<App\\\\|setLocal\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6765; cat > .bot-plan.md <<'EOF'\\n## Decisions\\n\\n- **Mirror `daily/DailyBoard.tsx:180-193` exactly.** In both effects: define `const title = (): str\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only change to two effects in apps/web plus tests, copying the reviewed #6480 pattern; no engine, AI, cross-crate, migration or size trigger of the rule applies.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-12T12:22:29Z",
-      "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-8",
+      "owner_since": "2026-12-12T14:34:28Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-12T12:25:06Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-3",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-3",
+      "provider": "claude-8",
       "queued_at": "2026-12-12T12:19:06Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48973696031",
+      "run_id": "pending:a75996ce-1797086010",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T12:22:29Z",
+      "started_at": "2026-12-12T14:34:28Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -31147,9 +31146,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T14:33:15Z",
+    "at": "2026-12-12T14:34:28Z",
     "url": "",
-    "what": "build #6764 on claude-6"
+    "what": "build #6765 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-12T14:17:02Z",
