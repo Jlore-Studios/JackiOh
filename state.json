@@ -56499,6 +56499,10 @@
       "6775": {
         "at": "2026-12-12T13:12:39Z",
         "why": "Confirmed traffic.ts:38,46 duplicate cf-spend.yml:65,68 on 10s and 27 dollars with only a literal 27 pinned at traffic.test.ts:239, so keep the new match to those two env lines and the ci-scope map entry."
+      },
+      "6777": {
+        "at": "2026-12-12T13:12:50Z",
+        "why": "Confirmed Traffic.tsx:142 lowercases DAY_NAMES at Traffic.tsx:17 so the one-day caption reads in day with no caption assert in Dashboard.test.tsx:982-993, so keep the fix to that phrase plus one assertion."
       }
     },
     "auto_approved": [
