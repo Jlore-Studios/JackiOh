@@ -49018,6 +49018,10 @@
       "6653": {
         "at": "2026-12-12T00:25:52Z",
         "why": "Confirmed: duos_pool_loss answers 0 on a panic (duos.rs:126-129) with no report field (duos.rs:780-818), while search panics fail the gate (duos_gate.rs:85-95); live 0 fallback is kept."
+      },
+      "6654": {
+        "at": "2026-12-12T00:25:56Z",
+        "why": "Confirmed: SearchStats has no wall time (types.rs:135-161) and no clock in duos.rs/duos_gate.rs, while 1v1 has max_decision_ms (gate.rs:85); report-only with no threshold, plan must keep the pure crate clock-free."
       }
     },
     "auto_approved": [
