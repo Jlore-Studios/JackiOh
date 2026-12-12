@@ -33454,11 +33454,14 @@
           6714
         ],
         "ends": "2026-12-12T21:20:38Z",
+        "lifted": true,
+        "lifted_at": "2026-12-12T19:47:44Z",
         "paths": [
           "spec/13-duos.md",
           "crates/ai/src/config.rs"
         ],
-        "since": "2026-12-12T19:20:38Z"
+        "since": "2026-12-12T19:20:38Z",
+        "why": "it is not queued to build any more, so it waits behind nothing"
       },
       "forced": false,
       "handoff": {
