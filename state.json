@@ -33288,7 +33288,8 @@
     "6833": {
       "owner": "muse-3",
       "owner_since": "2026-12-12T19:01:22Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6834": {
       "owner": "muse-3",
@@ -59413,13 +59414,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T15:08:17Z",
-        "number": 6379,
-        "title": "Patch: display-only clocks and stats-load reads pause while the tab is hidden",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T15:09:18Z",
         "number": 6380,
         "title": "Patch: the AI's text-phrase holds are pinned to the catalog's wordings",
@@ -60819,6 +60813,13 @@
         "title": "Patch: the Duos analysis holds its per-decision sums to uncut games",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-12T19:01:38Z",
+        "number": 6833,
+        "title": "Patch: the Duos gate fails a runaway slowest AI-team decision",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
