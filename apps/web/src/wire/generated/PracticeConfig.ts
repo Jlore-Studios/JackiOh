@@ -16,10 +16,7 @@ import type { RunFightSetup } from "./RunFightSetup";
  */
 export type PracticeConfig = { seed: string, difficulty: Difficulty, humanSeat: PlayerId, deck: PracticeDeckChoice, 
 /**
- * R6372000: the format a Random deck is dealt in, both seats' decks and the game's random pools;
- * `all` (absent) deals as before. A pick of `random` draws its format from the seed
- * (`formats::resolve_format`). A preset or saved deck, a lesson and a fight of a run or the Assault
- * ignore it.
+ * R6372000: the format a Random deck is dealt in; `all` (absent) deals as before.
  */
 format?: FormatPick, 
 /**

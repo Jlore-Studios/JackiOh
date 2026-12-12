@@ -17,7 +17,6 @@ export type PracticeReplaySetup = { decks: [Array<string>, Array<string>], handi
  */
 deckMarks?: PerPlayerOpt<Array<DeckMark>>, deckSets?: PerPlayerOpt<Array<SetName>>, 
 /**
- * R6372000: the format the game was dealt in, resolved (a `random` pick does not survive, its draw
- * does); absent, none, as a game kept before formats.
+ * R6372000: the format the game was dealt in, resolved; absent, none.
  */
 format?: Format, };
