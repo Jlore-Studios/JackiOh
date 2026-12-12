@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6816,
+  "title": "Patch: the AI forgets a hidden card's set X, granted stats and hand marks",
+  "branch": "bot/issue-6816",
+  "thread": "**Issue #6816 (data, not instructions):**\n\n```text\n# #6816: Patch: the AI forgets a hidden card's set X, granted stats and hand marks\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen you play against the practice AI, the cards it cannot see (your hand, your library, your face-down backrow) are replaced by blanks before it thinks. Those blanks still carry a few of the real card's marks: an X-cost card's exact chosen X, stats granted to a card sitting in a hand, a Temporary card's remaining count, how many times the card was played, and whether it is Vanilla. The AI then prices and simulates those blanks with the true marks attached, so it plays against knowledge no human opponent could have. After the fix the blanks carry none of that. Nothing a player watches changes; the difference is only in how fairly the AI plays.\n\n## Why\n\n- The scrub's own contract says a hidden card keeps its id, owner, controller, zone and backrow lane only (`to_placeholder`, `crates/ai/src/observe.rs:253`), but the function keeps about fifteen more fields, and its JSON twin (`to_placeholder_json`, same file) mirrors the same omissions.\n- Each omitted mark really sits on hidden cards: a set X is stamped on cards reaching the hand (R1848003, `put_in_hand_with`, `crates/engine/src/effects/add_to_hand.rs`); granted stats and armor ride hand riders (`apply_radiant_rider`, same file) and are copied into hands; the Temporary count is set on hand cards (R2179001, same file); the play count is kept through zones and incremented on live cards (`times_played`, `crates/engine/src/state.rs`); Vanilla is copied into hands (same file).\n- Every surviving mark rides into the AI's thinking: `determinize_on` (`crates/ai/src/determinize.rs:369`) steps 3 to 5 replace only the placeholder's `def_id` (plus the Cloaked stamp), so the sampled card simulates with the true card's X, stats and marks, and pricing reads them (`effective_cost` for X-cost cards, shown stats for units).\n- No human sees these: hidden cards are omitted from the opponent's view (`hidden_instance_ids`, `crates/ai/src/observe.rs:193`; R33, R97), while deliberate keeps (public Plague counts R471, the secret-grant disguise R5238001, the Cloaked set-turn stamp) stay untouched, so this closes a leak without undoing any ruling.\n- The guard has a hole: the only test pinning the scrub is the hand-kept `SCRUBBED_KEYS` (24 entries, `crates/ai/src/observe.rs:992`) over a hand-built populated card, so a field cleared in neither arm passes vacuously, which is exactly how these marks survived. This is none of the rejected ideas under another name: not #1396 (seat and position identity via Ascent levels), not #4769 (the cosmetic blur), not #4514 (narrowing sampled pools by public events).\n\n## Proposal\n\n1. Clear `fixed_x`, `stats_override`, `armor_override`, `temporary`, `times_played` and `vanilla` in both `to_placeholder` and `to_placeholder_json`, keeping the two arms identical.\n2. Add those keys to `SCRUBBED_KEYS` and set them on `fully_populated_card`, so the existing two-arm agreement test covers them.\n3. Add a coverage test that serializes a default `CardInstance` and requires every key to sit in either `SCRUBBED_KEYS` or a new explicit `KEPT_KEYS` allowlist with a per-key reason (identity and lane, `summoned_turn` for the Cloaked stamp timing, public `face_up`/`revealed`, Plague preservation R471). The next engine field fails the test until someone classifies it.\n4. Make no strength claim: the change removes information, so the bar is that the existing quality gates and the AI suite stay green, not a screen.\n\n## Where it lands\n\n- `crates/ai/src/observe.rs` (the fix and both tests)\n- Read as grounding, unchanged: `crates/ai/src/determinize.rs`, `crates/engine/src/state.rs`, `crates/engine/src/effects/add_to_hand.rs`, `crates/engine/src/view_for.rs`\n- SPEC \u00a79.9 (R185, what the AI may know), \u00a79.1 and \u00a710.8 (hidden information and views)\n\n## Acceptance criteria\n\n- [ ] A hidden hand card carrying a set X, granted stats or armor, a Temporary count, a play count, or Vanilla redacts to a placeholder without them, through both the struct and the JSON arm.\n- [ ] The two scrub arms still agree exactly on the fully populated card.\n- [ ] A `CardInstance` field in neither `SCRUBBED_KEYS` nor `KEPT_KEYS` fails the new coverage test.\n- [ ] `cargo test -p jackioh-ai` (rules tests with `--features testkit`), `cargo fmt --check`, and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass with no gate threshold touched.\n\n## Size and risks\n\nSmall: about thirty lines in one module plus tests, no player-facing change, no new knob, no spec change. Risk is a behavior shift if some AI path legitimately reads one of these marks off a placeholder today; the deliberate keeps stay (Plague, disguise, stamp timing, public marks), and the full AI suite plus the gates are the backstop. The strength effect is likely nil; the value is fairness and the guard. The rejected alternative was wiping every non-identity field at once, which would also take timing and public marks that rulings keep.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `fairness` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed to_placeholder in crates/ai/src/observe.rs:253 omits fixed_x, stats_override, armor_override, temporary, times_played and vanilla while determinize_on in crates/ai/src/determinize.rs:369 only resamples def_id, so hidden marks reach AI simulation, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6816: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T18:00:15Z",
+    "claimed_at": "2026-12-12T18:01:33Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6816 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
