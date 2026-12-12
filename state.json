@@ -34755,12 +34755,13 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-1",
       "queued_at": "2026-12-12T22:03:51Z",
-      "run_id": "49032202517",
+      "run_id": "pending:a9bdefb3-1797113983",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 765,
-      "started_at": "2026-12-12T22:05:30Z",
+      "started_at": "2026-12-12T22:20:27Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -35238,9 +35239,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T22:19:28Z",
+    "at": "2026-12-12T22:20:27Z",
     "url": "",
-    "what": "review #6865 on muse-3"
+    "what": "spot-check #6862 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-12T22:04:28Z",
@@ -61371,7 +61372,15 @@
         "n": 765,
         "pr": 6862,
         "queued_at": "2026-12-12T22:15:52Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:a9bdefb3-1797113983",
         "sha": "85b9ca851dbaa9d3c906f5a8414b9190689d4fb4",
+        "started_at": "2026-12-12T22:20:27Z",
         "status": "queued",
         "title": "Patch: the analysis notebook triages Duos gate verdicts, not only 1v1 sweeps",
         "tries": 0
