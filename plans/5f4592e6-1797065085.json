@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6727,
+  "title": "Patch: seedGame's deck check refuses the rule-made cards the other two deck gates already refuse",
+  "branch": "bot/issue-6727",
+  "thread": "**Issue #6727 (data, not instructions):**\n\n```text\n# #6727: Patch: seedGame's deck check refuses the rule-made cards the other two deck gates already refuse\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a spec seeds a game with an inline or fixture deck, the readable pre-check would pass a deck holding the Dormant Starship today, and only the engine would refuse it once the game starts. After this is built, the pre-check refuses it up front with a readable message, like the repository's other two deck gates already do. Players notice nothing; spec authors get the early error the helper promises.\n\n## Why\n\nThree gates claim the same rule and disagree. `e2e/support/commands.ts:208-215` (`deckableIds`, read by `asDeck` and `seedGame`) keeps every catalog id whose `token !== true`. But `e2e/scripts/check-fixtures.mjs:197-199` and `e2e/support/playthrough.ts:154` also drop Token-tagged ids and `RULE_MADE_DEF_IDS` (read off the generated `apps/web/src/wire/engineConfig.ts:65`: `[\"classic-t-glitch\", \"stinkyscape-t-dormant-starship\"]`). The Starship is `token:false` (`crates/cards/catalog.json`, `stinkyscape-t-dormant-starship`), so it passes `seedGame`'s check while the engine refuses it (`crates/engine/src/catalog.rs:1301-1303` `deckable`, `crates/engine/src/validator.rs:345-358`, R1857001/R5497000). The Glitch is already excluded everywhere (`token:true`), and no catalog card pairs a Token tag with `token:false`, so the Starship is the one live hole. This is the exact hole that sank #5967 and #6184: their replacement predicates admitted this card. This suggestion closes that hole instead of restating the lists.\n\n## Proposal\n\nExtract one `isDeckableDef` predicate (not a token, no Token tag, not in `RULE_MADE_DEF_IDS`) into `e2e/support` (beside `playthrough.ts`'s filter, which already imports the list from `wire/engineConfig.ts`), use it in `commands.ts`'s `deckableIds`, and keep `check-fixtures.mjs` agreeing with it. Cover it with a small Cypress component spec pinning that both rule-made ids are out and an ordinary card (for example a Core Unit) is in. No fixture changes: no committed fixture holds the card.\n\n## Where it lands\n\n`e2e/support/commands.ts`, one `e2e/support` module for the shared predicate, one new spec under `e2e/cypress/component/`. SPEC \u00a72.6 L3, \u00a79.4, R674, R1857001 (no spec text changes: the rule already says this).\n\n## Acceptance criteria\n\n- [ ] `deckableIds` excludes `classic-t-glitch` and `stinkyscape-t-dormant-starship` and still includes an ordinary deckable id.\n- [ ] `check-fixtures.mjs`, `seedGame`/`asDeck` and `playthrough.ts` agree on those two ids (one shared predicate or a test holding them to each other).\n- [ ] The new component spec is green, and `e2e`'s `typecheck` (which runs `check-fixtures`) stays green.\n\n## Size and risks\n\nSmall: one predicate plus one spec, no engine or catalog change. Risk is near zero for valid decks (the predicate only removes two ids the engine already refuses). The alternative, copying the two extra conditions inline into `commands.ts`, was rejected: a third copy is what drifted here.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the hole on main: e2e/support/commands.ts:208-215 drops only token:true ids, so the token:false Dormant Starship passes seedGame's pre-check while the engine's deckable (crates/engine/src/catalog.rs:1301) and R1857001 refuse it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6727: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T08:43:01Z",
+    "claimed_at": "2026-12-12T08:45:28Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6707 is held for `claude-1` until 03:00 (5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
