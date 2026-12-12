@@ -33137,6 +33137,13 @@
     "6826": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T18:59:22Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "A test-only change to one `crates/tools` test file plus one fixture, with no engine, AI, migration or cross-crate contract involved and far under 40 files, so no hard line holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
