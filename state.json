@@ -26748,7 +26748,8 @@
     "6700": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T05:11:21Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6701": {
       "owner": "muse-1",
@@ -52309,14 +52310,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T16:49:13Z",
-        "number": 6237,
-        "reason": "Its 200-300 new voice lines must be rendered, and the bot's own #5187 parts added no .m4a. A person had to render their 1,081 owed lines and raise the gzip cap after B35 failed the daily run (#5796, R5663000). This build would leave the daily super run red the same way, and no issue asks for it",
-        "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-09T16:49:21Z",
         "number": 6234,
         "title": "Patch: a co-op board reads Game over and plays the result's music and sting however the team's game ended, not only when its own duel decided it",
@@ -53720,6 +53713,13 @@
         "at": "2026-12-12T04:59:55Z",
         "number": 6697,
         "title": "Patch: the frozen greedy baseline's weights are held by hard-coded asserts",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T05:11:37Z",
+        "number": 6700,
+        "title": "Patch: a CLI smoke test holds think and think --duos to a decision on pinned positions",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
