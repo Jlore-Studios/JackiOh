@@ -60991,7 +60991,8 @@
     ],
     "runs": [
       "2026-12-12T16:19:41Z,48995748173,muse-1,muse-spark-1.3-contributor,suggest,,,suggested,,8.9,0,0,0,,0,1,25,25,,,none,,2,2,2,4",
-      "2026-12-12T16:21:40Z,48993198171,claude-6,sonnet+opus,revise,6793,medium,built,,16.5,14,2602,241344,0.1538,6,8,,,3.2,muse-3,fresh,other,1,,,"
+      "2026-12-12T16:21:40Z,48993198171,claude-6,sonnet+opus,revise,6793,medium,built,,16.5,14,2602,241344,0.1538,6,8,,,3.2,muse-3,fresh,other,1,,,",
+      "2026-12-12T16:23:41Z,48992028237,claude-4,opus,review,6719,hard,interrupted,refusal,10.2,48,13343,1899502,11.7565,71,100,,,474.1,claude-4,none,,1,,,"
     ]
   },
   "version": 1
