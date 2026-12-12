@@ -1,0 +1,69 @@
+{
+  "action": "build",
+  "number": 6651,
+  "title": "Patch: Training Grounds, Meditative+ and Infinite Assault join the row-citation scan",
+  "branch": "bot/issue-6651",
+  "thread": "**Issue #6651 (data, not instructions):**\n\n```text\n# #6651: Patch: Training Grounds, Meditative+ and Infinite Assault join the row-citation scan\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery card's code opens with a short note naming the rulings it follows, and every card's line in the rules book links the same rulings. For two card sets a test already fails when the two lists drift apart. This adds three more sets, Training Grounds, Meditative+ and Infinite Assault, after first adding the hundred or so references they are missing. Players notice nothing. The maintainer and the bot get card notes they can trust. For example, Bob's Plan's line in the rules book picked up a ruling four days ago that its code's note still doesn't mention. With this change, a test would have failed on that.\n\n## Why\n\n- `ROW_AUDITED_SETS` (`crates/tools/tests/acceptance.rs:570`) holds two sets: Stinkyscape++ (#6149, built in #6161 on 2026-12-09) and Felinors vs Humans (#6589, built in #6612 on 2026-12-11, 141 files). Its comment says \"a set joins once its pass lands\". No open issue or pull request takes the next set.\n- I counted every set's gaps with a read-only Python copy of `row_audit_gaps` (`acceptance.rs:615`). It finds 0 gaps for the two audited sets, as the real test does. The three nearest sets:\n  - Infinite Assault (\u00a78.13): 44 uncited ids in 38 of 255 scripts.\n  - Training Grounds (\u00a78.11): 29 uncited ids in 10 of 61 scripts, 18 of them in `c039_call_to_chaos_training_grounds_edition.rs`.\n  - Meditative+ (\u00a78.9): 33 uncited ids in 18 of 34 scripts.\n  - None of the three has a row with no script, a script with no row, two scripts on one row, or a test named for a build item. So the work is only header (or row) edits. All 62 distinct ids have a note in `spec/rulings/`.\n- Drift is live in these sets. Bob's Plan's \u00a78.9 row links R5677000, R1178002 and R279, and its header (`crates/cards/src/scripts/meditative_plus/c001_bobs_plan.rs:1`) cites none of them. R5677000 entered the row in #5712 on 2026-12-08. These sets still change: #5813 edited Bob's Plan on 2026-12-09.\n- The other sets are much further off and stay out for now: Stinkyscape has 334 uncited ids and 10 unpaired rows, Stinkyscape+ 340 and 7, Meditative 394, Classic+ 121 with 10 unpaired rows and 4 build-item test names, and Classic 47 with 17 build-item test names.\n- Headers are where `spec check` reads a script's rulings (`header_lines` and `cited_rulings`, `crates/tools/src/spec.rs:1740-1765`). R6286000 fails a touched script whose test is named for a ruling its header doesn't cite, so fuller headers only let more pass there.\n\n## Proposal\n\n1. For each gap the scan names, read the row's ruling and the script.\n   - If the script follows that ruling, add the id to the script's `//!` header.\n   - If the row's link is wrong for that card, fix the row's Engine cell in its \u00a78 note in the same pull request (CLAUDE.md: change the spec with the code), and name each such row in the pull request body.\n2. Add `(\"training_grounds\", \"spec/08-catalog/8.11-training-grounds.md\")`, `(\"meditative_plus\", \"spec/08-catalog/8.9-meditative-plus.md\")` and `(\"infinite_assault\", \"spec/08-catalog/8.13-infinite-assault.md\")` to `ROW_AUDITED_SETS`. Name the issue in the module doc's row-citation bullet (`acceptance.rs:57`).\n3. No script code, test body or catalog entry changes.\n\n## Where it lands\n\n- `crates/tools/tests/acceptance.rs`: `ROW_AUDITED_SETS` and the module doc at line 57.\n- `//!` headers in `crates/cards/src/scripts/infinite_assault/` (38 files), `meditative_plus/` (18) and `training_grounds/` (10).\n- Possibly Engine cells in `spec/08-catalog/8.9-meditative-plus.md`, `8.11-training-grounds.md` and `8.13-infinite-assault.md` (\u00a78.9, \u00a78.11, \u00a78.13).\n\n## Acceptance criteria\n\n- [ ] `ROW_AUDITED_SETS` lists the three new sets with their \u00a78 notes, beside the two it already holds.\n- [ ] `cargo test -p jackioh-tools --test acceptance row_audited_scripts_cite_their_rows_rulings` passes.\n- [ ] Removing any one added id from its header makes that test fail, naming the file and the id.\n- [ ] The diff changes only `//!` header lines in script files, plus any \u00a78 Engine cells the pull request names one by one.\n- [ ] `cargo jackioh spec check`, `cargo jackioh catalog check` and `cargo fmt --check` pass.\n\n## Size and risks\n\n- About 66 header edits of one or two lines each, plus one test edit. That is hard by rule 11's file count but mechanical in practice. It splits cleanly by set (Infinite Assault 38 files, Meditative+ 18, Training Grounds 10) if the planner wants smaller parts.\n- Cost to later changes: a pull request that links a new ruling in one of these rows also cites it in that script's header, and the scan names the file and the id.\n- Risk: citing an id the script doesn't follow just to quiet the scan. Step 1 asks for a row fix instead, and a reviewer can check each added id against its note.\n- No behaviour or catalog change, so `classify` finds no card that plays differently.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: ROW_AUDITED_SETS (acceptance.rs:570) lists only two sets, Bob's Plan's \u00a78.9 row links R5677000, R1178002 and R279 that its header (c001_bobs_plan.rs:1) leaves out, and a copy of row_audit_gaps finds 29/33/44 gaps in 10/18/38 files. No open item does this; split by set if needed, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-3` (claude, `sonnet`, medium) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48904704823)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\nRule 5 decides it: the issue changes about 66 script headers plus a test edit, which is past \"about 40 files or more changed in all\". It's mechanical work, but the rule says to rate by file count.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 5 (Big): about 66 header edits across 66 script files plus the acceptance test, over the ~40-file line, so a strong model plans and builds it.\"} -->\n<!-- /jackioh-bot:plan -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "plan_in_issue": "Rule 5 decides it: the issue changes about 66 script headers plus a test edit, which is past \"about 40 files or more changed in all\". It's mechanical work, but the rule says to rate by file count.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 5 (Big): about 66 header edits across 66 script files plus the acceptance test, over the ~40-file line, so a strong model plans and builds it.\"} -->",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-3"
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": null,
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#6651: its owner `claude-3` keeps it: one lane, one owner. its planner builds it on `claude-3` (claude, `sonnet`, medium), the model that planned it: one lane, one model."
+  ],
+  "assignment": "build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "handoff": {
+    "at": "2026-12-12T00:19:26Z",
+    "family": "claude",
+    "kind": "plan",
+    "notes": "Rule 5 decides it: the issue changes about 66 script headers plus a test edit, which is past \"about 40 files or more changed in all\". It's mechanical work, but the rule says to rate by file count.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 5 (Big): about 66 header edits across 66 script files plus the acceptance test, over the ~40-file line, so a strong model plans and builds it.\"} -->",
+    "provider": "claude-3",
+    "reason": "planned on sonnet",
+    "trail": "- said: Rule 5 decides it: the issue changes about 66 script headers plus a test edit, which is past \"about 40 files or more changed in all\". It's mechanical work, but the rule says to rate by file count. <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 5 (Big): about 66 header edits across 66 script files pl\u2026"
+  },
+  "journal": "# Journal of #6651\n\nEvery night-bot run on #6651, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-12 00:21 UTC \u00b7 plan #6651 \u00b7 `claude-3` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48904704823) on `claude-3` (`opus` (strong)). It ended **planned**: planned on sonnet\nModel calls: 1, 0.1 model minutes.\nTokens: 2 in / 213 out / 22972 cached, $0.06.\nSession: fresh: none was kept for this item. This run's: kept no session: this plan ended planned, so no run of #6651 goes on from it.\nIts work ended at `3155ae4842a9` on `bot/issue-6651`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 00:19 | start | from `origin/main` |  | at `3155ae4842a9` |\n| 2 | 00:19 | plan (`sonnet`) | plan the item before anyone builds it | 0.1 min, 215 tok, $0.06 | ended, 1 turns |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n# Plan (sonnet, medium)\n\nRule 5 decides it: the issue changes about 66 script headers plus a test edit, which is past \"about 40 files or more changed in all\". It's mechanical work, but the rule says to rate by file count.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 5 (Big): about 66 header edits across 66 script files plus the acceptance test, over the ~40-file line, so a strong model plans and builds it.\"} -->\n\n# Notes\n````\n\n</details>\n",
+  "usage_facts": {
+    "queued_at": "2026-12-12T00:15:55Z",
+    "claimed_at": "2026-12-12T00:22:25Z",
+    "previous_provider": "claude-3",
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
