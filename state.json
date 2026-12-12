@@ -23074,6 +23074,13 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"seconds\\\\(|ago|sinceLastActionMs|MS_PER_SECOND\", \"path\": \"/home/runner/work/_temp/work/item-6643/apps/admin/src\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6643/apps/admin/src/Live.test.tsx\", \"offset\": 50, \"limit\": 60}\n- Grep: {\"pattern\": \"800|s ago\", \"path\": \"/home/runner/work/_temp/work/item-6643/apps/admin\", \"glob\": \"*.{ts,tsx,md}\", \"output_mode\": \"content\", \"head_limit\": 30}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6643/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Scope is the match row only.** `seconds()` (`apps/admin/src/Live.tsx:36`) also formats the queue's\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines hold: this is a one-branch wording change in apps/admin/src/Live.tsx plus a test, in two files, with no engine, AI, migration or cross-crate contract.\"} -->"
       },
+      "hold": {
+        "ends": "2026-12-12T03:13:43Z",
+        "owner": "claude-4",
+        "since": "2026-12-12T01:13:43Z",
+        "until": "2026-12-12T01:30:00Z",
+        "why": "5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
