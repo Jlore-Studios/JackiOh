@@ -4,7 +4,14 @@
 
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { ACCESS_CERTS_URL, ACCESS_TEAM, ACCESS_TOKEN_HEADER, accessVerified } from "./access.ts";
+import {
+  ACCESS_CERTS_TTL_SECONDS,
+  ACCESS_CERTS_URL,
+  ACCESS_TEAM,
+  ACCESS_TOKEN_HEADER,
+  accessVerified,
+  forgetAccessCerts,
+} from "./access.ts";
 import worker, { SECURITY_HEADERS, forwards, notFound, refused, type Env } from "./index.ts";
 import { AWAKE_PATH, PIPELINE_PATH, TRAFFIC_PATH } from "./routes.ts";
 
@@ -165,10 +172,13 @@ describe("#4297 the dashboard Worker's own 404", () => {
 describe("#6022 the awake route needs Cloudflare Access's token", () => {
   const AUD = "aud-tag-of-the-dashboard";
   const KID = "key-1";
+  const ROTATED_KID = "key-2";
   const NOW_S = 1_800_000_000;
   const RS256 = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" } as const;
   let signer: CryptoKeyPair;
   let stranger: CryptoKeyPair;
+  let rotated: CryptoKeyPair;
+  let rotatedJwk: JsonWebKey;
   let certs: { keys: JsonWebKey[] };
 
   const generate = async (): Promise<CryptoKeyPair> =>
@@ -181,11 +191,14 @@ describe("#6022 the awake route needs Cloudflare Access's token", () => {
   beforeAll(async () => {
     signer = await generate();
     stranger = await generate();
+    rotated = await generate();
     const jwk = (await crypto.subtle.exportKey("jwk", signer.publicKey)) as JsonWebKey;
     certs = { keys: [{ ...jwk, kid: KID } as JsonWebKey] };
+    rotatedJwk = (await crypto.subtle.exportKey("jwk", rotated.publicKey)) as JsonWebKey;
   });
 
   afterEach(() => {
+    forgetAccessCerts();
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
@@ -313,5 +326,93 @@ describe("#6022 the awake route needs Cloudflare Access's token", () => {
 
     expect(site).toHaveBeenCalledTimes(1);
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  describe("#6691 the keys are held a few minutes", () => {
+    const certCalls = (fetch: ReturnType<typeof vi.fn>): number =>
+      fetch.mock.calls.filter((call) => call[0] === ACCESS_CERTS_URL).length;
+
+    it("serves several checks in the TTL from one fetch of the keys", async () => {
+      const certsFetch = accessUp();
+      const { env, site } = harness();
+
+      for (const value of [await token(), await token({ aud: AUD })]) {
+        const answer = await awake({ ...env, ACCESS_AUD: AUD }, { [ACCESS_TOKEN_HEADER]: value });
+        expect(answer.status).toBe(200);
+      }
+
+      expect(site).toHaveBeenCalledTimes(2);
+      expect(certCalls(certsFetch)).toBe(1);
+    });
+
+    it("refetches once on an unknown key id and passes when the new set holds it", async () => {
+      const certsFetch = accessUp();
+      const { env, site } = harness();
+      const afterRotation = await token({}, { key: rotated.privateKey, header: { kid: ROTATED_KID } });
+      const rotatedCerts = { keys: [{ ...rotatedJwk, kid: ROTATED_KID } as JsonWebKey] };
+      let downloads = 0;
+      certsFetch.mockImplementation((url: string) => {
+        downloads += 1;
+        const serving = url === ACCESS_CERTS_URL && downloads > 1 ? rotatedCerts : certs;
+        return Promise.resolve(
+          url === ACCESS_CERTS_URL ? Response.json(serving) : new Response(null, { status: 404 }),
+        );
+      });
+
+      const answer = await awake({ ...env, ACCESS_AUD: AUD }, { [ACCESS_TOKEN_HEADER]: afterRotation });
+
+      expect(answer.status).toBe(200);
+      expect(site).toHaveBeenCalledTimes(1);
+      expect(downloads).toBe(2);
+      expect(certCalls(certsFetch)).toBe(2);
+    });
+
+    it("refuses an unknown key id the refetch still does not hold, after one refetch", async () => {
+      const certsFetch = accessUp();
+      const { env, site } = harness();
+      const unknown = await token({}, { key: rotated.privateKey, header: { kid: ROTATED_KID } });
+
+      const answer = await awake({ ...env, ACCESS_AUD: AUD }, { [ACCESS_TOKEN_HEADER]: unknown });
+
+      expect(answer.status).toBe(403);
+      expect(site).not.toHaveBeenCalled();
+      expect(certCalls(certsFetch)).toBe(2);
+    });
+
+    it("refetches an entry past its TTL", async () => {
+      const certsFetch = accessUp();
+      const { env, site } = harness();
+
+      const first = await awake({ ...env, ACCESS_AUD: AUD }, { [ACCESS_TOKEN_HEADER]: await token() });
+      expect(first.status).toBe(200);
+
+      vi.setSystemTime(NOW_S * 1000 + (ACCESS_CERTS_TTL_SECONDS + 1) * 1000);
+      const later = await token({ exp: NOW_S + ACCESS_CERTS_TTL_SECONDS + 120 });
+      const second = await awake({ ...env, ACCESS_AUD: AUD }, { [ACCESS_TOKEN_HEADER]: later });
+
+      expect(second.status).toBe(200);
+      expect(site).toHaveBeenCalledTimes(2);
+      expect(certCalls(certsFetch)).toBe(2);
+    });
+
+    it("verifies against the warm entry when the refetch fails", async () => {
+      const certsFetch = accessUp();
+      const { env, site } = harness();
+
+      const first = await awake({ ...env, ACCESS_AUD: AUD }, { [ACCESS_TOKEN_HEADER]: await token() });
+      expect(first.status).toBe(200);
+      expect(certCalls(certsFetch)).toBe(1);
+
+      vi.setSystemTime(NOW_S * 1000 + (ACCESS_CERTS_TTL_SECONDS + 1) * 1000);
+      certsFetch.mockImplementation(
+        (url: string) => Promise.resolve(new Response(`no keys at ${url}`, { status: 503 })),
+      );
+      const later = await token({ exp: NOW_S + ACCESS_CERTS_TTL_SECONDS + 120 });
+      const second = await awake({ ...env, ACCESS_AUD: AUD }, { [ACCESS_TOKEN_HEADER]: later });
+
+      expect(second.status).toBe(200);
+      expect(site).toHaveBeenCalledTimes(2);
+      expect(certCalls(certsFetch)).toBe(2);
+    });
   });
 });
