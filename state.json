@@ -23772,6 +23772,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-12T00:33:09Z",
+        "family": "claude",
+        "kind": "draft",
+        "notes": "",
+        "provider": "claude-4",
+        "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
+        "trail": "- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): the change edits `crates/ai/src/duos.rs`, the co-op AI's pool-loss computation behind its decisions, and also `crates/tools/src/duos_gate.rs`. Live play should not change, but the item sits in the AI's decision code, so I rated it hard.\"} -->"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
