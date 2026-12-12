@@ -23350,13 +23350,6 @@
     "6647": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48902235965",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-12T00:10:37Z",
-        "until": "2026-12-12T00:40:37Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T00:10:24Z",
         "difficulty": "medium",
@@ -23365,6 +23358,17 @@
         "why": "No hard line holds: one call-site change in crates/tools, not engine rules, AI, cross-crate design, migration, or ~40 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6578
+        ],
+        "building": [],
+        "ends": "2026-12-12T02:11:54Z",
+        "paths": [
+          "crates/tools/src/fuzz.rs"
+        ],
+        "since": "2026-12-12T00:11:54Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T00:05:25Z",
