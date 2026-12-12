@@ -32894,6 +32894,8 @@
       }
     },
     "6815": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T17:31:10Z",
@@ -32907,8 +32909,11 @@
         "trail": "- Bash: {\"command\": \"head -c 1500 .bot-notes.md; sed -n 1,80p apps/web/src/routes/SeriesPicker.tsx; grep -n \\\"import\\\\|describe\\\\|afterEach\\\\|^ it(\\\" apps/web/src/routes/SeriesPicker.test.tsx | head -50; sed\u2026\n- Bash: {\"command\": \"cd apps/web/src/routes; sed -n 1,70p SeriesPicker.test.tsx; grep -n \\\"i18n\\\\|^import\\\" series.test.tsx | head -30; grep -n \\\"useLocale\\\" WatchClock.tsx; grep -n \\\"export.*useLocale\\\\|exp\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6811/apps/web/src/routes; sed -n 185,198p command-menu.test.tsx; grep -n \\\"\\\\bt(\\\" SeriesPicker.tsx | head -3\"}\n- said: Now edit.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6811/apps/web/src/routes; python3 - <<'E'\\np='SeriesPicker.tsx'\\ns=open(p).read()\\ns=s.replace('import { t } from \\\"../i18n/i18n.ts\\\";','import { for\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6811/1e21c2b5-57e6-4962-b07b-7bf70856ac39/tasks/bzgrb4p79.output | tail -20\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6811/1e21c2b5-57e6-4962-b07b-7bf70856ac39/tasks/bzgrb4p79.output tail -20. To wait for a conditi\u2026\n- Monitor: {\"command\": \"until grep -qE \\\"Test Files|ERR|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6811/1e21c2b5-57e6-4962-b07b-7bf70856ac39/tasks/bzgrb4p79.output; do sleep 3; done; tail -25 /t\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"until grep -qE \\\"Test Files|ERR_|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6811/1e21c2b5-57e6-4962-b07b-7bf70856ac39/tasks/bzgrb4p79.output; do sleep 3; done; tail -25 /\u2026\n- said: Tests pass. Now verify the new test fails on the old rendering, then run typecheck/eslint.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6811/apps/web; cp src/routes/SeriesPicker.tsx /tmp/sp.bak\\nsed -i 's/{formatSeconds(secondsLeft)}/{t(\\\"{seconds} s\\\", { seconds: String(secondsLeft) \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6811; pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint apps/web/src/routes/SeriesPicker.tsx apps/web/src/routes/SeriesPicker.test.tsx a\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Conquest deck-pick clock reads seconds in the reader's locale\"} --> The Conquest deck-pick clock now renders through `formatSeconds`, the formatter the match, co-op and spectate clocks use. **What changed** - `SeriesPicker.tsx`: `Clock` renders `for\u2026"
       },
       "issue": 6811,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T17:54:17Z",
         "from_run": "49004249613",
         "gates": [
           {
@@ -33019,7 +33024,11 @@
         "source": "build",
         "until": "2026-12-12T18:21:46Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-12T17:51:46Z",
+      "run_id": "pending:ae8281ee-1797098018",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16630192164,
@@ -33037,6 +33046,9 @@
         "provider": "claude-3",
         "run": "49004249613"
       },
+      "started_at": "2026-12-12T17:54:17Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -33050,9 +33062,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T17:49:04Z",
+    "at": "2026-12-12T17:54:17Z",
     "url": "",
-    "what": "revise #6719 on claude-6"
+    "what": "review #6815 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-12T17:41:03Z",
