@@ -1152,8 +1152,7 @@ mod tests {
         game
     }
 
-    /// A trunk game whose control plays the random policy: the tests that read counts and equality,
-    /// not play, seat it so their games cost no AI search.
+    /// A trunk game whose control plays the random policy, for tests that read counts, not play.
     fn random_trunk_game(seed: &str, n: i32) -> ArenaGame {
         jackioh_cards::register_all();
         let control = entrant(&AgentSpec::Random).unwrap();
@@ -1239,8 +1238,7 @@ mod tests {
         assert_ne!(fork_key(&fork.candidate), fork_key(&fork.control));
     }
 
-    /// R4397000's tally over one fork, identical on one and four threads. The control plays the random
-    /// policy: the test reads counts and equality, and the AI's search made it take minutes (#4462).
+    /// R4397000's one-fork tally matches on one and four threads; the control is random (#4462).
     #[test]
     fn r4397000_fork_tally_is_byte_identical_on_one_thread_and_on_four() {
         let games = vec![random_trunk_game("r4397000-tally:1", 1)];
@@ -1500,8 +1498,7 @@ mod tests {
         }
     }
 
-    /// R4607000's tally from saved lines is the live tally over them: this plays no game, where
-    /// `r4607000_resume_after_cut_prints_the_same_tally` plays the cut run through, both per pull request.
+    /// R4607000's saved-lines tally matches the live tally; no game is played here.
     #[test]
     fn r4607000_a_hand_written_save_reprints_its_tally_without_playing() {
         jackioh_cards::register_all();
@@ -1547,8 +1544,7 @@ mod tests {
         let _ = std::fs::remove_file(&path);
     }
 
-    /// R4607000's tally over a cut file resumed. The control plays the random policy: the test reads
-    /// lines and tallies, and the AI's search made it take minutes (#4690).
+    /// R4607000's tally over a cut file resumed; the control is random (#4690).
     #[test]
     fn r4607000_resume_after_cut_prints_the_same_tally() {
         jackioh_cards::register_all();
@@ -1606,8 +1602,7 @@ mod tests {
         let _ = std::fs::remove_file(&cut);
     }
 
-    /// R4607000 drops a torn tail and heals the file; this plays no game, where
-    /// `r4607000_a_torn_last_line_is_played_again` plays the torn deal again, both per pull request.
+    /// R4607000 drops a torn tail and heals the file; no game is played here.
     #[test]
     fn r4607000_a_hand_written_torn_tail_is_dropped_and_reprinted() {
         jackioh_cards::register_all();
@@ -1647,8 +1642,7 @@ mod tests {
         let _ = std::fs::remove_file(&path);
     }
 
-    /// R4607000's torn tail replayed. The control plays the random policy: the test reads lines and
-    /// tallies, and the AI's search made it take minutes (#4690).
+    /// R4607000's torn tail replayed; the control is random (#4690).
     #[test]
     fn r4607000_a_torn_last_line_is_played_again() {
         jackioh_cards::register_all();
