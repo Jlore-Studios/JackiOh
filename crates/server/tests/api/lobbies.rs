@@ -1414,6 +1414,140 @@ mod r5296000_a_start_outlives_its_request {
     }
 }
 
+// R6658000 (issue #6658): a lobby read whose block-drop write loses its compare-and-set runs the pass
+// again on the fresh row instead of answering `409 changed`.
+mod r6658000_lost_drop_write {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use jackioh_server::config::LOBBY_READ_ATTEMPTS;
+    use jackioh_server::db::fake::{CallOutcome, FakeTables};
+
+    use super::*;
+
+    /// Stages a rival write on the fake's `lobbies.update` seam: once, bumps the lobby row's `rev`
+    /// in the tables (so the request's compare-and-set loses), dropping the guest as the winning
+    /// write when asked. Answers how many drop writes the hook met, so each test proves the race
+    /// it staged really fired.
+    async fn rival_write(app: &Arc<App>, code: &str, drop_guest: bool) -> Arc<AtomicUsize> {
+        let code = code.to_string();
+        let fires = Arc::new(AtomicUsize::new(0));
+        let fired = Arc::clone(&fires);
+        fake(app).lock().await.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
+            if method == "lobbies.update"
+                && fired.fetch_add(1, Ordering::SeqCst) == 0
+                && let Some(row) = tables.lobbies.iter_mut().find(|lobby| lobby.code == code)
+            {
+                row.rev += 1;
+                if drop_guest {
+                    row.guest = None;
+                }
+            }
+            // `lobbies.update` runs on the plain `call` seam, so `Lose` is ignored there: the `rev`
+            // bump above is what loses the request's compare-and-set.
+            CallOutcome::Proceed
+        }));
+        fires
+    }
+
+    async fn clear_rival(app: &Arc<App>) {
+        fake(app).lock().await.before_call = None;
+    }
+
+    /// A 1v1 lobby whose guest sits in it and blocks the host, ready for the next read to drop them.
+    async fn blocked_duel(t: &Three) -> String {
+        let code = duel(&t.app, &t.host, "random").await;
+        ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
+        store!(t.app, tx => tx.blocks_add(&t.guest.id, &t.host.id, now_ms()).await.expect("blocks.add"));
+        code
+    }
+
+    #[tokio::test]
+    async fn r6658000_read_after_a_lost_drop_write_answers_200_without_the_guest() {
+        let t = three().await;
+        let code = blocked_duel(&t).await;
+        // The rival member's read wins the drop itself: the retry finds nobody left to drop.
+        let met = rival_write(&t.app, &code, true).await;
+        let (status, seen) = read(&t.app, &t.host, &code).await;
+        clear_rival(&t.app).await;
+        assert_eq!(met.load(Ordering::SeqCst), 1, "only the lost drop write ran");
+        assert_eq!(status, 200, "{seen}");
+        assert!(seen["seats"][1]["player"].is_null(), "{seen}");
+        assert_eq!(read(&t.app, &t.guest, &code).await.0, 404);
+    }
+
+    #[tokio::test]
+    async fn r6658000_ready_after_a_lost_drop_write_succeeds() {
+        let t = three().await;
+        let code = duel(&t.app, &t.host, "random").await;
+        ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
+        ok_act(&t.app, &t.host, &code, "pick", json!({ "mode": "random" })).await;
+        store!(t.app, tx => tx.blocks_add(&t.guest.id, &t.host.id, now_ms()).await.expect("blocks.add"));
+        // The rival write is another action: the guest is still seated when the retry re-judges.
+        let met = rival_write(&t.app, &code, false).await;
+        let (status, body) = act(&t.app, &t.host, &code, "ready", json!({ "ready": true })).await;
+        clear_rival(&t.app).await;
+        assert_eq!(met.load(Ordering::SeqCst), 3, "the lost drop, the retry's drop, the Ready");
+        assert_eq!(status, 204, "{body}");
+        let seen = view(&t.app, &t.host, &code).await;
+        assert!(seen["seats"][1]["player"].is_null(), "{seen}");
+    }
+
+    #[tokio::test]
+    async fn r6658000_a_win_that_kept_the_guest_still_drops_them() {
+        let t = three().await;
+        let code = blocked_duel(&t).await;
+        // The winning write leaves the blocked guest seated, so only a retry that re-runs the block
+        // judging — not a plain re-read — drops them.
+        let met = rival_write(&t.app, &code, false).await;
+        let (status, seen) = read(&t.app, &t.host, &code).await;
+        clear_rival(&t.app).await;
+        assert_eq!(met.load(Ordering::SeqCst), 2, "the lost drop and the retry's drop");
+        assert_eq!(status, 200, "{seen}");
+        assert!(seen["seats"][1]["player"].is_null(), "the retry dropped the guest: {seen}");
+        assert_eq!(read(&t.app, &t.guest, &code).await.0, 404);
+    }
+
+    #[tokio::test]
+    async fn r6658000_two_v_two_race_still_drops_only_the_later_guest() {
+        let t = five().await;
+        let code = two_v_two(&t.app, &t.host).await;
+        for who in [&t.guest, &t.third, &t.fourth] {
+            ok_act(&t.app, who, &code, "enter", Value::Null).await;
+        }
+        store!(t.app, tx => tx.blocks_add(&t.fourth.id, &t.guest.id, now_ms()).await.expect("blocks.add"));
+        let met = rival_write(&t.app, &code, false).await;
+        let seen = view(&t.app, &t.host, &code).await;
+        clear_rival(&t.app).await;
+        assert_eq!(met.load(Ordering::SeqCst), 2, "the lost drop and the retry's drop");
+        assert_eq!(lineup_of(&seen)[3], ("guest3".to_string(), None), "{seen}");
+        assert_eq!(read(&t.app, &t.fourth, &code).await.0, 404);
+    }
+
+    #[tokio::test]
+    async fn r6658000_a_race_lost_on_every_pass_answers_changed() {
+        let t = three().await;
+        let code = blocked_duel(&t).await;
+        let losses = Arc::new(AtomicUsize::new(0));
+        let counted = Arc::clone(&losses);
+        let raced = code.clone();
+        fake(&t.app).lock().await.before_call =
+            Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
+                if method == "lobbies.update" {
+                    counted.fetch_add(1, Ordering::SeqCst);
+                    if let Some(row) = tables.lobbies.iter_mut().find(|lobby| lobby.code == raced) {
+                        row.rev += 1;
+                    }
+                }
+                CallOutcome::Proceed
+            }));
+        let (status, body) = read(&t.app, &t.host, &code).await;
+        clear_rival(&t.app).await;
+        assert_eq!(status, 409, "{body}");
+        assert!(refused_for(&body, "changed"), "{body}");
+        assert_eq!(losses.load(Ordering::SeqCst), LOBBY_READ_ATTEMPTS, "one lost drop write per pass");
+    }
+}
+
 // R6370000 — an All Random 1v1 lobby's card format
 
 #[tokio::test]

@@ -192,6 +192,10 @@ pub const ROOM_CODE_MINT_ATTEMPTS: usize = 8;
 pub const MAX_OPEN_ROOMS_PER_HOST: i64 = 3;
 /// R3730002: a private lobby's countdown from Start to its board, in seconds; the game starts at once.
 pub const LOBBY_START_COUNTDOWN_SECONDS: i64 = 3;
+/// R6658000: how many passes `lobby::load` runs when the read-time drop's compare-and-set loses:
+/// the read and one more, as R4072000's catalog move reads once more. Server-only: the client
+/// never reads it.
+pub const LOBBY_READ_ATTEMPTS: usize = 2;
 
 // ---- The code alphabet (§9.4, §9.5) ----
 

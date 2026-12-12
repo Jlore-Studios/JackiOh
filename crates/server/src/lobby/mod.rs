@@ -36,8 +36,8 @@ use crate::api::http::{
 use crate::api::queue::{new_seed, new_uuid, seat_coin_p1_first, seed_override_of};
 use crate::app::{App, now_ms};
 use crate::config::{
-    DUOS_ROOM_TTL_MS, MAX_OPEN_ROOMS_PER_HOST, ROOM_CODE_LENGTH, ROOM_CODE_MINT_ATTEMPTS,
-    ROOM_CODE_TTL_SECONDS,
+    DUOS_ROOM_TTL_MS, LOBBY_READ_ATTEMPTS, MAX_OPEN_ROOMS_PER_HOST, ROOM_CODE_LENGTH,
+    ROOM_CODE_MINT_ATTEMPTS, ROOM_CODE_TTL_SECONDS,
 };
 use crate::db::store::QueueMode;
 use crate::duos::rooms::{
@@ -271,6 +271,23 @@ fn mode_refusal(mode: QueueMode) -> ApiError {
 /// any member, R3731000) is 404 unless the caller is in it. A guest a block now separates from the host is
 /// dropped from the seat first (R3730000), in a 2v2 in seat order (R3731000).
 async fn load(app: &App, code: &str, caller: &str) -> Result<Lobby, ApiError> {
+    // R6658000: when two members' reads race the read-time drop, the loser of the drop write's
+    // compare-and-set runs the pass again on the fresh row rather than answering `changed`. A plain
+    // re-read would not be enough: the winning write may have been another action that left the blocked
+    // guest seated, so the next pass re-runs the block judging. The catalog move below keeps its own
+    // single re-read, so only the drop write's loss repeats the pass; the last loss answers `changed`.
+    let mut attempts = 0;
+    loop {
+        attempts += 1;
+        match load_pass(app, code, caller).await {
+            Err(error) if changed(&error) && attempts < LOBBY_READ_ATTEMPTS => continue,
+            other => return other,
+        }
+    }
+}
+
+/// One of `load`'s passes: the read, the block judging, the drop write and the catalog move.
+async fn load_pass(app: &App, code: &str, caller: &str) -> Result<Lobby, ApiError> {
     let (lobby, dropped, caller_blocked) = one_tx!(app.db, |t| {
         let lobby = t.lobbies_get(code).await?;
         let mut dropped: Vec<Place> = Vec::new();
@@ -343,6 +360,7 @@ async fn load(app: &App, code: &str, caller: &str) -> Result<Lobby, ApiError> {
             set_at(&mut next, *place, LobbyMember::default());
         }
         let also: Vec<&str> = gone.iter().map(String::as_str).collect();
+        // R6658000: a lost race answers `changed`, and `load` runs the pass again on the fresh row.
         lobby = write(app, &lobby, next, &also).await?;
         tracing::info!(event = "lobby.guest_dropped", code = %code, reason = "blocked", dropped = gone.len());
         if gone.iter().any(|id| id == caller) {
