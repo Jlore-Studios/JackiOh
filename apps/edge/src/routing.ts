@@ -110,7 +110,7 @@ export const EDGE_CACHED_READ = /^\/api\/catalog\/[^/]+$/u;
  * string, since every one of them carries one (`?mode=`, `?face=`, `?patch=`). The cache keys a `GET`
  * on the full URL, so the query string is the key. The players list still matches this pattern but
  * is handled on the catalog branch instead (R6190000 amends R6128000: see `PLAYERS_PATH`). Never
- * `loading`, `player` or `ci`.
+ * `loading`, `player` or `ci`. #6755: config.test.ts holds each alternative here to `crates/server/src/app.rs`.
  */
 export const STATS_CACHED_READ = /^\/api\/stats\/(?:cards(?:\/[^/]+)?|games|versions|play-rates|hall-of-fame|players)$/u;
 
