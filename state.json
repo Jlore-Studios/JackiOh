@@ -30878,6 +30878,13 @@
     "6873": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T23:40:24Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "A test-only addition of one new file under crates/tools/tests/ that pins the existing CLI output. No engine, AI, cross-crate, migration or 40-file change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
