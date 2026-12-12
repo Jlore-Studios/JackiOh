@@ -5,12 +5,12 @@ use std::sync::Arc;
 use axum::http::HeaderMap;
 use jackioh_server::app::App;
 use jackioh_server::config::{
-    CARD_STATS_CACHE_TTL_SECONDS, CARD_STATS_MAX_AGE_SECONDS, CARD_STATS_MIN_SAMPLE, PLAYER_STATS_BYTES_MAX,
-    PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_PAGE_LIMIT, PUBLIC_STATS_MIN_LIVE_GAMES,
-    USERNAME_CHANGE_COOLDOWN_MS,
+    CARD_STATS_CACHE_TTL_SECONDS, CARD_STATS_MAX_AGE_SECONDS, CARD_STATS_MIN_SAMPLE, PLAYER_SEARCH_MAX_CHARS,
+    PLAYER_STATS_BYTES_MAX, PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_PAGE_LIMIT,
+    PUBLIC_STATS_MIN_LIVE_GAMES, USERNAME_CHANGE_COOLDOWN_MS,
 };
 use jackioh_server::db::store::{StatsAnswerRow, UsernameClaim, UsernameClaimOutcome};
-use jackioh_server::username::username_key;
+use jackioh_server::username::{normalize_username, username_key};
 use serde_json::{Map, Value, json};
 
 use crate::support::deps::{call, test_app};
@@ -973,6 +973,82 @@ mod r654_public_card_and_player_stats {
             let (status, _, _) = get_public(&app, &format!("/api/stats/players?before={bad}")).await;
             assert_eq!(status, 400, "before={bad}");
         }
+    }
+
+    /// A search at `PLAYER_SEARCH_MAX_CHARS` answers as before (200), one past it is a 400; the
+    /// cap counts characters, so a multibyte term gets the same room as an ASCII one.
+    #[tokio::test]
+    async fn players_search_at_cap_behaves_as_before_and_past_cap_is_400() {
+        let app = test_app().await;
+        let alice_id = seed_profile(&app, "u-cap-alice", "Alice_Cap").await;
+        put_player_stats(&app, &alice_id, json!({ "games": 5, "wins": 3 }), false, 1000).await;
+
+        // A short search still finds Alice: the control for the capped searches below.
+        let (_, _, short) = get_public(&app, "/api/stats/players?search=alice_cap").await;
+        let found: Vec<&str> = short["players"]
+            .as_array()
+            .expect("players is a list")
+            .iter()
+            .map(|player| player["profileId"].as_str().unwrap_or_default())
+            .collect();
+        assert_eq!(found, [alice_id.as_str()]);
+
+        // At the cap: answered exactly as before (200, no match for an unmatchable term).
+        let at_cap = "a".repeat(PLAYER_SEARCH_MAX_CHARS);
+        assert_eq!(at_cap.chars().count(), PLAYER_SEARCH_MAX_CHARS);
+        let (status, headers, data) = get_public(&app, &format!("/api/stats/players?search={at_cap}")).await;
+        assert_eq!(status, 200);
+        assert_eq!(data["players"], json!([]));
+        assert_eq!(
+            cache_control(&headers),
+            Some(format!("public, max-age={PLAYER_STATS_CACHE_TTL_SECONDS}").as_str())
+        );
+
+        // The cap counts characters, not bytes: multibyte characters (`é` is two bytes
+        // each, percent-encoded for the request line) get the same room as ASCII ones.
+        let multi_at_cap = "%C3%A9".repeat(PLAYER_SEARCH_MAX_CHARS);
+        let (status, _, data) = get_public(&app, &format!("/api/stats/players?search={multi_at_cap}")).await;
+        assert_eq!(status, 200);
+        assert_eq!(data["players"], json!([]));
+
+        // Past the cap: 400 without touching the store.
+        let past_cap = "a".repeat(PLAYER_SEARCH_MAX_CHARS + 1);
+        let (status, _, _) = get_public(&app, &format!("/api/stats/players?search={past_cap}")).await;
+        assert_eq!(status, 400);
+        let multi_past_cap = "%C3%A9".repeat(PLAYER_SEARCH_MAX_CHARS + 1);
+        let (status, _, _) = get_public(&app, &format!("/api/stats/players?search={multi_past_cap}")).await;
+        assert_eq!(status, 400);
+    }
+
+    /// A 65-character search still matches a stored username whose key is longer: the cap refuses
+    /// only keyed terms longer than any searchable stored string, never a matchable one.
+    #[tokio::test]
+    async fn players_search_matches_a_long_username_past_sixty_four_chars() {
+        let app = test_app().await;
+        // Sixteen graphemes of `ß` plus three combining diaereses each: a valid base whose fold
+        // widens every `ß` to `ss`, so the stored key is 80 characters with no tag.
+        let base = "ß\u{308}\u{308}\u{308}".repeat(16);
+        let stored = normalize_username(&base).expect("a long mark-heavy base is a valid username");
+        assert_eq!(stored.chars().count(), 64);
+        let key = username_key(&stored);
+        assert_eq!(key.chars().count(), 80);
+        let long_id = seed_profile(&app, "u-cap-long", &stored).await;
+        put_player_stats(&app, &long_id, json!({ "games": 5, "wins": 3 }), false, 1000).await;
+
+        // A 65-character substring of the stored key (past the old 64 cap) still finds the profile:
+        // the term is already folded, so the guard keys it to itself and lets it through.
+        let term: String = key.chars().take(65).collect();
+        assert_eq!(username_key(&term), term);
+        let encoded = term.replace('\u{308}', "%CC%88");
+        let (status, _, data) = get_public(&app, &format!("/api/stats/players?search={encoded}")).await;
+        assert_eq!(status, 200);
+        let found: Vec<&str> = data["players"]
+            .as_array()
+            .expect("players is a list")
+            .iter()
+            .map(|player| player["profileId"].as_str().unwrap_or_default())
+            .collect();
+        assert_eq!(found, [long_id.as_str()]);
     }
 
     /// R3911000: a banned account leaves the list and search, and returns when unbanned; stats stay stored.
