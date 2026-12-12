@@ -51754,7 +51754,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6697": {
+        "at": "2026-12-12T04:59:51Z",
+        "why": "Spec 9.9 line 23 says greedy weights tuning never moves and config.rs:1288 and :1505 mark GREEDY_EVAL/GREEDY_MULLIGAN frozen, but only single-term asserts exist and none pins the whole struct or the bound of 3."
+      }
+    },
     "auto_approved": [
       "2026-12-11T06:04:02Z",
       "2026-12-11T06:04:46Z",
