@@ -30288,20 +30288,8 @@
     "what": "build #6726 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-12T11:27:18Z",
-    "notes": [
-      "#6754 is held for `claude-4` until 05:30 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "delivered plan #6757 on muse-1 (run 48968337873): planned",
-      "delivered revise #6731 on claude-3 (run 48963952646): built",
-      "started review #6731 on claude-3 (run 48969095827)",
-      "started review #6754 on claude-4 (run 48969185179)",
-      "started build #6757 on muse-1 (run 48969279653)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6726 behind #6716 (being built now) (`crates/tools/tests/acceptance.rs`), until 05:40 at most; #6742 behind #6714 (being built now) and #6731 (`spec/09-architecture/9.9-practice-ai.md`, `crates/ai/src/evaluate.rs`, `crates/ai/src/config.rs` and 2 more), until 06:37 at most; #6745 behind #6359 (`crates/server/src/config.rs`), until 06:16 at most; #6750 behind #6716 (being built now) (`crates/tools/tests/acceptance.rs`), until 07:02 at most",
-      "#6758: typed it Task",
-      "#6757: typed it Task",
-      "#6749: closed, so `bot:merging` is off",
-      "#6739: closed, so `bot:merging` is off"
-    ],
+    "at": "2026-12-12T11:41:24Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -31006,7 +30994,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T11:27:18Z",
+  "loop_tick": "2026-12-12T11:41:24Z",
   "machine_disk": {
     "issue": null,
     "reading": {
