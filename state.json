@@ -32323,7 +32323,16 @@
       "failures": 0,
       "feedback_since": "2026-12-12T16:17:52Z",
       "issue": 6799,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "619ac4402f3dca9b77841b12c27987b463e885f7",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
