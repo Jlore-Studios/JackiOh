@@ -34422,6 +34422,13 @@
     "6854": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T21:42:37Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Only analysis/ Python and one notebook change: no engine, AI, cross-crate, migration or 40-file work, so no line of the hard rule holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
