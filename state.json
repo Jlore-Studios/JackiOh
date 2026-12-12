@@ -24079,6 +24079,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6663": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -49474,13 +49477,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T11:39:37Z",
-        "number": 6203,
-        "title": "Patch: a cosmetic pack opening's token bars no longer cover the Shop's Back button and Jlore balance on a phone",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T12:58:31Z",
         "number": 6209,
         "title": "Patch: a lobby invite's toast goes once the invited friend takes a seat in that lobby, however they joined",
@@ -50885,6 +50881,13 @@
         "at": "2026-12-12T01:04:28Z",
         "number": 6662,
         "title": "Patch: an older patch with one game says 1 game, and a scan fails any count that would read 1 games",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T01:04:37Z",
+        "number": 6663,
+        "title": "Patch: reopening the inbox after more than a page of new notifications shows the ones in between instead of skipping them",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
