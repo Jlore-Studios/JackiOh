@@ -30040,6 +30040,13 @@
     "6765": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T12:25:01Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Client-only change to two effects in apps/web plus tests, copying the reviewed #6480 pattern; no engine, AI, cross-crate, migration or size trigger of the rule applies."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
