@@ -30133,6 +30133,8 @@
       }
     },
     "6761": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T11:33:52Z",
@@ -30146,8 +30148,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the sweep notebook shows the counts its verdicts rest on\"} -->\n- ## What changed and why\n- The sweep notebook showed verdicts without the counts they rest on. The loader already provides every count, so this is notebook- and test-only:\n- - [03-ai-sweep-and-generations.ipynb](/home/runner/work/_temp/work/item-6757/analysis/notebooks/03-ai-sweep-and-generations.ipynb): the pass-2 verdict table (`shown_pass2`) now shows `draw_cast_games`, `errors`, `capped_games` and `winning_plays` in the loader's frame order (draw-cast beside afford\u2026\n- - [test_notebooks.py](/home/runner/work/_temp/work/item-6757/analysis/tests/test_notebooks.py): header regexes updated to the new column orders, unswept heading literals updated, timeout literals updated to the new `(N raw, M capped)` detail format, and the committed-fixture pass-2 test now asserts\u2026\n- No loader, Rust, fixture or spec change; SPEC \u00a79.9 needs no change.\n- ## How it was tested\n- - `pytest tests/` in `analysis/` (venv created at gitignored `analysis/.venv` since `uv` is unavailable here): 100 passed.\n- - `cargo fmt --check`: clean. `cargo jackioh spec check`: 3273 rulings, 7645 proofs, ok.\n- - No Rust crate touched, so no clippy/cargo-test scope beyond fmt.\n- ## Decisions the issue did not settle\n- - Column order follows the loader's frame order, not append-at-end; rejected splitting the timeout triple and losing/winning pair.\n- - Reworded all user-visible unswept strings including code-printed ones, not just markdown; rejected leaving printed headings contradicting R6622000.\n- - Per-row detail format `(N affordable, M draw-cast)`, `K won`, `(R raw, C capped)`; the old `(N raw)` substring is now a prefix of `(N raw, 0 capped)`, so the two timeout assertions were updated to the fuller literal.\n- - `drawn_games` not added and fixtures/helpers left on the pre-draw-cast shape so the 0-default path stays exercised.\n- - Updating verbatim test literals keeps the same strictness (order-sensitive regex, exact heading match); no check weakened.\n- A reviewer should look twice at the cell-13 detail-line wording and the new pass-2 header regex, both of which pin exact loader-order columns.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6757 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6757/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6757,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T11:51:43Z",
         "from_run": "48969279653",
         "gates": [
           {
@@ -30253,7 +30258,14 @@
         "source": "build",
         "until": "2026-12-12T12:19:20Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-12T11:49:20Z",
+      "run_id": "pending:1a782199-1797076258",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T11:51:43Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -30404,9 +30416,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T11:42:32Z",
+    "at": "2026-12-12T11:51:43Z",
     "url": "",
-    "what": "build #6726 on claude-1"
+    "what": "review #6761 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-12T11:41:24Z",
