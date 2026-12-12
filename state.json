@@ -34547,6 +34547,13 @@
     "6853": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T21:01:09Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Test-only change in crates/ai/tests/ai/pinned.rs: no engine rules (1), no AI decision or search code (2), a single file (3, 5), no migration (4)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
