@@ -23822,13 +23822,6 @@
     "6654": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48907145611",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-12T00:41:56Z",
-        "until": "2026-12-12T01:11:56Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T00:41:47Z",
         "difficulty": "medium",
@@ -23837,6 +23830,19 @@
         "why": "No rule line holds: the change is confined to crates/tools/src/duos_gate.rs (timing and report lines) plus a spec note and README. It uses the existing fn-pointer decider hook in duos_gate_game_with, so crates/ai and the engine stay untouched, and it is far under 40 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6652
+        ],
+        "building": [
+          6652
+        ],
+        "ends": "2026-12-12T02:45:56Z",
+        "paths": [
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-12T00:45:56Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T00:39:43Z",
