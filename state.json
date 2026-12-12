@@ -860,7 +860,6 @@
       "issue": 6758,
       "recent": [
         true,
-        true,
         false,
         false,
         false,
@@ -878,7 +877,8 @@
         true,
         true,
         true,
-        true
+        true,
+        false
       ]
     },
     "catalog": {
