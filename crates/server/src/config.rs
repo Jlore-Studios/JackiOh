@@ -973,6 +973,8 @@ pub const PLAYER_STATS_CACHE_TTL_SECONDS: i64 = 60;
 /// The most players a page of GET /api/stats/players returns.
 pub const PLAYER_STATS_PAGE_LIMIT: usize = 50;
 
+pub const PLAYER_STATS_PAGE_MAX: u64 = (i32::MAX as u64) / (PLAYER_STATS_PAGE_LIMIT as u64) + 1;
+
 /// R6388000: how far a players cursor's `updatedAt` may lead the clock (as `REPLAY_CURSOR_FUTURE_MAX_MS`).
 pub const PLAYER_STATS_CURSOR_FUTURE_MAX_MS: i64 = MS_PER_DAY;
 

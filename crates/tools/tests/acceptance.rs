@@ -21,6 +21,8 @@
 //!  - README (#1720): `crates/tools/README.md`'s command table is the built `jackioh`'s clap surface;
 //!  - README wasm bindings (#6728): `crates/wasm/README.md`'s binding table is `src/lib.rs`'s
 //!    `#[wasm_bindgen]` exports;
+//!  - Wasm bindgen pin (#6750): `scripts/build-wasm.sh`'s `WASM_BINDGEN_VERSION` is the workspace
+//!    `Cargo.toml`'s `wasm-bindgen` pin;
 //!  - README e2e specs (#4287): any end-to-end spec numbers cited in crates/tools/README.md's command
 //!    table exist and exercise that command;
 //!  - Helpers (#1777, #1826): each family of shared test helpers is defined once, in its home, and no
@@ -4479,6 +4481,109 @@ pub fn ai_decide(
         ]
     );
     assert!(wasm_binding_drift(&table[..1], &exports[..1]).is_empty());
+}
+
+const BINDGEN_SCRIPT: &str = "scripts/build-wasm.sh";
+const WORKSPACE_MANIFEST: &str = "Cargo.toml";
+
+/// Where `scripts/build-wasm.sh`'s `WASM_BINDGEN_VERSION` and the workspace `Cargo.toml`'s
+/// `wasm-bindgen` pin disagree (#6750): the script's header says the downloaded CLI must be the
+/// very version of the crate, so the two literals move together. The manifest's `=` pin
+/// (`"=0.2.129"`) is stripped before comparing against the script's bare version.
+fn wasm_bindgen_version_drift(script: &str, manifest: &str) -> Vec<String> {
+    let Some(script_version) = script.lines().find_map(|line| {
+        line.strip_prefix("WASM_BINDGEN_VERSION=\"")
+            .and_then(|rest| rest.strip_suffix('"'))
+    }) else {
+        return vec![format!(
+            "{BINDGEN_SCRIPT} has no `WASM_BINDGEN_VERSION=\"…\"` line for {WORKSPACE_MANIFEST}'s `wasm-bindgen` pin to be held against"
+        )];
+    };
+    let Some(manifest_version) = manifest.lines().find_map(|line| {
+        let rest = line.trim().strip_prefix("wasm-bindgen")?.trim_start();
+        let rest = rest.strip_prefix('=')?.trim_start();
+        rest.split('"')
+            .nth(1)
+            .map(|pinned| pinned.trim_start_matches('='))
+    }) else {
+        return vec![format!(
+            "{WORKSPACE_MANIFEST} has no `wasm-bindgen = …` pin for {BINDGEN_SCRIPT}'s `WASM_BINDGEN_VERSION` to be held against"
+        )];
+    };
+    if script_version == manifest_version {
+        Vec::new()
+    } else {
+        vec![format!(
+            "{BINDGEN_SCRIPT} pins wasm-bindgen {script_version} but {WORKSPACE_MANIFEST} pins {manifest_version}: bump the two together"
+        )]
+    }
+}
+
+#[test]
+fn wasm_the_bindgen_version_is_the_workspace_pin() {
+    let script = fs::read_to_string(repo().join(BINDGEN_SCRIPT)).expect("the build script reads");
+    let manifest = fs::read_to_string(repo().join(WORKSPACE_MANIFEST)).expect("the workspace manifest reads");
+    let problems = wasm_bindgen_version_drift(&script, &manifest);
+    assert!(
+        problems.is_empty(),
+        "{BINDGEN_SCRIPT}'s `WASM_BINDGEN_VERSION` and {WORKSPACE_MANIFEST}'s `wasm-bindgen` pin disagree (#6750): bump the two together: {problems:#?}"
+    );
+}
+
+#[test]
+fn wasm_a_drifted_bindgen_version_names_both_files() {
+    let script = fs::read_to_string(repo().join(BINDGEN_SCRIPT)).expect("the build script reads");
+    let manifest = fs::read_to_string(repo().join(WORKSPACE_MANIFEST)).expect("the workspace manifest reads");
+    assert!(wasm_bindgen_version_drift(&script, &manifest).is_empty());
+    let drifted = [
+        (
+            script.replacen(
+                "WASM_BINDGEN_VERSION=\"0.2.129\"",
+                "WASM_BINDGEN_VERSION=\"0.2.130\"",
+                1,
+            ),
+            manifest.clone(),
+            "the script's version bumped alone",
+        ),
+        (
+            script.clone(),
+            manifest.replacen(
+                "wasm-bindgen = { version = \"=0.2.129\" }",
+                "wasm-bindgen = { version = \"=0.2.130\" }",
+                1,
+            ),
+            "the manifest's pin bumped alone",
+        ),
+        (
+            script.replacen("WASM_BINDGEN_VERSION=\"", "WASM_BINDGEN_VERSION_PINNED=\"", 1),
+            manifest.clone(),
+            "the script's version line missing",
+        ),
+        (
+            script.clone(),
+            manifest.replacen(
+                "wasm-bindgen = { version = \"=0.2.129\" }",
+                "wasm-bindgen-old = { version = \"=0.2.129\" }",
+                1,
+            ),
+            "the manifest's pin line missing",
+        ),
+    ];
+    for (mutated_script, mutated_manifest, what) in &drifted {
+        assert_ne!(
+            (&script, &manifest),
+            (mutated_script, mutated_manifest),
+            "{what} no longer applies"
+        );
+        let problems = wasm_bindgen_version_drift(mutated_script, mutated_manifest);
+        assert!(!problems.is_empty(), "{what} reports no drift");
+        for problem in &problems {
+            assert!(
+                problem.contains(BINDGEN_SCRIPT) && problem.contains(WORKSPACE_MANIFEST),
+                "{what} names neither file: {problem}"
+            );
+        }
+    }
 }
 
 /// The 1-based lines of `text` where a `preview_sets(&[…])` names only sets `SHIPPED_SETS` lists (R1420).
