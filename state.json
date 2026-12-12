@@ -28763,6 +28763,8 @@
       }
     },
     "6739": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T09:01:26Z",
@@ -28776,8 +28778,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -80; git status --short; tail -40 .bot-journal.md\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6707/apps/web/src/dungeon/start/StartScreen.tsx\", \"limit\": 120}\n- Bash: {\"command\": \"sed -n 380,520p apps/web/src/dungeon/start/StartScreen.test.tsx; sed -n 95,115p apps/web/src/replay/ShareGif.tsx; cat spec/rulings/R6658000.md; ls spec/pending | head\"}\n- Bash: {\"command\": \"cat spec/pending/6658.md; sed -n 105,120p spec/15-dungeon-run.md; ls spec/rulings | grep R67\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/dungeon/start/StartScreen.tsx'\\ns=open(p).read()\\ns=s.replace(''' const [refusal, setRefusal] = useState<StatusLine | null>(null);\\n const { level } = \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/dungeon/start/StartScreen.test.tsx'\\ns=open(p).read()\\ns=s.replace('import { afterEach,','import { useState, type ReactElement } from \\\"react\\\";\\\\nimpo\u2026\n- said: Meanwhile, the spec files (the wasm build is slow).\n- Bash: {\"command\": \"cat > spec/rulings/R6707000.md <<'EOF'\\n---\\nid: R6707000\\ntitle: \\\"The start screen's not-enough-Embers alert goes when the Embers or the level it was about change (issue #6707)\\\"\\ncard\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -15\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6707/a7443df9-0d2a-4ef2-8a45-fe2d4415c2e6/tasks/bglr4gtac.output | tail -30\"}\n- Bash: {\"command\": \"(pnpm --dir apps/web exec vitest run src/dungeon 2>&1 | tail -8; pnpm --dir apps/web typecheck 2>&1 | tail -8; pnpm exec eslint apps/web/src/dungeon 2>&1 | tail -15; git status --short)\"\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dungeon start screen drops its not-enough-Embers alert once the Embers change, so abandoning a run that pays enough no longer leaves it up\"} --> The start screen's \"You need 10 Embers\u2026\" alert now goes as soon as the Embers or the level it was refuse\u2026"
       },
       "issue": 6707,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T09:34:14Z",
         "from_run": "48955402629",
         "gates": [
           {
@@ -28888,7 +28893,11 @@
         "source": "build",
         "until": "2026-12-12T10:02:42Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-12T09:32:42Z",
+      "run_id": "pending:45da5b2e-1797068007",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16609276742,
@@ -28906,6 +28915,9 @@
         "provider": "claude-1",
         "run": "48955402629"
       },
+      "started_at": "2026-12-12T09:34:14Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -28919,9 +28931,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T09:28:08Z",
+    "at": "2026-12-12T09:34:14Z",
     "url": "",
-    "what": "suggestions (ai) on muse-4"
+    "what": "review #6739 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-12T09:11:34Z",
