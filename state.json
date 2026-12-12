@@ -19521,7 +19521,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-12T00:56:11Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 7643978268
     },
     "6555": {
       "action": "review",
