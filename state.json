@@ -32545,6 +32545,13 @@
     "6810": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T17:22:51Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard line holds: one new integration-test file, no engine rules, AI, cross-crate design, migration, or ~40-file scope."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
