@@ -18014,10 +18014,13 @@
           6554
         ],
         "ends": "2026-12-12T05:25:37Z",
+        "lifted": true,
+        "lifted_at": "2026-12-12T04:01:08Z",
         "paths": [
           "spec/08-catalog/8.2-core-21-50.md"
         ],
-        "since": "2026-12-12T03:25:37Z"
+        "since": "2026-12-12T03:25:37Z",
+        "why": "#6554, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
