@@ -27595,7 +27595,7 @@
       "verdict_rounds": 1
     },
     "6719": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "cross_rounds": 1,
@@ -27615,10 +27615,12 @@
       },
       "interruptions": 0,
       "issue": 5318,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "revising",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T19:05:41Z",
         "from_run": "49006086059",
         "gates": [
           {
@@ -27733,7 +27735,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "49006086059",
+      "run_id": "pending:659ccb8b-1797102281",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -27753,7 +27755,7 @@
         "run": "49006086059"
       },
       "source": "",
-      "started_at": "2026-12-12T17:49:04Z",
+      "started_at": "2026-12-12T19:05:41Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -33565,9 +33567,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T18:57:07Z",
+    "at": "2026-12-12T19:05:41Z",
     "url": "",
-    "what": "plan #6830 on muse-2"
+    "what": "review #6719 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-12T18:48:54Z",
