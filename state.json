@@ -57082,16 +57082,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6782": {
-        "at": "2026-12-12T13:56:39Z",
-        "why": "Confirmed: formatSeconds uses state.locale at i18n.ts:351 while formatNumber and formatDateTime defer to the browser via formatTag() at i18n.ts:341-357, breaking the file's own rule at i18n.ts:340 across the four clock call sites."
-      },
-      "6783": {
-        "at": "2026-12-12T13:56:45Z",
-        "why": "Confirmed: routeOf buckets six first segments at clientErrors.ts:22 while the route table holds exactly those six id-bearing routes at navigate.ts:284-296, with nothing tying them, so a seventh id route would silently file as unknown."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T15:36:43Z",
       "2026-12-11T15:36:43Z",
@@ -57188,7 +57179,9 @@
       "2026-12-12T12:51:14Z",
       "2026-12-12T12:51:14Z",
       "2026-12-12T13:12:52Z",
-      "2026-12-12T13:12:52Z"
+      "2026-12-12T13:12:52Z",
+      "2026-12-12T13:56:47Z",
+      "2026-12-12T13:56:47Z"
     ],
     "decided": [
       {
