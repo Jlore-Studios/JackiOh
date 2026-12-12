@@ -32609,6 +32609,8 @@
           6811
         ],
         "ends": "2026-12-12T19:38:43Z",
+        "lifted": true,
+        "lifted_at": "2026-12-12T17:48:51Z",
         "paths": [
           "apps/web/src/inbox/title.ts",
           "apps/web/src/daily/order.ts",
@@ -32617,7 +32619,8 @@
           "apps/web/src/auth/AccountError.tsx",
           "apps/web/src/routes/SeriesPicker.tsx"
         ],
-        "since": "2026-12-12T17:38:43Z"
+        "since": "2026-12-12T17:38:43Z",
+        "why": "it is not queued to build any more, so it waits behind nothing"
       },
       "forced": false,
       "handoff": {
