@@ -70,11 +70,9 @@
 //!      I14's branches do not.
 //!   I23 nothing changes an Immutable card's text (§6.1 Immutable, §6.3, R23, R386, R4353000, R4609000): no
 //!      `transformed`, `degraded`, `upgraded`, `fused` onto it or silent change (R1185002), and no grant of
-//!      another card's ability (R5653000) or keyword onto it, nor another card's stored buff, debuff or set
-//!      Attack (R5113000, R6620000): only the card's own run (the run record) backs a keyword or a buff;
-//!      lawful: R4609001, R4353003, R4609002, R4609003, R6620001 (`immutable_text_findings`); Radiant is
-//!      never read (R23). Never via `layers::is_immutable` or `restrictions`; I14's branches and each Duos
-//!      duel run it.
+//!      another card's ability (R5653000), keyword or stored buff (R5113000, R6620000) onto it; lawful:
+//!      R4609001, R4353003, R4609002, R4609003, R6620001 (`immutable_text_findings`); Radiant is never read
+//!      (R23). Never via `layers::is_immutable` or `restrictions`; I14's branches and each Duos duel run it.
 //!   I24 an option captioned as a lane or zone has a place (R5718000, `prompt_place_findings`).
 //!   I25 no listed play names a zone in an open Black Hole's lane (R3554000, `hole_play_findings`).
 //!   I26 a settled board holds no live card in an open Black Hole's lane, either row, either seat, a GIGA
@@ -1860,9 +1858,8 @@ impl TextRecord {
     }
 }
 
-/// I23 (R5113000, R6620000): the changes layer 4 stores on a card (§10.4): its buffs, this-turn and N-turn
-/// buffs (R4587000, R5237001) and a set Attack this turn (R4591000), held raw: a turn stamp lapsing changes
-/// none of them, and only R78's reset clears them (`zones::reset_instance`).
+/// I23 (R5113000, R6620000): layer 4's stored changes on a card (§10.4), held raw: a lapsing turn stamp
+/// changes none of them.
 #[derive(Clone, Debug, PartialEq)]
 struct StatRecord {
     buffs: AttackHealth,
@@ -1881,10 +1878,7 @@ impl StatRecord {
         }
     }
 
-    /// `card` holding these stored buffs again, the rest as it is (R6620001): an N-turn or this-turn grant
-    /// that made it Immutable as the step began and lapsed inside it (a step running through a turn's edge)
-    /// lets the card go unjudged, though the step granted it the keyword anew, as a lapsed aura does
-    /// (R4353000); one the step struck off unlapsed still leaves it judged.
+    /// `card` with these stored buffs put back (R6620001): a timed grant lapsing inside the step unjudges it.
     fn put_on(&self, card: &CardInstance) -> CardInstance {
         CardInstance {
             buffs: self.buffs,
@@ -1895,9 +1889,7 @@ impl StatRecord {
         }
     }
 
-    /// The fields `now` holds differently, by wire name. A buff (`backed`: its step's `buffed` and
-    /// `keywordGranted` naming it, at least one, all its own run's) is no change; a set Attack, which no
-    /// event reports, always is (R6620000).
+    /// The fields `now` holds differently, by wire name: a backed buff is none, a set Attack always one.
     fn differing(&self, now: &StatRecord, backed: bool) -> Vec<&'static str> {
         held_names(&[
             (self.buffs != now.buffs && !backed, "buffs"),
@@ -1908,9 +1900,7 @@ impl StatRecord {
     }
 }
 
-/// I23 (R6620000): what ran as the step pushed event `at`, by the run record's innermost span (I21's
-/// reading): the card's instance, or `None` for a gone continuation's or delayed effect's, a game step's or
-/// an event no span covers.
+/// I23 (R6620000): the instance of the innermost card span over event `at`, else `None` (I21's reading).
 fn runner_at(log: &RunLog, at: usize) -> Option<&str> {
     match log.span_at(at).map(|span| &log.spans[span].by) {
         Some(SpanBy::Card(card)) => card.instance_id.as_deref(),
@@ -1918,7 +1908,7 @@ fn runner_at(log: &RunLog, at: usize) -> Option<&str> {
     }
 }
 
-/// I23 (R6620000): event `at`'s run for a finding: the card's definition and instance, else what pushed it.
+/// I23: what pushed event `at`, for a finding.
 fn run_label(log: &RunLog, at: usize) -> String {
     match log.span_at(at).map(|span| &log.spans[span].by) {
         Some(SpanBy::Card(card)) => match &card.instance_id {
@@ -2096,13 +2086,11 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
 /// - a `fused` keeping it (Fuse-onto, R77); a card the step made is not in `step` (R4353003, R4609002).
 ///
 /// A card the same instance in the same zone after keeps its `TextRecord` and `StatRecord`, bar a keyword
-/// kept for good (R4609003) or granted that its step's `keywordGranted` backs, a buff its step's `buffed` and
-/// `keywordGranted` back, its own granted ability (R5653000, R23) and lawful resets (R4609002). Only an event
-/// the card's own run pushed backs (`runner_at`, R5113000, R6620000); a set Attack is never backed. Resets:
-/// `flickered` or `summoned` anew (R78) from then on, the whole step after a `rolledBack` (R419, R4454002) or
-/// a Glitch (R676, R678). Radiant is never read (R23). Judged while Immutable after the step with its
-/// starting text (R4353000) and stored buffs (R6620001) put back, or, gone from field, hand and library, by
-/// its own keywords. Draws nothing. A secret grant's disguise (`shown_to_opponent`, R5238001)
+/// (R4609003) or buff its own run's events back (R6620000), its own granted ability (R5653000, R23) and
+/// lawful resets (R4609002): `flickered` or `summoned` anew (R78) from then on, the whole step after a
+/// `rolledBack` (R419, R4454002) or a Glitch (R676, R678). Radiant is never read (R23). Judged while
+/// Immutable after the step with its starting record put back (R4353000, R6620001), or, gone from field,
+/// hand and library, by its own keywords. Draws nothing. A secret grant's disguise (`shown_to_opponent`, R5238001)
 /// is not in the record: it marks decoys as well as the target.
 ///
 /// R5166001: a card summoned or flickered anew past R78's reset is judged by what the reset kept; one
@@ -2123,7 +2111,6 @@ fn immutable_text_findings(
         .marks
         .iter()
         .filter(|(id, mark)| {
-            // R6620001: with its starting stored buffs put back too.
             let worn = find_instance(after, id).map(|card| mark.stats.put_on(&mark.text.put_on(card)));
             match worn.and_then(|card| Some((judged_keywords(after, &table, &card, card.zone.z())?, card))) {
                 Some((keywords, card)) => immutable_by_keywords(after, &card, &keywords),
@@ -2232,8 +2219,7 @@ fn immutable_text_findings(
     if restored {
         return found;
     }
-    // R6620000: each `buffed` and `keywordGranted` (`lost: None`) naming a starting Immutable card, by its
-    // place, with its keyword and whether the card's own run pushed it.
+    // R6620000: each `buffed` and `keywordGranted` naming a marked card, and whether its own run pushed it.
     let backing: Vec<(usize, &str, Option<&Keyword>, bool)> = events
         .iter()
         .enumerate()

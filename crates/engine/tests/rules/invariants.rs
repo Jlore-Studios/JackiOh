@@ -6604,8 +6604,7 @@ mod i23 {
         i23_with(before, events, after, &[])
     }
 
-    /// I23 of a step from `before` to `after` with `streams` as its run record (R5432000), pushed between the
-    /// monitor's `before` (which opens the record) and `after`, as the fuzz takes it.
+    /// I23 of a step with `streams` as its run record (R5432000), pushed after the monitor's `before`.
     fn i23_with(
         before: &GameState,
         events: &[GameEvent],
@@ -7861,10 +7860,8 @@ mod i23 {
         json_as(json!({ "player": "p1", "untilTurnsStarted": until, "attack": attack, "keywords": keywords }))
     }
 
-    /// Handicapped fuzz seed 13399: FvH #7 Whimsy!'s Indestructible made a plain Unit Immutable for a turn;
-    /// the step (an autopilot turn's) ran through its lapse, FvH #8 Joy! then gave it its keywords and a
-    /// second Whimsy! made it Immutable anew. Judged with its starting stored buffs put back, it is not
-    /// Immutable after the step, so neither grant is a finding; a grant still live keeps it judged.
+    /// Handicapped fuzz seed 13399: a turn's Indestructible (FvH #7 Whimsy!) lapsed inside the step before
+    /// FvH #8 Joy! and a second Whimsy! landed: no finding. A grant still live keeps it judged.
     #[test]
     fn r6620001_an_immutable_grant_lapsing_inside_the_step_leaves_the_card_unjudged() {
         let mut state = playing("r6620001-lapse");
