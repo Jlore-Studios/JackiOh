@@ -10,6 +10,7 @@ import type {
   DailyRow,
   Ladder,
   LeaderboardResponse,
+  LiveGame,
   LiveReport,
   NewsPost,
   NewsResponse,
@@ -17,6 +18,8 @@ import type {
   QuestView,
   QuestsResponse,
   RatingResponse,
+  ReplayPage,
+  Seat,
   StatsDailyResponse,
   TrafficDays,
   TrafficNotConfigured,
@@ -148,6 +151,11 @@ export function adminApi(token: TokenSource) {
     },
     // R6023000: wakes the server, so the Live tab asks `awake` first.
     live: () => call<LiveReport>("/api/admin/live"),
+    // R6024000: a live seat's view; a replay page.
+    liveMatch: (matchId: string, seat: Seat) =>
+      call<LiveGame>(`/api/admin/matches/${encodeURIComponent(matchId)}?seat=${seat}`),
+    replay: (matchId: string, seat: Seat, from: number) =>
+      call<ReplayPage>(`/api/admin/replays/${encodeURIComponent(matchId)}?seat=${seat}&from=${String(from)}`),
     // R6026000.
     statsDaily: (days?: number) =>
       call<StatsDailyResponse>(

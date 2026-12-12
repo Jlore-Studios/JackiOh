@@ -1,9 +1,11 @@
 // #6023 Live: what is in play now (R6023000). `live` wakes the server, so `awake` is asked first, and the
-// poll stops once nobody but the dev is on, so the tab never holds an empty server awake.
+// poll stops once nobody but the dev is on, so the tab never holds an empty server awake. R6024000: a 1v1
+// row's Open, or a finished match's id, opens that game (`Game.tsx`) in place of the list.
 
 import { Fragment, useCallback, useEffect, useId, useState, type ReactElement } from "react";
 
 import { messageOf, type AdminApi } from "./api.ts";
+import { Game, type Opened } from "./Game.tsx";
 import { count } from "./count.ts";
 import { Paused, usePoll } from "./poll.tsx";
 import { when } from "./section.ts";
@@ -45,21 +47,62 @@ function seatText(seat: LiveSeat): string {
 
 type Look = { kind: "reading" } | { kind: "asleep" } | { kind: "awake" } | { kind: "failed"; message: string };
 
+type Open = (opened: Opened) => void;
+
+/** R6024000: only a 1v1 game opens; co-op has four seats. */
+const opens = (entry: LiveMatch): boolean => entry.mode !== "duos";
+
 export function Live({ api }: { api: AdminApi }): ReactElement {
   const ids = useId();
   const [round, setRound] = useState(0);
+  const [opened, setOpened] = useState<Opened | null>(null);
+  const [replayId, setReplayId] = useState("");
   const again = useCallback(() => {
     setRound((count) => count + 1);
+  }, []);
+  // Back asks awake again.
+  const back = useCallback(() => {
+    setOpened(null);
+    setRound((count) => count + 1);
+  }, []);
+  const open = useCallback<Open>((game) => {
+    setOpened(game);
   }, []);
   return (
     <section data-testid={testids.live} aria-labelledby={`${ids}-heading`}>
       <h2 id={`${ids}-heading`}>Live</h2>
-      <LiveRound key={round} api={api} again={again} />
+      {opened === null ? (
+        <>
+          <form
+            className="row"
+            onSubmit={(event) => {
+              event.preventDefault();
+              open({ kind: "replay", matchId: replayId.trim(), names: [] });
+            }}
+          >
+            <label htmlFor={`${ids}-replay`}>A finished match's id</label>
+            <input
+              id={`${ids}-replay`}
+              data-testid={testids.replayId}
+              value={replayId}
+              onChange={(event) => {
+                setReplayId(event.target.value);
+              }}
+            />
+            <button type="submit" data-testid={testids.replayOpen} disabled={replayId.trim() === ""}>
+              Open its replay
+            </button>
+          </form>
+          <LiveRound key={round} api={api} again={again} open={open} />
+        </>
+      ) : (
+        <Game api={api} opened={opened} back={back} />
+      )}
     </section>
   );
 }
 
-function LiveRound({ api, again }: { api: AdminApi; again: () => void }): ReactElement {
+function LiveRound({ api, again, open }: { api: AdminApi; again: () => void; open: Open }): ReactElement {
   const [look, setLook] = useState<Look>({ kind: "reading" });
   useEffect(() => {
     let mounted = true;
@@ -77,7 +120,7 @@ function LiveRound({ api, again }: { api: AdminApi; again: () => void }): ReactE
   }, [api]);
 
   if (look.kind === "reading") return <p>…</p>;
-  if (look.kind === "awake") return <LivePoll api={api} again={again} />;
+  if (look.kind === "awake") return <LivePoll api={api} again={again} open={open} />;
   return (
     <>
       {look.kind === "asleep" ? (
@@ -94,7 +137,7 @@ function LiveRound({ api, again }: { api: AdminApi; again: () => void }): ReactE
   );
 }
 
-function LivePoll({ api, again }: { api: AdminApi; again: () => void }): ReactElement {
+function LivePoll({ api, again, open }: { api: AdminApi; again: () => void; open: Open }): ReactElement {
   const [report, setReport] = useState<LiveReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const read = useCallback(
@@ -133,12 +176,12 @@ function LivePoll({ api, again }: { api: AdminApi; again: () => void }): ReactEl
           {error}
         </p>
       )}
-      {report === null ? <p>…</p> : <LiveView report={report} />}
+      {report === null ? <p>…</p> : <LiveView report={report} open={open} />}
     </>
   );
 }
 
-function LiveView({ report }: { report: LiveReport }): ReactElement {
+function LiveView({ report, open }: { report: LiveReport; open: Open }): ReactElement {
   return (
     <>
       <dl className="facts">
@@ -174,6 +217,7 @@ function LiveView({ report }: { report: LiveReport }): ReactElement {
               <th scope="col">Last action</th>
               <th scope="col">Watching</th>
               <th scope="col">State</th>
+              <th scope="col">Open</th>
             </tr>
           </thead>
           <tbody>
@@ -194,6 +238,19 @@ function LiveView({ report }: { report: LiveReport }): ReactElement {
                 <td>{since(entry.sinceLastActionMs)}</td>
                 <td>{count(entry.watchers)}</td>
                 <td>{entry.finished ? "Finished" : "In play"}</td>
+                <td>
+                  {opens(entry) ? (
+                    <button
+                      type="button"
+                      data-testid={testids.liveOpen}
+                      onClick={() => {
+                        open({ kind: "live", matchId: entry.matchId, names: entry.seats.map(seatText) });
+                      }}
+                    >
+                      Open
+                    </button>
+                  ) : null}
+                </td>
               </tr>
             ))}
           </tbody>
