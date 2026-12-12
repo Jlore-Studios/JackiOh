@@ -26409,7 +26409,8 @@
     "6693": {
       "owner": "muse-2",
       "owner_since": "2026-12-12T04:14:40Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -51913,13 +51914,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T14:52:15Z",
-        "number": 6225,
-        "title": "Patch: a level bought on a card's Equip or buy screen plays its reveal on the card, as the token offer and the Shop's Chase Shard buy already do",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T16:34:51Z",
         "number": 6232,
         "title": "Patch: e2e's shared constants read the engine's five remaining numbers instead of restating them",
@@ -53324,6 +53318,13 @@
         "at": "2026-12-12T04:14:46Z",
         "number": 6691,
         "title": "Patch: the admin Worker caches Access signing keys instead of fetching them on every check",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T04:14:53Z",
+        "number": 6693,
+        "title": "Patch: the public players search refuses a term longer than any username it could match",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
