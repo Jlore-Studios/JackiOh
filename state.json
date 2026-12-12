@@ -52058,7 +52058,8 @@
       "2026-12-12T00:33:02Z,claude-4,ping,before,48906435596,23,2026-12-12T01:30:00Z,,,allowed,100,,"
     ],
     "runs": [
-      "2026-12-12T00:31:43Z,48906093617,claude-4,sonnet+opus,review,6655,medium,approved,,1,14,3292,226949,0.3358,22,23,,,2.3,,none,,1,,,"
+      "2026-12-12T00:31:43Z,48906093617,claude-4,sonnet+opus,review,6655,medium,approved,,1,14,3292,226949,0.3358,22,23,,,2.3,,none,,1,,,",
+      "2026-12-12T00:33:09Z,48906435596,claude-4,opus,plan,6653,medium,planned,,0.1,2,269,21820,0.0521,23,23,,,5.6,,fresh,other,1,,,"
     ]
   },
   "version": 1
