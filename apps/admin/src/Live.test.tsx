@@ -110,6 +110,27 @@ describe("Live", () => {
     expect(second).not.toHaveTextContent("just now");
   });
 
+  it("a long idle time reads in minutes under an hour and in hours after, and so does the longest wait", async () => {
+    const [match] = BUSY.matches;
+    if (match === undefined) throw new Error("a match");
+    const ages = [59_000, 125_000, 3_599_000, 3 * 3_600_000 + 5_000];
+    const body = {
+      ...BUSY,
+      matches: ages.map((sinceLastActionMs, index) => ({ ...match, matchId: `a-${String(index)}`, sinceLastActionMs })),
+      queues: [{ mode: "bo1" as const, depth: 1, longestWaitMs: 2 * 3_600_000 }],
+    };
+    await open({ [`GET ${AWAKE_URL}`]: { body: AWAKE }, [`GET ${LIVE_URL}`]: { body } });
+    const rows = screen.getAllByTestId(testids.liveMatch);
+    expect(rows).toHaveLength(ages.length);
+    expect(rows.map((row) => row.textContent)).toEqual(
+      ["59 s ago", "2 min ago", "59 min ago", "3 h ago"].map((text) => expect.stringContaining(text)),
+    );
+    expect(rows[1]).not.toHaveTextContent("125 s");
+    expect(screen.getAllByTestId(testids.liveQueue).map((queue) => queue.textContent)).toEqual([
+      "bo1: 1 waiting, the longest 2 h",
+    ]);
+  });
+
   it("an answer with no live game and no socket but the dev's own stops the poll", async () => {
     expect(nobodyElse(QUIET)).toBe(true);
     expect(nobodyElse(BUSY)).toBe(false);

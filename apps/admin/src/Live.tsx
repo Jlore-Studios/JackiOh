@@ -35,10 +35,20 @@ export function nobodyElse(report: LiveReport): boolean {
   );
 }
 
-const seconds = (ms: number): string => `${count(Math.round(ms / MS_PER_SECOND))} s`;
+const SECONDS_PER_MINUTE = 60;
+const MINUTES_PER_HOUR = 60;
 
-/** How long ago a match last acted: the first second reads `just now`, older ages keep `seconds()`. */
-const since = (ms: number): string => (ms < MS_PER_SECOND ? "just now" : `${seconds(ms)} ago`);
+/** Whole seconds under a minute, whole minutes under an hour, whole hours after: `12 s`, `2 min`, `3 h`. */
+const age = (ms: number): string => {
+  const secs = Math.round(ms / MS_PER_SECOND);
+  if (secs < SECONDS_PER_MINUTE) return `${count(secs)} s`;
+  const minutes = Math.floor(secs / SECONDS_PER_MINUTE);
+  if (minutes < MINUTES_PER_HOUR) return `${count(minutes)} min`;
+  return `${count(Math.floor(minutes / MINUTES_PER_HOUR))} h`;
+};
+
+/** How long ago a match last acted: the first second reads `just now`, older ages keep `age()`. */
+const since = (ms: number): string => (ms < MS_PER_SECOND ? "just now" : `${age(ms)} ago`);
 
 function seatText(seat: LiveSeat): string {
   const name = seat.name === "" ? "Deleted account" : seat.name;
@@ -200,7 +210,7 @@ function LiveView({ report, open }: { report: LiveReport; open: Open }): ReactEl
         {report.queues.map((queue) => (
           <li key={queue.mode} data-testid={testids.liveQueue} data-mode={queue.mode}>
             {`${queue.mode}: ${count(queue.depth)} waiting${
-              queue.longestWaitMs === null ? "" : `, the longest ${seconds(queue.longestWaitMs)}`
+              queue.longestWaitMs === null ? "" : `, the longest ${age(queue.longestWaitMs)}`
             }`}
           </li>
         ))}

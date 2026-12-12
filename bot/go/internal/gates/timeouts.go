@@ -7,7 +7,9 @@ package gates
 // anyone counted. The state file keeps, for each gate, whether it ran out of time in each of its
 // last TimeoutWindow builds that ran it (`gate_timeouts`), and once that is most of them the delivery
 // opens one issue for a person (`deliver.gateTimeouts`), whose number the record keeps so no second
-// one opens. The number is dropped when the gate is back under that line.
+// one opens. Back under that line the number moves to `asked`: a relapse while that issue is still open
+// says so on it rather than open another (#6696, where 11 of 20 swung across the line three times in a day
+// and left three issues open).
 
 import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
@@ -20,7 +22,7 @@ const TimeoutWindow = 20
 // TimeoutMost is how many of them a gate must have run out of time in for a person to be asked: most.
 const TimeoutMost = TimeoutWindow/2 + 1
 
-// TimeoutsKey is the state's record of them, by gate name: `recent` (oldest first) and `issue`.
+// TimeoutsKey is the state's record of them, by gate name: `recent` (oldest first), `issue` and `asked`.
 const TimeoutsKey = "gate_timeouts"
 
 // NoteTimeouts records one build's gates in `state`: each gate that ran, and whether it ran out of
@@ -39,6 +41,9 @@ func NoteTimeouts(state *pyjson.Object, results []*GateResult) []string {
 		record.Set("recent", recent)
 		switch timedOut := count(recent); {
 		case timedOut < TimeoutMost:
+			if record.Truthy("issue") {
+				record.Set("asked", record.Get("issue"))
+			}
 			record.Delete("issue")
 		case !record.Truthy("issue"):
 			due = append(due, r.Name)
@@ -51,6 +56,12 @@ func NoteTimeouts(state *pyjson.Object, results []*GateResult) []string {
 func TimedOutIn(state *pyjson.Object, name string) (timedOut, builds int) {
 	recent := py.Each(state.Obj(TimeoutsKey).Obj(name).Get("recent"))
 	return count(recent), len(recent)
+}
+
+// AskedIssue is the issue that last asked a person about gate `name` and was dropped when the gate went
+// back under the line, or 0.
+func AskedIssue(state *pyjson.Object, name string) int {
+	return py.MustInt(py.Or(state.Obj(TimeoutsKey).Obj(name).Get("asked"), 0))
 }
 
 // SetTimeoutIssue records the issue that asks a person about gate `name`.

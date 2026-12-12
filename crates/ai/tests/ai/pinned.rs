@@ -7,8 +7,8 @@ use jackioh_ai::{
     surcharge_nodes,
 };
 use jackioh_engine::testkit::{
-    ActionBody, GameState, PlayerId, Value, create_rng, cursor_where, find_instance, hash_state,
-    legal_actions, subsystems,
+    ActionBody, GameState, PLAYER_IDS, PlayerId, Value, create_rng, cursor_where, find_instance, hash_state,
+    legal_actions, seat_to_act, subsystems,
 };
 
 use super::support::{TEST_BUDGET, register_cards};
@@ -18,6 +18,10 @@ const IMPROVE_DEV_200: &str = include_str!("../fixtures/pinned-improve-dev-200.j
 const AUTOPILOT_DRAW: &str = include_str!("../fixtures/pinned-autopilot-draw.json");
 /// #5044: the enemy commander's decision on the 2026-11-28 Assault's level 9 (turn 16).
 const ASSAULT_ROOT_CUT: &str = include_str!("../fixtures/pinned-assault-root-cut.json");
+/// #6741: a 1v1 mid-game (turn 10, p2 to act) from decks dealt Stinkyscape++ cards, the newest shipped set.
+const STINKYSCAPE_PLUS_PLUS: &str = include_str!("../fixtures/pinned-spp-1v1-t10.json");
+/// The shipped set's ids start with this.
+const STINKYSCAPE_PLUS_PLUS_PREFIX: &str = "stinkyscapeplusplus-";
 
 /// The fused Zephyrs the seat holds on improve-dev:200's position (R77, R179).
 const FUSED_ZEPHYRS: &str = "t-10:core-097+core-068";
@@ -52,11 +56,12 @@ fn pinned(text: &str) -> Pinned {
     }
 }
 
-fn all() -> [Pinned; 3] {
+fn all() -> [Pinned; 4] {
     [
         pinned(IMPROVE_DEV_154),
         pinned(IMPROVE_DEV_200),
         pinned(AUTOPILOT_DRAW),
+        pinned(STINKYSCAPE_PLUS_PLUS),
     ]
 }
 
@@ -163,6 +168,39 @@ fn an_end_turn_into_the_hidden_cognitive_offloading_leaves_its_autopilot_turn_ow
         held.iter()
             .all(|id| line.players[opponent].hand.iter().any(|card| card.id == *id)),
         "nothing was played from the other side's hand"
+    );
+}
+
+/// #6741: the 1v1 decision path meets Stinkyscape++ on every pull request, not only in the daily sweep:
+/// the position holds one of the set's cards in a hand, a lane or the backrow, and the AI decides on it.
+#[test]
+fn a_stinkyscape_plus_plus_position_is_pinned_and_decides() {
+    let at = pinned(STINKYSCAPE_PLUS_PLUS);
+    let holds_the_set = PLAYER_IDS.into_iter().any(|player| {
+        let side = &at.state.players[player];
+        [
+            serde_json::to_value(&side.hand),
+            serde_json::to_value(&side.units),
+            serde_json::to_value(&side.backrow),
+        ]
+        .into_iter()
+        .any(|zone| {
+            zone.expect("a zone serializes")
+                .to_string()
+                .contains(&format!("\"defId\":\"{STINKYSCAPE_PLUS_PLUS_PREFIX}"))
+        })
+    });
+    assert!(
+        holds_the_set,
+        "a hand, a lane or the backrow holds a Stinkyscape++ card"
+    );
+    assert_eq!(at.state.turn, 10);
+    assert_eq!(seat_to_act(&at.state), Some(at.seat));
+    let decision = decide_on(&at.state, &at);
+    assert!(
+        legal_actions(&at.state, at.seat).contains(&decision.action),
+        "{:?} is legal",
+        decision.action
     );
 }
 

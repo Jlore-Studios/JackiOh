@@ -14,8 +14,8 @@ use axum::extract::Request;
 use axum::http::{HeaderValue, Method};
 use axum::response::Response;
 
-/// The methods the router's routes use, plus the preflight itself.
-const ALLOWED_METHODS: &str = "GET, POST, PUT, PATCH, DELETE, OPTIONS";
+/// `app::ROUTES`' methods plus the preflight itself; held by `preflight_methods_are_the_routers_methods_plus_options`.
+const ALLOWED_METHODS: &str = "GET, POST, PUT, DELETE, OPTIONS";
 
 /// Exactly what `apps/web/src/net/api.ts` sets on a request, a spend's `Idempotency-Key` among them
 /// (R2124000), without which the browser's preflight would refuse every spend.

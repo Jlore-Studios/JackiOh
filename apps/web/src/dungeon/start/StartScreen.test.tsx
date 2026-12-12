@@ -3,6 +3,8 @@
 // whose verbs record what the screen sends them; the store's own behavior is `../store.test.ts`'s.
 // Time is frozen at a known UTC day so the daily seed is the one the fixtures' `runDailySeed` makes.
 
+import { useState, type ReactElement } from "react";
+
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -452,6 +454,69 @@ describe("B18 the starting deck's level", () => {
     expect(screen.getByText("Your starting deck is at its top level.")).toBeInTheDocument();
     expect(byId(dungeonTestid.slot("Anything"))).toHaveTextContent("Anything × 2");
     expect(screen.queryByTestId(dungeonTestid.slot("Common"))).toBeNull();
+  });
+});
+
+describe("R6707000 the not-enough-Embers alert", () => {
+  const refuse = (): Dungeon["buyLevel"] => vi.fn<Dungeon["buyLevel"]>(() => ({ say: () => "You need 10 Embers to raise your starting deck." }));
+
+  it("R6707000 a refused raise's alert goes when the Embers or the level change and stays while they do not", () => {
+    const buyLevel = refuse();
+    const at = (embers: number, level = 1): ReactElement => (
+      <StartScreen dungeon={dungeonOf({ progress: { unlocks: unlocks({ level }), embers }, buyLevel })} onEnter={vi.fn()} />
+    );
+    const view = render(at(5));
+
+    fireEvent.click(byId(dungeonTestid.buyLevel));
+    expect(byId(dungeonTestid.buyRefusal)).toBeInTheDocument();
+
+    // The same Embers and level: the alert stays.
+    view.rerender(at(5));
+    expect(byId(dungeonTestid.buyRefusal)).toBeInTheDocument();
+
+    // More Embers: it goes, and does not come back when the Embers return to what it was given at.
+    view.rerender(at(12));
+    expect(screen.queryByTestId(dungeonTestid.buyRefusal)).toBeNull();
+    view.rerender(at(5));
+    expect(screen.queryByTestId(dungeonTestid.buyRefusal)).toBeNull();
+
+    // The same Embers at another level: a refusal given at level 1 goes at level 3.
+    fireEvent.click(byId(dungeonTestid.buyLevel));
+    expect(byId(dungeonTestid.buyRefusal)).toBeInTheDocument();
+    view.rerender(at(5, 3));
+    expect(screen.queryByTestId(dungeonTestid.buyRefusal)).toBeNull();
+  });
+
+  it("R6707000 a raise that succeeds shows no alert", () => {
+    const buyLevel = vi.fn<Dungeon["buyLevel"]>(() => null);
+    show(dungeonOf({ progress: { unlocks: unlocks(), embers: 30 }, buyLevel }));
+
+    fireEvent.click(byId(dungeonTestid.buyLevel));
+    expect(buyLevel).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId(dungeonTestid.buyRefusal)).toBeNull();
+  });
+
+  it("R6707000 abandoning a run that pays Embers drops the not-enough-Embers alert", () => {
+    const saved = dungeonOf({ run: runState({ phase: { phase: "map" } }), progress: { unlocks: unlocks(), embers: 5 }, buyLevel: refuse() });
+    // The store's abandon settles the run: the lost run pays Embers and the saved run is gone.
+    function Page(): ReactElement {
+      const [dungeon, setDungeon] = useState(saved);
+      const abandon = (): void => {
+        setDungeon(dungeonOf({ run: null, progress: { unlocks: unlocks(), embers: 25 }, buyLevel: refuse() }));
+      };
+      return <StartScreen dungeon={{ ...dungeon, abandon }} onEnter={vi.fn()} />;
+    }
+    render(<Page />);
+
+    fireEvent.click(byId(dungeonTestid.buyLevel));
+    expect(byId(dungeonTestid.buyRefusal)).toBeInTheDocument();
+    expect(byId(dungeonTestid.embers)).toHaveTextContent("Embers: 5");
+
+    fireEvent.click(byId(dungeonTestid.abandonRun));
+    fireEvent.click(byId(dungeonTestid.abandonConfirm));
+    expect(screen.queryByTestId(dungeonTestid.saved)).toBeNull();
+    expect(byId(dungeonTestid.embers)).toHaveTextContent("Embers: 25");
+    expect(screen.queryByTestId(dungeonTestid.buyRefusal)).toBeNull();
   });
 });
 
