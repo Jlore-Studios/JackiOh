@@ -62,7 +62,9 @@ rule 4), and it hands them the clock as a callback where they need one.
 
 The tools' tests need `shellcheck`, as `comments.rs`'s go_* tests need `go`: `tests/acceptance.rs`'s
 `shell_scripts_pass_shellcheck` runs it at warning level over every tracked shell script outside `bot/`,
-`.github/`, `.harness/` and `.squishy/` and the three on `scripts/ci-scope.sh`'s skip list (#6298).
+`.github/`, `.harness/` and `.squishy/` except `scripts/mutants.sh` (#6298), and
+`shellcheck_skip_list_has_no_clean_script` fails while a skipped script comes out clean, so the
+exemption is removed instead of going stale (#6701).
 
 ```
 cargo jackioh --help

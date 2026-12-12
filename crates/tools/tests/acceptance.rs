@@ -5911,8 +5911,18 @@ fn r5715000_the_scan_finds_a_logged_password_and_passes_a_clean_tree() {
 
 /// The bots' and the workflows' own.
 const SHELLCHECK_SKIPPED_DIRS: &[&str] = &["bot/", ".github/", ".harness/", ".squishy/"];
-/// `scripts/ci-scope.sh`'s skip list, which nothing in `crates/` may read (#6157).
-const SHELLCHECK_SKIPPED: &[&str] = &["scripts/mutants.sh", "scripts/mutants-runner.sh"];
+/// `scripts/mutants.sh`, on `scripts/ci-scope.sh`'s skip list, which nothing in `crates/` may
+/// read (#6157). `scripts/mutants-runner.sh` used to be skipped too, but it passes shellcheck
+/// now, so its exemption is gone and the gate below covers it again (#6701).
+const SHELLCHECK_SKIPPED: &[&str] = &["scripts/mutants.sh"];
+
+/// The `shellcheck --severity=warning` invocation both shellcheck tests share (#6701).
+fn shellcheck_command() -> Command {
+    let mut command = Command::new("shellcheck");
+    command.args(["--severity=warning", "--format=gcc"]);
+    command.current_dir(repo());
+    command
+}
 
 #[test]
 fn shell_scripts_pass_shellcheck() {
@@ -5936,10 +5946,8 @@ fn shell_scripts_pass_shellcheck() {
         scripts.iter().any(|path| path == "scripts/fuzz-slice.sh"),
         "git ls-files listed no scripts/fuzz-slice.sh: {scripts:?}"
     );
-    let out = Command::new("shellcheck")
-        .args(["--severity=warning", "--format=gcc"])
+    let out = shellcheck_command()
         .args(&scripts)
-        .current_dir(repo())
         .output()
         .unwrap_or_else(|err| panic!("shellcheck did not run ({err}): see crates/tools/README.md"));
     assert!(
@@ -5947,6 +5955,55 @@ fn shell_scripts_pass_shellcheck() {
         "shellcheck --severity=warning:\n{}{}",
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+/// A `SHELLCHECK_SKIPPED` entry shellcheck no longer flags is a stale exemption (#6701):
+/// remove it from the list so `shell_scripts_pass_shellcheck` covers the script again.
+#[test]
+fn shellcheck_skip_list_has_no_clean_script() {
+    for script in SHELLCHECK_SKIPPED {
+        assert!(
+            repo().join(script).is_file(),
+            "{script} is on SHELLCHECK_SKIPPED but is no file: fix or remove the entry"
+        );
+    }
+    let clean = clean_skipped_scripts(SHELLCHECK_SKIPPED, |script| {
+        let out = shellcheck_command()
+            .arg(script)
+            .output()
+            .unwrap_or_else(|err| panic!("shellcheck did not run ({err}): see crates/tools/README.md"));
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    });
+    assert!(
+        clean.is_empty(),
+        "these skipped scripts pass shellcheck now: remove them from SHELLCHECK_SKIPPED: {}",
+        clean.join(", ")
+    );
+}
+
+/// The `SHELLCHECK_SKIPPED` entries whose shellcheck output is empty, i.e. whose exemption
+/// went stale (#6701).
+fn clean_skipped_scripts(skipped: &[&str], findings: impl Fn(&str) -> String) -> Vec<String> {
+    skipped
+        .iter()
+        .filter(|script| findings(script).trim().is_empty())
+        .map(|script| script.to_string())
+        .collect()
+}
+
+#[test]
+fn a_clean_skipped_script_is_named_and_a_flagged_one_is_not() {
+    let flagged = |script: &str| {
+        if script == "scripts/clean.sh" {
+            String::new()
+        } else {
+            "scripts/dirty.sh:1:1: warning: something [SC2086]\n".to_string()
+        }
+    };
+    assert_eq!(
+        clean_skipped_scripts(&["scripts/clean.sh", "scripts/dirty.sh"], flagged),
+        ["scripts/clean.sh"]
     );
 }
 
