@@ -28935,16 +28935,19 @@
     "what": "build #6714 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-12T09:11:34Z",
+    "at": "2026-12-12T09:25:17Z",
     "notes": [
-      "#6731: `rust (test tools, wasm 1/4)`, `rust (test tools, wasm 3/4)` red in CI run 48955064191; its other early jobs have until 2026-12-12T09:12:45Z to report",
-      "delivered plan #6729 on claude-4 (run 48955674440): planned",
-      "delivered review #6730 on muse-4 (run 48955208305): approved",
-      "delivered build #6721 on claude-7 (run 48951035657): built",
-      "started review #6736 on claude-7 (run 48956742810)",
-      "started build #6729 on claude-4 (run 48956846453)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6714 behind #6554 (being built now), #6731 and #6736 (`spec/09-architecture/9.9-practice-ai.md`, `crates/engine/src/query.rs`), until 03:24 at most; #6716 behind #6554 (being built now) and #6728 (being built now) (`crates/cards/src/scripts/core/c023_reoccurring_dream.rs`, `crates/tools/tests/acceptance.rs`), until 03:48 at most",
-      "runner gate: started 1 of 4 waiting run(s) (super run 48956930851 on _staging, 20 job(s)); 3 wait for room (59 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#6719 is held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
+      "#6729 is held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
+      "delivered review #6711 on claude-8 (run 48957459029): approved",
+      "delivered review #6736 on claude-7 (run 48956742810): approved",
+      "delivered review #6733 on muse-3 (run 48956152353): approved",
+      "delivered build #6707 on claude-1 (run 48955402629): built",
+      "started review #6739 on claude-1 (run 48958398053)",
+      "started build #6714 on claude-7 (run 48958493623)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-12T11:30:00Z; it can start a build or a plan again in 53m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is idle, but nothing queued is for it; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6719 held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)); #6729 held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)); not built yet, as work ahead of them edits the same files: #6716 behind #6554 (being built now) and #6728 (being built now) (`crates/cards/src/scripts/core/c023_reoccurring_dream.rs`, `crates/tools/tests/acceptance.rs`), until 03:48 at most",
+      "#6730: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 5 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -29648,7 +29651,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T09:11:34Z",
+  "loop_tick": "2026-12-12T09:25:17Z",
   "machine_disk": {
     "issue": null,
     "reading": {
