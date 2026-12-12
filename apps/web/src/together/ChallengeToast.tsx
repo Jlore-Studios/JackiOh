@@ -99,7 +99,7 @@ export function ChallengeToast(): ReactElement {
       };
       getLobby(roomCode).then(
         (room) => {
-          keep(room.kind === "room" && isFormatPick(room.format) && room.format !== "random" ? room.format : FORMAT_ALL);
+          keep(room.kind === "room" && isFormatPick(room.format) ? room.format : FORMAT_ALL);
         },
         // The server's read is its own; a room that cannot be read plays All sets as far as this toast knows.
         () => {

@@ -574,6 +574,25 @@ describe("R6371000 an All random challenge's format", () => {
   );
 
   it(
+    "R6371000 a challenger's Random format shows as Random format, and filters no set out of More cards from",
+    async () => {
+      window.localStorage.setItem(PLAY_LEAN_SET_KEY, "Stinkyscape");
+      signIn("tok-toast");
+      serve({ incoming: [{ ...INCOMING, mode: "random" }], outgoing: [] }, roomOf("random"));
+      render(<ChallengeToast />);
+      const format = await screen.findByTestId<HTMLSelectElement>(challengeToastTestid.format, undefined, SOON);
+      expect(format.value).toBe("random");
+      expect(format).toBeDisabled();
+      const lean = await screen.findByTestId<HTMLSelectElement>(challengeToastTestid.lean, undefined, SOON);
+      await waitFor(() => {
+        expect([...lean.options].map((option) => option.value)).toContain("Stinkyscape");
+      }, SOON);
+      expect(lean.value).toBe("Stinkyscape");
+    },
+    TEST_MS,
+  );
+
+  it(
     "R6371000 a room that names no format is All sets, and a Best of 1 challenge shows no format",
     async () => {
       signIn("tok-toast");
