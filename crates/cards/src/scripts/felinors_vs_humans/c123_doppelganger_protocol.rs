@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #123 Plagiarized: Doppelganger Protocol (R2195003, R4577000, R4453000, R800, R129, R57, R4586009).
+//! SPEC §8.14 FvH #123 Plagiarized: Doppelganger Protocol (R2195003, R4577000, R4453000, R800, R129, R57,
+//! R4586009, R5235001).
 //! A copy of IA #28 (§8.13) as of the set's founding (FV4), not a re-export; no change. The pick is among the
 //! enemy Units a Spell may reach (R4453000); one candidate draws no rng, none summons nothing (R800, R129). The
 //! copy lands for its controller (R57), given Brittle once it stands (R4586009).

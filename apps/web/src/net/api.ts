@@ -2232,13 +2232,22 @@ export type PublicPlayersResponse = {
   players: PublicPlayerSummary[];
   page: number;
   limit: number;
+  /** R6388000: the edge of a full page, to pass as `before` for the page after it; null on the last page. */
+  nextBefore?: string | null;
 };
 
-/** `GET /api/stats/players`. `search` matches usernames, folded and compared by the server, not here. */
-export function getPublicPlayers(options: { search?: string; page?: number; signal?: AbortSignal } = {}): Promise<PublicPlayersResponse> {
+/**
+ * `GET /api/stats/players`. `search` matches usernames, folded and compared by the server, not here.
+ * R6388000: `before` is a page's `nextBefore` and continues strictly after its last row, so a stats write
+ * between two reads skips or repeats none; it wins over `page`, which counts rows from the top.
+ */
+export function getPublicPlayers(
+  options: { search?: string; page?: number; before?: string; signal?: AbortSignal } = {},
+): Promise<PublicPlayersResponse> {
   const params = new URLSearchParams();
   if (options.search) params.set("search", options.search);
   if (options.page !== undefined) params.set("page", String(options.page));
+  if (options.before) params.set("before", options.before);
   const query = params.toString();
   return apiRequest<PublicPlayersResponse>(`/api/stats/players${query ? `?${query}` : ""}`, {
     signal: options.signal,

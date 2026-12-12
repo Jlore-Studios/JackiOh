@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #170 Plagiarized: Checkpoint Daemon, a frozen copy of IA #106 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #170 Plagiarized: Checkpoint Daemon, a frozen copy of IA #106 (R2195003, R4577000, FV4;
+//! §8.13, R5235001, R5691005, R767000).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! `remember` keeps the hero's Health at each of its end of turns and the Death reads it back with `recalled`
 //! (latest wins, R4589005). With no snapshot the Death sets nothing, though the Radiant face still gains

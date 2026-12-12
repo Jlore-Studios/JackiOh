@@ -12,7 +12,7 @@ use std::cell::Cell;
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, ai_pool, js};
+use super::support::{AI, HUMAN, ai_pool, js};
 
 const FLAGS: &[&str] = &["error", "timeout", "neverPlayed", "selfHarm", "selfKill"];
 
@@ -812,10 +812,27 @@ mod the_two_pass_sweep_r390 {
     use super::*;
 
     #[test]
-    fn r390_pass_2s_numbers_24_games_per_at_risk_card_and_tier_at_risk_filler_x4_bans_at_6_affordable_turns_and_8_plays()
+    fn r390_r6567000_pass_2s_numbers_24_games_per_at_risk_card_and_tier_at_risk_filler_x4_bans_at_6_affordable_turns_and_8_plays()
      {
-        assert_eq!(AI_SWEEP.seeds_per_card_at_risk as i64, 24);
-        assert_eq!(AI_SWEEP.at_risk_boost as f64, 4.0);
+        // R6567000: pass 1 plays 8 games per card per tier.
+        assert_eq!(AI_SWEEP.seeds_per_card as i64, 8); // R6567000
+        // R390: pass 1's floors put a card at risk at half strength.
+        assert_eq!(AI_SWEEP.min_affordable_turns as i64, 3); // R390, R2425000
+        assert_eq!(AI_SWEEP.min_harm_plays as i64, 4); // R390
+        assert_eq!(AI_SWEEP.min_losing_plays as i64, 2); // R390
+        // R390: pass 2's bans need the full counts, 6 playable turns, 8 plays, 4 lost games.
+        assert_eq!(AI_SWEEP.ban_affordable_turns as i64, 6); // R390, R2425000
+        assert_eq!(AI_SWEEP.ban_harm_plays as i64, 8); // R390
+        assert_eq!(AI_SWEEP.self_harm_delta, -40.0); // R6567000
+        assert_eq!(AI_SWEEP.ban_losing_plays as i64, 4); // R390
+        // R390: pass 2 plays 24 games per at-risk card with filler weight x4.
+        assert_eq!(AI_SWEEP.seeds_per_card_at_risk as i64, 24); // R390
+        assert_eq!(AI_SWEEP.at_risk_boost as f64, 4.0); // R390
+        // R977000: a timeout is a decision over 2,000 ms or a game past 600 actions.
+        assert_eq!(AI_SWEEP.decision_ms as i64, 2000); // R977000
+        assert_eq!(AI_SWEEP.max_actions as i64, 600); // R977000
+        // R5248000: a re-timed decision counts only over decisionMs x this margin.
+        assert_eq!(AI_SWEEP.retime_margin, 1.25); // R5248000
         assert_eq!(
             AI_SWEEP.ban_affordable_turns as i64,
             2 * AI_SWEEP.min_affordable_turns as i64
@@ -2140,6 +2157,237 @@ mod drawn_games_r186 {
     }
 }
 
+// R6622000: a cast-on-draw card never sits in a hand, so its sweep reads its resolved draw-cast instead.
+
+mod draw_casts_r6622000 {
+    use super::*;
+
+    /// S++ #41 Coercive Compute Build Out: cast on draw.
+    const BUILD_OUT: &str = "stinkyscapeplusplus-041";
+    const FILLER: &str = "core-005";
+
+    /// `def_id`'s stats before its game drew it.
+    fn undrawn(def_id: &str) -> SweepStats {
+        json_as::<SweepStats>(stats(json!({ "defId": def_id, "drawnGames": 0 })))
+    }
+
+    /// The draw-cast games `record_sweep_draw_casts` counts for `ids` over one action, for the AI's seat.
+    fn draw_casts(before: &GameState, after: &GameState, ids: &[&str]) -> Vec<i32> {
+        let mut cards: Vec<SweepStats> = ids.iter().map(|id| undrawn(id)).collect();
+        record_sweep_draw_casts(&mut cards, before, after, AI);
+        cards.iter().map(|card| card.draw_cast_games).collect()
+    }
+
+    /// `top` on top of `seat`'s library and its opponent on turn: the state before, and the state after,
+    /// that opponent's End turn (a real `reduce`), which draws `top` for `seat`.
+    fn drawn_by(seat: PlayerId, top: &str) -> (GameState, GameState) {
+        jackioh_cards::register_all();
+        let mut library = vec![json!(top)];
+        library.extend(vec![json!(FILLER); 6]);
+        let (p1, p2) = if seat == PlayerId::P1 {
+            (library, vec![json!(FILLER); 7])
+        } else {
+            (vec![json!(FILLER); 7], library)
+        };
+        let mut s = scenario(json!({
+            "seed": "r6622000-draw-cast",
+            "p1": { "library": p1 },
+            "p2": { "library": p2 },
+        }));
+        for player in [PlayerId::P1, PlayerId::P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        if s.state().active == seat {
+            s.end_turn();
+        }
+        let before = s.state().clone();
+        let opponent = opponent_of(seat);
+        assert_eq!(before.active, opponent);
+        let reduced = reduce(&before, &Action::new(ActionBody::EndTurn, opponent, "r6622000"));
+        assert_eq!(reduced.error, None);
+        (before, reduced.state)
+    }
+
+    fn resolved_on_draw(state: &GameState, def_id: &str) -> bool {
+        state.applied.last().is_some_and(|applied| {
+            applied.events.iter().any(|event| {
+                matches!(event, GameEvent::CardResolved { def_id: resolved, on_draw: Some(true), .. }
+                    if resolved == def_id)
+            })
+        })
+    }
+
+    #[test]
+    fn r6622000_a_cast_on_draw_card_the_ai_draws_and_casts_counts_its_game_once() {
+        let (before, after) = drawn_by(AI, BUILD_OUT);
+        assert!(
+            resolved_on_draw(&after, BUILD_OUT),
+            "the End turn drew and cast it"
+        );
+
+        // It never sat in the hand, so the hand count misses it (the hole R6622000 closes).
+        let mut held = vec![undrawn(BUILD_OUT)];
+        record_sweep_draws(&mut held, &before, &after, AI);
+        assert_eq!(held[0].drawn_games, 0);
+
+        assert_eq!(draw_casts(&before, &after, &[BUILD_OUT, FILLER]), vec![1, 0]);
+
+        // Once per game: recording the same draw-cast again leaves it at 1.
+        let mut cards = vec![undrawn(BUILD_OUT)];
+        record_sweep_draw_casts(&mut cards, &before, &after, AI);
+        record_sweep_draw_casts(&mut cards, &before, &after, AI);
+        assert_eq!(cards[0].draw_cast_games, 1);
+    }
+
+    #[test]
+    fn r6622000_a_draw_cast_by_the_other_seat_or_an_ordinary_cards_on_draw_cast_counts_nothing() {
+        let (before, after) = drawn_by(HUMAN, BUILD_OUT);
+        assert!(
+            resolved_on_draw(&after, BUILD_OUT),
+            "the greedy seat drew and cast it"
+        );
+        assert_eq!(draw_casts(&before, &after, &[BUILD_OUT]), vec![0]);
+
+        let (before, after) = drawn_by(AI, "core-008");
+        assert!(
+            zone_cards(&after, AI, OffFieldZone::Hand)
+                .iter()
+                .any(|card| card.def_id == "core-008"),
+            "an ordinary card is drawn into the hand"
+        );
+        assert_eq!(draw_casts(&before, &after, &["core-008"]), vec![0]);
+
+        // A deck cast's shape (R3920001): an ordinary card's cardResolved with onDraw counts nothing.
+        let held = running();
+        let ordinary = zone_cards(&held, AI, OffFieldZone::Hand)
+            .iter()
+            .find(|card| card.def_id == "core-008")
+            .map(|card| card.id.clone())
+            .expect("core-008 in the AI's hand");
+        let mut cast = held.clone();
+        cast.applied.push(AppliedAction {
+            nonce: "r6622000-deck-cast".to_string(),
+            events: vec![GameEvent::CardResolved {
+                player: AI,
+                instance_id: ordinary,
+                def_id: "core-008".to_string(),
+                permanent: true,
+                cost_paid: 0,
+                radiant: None,
+                arrived_during: None,
+                exits_from: None,
+                answer: None,
+                on_draw: Some(true),
+            }],
+        });
+        assert_eq!(draw_casts(&held, &cast, &["core-008"]), vec![0]);
+    }
+
+    /// A pass-1 result of Build Out at `tier`, with `unswept` as the sweep would set it.
+    fn build_out_result(tier: &str, overrides: Value) -> SweepResult {
+        let mut result: SweepResult = json_as(result(spread(
+            json!({ "defId": BUILD_OUT, "tier": tier }),
+            Some(&overrides),
+        )));
+        result.unswept = never_swept(&result);
+        result
+    }
+
+    #[test]
+    fn r6622000_a_clean_draw_cast_card_is_not_unswept_and_an_erred_one_still_flags() {
+        let easy = build_out_result("easy", json!({ "drawCastGames": 3 }));
+        let hard = build_out_result("hard", json!({ "drawCastGames": 2 }));
+        assert_eq!(easy.affordable_turns, 0);
+        assert!(!never_swept(&easy));
+        assert!(!easy.unswept);
+        let judged = sweep_verdict(&[easy.clone(), hard.clone()], &[]);
+        assert!(!judged.unswept);
+        assert_eq!(judged.reason, None);
+        assert!(judged.flags.is_empty());
+
+        // Pass 2's draw-casts count too: never draw-cast in pass 1, draw-cast in pass 2.
+        let quiet = build_out_result("easy", json!({}));
+        assert!(never_swept(&quiet));
+        let pass2: Vec<SweepPass2> = passes(&[pass2_of(
+            BUILD_OUT,
+            "easy",
+            vec![json!({ "drawCastGames": 5 })],
+            json!([]),
+        )]);
+        let judged = sweep_verdict(std::slice::from_ref(&quiet), &pass2);
+        assert!(!judged.unswept);
+        assert_eq!(judged.reason, None);
+
+        // An error still bans it, through its flag, and lists it banned, not unswept.
+        let erred = build_out_result("easy", json!({ "drawCastGames": 3, "errors": 1 }));
+        assert!(!erred.unswept);
+        assert_eq!(js(&erred.flags), json!(["error"]));
+        let judged = sweep_verdict(&[erred, hard], &[]);
+        assert_eq!(js(&judged.flags), json!(["error"]));
+        assert!(!judged.unswept);
+        let reason = judged.reason.unwrap_or_default();
+        assert!(
+            reason.starts_with("error: easy: 1 engine or search error"),
+            "{reason}"
+        );
+    }
+
+    #[test]
+    fn r6622000_an_ordinary_never_affordable_card_is_still_unswept() {
+        let none = build_out_result("easy", json!({ "defId": "core-100", "drawCastGames": 0 }));
+        assert!(none.unswept);
+        // A line from before R6622000 has no drawCastGames and reads 0.
+        let older: SweepResult = json_as(json!({
+            "defId": "core-100", "games": 8, "drawnGames": 8, "affordableTurns": 0, "plays": 0,
+            "errors": 0, "timeouts": 0, "evalDeltaSum": 0, "evalDeltaCount": 0, "tier": "hard",
+            "flags": [], "unswept": true,
+        }));
+        assert_eq!(older.draw_cast_games, 0);
+        assert!(never_swept(&older));
+        let judged = sweep_verdict(&[none.clone(), older], &[]);
+        assert!(judged.unswept);
+        assert_eq!(judged.reason, None);
+
+        // A zero count stays out of the line; one draw-cast is written.
+        assert_eq!(js(&none.stats).get("drawCastGames"), None);
+        let cast = build_out_result("easy", json!({ "drawCastGames": 1 }));
+        assert_eq!(js(&cast.stats)["drawCastGames"], json!(1));
+    }
+
+    /// The most games Easy's check reads for one that draw-casts Build Out (game 1 does, at #6622).
+    const BUILD_OUT_GAMES_BOUND: i32 = 4;
+
+    #[test]
+    fn r6622000_coercive_compute_build_out_draw_cast_in_a_sweep_game_is_swept() {
+        jackioh_cards::register_all();
+        // As R186's Ceaseless Void (#848): read games 1, 2, … and judge the first that draw-casts it.
+        let easy = (1..=BUILD_OUT_GAMES_BOUND)
+            .map(|game| {
+                sweep_card(
+                    BUILD_OUT,
+                    &SweepOptions {
+                        seeds: Some(1),
+                        now: None,
+                        retime: None,
+                        tier: Some(Difficulty::Easy),
+                        banned: Some(FIXTURE_BANNED_IDS),
+                        face: None,
+                        first: Some(game),
+                    },
+                )
+            })
+            .find(|easy| easy.draw_cast_games == 1)
+            .unwrap_or_else(|| {
+                panic!("none of the first {BUILD_OUT_GAMES_BOUND} games draw-casts Build Out")
+            });
+        assert_eq!(easy.tier, Difficulty::Easy);
+        assert_eq!(easy.affordable_turns, 0);
+        assert_eq!(easy.errors, 0);
+        assert!(easy.flags.is_empty(), "{:?}", easy.flags);
+        assert!(!easy.unswept);
+    }
+}
+
 // V12 (docs/v0.3.0/SURFACE.md §0): the table at cutover
 
 const GENERATION_JSON: &str = include_str!("../../generation.json");
@@ -2440,5 +2688,267 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         let record: Value = serde_json::from_str(GENERATION_JSON).expect("generation.json is JSON");
         assert_eq!(record["shadowBan"].as_u64(), Some(SHADOW_BAN.len() as u64));
         assert!(record["generation"].as_i64().unwrap_or_default() >= 9, "{record}");
+    }
+}
+
+mod a_cards_uses_r6496000 {
+    use super::*;
+
+    const BODY: &str = "core-008";
+    const FIELD: &str = "core-011";
+
+    fn instance_id(state: &GameState, owner: PlayerId, def_id: &str) -> String {
+        jackioh_engine::every_instance(state)
+            .find(|card| card.owner == owner && card.def_id == def_id)
+            .map(|card| card.id.clone())
+            .expect("setup")
+    }
+
+    fn play(id: &str) -> ActionBody {
+        json_as::<ActionBody>(json!({ "type": "play", "instanceId": id }))
+    }
+
+    fn activate(id: &str) -> ActionBody {
+        json_as::<ActionBody>(json!({ "type": "activate", "instanceId": id }))
+    }
+
+    fn tracked() -> Vec<SweepStats> {
+        vec![
+            json_as::<SweepStats>(stats(json!({ "defId": BODY }))),
+            json_as::<SweepStats>(stats(json!({ "defId": FIELD }))),
+        ]
+    }
+
+    fn counts(cards: &[SweepStats]) -> Vec<(i32, i32, i32)> {
+        cards
+            .iter()
+            .map(|card| (card.plays, card.uses, card.landed_uses))
+            .collect()
+    }
+
+    fn turn_later(state: &GameState, turns: i32) -> GameState {
+        let mut out = state.clone();
+        out.turn += turns;
+        out
+    }
+
+    #[test]
+    fn r6496000_a_play_and_its_use_the_same_turn_count_a_play_a_use_and_a_landed_use() {
+        let state = running();
+        let id = instance_id(&state, AI, BODY);
+        let mut cards = tracked();
+        let mut landed = IndexMap::new();
+        record_sweep_action(&mut cards, &mut landed, &state, &state, AI, AI, &play(&id));
+        record_sweep_action(&mut cards, &mut landed, &state, &state, AI, AI, &activate(&id));
+        assert_eq!(counts(&cards), vec![(1, 1, 1), (0, 0, 0)]);
+        record_sweep_action(&mut cards, &mut landed, &state, &state, AI, AI, &activate(&id));
+        assert_eq!(counts(&cards), vec![(1, 2, 1), (0, 0, 0)]);
+    }
+
+    #[test]
+    fn r6496000_a_use_on_a_later_turn_counts_in_uses_and_not_in_landed_uses() {
+        let state = running();
+        let id = instance_id(&state, AI, BODY);
+        let mut cards = tracked();
+        let mut landed = IndexMap::new();
+        record_sweep_action(&mut cards, &mut landed, &state, &state, AI, AI, &play(&id));
+        let later = turn_later(&state, 2);
+        record_sweep_action(&mut cards, &mut landed, &later, &later, AI, AI, &activate(&id));
+        assert_eq!(counts(&cards), vec![(1, 1, 0), (0, 0, 0)]);
+    }
+
+    #[test]
+    fn r6496000_a_card_already_on_the_field_counts_a_use_and_no_play() {
+        let state = running();
+        let id = instance_id(&state, AI, FIELD);
+        let mut cards = tracked();
+        let mut landed = IndexMap::new();
+        record_sweep_action(&mut cards, &mut landed, &state, &state, AI, AI, &activate(&id));
+        assert_eq!(counts(&cards), vec![(0, 0, 0), (0, 1, 0)]);
+    }
+
+    #[test]
+    fn r6496000_the_other_seats_activate_and_play_count_in_neither() {
+        let state = running();
+        let own = instance_id(&state, AI, BODY);
+        let theirs = instance_id(&state, HUMAN, BODY);
+        let mut cards = tracked();
+        let mut landed = IndexMap::new();
+        record_sweep_action(&mut cards, &mut landed, &state, &state, HUMAN, AI, &play(&theirs));
+        record_sweep_action(
+            &mut cards,
+            &mut landed,
+            &state,
+            &state,
+            HUMAN,
+            AI,
+            &activate(&theirs),
+        );
+        record_sweep_action(
+            &mut cards,
+            &mut landed,
+            &state,
+            &state,
+            HUMAN,
+            AI,
+            &activate(&own),
+        );
+        assert_eq!(counts(&cards), vec![(0, 0, 0), (0, 0, 0)]);
+        assert!(landed.is_empty());
+    }
+
+    #[test]
+    fn r6496000_an_instance_that_names_no_tracked_card_counts_nowhere() {
+        let state = running();
+        let untracked = instance_id(&state, HUMAN, "core-005");
+        let mut cards = tracked();
+        let mut landed = IndexMap::new();
+        record_sweep_action(
+            &mut cards,
+            &mut landed,
+            &state,
+            &state,
+            AI,
+            AI,
+            &activate(&untracked),
+        );
+        record_sweep_action(
+            &mut cards,
+            &mut landed,
+            &state,
+            &state,
+            AI,
+            AI,
+            &activate("nowhere"),
+        );
+        assert_eq!(counts(&cards), vec![(0, 0, 0), (0, 0, 0)]);
+    }
+
+    #[test]
+    fn r6496000_a_slice_written_before_reads_both_counts_as_0_and_a_flag_does_not_move() {
+        let old = stats(json!({ "affordableTurns": 20, "plays": 0 }));
+        assert!(old.get("uses").is_none() && old.get("landedUses").is_none());
+        let typed = json_as::<SweepStats>(old.clone());
+        assert_eq!((typed.uses, typed.landed_uses), (0, 0));
+        let used = json_as::<SweepStats>(spread(old, Some(&json!({ "uses": 9, "landedUses": 4 }))));
+        assert_eq!(js(sweep_flags(&typed)), js(sweep_flags(&used)));
+        assert_eq!(js(half_flags(&typed)), js(half_flags(&used)));
+    }
+}
+
+/// R390: the verdict the analysis notebooks re-judge in `analysis/jackioh_records` (`_pass2_flags`,
+/// `_pass2_half_flags`), pinned row by row. `analysis/fixtures/sweep-verdict.expected.json` is held to
+/// `sweep-verdict.jsonl` here and `load_sweep_pass2` is held to the same rows in `analysis/tests`, so a
+/// comparison changed on one side only fails the test of the side left alone.
+mod r390_the_analysis_loader_judges_as_the_sweep_does {
+    use indexmap::IndexSet;
+
+    use super::*;
+
+    const PASS2_LINES: &str = include_str!("../../../../analysis/fixtures/sweep-verdict.jsonl");
+    const EXPECTED_ROWS: &str = include_str!("../../../../analysis/fixtures/sweep-verdict.expected.json");
+
+    fn names(flags: &[SweepFlag]) -> Value {
+        js(flags.iter().map(|flag| flag.as_str()).collect::<Vec<_>>())
+    }
+
+    /// A pass-1 line with no games, so `sweep_verdict` takes its card's id from it, as the sweep's own
+    /// pass 1 would give it (a filler-only card forces no pass-2 line).
+    fn empty_pass1(card: &str, tier: &str) -> SweepResult {
+        json_as(json!({
+            "defId": card, "games": 0, "drawnGames": 0, "affordableTurns": 0, "plays": 0, "errors": 0,
+            "timeouts": 0, "evalDeltaSum": 0, "evalDeltaCount": 0, "tier": tier, "flags": [], "unswept": false,
+        }))
+    }
+
+    #[test]
+    fn r390_sweep_verdict_rows_match_the_analysis_fixture() {
+        let pass2: Vec<SweepPass2> = PASS2_LINES
+            .lines()
+            .filter(|line| !line.trim().is_empty())
+            .map(|line| json_as(serde_json::from_str::<Value>(line).expect("a JSON line")))
+            .collect();
+        let expected: Vec<Value> = serde_json::from_str(EXPECTED_ROWS).expect("the expected rows");
+
+        // Every card, tier and face the lines hold has a row, and no row stands without one.
+        let mut dealt: IndexSet<(String, String, String)> = IndexSet::new();
+        for line in &pass2 {
+            for card in &line.cards {
+                dealt.insert((
+                    card.def_id.clone(),
+                    js(line.tier).as_str().expect("a tier").to_string(),
+                    card.face.as_str().to_string(),
+                ));
+            }
+        }
+        let rows: IndexSet<(String, String, String)> = expected
+            .iter()
+            .map(|row| {
+                let text = |key: &str| row[key].as_str().expect(key).to_string();
+                (text("card"), text("tier"), text("face"))
+            })
+            .collect();
+        assert_eq!(rows, dealt);
+        assert_eq!(rows.len(), expected.len(), "a card, tier and face has one row");
+
+        for row in &expected {
+            let card = row["card"].as_str().expect("card");
+            let tier: Difficulty = json_as(row["tier"].clone());
+            let face: SweepFace = json_as(row["face"].clone());
+            let label = format!("{card} at {tier:?} ({face})");
+
+            assert_eq!(
+                names(&face_flags(card, &[], &pass2, tier, face)),
+                row["flags"],
+                "{label}: flags"
+            );
+            assert_eq!(
+                names(&half_flags(&pass2_stats(&pass2, card, tier, face))),
+                row["halfFlags"],
+                "{label}: halfFlags"
+            );
+
+            let verdict = sweep_verdict(&[empty_pass1(card, row["tier"].as_str().expect("tier"))], &pass2);
+            let status = if verdict.reason.is_some() {
+                "banned"
+            } else if verdict.watch.is_some() {
+                "watched"
+            } else if verdict.unswept {
+                "unswept"
+            } else {
+                "cleared"
+            };
+            assert_eq!(status, row["status"], "{label}: status");
+            assert_eq!(
+                names(&verdict.flags),
+                row["flags"],
+                "{label}: the verdict's flags"
+            );
+        }
+
+        // The rows leave no flag, half flag or status unexercised, so a fixture thinned out cannot pass.
+        let seen = |key: &str| -> IndexSet<String> {
+            expected
+                .iter()
+                .flat_map(|row| match &row[key] {
+                    Value::Array(items) => items
+                        .iter()
+                        .map(|item| item.as_str().expect(key).to_string())
+                        .collect(),
+                    other => vec![other.as_str().expect(key).to_string()],
+                })
+                .collect()
+        };
+        for (key, wanted) in [
+            ("flags", FLAGS),
+            ("halfFlags", &["neverPlayed", "selfHarm", "selfKill"][..]),
+        ] {
+            for flag in wanted {
+                assert!(seen(key).contains(*flag), "{key} never holds {flag}");
+            }
+        }
+        for status in ["banned", "watched", "cleared", "unswept"] {
+            assert!(seen("status").contains(status), "no row is {status}");
+        }
     }
 }

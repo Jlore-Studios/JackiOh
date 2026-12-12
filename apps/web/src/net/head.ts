@@ -75,13 +75,34 @@ export function screenNameFor(path: string): string | null {
 
 /**
  * The match and co-op screens replace this tab title with "Your turn · JackiOh" while the game waits
- * on the player (`awaitsYou`, game/net.ts), and the Daily screen with "Your move (n) · JackiOh" while
- * n daily games do (#3727).
+ * on the player (`awaitsYou`, game/net.ts), the Daily screen with "Your move (n) · JackiOh" while
+ * n daily games do (#3727), and a daily game's board with "Your move · JackiOh" while its move is the
+ * player's (#6480).
  */
 export function documentTitleFor(path: string): string {
   const name = screenNameFor(path);
   if (name === null) return `${t("Page not found")} · ${SITE_NAME}`;
   return name === "" ? SITE_NAME : `${t(name)} · ${SITE_NAME}`;
+}
+
+let titleOverride: (() => string) | null = null;
+
+/**
+ * A board that puts its own words in the tab title (#6480) registers them here, so the shell's `useDocumentHead`,
+ * which runs after the board's effects in the same commit when the language switches, rewrites that title rather
+ * than the page's own. Returns the unregister. Only the registered one is cleared, so a board that mounts
+ * before the previous one's cleanup ran keeps its own.
+ */
+export function registerTitleOverride(title: () => string): () => void {
+  titleOverride = title;
+  return () => {
+    if (titleOverride === title) titleOverride = null;
+  };
+}
+
+/** What the tab reads on `path`: a board's registered title, else the page's own (`documentTitleFor`). */
+export function currentTitleFor(path: string): string {
+  return titleOverride === null ? documentTitleFor(path) : titleOverride();
 }
 
 /** The canonical address of a path the client serves on `origin`, or null for one it does not (a 404). */

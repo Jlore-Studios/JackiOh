@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use crate::api::http::{
     ApiResult, RateLimiter, Req, account_key, address_key, bad_request, bearer_token, create_rate_limiter,
-    log_alert, log_warn, ok, optional_str, rate_limited, str,
+    log_alert, log_warn, ok, optional_str, parsed_body_bytes, rate_limited, str,
 };
 use crate::app::{App, now_ms};
 use crate::config::{
@@ -48,7 +48,7 @@ fn cut(text: &str, max: usize) -> String {
 /// `CLIENT_ERROR_BODY_MAX_BYTES`, an unknown trigger or a missing message or stack; 429 once the
 /// address or the account has sent its allowance in the window.
 pub async fn post_client_error(app: &Arc<App>, req: Req) -> ApiResult {
-    if req.body.to_string().len() > CLIENT_ERROR_BODY_MAX_BYTES {
+    if parsed_body_bytes(&req.body) > CLIENT_ERROR_BODY_MAX_BYTES {
         return Err(bad_request("the report is too large"));
     }
     let now = now_ms();

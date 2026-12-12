@@ -239,12 +239,15 @@ func TestRunCosts_TheExcessSectionSaysWhereASurveyMayRun(t *testing.T) {
 	// claude-3's, and so it does ten minutes from the reset at 70%.
 	claudeReadings(ctx, 0.70, 90*time.Minute)
 	section := strings.Join(excessSectionOf(ctx), "\n")
-	assertIn(t, "elsewhere on excess compute alone (`run_costs`)", section)
-	assertIn(t, "None has it now (`claude-3`: 5-hour usage is 70% of its 100% cap", section)
+	assertIn(t, "🔍 **No survey either**: none of them may run one now (`claude-3`: 5-hour usage is 70% "+
+		"of its 100% cap", section)
+	assertIn(t, "| `claude-3` | 2 | "+dashboard.NoIssue+": queue 2 more, 🔴 hard or 🟡 medium; "+
+		dashboard.SurveyNot+": 5-hour usage is 70% of its 100% cap", section)
 	runCostReading(ctx, "claude-3", 0.60, 90*time.Minute, 0, 0)
-	assertIn(t, "Now on `claude-3`.", strings.Join(excessSectionOf(ctx), "\n"))
+	assertIn(t, "🔍 **A survey may use them** at the next run, on `claude-3`:", strings.Join(excessSectionOf(ctx), "\n"))
 	runCostReading(ctx, "claude-3", 0.70, 10*time.Minute, 0, 0)
-	assertIn(t, "Now on `claude-3`.", strings.Join(excessSectionOf(ctx), "\n"))
+	assertIn(t, "| `claude-3` | 2 | "+dashboard.NoIssue+": queue 2 more, 🔴 hard or 🟡 medium; "+
+		dashboard.SurveyMay, strings.Join(excessSectionOf(ctx), "\n"))
 }
 
 func TestRunCosts_TheUsageIssueSuggestsANewCost(t *testing.T) {

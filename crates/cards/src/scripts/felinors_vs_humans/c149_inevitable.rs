@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #149 Plagiarized: Inevitable (R2195003, R4577000, R4593008, R78, §8.13).
+//! SPEC §8.14 FvH #149 Plagiarized: Inevitable (R2195003, R4577000, R4593008, R78, §8.13, R5235001).
 //! A copy of IA #212 as of the set's founding (FV4), not a re-export. Change: it costs (3), from (2). A Field
 //! Spell's `end_of_turn` hook: its memory `turns` rises by one (this end included) and a permanent
 //! `buff_all_units` of `buff` times that count lands on its controller's Units (R4593008; R78 resets the count

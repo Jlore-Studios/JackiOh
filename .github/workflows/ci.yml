@@ -405,8 +405,9 @@ jobs:
   # The runner gate (bot/go/internal/cigate, bot/README.md "The runner gate"): on a pull request's
   # run and a push to `main`, this job waits, holding no runner, in the environment the repository
   # variable CI_GATE_ENVIRONMENT names (`ci-runners`, infra/github.tf), until its one required
-  # reviewer, the night bot's account, approves it: the status loop does once the run fits the
-  # gate's budget of jobs, in the owner's order of 2026-11-13 (merge-queue builds and the deploys,
+  # reviewer, the night bot's account, approves it: the status loop does once the run fits under the
+  # gate's target (57 of the 60 hosted runners, counted as they are held), in the owner's order of
+  # 2026-11-13 (merge-queue builds and the deploys,
   # which never wait, then a promotion's pull request into `_production` with super.yml's runs, then
   # the push to `main`, then pull requests'). Its name carries the run's size, `changes`' `jobs`,
   # which the gate reads from the run's jobs (`cigate.GateJob`). Every job that does the run's heavy

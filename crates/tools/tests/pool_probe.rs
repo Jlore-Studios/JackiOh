@@ -128,6 +128,92 @@ fn the_tools_probe_builds_at_the_test_profile_and_the_rest_at_cards_lib_s_levels
     }
 }
 
+const SCRIPT: &str = "scripts/pool-probe.sh";
+const THIS_FILE: &str = "crates/tools/tests/pool_probe.rs";
+
+/// What differs between `scripts/pool-probe.sh`'s `CARDS=` assignment (the cards leg of ci.yml's
+/// `rust (pool probe, cards k/K)`, #6114) and this file's feature and `CARDS_LIB_OPT_LEVELS`, which the
+/// daily probe builds at. Only those two are compared: the script's `CARDS` leaves out `--no-fail-fast`,
+/// `--offline` and `--color`, which its shard run and `--list` do not all carry.
+fn cards_leg_drift(script: &str) -> Result<(), String> {
+    let line = script
+        .lines()
+        .find_map(|line| line.strip_prefix("CARDS=\""))
+        .and_then(|rest| rest.strip_suffix('"'))
+        .ok_or_else(|| {
+            format!("{SCRIPT} has no `CARDS=\"…\"` line for {THIS_FILE}'s flags to be held against")
+        })?;
+    let tokens: Vec<&str> = line.split_whitespace().collect();
+    let pairs = |flag: &str| -> Vec<(&str, &str)> {
+        tokens
+            .windows(2)
+            .filter(|pair| pair[0] == flag)
+            .map(|pair| (pair[0], pair[1]))
+            .collect()
+    };
+    let mut problems = Vec::new();
+    let feature = (PROBE_FLAGS[0], PROBE_FLAGS[1]);
+    if !pairs(feature.0).contains(&feature) {
+        problems.push(format!("{SCRIPT}'s CARDS lacks `{} {}`", feature.0, feature.1));
+    }
+    let mut want: Vec<(&str, &str)> = CARDS_LIB_OPT_LEVELS
+        .chunks(2)
+        .map(|pair| (pair[0], pair[1]))
+        .collect();
+    let mut got = pairs("--config");
+    want.sort_unstable();
+    got.sort_unstable();
+    if want != got {
+        problems.push(format!(
+            "{SCRIPT}'s CARDS builds at {got:?} but CARDS_LIB_OPT_LEVELS is {want:?}"
+        ));
+    }
+    if problems.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "the pool probe's cards leg drifted between {SCRIPT} and {THIS_FILE}: {}",
+            problems.join("; ")
+        ))
+    }
+}
+
+/// Guards `scripts/pool-probe.sh`'s `CARDS=` line, which its header says runs at this file's opt-levels.
+#[test]
+fn the_script_s_cards_leg_builds_at_cards_lib_s_levels() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let script = std::fs::read_to_string(root.join(SCRIPT)).expect("the script reads");
+    if let Err(drift) = cards_leg_drift(&script) {
+        panic!("{drift}");
+    }
+}
+
+#[test]
+fn a_drifted_cards_leg_names_both_files() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let script = std::fs::read_to_string(root.join(SCRIPT)).expect("the script reads");
+    let drifted = [
+        ("jackioh-engine.opt-level=1", "jackioh-engine.opt-level=2"),
+        ("jackioh-cards.opt-level=0", "jackioh-cards.opt-level=1"),
+        ("--features jackioh-engine/pool-probe", "--features other"),
+        (" --config profile.test.package.jackioh-cards.opt-level=0\"", "\""),
+        (
+            "jackioh-cards.opt-level=0\"",
+            "jackioh-cards.opt-level=0 --config profile.test.package.jackioh-tools.opt-level=0\"",
+        ),
+        ("CARDS=\"", "LEG=\""),
+    ];
+    for (from, to) in drifted {
+        let mutated = script.replacen(from, to, 1);
+        assert_ne!(mutated, script, "{from} is no longer in {SCRIPT}");
+        let drift = cards_leg_drift(&mutated).expect_err(from);
+        assert!(
+            drift.contains(SCRIPT) && drift.contains(THIS_FILE),
+            "{from}: {drift}"
+        );
+    }
+}
+
 #[test]
 fn the_report_names_every_failed_test_and_both_fixes() {
     let stdout = "\

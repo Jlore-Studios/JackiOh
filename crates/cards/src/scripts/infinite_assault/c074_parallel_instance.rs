@@ -1,5 +1,6 @@
 //! SPEC §8.13 IA #74 Parallel Instance (R4577000).
 //! One summon of IA #74.1 into R64's leftmost free zone; the Radiant face's is Radiant.
+//! R1: a Cry.
 
 use jackioh_engine::prelude::*;
 

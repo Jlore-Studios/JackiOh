@@ -283,6 +283,8 @@ fn row(stats: &SweepStats, tier: &str, flags: &str) -> String {
         stats.affordable_turns.to_string(),
         stats.playable_turns.to_string(),
         stats.plays.to_string(),
+        stats.uses.to_string(),
+        stats.landed_uses.to_string(),
         stats.errors.to_string(),
         stats.timeouts.to_string(),
         stats.raw_timeouts.to_string(),
@@ -293,8 +295,8 @@ fn row(stats: &SweepStats, tier: &str, flags: &str) -> String {
 }
 
 const TABLE_HEAD: [&str; 2] = [
-    "| id | name | tier | face | flags | drawn/games | affordable turns | playable turns | plays | errors | timeouts | raw timeouts | mean eval delta |",
-    "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+    "| id | name | tier | face | flags | drawn/games | affordable turns | playable turns | plays | uses | landed uses | errors | timeouts | raw timeouts | mean eval delta |",
+    "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
 ];
 
 fn timed<T>(label: &str, run: impl FnOnce() -> T, describe: impl FnOnce(&T) -> String) -> T {
@@ -1464,7 +1466,10 @@ mod tests {
         let line = row(&stats, "easy", "a|b");
         assert!(line.starts_with("| core-011 | "), "{line}");
         assert!(line.contains(" a\\|b "), "{line}");
-        assert!(line.ends_with(" | 5/8 | 4 | 0 | 0 | 0 | 0 | 0 | n/a |"), "{line}");
+        assert!(
+            line.ends_with(" | 5/8 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | n/a |"),
+            "{line}"
+        );
     }
 
     #[test]
@@ -1476,7 +1481,10 @@ mod tests {
         }))
         .unwrap();
         let line = row(&stats, "easy", "timeout");
-        assert!(line.ends_with(" | 5/8 | 4 | 0 | 2 | 0 | 1 | 3 | n/a |"), "{line}");
+        assert!(
+            line.ends_with(" | 5/8 | 4 | 0 | 2 | 0 | 0 | 0 | 1 | 3 | n/a |"),
+            "{line}"
+        );
         assert!(TABLE_HEAD[0].contains("| errors | timeouts | raw timeouts |"));
         let bars = line.matches('|').count();
         assert!(TABLE_HEAD.iter().all(|head| head.matches('|').count() == bars));
@@ -1492,11 +1500,31 @@ mod tests {
         .unwrap();
         let line = row(&stats, "easy", "neverPlayed");
         assert!(
-            line.ends_with(" | 4/8 | 18 | 5 | 0 | 0 | 0 | 0 | n/a |"),
+            line.ends_with(" | 4/8 | 18 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | n/a |"),
             "{line}"
         );
         assert!(TABLE_HEAD[0].contains("| affordable turns | playable turns | plays |"));
         let bars = line.matches('|').count();
+        assert!(TABLE_HEAD.iter().all(|head| head.matches('|').count() == bars));
+    }
+
+    #[test]
+    fn r6496000_a_row_shows_the_uses_and_the_landed_uses_after_the_plays() {
+        jackioh_cards::register_all();
+        let stats: SweepStats = serde_json::from_value(serde_json::json!({
+            "defId": "core-011", "games": 8, "drawnGames": 5, "affordableTurns": 4, "playableTurns": 4,
+            "plays": 3, "uses": 2, "landedUses": 1, "errors": 0, "timeouts": 0, "evalDeltaSum": 0,
+            "evalDeltaCount": 0
+        }))
+        .unwrap();
+        let line = row(&stats, "easy", "cleared");
+        assert!(
+            line.ends_with(" | 5/8 | 4 | 4 | 3 | 2 | 1 | 0 | 0 | 0 | n/a |"),
+            "{line}"
+        );
+        assert!(TABLE_HEAD[0].contains("| plays | uses | landed uses | errors |"));
+        let bars = line.matches('|').count();
+        assert_eq!(bars, 16);
         assert!(TABLE_HEAD.iter().all(|head| head.matches('|').count() == bars));
     }
 

@@ -3,7 +3,7 @@
 // are the server's (CLAUDE.md rule 7); during the mulligan both seats hold one, and the viewer's own shows.
 // A finished game's result words are here too, for the Daily list's row and an expired game's board (R3934000).
 
-import { useEffect, useState, type ReactElement } from "react";
+import type { ReactElement } from "react";
 
 import type { PlayerId } from "@jackioh/shared";
 
@@ -11,25 +11,10 @@ import { RESULT_WORD } from "../game/Result.tsx";
 import { t } from "../i18n/i18n.ts";
 import type { DailyGameSummary } from "../net/daily.ts";
 import type { DailyHold } from "../wire/generated/DailyHold.ts";
-import { DAILY_TICK_MS } from "./config.ts";
 import { isUrgent, timeLeftText } from "./order.ts";
 import { dailyTestid } from "./testids.ts";
 
 import "./daily.css";
-
-/** The time now, drawn again every `everyMs`: the time left counts hours, so the pace can be slow. */
-export function useNow(everyMs: number = DAILY_TICK_MS): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setNow(Date.now());
-    }, everyMs);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [everyMs]);
-  return now;
-}
 
 /** "Your move · 1d 4h left", "Their move · 5h left", or the move's time run out. */
 export function moveLine(mine: boolean, left: number): string {

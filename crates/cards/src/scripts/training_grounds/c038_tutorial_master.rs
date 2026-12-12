@@ -4,6 +4,7 @@
 //! rest (§2.4). `cards` is read by both hooks, which stay two, the one label printing both. `script_v0_5_11o`
 //! is kept for replays through v0.5.11r, when each card cost `discount` less, a `costMod` flooring at (0)
 //! (R65, R767000).
+//! Its 4/10 body with Taunt, since issue #5691, is catalog data (R5691005).
 
 use jackioh_engine::prelude::*;
 

@@ -30,6 +30,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/cigate"
@@ -71,6 +72,48 @@ type part struct {
 	run  func(ctx *hctx.Context, since time.Time) []string
 }
 
+// Starting is held while a process delivers finished runs and starts new ones (`Deliveries`, then
+// `NightRun`): the sweep's two parts and `StartNow` take it, so the status loop's fast tick and its
+// sweep never deliver one run twice or plan over each other (#148).
+var Starting sync.Mutex
+
+// StartNow delivers the runs that finished and starts what may start now, and nothing else of the
+// sweep (#148). The sweep runs some 25 parts in a row and rests `--every` after it ends, so a lane
+// that frees up waited for all of them: on 2026-12-11 the loop's sweeps ended 10 to 25 minutes apart,
+// and the Muse lanes stood ready, with work queued for them, about 15% of the day. The status loop
+// runs this every `--plan-every` seconds beside the sweep. Nothing before the first sweep.
+func StartNow(ctx *hctx.Context) []string {
+	since := clock.ParseISOValue(ctx.Store.Load().Obj("last_sweep").Get("since"))
+	if since.IsZero() {
+		return nil
+	}
+	if back := ctx.Now().Add(-Lookback); back.After(since) {
+		since = back
+	}
+	notes := []string{}
+	for _, p := range []part{{"deliveries", Deliveries}, {"night_run", startNight}} {
+		var got []string
+		if err := herr.Try(func() { got = startingPart(p)(ctx, since) }); err != nil {
+			notes = append(notes, fmt.Sprintf("%s: could not finish (%s: %s)", p.name, herr.Name(err),
+				py.SliceTo(err.Error(), 200)))
+			continue
+		}
+		notes = append(notes, got...)
+	}
+	return notes
+}
+
+func startNight(ctx *hctx.Context, since time.Time) []string { return NightRun(ctx, since) }
+
+// startingPart is `p.run` under `Starting`.
+func startingPart(p part) func(*hctx.Context, time.Time) []string {
+	return func(ctx *hctx.Context, since time.Time) []string {
+		Starting.Lock()
+		defer Starting.Unlock()
+		return p.run(ctx, since)
+	}
+}
+
 func Sweep(ctx *hctx.Context) []string {
 	st := ctx.Store.Load()
 	first := clock.ParseISOValue(st.Obj("last_sweep").Get("since"))
@@ -92,8 +135,8 @@ func Sweep(ctx *hctx.Context) []string {
 		{"labels", Labels}, {"comments", comments}, {"reviews", reviews},
 		{"assignments", assignments}, {"early_ci", earlyCI}, {"failed_ci", failedCI}, {"main_red", mainRed}, {"needs_plan", needsPlan}, {"holds", holds},
 		{"turns", turns}, {"decisions", decisions}, {"auto_approve", autoApprove}, {"auto_reject", autoReject}, {"green_heads", GreenHeads}, {"person_merges", PersonMerges}, {"trees", Trees},
-		{"deliveries", Deliveries},
-		{"night_run", func(ctx *hctx.Context, since time.Time) []string { return NightRun(ctx, since) }},
+		{"deliveries", startingPart(part{"deliveries", Deliveries})},
+		{"night_run", startingPart(part{"night_run", startNight})},
 		{"issue_types", issueTypes}, {"difficulty_labels", difficultyLabels},
 		{"merging", Merging}, {"tracking", tracking},
 		{"queue_evac", queueEvac}, {"runner_gate", runnerGate},

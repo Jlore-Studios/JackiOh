@@ -3,6 +3,7 @@
 
 import { useCallback, useId, useState, type ReactElement } from "react";
 
+import { count, plural } from "./count.ts";
 import { shown, useRead, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 import { LADDERS, type AdminLeaderboardRow, type Ladder, type VisibleRank } from "./types.ts";
@@ -14,14 +15,14 @@ const capitalized = (word: string): string => word.charAt(0).toUpperCase() + wor
 /** A rank as the server sent it, every part it carries and nothing worked out. */
 export function rankText(rank: VisibleRank): string {
   const parts = [capitalized(rank.tier)];
-  if (rank.division !== undefined) parts.push(`division ${String(rank.division)}`);
+  if (rank.division !== undefined) parts.push(`division ${count(rank.division)}`);
   if (rank.pips !== undefined) {
-    parts.push(`${String(rank.pips)}${rank.pipsPerDivision === undefined ? "" : `/${String(rank.pipsPerDivision)}`} pips`);
+    parts.push(`${count(rank.pips)}${rank.pipsPerDivision === undefined ? "" : `/${count(rank.pipsPerDivision)}`} pips`);
   }
-  if (rank.position !== undefined) parts.push(`#${String(rank.position)}`);
+  if (rank.position !== undefined) parts.push(`#${count(rank.position)}`);
   if (rank.placementsPlayed !== undefined) {
     parts.push(
-      `placements ${String(rank.placementsPlayed)}${rank.placementGames === undefined ? "" : `/${String(rank.placementGames)}`}`,
+      `placements ${count(rank.placementsPlayed)}${rank.placementGames === undefined ? "" : `/${count(rank.placementGames)}`}`,
     );
   }
   return parts.join(" · ");
@@ -69,7 +70,7 @@ export function Leaderboard({ api, revision }: SectionProps): ReactElement {
         <p>…</p>
       ) : (
         <>
-          <p data-testid={testids.leaderboardSeason}>{`Season ${board.season}, ${LADDER_NAMES[ladder]}: ${String(board.rows.length)} rows`}</p>
+          <p data-testid={testids.leaderboardSeason}>{`Season ${board.season}, ${LADDER_NAMES[ladder]}: ${count(board.rows.length)} ${plural(board.rows.length, "row", "rows")}`}</p>
           <div className="scroll">
             <table>
               <thead>
@@ -100,8 +101,8 @@ export function Leaderboard({ api, revision }: SectionProps): ReactElement {
                       <span className={`tag ${row.kind}`}>{row.kind === "bot" ? "Bot" : "Person"}</span>
                     </td>
                     <td>{shown(row.rating)}</td>
-                    <td>{String(row.games)}</td>
-                    <td>{`${String(row.wins)} / ${String(row.losses)} / ${String(row.draws)}`}</td>
+                    <td>{count(row.games)}</td>
+                    <td>{`${count(row.wins)} / ${count(row.losses)} / ${count(row.draws)}`}</td>
                     <td>{rankText(row.rank)}</td>
                     <td>{row.handSet ? "Hand-set" : ""}</td>
                     <td>{botText(row)}</td>

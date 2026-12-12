@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #189 Plagiarized: Emergent Mind, a frozen copy of IA #214 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #189 Plagiarized: Emergent Mind, a frozen copy of IA #214 (R2195003, R4577000, FV4; §8.13,
+//! R5235001, R5691005, R767000, R5700001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! At each of its controller's ends of turn its memory `played` remembers `cards_played_this_turn` (itself
 //! included on the turn it is played); at their next start of turn a permanent `buff` of the declared `buff`

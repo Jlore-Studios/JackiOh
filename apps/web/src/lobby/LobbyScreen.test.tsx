@@ -5,8 +5,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { LOBBY_START_COUNTDOWN_SECONDS } from "@jackioh/server-config";
-
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { forgetInvites, noteInvite, useInvites } from "../inbox/invites.ts";
 import { API_UNREACHABLE_MESSAGE } from "../net/api.ts";
@@ -195,15 +193,31 @@ describe("the lobby screen", () => {
     serve([started]);
     show();
     const countdown = await screen.findByTestId(lobbyTestid.countdown, undefined, SLOW);
-    expect(countdown).toHaveTextContent(String(LOBBY_START_COUNTDOWN_SECONDS));
+    expect(countdown).toHaveTextContent("The game starts in 3 seconds…");
     expect(window.location.pathname).toBe(`/lobby/${CODE}`);
     const entries = window.history.length;
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(LOBBY_START_COUNTDOWN_SECONDS * 1000 + 500);
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(countdown).toHaveTextContent("The game starts in 2 seconds…");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(countdown).toHaveTextContent("The game starts in 1 second…");
+    expect(countdown.textContent).not.toContain("in 0…");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000 + 500);
     });
     expect(window.location.pathname).toBe("/match/m-1");
     // The board replaces the lobby's entry, so Back does not land on a lobby that counts down again.
     expect(window.history.length).toBe(entries);
+    cleanup();
+
+    // At zero the board is known at once, so navigation replaces the screen before
+    // "Starting…" is observable there: a started lobby with no board yet shows that wording.
+    serve([lobby({ startedAt: Date.now(), matchId: null, seats: [seat({ state: "ready" }), seat({ role: "guest", player: BO, state: "ready" })] })]);
+    show();
+    expect(await screen.findByTestId(lobbyTestid.countdown, undefined, SLOW)).toHaveTextContent("Starting…");
   });
 
   it("R3730004 neither member can Leave a started lobby while it counts down", async () => {
@@ -726,6 +740,44 @@ describe("#6254 refusals the server words in English", () => {
     show();
     fireEvent.change(await screen.findByTestId(lobbyTestid.settings, undefined, SLOW), { target: { value: "bo1" } });
     expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent("新的服务器正在接管，请重试。");
+  });
+});
+
+describe("#6465 refusals follow a later language switch", () => {
+  const FULL = "This lobby is full.";
+
+  /** A visitor's lobby with an empty guest seat, so the Join lobby button shows. */
+  const visitor = (): LobbyView => lobby({ you: null, seats: [seat(), seat({ role: "guest", player: null })] });
+
+  it("#6465 a refused lobby action follows a later language switch", async () => {
+    serve([lobby()], (call) =>
+      call.method === "POST" && call.path === `/api/lobbies/${CODE}/settings` ? refusal(409, "full", FULL) : undefined,
+    );
+    show();
+    fireEvent.change(await screen.findByTestId(lobbyTestid.settings, undefined, SLOW), { target: { value: "bo1" } });
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent(FULL);
+    await setLocale("zh-CN");
+    expect(screen.getByTestId(lobbyTestid.error)).toHaveTextContent("这个大厅已满。");
+  });
+
+  it("#6465 a refused join follows a later language switch", async () => {
+    serve([visitor()], (call) =>
+      call.method === "POST" && call.path === `/api/lobbies/${CODE}/enter` ? refusal(409, "full", FULL) : undefined,
+    );
+    show();
+    fireEvent.click(await screen.findByTestId(lobbyTestid.enter, undefined, SLOW));
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent(FULL);
+    await setLocale("zh-CN");
+    expect(screen.getByTestId(lobbyTestid.error)).toHaveTextContent("这个大厅已满。");
+  });
+
+  it("#6465 a held invite refusal follows a later language switch", async () => {
+    holdInviteRefusal(CODE, FULL);
+    serve([lobby()]);
+    show();
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent(FULL);
+    await setLocale("zh-CN");
+    expect(screen.getByTestId(lobbyTestid.error)).toHaveTextContent("这个大厅已满。");
   });
 });
 

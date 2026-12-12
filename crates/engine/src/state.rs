@@ -1945,6 +1945,11 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub win_rates: Option<crate::win_rates::WinRateTable>,
+    /// R6369000: the format the game was set up in (§9.9), whose sets its random pools prefer
+    /// (`catalog::with_pool_hold`); absent, none (D14). A frozen `create_game` input.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub format: Option<crate::wire::Format>,
     // ---- derived, never sent, stored or hashed ----
     /// R179: `transient_defs`' fused scripts, composed once (`scripts::sync_fused_scripts`) and shared by
     /// clones; serde skips it, equality ignores it, and a state from JSON composes on lookup until its next
@@ -2481,6 +2486,11 @@ pub struct CreateGameOptions {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub deck_sets: Option<PerPlayerOpt<Vec<SetName>>>,
+    /// R6369000: the format the game plays in, whose sets its random pools prefer, kept as `GameState.format`
+    /// (`replay::ReplayInput.format`); omitted, none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub format: Option<crate::wire::Format>,
 }
 
 /// SURFACE §6.1's name for `CreateGameOptions`.
@@ -3103,6 +3113,8 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         generators: IndexMap::new(),
         makers: IndexMap::new(),
         win_rates: None,
+        // R6369000: set before anything reads a pool under the game's hold (`kept_for_game` below).
+        format: options.format,
         fused_scripts: crate::scripts::FusedScripts::default(),
     };
 

@@ -24,6 +24,8 @@ import type { FakeReplaySource } from "../test/replay.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
 import { REPLAY_PLAY_GAP_MS } from "./config.ts";
+import { exportGif } from "./gif/export.ts";
+import type { GifExportResult } from "./gif/export.ts";
 import ReplayPlayer, { replayTestid } from "./ReplayPlayer.tsx";
 import { REPLAY_FAILURE_TEXT, ReplayFailure } from "./source.ts";
 import { MUSIC_ROTATION_KEY } from "../audio/constants.ts";
@@ -32,6 +34,15 @@ import { loadSoundTables } from "../audio/soundTablesLoader.ts";
 
 // The sound tables load lazily; the music assertions read the shipped ones.
 await loadSoundTables();
+
+// #6598: the shared-opening test makes the last turn's GIF without the real encoder.
+vi.mock("./gif/export.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./gif/export.ts")>();
+  return { ...actual, exportGif: vi.fn(), canShareFile: vi.fn(), shareGif: vi.fn() };
+});
+const exporting = vi.mocked(exportGif);
+const GIF_FILE = new File([Uint8Array.from([0x47, 0x49, 0x46])], "jackioh-replay-last.gif", { type: "image/gif" });
+const READY: GifExportResult = { kind: "ready", file: GIF_FILE, attempt: { preset: "landscape", fps: 10 } };
 
 /** A player that records what it is asked for and plays nothing. */
 function recordingPlayer(): MusicPlayer & { requests: MusicRequest[] } {
@@ -71,6 +82,7 @@ function cardsOf(hand: SideView["hand"]): CardView[] {
 beforeEach(() => {
   vi.useFakeTimers();
   localStorage.clear();
+  exporting.mockReset();
 });
 
 afterEach(async () => {
@@ -358,6 +370,119 @@ describe("the replay player", () => {
     expect(screen.getByTestId("animation-queue")).toBeInTheDocument();
     await advance(REPLAY_PLAY_GAP_MS);
     expect(shownStep(), "the animation is still in flight").toBe(animated);
+  });
+
+  it("#6598 arrow keys do nothing before the opening step lands", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const base = fakeReplaySource(steps);
+    const held: FakeReplaySource = {
+      total: base.total,
+      calls: base.calls,
+      page: (from, count) => gate.then(() => base.page(from, count)),
+    };
+    render(
+      <CatalogContext.Provider value={lookup}>
+        <ReplayPlayer source={held} onLeave={vi.fn()} />
+      </CatalogContext.Provider>,
+    );
+    await flush();
+    expect(screen.getByTestId(replayTestid.loading)).toBeInTheDocument();
+
+    // Shift+Left while loading leaves the event to the browser and moves nothing.
+    let canceled = true;
+    await act(async () => {
+      canceled = !fireEvent.keyDown(window, { key: "ArrowLeft", shiftKey: true });
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(canceled).toBe(false);
+    expect(screen.getByTestId(replayTestid.loading)).toBeInTheDocument();
+
+    release();
+    await flush();
+    expect(screen.queryByTestId(replayTestid.loading)).toBeNull();
+    expect(shownStep()).toBe(0);
+    expect(screen.getByTestId(replayTestid.readout)).toHaveTextContent(`Step 1 of ${String(steps.length)}`);
+  });
+
+  it("#6598 arrow keys during loading do not steal the shared opening", async () => {
+    exporting.mockResolvedValue(READY);
+    const lastTurn = steps.flatMap((step) => (step.turn === steps[LAST]?.turn ? [step.step] : []));
+    for (const init of [{ key: "ArrowRight" }, { key: "ArrowRight", shiftKey: true }]) {
+      exporting.mockClear();
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const base = fakeReplaySource(steps);
+      const held: FakeReplaySource = {
+        total: base.total,
+        calls: base.calls,
+        page: (from, count) => gate.then(() => base.page(from, count)),
+      };
+      render(
+        <CatalogContext.Provider value={lookup}>
+          <ReplayPlayer source={held} onLeave={vi.fn()} start="last" shareOnOpen />
+        </CatalogContext.Provider>,
+      );
+      await flush();
+      expect(screen.getByTestId(replayTestid.loading)).toBeInTheDocument();
+      await key(init);
+      expect(screen.getByTestId(replayTestid.loading)).toBeInTheDocument();
+
+      release();
+      for (let settled = 0; settled < 10 && exporting.mock.calls.length === 0; settled += 1) {
+        await flush();
+      }
+      expect(screen.queryByTestId(replayTestid.loading)).toBeNull();
+      expect(shownStep()).toBe(LAST);
+      expect(exporting).toHaveBeenCalledTimes(1);
+      expect((exporting.mock.calls[0]?.[0].clip ?? []).map((step) => step.step)).toEqual(lastTurn);
+      cleanup();
+    }
+  });
+
+  it("#6598 pausing drops a step still being fetched", async () => {
+    // Reduced motion drains the board's animations at once, so only the gap is waited out.
+    writeSettings({ reduceMotion: true });
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const base = fakeReplaySource(steps);
+    // Page 0 opens at once; the page after it stays held back until the test releases it.
+    const held: FakeReplaySource = {
+      total: base.total,
+      calls: base.calls,
+      page: (from, count) => (from === 0 ? base.page(from, count) : gate.then(() => base.page(from, count))),
+    };
+    render(
+      <CatalogContext.Provider value={lookup}>
+        <ReplayPlayer source={held} onLeave={vi.fn()} />
+      </CatalogContext.Provider>,
+    );
+    await flush();
+    expect(shownStep()).toBe(0);
+    await jump(15);
+    expect(shownStep()).toBe(15);
+    // Let step 15's animations drain, so Play's timer starts at the gap below.
+    await advance(10_000);
+
+    await press(replayTestid.play);
+    // The gap fires show(16) while its page is still held back.
+    await advance(REPLAY_PLAY_GAP_MS);
+    expect(screen.queryByTestId(replayTestid.player)).toBeInTheDocument();
+    expect(shownStep(), "the step is still being fetched").toBe(15);
+    await press(replayTestid.play);
+    expect(screen.getByTestId(replayTestid.play)).toHaveAttribute("aria-pressed", "false");
+
+    release();
+    await flush();
+    expect(shownStep(), "the late step is dropped").toBe(15);
+    expect(screen.queryByTestId(replayTestid.failure)).toBeNull();
+    expect(screen.getByTestId(replayTestid.readout)).toHaveTextContent(`Step 16 of ${String(steps.length)}`);
   });
 });
 

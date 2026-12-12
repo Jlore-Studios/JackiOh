@@ -4,8 +4,11 @@
 //! Two matchups (#1760), one per `DuosOpponent`: the Easy AI team against §10.7's random policy and against
 //! a team on the 1v1 greedy baseline, `DUOS_GATE_GAMES_SMOKE` games each without `--games`. Games are pure
 //! in their opponent and number, so they run in parallel. A matchup passes when the AI team wins at least
-//! `DuosOpponent::win_floor` of them (a draw counts for nothing) with no refused action, AI fallback or
-//! caught search panic (#1429); else the gate exits 1, one message per failed matchup.
+//! `DuosOpponent::win_floor` of them (a draw counts for nothing) with no refused action, AI fallback,
+//! caught search panic (#1429) or game that does not fold from its own action log to its live end state
+//! (`DuosGateGame::replay_errors`); else the gate exits 1, one message per failed matchup. Each game prints as
+//! one `[gate duos]` JSON line, its AI team's per-decision rows included (`DuosGateGame::decisions`,
+//! R6382000), and each matchup's report after its games.
 
 use anyhow::{Result, anyhow};
 use rayon::prelude::*;
@@ -90,10 +93,21 @@ fn verdict(report: &DuosGateReport, played: &[DuosGateGame]) -> Result<()> {
             None => format!("{} ({} search panics)", game.seed, game.sim_panics),
         })
         .collect();
+    let did_not_replay: Vec<String> = played
+        .iter()
+        .filter(|game| game.replay_errors > 0)
+        .map(|game| {
+            format!(
+                "{} (AI team {}, {} replay errors)",
+                game.seed, game.subject, game.replay_errors
+            )
+        })
+        .collect();
     Err(anyhow!(
         "the Duos gate failed against the {} team: {} wins and {} draws in {} games ({:.3}), {} needed; \
          {} actions refused, none allowed; {} fallback actions, none allowed; {} search panics, none \
-         allowed; not won: {}; refused: {}; fell back: {}; panicked: {}",
+         allowed; {} replay errors, none allowed; not won: {}; refused: {}; fell back: {}; panicked: {}; \
+         did not replay: {}",
         report.opponent,
         report.wins,
         report.draws,
@@ -103,10 +117,12 @@ fn verdict(report: &DuosGateReport, played: &[DuosGateGame]) -> Result<()> {
         report.rejected,
         report.fallbacks,
         report.sim_panics,
+        report.replay_errors,
         listed(&not_won),
         listed(&refused),
         listed(&fell_back),
-        listed(&panicked)
+        listed(&panicked),
+        listed(&did_not_replay)
     ))
 }
 
@@ -139,6 +155,10 @@ mod tests {
             fallbacks: 0,
             sim_panics: 0,
             first_sim_panic: None,
+            decisions: Vec::new(),
+            decisions_cut: 0,
+            replay_hash: "00000000".to_string(),
+            replay_errors: 0,
         }
     }
 
@@ -213,6 +233,22 @@ mod tests {
             "{error}"
         );
         assert!(error.contains("3 actions refused"), "{error}");
+    }
+
+    #[test]
+    fn b32_a_replay_error_fails_the_duos_gate_with_every_game_won_and_names_its_seed() {
+        let mut played: Vec<DuosGateGame> = (1..=DUOS_GATE_GAMES_SMOKE).map(|n| game(n, true)).collect();
+        assert!(verdict(&duos_gate_report(DuosOpponent::Random, &played), &played).is_ok());
+
+        played[4].replay_errors = 1;
+        let error = verdict(&duos_gate_report(DuosOpponent::Random, &played), &played)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains(&format!("{DUOS_GATE_SERIES}:5 (AI team a, 1 replay errors)")),
+            "{error}"
+        );
+        assert!(error.contains("1 replay errors, none allowed"), "{error}");
     }
 
     #[test]

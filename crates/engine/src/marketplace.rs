@@ -195,30 +195,43 @@ pub fn roll_offers(
         for (_, ids) in lots.iter_mut() {
             ids.retain(|id| offers.iter().all(|offer| offer.def_id != *id));
         }
+        // R6369000: a format game rolls among the lots with an unoffered fit and offers a fit, while any is
+        // left; then every remaining id, as a game with no format does.
+        let fits = |id: &String| find_def(Some(state), id).is_some_and(crate::catalog::in_pool_format);
+        let preferring =
+            crate::catalog::pool_format().is_some() && lots.iter().any(|(_, ids)| ids.iter().any(fits));
+        let open = |ids: &Vec<String>| {
+            if preferring {
+                ids.iter().any(fits)
+            } else {
+                !ids.is_empty()
+            }
+        };
         let total: i32 = lots
             .iter()
-            .filter(|(_, ids)| !ids.is_empty())
+            .filter(|(_, ids)| open(ids))
             .map(|(count, _)| count)
             .sum();
         if total <= 0 {
             break;
         }
         let mut at = rng.int(total);
-        let Some((_, ids)) = lots
-            .iter_mut()
-            .filter(|(_, ids)| !ids.is_empty())
-            .find(|(count, _)| {
-                if at < *count {
-                    true
-                } else {
-                    at -= count;
-                    false
-                }
-            })
-        else {
+        let Some((_, ids)) = lots.iter_mut().filter(|(_, ids)| open(ids)).find(|(count, _)| {
+            if at < *count {
+                true
+            } else {
+                at -= count;
+                false
+            }
+        }) else {
             break;
         };
-        let def_id = ids.remove(rng.int(ids.len() as i32) as usize);
+        let def_id = if preferring {
+            let places: Vec<usize> = (0..ids.len()).filter(|place| fits(&ids[*place])).collect();
+            ids.remove(places[rng.int(places.len() as i32) as usize])
+        } else {
+            ids.remove(rng.int(ids.len() as i32) as usize)
+        };
         let radiant = rng.chance(MARKETPLACE_RADIANT_CHANCE);
         let buffs = repeated_rolls(rng, MARKETPLACE_BUFF_CHANCE);
         let nerfs = if buffs == 0 {

@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #116 Plagiarized: Spark Plug (R2195003, R5382009, R767000, §6.3, §2.3).
+//! SPEC §8.14 FvH #116 Plagiarized: Spark Plug (R2195003, R5382009, R767000, §6.3, §2.3, R5235001).
 //! A copy of IA #49 Spark Plug as of the set's founding (FV4), not a re-export (R2195003). Change from IA #49:
 //! its Death is a "When this attacks" (`when_attacks`, the shape of Classic #13's), gaining the declared `mana`
 //! (`gain_mana`, §6.3), which may pass the max (§2.3) (R5382009).

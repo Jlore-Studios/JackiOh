@@ -116,9 +116,9 @@ func TestSurveyOn_TheStatusSaysWhyNoSurveyUsesASpareLane(t *testing.T) {
 	ctx := spareNight(20, 6)
 	claudeReadings(ctx, 0.70, 90*time.Minute)
 	section := strings.Join(excessSectionOf(ctx), "\n")
-	assertIn(t, "| `claude-3` | ❌ **NOT WORKING** | 📭 **No issue it can pick up**: queue 2 more, 🔴 hard or "+
+	assertIn(t, "| `claude-3` | 2 | 📭 **No issue it can pick up**: queue 2 more, 🔴 hard or "+
 		"🟡 medium; "+dashboard.SurveyNot+": 5-hour usage is 70% of its 100% cap", section)
-	assertIn(t, "Why: 📭 nothing is queued. 🔍 **No survey either**: none of them may run one now "+
+	assertIn(t, "(📭 nothing is queued). 🔍 **No survey either**: none of them may run one now "+
 		"(`claude-3`: 5-hour usage is 70% of its 100% cap", section)
 
 	gh := ctx.GH.(*fakes.FakeGitHub)

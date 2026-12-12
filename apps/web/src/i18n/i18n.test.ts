@@ -624,3 +624,266 @@ describe("R711000 grouped amounts", () => {
     expect(flagged).toEqual([]);
   });
 });
+
+/** Whether `node` is a `t(…)` call itself, or one branch of a `?:`, `&&`, `||` or `??` that is. */
+function returnsTranslation(node: ts.Expression): boolean {
+  if (ts.isParenthesizedExpression(node)) return returnsTranslation(node.expression);
+  if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "t") return true;
+  if (ts.isConditionalExpression(node)) return returnsTranslation(node.whenTrue) || returnsTranslation(node.whenFalse);
+  if (
+    ts.isBinaryExpression(node) &&
+    (node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken ||
+      node.operatorToken.kind === ts.SyntaxKind.BarBarToken ||
+      node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken)
+  ) {
+    return returnsTranslation(node.left) || returnsTranslation(node.right);
+  }
+  return false;
+}
+
+/**
+ * Whether `body` hands back a translated sentence: an arrow's expression body that does, or a block
+ * whose own `return` does. A nested function's returns are that function's, not this body's, so the
+ * walk does not cross one.
+ */
+function bodyReturnsTranslation(body: ts.ConciseBody): boolean {
+  if (!ts.isBlock(body)) return returnsTranslation(body);
+  let found = false;
+  const visit = (node: ts.Node): void => {
+    if (found) return;
+    if (ts.isReturnStatement(node)) {
+      if (node.expression !== undefined && returnsTranslation(node.expression)) found = true;
+      return;
+    }
+    if (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node)) return;
+    ts.forEachChild(node, visit);
+  };
+  visit(body);
+  return found;
+}
+
+/** Every function or arrow const `file` declares that translates inside it, by name. */
+function helpersDeclared(file: ts.SourceFile): string[] {
+  const out: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isFunctionDeclaration(node) &&
+      node.name !== undefined &&
+      node.body !== undefined &&
+      bodyReturnsTranslation(node.body)
+    ) {
+      out.push(node.name.text);
+    } else if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer !== undefined &&
+      ts.isArrowFunction(node.initializer) &&
+      bodyReturnsTranslation(node.initializer.body)
+    ) {
+      out.push(node.name.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return out;
+}
+
+/** Every translating helper `text` holds, by name. */
+function translatingHelpers(path: string, text: string): string[] {
+  // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
+  // handed the file): the same calls, parsed in less time.
+  const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
+  const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  return helpersDeclared(file);
+}
+
+/** A setter or `useState` call: `set[A-Z]…(…)` or `useState(…)` (the names the #6399 lint matches). */
+const STATE_CALL = /^(?:set[A-Z][A-Za-z]*|useState)$/u;
+
+/** A setter-shaped call somewhere in the text: pass two parses only files holding one. */
+const STATE_CALL_LIKE = /\b(?:set[A-Z][A-Za-z]*|useState)\s*\(/u;
+
+/**
+ * Whether the value a setter or `useState` stores translates while it is stored: a `t(…)` or
+ * translating-helper call itself (a direct argument), one branch of a `?:`, `&&`, `||` or `??`,
+ * an arrow's expression body, or a block-bodied lazy initializer or updater whose own `return`
+ * does. A closure that translates later (`{ say: () => t(…) }`, `DeckEditor.tsx:191`) and a stored
+ * object drawn through a helper (`setFailure(replayFailureOf(cause))`, worded when drawn as
+ * `replayFailureText(failed)`) stay allowed: neither is one of these shapes.
+ */
+function storesTranslation(arg: ts.Expression, isHelper: (name: string) => boolean): boolean {
+  if (ts.isParenthesizedExpression(arg)) return storesTranslation(arg.expression, isHelper);
+  if (ts.isCallExpression(arg) && ts.isIdentifier(arg.expression)) {
+    return arg.expression.text === "t" || isHelper(arg.expression.text);
+  }
+  if (ts.isConditionalExpression(arg)) return storesTranslation(arg.whenTrue, isHelper) || storesTranslation(arg.whenFalse, isHelper);
+  if (
+    ts.isBinaryExpression(arg) &&
+    (arg.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken ||
+      arg.operatorToken.kind === ts.SyntaxKind.BarBarToken ||
+      arg.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken)
+  ) {
+    return storesTranslation(arg.left, isHelper) || storesTranslation(arg.right, isHelper);
+  }
+  if (ts.isArrowFunction(arg) || ts.isFunctionExpression(arg)) {
+    if (!ts.isBlock(arg.body)) return storesTranslation(arg.body, isHelper);
+    let found = false;
+    const visit = (node: ts.Node): void => {
+      if (found) return;
+      if (ts.isReturnStatement(node)) {
+        if (node.expression !== undefined && storesTranslation(node.expression, isHelper)) found = true;
+        return;
+      }
+      if (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node)) return;
+      ts.forEachChild(node, visit);
+    };
+    visit(arg.body);
+    return found;
+  }
+  return false;
+}
+
+/** Where `import … from "spec"` in `from` points, for a relative `spec`; null when no file is there. */
+function resolveRelativeModule(from: string, spec: string): string | null {
+  const base = join(dirname(from), spec);
+  for (const candidate of [base, `${base}.ts`, `${base}.tsx`, join(base, "index.ts"), join(base, "index.tsx")]) {
+    try {
+      if (statSync(candidate).isFile()) return candidate;
+    } catch {
+      // Missing: the next candidate, or null.
+    }
+  }
+  return null;
+}
+
+/**
+ * Each name `file` imports from a relative module: the local name, and the file and exported name it
+ * answers (`import { b as a }` calls the file's `b`). A helper reached only through a re-export
+ * barrel (as through `cards/index.ts`) is invisible here: the barrel, not the helper's file, is the
+ * import's target, so that shape stays out of this scan's reach.
+ */
+function relativeImports(file: ts.SourceFile, from: string): Map<string, { file: string; exported: string }> {
+  const out = new Map<string, { file: string; exported: string }>();
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isImportDeclaration(node) &&
+      ts.isStringLiteral(node.moduleSpecifier) &&
+      node.moduleSpecifier.text.startsWith(".") &&
+      node.importClause !== undefined &&
+      !node.importClause.isTypeOnly &&
+      node.importClause.namedBindings !== undefined &&
+      ts.isNamedImports(node.importClause.namedBindings)
+    ) {
+      const target = resolveRelativeModule(from, node.moduleSpecifier.text);
+      if (target !== null) {
+        for (const element of node.importClause.namedBindings.elements) {
+          if (!element.isTypeOnly && !out.has(element.name.text)) {
+            out.set(element.name.text, { file: target, exported: (element.propertyName ?? element.name).text });
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return out;
+}
+
+/**
+ * Each `set[A-Z]…(…)` or `useState(…)` argument in `text` that stores a sentence translated through
+ * a helper, as `file:line`. A helper is one this file declares, or one imported by name from a
+ * relative module (`helpersIn` answers the translating helpers such a file declares).
+ */
+function storedTranslations(path: string, text: string, helpersIn: (file: string) => Set<string>): string[] {
+  // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
+  // handed the file): the same calls, parsed in less time.
+  const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
+  const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const local = new Set(helpersDeclared(file));
+  const imported = relativeImports(file, path);
+  const isHelper = (name: string): boolean => {
+    if (local.has(name)) return true;
+    const target = imported.get(name);
+    return target !== undefined && helpersIn(target.file).has(target.exported);
+  };
+  const out: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && STATE_CALL.test(node.expression.text)) {
+      if (node.arguments.some((arg) => storesTranslation(arg, isHelper))) {
+        const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
+        out.push(`${relative(SRC, path)}:${String(line)}`);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return out;
+}
+
+describe("R711000 sentences are worded when drawn, not when stored", () => {
+  it("R711000 the helper-through-state scan flags a same-file helper, an imported helper, and a block-bodied initializer", () => {
+    const probe = join(SRC, "probe.tsx");
+    const helpersIn = (file: string): Set<string> =>
+      file.endsWith(join("replay", "source.ts")) ? new Set(["replayFailureText"]) : new Set<string>();
+    const text = [
+      'import { t } from "./i18n.ts";',
+      'import { replayFailureText } from "./replay/source.ts";',
+      "function refusalOf(cause: unknown): string {",
+      "  return t(String(cause));",
+      "}",
+      "function failureOf(cause: unknown): string {",
+      "  return String(cause);",
+      "}",
+      "function go(cause: unknown, ok: boolean): void {",
+      "  setError(refusalOf(cause));",
+      "  setNote(ok ? null : refusalOf(cause));",
+      "  setLazy(() => refusalOf(cause));",
+      "  const [failed] = useState(replayFailureText(cause));",
+      "  const [held] = useState<string | null>(() => {",
+      "    if (ok) return null;",
+      "    return t(String(cause));",
+      "  });",
+      "  setStatus({ say: () => t(String(cause)) });",
+      "  setFailure(failureOf(cause));",
+      "}",
+    ].join("\n");
+    expect(storedTranslations(probe, text, helpersIn)).toEqual([
+      "probe.tsx:10",
+      "probe.tsx:11",
+      "probe.tsx:12",
+      "probe.tsx:13",
+      "probe.tsx:14",
+    ]);
+  });
+
+  it("R711000 no setter or useState stores a sentence translated through a helper", () => {
+    // The #6399 lint sees `t()` written straight into a setter or `useState`, but not a helper
+    // that calls `t()` inside it (as `refusalOf` and `replayFailureText` did in #6465), nor a lazy
+    // initializer with a block body. A stored English sentence worded when drawn (`{t(error)}`,
+    // `replayFailureText(failed)`) stays out of every shape above, as does a closure that
+    // translates later and a stored object drawn through a helper. Each pass filters with a plain
+    // substring check first, as the memo scan filters on `useMemo`: only files holding `t(` are
+    // parsed for helpers, and only files holding a setter-shaped call for stored translations.
+    const helperCache = new Map<string, Set<string>>();
+    const helpersIn = (file: string): Set<string> => {
+      let held = helperCache.get(file);
+      if (held === undefined) {
+        held = new Set<string>();
+        let text: string | null = null;
+        try {
+          text = readFileSync(file, "utf8");
+        } catch {
+          // Missing or unreadable: the file declares no helpers.
+        }
+        if (text !== null && text.includes("t(")) held = new Set(translatingHelpers(file, text));
+        helperCache.set(file, held);
+      }
+      return held;
+    };
+    const flagged = sources(SRC).flatMap((path) => {
+      const text = readFileSync(path, "utf8");
+      return STATE_CALL_LIKE.test(text) ? storedTranslations(path, text, helpersIn) : [];
+    });
+    expect(flagged).toEqual([]);
+  });
+});
