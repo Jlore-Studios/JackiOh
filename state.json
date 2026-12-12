@@ -27940,16 +27940,12 @@
     "what": "suggestions (rules) on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-12T08:15:16Z",
+    "at": "2026-12-12T08:26:33Z",
     "notes": [
       "#6707 is held for `claude-1` until 03:00 (5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%))",
-      "delivered suggest on muse-2 (run 48949975635): suggested",
-      "started plan #6723 on muse-2 (run 48951467392)",
-      "started plan #6724 on claude-6 (run 48951543718)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-12T09:00:00Z; it takes reviews only; it can start a build or a plan again in 40m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6707 held for `claude-1` until 03:00 (5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%)); not built yet, as work ahead of them edits the same files: #6714 behind #6372 (being built now) and #6554 (being built now) (`spec/09-architecture/9.9-practice-ai.md`, `crates/engine/src/query.rs`), until 03:24 at most; #6716 behind #6554 (being built now) (`crates/cards/src/scripts/core/c023_reoccurring_dream.rs`), until 03:48 at most",
-      "#6724: typed it Task",
-      "#6723: typed it Task",
-      "#6720: closed, so `bot:merging` is off"
+      "started suggest on muse-1 (run 48952672382)",
+      "started suggest on muse-2 (run 48952755368)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` 5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-12T09:00:00Z; it takes reviews only; it can start a build or a plan again in 27m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6707 held for `claude-1` until 03:00 (5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%)); not built yet, as work ahead of them edits the same files: #6714 behind #6372 (being built now) and #6554 (being built now) (`spec/09-architecture/9.9-practice-ai.md`, `crates/engine/src/query.rs`), until 03:24 at most; #6716 behind #6554 (being built now) (`crates/cards/src/scripts/core/c023_reoccurring_dream.rs`), until 03:48 at most; #6723 behind #6359 (`apps/admin/src/Live.tsx`, `apps/admin/src/Live.test.tsx`), until 04:28 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -28655,7 +28651,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T08:15:16Z",
+  "loop_tick": "2026-12-12T08:26:33Z",
   "machine_disk": {
     "issue": null,
     "reading": {
