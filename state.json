@@ -26231,11 +26231,14 @@
         ],
         "building": [],
         "ends": "2026-12-12T06:30:26Z",
+        "lifted": true,
+        "lifted_at": "2026-12-12T06:30:40Z",
         "paths": [
           "apps/admin/worker/index.test.ts",
           "apps/admin/README.md"
         ],
-        "since": "2026-12-12T04:30:26Z"
+        "since": "2026-12-12T04:30:26Z",
+        "why": "it waited 120 minutes behind #6359 and #6417, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
