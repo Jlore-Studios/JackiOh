@@ -30741,9 +30741,17 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "6777": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
       "owner": "muse-4",
       "owner_since": "2026-12-12T13:12:47Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "pending_request": false,
+      "queued_at": "2026-12-12T13:13:06Z",
+      "requested_by": "jgoetzmann-bot",
+      "stop_requested": false,
       "suggestion": true
     }
   },
