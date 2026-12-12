@@ -25669,6 +25669,13 @@
     "6684": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T04:10:46Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Client-only change in three web source files and their tests (about 6 files); none of the hard rules apply: no engine, AI, cross-crate design, migration or 40-file diff."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
