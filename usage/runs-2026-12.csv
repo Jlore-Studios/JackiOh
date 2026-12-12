@@ -1949,3 +1949,5 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-12T13:00:08Z,48973188658,muse-3,muse-spark-1.3-contributor,build,6745,medium,built,,19.2,0,0,0,,6,7,24,24,145.2,muse-3,none,,1,,,
 2026-12-12T13:11:05Z,48977388014,claude-3,opus,plan,6770,hard,planned,,7.4,84,39576,3651983,2.5473,6,11,,,10.8,muse-1,fresh,other,1,,,
 2026-12-12T13:05:10Z,48976071775,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,14.5,0,0,0,,7,8,24,24,,,none,,2,3,2,4
+2026-12-12T13:18:00Z,48978737664,claude-3,opus,plan,6777,medium,planned,,0.3,8,1728,93766,0.0871,13,13,,,3.4,,fresh,other,1,,,
+2026-12-12T13:22:36Z,48978648510,muse-4,muse-spark-1.3-contributor,plan,6775,medium,planned,,4.3,0,0,0,,8,8,24,24,2.6,,none,,1,,,
