@@ -1,0 +1,179 @@
+// e2e/scripts/check-fixtures.mjs: planted bad decks hold its refusal branches (#6785).
+//
+// The deck gate lives twice: `e2e/support/deckable.ts`'s `isDeckableDef`, which the browser
+// checks share, and `e2e/scripts/check-fixtures.mjs`, the pre-flight over `e2e/fixtures/decks`
+// that is plain Node, so it cannot import the predicate and re-implements it, staying
+// outcome-identical by comment alone. All 45 fixtures on disk are valid, so no refusal branch
+// had ever fired in a check. This suite writes scratch deck dirs — one planted violation per
+// refusal branch — runs the script over each, and holds it to exit 1 naming the violation,
+// plus one valid dir exiting 0. No ruling: SPEC §2.6 L2/L3/L6, §9.4 deckbuilding and
+// R180/R184/R290/R674/R1857001 already rule these refusals; the script and the predicate are
+// referenced only.
+
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { afterEach, describe, expect, it } from "vitest";
+
+import { DECK_SIZE, LIBRARY_CAP, RULE_MADE_DEF_IDS } from "@jackioh/engine/config";
+
+import { isDeckableDef, type DeckableRow } from "../../../../e2e/support/deckable.ts";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(HERE, "../../../..");
+const SCRIPT = join(ROOT, "e2e/scripts/check-fixtures.mjs");
+/** A real spec file: every planted deck but the unknown-spec one names it, so only its own violation fires. */
+const KNOWN_SPEC = "01-hotseat-full-game.cy.ts";
+/** The rule-made Token: `token: true`, Token-tagged, and in RULE_MADE_DEF_IDS. */
+const GLITCH = "classic-t-glitch";
+/** The rule-made non-Token: R1857001's Dormant Starship, `token: false` with no Token tag. */
+const STARSHIP = "stinkyscape-t-dormant-starship";
+
+/** The catalog fields the deck gates read (`crates/cards/catalog.json`). */
+type CatalogRow = { token?: boolean; tags?: string[] };
+
+const catalog = JSON.parse(readFileSync(join(ROOT, "crates/cards/catalog.json"), "utf8")) as Record<string, CatalogRow>;
+
+/**
+ * Distinct deckable `core-*` ids, read off the catalog rather than restated (CLAUDE.md rule 9):
+ * no Token flag, no Token tag, and made by no rule. Sorted so each plant is deterministic.
+ */
+const FILLERS: string[] = Object.keys(catalog)
+  .filter((id) => id.startsWith("core-"))
+  .filter((id) => {
+    const def = catalog[id];
+    return def !== undefined && def.token !== true && !(def.tags ?? []).includes("Token") && !RULE_MADE_DEF_IDS.includes(id);
+  })
+  .sort();
+
+/** A handicap with every field valid but `deckSize: 0`: names R184 and suppresses the size check. */
+const ZERO_DECK_HANDICAP = { deckSize: 0, manaBonus: 0, manaCap: 4, extraOpeningCards: 0, extraDrawsPerTurn: 0 };
+
+let scratch = "";
+
+afterEach(() => {
+  if (scratch !== "") rmSync(scratch, { recursive: true, force: true });
+  scratch = "";
+});
+
+function writeDeck(
+  id: string,
+  cards: string[],
+  opts: {
+    spec?: string;
+    base?: true;
+    handicap?: typeof ZERO_DECK_HANDICAP;
+  } = {},
+): string {
+  scratch = mkdtempSync(join(tmpdir(), "jackioh-check-fixtures-"));
+  writeFileSync(
+    join(scratch, `${id}.json`),
+    JSON.stringify({
+      id,
+      spec: opts.spec ?? KNOWN_SPEC,
+      description: `#6785 scratch deck ${id}: a planted pre-flight case, not a real fixture.`,
+      cards,
+      ...(opts.base === true ? { base: true } : {}),
+      ...(opts.handicap === undefined ? {} : { handicap: opts.handicap }),
+    }),
+  );
+  return scratch;
+}
+
+function check(dir: string): { status: number | null; output: string } {
+  const run = spawnSync(process.execPath, [SCRIPT, dir], { encoding: "utf8" });
+  return { status: run.status, output: run.stdout + run.stderr };
+}
+
+/** `cards` of distinct fillers with the first doubled, still DECK_SIZE long: only the duplicate fires. */
+function withDuplicate(ids: string[]): string[] {
+  const [first, ...rest] = ids;
+  if (first === undefined) throw new Error("no filler card to duplicate");
+  return [first, first, ...rest];
+}
+
+/** The catalog row as the deck gates read it. */
+function row(id: string): DeckableRow {
+  const def = catalog[id];
+  if (def === undefined) throw new Error(`catalog has no ${id}`);
+  return { id, token: def.token, tags: def.tags ?? [] };
+}
+
+describe("check-fixtures", () => {
+  it("#6785 a valid scratch dir exits 0", () => {
+    expect(FILLERS.length).toBeGreaterThanOrEqual(DECK_SIZE);
+    const { status, output } = check(writeDeck("zz-6785-valid", FILLERS.slice(0, DECK_SIZE), { base: true }));
+    expect(status, output).toBe(0);
+    expect(output).toContain("deck fixture(s) OK");
+  });
+
+  it("#6785 a Token by flag fails naming it", () => {
+    const { status, output } = check(writeDeck("zz-6785-token", [...FILLERS.slice(0, DECK_SIZE - 1), GLITCH], { base: true }));
+    expect(status, output).toBe(1);
+    expect(output).toContain(GLITCH);
+    expect(output).toContain("L3");
+  });
+
+  it("#6785 a Token by tag is refused by the predicate", () => {
+    // No catalog row reaches the script's tag disjunct without tripping its flag disjunct first:
+    // all 244 `Token`-tagged rows also carry `token: true` (and vice versa), so the tag-only case
+    // is pinned on the predicate with a synthetic row instead of through the script.
+    expect(isDeckableDef({ id: "zz-6785-tag-only", token: false, tags: ["Token"] })).toBe(false);
+  });
+
+  it("#6785 a rule-made id fails naming it", () => {
+    const { status, output } = check(writeDeck("zz-6785-rule-made", [...FILLERS.slice(0, DECK_SIZE - 1), STARSHIP], { base: true }));
+    expect(status, output).toBe(1);
+    expect(output).toContain(STARSHIP);
+    expect(output).toContain("R674");
+    expect(output).toContain("R1857001");
+  });
+
+  it("#6785 a duplicate copy fails naming it", () => {
+    const { status, output } = check(writeDeck("zz-6785-duplicate", withDuplicate(FILLERS.slice(0, DECK_SIZE - 1)), { base: true }));
+    expect(status, output).toBe(1);
+    expect(output).toContain("appears twice");
+    expect(output).toContain("L3");
+  });
+
+  it("#6785 a wrong size fails naming it", () => {
+    const { status, output } = check(writeDeck("zz-6785-size", FILLERS.slice(0, DECK_SIZE - 1), { base: true }));
+    expect(status, output).toBe(1);
+    expect(output).toContain("DECK_SIZE");
+    expect(output).toContain(String(DECK_SIZE));
+    expect(output).toContain("L2");
+  });
+
+  it("#6785 a bad handicap fails naming it", () => {
+    const { status, output } = check(writeDeck("zz-6785-handicap", FILLERS.slice(0, DECK_SIZE), { base: true, handicap: ZERO_DECK_HANDICAP }));
+    expect(status, output).toBe(1);
+    expect(output).toContain("R184");
+    expect(output).toContain(String(LIBRARY_CAP));
+  });
+
+  it("#6785 an unknown spec fails naming it", () => {
+    const { status, output } = check(writeDeck("zz-6785-unknown-spec", FILLERS.slice(0, DECK_SIZE), { base: true, spec: "zz-6785-no-such-spec" }));
+    expect(status, output).toBe(1);
+    expect(output).toContain("unknown spec");
+  });
+
+  it("#6785 an unquoted deck fails naming it", () => {
+    const { status, output } = check(writeDeck("zz-6785-unquoted", FILLERS.slice(0, DECK_SIZE)));
+    expect(status, output).toBe(1);
+    expect(output).toContain("no spec or support file quotes");
+  });
+
+  it("#6785 the predicate and the script agree on every planted card row", () => {
+    expect(RULE_MADE_DEF_IDS).toContain(GLITCH);
+    expect(RULE_MADE_DEF_IDS).toContain(STARSHIP);
+    expect(row(GLITCH).token).toBe(true);
+    expect(row(STARSHIP).token).toBe(false);
+    expect(row(STARSHIP).tags).not.toContain("Token");
+    expect(isDeckableDef(row(GLITCH))).toBe(false);
+    expect(isDeckableDef(row(STARSHIP))).toBe(false);
+    for (const id of FILLERS.slice(0, DECK_SIZE)) expect(isDeckableDef(row(id))).toBe(true);
+  });
+});
