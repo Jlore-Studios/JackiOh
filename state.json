@@ -24141,7 +24141,8 @@
     "6665": {
       "owner": "muse-4",
       "owner_since": "2026-12-12T01:10:56Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6666": {
       "owner": "muse-4",
@@ -49545,13 +49546,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T12:58:41Z",
-        "number": 6210,
-        "title": "Patch: the Shop's panels follow the React hooks rules, with no suppressions",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T12:59:31Z",
         "number": 6211,
         "title": "Patch: Glitch boards replay GIGA units into a fit they can hold",
@@ -50956,6 +50950,13 @@
         "at": "2026-12-12T01:04:47Z",
         "number": 6664,
         "title": "Patch: a GIF export that failed reading its turn stops showing its error once the replay moves to another turn",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T01:11:08Z",
+        "number": 6665,
+        "title": "Patch: the AI's SPEC \u00a79.9 literals are held by a test, as the gates' wins and counts are",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
