@@ -32846,6 +32846,7 @@
       "queued_at": "2026-12-12T18:07:39Z",
       "run_id": "49008246743",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 755,
       "started_at": "2026-12-12T18:10:09Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -59318,9 +59319,33 @@
         "title": "Patch: more card sounds for the Meditative+ and Training Grounds sets: trigger lines and effects",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse-2",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-2"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "d60facd192b319f168f7a25fc03ab6ccb0aefaaa",
+        "issue": 6810,
+        "merged_at": "2026-12-12T18:52:55Z",
+        "n": 755,
+        "pr": 6819,
+        "queued_at": "2026-12-12T18:52:55Z",
+        "sha": "a5669ac3d8938483db9712cee00716889681fe49",
+        "status": "queued",
+        "title": "Patch: a CLI test holds replay-check's answer to what the browser specs parse",
+        "tries": 0
       }
     ],
-    "count": 754
+    "count": 755
   },
   "statistics": {
     "at": "2026-12-12T18:45:29Z"
