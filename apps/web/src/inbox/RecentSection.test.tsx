@@ -281,6 +281,118 @@ describe("R4039001 the inbox's Recent section", () => {
   );
 
   it(
+    "R4039001 reopening after more than a page of news shows an unbroken list",
+    async () => {
+      signIn("tok-feed");
+      const state = world({
+        feed: [row(9, "dailyMove"), row(8, "friendRequest"), row(7, "replayShared"), row(6, "dailyEnded"), row(5, "friendAccepted")],
+      });
+      const server = serve(state);
+      shell();
+      let panel = await openPanel();
+      await waitFor(() => {
+        expect(recentRows(panel)).toHaveLength(PAGE);
+      }, SOON);
+      expect(recentRows(panel).map((each) => each.getAttribute("data-kind"))).toEqual(["dailyMove", "friendRequest", "replayShared"]);
+      fireEvent.click(within(panel).getByTestId(inboxTestid.close));
+      await waitFor(() => {
+        expect(screen.queryByTestId(inboxTestid.panel)).toBeNull();
+      }, SOON);
+
+      // Four new rows arrive: more than the page of three the reopen reads.
+      state.feed = [
+        row(13, "lobbyInvite", { read: false }),
+        row(12, "dailyChallenge", { read: false }),
+        row(11, "dailyAnswered", { read: false }),
+        row(10, "dailyEnded", { read: false }),
+        ...state.feed,
+      ];
+      state.unread = 4;
+      panel = await openPanel();
+      await waitFor(() => {
+        expect(recentRows(panel)).toHaveLength(PAGE);
+      }, SOON);
+      // The held rows do not join the page: row 10 would vanish between them.
+      expect(recentRows(panel).map((each) => each.getAttribute("data-kind"))).toEqual(["lobbyInvite", "dailyChallenge", "dailyAnswered"]);
+
+      fireEvent.click(within(panel).getByTestId(inboxTestid.older));
+      await waitFor(() => {
+        expect(recentRows(panel)).toHaveLength(2 * PAGE);
+      }, SOON);
+      expect(server.to("GET", "/api/notifications").at(-1)?.query.get("before")).toBe("11");
+      expect(recentRows(panel).map((each) => each.getAttribute("data-kind"))).toEqual([
+        "lobbyInvite",
+        "dailyChallenge",
+        "dailyAnswered",
+        "dailyEnded",
+        "dailyMove",
+        "friendRequest",
+      ]);
+
+      fireEvent.click(within(panel).getByTestId(inboxTestid.older));
+      await waitFor(() => {
+        expect(recentRows(panel)).toHaveLength(9);
+      }, SOON);
+      expect(server.to("GET", "/api/notifications").at(-1)?.query.get("before")).toBe("8");
+      // Every id from 13 down to 5 shows exactly once: none skipped, none repeated.
+      expect(recentRows(panel).map((each) => each.getAttribute("data-kind"))).toEqual([
+        "lobbyInvite",
+        "dailyChallenge",
+        "dailyAnswered",
+        "dailyEnded",
+        "dailyMove",
+        "friendRequest",
+        "replayShared",
+        "dailyEnded",
+        "friendAccepted",
+      ]);
+      expect(within(panel).queryByTestId(inboxTestid.older)).toBeNull();
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R4039001 reopening when the page reaches the held rows keeps them",
+    async () => {
+      signIn("tok-feed");
+      const state = world({
+        feed: [row(9, "dailyMove"), row(8, "friendRequest"), row(7, "replayShared"), row(6, "dailyEnded"), row(5, "friendAccepted")],
+      });
+      serve(state);
+      shell();
+      let panel = await openPanel();
+      await waitFor(() => {
+        expect(recentRows(panel)).toHaveLength(PAGE);
+      }, SOON);
+      fireEvent.click(within(panel).getByTestId(inboxTestid.older));
+      await waitFor(() => {
+        expect(recentRows(panel)).toHaveLength(5);
+      }, SOON);
+      fireEvent.click(within(panel).getByTestId(inboxTestid.close));
+      await waitFor(() => {
+        expect(screen.queryByTestId(inboxTestid.panel)).toBeNull();
+      }, SOON);
+
+      // One new row arrives: the page overlaps the held rows.
+      state.feed = [row(10, "lobbyInvite"), ...state.feed];
+      panel = await openPanel();
+      await waitFor(() => {
+        expect(recentRows(panel)).toHaveLength(6);
+      }, SOON);
+      expect(recentRows(panel).map((each) => each.getAttribute("data-kind"))).toEqual([
+        "lobbyInvite",
+        "dailyMove",
+        "friendRequest",
+        "replayShared",
+        "dailyEnded",
+        "friendAccepted",
+      ]);
+      expect(within(panel).queryByTestId(inboxTestid.older)).toBeNull();
+    },
+    TEST_MS,
+  );
+
+  it(
     "R4039001 a badge takes the dot's place, and a page with nothing unread sends no mark",
     async () => {
       signIn("tok-feed");
