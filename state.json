@@ -26390,7 +26390,8 @@
     "6691": {
       "owner": "muse-2",
       "owner_since": "2026-12-12T04:14:30Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6692": {
       "owner": "muse-2",
@@ -51904,13 +51905,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T14:52:02Z",
-        "number": 6224,
-        "title": "Patch: the co-op round clock warns of its last 30 seconds as the 1v1 turn clock does, with its beats and its buzz",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T14:52:15Z",
         "number": 6225,
         "title": "Patch: a level bought on a card's Equip or buy screen plays its reveal on the card, as the token offer and the Shop's Chase Shard buy already do",
@@ -53317,6 +53311,13 @@
         "title": "Patch: a players page exactly full no longer answers a cursor to an empty page",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-12T04:14:46Z",
+        "number": 6691,
+        "title": "Patch: the admin Worker caches Access signing keys instead of fetching them on every check",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
