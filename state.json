@@ -26993,6 +26993,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6708": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -52570,13 +52573,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:07:56Z",
-        "number": 6240,
-        "title": "Patch: Stinkyscape+ scripts' headers, test names and tests agree with their \u00a78.12 rows",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T18:08:42Z",
         "number": 6241,
         "reason": "It guards against a drift these 13 specs have never had: git log -G finds each count literal only in the commit that created it (2026-11-08 to 11-11). The one set still gaining cards is already on scenePass.ts (#6230), and no open branch adds a card or Alt art to their sets",
@@ -53979,6 +53975,13 @@
         "at": "2026-12-12T06:05:10Z",
         "number": 6707,
         "title": "Patch: the dungeon start screen drops its not-enough-Embers alert once the Embers change, so abandoning a run that pays enough no longer leaves it up",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T06:05:19Z",
+        "number": 6708,
+        "title": "Patch: the home screen's game totals and the dungeon's run history show what another tab recorded, and the totals keep counting when the browser refuses to save",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
