@@ -23771,6 +23771,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "6655": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T00:12:04Z",
@@ -23784,8 +23786,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cat e2e/scripts/check-fixtures.mjs; sed -n 28,36p e2e/README.md\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='e2e/scripts/check-fixtures.mjs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"// pull request it runs for (#2049).\\n//\\n\\\"\\\"\\\",\\\"\\\"\\\"// pull request it runs for (#2049). Its `\u2026\n- Bash: {\"command\": \"sed -i '32s|every deck fixture obeys L2/L3/L6 before|every deck fixture obeys L2/L3/L6 and names a real spec file before|' e2e/README.md\\npnpm --dir e2e check:fixtures 2>&1 | tail -3\\nT=\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: check-fixtures holds each fixture's spec field to a real spec file\"} --> `check-fixtures.mjs` now fails a deck fixture whose `spec` names no file in `e2e/cypress/e2e/`. It reports `decks/<file>: unknown spec \"<name>\"`. I built it as the plan describes a\u2026"
       },
       "issue": 6649,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T00:29:12Z",
         "from_run": "48903953674",
         "gates": [
           {
@@ -23896,7 +23901,11 @@
         "source": "build",
         "until": "2026-12-12T00:56:54Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-12T00:26:54Z",
+      "run_id": "pending:786a92de-1797035307",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16586775527,
@@ -23914,6 +23923,9 @@
         "provider": "claude-4",
         "run": "48903953674"
       },
+      "started_at": "2026-12-12T00:29:12Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -24064,9 +24076,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T00:23:21Z",
+    "at": "2026-12-12T00:29:12Z",
     "url": "",
-    "what": "suggestions (server) on claude-8"
+    "what": "review #6655 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-12T00:15:25Z",
