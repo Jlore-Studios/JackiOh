@@ -27392,7 +27392,7 @@
       }
     },
     "6716": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-12T07:47:28Z",
@@ -27430,25 +27430,24 @@
         "reason": "planned on opus",
         "trail": "nner-work--temp-work-item-6716/e13bc42b-a217-4cc9-be70-336c280e0b06/tasks/boqunkl7g.output | tail -3; cat /tmp/claude-1001/-home-runner-work--temp-work-item-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6716 && grep -n -i 'header' docs/ADDING_CARDS.md | head -12\", \"description\": \"Check ADDING_CARDS guidance on script headers\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6716/docs/ADDING_CARDS.md\", \"offset\": 116, \"limit\": 7}\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6716/e13bc42b-a217-4cc9-be70-336c280e0b06/tasks/bbgeft169.output ]; do sleep 10; done; cat /tmp/claude-1001/-home-runner-wor\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6716/e13bc42b-a217-4cc9-be70-336c280e0b06/tasks/boqunkl7g.output | tail -3; ls -la target/release/jackioh; cat /tmp/claude-1001/-ho\u2026\n- Bash: {\"command\": \"pkill -f 'until \\\\[ -x target/release/jackioh' ; pkill -f 'until \\\\[ -s /tmp/claude-1001' ; echo \\\"CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-unset}\\\"; cargo metadata --format-version 1 --no-d\u2026\n- Bash: {\"command\": \"\\\"$CARGO_TARGET_DIR/release/jackioh\\\" comments report --json | python3 -I -c \\\"\\nimport json,sys\\nu=json.load(sys.stdin)['units']['crates/cards']; print(u)\\nc,t=u['comment'],u['total']; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6716/crates/cards/src/scripts && echo \\\"B5 E refs in classic/core comments:\\\"; grep -hoE '//.*' classic/*.rs core/*.rs | grep -oE '\\\\(?B5 E[0-9]+[^,;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6716 && grep -rn 'B5 E' crates/tools/tests crates/tools/src crates/cards/tests | head -5; grep -hoE '//.*' crates/cards/src/scripts/classic/*.rs crat\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6716 && awk -F'|' 'NR>4 && NF>3 {k=$3; gsub(/^ +| +$/,\\\"\\\",k); if (k ~ /T-/) print NR\\\": \\\"k}' spec/07-tokens.md | awk '{print $2\\\" \\\"$3}' | tr '\\\\n'\u2026\n- Bash: {\"command\": \"grep -rln '07-tokens\\\\|ci-scope' bot .github 2>/dev/null | head; grep -n 'radiant-audit.md' scripts/ci-scope.sh | head\", \"description\": \"Check other users of ci-scope's spec mapping\"}\n- Bash: {\"command\": \"grep -n '07-tokens\\\\|01-overview\\\\|spec/' bot/go/tests/ciscope_test.go bot/go/internal/gates/scope_test.go bot/tests/test_ci_main_scope.py 2>/dev/null | head -20\", \"description\": \"Check \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6716/bot/go/internal/gates/scope_test.go\", \"offset\": 150, \"limit\": 30}\n- Bash: {\"command\": \"ls crates/cards/*.json | head; grep -n -m3 -E '\\\"T-rush\\\"|T-rush|t_rush' crates/cards/catalog.json | cut -c1-300; grep -n 'R1177001' -m5 crates/cards/tests/cross/catalog.rs | cut -c1-200\u2026\n- Bash: {\"command\": \"grep -n -i '07-tokens\\\\|fn .*section_7\\\\|fn .*token_table\\\\|fn .*tokens_table' crates/cards/tests/cross/catalog.rs | head -12; grep -c '\\\"index\\\":\\\"T-' crates/cards/catalog.json; grep -o\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6716/crates/cards/tests/cross/catalog.rs\", \"offset\": 4455, \"limit\": 80}\n- Bash: {\"command\": \"grep -n 'catalog.json' crates/tools/tests/acceptance.rs | head -8; grep -n 'jackioh-cards\\\\|jackioh_cards' crates/tools/Cargo.toml crates/tools/tests/acceptance.rs | head -5; sed -n 400,\u2026\n- Bash: {\"command\": \"grep -n 'crates/cards' scripts/ci-scope.sh | grep -v '^[0-9]*:#' | head\", \"description\": \"Check ci-scope cases for crates/cards\"}\n- Bash: {\"command\": \"\\\"$CARGO_TARGET_DIR/release/jackioh\\\" comments report --json | python3 -I -c \\\"\\nimport json,sys\\nU=json.load(sys.stdin)['units']; C=json.load(open('crates/tools/comment-density.json'))\\\u2026\n- Bash: {\"command\": \"python3 -I /tmp/plan6716/port.py \\\"$PWD\\\" -v | grep '^ ' | awk '{print $1}' > /tmp/plan6716/touched.txt; wc -l < /tmp/plan6716/touched.txt; for d in classic core; do for f in crates/card\u2026\n- Bash: {\"command\": \"grep -n -B2 -A6 'tools' .github/ci/rust-test.toml | head -40\", \"description\": \"Check the tools test group's command\"}\n- Bash: {\"command\": \"python3 -I /tmp/plan6716/port.py \\\"$PWD\\\" -v | awk '/^classic /{s=\\\"classic\\\"} /^core /{s=\\\"core\\\"} /^ /{f=$1; $1=\\\"\\\"; gsub(/[\\\\[\\\\]'\\\"'\\\"',]/,\\\"\\\"); sub(/^ +/,\\\"\\\"); gsub(/ /,\\\", \\\"); \u2026\n- Bash: {\"command\": \"cat > /tmp/plan6716/head.md <<'EOF'\\n## Goal\\n\\nOne correction to the issue's proposal 2: the \\u00a77 fallback checks the header's `T-<key>` against the token indices in `crates/cards/ca\u2026\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\nt=[e for e in c.values() if str(e.get('index','')).startswith('T-')]\\nprint(len(t), all(e.get('token') for \u2026\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\nprint([(e['id'],e['index'],e.get('token')) for e in c.values() if str(e.get('index','')).startswith('T-') a\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6716/.bot-plan.md\", \"old_string\": \"Read the keys from `crates/cards/catalog.json` instead: the `index` of every entry with `\\\"to\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6716/.bot-plan.md\", \"old_string\": \"The real scan reads the catalog once. The planted tests pass a list of their own.\", \"new_stri\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6716/.bot-plan.md\", \"old_string\": \"- Changed: `the_row_scan_finds_a_missing_ruling\", \"new_string\": \"- New, in the same file: `th\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6716/.bot-plan.md\", \"old_string\": \"`cargo test -p jackioh-tools --test acceptance comments_density_stays_under_each_ceiling ever\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6716/.bot-plan.md\", \"old_string\": \"`cargo test -p jackioh-cards c089_paul_allens_ghost c049_anti_greed_machine c072_grand_counte\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 5 (Big): about 89 card-script headers, 5 files of renamed tests and acceptance.rs come to roughly 95 files, well past the 40-file line.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-7",
-      "owner_since": "2026-12-12T07:19:59Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-1",
+      "owner_since": "2026-12-12T09:49:07Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-12T07:47:31Z",
       "planned_by": "`claude-7` (claude, `opus`, strong)",
       "planned_by_id": "claude-7",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-7",
+      "provider": "claude-1",
       "queued_at": "2026-12-12T07:18:52Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48946778048",
+      "run_id": "pending:1f3fef51-1797068900",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T07:24:37Z",
+      "started_at": "2026-12-12T09:49:07Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -29066,9 +29065,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T09:48:07Z",
+    "at": "2026-12-12T09:49:07Z",
     "url": "",
-    "what": "revise #6733 on muse-4"
+    "what": "build #6716 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-12T09:25:17Z",
