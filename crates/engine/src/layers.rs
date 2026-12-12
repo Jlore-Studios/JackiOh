@@ -72,7 +72,8 @@ pub fn face_of(state: &GameState, instance: &CardInstance) -> FaceStats {
     let def = def_of(Some(state), &instance.def_id);
     let face = if instance.radiant { &def.radiant } else { &def.base };
     let stats = worn_stats_override(def, instance).or_else(|| x_stats_of(state, face, instance));
-    let keywords = tuned_keywords(&printed_keywords_of(state, instance), instance);
+    // R6554000: less what Lucky and Unlucky cancelled off each other.
+    let keywords = crate::luck::shown_face(tuned_face_keywords(state, instance), instance);
     let tuning_attack = instance
         .tuning
         .as_ref()
@@ -114,11 +115,12 @@ pub fn has_stat_line(state: &GameState, instance: &CardInstance) -> bool {
 }
 
 /// The running face's printed keywords before tuning (§5.2, B3.4). §7: the Bread Token's printed `n` is a
-/// placeholder for its X. R1850000: a copier's are its copied text's.
+/// placeholder for its X. R1850000: a copier's are its copied text's. R6554000: a face printing both Lucky
+/// and Unlucky (a fusion's sum, R5359002) reads as their difference, before tuning removes either.
 pub fn printed_keywords_of(state: &GameState, instance: &CardInstance) -> Vec<Keyword> {
     let (def_id, radiant) = crate::subsystems::unit_text::text_def_of(instance);
     let face = crate::faces::running_face_of(state, def_id, radiant);
-    match instance.armor_override {
+    let printed = match instance.armor_override {
         None => face.keywords.clone(),
         Some(n) => face
             .keywords
@@ -128,7 +130,14 @@ pub fn printed_keywords_of(state: &GameState, instance: &CardInstance) -> Vec<Ke
                 other => other.clone(),
             })
             .collect(),
-    }
+    };
+    crate::luck::net_print(printed)
+}
+
+/// B3.4: the running face's keywords as tuning leaves them, before Lucky and Unlucky cancel (R6554000,
+/// `luck::settle_instance` reads it); `face_of` takes the cancelled amounts off.
+pub fn tuned_face_keywords(state: &GameState, instance: &CardInstance) -> Vec<Keyword> {
+    tuned_keywords(&printed_keywords_of(state, instance), instance)
 }
 
 /// B3.3 rule 5, R385: a Brittle count in force replaces the Brittle entries with one `Brittle n`.

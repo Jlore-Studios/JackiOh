@@ -2079,6 +2079,14 @@ fn keep_instance(
         live.def_id = def.id.clone();
         live.buffs = AttackHealth { attack, health };
         live.granted_keywords = granted;
+        // R6554000: what the ingredients' given Lucky and Unlucky cancelled sums beside them.
+        live.given_luck_cancelled = ingredients
+            .iter()
+            .flat_map(|card| card.given_luck_cancelled.iter().flatten())
+            .fold(None, |sum: Option<IndexMap<String, i32>>, (key, amount)| {
+                Some(crate::tuning::add_step(sum.as_ref(), key, *amount))
+            })
+            .filter(|sum| !sum.is_empty());
         carry_instance_data(live, ingredients);
         match record {
             None => {
@@ -2408,6 +2416,9 @@ pub fn fuse(sink: &mut EngineSink<'_>, args: FuseArgs) -> Option<CardInstance> {
         )
     };
 
+    // R6554000: the summed Lucky and Unlucky cancel at once (R5359002).
+    crate::luck::settle(sink.state, &result.id);
+    let result = crate::zones::live_or(sink.state, &result);
     if target.is_some() {
         crate::animated::owe_animation(sink.state, &result.id, was);
     }

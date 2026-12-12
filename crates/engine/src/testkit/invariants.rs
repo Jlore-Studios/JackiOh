@@ -84,6 +84,8 @@
 //!      settled-state complement of I27.
 //!   I29 a card lying on a unit zone, no Unit, is no attacker or target, takes no combat damage and switches
 //!      no position (R4665000, §3.2: `lying_step_findings`, `lying_listing_findings`).
+//!   I30 a settled state holds no card, in any zone, whose keywords (§10.4 layers 1 to 4) carry both Lucky and
+//!      Unlucky (R6554000, `luck_findings`): judged off `layers::card_keywords`, never `luck`.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -585,10 +587,12 @@ const KEPT_IN_EVERY_PILE: [&str; 3] = ["controller", "memory", "brittle"];
 
 /// What a hand or library card may hold but not a graveyard or exile one: Buff and grant state (B5 E38,
 /// R215), a copy's `statsOverride` and `armorOverride` (R57, R1242, R2198001; R175 reads them before R78's
-/// reset), and the Woozy stamp `tipsy` (R3548001, R5181000).
-const KEPT_IN_HAND_OR_LIBRARY: [&str; 8] = [
+/// reset), the Woozy stamp `tipsy` (R3548001, R5181000), and what a given Lucky or Unlucky cancelled, which
+/// goes with the given keywords (R6554000).
+const KEPT_IN_HAND_OR_LIBRARY: [&str; 9] = [
     "buffs",
     "grantedKeywords",
+    "givenLuckCancelled",
     "grants",
     "vanilla",
     "counters",
@@ -854,6 +858,7 @@ fn state_check_findings(events: &[GameEvent], state: &GameState) -> Vec<String> 
     }
     found.extend(hole_standing_findings(state));
     found.extend(void_standing_findings(state));
+    found.extend(luck_findings(state));
     let auras = AuraTable::new(state);
     let barred = crate::restrictions::defense_barred(state);
     for player in PLAYER_IDS {
@@ -3192,6 +3197,30 @@ pub fn void_standing_findings(state: &GameState) -> Vec<String> {
                  voided that lane and exiled even a Dormant card (R3554002)",
                 name_of(top),
                 void,
+                state.turn
+            ));
+        }
+    }
+    found
+}
+
+/// I30 (R6554000): each card of a settled state, in any pile or slot, whose keywords (§10.4 layers 1 to 4)
+/// carry both Lucky and Unlucky, which cancel as they land. Reads `layers::card_keywords` only.
+pub fn luck_findings(state: &GameState) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for placed in placed_cards(state) {
+        let keywords = crate::layers::card_keywords(state, placed.card);
+        let held = |kind: KeywordKind| {
+            keywords
+                .iter()
+                .any(|keyword| keyword.kind() == kind && keyword.n().unwrap_or(0) > 0)
+        };
+        if held(KeywordKind::Lucky) && held(KeywordKind::Unlucky) {
+            found.push(format!(
+                "I30 Lucky beside Unlucky: {} in {} holds {keywords:?} on turn {}, though the two cancel as they \
+                 land (R6554000)",
+                name_of(placed.card),
+                placed.slot(),
                 state.turn
             ));
         }

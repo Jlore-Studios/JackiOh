@@ -118,6 +118,11 @@ random pools prefer the format's sets and fall back to every set when none fits 
   built with `hook(|ctx| …)`, and never writes the state itself (CLAUDE.md rule 5).
 - `query.rs` (with `zones`, `layers`, `mana`, `numbers`, `params`) is the read half: the board facts
   a card reads instead of `GameState` fields. `crates/cards/README.md` lists them.
+- `luck.rs` (R6554000) cancels Lucky against Unlucky on one card as either lands (`settle`, called by
+  each write that adds one and by the state check's `settle_all`): a face printing both reads as their
+  difference (`net_print`), and what came off the face is `Tuning.luckCancelled` (kept in every zone) or
+  `CardInstance.givenLuckCancelled` (what a given keyword took, reset with it, R78); reads take it off once
+  (`face_offsets`, `shown`).
 - `recursion_log.rs` (R4589000–R4589004) is the Infinite Assault's one game history: the face-up plays
   (with their player-turn) and Unit deaths each side keeps once the game holds an Infinite Assault card,
   read by the Recursion, Scraper (R4592000) and Commander (R4594005, R4594009) cards, and

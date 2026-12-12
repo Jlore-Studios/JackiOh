@@ -1,10 +1,12 @@
 //! SPEC §8.11 Training Grounds #49 Legacy: Reoccurring Dream (R1420, R2194000, R2195003, R2511000, R2511001).
-//! A copy of Core #23's code (SPEC §8.2, §8, R60, R68, §5.1), not a re-export. The roll reads the declared
-//! `chance` (R1748003); `script_kept_5414` keeps the roll that read no Unlucky (R767000, R5414000). The
-//! snapshot has no shipped history, so it copies neither Core's `script_v0_4_4b` nor its printed odds.
+//! A copy of Core #23's code (SPEC §8.2, §8, R4, R60, R68, R74, R77, R987, §5.1), not a re-export. The roll
+//! reads the declared `chance` (R1748003); `script_kept_5414` keeps the roll that read no Unlucky (R767000,
+//! R5414000). The snapshot has no shipped history, so it copies neither Core's `script_v0_4_4b` nor its
+//! printed odds.
 //! The pick is `setRadiantRandom` (R60); the spell is in `resolving` (§10.5), so it never picks itself.
 //! Rolls go through the seeded `ctx.rng` (CLAUDE.md rule 4): base one roll, Radiant `lucky(1, …)` (§6.1, D14).
-//! X is the printed Lucky plus any given (`given_lucky_on`, R1438) less the Unlucky (R5236021, R5414000).
+//! X is the printed Lucky plus any given (`given_lucky_on`, R1438) less the Unlucky (R5236021, R5414000) and
+//! what cancelled off the face's Lucky (`face_lucky_cancelled`, R6554000).
 //! No effect verb gates on a probability, so the hook rolls and returns the effect or nothing. An empty hand
 //! rolls nothing (R129, R60); an all-Radiant hand is rolled like any other, since which cards are Radiant is
 //! hidden (§9.1): a success cues the pick it could not make (R177's `cueUnpicked`), the hand size is public.
@@ -45,7 +47,13 @@ fn lucky(ctx: &EffectContext<'_>, printed: i32, unlucky: bool) -> i32 {
     let Some(me) = ctx.live_self() else {
         return printed;
     };
-    let less = if unlucky { card_unlucky(ctx.state, me) } else { 0 };
+    // R6554000: what cancelled off its face's Lucky comes off the fixed print too, so it rolls at the net
+    // it had before the Unlucky cancelled.
+    let less = if unlucky {
+        card_unlucky(ctx.state, me) + face_lucky_cancelled(me)
+    } else {
+        0
+    };
     printed + given_lucky_on(me) - less
 }
 
@@ -513,6 +521,35 @@ mod tests {
                 differs += i32::from(nerfed.0 != cast(&seed, true, false).0);
             }
             assert!(differs > 0, "Unlucky 1 never took the Radiant face's second roll away");
+        }
+
+        /// R6554000: a Nerf's Unlucky 1 cancels the Radiant face's Lucky 1 in the hand, so neither shows, and the
+        /// cast still rolls once: the plain base face's count and draws, as before the two cancelled.
+        #[test]
+        fn r6554000_a_nerfed_radiant_dream_rolls_once() {
+            crate::register_all();
+            for n in 1..=40 {
+                let seed = format!("dream-unlucky-{n}");
+                let mut s = dream_in(&seed, true, &OTHERS);
+                crate::nerf_unlucky(&mut s, DREAM, 1);
+                let id = s.card(DREAM).id.clone();
+                jackioh_engine::luck::settle(s.state_mut(), &id);
+                let keywords = card_keywords(s.state(), s.card(DREAM));
+                assert!(
+                    !keywords
+                        .iter()
+                        .any(|k| matches!(k.kind(), KeywordKind::Lucky | KeywordKind::Unlucky)),
+                    "{seed}: {keywords:?}"
+                );
+                assert_eq!(face_lucky_cancelled(s.card(DREAM)), 1, "{seed}");
+                let before = s.state().rng_cursor;
+                s.play(DREAM, json!({}));
+                let nerfed = (radiants_in_hand(&s), s.state().rng_cursor - before);
+                let mut plain = dream_in(&seed, false, &OTHERS);
+                let before = plain.state().rng_cursor;
+                plain.play(DREAM, json!({}));
+                assert_eq!(nerfed, (radiants_in_hand(&plain), plain.state().rng_cursor - before), "{seed}");
+            }
         }
 
         /// R5414000, R767000: the kept script reads no Unlucky: the Nerfed base face rolls once.

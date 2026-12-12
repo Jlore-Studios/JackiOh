@@ -257,6 +257,8 @@ fn to_placeholder(card: &mut CardInstance) {
     card.memory = Default::default();
     card.counters = Counters::default();
     card.granted_keywords = Vec::new();
+    // R6554000: nor what a given Lucky or Unlucky cancelled.
+    card.given_luck_cancelled = None;
     // MD-B15, R923: no granted tag.
     card.granted_tags = None;
     // R1301, R1176000: Chinese goes with the face.
@@ -321,6 +323,8 @@ fn to_placeholder_json(card: &mut Value) {
         "entersEvolved",
         // R4592002: deck of origin is hidden.
         "startedIn",
+        // R6554000: what a given Lucky or Unlucky cancelled.
+        "givenLuckCancelled",
     ] {
         object.remove(key);
     }
@@ -989,7 +993,7 @@ mod tests {
     /// Every key `to_placeholder` and `to_placeholder_json` clear (R185, SPEC §9.9), as the wire writes it.
     /// The two functions are one promise kept twice: a `CardInstance` field added to one arm needs the other
     /// arm, an entry here and a non-default value in `fully_populated_card` below.
-    const SCRUBBED_KEYS: [&str; 24] = [
+    const SCRUBBED_KEYS: [&str; 25] = [
         "radiant",
         "costMod",
         "memory",
@@ -1014,6 +1018,7 @@ mod tests {
         "evolved",
         "entersEvolved",
         "startedIn",
+        "givenLuckCancelled",
     ];
 
     /// A hand card with every scrubbed field set to a value that is not its default.
@@ -1052,6 +1057,7 @@ mod tests {
             ("evolved", json!(true)),
             ("entersEvolved", json!(true)),
             ("startedIn", json!("p2")),
+            ("givenLuckCancelled", json!({ "Lucky": 1 })),
         ] {
             object.insert(key.to_string(), field);
         }

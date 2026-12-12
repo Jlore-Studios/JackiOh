@@ -171,7 +171,7 @@ pub fn numbered_sum(keywords: &[Keyword], kind: KeywordKind) -> Option<i32> {
     if found { Some(sum) } else { None }
 }
 
-/// B3.4: whether the card carries any tuning.
+/// B3.4: whether the card carries any tuning; a cancellation alone (R6554000) is none.
 pub fn is_tuned(instance: &CardInstance) -> bool {
     let Some(tuning) = instance.tuning.as_ref() else {
         return false;
@@ -252,6 +252,7 @@ fn tidy(tuning: &mut Tuning) -> bool {
         &mut tuning.numbers,
         &mut tuning.set,
         &mut tuning.taken,
+        &mut tuning.luck_cancelled,
     ] {
         if record.as_ref().is_some_and(|map| map.is_empty()) {
             *record = None;
@@ -265,6 +266,7 @@ fn tidy(tuning: &mut Tuning) -> bool {
         && tuning.numbers.is_none()
         && tuning.set.is_none()
         && tuning.taken.is_none()
+        && tuning.luck_cancelled.is_none()
 }
 
 /// Drop every empty field, and the record once empty, so canceled-out changes hash as none (§9.3).
@@ -312,6 +314,10 @@ pub fn sum_tunings(tunings: &[Option<Tuning>]) -> Option<Tuning> {
         }
         for (key, step) in tuning.numbers.iter().flatten() {
             out.numbers = Some(add_step(out.numbers.as_ref(), key, *step));
+        }
+        // R6554000: what cancelled off a face sums as its tuning does.
+        for (key, amount) in tuning.luck_cancelled.iter().flatten() {
+            out.luck_cancelled = Some(add_step(out.luck_cancelled.as_ref(), key, *amount));
         }
         for (key, value) in tuning.set.iter().flatten() {
             let held = out.set.as_ref().is_some_and(|set| set.contains_key(key));

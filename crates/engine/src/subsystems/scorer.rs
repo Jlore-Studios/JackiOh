@@ -576,6 +576,8 @@ fn hide(card: &mut CardInstance, def_id: &str) {
     card.cost_override = None;
     card.memory = IndexMap::new();
     card.granted_keywords = vec![];
+    // R6554000: what a given Lucky or Unlucky cancelled, which would tell that it had one.
+    card.given_luck_cancelled = None;
     card.buffs.attack = 0;
     card.buffs.health = 0;
     // R311: the library's shown-card record names it too.

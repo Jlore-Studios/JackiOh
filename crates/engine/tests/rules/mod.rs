@@ -205,6 +205,7 @@ pub mod lethal;
 pub mod library_copies;
 pub mod locked_entries;
 pub mod loop_cap;
+pub mod luck_cancel;
 pub mod mana;
 pub mod mana_before_play;
 pub mod marketplace;
