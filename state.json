@@ -26748,6 +26748,7 @@
       "planned_at": "2026-12-12T06:05:51Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
       "planned_by_id": "claude-4",
+      "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-4",
       "run_id": "48937735728",
