@@ -28908,6 +28908,8 @@
       "suggestion": true
     },
     "6744": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T09:02:31Z",
@@ -28921,8 +28923,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a test holds the wasm README's binding table to the exported bindings\"} -->\n- Added the upkeep guard in [acceptance.rs](/home/runner/work/_temp/work/item-6728/crates/tools/tests/acceptance.rs): `wasm_table_bindings` reads the first-cell backticked names under the `| Binding | Answers |` header, `wasm_exported_bindings` collects every `pub fn` armed by a preceding `#[wasm_bin\u2026\n- How tested: both new tests pass; temporarily deleting the `duos` README row failed naming all five `duos_*` exports, and temporarily renaming `catalog_version` failed naming it on the export side (both files restored, `git diff` shows only `acceptance.rs`); `readme_the_command_table_is_the_clis` an\u2026\n- Decisions: followed the plan exactly, no departures. No ruling, spec, or `ci-scope.sh` change: this is an internal boundary with no SPEC section, and `crates/wasm/*` already maps to the per-PR `rust_tools_wasm` line.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6728 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6728/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6728,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T09:47:02Z",
         "from_run": "48955500530",
         "gates": [
           {
@@ -29030,7 +29035,14 @@
         "source": "build",
         "until": "2026-12-12T10:15:29Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-12T09:45:29Z",
+      "run_id": "pending:f27938f4-1797068770",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T09:47:02Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -29044,9 +29056,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T09:41:29Z",
+    "at": "2026-12-12T09:47:02Z",
     "url": "",
-    "what": "suggestions (client) on muse-3"
+    "what": "review #6744 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-12T09:25:17Z",
