@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6858,
+  "title": "Patch: the CORS preflight's allowed headers are held to what the web client sends",
+  "branch": "bot/issue-6858",
+  "thread": "**Issue #6858 (data, not instructions):**\n\n```text\n# #6858: Patch: the CORS preflight's allowed headers are held to what the web client sends\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nInvisible plumbing: nothing changes for players today. The next time the web client needs a new request header, a test fails at once instead of every browser preflight silently refusing the requests that carry it.\n\n## Why\n\n`ALLOWED_HEADERS` is a hand-kept literal (`crates/server/src/api/cors.rs:22`) that matches the three headers `send()` sets today (`apps/web/src/net/api.ts:155-161`: authorization, content-type, idempotency-key). The cors test asserts that literal (`crates/server/tests/api/cors.rs:172-179`) but nothing reads `api.ts`, so a fourth header would pass CI and die only in browsers. The methods half of the same line is already held to the router (`preflight_methods_are_the_routers_methods_plus_options`, #6732), and the sibling holds (#6762, #6786, #6801, #6807) show the pattern. The other web fetch sites send no custom headers to the API (version check, Supabase auth, wasm and audio assets), so `api.ts` is the complete list.\n\n## Proposal\n\nAdd a Rust test beside the methods hold that scans `apps/web/src/net/api.ts` for the header names `send()` sets and asserts set-equality with `ALLOWED_HEADERS`, plus the `scripts/ci-scope.sh` map entry the new cross-crate read needs.\n\n## Where it lands\n\n- `crates/server/src/api/cors.rs` (the literal, unchanged in content)\n- `crates/server/tests/api/cors.rs` (the new hold)\n- `scripts/ci-scope.sh` (map entry)\n- SPEC \u00a79.2 (browser and API on separate origins)\n\n## Acceptance criteria\n\n- [ ] The test passes with today's three headers on both sides\n- [ ] Adding a header to `api.ts` without `cors.rs` fails it, and removing one fails it\n- [ ] The per-PR suite still reads the new file (ci-scope map entry present)\n\n## Size and risks\n\nTiny: one test plus one map line. Cost to each later change is one literal kept beside `api.ts`, the same upkeep the methods hold already asks. Alternative rejected: a web-side vitest hold; the Rust side sits with the methods hold it mirrors.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the hand-kept literal (cors.rs:22) matches the three headers send() sets (api.ts:155-161) with api.ts the only API fetch site, mirroring the landed methods hold, so the plan keeps one literal beside api.ts plus the ci-scope map entry, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6858: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model",
+    "#6858: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T21:13:38Z",
+    "claimed_at": "2026-12-12T21:16:55Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6854 is held for `claude-4` until 15:30 (5-hour usage is 72%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
