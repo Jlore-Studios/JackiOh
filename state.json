@@ -53612,16 +53612,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6723": {
-        "at": "2026-12-12T08:16:16Z",
-        "why": "Confirmed on main: Live.tsx:36 renders every age as seconds (since at :39, queue wait at :160), pinned by Live.test.tsx:71, while Pipeline.tsx:22-26 already groups long spans, so this is cheap idle-lane polish."
-      },
-      "6724": {
-        "at": "2026-12-12T08:16:21Z",
-        "why": "Confirmed on main: cors.rs:18 advertises PATCH but app.rs:209 ROUTES use only GET/POST/PUT/DELETE, serverRoutes.ts holds no PATCH, and api.ts:110 never sends it; upkeep is one line per method change."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T08:43:15Z",
       "2026-12-11T08:43:15Z",
@@ -53712,7 +53703,9 @@
       "2026-12-12T06:04:58Z",
       "2026-12-12T07:18:48Z",
       "2026-12-12T08:04:52Z",
-      "2026-12-12T08:05:39Z"
+      "2026-12-12T08:05:39Z",
+      "2026-12-12T08:16:23Z",
+      "2026-12-12T08:16:23Z"
     ],
     "decided": [
       {
