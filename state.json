@@ -49000,7 +49000,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6652": {
+        "at": "2026-12-12T00:25:48Z",
+        "why": "Confirmed on main: think folds only 1v1 ReplayInput (think.rs:2-6), replay answers Duos games with hash/refusedAt only (replay.rs:8), and gate rows carry no positions (duos.rs:756-775, R6382000)."
+      }
+    },
     "auto_approved": [
       "2026-12-11T00:34:54Z",
       "2026-12-11T00:34:54Z",
