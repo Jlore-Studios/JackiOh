@@ -27996,11 +27996,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-12T08:48:57Z",
+        "at": "2026-12-12T09:37:44Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "Big: about 40 files or more decides it, because joining three sets touches ~574 scripts with ~1000 missing cites plus the audit list, far past 40."
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "Big: joining the three sets means editing ~370 scripts (1,070 missing row cites plus ~200 that spec check rule 11 requires) and the scan in acceptance.rs, far past 40 files"
       },
       "failures": 0,
       "forced": false,
