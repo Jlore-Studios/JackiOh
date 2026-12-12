@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 6657,
+  "title": "Patch: the admin Worker's exact forwarded routes are held to the server's route table",
+  "branch": "bot/issue-6657",
+  "thread": "**Issue #6657 (data, not instructions):**\n\n```text\n# #6657: Patch: the admin Worker's exact forwarded routes are held to the server's route table\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe dev dashboard gets three things from the game server at fixed addresses: who is signed in, the account's Jlore, and its held quests. If the server ever renamed or dropped one of them, the site's front door would refuse the dashboard's request as an unknown address. The maintainer would only find out when a dashboard panel showed an error. Once this is built, a test fails as soon as one of those three addresses stops matching a route the server actually answers. Players notice nothing; the maintainer is warned before the change merges, not after.\n\n## Why\n\n- `apps/admin/worker/routes.ts:15-25` lists what the dashboard Worker hands to the site Worker: two prefixes (`/api/admin/`, `/api/dev/`) and five exact entries. Three of those exact entries reach the game server: `GET /api/auth/me`, `GET /api/quests` and `GET /api/wallet`. The other two are answered by a Worker itself and are not server routes: `AWAKE_PATH` (#6022, `apps/edge/src/index.ts:458`) and `TRAFFIC_PATH` (#6025, `apps/admin/worker/index.ts:71-77`).\n- Every request through the site Worker's `Admin` entrypoint passes the same gate as the public one. `apps/edge/src/index.ts:467` refuses anything that `isRoutedRequest` (`apps/edge/src/routing.ts:42-49`) does not find in `SERVER_ROUTE_TABLE`. That table is generated from `app.rs`'s `ROUTES` by `crates/server/tests/export_routes.rs` (R6003000). So an exact entry that drifts from the router gets the site Worker's 404, and the server never sees the request.\n- Nothing ties the dashboard's entries to that table. `apps/admin/worker/index.test.ts:13-37` lists paths by hand and checks only `forwards()`, and `apps/admin/wrangler.test.ts:95-104` checks only `run_worker_first`. The site Worker already holds its own fixed paths to the table (`apps/edge/src/routing.test.ts:66-70`); the dashboard is the one caller left out.\n- This is the part #6641's judge named as worth building alone. Prefix entries are left out on purpose: a new `/api/admin/*` route is forwarded through its prefix, so it cannot 404 at the dashboard Worker (#6641's reason).\n\n## Proposal\n\n1. Add `apps/admin/worker/routes.test.ts`; the admin vitest project already includes `worker/**/*.test.ts`. It imports `FORWARDED`, `AWAKE_PATH` and `TRAFFIC_PATH` from `./routes.ts`, and `isRoutedRequest` and `SERVER_ROUTE_TABLE` from `../../edge/src/`. The dashboard already imports from a sibling app (`apps/admin/src/wire.ts:10-12`), and `apps/edge/tsconfig.json` uses the same `@cloudflare/workers-types` setup as `apps/admin/worker/tsconfig.json`.\n2. A small pure helper in the test, `unrouted(forwarded, workerAnswered)`, returns every exact entry outside `workerAnswered` that `isRoutedRequest(method, path, false)` refuses. A `null`-method exact entry counts as routed when the table routes it under any method; none exists today.\n3. Assertions:\n   - `unrouted(FORWARDED, [AWAKE_PATH, TRAFFIC_PATH])` is empty.\n   - Each Worker-answered path is absent from `SERVER_ROUTE_TABLE` under every method, so the exemption list cannot hide a real server route.\n   - The helper reports a made-up entry (`{ method: \"GET\", path: \"/api/walet\" }`) and a wrong method (`POST /api/wallet`), so the check is shown to fail.\n4. One sentence in `apps/admin/README.md`'s forwarding list (line 159) says the test holds the exact entries to the server's table.\n5. No `scripts/ci-scope.sh` change is needed. A router change in `crates/server/src/app.rs` turns on `web` (ci-scope.sh:537). So do `apps/edge/src/serverRoutes.ts` and anything under `apps/admin/`, through the catch-all at :552. The `web` group runs the root vitest projects, `admin` among them (`vitest.config.ts:10`).\n\n## Where it lands\n\n- `apps/admin/worker/routes.test.ts` (new)\n- `apps/admin/README.md`\n- Read, not changed: `apps/admin/worker/routes.ts`, `apps/edge/src/routing.ts`, `apps/edge/src/serverRoutes.ts`\n- SPEC \u00a79.4; R6003000\n\n## Acceptance criteria\n\n- [ ] `pnpm exec vitest run --project admin worker/routes.test.ts` passes on the current tree.\n- [ ] Changing `/api/wallet` in `FORWARDED` to a path the server does not route, or its method to `POST`, makes the test fail and name the entry.\n- [ ] Adding `AWAKE_PATH` or `TRAFFIC_PATH` to `SERVER_ROUTE_TABLE` by hand makes the exemption assertion fail.\n- [ ] The prefix entries are not checked.\n- [ ] `pnpm --dir apps/admin typecheck` (the page's and the Worker's projects) and `pnpm exec eslint apps/admin` pass.\n\n## Size and risks\n\nSmall: one test file of about 40 lines and one README sentence, with no change in behaviour. The cost to later changes: whoever renames one of these three server routes must update `FORWARDED` in the same pull request, which is exactly the slip the test catches. Risk: `routing.ts` now type-checks inside the admin Worker's project. It imports only `serverRoutes.ts` and uses fetch-API and Workers types the project already loads.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: three exact entries in FORWARDED (apps/admin/worker/routes.ts:16,23,24) only reach the server through apps/edge/src/index.ts:467's isRoutedRequest gate, and nothing under apps/admin reads SERVER_ROUTE_TABLE. This is the part #6641's judge said was worth building on its own, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nSalvages #6641: it builds the part a judge named worth building alone when it closed that suggestion.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6657: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T00:35:23Z",
+    "claimed_at": "2026-12-12T00:38:34Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
