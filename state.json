@@ -31898,6 +31898,13 @@
     "6796": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T15:56:29Z",
+        "difficulty": "hard",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Big (40+ files): 116 classic_plus scripts and prior joins touched 67-426 files, so header fixes will exceed 40"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
