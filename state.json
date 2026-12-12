@@ -59413,13 +59413,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T15:08:08Z",
-        "number": 6378,
-        "title": "Patch: quests and Infinite Assault share one countdown helper",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T15:08:17Z",
         "number": 6379,
         "title": "Patch: display-only clocks and stats-load reads pause while the tab is hidden",
@@ -60818,6 +60811,14 @@
         "title": "Patch: the GIGA-fit scan holds card scripts' live unit-room gates too",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T19:01:32Z",
+        "number": 6834,
+        "reason": "The cut claim is wrong: past-cap fallback/panic rows are kept (duos.rs:1045-1048), so the fallback/sim_panics sums R6382000 guarantees hold on cut games, and notebook 03 has no Duos triage cells",
+        "title": "Patch: the Duos analysis holds its per-decision sums to uncut games",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -62047,6 +62048,13 @@
         "number": 6776,
         "reason": "Changing SLEEP_AFTER still fails the sleep tests through index.ts:110 and container.fake.ts:132 against activity.test.ts:278, so the claimed silent drift is not there",
         "title": "Patch: the sleep tests share the Worker SLEEP_AFTER deadline",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-12T19:01:32Z",
+        "number": 6834,
+        "reason": "The cut claim is wrong: past-cap fallback/panic rows are kept (duos.rs:1045-1048), so the fallback/sim_panics sums R6382000 guarantees hold on cut games, and notebook 03 has no Duos triage cells",
+        "title": "Patch: the Duos analysis holds its per-decision sums to uncut games",
         "why": "rejected by the judge"
       }
     ],
