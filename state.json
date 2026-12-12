@@ -32550,7 +32550,8 @@
     "6811": {
       "owner": "muse-2",
       "owner_since": "2026-12-12T17:15:00Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6812": {
       "owner": "muse-2",
@@ -58580,13 +58581,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T08:24:41Z",
-        "number": 6336,
-        "title": "Patch: the end-of-match ticket cancel is pinned unfenced past a seat-epoch bump",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T08:24:48Z",
         "number": 6337,
         "title": "Patch: the two ALERT_EMAILS parsers share one case list and one whitespace rule",
@@ -59983,6 +59977,13 @@
         "at": "2026-12-12T17:14:20Z",
         "number": 6810,
         "title": "Patch: a CLI test holds replay-check's answer to what the browser specs parse",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T17:15:16Z",
+        "number": 6811,
+        "title": "Patch: the Conquest deck-pick clock reads seconds in the reader's locale",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
