@@ -57828,7 +57828,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6798": {
+        "at": "2026-12-12T15:57:17Z",
+        "why": "Confirmed on main: duos_think_json_mirrors_text (think.rs:902) holds Duos JSON to text with a Deserialize round-trip while 1v1 Inspection (think.rs:68) derives Serialize only and no 1v1 mirror test exists."
+      }
+    },
     "auto_approved": [
       "2026-12-11T15:52:02Z",
       "2026-12-11T15:52:02Z",
