@@ -52200,6 +52200,10 @@
       "6701": {
         "at": "2026-12-12T05:11:28Z",
         "why": "Confirmed: both skipped files still trip shellcheck exactly as claimed (scripts/mutants.sh:246, :588-:589), and SHELLCHECK_SKIPPED (crates/tools/tests/acceptance.rs:5914) never rechecks them."
+      },
+      "6702": {
+        "at": "2026-12-12T05:11:32Z",
+        "why": "Confirmed: check-fixtures holds existence not quotation (e2e/scripts/check-fixtures.mjs:7), and no spec quotes 08-do-nothing-a while four quote its sibling."
       }
     },
     "auto_approved": [
