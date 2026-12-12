@@ -24125,7 +24125,8 @@
       "started_at": "2026-12-12T01:07:16Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 7640985694
     },
     "6661": {
       "action": "plan",
