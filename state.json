@@ -33028,6 +33028,13 @@
     "6824": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T18:51:04Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard line holds: single-crate tools test plus docs, not engine rules, AI, cross-crate design, migration, or 40+ files, so medium."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
