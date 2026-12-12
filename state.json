@@ -30034,9 +30034,11 @@
         "by": "`muse` (medium)",
         "sha": "c0b6ae9854f2b71b4a473479734ab41d273b79eb"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T11:33:52Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T11:47:50Z",
         "family": "muse",
@@ -30046,6 +30048,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the sweep notebook shows the counts its verdicts rest on\"} -->\n- ## What changed and why\n- The sweep notebook showed verdicts without the counts they rest on. The loader already provides every count, so this is notebook- and test-only:\n- - [03-ai-sweep-and-generations.ipynb](/home/runner/work/_temp/work/item-6757/analysis/notebooks/03-ai-sweep-and-generations.ipynb): the pass-2 verdict table (`shown_pass2`) now shows `draw_cast_games`, `errors`, `capped_games` and `winning_plays` in the loader's frame order (draw-cast beside afford\u2026\n- - [test_notebooks.py](/home/runner/work/_temp/work/item-6757/analysis/tests/test_notebooks.py): header regexes updated to the new column orders, unswept heading literals updated, timeout literals updated to the new `(N raw, M capped)` detail format, and the committed-fixture pass-2 test now asserts\u2026\n- No loader, Rust, fixture or spec change; SPEC \u00a79.9 needs no change.\n- ## How it was tested\n- - `pytest tests/` in `analysis/` (venv created at gitignored `analysis/.venv` since `uv` is unavailable here): 100 passed.\n- - `cargo fmt --check`: clean. `cargo jackioh spec check`: 3273 rulings, 7645 proofs, ok.\n- - No Rust crate touched, so no clippy/cargo-test scope beyond fmt.\n- ## Decisions the issue did not settle\n- - Column order follows the loader's frame order, not append-at-end; rejected splitting the timeout triple and losing/winning pair.\n- - Reworded all user-visible unswept strings including code-printed ones, not just markdown; rejected leaving printed headings contradicting R6622000.\n- - Per-row detail format `(N affordable, M draw-cast)`, `K won`, `(R raw, C capped)`; the old `(N raw)` substring is now a prefix of `(N raw, 0 capped)`, so the two timeout assertions were updated to the fuller literal.\n- - `drawn_games` not added and fixtures/helpers left on the pre-draw-cast shape so the 0-default path stays exercised.\n- - Updating verbatim test literals keeps the same strictness (order-sensitive regex, exact heading match); no check weakened.\n- A reviewer should look twice at the cell-13 detail-line wording and the new pass-2 header regex, both of which pin exact loader-order columns.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6757 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6757/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6757,
       "kind": "review",
       "live": "reviewing",
