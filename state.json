@@ -34106,6 +34106,13 @@
     "6844": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T20:26:40Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Client-only digit formatting across about ten web call sites plus tests and one scan extension: no engine rule, no AI, no cross-crate design, no migration, and far under forty files, so no hard trigger fires."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
