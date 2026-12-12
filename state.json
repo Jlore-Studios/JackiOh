@@ -57169,20 +57169,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6872": {
-        "at": "2026-12-12T23:31:46Z",
-        "why": "Confirmed is_pass2 splits lines only on forced (crates/tools/src/sweep.rs:1286) with only a hand-made JSON test at :1460 and no serialization of SweepResult/SweepPass2 (crates/ai/src/sweep.rs:244/290), so the millisecond unit test stays cheap"
-      },
-      "6873": {
-        "at": "2026-12-12T23:31:52Z",
-        "why": "Confirmed replay_json answers two shapes (crates/tools/src/replay.rs:60) with no stdout bytes test unlike replay-checks one-line three-field pin (crates/tools/tests/replay_check.rs:65), so the two-fixture CLI test stays sub-second"
-      },
-      "6874": {
-        "at": "2026-12-12T23:31:57Z",
-        "why": "Confirmed pool_probe slices on PROBE_START and PROBE_END (scripts/failures.py:191) matching report sentences (crates/tools/tests/pool_probe.rs:58) with no triage pin and only contains checks at :219, so the small two-sided string pin stays cheap"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T23:42:27Z",
       "2026-12-11T23:42:27Z",
@@ -57281,7 +57268,10 @@
       "2026-12-12T21:13:20Z",
       "2026-12-12T21:13:20Z",
       "2026-12-12T23:11:56Z",
-      "2026-12-12T23:12:02Z"
+      "2026-12-12T23:12:02Z",
+      "2026-12-12T23:31:59Z",
+      "2026-12-12T23:31:59Z",
+      "2026-12-12T23:31:59Z"
     ],
     "decided": [
       {
