@@ -13420,14 +13420,18 @@
     "6372": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48944720441",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-4",
-        "since": "2026-12-12T07:12:15Z",
-        "until": "2026-12-12T07:42:15Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6689
+        ],
+        "building": [],
+        "ends": "2026-12-12T09:13:24Z",
+        "paths": [
+          "crates/shared/tests/practice.rs"
+        ],
+        "since": "2026-12-12T07:13:24Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T07:09:15Z",
