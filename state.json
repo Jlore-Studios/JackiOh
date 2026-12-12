@@ -32463,8 +32463,15 @@
     "what": "suggestions (tests) on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-12T16:46:12Z",
-    "notes": [],
+    "at": "2026-12-12T16:54:57Z",
+    "notes": [
+      "delivered review #6805 on muse-4 (run 49000064787): approved",
+      "delivered review #6803 on muse-2 (run 48999385387): approved",
+      "started suggest on muse-2 (run 49001074400)",
+      "started suggest on muse-4 (run 49001189527)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6797 behind #6796 (being built now) and #6800 (`docs/ADDING_CARDS.md`, `crates/tools/tests/acceptance.rs`), until 12:07 at most",
+      "#6793: closed, so `bot:merging` is off"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -33167,7 +33174,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T16:46:12Z",
+  "loop_tick": "2026-12-12T16:54:57Z",
   "machine_disk": {
     "issue": null,
     "reading": {
