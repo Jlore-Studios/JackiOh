@@ -1,4 +1,4 @@
-//! C+ #22 Blood Moon (SPEC §8.7 row 22, R33, R97, R413, B5 E5, E8).
+//! C+ #22 Blood Moon (SPEC §8.7 row 22, R33, R97, R413, B5 E5, E8, R346).
 //! One `healed` replacement shared by both faces; Radiant is a Field Trap that keeps it.
 
 use jackioh_engine::prelude::*;
@@ -208,7 +208,7 @@ mod tests {
             }
 
             #[test]
-            fn b5_e6_no_spell_damage_a_trap_s_damage_is_not_a_spell_s() {
+            fn no_spell_damage_a_trap_s_damage_is_not_a_spell_s() {
                 let mut s = moon_up(
                     false,
                     json!({ "hand": [FIG, FILLER] }),
@@ -283,7 +283,7 @@ mod tests {
             use super::*;
 
             #[test]
-            fn b2_7_its_face_is_a_field_trap_in_hand_too() {
+            fn its_face_is_a_field_trap_in_hand_too() {
                 let s = scenario(json!({
                     "p1": { "hand": [{ "def": MOON, "radiant": true }, MOON, FILLER] },
                     "p2": { "hand": [FILLER] },

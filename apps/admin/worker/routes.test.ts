@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { isRoutedRequest, matchesRoute } from "../../edge/src/routing.ts";
 import { SERVER_ROUTE_TABLE } from "../../edge/src/serverRoutes.ts";
-import { AWAKE_PATH, FORWARDED, TRAFFIC_PATH, type Forwarded } from "./routes.ts";
+import { AWAKE_PATH, FORWARDED, PIPELINE_PATH, TRAFFIC_PATH, type Forwarded } from "./routes.ts";
 
 /** Every exact entry outside `workerAnswered` that the site Worker's gate refuses, as `"METHOD path"`. */
 function unrouted(forwarded: readonly Forwarded[], workerAnswered: readonly string[]): string[] {
@@ -30,7 +30,7 @@ describe("the dashboard's exact forwarded routes reach the server", () => {
   });
 
   it("the Worker-answered paths are on no server route under any method", () => {
-    for (const path of [AWAKE_PATH, TRAFFIC_PATH]) {
+    for (const path of [AWAKE_PATH, PIPELINE_PATH, TRAFFIC_PATH]) {
       expect(
         SERVER_ROUTE_TABLE.some(([, pattern]) => matchesRoute(pattern, path)),
         `${path} is answered by a Worker, not the server`,

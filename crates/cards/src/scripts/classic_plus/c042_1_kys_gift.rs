@@ -1,4 +1,4 @@
-//! C+ #42.1 KY's Gift (SPEC §8.7 row 42.1, §7, R16, R62, R380).
+//! C+ #42.1 KY's Gift (SPEC §8.7 row 42.1, §7, R16, R62, R380, R384, R65, R386, R177, R97).
 //! The mana is temporary (§2.3). The discard is random from the opponent's hand (R682): fewer cards than
 //! asked take what they have, none takes nothing. The four cards come from non-token pools of every set
 //! (R380), each at `costOverride` 0; the hand cap burns.

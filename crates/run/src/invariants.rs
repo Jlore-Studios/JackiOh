@@ -4,7 +4,9 @@
 
 use super::*;
 use crate::config::{
-    RUN_ARTIFACT_LEVEL_MAX, RUN_COINS, RUN_DECK_MAX, RUN_REWARD_PACKS, RUN_TICKETS, RUN_WIN_MAX_HP,
+    RUN_ARTIFACT_LEVEL_MAX, RUN_BUFF_TICKETS, RUN_CAMPFIRE_MAX_HP, RUN_CAMPFIRE_REMOVE, RUN_CHEST_COINS,
+    RUN_CHEST_TICKETS, RUN_COINS, RUN_DECK_MAX, RUN_LEVEL_TICKETS, RUN_RADIANT_TICKETS, RUN_REMOVE_PRICE,
+    RUN_REWARD_PACKS, RUN_SHOP_ARTIFACTS, RUN_SHOP_CARDS, RUN_SHRINE_OFFERS, RUN_TICKETS, RUN_WIN_MAX_HP,
 };
 
 /// Every count a run holds in bounds (§15.2: no card the deck holds is dealt; §15.4: no artifact twice;
@@ -107,7 +109,880 @@ pub(crate) fn check_run_step(
                 ));
             }
         }
+        RunAction::Buy { index } => {
+            check_shop_buy(prior, content, *index, next)?;
+        }
+        RunAction::TakeArtifact { take } => {
+            check_take_artifact(prior, content, *take, next)?;
+        }
+        RunAction::RemoveCard { index } => {
+            check_shop_removal(prior, content, *index, next)?;
+        }
+        RunAction::RemoveCards { indices } => {
+            check_campfire_removal(prior, indices, next)?;
+        }
+        RunAction::MakeRadiant { index } => {
+            check_make_radiant(prior, content, *index, next)?;
+        }
+        RunAction::Buff { index } => {
+            check_buff(prior, content, *index, next)?;
+        }
+        RunAction::LevelArtifact { index } => {
+            check_level_artifact(prior, content, *index, next)?;
+        }
+        RunAction::GainMaxHp => {
+            check_campfire_rest(prior, content, next)?;
+        }
+        RunAction::Go { col } => {
+            check_go_step(prior, content, *col, next)?;
+        }
+        RunAction::Leave => {
+            check_leave(prior, next)?;
+        }
         _ => {}
+    }
+    Ok(())
+}
+
+/// What `apply`'s `with_max_hp` leaves HP at when a step changes only the max's inputs (the held
+/// relics, the blessings, `max_hp_bonus`): healed by the max's rise, capped at the new max. A
+/// bought, taken, leveled or found relic may itself raise the max (a `MaxHp` passive counts once
+/// per level), so those branches recompute through `run_max_hp` instead of pinning HP still.
+fn hp_after_max_change(prior: &RunState, content: &RunContent, next: &RunState) -> i32 {
+    let before = run_max_hp(prior, content);
+    let after = run_max_hp(next, content);
+    (prior.hp + (after - before).max(0)).min(after)
+}
+
+/// A shop buy (§15.8): the discounted Coin price leaves the wallet and the stats, the bought good
+/// joins the deck or the relics at level 1, only its row flips to `sold`, and nothing else moves.
+/// The price is read through `discounted`, the same helper `apply` spends through, so a
+/// `ShopDiscount` passive moves both together.
+fn check_shop_buy(
+    prior: &RunState,
+    content: &RunContent,
+    index: usize,
+    next: &RunState,
+) -> Result<(), String> {
+    let stock = match &prior.phase {
+        RunPhase::Shop { stock } => stock,
+        _ => {
+            return Err(format!(
+                "walk: a shop buy starts in {:?}, not a shop",
+                prior.phase
+            ));
+        }
+    };
+    let item = stock
+        .get(index)
+        .ok_or_else(|| format!("walk: a shop buy takes item {index} of {} in stock", stock.len()))?;
+    if item.sold {
+        return Err(format!("walk: a shop buy takes item {index}, already sold"));
+    }
+    if let RunShopGood::Card { id } = &item.good {
+        if in_deck(prior, id) {
+            return Err(format!("walk: a shop buy takes {id}, in the deck already"));
+        }
+        if deck_room(prior) == 0 {
+            return Err(format!(
+                "walk: a shop buy takes a card into a full deck of {RUN_DECK_MAX}"
+            ));
+        }
+    }
+    let price = discounted(prior, content, item.price);
+    if next.coins != prior.coins - price || next.stats.coins_spent != prior.stats.coins_spent + price {
+        return Err(format!(
+            "walk: a shop buy paid {} coins from {} at a discounted price of {price}",
+            next.coins, prior.coins
+        ));
+    }
+    let mut sold = stock.clone();
+    sold[index].sold = true;
+    if next.phase != (RunPhase::Shop { stock: sold.clone() }) {
+        return Err(format!(
+            "walk: a shop buy leaves {:?} instead of its shop with row {index} sold",
+            next.phase
+        ));
+    }
+    let mut expected = prior.clone();
+    expected.coins = prior.coins - price;
+    expected.stats.coins_spent = prior.stats.coins_spent + price;
+    expected.phase = RunPhase::Shop { stock: sold };
+    match &item.good {
+        RunShopGood::Card { id } => {
+            if next.stats.cards_bought != prior.stats.cards_bought + 1 {
+                return Err(format!(
+                    "walk: a shop buy of {id} counted {} cards bought from {}",
+                    next.stats.cards_bought, prior.stats.cards_bought
+                ));
+            }
+            expected.deck.push(RunCard {
+                id: id.clone(),
+                radiant: false,
+                buffs: 0,
+            });
+            expected.stats.cards_bought = prior.stats.cards_bought + 1;
+        }
+        RunShopGood::Artifact { id } => {
+            if next.stats.artifacts_taken != prior.stats.artifacts_taken + 1 {
+                return Err(format!(
+                    "walk: a shop buy of {id} counted {} relics taken from {}",
+                    next.stats.artifacts_taken, prior.stats.artifacts_taken
+                ));
+            }
+            expected.artifacts.push(RunArtifact {
+                id: id.clone(),
+                level: 1,
+            });
+            expected.stats.artifacts_taken = prior.stats.artifacts_taken + 1;
+            expected.hp = hp_after_max_change(prior, content, &expected);
+        }
+    }
+    if next.hp != expected.hp {
+        return Err(format!(
+            "walk: a shop buy left hp {} off {}",
+            next.hp, expected.hp
+        ));
+    }
+    if *next != expected {
+        return Err(format!(
+            "walk: a shop buy changed more than its price, row and good (coins {} from {}, deck {} from {}, relics {} from {})",
+            next.coins,
+            prior.coins,
+            next.deck.len(),
+            prior.deck.len(),
+            next.artifacts.len(),
+            prior.artifacts.len()
+        ));
+    }
+    Ok(())
+}
+
+/// A relic take (§15.7): the offer clears either way; taking it adds exactly the offered relic at
+/// level 1 and counts it, leaving the deck, the currencies, the map and the rng cursor untouched.
+/// HP follows the max's recompute: the taken relic may raise it.
+fn check_take_artifact(
+    prior: &RunState,
+    content: &RunContent,
+    take: bool,
+    next: &RunState,
+) -> Result<(), String> {
+    let (id, packs) = match &prior.phase {
+        RunPhase::Reward {
+            artifact: Some(id),
+            packs,
+        } => (id.clone(), packs.clone()),
+        _ => {
+            return Err(format!(
+                "walk: a relic take starts in {:?}, not a reward with a relic",
+                prior.phase
+            ));
+        }
+    };
+    let cleared = RunPhase::Reward {
+        artifact: None,
+        packs,
+    };
+    if next.phase != cleared {
+        return Err(format!(
+            "walk: a relic take leaves {:?} instead of its reward with the relic cleared",
+            next.phase
+        ));
+    }
+    let mut expected = prior.clone();
+    expected.phase = next.phase.clone();
+    if take {
+        if next.artifacts.len() != prior.artifacts.len() + 1
+            || next.artifacts[..prior.artifacts.len()] != prior.artifacts[..]
+            || next.artifacts[prior.artifacts.len()].id != id
+            || next.artifacts[prior.artifacts.len()].level != 1
+        {
+            return Err(format!(
+                "walk: taking the relic {id} left {} relics from {}",
+                next.artifacts.len(),
+                prior.artifacts.len()
+            ));
+        }
+        if next.stats.artifacts_taken != prior.stats.artifacts_taken + 1 {
+            return Err(format!(
+                "walk: taking the relic {id} counted {} relics taken from {}",
+                next.stats.artifacts_taken, prior.stats.artifacts_taken
+            ));
+        }
+        expected.artifacts = next.artifacts.clone();
+        expected.stats.artifacts_taken = prior.stats.artifacts_taken + 1;
+        expected.hp = hp_after_max_change(prior, content, &expected);
+    }
+    if *next != expected {
+        return Err(format!(
+            "walk: a relic take of {id} changed more than the offer (coins {} from {}, deck {} from {})",
+            next.coins,
+            prior.coins,
+            next.deck.len(),
+            prior.deck.len()
+        ));
+    }
+    Ok(())
+}
+
+/// A shop removal (§15.8): the discounted `RUN_REMOVE_PRICE` leaves the wallet and the stats, the
+/// indexed card leaves the deck, and the shop stays open behind it.
+fn check_shop_removal(
+    prior: &RunState,
+    content: &RunContent,
+    index: usize,
+    next: &RunState,
+) -> Result<(), String> {
+    if !matches!(prior.phase, RunPhase::Shop { .. }) {
+        return Err(format!(
+            "walk: a shop removal starts in {:?}, not a shop",
+            prior.phase
+        ));
+    }
+    if index >= prior.deck.len() || prior.deck.len() == 1 {
+        return Err(format!(
+            "walk: a shop removal takes card {index} of {}",
+            prior.deck.len()
+        ));
+    }
+    let price = discounted(prior, content, RUN_REMOVE_PRICE);
+    if next.coins != prior.coins - price || next.stats.coins_spent != prior.stats.coins_spent + price {
+        return Err(format!(
+            "walk: a shop removal paid {} coins from {} at a discounted price of {price}",
+            next.coins, prior.coins
+        ));
+    }
+    let mut deck = prior.deck.clone();
+    deck.remove(index);
+    if next.deck != deck {
+        return Err(format!(
+            "walk: a shop removal left {} cards from {}",
+            next.deck.len(),
+            prior.deck.len()
+        ));
+    }
+    if next.stats.cards_removed != prior.stats.cards_removed + 1 {
+        return Err(format!(
+            "walk: a shop removal counted {} cards removed from {}",
+            next.stats.cards_removed, prior.stats.cards_removed
+        ));
+    }
+    let mut expected = prior.clone();
+    expected.coins = prior.coins - price;
+    expected.stats.coins_spent = prior.stats.coins_spent + price;
+    expected.deck = deck;
+    expected.stats.cards_removed = prior.stats.cards_removed + 1;
+    if *next != expected {
+        return Err(format!(
+            "walk: a shop removal changed more than its price and card (coins {} from {}, deck {} from {})",
+            next.coins,
+            prior.coins,
+            next.deck.len(),
+            prior.deck.len()
+        ));
+    }
+    Ok(())
+}
+
+/// A campfire removal (§15.8): free, exactly `RUN_CAMPFIRE_REMOVE` different cards, leaving one,
+/// counted by the stats, and the run walks on to the map.
+fn check_campfire_removal(prior: &RunState, indices: &[usize], next: &RunState) -> Result<(), String> {
+    if !matches!(prior.phase, RunPhase::Campfire) {
+        return Err(format!(
+            "walk: a campfire removal starts in {:?}, not at a campfire",
+            prior.phase
+        ));
+    }
+    let mut picked = indices.to_vec();
+    picked.sort_unstable();
+    picked.dedup();
+    if indices.len() != RUN_CAMPFIRE_REMOVE || picked.len() != RUN_CAMPFIRE_REMOVE {
+        return Err(format!(
+            "walk: a campfire removal takes {} cards, not {RUN_CAMPFIRE_REMOVE}",
+            indices.len()
+        ));
+    }
+    if picked.iter().any(|i| *i >= prior.deck.len()) || prior.deck.len() <= RUN_CAMPFIRE_REMOVE {
+        return Err(format!(
+            "walk: a campfire removal takes {indices:?} of {} cards",
+            prior.deck.len()
+        ));
+    }
+    let mut deck = prior.deck.clone();
+    for i in picked.iter().rev() {
+        deck.remove(*i);
+    }
+    if next.deck != deck {
+        return Err(format!(
+            "walk: a campfire removal left {} cards from {}",
+            next.deck.len(),
+            prior.deck.len()
+        ));
+    }
+    let removed = i32::try_from(RUN_CAMPFIRE_REMOVE).unwrap_or(0);
+    if next.stats.cards_removed != prior.stats.cards_removed + removed {
+        return Err(format!(
+            "walk: a campfire removal counted {} cards removed from {}",
+            next.stats.cards_removed, prior.stats.cards_removed
+        ));
+    }
+    let mut expected = prior.clone();
+    expected.deck = deck;
+    expected.stats.cards_removed = prior.stats.cards_removed + removed;
+    expected.phase = RunPhase::Map;
+    if *next != expected {
+        return Err(format!(
+            "walk: a campfire removal changed more than its cards (coins {} from {}, tickets {} from {})",
+            next.coins, prior.coins, next.tickets, prior.tickets
+        ));
+    }
+    Ok(())
+}
+
+/// Making a card Radiant (§15.8): only its `radiant` flips, counted once. The shop charges
+/// `RUN_RADIANT_TICKETS`; the campfire is free and walks on to the map.
+fn check_make_radiant(
+    prior: &RunState,
+    _content: &RunContent,
+    index: usize,
+    next: &RunState,
+) -> Result<(), String> {
+    let free = match &prior.phase {
+        RunPhase::Shop { .. } => false,
+        RunPhase::Campfire => true,
+        _ => {
+            return Err(format!(
+                "walk: making a card radiant starts in {:?}, not a shop or campfire",
+                prior.phase
+            ));
+        }
+    };
+    let card = prior.deck.get(index).ok_or_else(|| {
+        format!(
+            "walk: making card {index} radiant of {} in the deck",
+            prior.deck.len()
+        )
+    })?;
+    if card.radiant {
+        return Err(format!("walk: making {} radiant, already radiant", card.id));
+    }
+    if free {
+        if next.tickets != prior.tickets || next.stats.tickets_spent != prior.stats.tickets_spent {
+            return Err(format!(
+                "walk: a free campfire radiant moved the tickets ({} from {})",
+                next.tickets, prior.tickets
+            ));
+        }
+    } else if next.tickets != prior.tickets - RUN_RADIANT_TICKETS
+        || next.stats.tickets_spent != prior.stats.tickets_spent + RUN_RADIANT_TICKETS
+    {
+        return Err(format!(
+            "walk: making a card radiant paid {} tickets from {} at a price of {RUN_RADIANT_TICKETS}",
+            next.tickets, prior.tickets
+        ));
+    }
+    let mut expected = prior.clone();
+    if !free {
+        expected.tickets = prior.tickets - RUN_RADIANT_TICKETS;
+        expected.stats.tickets_spent = prior.stats.tickets_spent + RUN_RADIANT_TICKETS;
+        expected.phase = prior.phase.clone();
+    } else {
+        expected.phase = RunPhase::Map;
+    }
+    expected.deck[index].radiant = true;
+    expected.stats.cards_made_radiant = prior.stats.cards_made_radiant + 1;
+    if next.deck != expected.deck {
+        return Err(format!(
+            "walk: making {} radiant moved the deck ({} cards from {})",
+            card.id,
+            next.deck.len(),
+            prior.deck.len()
+        ));
+    }
+    if *next != expected {
+        return Err(format!(
+            "walk: making a card radiant changed more than its card and price (tickets {} from {}, made radiant {} from {})",
+            next.tickets, prior.tickets, next.stats.cards_made_radiant, prior.stats.cards_made_radiant
+        ));
+    }
+    Ok(())
+}
+
+/// Buffing a card (§15.8): only its `buffs` rises by 1, counted once. The shop charges
+/// `RUN_BUFF_TICKETS`; the campfire is free and walks on to the map.
+fn check_buff(prior: &RunState, _content: &RunContent, index: usize, next: &RunState) -> Result<(), String> {
+    let free = match &prior.phase {
+        RunPhase::Shop { .. } => false,
+        RunPhase::Campfire => true,
+        _ => {
+            return Err(format!(
+                "walk: a buff starts in {:?}, not a shop or campfire",
+                prior.phase
+            ));
+        }
+    };
+    let card = prior.deck.get(index).ok_or_else(|| {
+        format!(
+            "walk: a buff takes card {index} of {} in the deck",
+            prior.deck.len()
+        )
+    })?;
+    if free {
+        if next.tickets != prior.tickets || next.stats.tickets_spent != prior.stats.tickets_spent {
+            return Err(format!(
+                "walk: a free campfire buff moved the tickets ({} from {})",
+                next.tickets, prior.tickets
+            ));
+        }
+    } else if next.tickets != prior.tickets - RUN_BUFF_TICKETS
+        || next.stats.tickets_spent != prior.stats.tickets_spent + RUN_BUFF_TICKETS
+    {
+        return Err(format!(
+            "walk: a buff paid {} tickets from {} at a price of {RUN_BUFF_TICKETS}",
+            next.tickets, prior.tickets
+        ));
+    }
+    let mut expected = prior.clone();
+    if !free {
+        expected.tickets = prior.tickets - RUN_BUFF_TICKETS;
+        expected.stats.tickets_spent = prior.stats.tickets_spent + RUN_BUFF_TICKETS;
+        expected.phase = prior.phase.clone();
+    } else {
+        expected.phase = RunPhase::Map;
+    }
+    expected.deck[index].buffs = card.buffs + 1;
+    expected.stats.cards_buffed = prior.stats.cards_buffed + 1;
+    if next.deck != expected.deck {
+        return Err(format!(
+            "walk: a buff on {} moved the deck ({} cards from {})",
+            card.id,
+            next.deck.len(),
+            prior.deck.len()
+        ));
+    }
+    if *next != expected {
+        return Err(format!(
+            "walk: a buff changed more than its card and price (tickets {} from {}, buffed {} from {})",
+            next.tickets, prior.tickets, next.stats.cards_buffed, prior.stats.cards_buffed
+        ));
+    }
+    Ok(())
+}
+
+/// Leveling a relic (§15.8, §15.4): the shop charges `RUN_LEVEL_TICKETS` times the level it sits
+/// at, the level rises by exactly 1, and HP follows the max's recompute: the relic's own `MaxHp`
+/// counts once per level.
+fn check_level_artifact(
+    prior: &RunState,
+    content: &RunContent,
+    index: usize,
+    next: &RunState,
+) -> Result<(), String> {
+    if !matches!(prior.phase, RunPhase::Shop { .. }) {
+        return Err(format!(
+            "walk: leveling a relic starts in {:?}, not a shop",
+            prior.phase
+        ));
+    }
+    let (id, level) = prior
+        .artifacts
+        .get(index)
+        .map(|a| (a.id.clone(), a.level))
+        .ok_or_else(|| format!("walk: leveling relic {index} of {} held", prior.artifacts.len()))?;
+    if level >= RUN_ARTIFACT_LEVEL_MAX {
+        return Err(format!(
+            "walk: leveling {id} at its highest level {RUN_ARTIFACT_LEVEL_MAX}"
+        ));
+    }
+    let price = RUN_LEVEL_TICKETS * level;
+    if next.tickets != prior.tickets - price || next.stats.tickets_spent != prior.stats.tickets_spent + price
+    {
+        return Err(format!(
+            "walk: leveling {id} paid {} tickets from {} at a price of {price}",
+            next.tickets, prior.tickets
+        ));
+    }
+    let mut expected = prior.clone();
+    expected.tickets = prior.tickets - price;
+    expected.stats.tickets_spent = prior.stats.tickets_spent + price;
+    expected.artifacts[index].level = level + 1;
+    expected.stats.artifacts_leveled = prior.stats.artifacts_leveled + 1;
+    expected.hp = hp_after_max_change(prior, content, &expected);
+    if next.artifacts != expected.artifacts {
+        return Err(format!(
+            "walk: leveling {id} left level {} from {level}",
+            next.artifacts.get(index).map_or(-1, |a| a.level)
+        ));
+    }
+    if *next != expected {
+        return Err(format!(
+            "walk: leveling {id} changed more than its level and price (tickets {} from {}, leveled {} from {})",
+            next.tickets, prior.tickets, next.stats.artifacts_leveled, prior.stats.artifacts_leveled
+        ));
+    }
+    Ok(())
+}
+
+/// A campfire rest (§15.8): `RUN_CAMPFIRE_MAX_HP` more max HP for the rest of the run, HP healed by
+/// the rise up to the new max, and the run walks on to the map.
+fn check_campfire_rest(prior: &RunState, content: &RunContent, next: &RunState) -> Result<(), String> {
+    if !matches!(prior.phase, RunPhase::Campfire) {
+        return Err(format!(
+            "walk: a campfire rest starts in {:?}, not at a campfire",
+            prior.phase
+        ));
+    }
+    let mut expected = prior.clone();
+    expected.max_hp_bonus = prior.max_hp_bonus + RUN_CAMPFIRE_MAX_HP;
+    expected.hp = hp_after_max_change(prior, content, &expected);
+    expected.phase = RunPhase::Map;
+    if next.max_hp_bonus != expected.max_hp_bonus {
+        return Err(format!(
+            "walk: a campfire rest left max_hp_bonus {} from {}",
+            next.max_hp_bonus, prior.max_hp_bonus
+        ));
+    }
+    if next.hp != expected.hp {
+        return Err(format!(
+            "walk: a campfire rest left hp {} under the new max {}",
+            next.hp,
+            run_max_hp(&expected, content)
+        ));
+    }
+    if *next != expected {
+        return Err(format!(
+            "walk: a campfire rest changed more than its rest (coins {} from {}, deck {} from {})",
+            next.coins,
+            prior.coins,
+            next.deck.len(),
+            prior.deck.len()
+        ));
+    }
+    Ok(())
+}
+
+/// Leaving the shop (§15.8): only the phase moves, back to the map.
+fn check_leave(prior: &RunState, next: &RunState) -> Result<(), String> {
+    if !matches!(prior.phase, RunPhase::Shop { .. }) {
+        return Err(format!("walk: leaving starts in {:?}, not a shop", prior.phase));
+    }
+    let mut expected = prior.clone();
+    expected.phase = RunPhase::Map;
+    if *next != expected {
+        return Err(format!(
+            "walk: leaving the shop changed more than the phase (coins {} from {}, deck {} from {}, cursor {} from {})",
+            next.coins,
+            prior.coins,
+            next.deck.len(),
+            prior.deck.len(),
+            next.rng_cursor,
+            prior.rng_cursor
+        ));
+    }
+    Ok(())
+}
+
+/// `Go` (§15.5): the row advances by one (onto row 0 from nowhere), the column is the action's on a
+/// legal edge, and the entered node sets the phase. What the entry rolls stays shape-only
+/// (CLAUDE.md rule 4): a shop's stock is bounded in size, all unsold, never a held good — never
+/// pinned by identity; a chest may or may not hold its rolled relic; a shrine's offers are pinned
+/// by count and membership, never by order. Everything the entry does deterministically — the
+/// chest's coins, the shrine's and event's counts, `nodes_visited` — is pinned exactly, as is the
+/// untouched rng cursor on the entries that draw nothing (fights, campfires, events).
+fn check_go_step(prior: &RunState, content: &RunContent, col: usize, next: &RunState) -> Result<(), String> {
+    let row = prior.row.map_or(0, |r| r + 1);
+    let width = prior.map.get(row).map_or(0, Vec::len);
+    if col >= width {
+        return Err(format!(
+            "walk: a go step leaves the map: row {row} holds no node {col}"
+        ));
+    }
+    if !run_next_cols(prior).contains(&col) {
+        return Err(format!(
+            "walk: a go step takes no path from row {:?} to row {row} col {col}",
+            prior.row
+        ));
+    }
+    if next.row != Some(row) || next.col != col {
+        return Err(format!(
+            "walk: a go step lands on row {:?} col {} instead of row {row} col {col}",
+            next.row, next.col
+        ));
+    }
+    if next.map != prior.map {
+        return Err("walk: a go step moved the map".into());
+    }
+    if next.stats.nodes_visited != prior.stats.nodes_visited + 1 {
+        return Err(format!(
+            "walk: a go step counted {} nodes visited from {}",
+            next.stats.nodes_visited, prior.stats.nodes_visited
+        ));
+    }
+    let node = prior.map[row][col].clone();
+    let mut expected = prior.clone();
+    expected.row = Some(row);
+    expected.col = col;
+    expected.stats.nodes_visited = prior.stats.nodes_visited + 1;
+    match node.kind {
+        RunNodeKind::Fight
+        | RunNodeKind::Elite
+        | RunNodeKind::Ghost
+        | RunNodeKind::MiniBoss
+        | RunNodeKind::Boss => {
+            if next.phase != RunPhase::Fight {
+                return Err(format!(
+                    "walk: a go step onto a {:?} leaves {:?} instead of its fight",
+                    node.kind, next.phase
+                ));
+            }
+            expected.phase = RunPhase::Fight;
+            if next.rng_cursor != prior.rng_cursor {
+                return Err(format!(
+                    "walk: a go step onto a fight moved the rng cursor ({} from {})",
+                    next.rng_cursor, prior.rng_cursor
+                ));
+            }
+            if *next != expected {
+                return Err(format!(
+                    "walk: a go step onto a fight changed more than its step (coins {} from {}, deck {} from {})",
+                    next.coins,
+                    prior.coins,
+                    next.deck.len(),
+                    prior.deck.len()
+                ));
+            }
+        }
+        RunNodeKind::Shop => {
+            let stock = match &next.phase {
+                RunPhase::Shop { stock } => stock,
+                _ => {
+                    return Err(format!(
+                        "walk: a go step onto a shop leaves {:?} instead of its stock",
+                        next.phase
+                    ));
+                }
+            };
+            if stock.len() > RUN_SHOP_CARDS + RUN_SHOP_ARTIFACTS {
+                return Err(format!(
+                    "walk: a go step onto a shop stocks {} goods, over {}",
+                    stock.len(),
+                    RUN_SHOP_CARDS + RUN_SHOP_ARTIFACTS
+                ));
+            }
+            for item in stock {
+                if item.sold {
+                    return Err("walk: a go step onto a shop stocks a sold good".into());
+                }
+                match &item.good {
+                    RunShopGood::Card { id } if in_deck(prior, id) => {
+                        return Err(format!(
+                            "walk: a go step onto a shop stocks {id}, in the deck already"
+                        ));
+                    }
+                    RunShopGood::Artifact { id } if held_ids(prior).contains(&id.as_str()) => {
+                        return Err(format!("walk: a go step onto a shop stocks {id}, held already"));
+                    }
+                    _ => {}
+                }
+            }
+            expected.phase = next.phase.clone();
+            expected.rng_cursor = next.rng_cursor;
+            if *next != expected {
+                return Err(format!(
+                    "walk: a go step onto a shop changed more than its step (coins {} from {}, deck {} from {})",
+                    next.coins,
+                    prior.coins,
+                    next.deck.len(),
+                    prior.deck.len()
+                ));
+            }
+        }
+        RunNodeKind::Campfire => {
+            if next.phase != RunPhase::Campfire {
+                return Err(format!(
+                    "walk: a go step onto a campfire leaves {:?} instead of its campfire",
+                    next.phase
+                ));
+            }
+            expected.phase = RunPhase::Campfire;
+            if next.rng_cursor != prior.rng_cursor {
+                return Err(format!(
+                    "walk: a go step onto a campfire moved the rng cursor ({} from {})",
+                    next.rng_cursor, prior.rng_cursor
+                ));
+            }
+            if *next != expected {
+                return Err(format!(
+                    "walk: a go step onto a campfire changed more than its step (coins {} from {}, deck {} from {})",
+                    next.coins,
+                    prior.coins,
+                    next.deck.len(),
+                    prior.deck.len()
+                ));
+            }
+        }
+        RunNodeKind::Event => {
+            let id = node.event.clone().unwrap_or_default();
+            if next.phase != (RunPhase::Event { id: id.clone() }) {
+                return Err(format!(
+                    "walk: a go step onto an event leaves {:?} instead of its event {id}",
+                    next.phase
+                ));
+            }
+            expected.phase = next.phase.clone();
+            expected.stats.events_seen = prior.stats.events_seen + 1;
+            if next.stats.events_seen != expected.stats.events_seen {
+                return Err(format!(
+                    "walk: a go step onto an event counted {} events seen from {}",
+                    next.stats.events_seen, prior.stats.events_seen
+                ));
+            }
+            if next.rng_cursor != prior.rng_cursor {
+                return Err(format!(
+                    "walk: a go step onto an event moved the rng cursor ({} from {})",
+                    next.rng_cursor, prior.rng_cursor
+                ));
+            }
+            if *next != expected {
+                return Err(format!(
+                    "walk: a go step onto an event changed more than its step (coins {} from {}, deck {} from {})",
+                    next.coins,
+                    prior.coins,
+                    next.deck.len(),
+                    prior.deck.len()
+                ));
+            }
+        }
+        RunNodeKind::Chest => {
+            if next.phase != RunPhase::Map {
+                return Err(format!(
+                    "walk: a go step onto a chest leaves {:?} instead of the map",
+                    next.phase
+                ));
+            }
+            expected.phase = RunPhase::Map;
+            expected.coins = prior.coins + RUN_CHEST_COINS;
+            expected.tickets = prior.tickets + RUN_CHEST_TICKETS;
+            expected.stats.coins_earned = prior.stats.coins_earned + RUN_CHEST_COINS;
+            expected.stats.tickets_earned = prior.stats.tickets_earned + RUN_CHEST_TICKETS;
+            expected.stats.chests_opened = prior.stats.chests_opened + 1;
+            if next.coins != expected.coins
+                || next.tickets != expected.tickets
+                || next.stats.coins_earned != expected.stats.coins_earned
+                || next.stats.tickets_earned != expected.stats.tickets_earned
+                || next.stats.chests_opened != expected.stats.chests_opened
+            {
+                return Err(format!(
+                    "walk: a go step onto a chest paid {} coins and {} tickets from {} and {}",
+                    next.coins, next.tickets, prior.coins, prior.tickets
+                ));
+            }
+            if next.artifacts == prior.artifacts {
+                if next.stats.artifacts_taken != prior.stats.artifacts_taken {
+                    return Err(format!(
+                        "walk: a go step onto a chest with no relic counted {} relics taken from {}",
+                        next.stats.artifacts_taken, prior.stats.artifacts_taken
+                    ));
+                }
+            } else {
+                if next.artifacts.len() != prior.artifacts.len() + 1
+                    || next.artifacts[..prior.artifacts.len()] != prior.artifacts[..]
+                    || next.artifacts[prior.artifacts.len()].level != 1
+                    || held_ids(prior).contains(&next.artifacts[prior.artifacts.len()].id.as_str())
+                {
+                    return Err(format!(
+                        "walk: a go step onto a chest left {} relics from {}",
+                        next.artifacts.len(),
+                        prior.artifacts.len()
+                    ));
+                }
+                if next.stats.artifacts_taken != prior.stats.artifacts_taken + 1 {
+                    return Err(format!(
+                        "walk: a go step onto a chest counted {} relics taken from {}",
+                        next.stats.artifacts_taken, prior.stats.artifacts_taken
+                    ));
+                }
+                expected.artifacts = next.artifacts.clone();
+                expected.stats.artifacts_taken = prior.stats.artifacts_taken + 1;
+            }
+            expected.hp = hp_after_max_change(prior, content, &expected);
+            if next.hp != expected.hp {
+                return Err(format!(
+                    "walk: a go step onto a chest left hp {} off {}",
+                    next.hp, expected.hp
+                ));
+            }
+            if next.rng_cursor <= prior.rng_cursor {
+                return Err(format!(
+                    "walk: a go step onto a chest drew nothing (cursor {} from {})",
+                    next.rng_cursor, prior.rng_cursor
+                ));
+            }
+            expected.rng_cursor = next.rng_cursor;
+            if *next != expected {
+                return Err(format!(
+                    "walk: a go step onto a chest changed more than its step (deck {} from {}, blessings {} from {})",
+                    next.deck.len(),
+                    prior.deck.len(),
+                    next.blessings.len(),
+                    prior.blessings.len()
+                ));
+            }
+        }
+        RunNodeKind::Shrine => {
+            let open: Vec<String> = content
+                .passives
+                .iter()
+                .filter(|p| p.kind == RunPassiveKind::Blessing && !prior.blessings.contains(&p.id))
+                .map(|p| p.id.clone())
+                .collect();
+            if open.is_empty() {
+                if next.phase != RunPhase::Map {
+                    return Err(format!(
+                        "walk: a go step onto a bare shrine leaves {:?} instead of the map",
+                        next.phase
+                    ));
+                }
+                expected.phase = RunPhase::Map;
+            } else {
+                let offers = match &next.phase {
+                    RunPhase::Shrine { offers } => offers,
+                    _ => {
+                        return Err(format!(
+                            "walk: a go step onto a shrine leaves {:?} instead of its offers",
+                            next.phase
+                        ));
+                    }
+                };
+                if offers.len() != open.len().min(RUN_SHRINE_OFFERS) {
+                    return Err(format!(
+                        "walk: a go step onto a shrine offers {} blessings of {} unheld",
+                        offers.len(),
+                        open.len()
+                    ));
+                }
+                let mut seen: Vec<&str> = Vec::new();
+                for id in offers {
+                    if !open.iter().any(|o| o == id) || seen.contains(&id.as_str()) {
+                        return Err(format!(
+                            "walk: a go step onto a shrine offers {id}, no open blessing"
+                        ));
+                    }
+                    seen.push(id);
+                }
+                expected.phase = next.phase.clone();
+            }
+            expected.rng_cursor = next.rng_cursor;
+            if *next != expected {
+                return Err(format!(
+                    "walk: a go step onto a shrine changed more than its step (coins {} from {}, deck {} from {})",
+                    next.coins,
+                    prior.coins,
+                    next.deck.len(),
+                    prior.deck.len()
+                ));
+            }
+        }
     }
     Ok(())
 }
@@ -458,5 +1333,290 @@ mod tests {
         let (prior, content) = started();
         let err = check_run_step(&prior, &content, &RunAction::Abandon, &prior).unwrap_err();
         assert!(err.contains("abandon"), "{err}");
+    }
+
+    /// A shop stay: rich and stocked, so every service below is accepted.
+    fn shopping() -> (RunState, RunContent) {
+        let (mut prior, content) = started();
+        prior.phase = RunPhase::Shop {
+            stock: roll_shop(&prior, &content, &mut Rng::new("shop", 0)),
+        };
+        prior.coins = 10_000;
+        prior.tickets = 1_000;
+        (prior, content)
+    }
+
+    fn stock_index(prior: &RunState, card: bool) -> usize {
+        match &prior.phase {
+            RunPhase::Shop { stock } => stock
+                .iter()
+                .position(|item| matches!(item.good, RunShopGood::Card { .. }) == card)
+                .expect("the stock holds a card and a relic"),
+            _ => panic!("no shop to buy from"),
+        }
+    }
+
+    /// A reward holding an unheld, non-blessing relic, so taking it is accepted.
+    fn reward_with_relic() -> (RunState, RunContent, String) {
+        let (mut prior, content) = started();
+        let id = content
+            .passives
+            .iter()
+            .filter(|p| p.kind != RunPassiveKind::Blessing)
+            .map(|p| p.id.clone())
+            .find(|id| !prior.artifacts.iter().any(|a| &a.id == id))
+            .expect("an unheld relic");
+        prior.phase = RunPhase::Reward {
+            artifact: Some(id.clone()),
+            packs: vec![RunPackKind::Random],
+        };
+        (prior, content, id)
+    }
+
+    #[test]
+    fn step_a_shop_buy_at_its_discounted_price_passes() {
+        let (prior, content) = shopping();
+        let index = stock_index(&prior, true);
+        let action = RunAction::Buy { index };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("buy card: {e}"));
+    }
+
+    #[test]
+    fn step_a_shop_buy_of_a_relic_passes() {
+        let (prior, content) = shopping();
+        let index = stock_index(&prior, false);
+        let action = RunAction::Buy { index };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("buy relic: {e}"));
+    }
+
+    #[test]
+    fn step_a_buy_that_overcharges_by_one_coin_fails() {
+        let (prior, content) = shopping();
+        let index = stock_index(&prior, true);
+        let action = RunAction::Buy { index };
+        let mut next = run_reduce(&prior, &content, &action).unwrap();
+        next.coins += 1;
+        let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+        assert!(err.contains("buy"), "{err}");
+    }
+
+    #[test]
+    fn step_a_buy_that_marks_the_wrong_row_sold_fails() {
+        let (prior, content) = shopping();
+        let index = stock_index(&prior, true);
+        let action = RunAction::Buy { index };
+        let mut next = run_reduce(&prior, &content, &action).unwrap();
+        let other = stock_index(&prior, false);
+        let RunPhase::Shop { stock } = &mut next.phase else {
+            panic!("a buy stays in its shop");
+        };
+        stock[index].sold = false;
+        stock[other].sold = true;
+        let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+        assert!(err.contains("buy"), "{err}");
+    }
+
+    #[test]
+    fn step_a_relic_take_passes() {
+        let (prior, content, _) = reward_with_relic();
+        let action = RunAction::TakeArtifact { take: true };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("take: {e}"));
+    }
+
+    #[test]
+    fn step_a_relic_left_alone_passes() {
+        let (prior, content, _) = reward_with_relic();
+        let action = RunAction::TakeArtifact { take: false };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("leave: {e}"));
+    }
+
+    #[test]
+    fn step_a_take_that_moves_the_deck_fails() {
+        let (prior, content, _) = reward_with_relic();
+        let action = RunAction::TakeArtifact { take: true };
+        let mut next = run_reduce(&prior, &content, &action).unwrap();
+        next.deck.push(RunCard {
+            id: "traininggrounds-001".into(),
+            radiant: false,
+            buffs: 0,
+        });
+        let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+        assert!(err.contains("take"), "{err}");
+    }
+
+    #[test]
+    fn step_a_shop_removal_at_its_price_passes() {
+        let (prior, content) = shopping();
+        let action = RunAction::RemoveCard { index: 0 };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("remove: {e}"));
+    }
+
+    #[test]
+    fn step_a_shop_removal_that_keeps_the_card_fails() {
+        let (prior, content) = shopping();
+        let action = RunAction::RemoveCard { index: 0 };
+        let mut next = run_reduce(&prior, &content, &action).unwrap();
+        next.deck = prior.deck.clone();
+        let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+        assert!(err.contains("removal"), "{err}");
+    }
+
+    #[test]
+    fn step_a_campfire_removal_of_two_passes() {
+        let (mut prior, content) = started();
+        prior.phase = RunPhase::Campfire;
+        let action = RunAction::RemoveCards { indices: vec![0, 1] };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("remove two: {e}"));
+    }
+
+    #[test]
+    fn step_a_campfire_removal_of_the_wrong_count_fails() {
+        let (mut prior, content) = started();
+        prior.phase = RunPhase::Campfire;
+        let action = RunAction::RemoveCards { indices: vec![0, 1] };
+        let mut next = run_reduce(&prior, &content, &action).unwrap();
+        next.deck.push(prior.deck[0].clone());
+        let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+        assert!(err.contains("removal"), "{err}");
+    }
+
+    #[test]
+    fn step_a_shop_radiant_at_its_price_passes() {
+        let (prior, content) = shopping();
+        let action = RunAction::MakeRadiant { index: 0 };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("radiant: {e}"));
+    }
+
+    #[test]
+    fn step_a_campfire_radiant_for_free_passes() {
+        let (mut prior, content) = started();
+        prior.phase = RunPhase::Campfire;
+        let action = RunAction::MakeRadiant { index: 0 };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("free radiant: {e}"));
+    }
+
+    #[test]
+    fn step_a_radiant_that_skips_the_ticket_fails() {
+        let (prior, content) = shopping();
+        let action = RunAction::MakeRadiant { index: 0 };
+        let mut next = run_reduce(&prior, &content, &action).unwrap();
+        next.tickets = prior.tickets;
+        next.stats.tickets_spent = prior.stats.tickets_spent;
+        let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+        assert!(err.contains("radiant"), "{err}");
+    }
+
+    #[test]
+    fn step_a_buff_at_its_price_passes() {
+        let (prior, content) = shopping();
+        let action = RunAction::Buff { index: 0 };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("buff: {e}"));
+    }
+
+    #[test]
+    fn step_a_campfire_buff_for_free_passes() {
+        let (mut prior, content) = started();
+        prior.phase = RunPhase::Campfire;
+        let action = RunAction::Buff { index: 0 };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("free buff: {e}"));
+    }
+
+    #[test]
+    fn step_a_buff_that_buffs_two_cards_fails() {
+        let (prior, content) = shopping();
+        let action = RunAction::Buff { index: 0 };
+        let mut next = run_reduce(&prior, &content, &action).unwrap();
+        next.deck[1].buffs += 1;
+        let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+        assert!(err.contains("buff"), "{err}");
+    }
+
+    #[test]
+    fn step_a_level_up_at_its_price_passes() {
+        let (prior, content) = shopping();
+        let action = RunAction::LevelArtifact { index: 0 };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("level: {e}"));
+    }
+
+    #[test]
+    fn step_a_level_up_past_the_max_fails() {
+        let (prior, content) = shopping();
+        let action = RunAction::LevelArtifact { index: 0 };
+        let mut next = run_reduce(&prior, &content, &action).unwrap();
+        next.artifacts[0].level += 1;
+        let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+        assert!(err.contains("level"), "{err}");
+    }
+
+    #[test]
+    fn step_a_campfire_rest_to_its_new_max_passes() {
+        let (mut prior, content) = started();
+        prior.phase = RunPhase::Campfire;
+        prior.hp = 1;
+        let action = RunAction::GainMaxHp;
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("rest: {e}"));
+    }
+
+    #[test]
+    fn step_a_rest_short_of_the_new_max_fails() {
+        let (mut prior, content) = started();
+        prior.phase = RunPhase::Campfire;
+        prior.hp = 1;
+        let action = RunAction::GainMaxHp;
+        let mut next = run_reduce(&prior, &content, &action).unwrap();
+        next.hp -= 1;
+        let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+        assert!(err.contains("rest"), "{err}");
+    }
+
+    #[test]
+    fn step_a_go_onto_its_node_passes() {
+        let (mut prior, content) = started();
+        prior.map[0][0].kind = RunNodeKind::Campfire;
+        let action = RunAction::Go { col: 0 };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("go: {e}"));
+    }
+
+    #[test]
+    fn step_a_go_off_the_edge_fails() {
+        let (mut first, content) = started();
+        first.map[0][0].kind = RunNodeKind::Campfire;
+        let mut prior = run_reduce(&first, &content, &RunAction::Go { col: 0 }).unwrap();
+        prior.map[0][0].next = vec![0];
+        let action = RunAction::Go { col: 1 };
+        let err = check_run_step(&prior, &content, &action, &prior).unwrap_err();
+        assert!(err.contains("go"), "{err}");
+        assert!(err.contains("path"), "{err}");
+    }
+
+    #[test]
+    fn step_a_leave_for_the_map_passes() {
+        let (prior, content) = shopping();
+        let action = RunAction::Leave;
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("leave: {e}"));
+    }
+
+    #[test]
+    fn step_a_leave_that_moves_coins_fails() {
+        let (prior, content) = shopping();
+        let action = RunAction::Leave;
+        let mut next = run_reduce(&prior, &content, &action).unwrap();
+        next.coins += 1;
+        let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+        assert!(err.contains("leav"), "{err}");
     }
 }

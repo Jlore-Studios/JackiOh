@@ -20,17 +20,16 @@ on:
   # issue's label or assignment through issues.yml and a finished CI run through ci-finished.yml
   # (#6083): each calls this with the event, its payload and its actor, under its copy of the
   # filter below. A pull request's label, assignment or closing still arrives here itself
-  # (`pull_request_target`), and so do its reviews.
+  # (`pull_request`), and so do its reviews.
   workflow_call: {}
   pull_request_review_comment:
     types: [created, edited]
-  # _target, so the job runs this repository's workflow with its secrets and never code from the
-  # pull request; it checks out the default branch and reads the event payload only. `pull_request`
-  # would not do: it runs nothing while a pull request has a merge conflict, delivers `closed`
-  # unreliably, and gives a fork no secrets. GitHub blocks `_target` in public repositories from
-  # 2026-12-02 unless an Actions event policy allows it, so this file is on the policy's list
-  # (infra/README.md, "pull_request_target").
-  pull_request_target:
+  # `pull_request`, not `_target`, which GitHub has refused here since 2026-12-02 for want of an
+  # Actions event policy (#6029; infra/README.md, "pull_request_target"). This repository's own
+  # branches, every bot pull request among them, deliver it with the secrets; a fork's pull request
+  # is skipped below and left to the sweep, and so is any event GitHub drops while a pull request
+  # has a merge conflict. The job still checks out the default branch and reads the payload only.
+  pull_request:
     types: [labeled, assigned, closed]
   pull_request_review:
     types: [submitted]
@@ -50,7 +49,8 @@ jobs:
         && contains(fromJSON('["failure", "timed_out", "cancelled", "startup_failure"]'), github.event.workflow_run.conclusion)
         && (startsWith(github.event.workflow_run.head_branch, 'bot/')
           || startsWith(github.event.workflow_run.head_branch, 'gh-readonly-queue/')))
-      || (github.event_name == 'pull_request_target' && github.event.action == 'closed'
+      || (github.event_name == 'pull_request' && github.event.action == 'closed'
+        && github.event.pull_request.head.repo.full_name == github.repository
         && contains(github.event.pull_request.labels.*.name, 'bot:pr'))
       || (github.actor != 'jgoetzmann-bot' && github.actor != 'github-actions[bot]' && (
         ((github.event_name == 'issue_comment' || github.event_name == 'pull_request_review_comment')
@@ -68,9 +68,11 @@ jobs:
           && (contains(github.event.review.body, '/harness')
               || contains(github.event.review.body, '@jgoetzmann-bot')
               || github.event.review.state == 'changes_requested'))
-        || ((github.event_name == 'issues' || github.event_name == 'pull_request_target')
+        || ((github.event_name == 'issues' || (github.event_name == 'pull_request'
+            && github.event.pull_request.head.repo.full_name == github.repository))
           && github.event.action == 'labeled' && startsWith(github.event.label.name, 'bot:'))
-        || ((github.event_name == 'issues' || github.event_name == 'pull_request_target')
+        || ((github.event_name == 'issues' || (github.event_name == 'pull_request'
+            && github.event.pull_request.head.repo.full_name == github.repository))
           && github.event.action == 'assigned' && github.event.assignee.login == 'jgoetzmann-bot'))))
     name: event
     # Wakes only for something the bot answers, so most comments cost nothing, and a comment or

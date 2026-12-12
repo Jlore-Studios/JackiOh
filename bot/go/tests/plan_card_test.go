@@ -228,7 +228,7 @@ func TestPlanCard_AReviewRunAndTheSpotCheckGetTheSlice(t *testing.T) {
 	pull.Obj("head").Set("sha", head)
 	pull.Update(pyjson.New("state", "closed", "merged", true, "merge_commit_sha", sha))
 	flowUpdate(h.ctx, func(s *pyjson.Object) { spotcheck.Record(s).Set("count", 4) })
-	events.Handle(h.ctx, "pull_request_target", pyjson.New("action", "closed", "sender", fakes.Bot,
+	events.Handle(h.ctx, "pull_request", pyjson.New("action", "closed", "sender", fakes.Bot,
 		"pull_request", pull))
 	testsupport.ClockOf(h.ctx).At = testsupport.Night
 	crossNextRun(h, "779")

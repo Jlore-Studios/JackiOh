@@ -1,7 +1,7 @@
 // The Daily screen's list, in the order it is shown (#3727). Pure: the server's answer and a time in, words and
 // order out. Rule 7: who holds the move and its deadline are the server's; the numbers are the module's (rule 9).
 
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import type { DailyGameSummary, DailyInvite, DailyList } from "../net/daily.ts";
 import { dailyConstants } from "../wasm/index.ts";
 
@@ -87,5 +87,5 @@ export function dailyWaitingOf(value: unknown): number {
 
 /** "Your move (3)", as the live board's says "Your turn". */
 export function yourMoveTitle(count: number): string {
-  return t("Your move ({count})", { count });
+  return t("Your move ({count})", { count: formatNumber(count) });
 }

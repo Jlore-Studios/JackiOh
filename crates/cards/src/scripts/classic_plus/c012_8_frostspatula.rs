@@ -1,4 +1,4 @@
-//! C+ #12.8 Frostspatula (SPEC §8.7 row 12.8, R409, R383, R1062, R2476000, R2271000, R688, R572, R83, R78, R42, R11, R1, §2.2, §3.2, §4.5).
+//! C+ #12.8 Frostspatula (SPEC §8.7 row 12.8, R409, R383, R1062, R2476000, R2271000, R688, R572, R83, R78, R42, R11, R1, §2.2, §3.2, §4.5, R171, R64).
 //! Animated on your turn and Rush are catalog keywords the engine runs (B3.1). It remembers each Unit it
 //! killed (R42's killer) by definition and face, in memory, which its animations keep (R383); its Death,
 //! as a Unit or destroyed in the backrow, summons a fresh copy of each, tokens included, until the board

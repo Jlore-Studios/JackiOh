@@ -1,4 +1,4 @@
-//! C+ #36 Conjure Bones (SPEC §8.7 row 36).
+//! C+ #36 Conjure Bones (SPEC §8.7 row 36, R1175000, R311, R97, R386).
 //! The embiggen price is a play-time choice on the instance (R81, `ctx.embiggened`); `shuffleInto` puts
 //! each fresh token at a random position and R80's cap turns the rest away.
 

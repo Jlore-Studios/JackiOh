@@ -521,6 +521,75 @@ describe("the lobby screen", () => {
     expect(window.localStorage.getItem(COOP_DECK_KEY)).toBe("random");
   });
 
+  describe("R3730006 a refused join's alert lasts until the next pick or Join", () => {
+    const FULL = "This room is full.";
+    const roomJoin = `/api/rooms/${CODE}/join`;
+    /** A classic room of `mode` whose first join is refused; a later one joins `m-8` when `thenJoins`. */
+    function refusedRoom(mode: "bo1" | "bo3" | "random", thenJoins = false, decks: object = DECKS_WITH_DISTINCT_DEFAULT): StubServer {
+      let joins = 0;
+      return serve([{ kind: "room", code: CODE, mode, host: { profileId: "p-ana", username: "Ana#1" } }], (call) => {
+        if (call.method === "GET" && call.path === "/api/decks") return { status: 200, body: decks };
+        if (call.method !== "POST" || call.path !== roomJoin) return undefined;
+        joins += 1;
+        return joins > 1 && thenJoins
+          ? { status: 200, body: { matchId: "m-8", seriesId: null, code: CODE, seat: "p2", mode } }
+          : refusal(409, "full", FULL);
+      });
+    }
+    async function refuseOnce(server: StubServer): Promise<HTMLElement> {
+      const card = await screen.findByTestId(lobbyTestid.joinCard, undefined, SLOW);
+      const join = within(card).getByTestId(lobbyTestid.joinRoom);
+      // The saved decks and trios have loaded (a random room's lean picker has options from the start).
+      await waitFor(() => {
+        expect(within(card).queryAllByRole("option").length).toBeGreaterThan(0);
+      }, SLOW);
+      fireEvent.click(join);
+      expect(await within(card).findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent(FULL);
+      expect(server.to("POST", roomJoin)).toHaveLength(1);
+      return card;
+    }
+
+    it("R3730006 a refused join's alert goes when the deck changes, with no new join sent", async () => {
+      const server = refusedRoom("bo1");
+      show();
+      const card = await refuseOnce(server);
+      fireEvent.change(within(card).getByTestId(lobbyTestid.deckSelect), { target: { value: "d-pyre" } });
+      expect(within(card).queryByTestId(lobbyTestid.error)).toBeNull();
+      expect(server.to("POST", roomJoin)).toHaveLength(1);
+    });
+
+    it("R3730006 a refused join's alert goes when the trio changes, with no new join sent", async () => {
+      const trios = ["t-a", "t-b"].map((id) => ({ id, name: `Trio ${id}`, deckIds: [null, null, null], createdAt: 0, updatedAt: 0 }));
+      const server = refusedRoom("bo3", false, { ...DECKS, trios });
+      show();
+      const card = await refuseOnce(server);
+      fireEvent.change(within(card).getByTestId(lobbyTestid.trioSelect), { target: { value: "t-b" } });
+      expect(within(card).queryByTestId(lobbyTestid.error)).toBeNull();
+      expect(server.to("POST", roomJoin)).toHaveLength(1);
+    });
+
+    it("R3730006 a refused join's alert goes when the lean changes, with no new join sent", async () => {
+      const server = refusedRoom("random");
+      show();
+      const card = await refuseOnce(server);
+      fireEvent.change(within(card).getByTestId(lobbyTestid.lean), { target: { value: "newest" } });
+      expect(within(card).queryByTestId(lobbyTestid.error)).toBeNull();
+      expect(server.to("POST", roomJoin)).toHaveLength(1);
+    });
+
+    it("R3730006 Join after a refused join still sends and navigates", async () => {
+      const server = refusedRoom("bo1", true);
+      show();
+      const card = await refuseOnce(server);
+      fireEvent.click(within(card).getByTestId(lobbyTestid.joinRoom));
+      await waitFor(() => {
+        expect(window.location.pathname).toBe("/match/m-8");
+      }, SLOW);
+      expect(server.to("POST", roomJoin)).toHaveLength(2);
+      expect(screen.queryByTestId(lobbyTestid.error)).toBeNull();
+    });
+  });
+
   it("R3731000 a guest switches team and the host moves a player across", async () => {
     const KAI = { profileId: "p-kai", username: "Kai#3", status: "online" as const };
     const DEE = { profileId: "p-dee", username: "Dee#4", status: "online" as const };

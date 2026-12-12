@@ -1,4 +1,4 @@
-//! C+ #8 Withering Storm (SPEC §8.7 row 8, R177).
+//! C+ #8 Withering Storm (SPEC §8.7 row 8, R177, R1431, R129, R682).
 //! Degrades (R386) fall on distinct random opponent deck cards a Degrade can change (R60; all when fewer),
 //! hidden in the deck (R311). R569: the pick is padded to `cards` with cues on cards no change reaches
 //! (change `none`), so the `degraded` cue count never reveals how many could change (R440).

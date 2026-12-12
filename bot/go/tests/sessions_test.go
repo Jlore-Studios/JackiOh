@@ -492,7 +492,7 @@ func TestSessions_AClosedItemsSessionsAreDropped(t *testing.T) {
 	flowUpdateItem(ctx, 40, pyjson.New("session", pointer.Copy()))
 	pull := gh.GetPull(40).Copy()
 	pull.Update(pyjson.New("merged", true, "state", "closed", "base", pyjson.New("ref", ctx.Cfg.DefaultBranch)))
-	events.Handle(ctx, "pull_request_target", pyjson.New("action", "closed", "sender", fakes.Bot,
+	events.Handle(ctx, "pull_request", pyjson.New("action", "closed", "sender", fakes.Bot,
 		"pull_request", pull))
 	for _, n := range []int{6, 40} {
 		assertFalse(t, ctx.Store.Load().Obj("items").Obj(fmt.Sprint(n)).Has("session"), n)

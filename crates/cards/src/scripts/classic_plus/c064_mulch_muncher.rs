@@ -1,4 +1,4 @@
-//! C+ #64 Mulch Muncher (SPEC §8.7 row 64, R55, R70, R2179002, R584, R65, R767000, R63, E11, B5 E4).
+//! C+ #64 Mulch Muncher (SPEC §8.7 row 64, R55, R70, R2179002, R584, R65, R767000, R63, E11, B5 E4, R1837000, R382, R386).
 //! A `cost` hook (Core #100's pattern, R55) reading the per-game count of Fruit-tagged plays
 //! (`playedThisGameWithTag`, B5 E4: casts count, R70; a cast on draw not, R2179002), floored at 0. R584: the
 //! discount holds where a play takes the card from (its player's hand, or a graveyard a permission lets them

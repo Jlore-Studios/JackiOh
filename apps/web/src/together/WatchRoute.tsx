@@ -25,7 +25,7 @@ import { createWakeProbe, parseServerFrame } from "../game/net.ts";
 import { DuosChromeContext } from "../duos/context.ts";
 import { DuosBoard } from "../duos/DuosBoard.tsx";
 import { parseDuosFrame } from "../duos/socket.ts";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Loading, ShellPanel } from "../main.tsx";
 import { matchSocketUrl, serverSocketUrl } from "../net/api.ts";
 import { paths } from "../net/navigate.ts";
@@ -326,7 +326,7 @@ export function WatchRoute({
   const lookup = useCatalogLookup();
   const [friends] = usePolled(() => getFriends({ keep: false }), null);
   const name = friends.kind === "ready" ? friends.value.friends.find((friend) => friend.profileId === friendId)?.username : undefined;
-  const seconds = String(Math.round(SPECTATE_DELAY_MS / MS_PER_SECOND));
+  const behind = Math.round(SPECTATE_DELAY_MS / MS_PER_SECOND);
   const shown = coop ? coopView : view;
   // #2974: a game with a result is over, whatever its socket does after (it closes as "closed" too).
   const finished = shown?.result != null;
@@ -340,7 +340,7 @@ export function WatchRoute({
     <>
       <span data-testid={watchTestid.status} data-connection={connection}>
         {name === undefined ? t("Watching your friend") : <Named text={t("Watching {name}")} name={name} />} ·{" "}
-        {t("{seconds} s behind", { seconds })} · {finished ? t("Game over") : connectionWords(connection)}
+        {t("{seconds} s behind", { seconds: formatNumber(behind) })} · {finished ? t("Game over") : connectionWords(connection)}
       </span>
       {offerReconnect ? (
         <>
@@ -417,7 +417,7 @@ export function WatchRoute({
   } else {
     screen = (
       <Loading what="Joining as a watcher…" slow testId={watchTestid.waiting}>
-        <p className="auth-hint">{t("What you watch runs {seconds} seconds behind the game.", { seconds })}</p>
+        <p className="auth-hint">{t("What you watch runs {seconds} seconds behind the game.", { seconds: formatNumber(behind) })}</p>
         <div className="row">
           <BackToTogether />
         </div>

@@ -3,7 +3,7 @@
 
 import { useId, useState, type ReactElement } from "react";
 
-import { t } from "../i18n/i18n.ts";
+import { formatSeconds, t, useLocale } from "../i18n/i18n.ts";
 import type { SeriesView } from "../net/api.ts";
 import { conquestText } from "./conquestCopy.ts";
 import "../auth/tavern.css";
@@ -52,11 +52,13 @@ function OpponentStatus({ picked }: { picked: boolean }): ReactElement {
 }
 
 function Clock({ secondsLeft }: { secondsLeft: number }): ReactElement {
+  // Subscribe so a locale switch repaints the digits, as the match, co-op and spectate clocks do.
+  useLocale();
   return (
     <p className="series-picker__clock">
       {t("Time left to pick:")}{" "}
       <span className="series-clock" data-testid={seriesPickerTestid.clock} data-seconds={secondsLeft}>
-        {t("{seconds} s", { seconds: String(secondsLeft) })}
+        {formatSeconds(secondsLeft)}
       </span>
     </p>
   );

@@ -1,4 +1,4 @@
-//! C+ #25 Soul Shot (SPEC §8.7 row 25, R414, R5236020, R5236021, R5414000, R767000, R46, R60, R129).
+//! C+ #25 Soul Shot (SPEC §8.7 row 25, R414, R5236020, R5236021, R5414000, R767000, R46, R60, R129, R65, R987, R1438, R386).
 //! Unlucky X (a Nerf's, R5236021) counts against Lucky (`lucky_on`, R5236020): a net below 0 picks again
 //! and keeps the worse (R5414000). `script_kept_5414` keeps the pick that read Lucky alone (R767000).
 
