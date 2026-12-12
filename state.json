@@ -52661,6 +52661,9 @@
   "usage_spool": {
     "readings": [
       "2026-12-12T01:41:45Z,claude-3,ping,before,48914345389,2,2026-12-12T06:10:00Z,,,allowed,50,,"
+    ],
+    "runs": [
+      "2026-12-12T01:42:19Z,48914345389,claude-3,opus,plan,6664,medium,planned,,0.5,12,3786,188843,0.1664,2,2,,,35.6,,fresh,,1,,,"
     ]
   },
   "version": 1
