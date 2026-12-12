@@ -30322,7 +30322,7 @@
       "verdict_rounds": 1
     },
     "6770": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-12T13:11:38Z",
@@ -30358,10 +30358,9 @@
         "reason": "planned on opus",
         "trail": "2026-12-08.md\", \"description\": \"Look at the sweep of record's format\"}\n- Bash: {\"command\": \"sleep 5; cat /tmp/probe6770/out.txt | head -3; tail -3 /tmp/probe6770/err.txt; ls /tmp/probe6770/target/debug 2>/dev/null | head\", \"description\": \"Check probe build progress\"}\n- Bash: {\"command\": \"grep -rn \\\"AI_SEARCH\\\" --include=*.rs crates apps 2>/dev/null | grep -v \\\"AI_SEARCH\\\\.\\\\|crates/ai/src/config.rs\\\" | head; grep -n \\\"pub mod config\\\\|mod config\\\\|pub use config\\\" crates\u2026\n- Bash: {\"command\": \"cat /tmp/probe6770/out.txt | sort | awk -F'\\\\t' '{print $1, $2}' | uniq -c; echo; grep -P \\\"^BOTH\\\\t-\\\" /tmp/probe6770/out.txt | cut -f3-10; echo; tail -5 /tmp/probe6770/err.txt\", \"descr\u2026\n- Bash: {\"command\": \"grep -P \\\"^ONE\\\" /tmp/probe6770/out.txt | cut -f3-10; sed -n 1,60p crates/ai/src/shadow_ban.rs | grep -v \\\"^\\\\s*\\\\\\\"\\\" | head -60\", \"description\": \"List one-face Activate cards and read \u2026\n- Bash: {\"command\": \"grep -n \\\"pub const SHADOW_WATCH\\\\|pub const SHADOW_\\\\w*:\\\" crates/ai/src/shadow_ban.rs; grep -P \\\"^BOTH\\\" /tmp/probe6770/out.txt | cut -f3 > /tmp/probe6770/both.txt; grep -oE '\\\\(\\\"[a-z\u2026\n- Bash: {\"command\": \"sed -n 140,175p crates/ai/src/shadow_ban.rs; grep -c '^ (\\\"' crates/ai/src/shadow_ban.rs\", \"description\": \"Read SHADOW_WATCH's shape\"}\n- Bash: {\"command\": \"cd /tmp/probe6770 && python3 -I - <<'EOF'\\nimport re\\nsrc=open('/home/runner/work/_temp/work/item-6770/crates/ai/src/shadow_ban.rs').read()\\ni=src.index('pub const SHADOW_WATCH')\\nbody=s\u2026\n- Bash: {\"command\": \"grep -rn \\\"AI_PLAGUE_BOMBS\\\\|SHADOW_WATCH\\\\|activation_line\\\" docs/v0.3.0/SURFACE.md docs/ADDING_CARDS.md crates/ai/README.md crates/wasm 2>/dev/null | head; grep -n \\\"^#\\\" docs/ADDING_C\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn registered_catalog\\\" -A5 crates/engine/src/catalog.rs; grep -n \\\"pub type CardDefs\\\\|pub struct CardDefs\\\" -r crates/engine/src | head -3; grep -n \\\"fn override_map\\\" -A\u2026\n- Bash: {\"command\": \"grep -rn \\\"SURFACE\\\" crates/tools/tests/*.rs | head -8; sed -n 815,840p docs/v0.3.0/SURFACE.md; grep -n \\\"AI_HELD_WHILE_DOOMED\\\\|AI_LAST_RESORT\\\\b\\\" docs/v0.3.0/SURFACE.md | head -3\", \"d\u2026\n- Bash: {\"command\": \"grep -rn \\\"AiSearch\\\\b\\\" --include=*.rs crates | grep -v \\\"^crates/ai/src/config.rs\\\" | head; grep -rln \\\"aiSearch\\\\|activationLineDefIds\\\" apps training 2>/dev/null | head\", \"descriptio\u2026\n- Bash: {\"command\": \"git log --oneline --grep=\\\"#6258\\\" | head -3; git log --oneline -S \\\"ai_card_lists_name_catalog_cards_of_their_shape\\\" -- crates/ai/src/config.rs | tail -2\", \"description\": \"Find the #62\u2026\n- Bash: {\"command\": \"git show --stat 3e3981b60 | head -20; ls spec/pending/ | head; ls spec/pending | wc -l\", \"description\": \"Check what the #6258 change touched\"}\n- said: No ruling is needed: the #6258 forward check landed with only `config.rs` changed. Next I'm checking whether \"not on the shadow watch\" counts as evidence for cards changed since the last sweep.\n- Bash: {\"command\": \"grep -n \\\"due\\\\b\\\\|--due\\\\|unswept\\\" crates/tools/README.md | head -15\", \"description\": \"Look up how the sweep decides which cards are due\"}\n- Bash: {\"command\": \"git log --since=2026-12-08T08:00 --name-only --format= -- crates/cards/src/scripts | sort -u > /tmp/probe6770/changed.txt; wc -l < /tmp/probe6770/changed.txt; for id in $(cat /tmp/probe6\u2026\n- Bash: {\"command\": \"cd /tmp/probe6770 && python3 -I - <<'EOF'\\nimport re\\nsrc=open('/home/runner/work/_temp/work/item-6770/crates/ai/src/shadow_ban.rs').read()\\nbody=src[src.index('pub const SHADOW_WATCH'):\u2026\n- Bash: {\"command\": \"cd /tmp/probe6770 && python3 -I - <<'EOF'\\nimport re\\nsrc=open('/home/runner/work/_temp/work/item-6770/crates/ai/src/shadow_ban.rs').read()\\nbody=src[src.index('pub const SHADOW_WATCH'):\u2026\n- said: That's 11 candidates. Next, a real trap: when a card PR adds an Activate, does CI even run `jackioh-ai`'s tests? If not, the new test fails on `main` after the merge instead of on the card PR.\n- Bash: {\"command\": \"cat .github/ci/rust-test.toml | head -60; grep -n \\\"crates/cards\\\\|rust_ai\\\\|ai)\\\" scripts/ci-scope.sh | head -30\", \"description\": \"Check which CI groups run when cards change\"}\n- Bash: {\"command\": \"grep -n \\\"jackioh-ai\\\" -B3 -A3 .github/ci/rust-test.toml | head -40\", \"description\": \"Check the AI test group's filters\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6770/docs/ADDING_CARDS.md\", \"offset\": 271, \"limit\": 58}\n- Bash: {\"command\": \"grep -n \\\"discount_lines\\\\|discount_def_ids\\\\|R5679001\\\\|R6495000\\\" crates/ai/README.md | head\", \"description\": \"Check whether the AI README documents the discount-line listing\"}\n- Bash: {\"command\": \"grep -rn \\\"AI_GENERATION\\\\|ai_generation\\\" --include=*.rs crates | head -5\", \"description\": \"Check how the AI generation is defined\"}\n- Bash: {\"command\": \"grep -rn \\\"pub fn ai_generation\\\" -A12 crates/ai/src | head -20\", \"description\": \"Read ai_generation's definition\"}\n- said: I have what I need. Writing the plan draft now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6770/.bot-plan.md\", \"content\": \"## Goal\\n\\nThere are far more unlisted cards than the issue estimates, and this change lists none of them. I walked th\u2026\n- said: Before finishing, I'm checking one number I wrote: the count of watched cards that Hard did play.\n- Bash: {\"command\": \"cd /tmp/probe6770 && python3 -I - <<'EOF'\\nimport re\\nsrc=open('/home/runner/work/_temp/work/item-6770/crates/ai/src/shadow_ban.rs').read()\\nbody=src[src.index('pub const SHADOW_WATCH'):\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6770/.bot-plan.md\", \"old_string\": \" - A card absent from `SHADOW_WATCH` is one the latest report that lists it cleared or never \u2026\n- Bash: {\"command\": \"rm -rf /tmp/probe6770; git status --porcelain; wc -w .bot-plan.md\", \"description\": \"Remove the scratch probe and confirm the tree is clean\"}\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (the AI's decisions or search, crates/ai/src/): it decides list-or-waive for 117 Activate cards against activation_line_def_ids, which steers the beam search (R5679001).\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-12T13:02:04Z",
       "owner_why": "handed off from `muse-1`: its owner `muse-1` has no strong seat, which it needs",
@@ -30374,9 +30373,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-12T12:51:19Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48977388014",
+      "run_id": "pending:3b3759db-1797088513",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T13:02:04Z",
+      "started_at": "2026-12-12T15:16:09Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -31660,9 +31659,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T15:14:58Z",
+    "at": "2026-12-12T15:16:09Z",
     "url": "",
-    "what": "review #6792 on muse-4"
+    "what": "build #6770 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-12T15:02:47Z",
